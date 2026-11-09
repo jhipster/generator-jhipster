@@ -1,0 +1,9 @@
+# Versions that take the place of the ones Spring Boot gives, while these do not work or have a vulnerability.
+# Without an override, a version follows the one of Spring Boot.
+# - dependencies: versions of the dependencies JHipster adds, which fall back to the Spring Boot version of their library.
+# - properties: properties of the versions Spring Boot manages, written in the build; they install nothing, a library
+#   gets the version when the application has it.
+# .blueprint/update-spring-boot empties this file at each Spring Boot update.
+---
+dependencies: {}
+properties: {}
