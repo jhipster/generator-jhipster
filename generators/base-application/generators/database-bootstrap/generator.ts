@@ -17,8 +17,9 @@
  * limitations under the License.
  */
 import { databaseTypes } from '../../../../lib/jhipster/index.ts';
-import { mutateDefaults } from '../../../../lib/utils/index.ts';
+import { finalizeDefaultOrUndefined, mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../index.ts';
+import { isContentTypeField } from '../../internal/content-type-fields.ts';
 import type { Application as BaseApplicationApplication, Entity as BaseApplicationEntity } from '../../types.d.ts';
 
 import {
@@ -97,6 +98,12 @@ export default class DatabaseGenerator extends BaseApplicationGenerator<
         if (!field.transient) {
           prepareFieldForDatabase({ field });
         }
+      },
+      prepareContentTypeFieldStorage({ entity, field, fieldDefaults }) {
+        // Delayed: the content type of a blob is stored in no column when its blob has none, which the backend may decide after it.
+        if (!isContentTypeField(field)) return;
+        const blob = entity.fields.find(other => other.fieldName === field.contentTypeOf);
+        fieldDefaults({ transient: finalizeDefaultOrUndefined(() => (blob?.transient ? true : undefined)) });
       },
     });
   }
