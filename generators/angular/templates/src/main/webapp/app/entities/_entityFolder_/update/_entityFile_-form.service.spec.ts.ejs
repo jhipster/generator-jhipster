@@ -18,7 +18,7 @@
 -%>
 <%_ const editableId = !primaryKey.autoGenerate && !builtInUserManagement; _%>
 <%_ const timedFields = fields.filter(field => field.fieldTypeTimed); _%>
-<%_ const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient); _%>
+<%_ const booleanFields = fields.filter(field => field.fieldTypeBoolean && field.restType === 'stored'); _%>
 <%_ const emptyValueFields = fields.filter(field => field.angularFormKeepsEmptyValue); _%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
 <%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one.
