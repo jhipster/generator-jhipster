@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import type { FieldType } from '../../../lib/jhipster/field-types.ts';
 import { mutateData } from '../../../lib/utils/object.ts';
 import { isContentTypeField } from '../../base-application/internal/content-type-fields.ts';
 import { type EntitySamplesBatch, formatEntitySample, generateEntitySamples } from '../../base-application/support/entity-samples.ts';
@@ -61,17 +62,34 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
       4,
       clientFields.filter(field => !field.id && field.fieldValidationRequired),
     );
-    entity.tsSampleWithNewData = stringifyTsEntity({ ...newSample, [entity.primaryKey.name]: null }, options);
+    // A new entity has no primary key yet, every part of a composite one.
+    const newPrimaryKey = Object.fromEntries(
+      (entity.primaryKey.composite ? entity.primaryKey.fields.map(field => field.fieldName) : [entity.primaryKey.name]).map(name => [
+        name,
+        null,
+      ]),
+    );
+    entity.tsSampleWithNewData = stringifyTsEntity({ ...newSample, ...newPrimaryKey }, options);
 
     mutateData(entity, {
       tsKeyType: getTypescriptKeyType(entity.primaryKey.type),
     });
     const primaryKeySamples = generateTsSamples(5, entity.primaryKey.fields, 2);
+    // The key of an entity with a composite primary key in the client is the text of its parts, as its url has them.
     // The samples of a single id are drawn, following its rules, like a pattern, which a form checks.
     entity.primaryKey.tsSampleValues =
-      entity.primaryKey.fields.length === 1 ?
-        primaryKeySamples.map(sample => Object.values(sample)[0])
-      : [generateTestEntityId(entity.primaryKey, 0), generateTestEntityId(entity.primaryKey, 1)];
+      entity.primaryKey.composite ?
+        ([0, 1] as const).map(
+          index =>
+            `'${entity.primaryKey!.fields.map(field => generateTestEntityId(field.fieldType as FieldType, index, false)).join('/')}'`,
+        )
+      : primaryKeySamples.map(sample => Object.values(sample)[0]);
+    // The parameters of the route of a sample, with the same id as its key.
+    entity.primaryKey.tsSampleParams = ([0, 1] as const).map(index =>
+      entity.primaryKey!.composite ?
+        `{ ${entity.primaryKey!.fields.map(field => `${field.fieldName}: ${generateTestEntityId(field.fieldType as FieldType, index)}`).join(', ')} }`
+      : `{ ${entity.primaryKey!.name}: ${entity.primaryKey!.tsSampleValues![index]} }`,
+    );
     entity.tsPrimaryKeySamples = primaryKeySamples.map(sample => stringifyTsEntity(sample));
   }
 }
