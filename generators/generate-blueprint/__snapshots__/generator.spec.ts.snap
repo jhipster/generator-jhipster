@@ -1458,6 +1458,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/liquibase/generator.ts": {
     "stateCleared": "modified",
   },
+  "generators/liquibase/generators/changelog-objects/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/templates/template-file-liquibase:changelog-objects.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/liquibase/generators/entity-changes/command.ts": {
     "stateCleared": "modified",
   },

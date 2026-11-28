@@ -98,8 +98,12 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
     await this.dependsOnBootstrap('java');
     await this.dependsOnBootstrap('server');
-    // The changes of the entities, whose changelogs this generator writes.
-    await this.dependsOnJHipster('jhipster:liquibase:entity-changes');
+    // The changes of the entities, whose changelogs this generator writes, from the entity files or the changelog objects.
+    await this.dependsOnJHipster(
+      this.jhipsterConfigWithDefaults.liquibaseChangelogs === 'objects' ?
+        'jhipster:liquibase:changelog-objects'
+      : 'jhipster:liquibase:entity-changes',
+    );
   }
 
   get preparing() {

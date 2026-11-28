@@ -1,0 +1,301 @@
+/**
+ * Copyright 2013-2026 the original author or authors from the JHipster project.
+ *
+ * This file is part of the JHipster project, see https://www.jhipster.tech/
+ * for more information.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { before, describe, expect, it } from 'expect-node';
+
+import { SERVER_MAIN_RES_DIR } from '../generator-constants.ts';
+import type GeneratorsByNamespace from '../types.ts';
+
+import { runResult, skipPrettierHelpers as helpers } from '#testing';
+
+const exceptSourceMethods = ['addLiquibaseChangelog', 'addLiquibaseIncrementalChangelog', 'addLiquibaseConstraintsChangelog'];
+
+const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
+  'jdl',
+  'app',
+  'server',
+  'spring-boot',
+  'jhipster:java:bootstrap',
+  'jhipster:java:domain',
+  'jhipster:spring-boot:data-relational',
+  'jhipster:spring-boot:liquibase',
+  'liquibase',
+  'jhipster:liquibase:changelog-objects',
+  'jhipster:base-application:database-changelogs',
+];
+
+const changelogDir = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog`;
+const masterXml = `${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`;
+
+const jdlApplication = (config = '') => `
+application {
+  config {
+    baseName jhipster
+    creationTimestamp ${new Date('2020-01-01').getTime()}
+    liquibaseChangelogs objects
+    skipClient true
+    ${config}
+  }
+  entities *
+}`;
+
+const jdlCustomer = `
+${jdlApplication()}
+entity Customer {
+  original String
+}`;
+
+const jdlCustomerWithField = `
+${jdlApplication()}
+entity Customer {
+  original String
+  foo String
+}`;
+
+const jdlCustomerAndOrder = `
+${jdlApplication()}
+entity Customer {
+  original String
+}
+entity CustomerOrder {
+  code String
+}`;
+
+const jdlCustomerOrderRelationship = `
+${jdlCustomerAndOrder}
+relationship ManyToOne {
+  CustomerOrder to Customer
+}`;
+
+const runInApplication = (jdl: string) =>
+  helpers
+    .runJDLInApplication(jdl)
+    .withMockedSource({ except: exceptSourceMethods })
+    .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+    .withOptions({ creationTimestamp: '2020-01-02' });
+
+/** The changelog objects the .yo-rc.json file declares. */
+const changelogObjects = (): Record<string, any>[] => {
+  const { objects = {} } = runResult.fs.readJSON('.yo-rc.json') as { objects?: Record<string, Record<string, any>> };
+  return Object.values<Record<string, any>>(objects).filter(object => object.type === 'changelog');
+};
+
+describe('generator - liquibase - changelogs from the changelog objects', () => {
+  describe('when creating an entity', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+    });
+
+    it('should record the changelog creating the entity', () => {
+      expect(changelogObjects().map(({ operation, entityName }) => `${operation} ${entityName}`)).toContain('create Customer');
+    });
+    it('should record the files of the changelog in its object', () => {
+      expect(changelogObjects()[0].liquibaseFiles).toEqual([{ changelogName: '20200101000100_added_entity_Customer', section: 'base' }]);
+    });
+    it('should write the changelog of the entity in master.xml', () => {
+      runResult.assertFile(`${changelogDir}/20200101000100_added_entity_Customer.xml`);
+      runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200101000100_added_entity_Customer.xml');
+    });
+  });
+
+  describe('when adding a field', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomerWithField);
+    });
+
+    it('should record the changelog of the field', () => {
+      const update = changelogObjects().find(({ operation }) => operation === 'update');
+      expect(update).toMatchObject({ entityName: 'Customer', addedFields: ['foo'], changelogDate: '20200102000100' });
+    });
+    it('should write the changelog adding its column', () => {
+      runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_Customer.xml`, 'addColumn tableName="customer"');
+      runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_Customer.xml`, 'column name="foo" type="varchar(255)"');
+      runResult.assertNoFileContent(`${changelogDir}/20200102000100_updated_entity_Customer.xml`, 'dropColumn');
+    });
+    it('should not write the changelog creating the entity again', () => {
+      expect(runResult.getSnapshot(`**/${changelogDir}/20200101000100_added_entity_Customer.xml`)).toEqual({});
+    });
+  });
+
+  describe('when removing a field', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerWithField)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomer);
+    });
+
+    it('should write the changelog dropping its column', () => {
+      runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_Customer.xml`, 'dropColumn tableName="customer"');
+      runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_Customer.xml`, 'column name="foo"');
+      runResult.assertNoFileContent(`${changelogDir}/20200102000100_updated_entity_Customer.xml`, 'addColumn');
+    });
+  });
+
+  describe('when adding a relationship', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerAndOrder)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomerOrderRelationship);
+    });
+
+    it('should write the changelog adding its column', () => {
+      runResult.assertFileContent(
+        `${changelogDir}/20200102000200_updated_entity_CustomerOrder.xml`,
+        'addColumn tableName="customer_order"',
+      );
+      runResult.assertFileContent(
+        `${changelogDir}/20200102000200_updated_entity_CustomerOrder.xml`,
+        'column name="customer_id" type="bigint"',
+      );
+    });
+    it('should write the changelog adding its foreign key', () => {
+      runResult.assertFileContent(
+        `${changelogDir}/20200102000200_updated_entity_constraints_CustomerOrder.xml`,
+        'addForeignKeyConstraint baseColumnNames="customer_id"',
+      );
+    });
+  });
+
+  describe('when removing a relationship', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerOrderRelationship)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomerAndOrder);
+    });
+
+    it('should write the changelog dropping its foreign key and its column', () => {
+      const changelog = Object.keys(runResult.getSnapshot(`**/${changelogDir}/*_updated_entity_CustomerOrder.xml`))[0];
+      runResult.assertFileContent(changelog, 'dropForeignKeyConstraint baseTableName="customer_order"');
+      runResult.assertFileContent(changelog, 'dropColumn tableName="customer_order"');
+      runResult.assertFileContent(changelog, 'column name="customer_id"');
+    });
+  });
+
+  describe('when changing the handlers of a relationship', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerOrderRelationship)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(
+        jdlCustomerOrderRelationship.replace('CustomerOrder to Customer', 'CustomerOrder to @OnDelete("CASCADE") Customer'),
+      );
+    });
+
+    it('should write the changelog dropping its foreign key, without changing its column', () => {
+      const changelog = `${changelogDir}/20200102000100_updated_entity_CustomerOrder.xml`;
+      runResult.assertFileContent(changelog, 'dropForeignKeyConstraint baseTableName="customer_order"');
+      runResult.assertNoFileContent(changelog, 'addColumn');
+      runResult.assertNoFileContent(changelog, 'dropColumn');
+    });
+    it('should write the changelog adding its foreign key with its handlers', () => {
+      runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_constraints_CustomerOrder.xml`, 'onDelete="CASCADE"');
+    });
+  });
+
+  describe('when changing the default value of a field', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomer.replace('original String', '@DefaultValue("bar") original String'));
+    });
+
+    it('should write the changelog adding its default value', () => {
+      runResult.assertFileContent(
+        `${changelogDir}/20200102000100_updated_entity_constraints_Customer.xml`,
+        'addDefaultValue tableName="customer"',
+      );
+      runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_constraints_Customer.xml`, 'defaultValue="bar"');
+    });
+  });
+
+  describe('when regenerating without changes', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomer);
+    });
+
+    it('should write the changelog creating the entity again, no other changelog following it', () => {
+      expect(Object.keys(runResult.getSnapshot(`**/${changelogDir}/*_entity_*`))).toEqual([
+        `${changelogDir}/20200101000100_added_entity_Customer.xml`,
+      ]);
+    });
+  });
+
+  describe('when master.xml is written again, without incremental changelogs', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomerWithField);
+      await runInApplication(jdlCustomerWithField).withOptions({ creationTimestamp: '2020-01-03' });
+    });
+
+    it('should not write the changelog of the field again', () => {
+      expect(runResult.getSnapshot(`**/${changelogDir}/*_updated_entity_*`)).toEqual({});
+    });
+    it('should add every changelog its objects record to master.xml', () => {
+      runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200101000100_added_entity_Customer.xml');
+      runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200102000100_updated_entity_Customer.xml');
+    });
+  });
+
+  describe('when an application of incremental changelogs from the entity files switches to the changelog objects', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer.replace('liquibaseChangelogs objects', 'incrementalChangelog true'))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomer);
+      await runInApplication(jdlCustomerWithField).withOptions({ creationTimestamp: '2020-01-03' });
+    });
+
+    it('should record the changelog creating the entity as an existing one', () => {
+      expect(changelogObjects().map(({ operation, entityName }) => `${operation} ${entityName}`)).toEqual([
+        'create Customer',
+        'update Customer',
+      ]);
+    });
+    it('should write the changelog of the field added after the switch', () => {
+      runResult.assertFileContent(`${changelogDir}/20200103000100_updated_entity_Customer.xml`, 'column name="foo" type="varchar(255)"');
+    });
+    it('should not write the changelog creating the entity again', () => {
+      expect(runResult.getSnapshot(`**/${changelogDir}/*_added_entity_*`)).toEqual({});
+    });
+  });
+});

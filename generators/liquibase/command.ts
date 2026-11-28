@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
+import { ALPHABETIC_LOWER_PATTERN } from '../../lib/constants/jdl.ts';
 
 const command = {
   configs: {
@@ -57,6 +58,19 @@ const command = {
         type: 'boolean',
         tokenType: 'BOOLEAN',
       },
+      scope: 'storage',
+    },
+    liquibaseChangelogs: {
+      cli: {
+        description: 'What the changelogs of the entities are written from',
+        type: String,
+      },
+      choices: [
+        { value: 'entities', name: 'The entity files on the disk, compared with the entities of the generation' },
+        { value: 'objects', name: 'The changelog objects of the application, recorded by the database-changelogs generator' },
+      ],
+      jdl: { type: 'string', tokenType: 'NAME', tokenValuePattern: ALPHABETIC_LOWER_PATTERN },
+      default: 'entities',
       scope: 'storage',
     },
   },
