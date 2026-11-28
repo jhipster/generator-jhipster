@@ -17,11 +17,29 @@
  * limitations under the License.
  */
 
-import { MUTATION_CONTEXT_SYMBOL } from './markers.ts';
+import { LEGACY_MUTATION_CONTEXT_KEY, MUTATION_CONTEXT_SYMBOL } from './markers.ts';
 import type { ContextWithMutationOptions, MutationContextOptions } from './types.ts';
 
-export const isMutationContext = <T extends object>(context: T): context is ContextWithMutationOptions<T> =>
-  context && typeof context === 'object' && MUTATION_CONTEXT_SYMBOL in context && context[MUTATION_CONTEXT_SYMBOL] !== undefined;
+const defineMutationContext = (data: object, key: PropertyKey, options: MutationContextOptions): void => {
+  Object.defineProperty(data, key, { value: options, enumerable: false, configurable: true, writable: true });
+};
+
+export const isMutationContext = <T extends object>(context: T): context is ContextWithMutationOptions<T> => {
+  if (!context || typeof context !== 'object') {
+    return false;
+  }
+  if ((context as any)[MUTATION_CONTEXT_SYMBOL] !== undefined) {
+    return true;
+  }
+  // A context made by a copy 9.4.0 or older has only the string key: it gets the symbol too, sharing its options.
+  // TODO v11: remove, with LEGACY_MUTATION_CONTEXT_KEY.
+  const legacyOptions: unknown = LEGACY_MUTATION_CONTEXT_KEY in context ? (context as any)[LEGACY_MUTATION_CONTEXT_KEY] : undefined;
+  if (legacyOptions && typeof legacyOptions === 'object') {
+    defineMutationContext(context, MUTATION_CONTEXT_SYMBOL, legacyOptions as MutationContextOptions);
+    return true;
+  }
+  return false;
+};
 
 /**
  * Makes an object a mutation context: a mutation may then return the delay marker, and `finalizeMutations` applies the
@@ -33,12 +51,10 @@ export const enableDelayedMutations = <T extends object>(
   options: Omit<MutationContextOptions, 'delayContext' | 'waitingFor'> = {},
 ): T => {
   if (!isMutationContext(data)) {
-    Object.defineProperty(data, MUTATION_CONTEXT_SYMBOL, {
-      value: { ...options, delayContext: {} },
-      enumerable: false,
-      configurable: true,
-      writable: true,
-    });
+    const mutationOptions = { ...options, delayContext: {} };
+    defineMutationContext(data, MUTATION_CONTEXT_SYMBOL, mutationOptions);
+    // A copy 9.4.0 or older, the nested one of a blueprint, reads the context by its string key.
+    defineMutationContext(data, LEGACY_MUTATION_CONTEXT_KEY, mutationOptions);
   }
   return data;
 };

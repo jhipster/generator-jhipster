@@ -18,7 +18,7 @@
  */
 
 import { isMutationContext } from './context.ts';
-import { DelayedMutation, MUTATION_CONTEXT_SYMBOL, OverrideMutation, UndefinedMutation } from './markers.ts';
+import { DelayedMutation, LEGACY_MUTATION_CONTEXT_KEY, MUTATION_CONTEXT_SYMBOL, OverrideMutation, UndefinedMutation } from './markers.ts';
 import type { ContextWithMutationOptions, MutateDataFunction, MutateDataParam } from './types.ts';
 
 /**
@@ -145,6 +145,7 @@ export const finalizeMutations = (context: any): void => {
     // In case there is still delayed mutations, it means that some required properties are missing, we throw an error to avoid silent issues.
     applyDelayedMutations(context, { finalizing: true, throwOnDelay: true });
     delete context[MUTATION_CONTEXT_SYMBOL];
+    delete context[LEGACY_MUTATION_CONTEXT_KEY];
   }
 };
 

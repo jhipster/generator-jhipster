@@ -447,6 +447,38 @@ describe('utils - mutate data', () => {
       expect(Object.getOwnPropertySymbols(enableDelayedMutations({}))).toEqual([Symbol.for('jhipster.MutationContext')]);
     });
 
+    describe('with a copy 9.4.0 or older, which keys the mutation context by a string', () => {
+      it('should share the mutation context under the string key, not enumerable', () => {
+        const data: any = enableDelayedMutations({});
+        expect(Object.keys(data)).toEqual([]);
+        expect(data.__MutationContext__).toBe(data[Symbol.for('jhipster.MutationContext')]);
+      });
+
+      it('should apply the delayed mutation the copy registers in a context it did not make', () => {
+        const data: any = enableDelayedMutations({});
+        data.__MutationContext__.delayContext.upper = [({ name }: { name: string }) => name.toUpperCase()];
+        mutateData(data, { name: 'foo' });
+        expect(data).toEqual({ name: 'foo', upper: 'FOO' });
+      });
+
+      it('should delay a mutation in a context the copy made', () => {
+        const data: { name?: string; upper?: string } = {};
+        Object.defineProperty(data, '__MutationContext__', { value: { delayContext: {} }, enumerable: false, configurable: true });
+        mutateData(data, { upper: ({ name }, { delayMarker }) => name?.toUpperCase() ?? delayMarker });
+        expect(data).toEqual({});
+        mutateData(data, { name: 'foo' });
+        finalizeMutations(data);
+        expect(data).toEqual({ name: 'foo', upper: 'FOO' });
+      });
+
+      it('should remove both keys once finalized', () => {
+        const data: any = enableDelayedMutations({});
+        finalizeMutations(data);
+        expect(Object.getOwnPropertySymbols(data)).toEqual([]);
+        expect('__MutationContext__' in data).toBe(false);
+      });
+    });
+
     it('should mark an overriding function by a registered symbol, which another loaded copy reads', () => {
       expect((overrideMutateDataProperty(() => 'value') as any)[Symbol.for('jhipster.OverrideMutation')]).toBe(true);
     });

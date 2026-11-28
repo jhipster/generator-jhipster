@@ -23,6 +23,13 @@
  */
 export const MUTATION_CONTEXT_SYMBOL: unique symbol = Symbol.for('jhipster.MutationContext');
 
+/**
+ * The key of the mutation context before it was a symbol, which a copy of generator-jhipster 9.4.0 or older (the nested
+ * one of a blueprint) reads and writes: a context has it too, the same as the symbol's.
+ * @deprecated TODO v11: remove.
+ */
+export const LEGACY_MUTATION_CONTEXT_KEY = '__MutationContext__';
+
 export const DelayedMutation = '__DelayedMutation__';
 export const UndefinedMutation = '__UndefinedMutation__';
 
