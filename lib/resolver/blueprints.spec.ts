@@ -51,6 +51,12 @@ describe('resolver - blueprints', () => {
           // A checkout in a folder named after something else than its package.
           'foo-worktree/package.json': { name: 'generator-jhipster-foo', type: 'module' },
           'foo-worktree/generators/client/index.js': 'export default class {}',
+          // A checkout of a package published under another name, installed as `generator-jhipster-foo@npm:@scope/...`.
+          'aliased-worktree/package.json': { name: '@scope/generator-jhipster-foo', type: 'module' },
+          'aliased-worktree/generators/client/index.js': 'export default class {}',
+          // A scoped package in a folder named after something else.
+          'scoped-worktree/package.json': { name: '@scope/generator-jhipster-baz', type: 'module' },
+          'scoped-worktree/generators/client/index.js': 'export default class {}',
         })
         .commitFiles();
       npmPaths = [join(process.cwd(), 'node_modules')];
@@ -82,6 +88,27 @@ describe('resolver - blueprints', () => {
       expect(resolver.lookupBlueprints(['jhipster-foo'], { packagePaths: [join(process.cwd(), 'foo-worktree')] })).toEqual([]);
       expect(resolver.getGeneratorMeta('jhipster-foo:client')).toBeDefined();
       expect(resolver.getGeneratorMeta('jhipster-foo:app')).toBeUndefined();
+    });
+
+    it('should name a blueprint of a package path after the namespace asked for, not its package name', () => {
+      const resolver = new GeneratorsResolver();
+      expect(resolver.lookupBlueprints(['jhipster-foo'], { packagePaths: [join(process.cwd(), 'aliased-worktree')] })).toEqual([]);
+      expect(resolver.getGeneratorMeta('jhipster-foo:client')).toBeDefined();
+      expect(resolver.getGeneratorMeta('@scope/jhipster-foo:client')).toBeUndefined();
+    });
+
+    it('should name a scoped blueprint of a package path in a folder named after something else', () => {
+      const resolver = new GeneratorsResolver();
+      expect(resolver.lookupBlueprints(['@scope/jhipster-baz'], { packagePaths: [join(process.cwd(), 'scoped-worktree')] })).toEqual([]);
+      expect(resolver.getGeneratorMeta('@scope/jhipster-baz:client')).toBeDefined();
+    });
+
+    it('should name the blueprints of package paths after their package name when several are asked for', () => {
+      const resolver = new GeneratorsResolver();
+      const packagePaths = [join(process.cwd(), 'aliased-worktree'), join(process.cwd(), 'scoped-worktree')];
+      expect(resolver.lookupBlueprints(['@scope/jhipster-foo', '@scope/jhipster-baz'], { packagePaths })).toEqual([]);
+      expect(resolver.getGeneratorMeta('@scope/jhipster-foo:client')).toBeDefined();
+      expect(resolver.getGeneratorMeta('jhipster-foo:client')).toBeUndefined();
     });
 
     it('should resolve in the store given', () => {
