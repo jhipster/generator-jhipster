@@ -41,6 +41,7 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
 ];
 
 const changelogDir = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog`;
+const fakeDataDir = `${SERVER_MAIN_RES_DIR}config/liquibase/fake-data`;
 const masterXml = `${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`;
 
 const jdlApplication = (config = '') => `
@@ -115,6 +116,13 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
       runResult.assertFile(`${changelogDir}/20200101000100_added_entity_Customer.xml`);
       runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200101000100_added_entity_Customer.xml');
     });
+    it('should write the fake data of the changelog in its own file', () => {
+      runResult.assertFile(`${fakeDataDir}/20200101000100_entity_customer.csv`);
+      runResult.assertFileContent(
+        `${changelogDir}/20200101000100_added_entity_Customer.xml`,
+        'file="../fake-data/20200101000100_entity_customer.csv"',
+      );
+    });
   });
 
   describe('when adding a field', () => {
@@ -137,6 +145,14 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
     it('should not write the changelog creating the entity again', () => {
       expect(runResult.getSnapshot(`**/${changelogDir}/20200101000100_added_entity_Customer.xml`)).toEqual({});
+    });
+    it('should write the fake data of the field in its own file', () => {
+      runResult.assertFile(`${fakeDataDir}/20200102000100_entity_customer.csv`);
+      runResult.assertFileContent(
+        `${changelogDir}/20200102000100_updated_entity_migrate_Customer.xml`,
+        'file="../fake-data/20200102000100_entity_customer.csv"',
+      );
+      expect(runResult.getSnapshot(`**/${fakeDataDir}/customer.csv`)).toEqual({});
     });
   });
 
