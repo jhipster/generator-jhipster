@@ -49,7 +49,7 @@ import type { Application as SpringDataRelationalApplication } from '../spring-b
 
 import { addEntityFiles, fakeFiles, updateConstraintsFiles, updateEntityFiles, updateMigrateFiles } from './changelog-files.ts';
 import { liquibaseFiles } from './files.ts';
-import { getLiquibaseEntityChanges } from './internal/entity-changes.ts';
+import { CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY } from './internal/constants.ts';
 import {
   addLiquibaseChangelogCallback,
   addLiquibaseConstraintsChangelogCallback,
@@ -237,7 +237,9 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   get default() {
     return this.asDefaultTaskGroup({
       calculateChangelogs({ application, entities }) {
-        const entityChanges = getLiquibaseEntityChanges(this);
+        const entityChanges = this.getContextData<BaseChangelog<LiquibaseEntity>[] | undefined>(CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY, {
+          factory: () => undefined,
+        });
         if (!application.databaseTypeSql || this.options.skipDbChangelog || !entityChanges) {
           return;
         }

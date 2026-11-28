@@ -22,7 +22,7 @@ import { mutateData } from '../../../../lib/utils/object.ts';
 import { mutateField as mutateBaseApplicationField } from '../../../base-application/entity.ts';
 import BaseEntityChangesGenerator from '../../../base-entity-changes/index.ts';
 import { mutateField as mutateJavaField } from '../../../java/application.ts';
-import { setLiquibaseEntityChanges } from '../../internal/entity-changes.ts';
+import { CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY } from '../../internal/constants.ts';
 import type {
   Application as LiquibaseApplication,
   Config as LiquibaseConfig,
@@ -54,7 +54,7 @@ export default class LiquibaseEntityChangesGenerator extends BaseEntityChangesGe
   get default() {
     return this.asDefaultTaskGroup({
       giveEntityChanges({ entityChanges }) {
-        setLiquibaseEntityChanges(this, entityChanges ?? []);
+        this.getContextData(CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY, { override: entityChanges ?? [] });
       },
     });
   }
