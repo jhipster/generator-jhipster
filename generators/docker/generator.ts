@@ -104,36 +104,27 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
       },
       packageJsonScripts({ application }) {
         // The scripts of the root package.json that do not depend on the files written, written by javascript-simple-application:
-        // a script already set, by a blueprint, is kept, and a blueprint changes them before writing.
-        const { databaseType, databaseTypeSql, prodDatabaseType, packageJsonScripts } = application;
-        let postServicesSleep;
-
+        // a script already set, by a blueprint, is kept.
+        const { databaseType, databaseTypeSql, prodDatabaseType, dockerServicesDir } = application;
         const dbType = databaseTypeSql ? prodDatabaseType : databaseType;
-        if (application.dockerServices.includes(dbType!)) {
-          const dockerFile = `${application.dockerServicesDir}${dbType}.yml`;
-          mutateDefaults(packageJsonScripts, {
-            'docker:db:up': `docker compose -f ${dockerFile} up --wait`,
-            'docker:db:down': `docker compose -f ${dockerFile} down -v`,
-          });
-          if (application.databaseTypeCassandra) {
-            // Wait for migration
-            postServicesSleep = 10;
-          }
-        } else {
-          mutateDefaults(packageJsonScripts, {
-            'docker:db:up': `echo "Docker for db ${dbType} not configured for application ${application.baseName}"`,
-          });
-        }
-
-        if (postServicesSleep) {
-          mutateDefaults(packageJsonScripts, { 'postservices:up': `sleep ${postServicesSleep}` });
-        }
-        mutateDefaults(packageJsonScripts, {
-          'app:up': `docker compose -f ${application.dockerServicesDir}app.yml up --wait`,
-          'ci:e2e:prepare:docker': 'npm run services:up --if-present && docker ps -a',
-          'ci:e2e:prepare': 'npm run ci:e2e:prepare:docker',
-          'ci:e2e:teardown': 'npm run ci:e2e:teardown:docker --if-present',
-        });
+        const dbDockerFile = `${dockerServicesDir}${dbType}.yml`;
+        mutateDefaults(
+          application.packageJsonScripts,
+          application.dockerServices.includes(dbType!) ?
+            {
+              'docker:db:up': `docker compose -f ${dbDockerFile} up --wait`,
+              'docker:db:down': `docker compose -f ${dbDockerFile} down -v`,
+              // Waits for the migration.
+              ...(application.databaseTypeCassandra ? { 'postservices:up': 'sleep 10' } : {}),
+            }
+          : { 'docker:db:up': `echo "Docker for db ${dbType} not configured for application ${application.baseName}"` },
+          {
+            'app:up': `docker compose -f ${dockerServicesDir}app.yml up --wait`,
+            'ci:e2e:prepare:docker': 'npm run services:up --if-present && docker ps -a',
+            'ci:e2e:prepare': 'npm run ci:e2e:prepare:docker',
+            'ci:e2e:teardown': 'npm run ci:e2e:teardown:docker --if-present',
+          },
+        );
       },
       addAppServices({ application, source }) {
         const writeInitialServicesFile = () => {
