@@ -23,6 +23,7 @@ import { mutateField as mutateBaseApplicationField } from '../../../base-applica
 import BaseEntityChangesGenerator from '../../../base-entity-changes/index.ts';
 import { mutateField as mutateJavaField } from '../../../java/application.ts';
 import { CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY } from '../../internal/constants.ts';
+import type { LiquibaseEntityChanges } from '../../internal/types.ts';
 import type {
   Application as LiquibaseApplication,
   Config as LiquibaseConfig,
@@ -53,8 +54,19 @@ export default class LiquibaseEntityChangesGenerator extends BaseEntityChangesGe
 
   get default() {
     return this.asDefaultTaskGroup({
-      giveEntityChanges({ entityChanges }) {
-        this.getContextData(CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY, { override: entityChanges ?? [] });
+      giveEntityChanges({ application, entities, entityChanges = [] }) {
+        // The entities the options give, else the ones with changelogs.
+        const entitiesToWrite =
+          this.options.entities ?? entities.filter(entity => !entity.skipDbChangelog && !entity.skipServer).map(entity => entity.name);
+        this.getContextData<LiquibaseEntityChanges>(CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY, {
+          override: {
+            entityChanges: entityChanges.filter(
+              entityChange => entitiesToWrite.length === 0 || entitiesToWrite.includes(entityChange.entityName),
+            ),
+            // Recreating the initial changelog writes the changelogs of the entities again, as without incremental changelogs.
+            incremental: application.incrementalChangelog && !this.recreateInitialChangelog,
+          },
+        });
       },
     });
   }

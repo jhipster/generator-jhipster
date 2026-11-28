@@ -17,5 +17,5 @@
  * limitations under the License.
  */
 
-/** The changes of the entities the liquibase generator writes the changelogs of, given by the generator of its mode. */
+/** The changes of the entities the liquibase generator writes the changelogs of, given by the generator of its mode (see LiquibaseEntityChanges). */
 export const CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY = 'jhipster:liquibase:entity-changes';

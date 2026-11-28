@@ -50,7 +50,6 @@ export type BaseChangelog<E extends BaseApplicationEntity = BaseApplicationEntit
     jhiPrefix?: string;
     reactive: boolean | undefined;
     incrementalChangelog: boolean;
-    recreateInitialChangelog: boolean;
   };
   newEntity: boolean;
   changedEntity: boolean;
