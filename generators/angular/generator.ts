@@ -118,6 +118,10 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:eslint');
         await this.composeWithJHipster('jhipster:client:common');
+        if (this.jhipsterConfigWithDefaults.skipServer) {
+          // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
+          await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
+        }
         if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {
           await this.composeWithJHipster('jhipster:client:encode-csrf-token');
         }

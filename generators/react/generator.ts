@@ -125,6 +125,10 @@ export default class ReactGenerator extends ReactApplicationGenerator {
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:eslint');
         await this.composeWithJHipster('jhipster:client:common');
+        if (this.jhipsterConfigWithDefaults.skipServer) {
+          // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
+          await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
+        }
         // The models of the entities are the types of the REST API.
         await this.composeWithJHipster('jhipster:client:rest-domain');
         if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {

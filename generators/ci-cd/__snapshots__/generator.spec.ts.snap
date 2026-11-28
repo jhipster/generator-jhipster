@@ -351,6 +351,7 @@ exports[`generator - ci-cd cli with multiples values should match context snapsh
     "lint-staged": "LINT_STAGED_VERSION",
     "npm": "NPM_VERSION",
     "pnpm": "PNPM_VERSION",
+    "sonarqube-scanner": "SONARQUBE_SCANNER_VERSION",
     "wait-on": "WAIT_ON_VERSION",
   },
   "nodePackageManager": "npm",

@@ -22,37 +22,36 @@ import { before, describe, it } from 'expect-node';
 import { basicHelpers as helpers, result as runResult } from '#testing';
 
 // sonar-project.properties is a configuration of the generator, which the tests of the generated application do not read.
+// A client without a backend composes Sonar, a backend composing it otherwise.
 describe('client sonar properties', () => {
-  describe('with the client in its own folder', () => {
-    before(() => helpers.runJHipster('angular').withJHipsterConfig({ clientRootDir: 'client/' }));
+  describe('without a backend, with the client in its own folder', () => {
+    before(() => helpers.runJHipster('angular').withJHipsterConfig({ skipServer: true, clientRootDir: 'client/' }));
 
     it('adds the client sources to the sources and the tests', () => {
-      runResult.assertFileContent('sonar-project.properties', /^sonar\.sources = src, client\/src$/m);
-      runResult.assertFileContent('sonar-project.properties', /^sonar\.tests = src, client\/src$/m);
+      runResult.assertFileContent('sonar-project.properties', /^sonar\.sources = client\/src$/m);
+      runResult.assertFileContent('sonar-project.properties', /^sonar\.tests = client\/src$/m);
     });
   });
 
-  describe('with the client under src', () => {
-    before(() => helpers.runJHipster('angular').withJHipsterConfig({}));
-
-    it('keeps src as the sources and the tests', () => {
-      runResult.assertFileContent('sonar-project.properties', /^sonar\.sources = src$/m);
-      runResult.assertFileContent('sonar-project.properties', /^sonar\.tests = src$/m);
-    });
-  });
-
-  describe('with the client under src, without a Java backend', () => {
-    before(() =>
-      helpers
-        .runJHipster('angular')
-        .withJHipsterConfig({ skipServer: true })
-        .withSharedApplication({ backendType: 'NodeJS', backendTypeJavaAny: false }),
-    );
+  describe('without a backend, with the client under src', () => {
+    before(() => helpers.runJHipster('angular').withJHipsterConfig({ skipServer: true }));
 
     it('adds src as the sources and the tests', () => {
       runResult.assertFileContent('sonar-project.properties', /^sonar\.sources = src$/m);
       runResult.assertFileContent('sonar-project.properties', /^sonar\.tests = src$/m);
       runResult.assertFileContent('sonar-project.properties', /^sonar\.test\.inclusions = src\/main\/webapp\/app\/\*\*\/\*\.spec\.ts$/m);
+    });
+
+    it('adds the npm scanner', () => {
+      runResult.assertJsonFileContent('package.json', { scripts: { 'sonar:scanner': 'sonar-scanner' } });
+    });
+  });
+
+  describe('with a backend', () => {
+    before(() => helpers.runJHipster('angular').withJHipsterConfig({}));
+
+    it('leaves Sonar to the backend', () => {
+      runResult.assertNoFile('sonar-project.properties');
     });
   });
 });
