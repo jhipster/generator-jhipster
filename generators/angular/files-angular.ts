@@ -452,7 +452,11 @@ export const files = asWriteFilesSection({
     {
       condition: generator => generator.enableTranslation,
       ...clientApplicationTemplatesBlock(),
-      templates: ['shared/language/translate.directive.spec.ts', 'shared/language/label.pipe.spec.ts'],
+      templates: [
+        'shared/language/translate.directive.spec.ts',
+        'shared/language/label.pipe.spec.ts',
+        'shared/language/translation.provider.spec.ts',
+      ],
     },
     {
       condition: generator => generator.generateUserManagement,
