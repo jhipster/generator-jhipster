@@ -269,9 +269,10 @@ export default class ClientGenerator extends ClientApplicationGenerator {
     return this.asPostWritingTaskGroup({
       sonarSources({ application, source }) {
         const { clientFrameworkBuiltIn, clientSrcDir } = application;
-        // sonar.sources and sonar.tests hold src only: a client out of it, like one in its own folder, adds its source folder.
-        if (clientFrameworkBuiltIn && !clientSrcDir.startsWith('src/')) {
-          const clientSources = clientSrcDir.slice(0, -1);
+        // The source folder of the client in sonar.sources and sonar.tests: src when it is in it, the folder of the backend,
+        // which Sonar does not take twice.
+        if (clientFrameworkBuiltIn) {
+          const clientSources = clientSrcDir.startsWith('src/') ? 'src' : clientSrcDir.slice(0, -1);
           source.addSonarProperties?.([
             { key: 'sonar.sources', value: clientSources, valueSep: ', ' },
             { key: 'sonar.tests', value: clientSources, valueSep: ', ' },

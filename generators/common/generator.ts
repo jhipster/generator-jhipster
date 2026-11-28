@@ -18,9 +18,8 @@
  */
 
 import BaseApplicationGenerator from '../base-application/index.ts';
-import { type PropertiesFileLines, editPropertiesFileCallback } from '../base-core/support/index.ts';
 
-import { SONAR_PROPERTIES_METADATA, writeFiles } from './files.ts';
+import { writeFiles } from './files.ts';
 import type {
   Application as CommonApplication,
   Config as CommonConfig,
@@ -67,6 +66,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
     return this.asComposingTaskGroup({
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:prettier');
+        await this.composeWithJHipster('jhipster:base-simple-application:sonar');
         if (!this.jhipsterConfig.skipCommitHook) {
           await this.composeWithJHipster('jhipster:javascript-simple-application:husky');
         }
@@ -103,57 +103,6 @@ export default class CommonGenerator extends BaseApplicationGenerator<
           watch: ['concurrently', ...(client ? [clientRootDir ? clientScript('start') : 'npm:start'] : []), ...server].join(' '),
           'build-watch': ['concurrently', ...(client ? [clientScript('webapp:build:dev -- --watch')] : []), ...server].join(' '),
         });
-      },
-      sonarSourceApi({ source }) {
-        source.ignoreSonarRule = ({ ruleId, ruleKey, resourceKey, comment }) => {
-          this.editFile(
-            'sonar-project.properties',
-            { metadata: SONAR_PROPERTIES_METADATA },
-            editPropertiesFileCallback([
-              {
-                key: 'sonar.issue.ignore.multicriteria',
-                value: ruleId,
-                valueSep: ', ',
-              },
-              {
-                key: `sonar.issue.ignore.multicriteria.${ruleId}.resourceKey`,
-                value: resourceKey,
-                comment,
-              },
-              {
-                key: `sonar.issue.ignore.multicriteria.${ruleId}.ruleKey`,
-                value: ruleKey,
-              },
-            ]),
-          );
-        };
-        source.addSonarProperties = properties => {
-          // Adds new properties before the sonar.issue.ignore.multicriteria key
-          this.editFile(
-            'sonar-project.properties',
-            { metadata: SONAR_PROPERTIES_METADATA },
-            editPropertiesFileCallback((lines, newValueCallback) => {
-              let multicriteriaIndex = lines.findIndex(line => Array.isArray(line) && line[0] === 'sonar.issue.ignore.multicriteria');
-              if (lines[multicriteriaIndex - 1] === '') {
-                multicriteriaIndex--;
-              }
-              const indexToInsert = multicriteriaIndex === -1 ? lines.length : multicriteriaIndex;
-              for (const { key, value, valueSep, comment } of properties) {
-                const existingLine = lines.find(line => Array.isArray(line) && line[0] === key) as [string, string] | undefined;
-                if (existingLine) {
-                  existingLine[1] = newValueCallback(value, existingLine[1], valueSep);
-                } else {
-                  const itemsToAdd: PropertiesFileLines = [[key, newValueCallback(value)]];
-                  if (comment) {
-                    itemsToAdd.unshift(comment);
-                  }
-                  lines.splice(indexToInsert, 0, ...itemsToAdd);
-                }
-              }
-              return lines;
-            }),
-          );
-        };
       },
     });
   }

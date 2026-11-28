@@ -396,6 +396,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/base-simple-application/generators/bootstrap/templates/template-file-base-simple-application:bootstrap.ejs": {
     "stateCleared": "modified",
   },
+  "generators/base-simple-application/generators/sonar/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/templates/template-file-base-simple-application:sonar.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/base-simple-application/index.ts": {
     "stateCleared": "modified",
   },

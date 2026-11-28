@@ -37,6 +37,7 @@ describe('lookupGeneratorsNamespaces', () => {
   "base-entity-changes",
   "base-simple-application",
   "base-simple-application:bootstrap",
+  "base-simple-application:sonar",
   "base-workspaces",
   "base-workspaces:bootstrap",
   "bootstrap",

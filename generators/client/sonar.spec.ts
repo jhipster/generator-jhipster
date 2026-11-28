@@ -40,4 +40,19 @@ describe('client sonar properties', () => {
       runResult.assertFileContent('sonar-project.properties', /^sonar\.tests = src$/m);
     });
   });
+
+  describe('with the client under src, without a Java backend', () => {
+    before(() =>
+      helpers
+        .runJHipster('angular')
+        .withJHipsterConfig({ skipServer: true })
+        .withSharedApplication({ backendType: 'NodeJS', backendTypeJavaAny: false }),
+    );
+
+    it('adds src as the sources and the tests', () => {
+      runResult.assertFileContent('sonar-project.properties', /^sonar\.sources = src$/m);
+      runResult.assertFileContent('sonar-project.properties', /^sonar\.tests = src$/m);
+      runResult.assertFileContent('sonar-project.properties', /^sonar\.test\.inclusions = src\/main\/webapp\/app\/\*\*\/\*\.spec\.ts$/m);
+    });
+  });
 });
