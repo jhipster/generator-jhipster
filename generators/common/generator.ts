@@ -66,7 +66,6 @@ export default class CommonGenerator extends BaseApplicationGenerator<
     return this.asComposingTaskGroup({
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:prettier');
-        await this.composeWithJHipster('jhipster:base-simple-application:sonar');
         if (!this.jhipsterConfig.skipCommitHook) {
           await this.composeWithJHipster('jhipster:javascript-simple-application:husky');
         }

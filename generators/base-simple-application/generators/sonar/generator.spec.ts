@@ -32,23 +32,12 @@ describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
 
-  describe('with a Java backend', () => {
+  describe('with defaults', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig();
     });
 
-    it('should write src as the sources and the tests, and its tests', () => {
-      runResult.assertFileContent('sonar-project.properties', /^sonar\.sources = src\nsonar\.tests = src\n/m);
-      runResult.assertFileContent('sonar-project.properties', /^sonar\.test\.inclusions = src\/test\/\*\*\/\*\.\*\n/m);
-    });
-  });
-
-  describe('without a Java backend', () => {
-    before(async () => {
-      await helpers.runJHipster(generator).withJHipsterConfig().withSharedApplication({ backendType: 'NodeJS', backendTypeJavaAny: false });
-    });
-
-    it('should leave the sources and the tests to the other parts', () => {
+    it('should leave the sources and the tests to the parts of the application', () => {
       runResult.assertFileContent('sonar-project.properties', /^sonar\.sources =\nsonar\.tests =\n/m);
       runResult.assertFileContent('sonar-project.properties', /^sonar\.test\.inclusions =\n/m);
     });
