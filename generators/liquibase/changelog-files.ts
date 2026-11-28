@@ -62,6 +62,21 @@ export const updateEntityFiles = asWriteFilesSection<any>({
   ],
 });
 
+export const removeEntityFiles = asWriteFilesSection<any>({
+  dbChangelog: [
+    {
+      path: SERVER_MAIN_RES_DIR,
+      templates: [
+        {
+          file: 'config/liquibase/changelog/removed_entity.xml',
+          renameTo: generator =>
+            `config/liquibase/changelog/${generator.databaseChangelog.changelogDate}_removed_entity_${generator.entity.entityClass}.xml`,
+        },
+      ],
+    },
+  ],
+});
+
 export const updateConstraintsFiles = asWriteFilesSection<any>({
   dbChangelog: [
     {

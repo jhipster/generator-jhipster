@@ -18,6 +18,8 @@
  */
 
 import { before, describe, expect, it } from 'expect-node';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { SERVER_MAIN_RES_DIR } from '../generator-constants.ts';
 import type GeneratorsByNamespace from '../types.ts';
@@ -84,12 +86,27 @@ relationship ManyToOne {
   CustomerOrder to Customer
 }`;
 
+const jdlOrder = `
+${jdlApplication()}
+entity CustomerOrder {
+  code String
+}`;
+
+const jdlCustomerOrderManyToMany = `
+${jdlCustomerAndOrder}
+relationship ManyToMany {
+  Customer{order} to CustomerOrder{customer}
+}`;
+
 const runInApplication = (jdl: string) =>
   helpers
     .runJDLInApplication(jdl)
     .withMockedSource({ except: exceptSourceMethods })
     .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
     .withOptions({ creationTimestamp: '2020-01-02' });
+
+/** Runs the jdl in the application with the entity Customer removed: its file removed, which the jdl leaves. */
+const runRemovingCustomer = (jdl: string) => runInApplication(jdl).doInDir(folder => rmSync(join(folder, '.jhipster/Customer.json')));
 
 /** The changelog objects the .yo-rc.json file declares. */
 const changelogObjects = (): Record<string, any>[] => {
@@ -253,6 +270,91 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
         'addDefaultValue tableName="customer"',
       );
       runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_constraints_Customer.xml`, 'defaultValue="bar"');
+    });
+  });
+
+  describe('when removing an entity', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerAndOrder)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runRemovingCustomer(jdlOrder);
+    });
+
+    it('should write the changelog dropping its table', () => {
+      runResult.assertFileContent(
+        `${changelogDir}/20200102000100_removed_entity_Customer.xml`,
+        'dropTable cascadeConstraints="true" tableName="customer"',
+      );
+    });
+    it('should record the file of the changelog in its object', () => {
+      const removal = changelogObjects().find(({ operation }) => operation === 'remove');
+      expect(removal).toMatchObject({
+        entityName: 'Customer',
+        liquibaseFiles: [{ changelogName: '20200102000100_removed_entity_Customer', section: 'incremental' }],
+      });
+    });
+    it('should add the changelog to master.xml after the one creating the entity', () => {
+      const master = runResult.fs.read(masterXml);
+      expect(master.indexOf('20200102000100_removed_entity_Customer.xml')).toBeGreaterThan(
+        master.indexOf('20200101000100_added_entity_Customer.xml'),
+      );
+    });
+  });
+
+  describe('when removing an entity another entity has a relationship to', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerOrderRelationship)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runRemovingCustomer(jdlOrder);
+    });
+
+    it('should write the changelog dropping the foreign key of the other entity first', () => {
+      const changelog = `${changelogDir}/20200102000100_updated_entity_CustomerOrder.xml`;
+      runResult.assertFileContent(changelog, 'dropForeignKeyConstraint baseTableName="customer_order"');
+      runResult.assertFileContent(changelog, 'column name="customer_id"');
+    });
+    it('should write the changelog dropping its table after it', () => {
+      runResult.assertFileContent(`${changelogDir}/20200102000200_removed_entity_Customer.xml`, 'tableName="customer"');
+    });
+  });
+
+  describe('when removing an entity owning a join table', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerOrderManyToMany)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runRemovingCustomer(jdlOrder);
+    });
+
+    it('should write the changelog dropping its join table, then its table', () => {
+      const changelog = Object.values(runResult.getSnapshot(`**/${changelogDir}/*_removed_entity_Customer.xml`))[0].contents!;
+      const joinTable = changelog.indexOf('dropTable cascadeConstraints="true" tableName="rel_customer__order"');
+      expect(joinTable).toBeGreaterThan(-1);
+      expect(changelog.indexOf('dropTable cascadeConstraints="true" tableName="customer"')).toBeGreaterThan(joinTable);
+    });
+  });
+
+  describe('when regenerating after removing an entity', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerAndOrder)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runRemovingCustomer(jdlOrder);
+      await runInApplication(jdlOrder).withOptions({ creationTimestamp: '2020-01-03' });
+    });
+
+    it('should not write the changelog dropping its table again', () => {
+      expect(runResult.getSnapshot(`**/${changelogDir}/*_removed_entity_*`)).toEqual({});
+    });
+    it('should keep the changelogs of the entity in master.xml', () => {
+      runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200101000100_added_entity_Customer.xml');
+      runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200102000100_removed_entity_Customer.xml');
     });
   });
 

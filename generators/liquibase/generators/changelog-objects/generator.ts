@@ -46,7 +46,7 @@ type ChangelogObject = EntityChangelogObject & { name: string; liquibaseFiles?: 
  * The changes of the entities the liquibase generator writes the changelogs of, from the changelog objects the
  * database-changelogs generator records: the changelogs of this generation, and again the creation of an entity no
  * changelog followed. The files of each changelog are recorded in its object (liquibaseFiles), and every recorded one is
- * added to master.xml.
+ * added to master.xml. A removal of an entity drops its table, the entity at its previous state.
  */
 export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationGenerator<
   LiquibaseEntity,
@@ -146,17 +146,27 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
 
   /**
    * The changes of the entities, from the changelog objects whose changelogs this generation writes: a creation writes the
-   * changelog of the entity, an update the changelogs of its changes, the previous state of the entity the one its former
-   * changelog recorded.
+   * changelog of the entity, an update the changelogs of its changes and a removal the one dropping its table, the previous
+   * state of the entity the one its former changelog recorded.
    */
   #entityChangesFromObjects(entities: LiquibaseEntity[]): LiquibaseEntityChange[] {
     const entitiesByName = new Map(entities.map(entity => [entity.name, entity]));
+    // The entities this generation removes, at their previous state: the other entity of the relationships removed with them.
+    const removedEntities = new Map(
+      this.#changelogsToWrite
+        .filter(({ operation, previousEntity }) => operation === 'remove' && previousEntity)
+        .map(({ entityName, previousEntity }) => [entityName, this.#recordedEntity(entityName, previousEntity!)]),
+    );
+    const otherEntities = new Map([...removedEntities, ...entitiesByName]);
+    for (const [entityName, removedEntity] of removedEntities) {
+      this.#linkRelationships(entityName, removedEntity, otherEntities);
+    }
     const entityChanges: LiquibaseEntityChange[] = [];
     for (const changelog of this.#changelogsToWrite) {
       const { changelogDate, entityName, operation } = changelog;
-      const entity = entitiesByName.get(entityName);
-      if (operation === 'remove' || !entity) {
-        this.log.warn(`The entity ${entityName} was removed: its table is not dropped, the database has to be changed by hand.`);
+      const entity = operation === 'remove' ? removedEntities.get(entityName) : entitiesByName.get(entityName);
+      if (!entity) {
+        this.log.warn(`The entity ${entityName} has no state to write its changelog from: the database has to be changed by hand.`);
         continue;
       }
       const base = {
@@ -178,12 +188,17 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
         entityChanges.push(this.#ofObject(changelog, { ...base, newEntity: true, incremental: Boolean(entity.incrementalChangelogDate) }));
         continue;
       }
+      if (operation === 'remove') {
+        // The entity at its previous state, prepared like the previous state of an update.
+        entityChanges.push(this.#ofObject(changelog, { ...base, newEntity: false, removedEntity: true, previousEntity: entity }));
+        continue;
+      }
       if (changelog.changedProperties?.length) {
         this.log.warn(
           `The ${changelog.changedProperties.join(', ')} of the entity ${entityName} changed: the changelog does not migrate it, the database has to be changed by hand.`,
         );
       }
-      entityChanges.push(this.#ofObject(changelog, this.#entityUpdate(base, changelog, entitiesByName)));
+      entityChanges.push(this.#ofObject(changelog, this.#entityUpdate(base, changelog, otherEntities)));
     }
     return entityChanges;
   }
@@ -194,30 +209,43 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
     return entityChange;
   }
 
+  /** An entity as a changelog object records it, to prepare like an entity file. */
+  #recordedEntity(entityName: string, recorded: Record<string, any>): LiquibaseEntity {
+    const entity = structuredClone(recorded);
+    return {
+      ...entity,
+      name: entityName,
+      fields: entity.fields ?? [],
+      relationships: entity.relationships ?? [],
+    } as unknown as LiquibaseEntity;
+  }
+
+  /**
+   * Gives the relationships of a recorded entity the handlers the entity files declare in their options, and their other
+   * entity, whose primary key their foreign key references: the entity as it is now, or at its previous state when this
+   * generation removes it.
+   */
+  #linkRelationships(entityName: string, entity: LiquibaseEntity, otherEntities: Map<string, LiquibaseEntity>): void {
+    entity.relationships = entity.relationships.map(({ onDelete, onUpdate, ...relationship }: Record<string, any>) => {
+      const otherEntity = otherEntities.get(upperFirst(relationship.otherEntityName));
+      if (!otherEntity) {
+        throw new Error(
+          `The relationship ${relationship.relationshipName} of the entity ${entityName} references the entity ${relationship.otherEntityName}, which does not exist: its changelog cannot be written.`,
+        );
+      }
+      return { ...relationship, otherEntity, options: { ...relationship.options, onDelete, onUpdate } };
+    }) as unknown as LiquibaseEntity['relationships'];
+  }
+
   /** The changes of an entity a changelog object updates, its previous state an entity to prepare like an entity file. */
   #entityUpdate(
     base: Omit<BaseChangelog<LiquibaseEntity>, 'newEntity'>,
     changelog: EntityChangelogObject,
-    entitiesByName: Map<string, LiquibaseEntity>,
+    otherEntities: Map<string, LiquibaseEntity>,
   ): BaseChangelog<LiquibaseEntity> {
     const { entity } = base;
-    const recorded = structuredClone(changelog.previousEntity ?? {});
-    const previousEntity = {
-      ...recorded,
-      name: changelog.entityName,
-      fields: recorded.fields ?? [],
-      // The handlers of a relationship, which the entity files declare in its options, and its other entity as it is now,
-      // whose primary key its foreign key references.
-      relationships: (recorded.relationships ?? []).map(({ onDelete, onUpdate, ...relationship }: Record<string, any>) => {
-        const otherEntity = entitiesByName.get(upperFirst(relationship.otherEntityName));
-        if (!otherEntity) {
-          throw new Error(
-            `The relationship ${relationship.relationshipName} of the entity ${changelog.entityName} references the entity ${relationship.otherEntityName}, which does not exist: its changelog cannot be written.`,
-          );
-        }
-        return { ...relationship, otherEntity, options: { ...relationship.options, onDelete, onUpdate } };
-      }),
-    } as unknown as LiquibaseEntity;
+    const previousEntity = this.#recordedEntity(changelog.entityName, changelog.previousEntity ?? {});
+    this.#linkRelationships(changelog.entityName, previousEntity, otherEntities);
     const byName = <T, K extends keyof T>(items: T[], key: K, names: string[] = []) =>
       items.filter(item => names.includes(item[key] as string));
     const fields = entity.fields.filter(field => !field.transient);
