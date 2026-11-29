@@ -2168,7 +2168,7 @@ export class UserManagementFormService {
           type="submit"
           id="save-entity"
           data-cy="entityCreateSaveButton"
-          [disabled]="isSaving()"
+          [disabled]="editForm().submitting()"
           class="btn btn-primary"
         >
           <fa-icon icon="floppy-disk" />&nbsp;<span>Save</span>
@@ -2278,7 +2278,6 @@ describe("UserManagement Management Update Component", () => {
 
       // WHEN
       comp.save();
-      expect(comp.isSaving()).toEqual(true);
       saveSubject.next(userManagement);
       saveSubject.complete();
 
@@ -2291,7 +2290,6 @@ describe("UserManagement Management Update Component", () => {
       expect(userManagementService.update).toHaveBeenCalledWith(
         expect.objectContaining(userManagement),
       );
-      expect(comp.isSaving()).toEqual(false);
     });
 
     it("should call create service on save for new entity", () => {
@@ -2309,14 +2307,12 @@ describe("UserManagement Management Update Component", () => {
 
       // WHEN
       comp.save();
-      expect(comp.isSaving()).toEqual(true);
       saveSubject.next(userManagement);
       saveSubject.complete();
 
       // THEN
       expect(userManagementFormService.getUserManagement).toHaveBeenCalled();
       expect(userManagementService.create).toHaveBeenCalled();
-      expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).toHaveBeenCalled();
     });
 
@@ -2337,10 +2333,9 @@ describe("UserManagement Management Update Component", () => {
 
       // THEN
       expect(await result).toBeUndefined();
-      expect(comp.isSaving()).toEqual(false);
     });
 
-    it("should set isSaving to false on error", () => {
+    it("should not go back on error", () => {
       // GIVEN
       const saveSubject = new Subject<IUserManagement>();
       const userManagement = { id: 123, login: "Ozella.Kertzmann" };
@@ -2351,12 +2346,10 @@ describe("UserManagement Management Update Component", () => {
 
       // WHEN
       comp.save();
-      expect(comp.isSaving()).toEqual(true);
       saveSubject.error("This is an error!");
 
       // THEN
       expect(userManagementService.update).toHaveBeenCalled();
-      expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).not.toHaveBeenCalled();
     });
 
@@ -2494,7 +2487,6 @@ import { UserManagementFormService } from "./user-management-form.service";
   ],
 })
 export class UserManagementUpdate implements OnInit {
-  readonly isSaving = signal(false);
   userManagement: IUserManagement | null = null;
 
   private readonly userManagementService = inject(UserManagementService);
@@ -2548,7 +2540,6 @@ export class UserManagementUpdate implements OnInit {
   }
 
   save(): Promise<TreeValidationResult> {
-    this.isSaving.set(true);
     const userManagement = this.userManagementFormService.getUserManagement(
       this.userManagementModel(),
       this.userManagement,
@@ -2574,7 +2565,6 @@ export class UserManagementUpdate implements OnInit {
         tap({
           next: () => this.onSaveSuccess(),
           error: () => this.onSaveError(),
-          finalize: () => this.onSaveFinalize(),
         }),
       ),
     );
@@ -2586,10 +2576,6 @@ export class UserManagementUpdate implements OnInit {
 
   private onSaveError(): void {
     // API for inheritance.
-  }
-
-  private onSaveFinalize(): void {
-    this.isSaving.set(false);
   }
 
   private updateForm(userManagement: IUserManagement): void {
@@ -2934,6 +2920,28 @@ describe("UserManagement screens", () => {
       flushAll(sample);
 
       expect(previousState).toHaveBeenCalled();
+    });
+
+    it("should disable the save while saving", async () => {
+      const fixture = await render();
+      vi.spyOn(fixture.componentInstance, "previousState");
+      const saveButton: HTMLButtonElement =
+        fixture.nativeElement.querySelector("#save-entity");
+
+      // The save is what is tested, whatever the validity of the sample.
+      const submission = submit(fixture.componentInstance.editForm, {
+        action: () => fixture.componentInstance.save(),
+        ignoreValidators: "all",
+      });
+      TestBed.tick();
+
+      expect(saveButton.disabled).toBe(true);
+
+      flushAll(sample);
+      await submission;
+      await fixture.whenStable();
+
+      expect(saveButton.disabled).toBe(false);
     });
 
     it("should accept the actions", async () => {

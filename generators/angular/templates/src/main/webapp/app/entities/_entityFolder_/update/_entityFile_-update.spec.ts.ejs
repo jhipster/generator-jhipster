@@ -245,7 +245,6 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
             // WHEN
             comp.save();
-            expect(comp.isSaving()).toEqual(true);
             saveSubject.next(<%- entityInstance %>);
             saveSubject.complete();
 
@@ -253,7 +252,6 @@ describe('<%- entityAngularName %> Management Update Component', () => {
             expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled<%- angularFormKeepsEmptyValues ? `With(comp.${entityInstance}Model(), ${entityInstance})` : '()' %>;
             expect(comp.previousState).toHaveBeenCalled();
             expect(<%- entityInstance %>Service.update).toHaveBeenCalledWith(expect.objectContaining(<%- entityInstance %>));
-            expect(comp.isSaving()).toEqual(false);
         });
 
 <%_ } _%>
@@ -270,14 +268,12 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
             // WHEN
             comp.save();
-            expect(comp.isSaving()).toEqual(true);
             saveSubject.next(<%- entityInstance %>);
             saveSubject.complete();
 
             // THEN
             expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled();
             expect(<%- entityInstance %>Service.create).toHaveBeenCalled();
-            expect(comp.isSaving()).toEqual(false);
             expect(comp.previousState).toHaveBeenCalled();
         });
 <%_ } else { _%>
@@ -293,14 +289,12 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
             // WHEN
             comp.save();
-            expect(comp.isSaving()).toEqual(true);
             saveSubject.next(<%- entityInstance %>);
             saveSubject.complete();
 
             // THEN
             expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled();
             expect(<%- entityInstance %>Service.create).toHaveBeenCalledWith(expect.objectContaining(<%- entityInstance %>));
-            expect(comp.isSaving()).toEqual(false);
             expect(comp.previousState).toHaveBeenCalled();
         });
 <%_ } _%>
@@ -320,11 +314,10 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
             // THEN
             expect(await result).toBeUndefined();
-            expect(comp.isSaving()).toEqual(false);
         });
 <%_ if (updatableEntity) { _%>
 
-        it('should set isSaving to false on error', () => {
+        it('should not go back on error', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
             const <%- entityInstance %> = <%- builtInUserManagement ? testEntityPrimaryKey0.replace('{', '{ id: 123,') : testEntityPrimaryKey0 %>;
@@ -335,12 +328,10 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
             // WHEN
             comp.save();
-            expect(comp.isSaving()).toEqual(true);
             saveSubject.error('This is an error!');
 
             // THEN
             expect(<%- entityInstance %>Service.update).toHaveBeenCalled();
-            expect(comp.isSaving()).toEqual(false);
             expect(comp.previousState).not.toHaveBeenCalled();
         });
 <%_ } _%>

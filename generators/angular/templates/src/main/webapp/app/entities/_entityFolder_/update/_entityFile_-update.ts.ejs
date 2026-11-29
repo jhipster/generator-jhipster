@@ -115,7 +115,6 @@ import { <%- entityAngularName %>FormService } from './<%- entityFileName %>-for
     ],
 })
 export class <%- entityAngularName %>Update implements OnInit {
-    readonly isSaving = signal(false);
     <%- entityInstance %>: I<%- entityAngularName %> | null = null;
 <%_ for (const enumField of enumTypeFields) { _%>
     <%- enumField.enumInstance %>Values = Object.keys(<%- enumField.fieldType %>);
@@ -231,7 +230,6 @@ export class <%- entityAngularName %>Update implements OnInit {
     }
 
     save(): Promise<TreeValidationResult> {
-        this.isSaving.set(true);
         const <%- entityInstance %> = this.<%- entityInstance %>FormService.get<%- entityAngularName %>(this.<%- entityInstance %>Model()<%- angularFormKeepsEmptyValues ? `, this.${entityInstance}` : '' %>);
 <%_ if (primaryKey.autoGenerate || builtInUserManagement) { _%>
   <%_ if (updatableEntity) { _%>
@@ -259,7 +257,7 @@ export class <%- entityAngularName %>Update implements OnInit {
         return toSubmissionResult(
             this.editForm,
             this.serverErrorFields,
-            result.pipe(tap({ next: () => this.onSaveSuccess(), error: () => this.onSaveError(), finalize: () => this.onSaveFinalize() })),
+            result.pipe(tap({ next: () => this.onSaveSuccess(), error: () => this.onSaveError() })),
         );
     }
 
@@ -269,10 +267,6 @@ export class <%- entityAngularName %>Update implements OnInit {
 
     private onSaveError(): void {
         // API for inheritance.
-    }
-
-    private onSaveFinalize(): void {
-        this.isSaving.set(false);
     }
 
     private updateForm(<%- entityInstance %>: I<%- entityAngularName %>): void {
