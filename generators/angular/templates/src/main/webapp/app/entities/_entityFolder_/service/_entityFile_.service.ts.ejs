@@ -34,10 +34,6 @@ import {
 import { <%- (applicationTypeGateway || applicationTypeMicroservice) && locals.microserviceName ? 'microserviceContextPath, ' : '' %>serverApiUrl } from 'app/config';
 import { createRequestOption<%- searchEngineAny ? `, ${searchType}` : '' %> } from 'app/core/request';
 import { I<%- entityAngularName %><% if (!readOnly) { %>, New<%- entityAngularName %><% } %> } from '../<%- entityFileName %>.model';
-<%_ if (!readOnly && updatableEntity) { _%>
-
-export type PartialUpdate<%- entityAngularName %> = Partial<I<%- entityAngularName %>> & Pick<I<%- entityAngularName %>, '<%- primaryKey.name %>'>;
-<%_ } _%>
 
 @Service()
 export class <%- entityAngularNamePlural %>Service {
@@ -73,10 +69,6 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
 
     update(<%- entityInstance %>: I<%- entityAngularName %>): Observable<I<%- entityAngularName %>> {
         return this.http.put<I<%- entityAngularName %>>(`${this.resourceUrl}/${encodeURIComponent(this.get<%- entityAngularName %>Identifier(<%- entityInstance %>))}`, <%- entityInstance %>);
-    }
-
-    partialUpdate(<%- entityInstance %>: PartialUpdate<%- entityAngularName %>): Observable<I<%- entityAngularName %>> {
-        return this.http.patch<I<%- entityAngularName %>>(`${this.resourceUrl}/${encodeURIComponent(this.get<%- entityAngularName %>Identifier(<%- entityInstance %>))}`, <%- entityInstance %>);
     }
 <%_ } _%>
 
