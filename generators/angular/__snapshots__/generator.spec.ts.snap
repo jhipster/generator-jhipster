@@ -1320,30 +1320,6 @@ describe("UserManagement Service", () => {
       expect(expectedResult).toMatchObject(expected);
     });
 
-    it("should partial update a UserManagement", () => {
-      const patchObject = { ...sampleWithPartialData };
-      const returnedFromService = { ...requireRestSample };
-      const expected = { ...sampleWithRequiredData };
-
-      service
-        .partialUpdate(patchObject)
-        .subscribe((resp) => (expectedResult = resp));
-
-      const req = httpMock.expectOne({ method: "PATCH" });
-      req.flush(returnedFromService);
-      expect(expectedResult).toMatchObject(expected);
-    });
-
-    it("should send a partial update as it is, without the dates it does not have", () => {
-      service
-        .partialUpdate({ login: sampleWithRequiredData.login })
-        .subscribe();
-
-      const req = httpMock.expectOne({ method: "PATCH" });
-      expect(req.request.body).toEqual({ login: sampleWithRequiredData.login });
-      req.flush(requireRestSample);
-    });
-
     it("should return a list of UserManagement", () => {
       const returnedFromService = { ...requireRestSample };
 
@@ -1531,9 +1507,6 @@ import { serverApiUrl } from "app/config";
 import { createRequestOption } from "app/core/request";
 import { IUserManagement, NewUserManagement } from "../user-management.model";
 
-export type PartialUpdateUserManagement = Partial<IUserManagement> &
-  Pick<IUserManagement, "login">;
-
 @Service()
 export class UserManagementsService {
   readonly userManagementsParams = signal<
@@ -1572,15 +1545,6 @@ export class UserManagementService extends UserManagementsService {
 
   update(userManagement: IUserManagement): Observable<IUserManagement> {
     return this.http.put<IUserManagement>(
-      \`\${this.resourceUrl}/\${encodeURIComponent(this.getUserManagementIdentifier(userManagement))}\`,
-      userManagement,
-    );
-  }
-
-  partialUpdate(
-    userManagement: PartialUpdateUserManagement,
-  ): Observable<IUserManagement> {
-    return this.http.patch<IUserManagement>(
       \`\${this.resourceUrl}/\${encodeURIComponent(this.getUserManagementIdentifier(userManagement))}\`,
       userManagement,
     );
