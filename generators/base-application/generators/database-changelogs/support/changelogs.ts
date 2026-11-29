@@ -165,9 +165,7 @@ const changedEntityProperties = (before: EntityConfig, after: EntityConfig): str
   ENTITY_CHANGELOG_PROPERTIES.filter(property => !isDeepStrictEqual(before[property], after[property]));
 
 const findChangelogs = (generator: Generator): EntityChangelogObject[] =>
-  (generator.findObjects('changelog') as unknown as EntityChangelogObject[]).toSorted((a, b) =>
-    a.changelogDate.localeCompare(b.changelogDate),
-  );
+  generator.findObjects<EntityChangelogObject>('changelog').toSorted((a, b) => a.changelogDate.localeCompare(b.changelogDate));
 
 /** The name of a changelog: a name of the JDL, which does not start with a digit, keeping the changelogs in the order of their dates. */
 const changelogName = ({ changelogDate, entityName }: Pick<EntityChangelogObject, 'changelogDate' | 'entityName'>): string =>
