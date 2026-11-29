@@ -77,6 +77,26 @@ library.add(
     );
   });
 
+  it('does not add again an item the list has without its comma', () => {
+    const withoutComma = `library.add(
+  faAsterisk
+  // jhipster-needle-add-icon-to-library
+);`;
+    expect(addListItem({ needle: 'add-icon-to-library', item: 'faAsterisk' }).call(gen, withoutComma, 'file')).toBe(withoutComma);
+  });
+
+  it('gives its comma to the item before the needle that has none', () => {
+    const withoutComma = `library.add(
+  faAsterisk
+  // jhipster-needle-add-icon-to-library
+);`;
+    expect(addListItem({ needle: 'add-icon-to-library', item: 'faCircleInfo' }).call(gen, withoutComma, 'file')).toBe(`library.add(
+  faAsterisk,
+  faCircleInfo,
+  // jhipster-needle-add-icon-to-library
+);`);
+  });
+
   it('adds an item another one starts with', () => {
     expect(addListItem({ needle: 'add-icon-import', item: 'faAster' }).call(gen, content, 'file')).toContain('  faAster,\n');
   });

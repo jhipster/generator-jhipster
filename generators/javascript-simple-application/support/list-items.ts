@@ -20,22 +20,35 @@ import { createNeedleCallback } from '../../base-core/support/needles.ts';
 
 /**
  * Adds an item to a list, like a value of an array or an argument of a call, before each line of its needle, at the indentation
- * of the needle and followed by a comma. The item is not added again to a list that has it, the list starting at the line its
- * bracket opens.
+ * of the needle and followed by a comma, the item before it getting its comma when it has none. The item is not added again to a
+ * list that has it, with its comma or not, the list starting at the line its bracket opens.
  */
 export const addListItem = ({ needle, item }: { needle: string; item: string }) => {
   const needleName = needle.startsWith('jhipster-needle-') ? needle : `jhipster-needle-${needle}`;
-  const itemLine = new RegExp(String.raw`^\s*${item.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)},$`, 'm');
+  const itemLine = new RegExp(String.raw`^\s*${item.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)},?$`, 'm');
   return createNeedleCallback({
     needle: needleName,
-    contentToAdd: content =>
-      content.replaceAll(
-        new RegExp(String.raw`^(\s*)(//\s*${needleName}\b.*)$`, 'gm'),
-        (needleLine, indent: string, comment: string, offset: number) => {
-          const before = content.slice(0, offset);
-          const list = before.slice(Math.max(before.lastIndexOf('[\n'), before.lastIndexOf('(\n'), before.lastIndexOf('{\n')));
-          return itemLine.test(list) ? needleLine : `${indent}${item},\n${indent}${comment}`;
-        },
-      ),
+    contentToAdd: content => {
+      let result = content;
+      // From the last needle to the first, so the offsets of the ones before stay.
+      for (const match of [...content.matchAll(new RegExp(String.raw`^(\s*)(//\s*${needleName}\b.*)$`, 'gm'))].reverse()) {
+        const [needleLine, indent, comment] = match;
+        const before = result.slice(0, match.index);
+        const list = before.slice(Math.max(before.lastIndexOf('[\n'), before.lastIndexOf('(\n'), before.lastIndexOf('{\n')));
+        if (itemLine.test(list)) continue;
+        // The last item of the list, before the needle, is followed by the new one.
+        const lines = before.split('\n');
+        for (let index = lines.length - 1; index >= 0; index--) {
+          const line = lines[index].trim();
+          if (line === '' || line.startsWith('//')) continue;
+          if (!/[,[({]$/.test(line)) {
+            lines[index] = lines[index].replace(/(\S)(\s*)$/, '$1,$2');
+          }
+          break;
+        }
+        result = `${lines.join('\n')}${indent}${item},\n${indent}${comment}${result.slice(match.index + needleLine.length)}`;
+      }
+      return result;
+    },
   });
 };
