@@ -45,4 +45,6 @@ export const setTextDirection = (lang: string) => {
  * when the user chose none (getSession).
  */
 export const registerLocale = (store): Promise<unknown> =>
-  store.dispatch(setLocale([Storage.session.get('locale'), navigator.language].find(locale => locale && languages[locale]) ?? '<%- nativeLanguage %>'));
+  store.dispatch(
+    setLocale([Storage.session.get('locale'), navigator.language].find(locale => locale && Object.hasOwn(languages, locale)) ?? '<%- nativeLanguage %>'),
+  );

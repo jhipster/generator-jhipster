@@ -61,6 +61,10 @@ describe('registerLocale', () => {
     expect(await initialLanguage({ chosen: 'zz', browser: otherLanguage! })).toBe(otherLanguage);
   });
 
+  it('should start with the native language when the chosen one is a property of the languages object, not a language', async () => {
+    expect(await initialLanguage({ chosen: 'constructor', browser: 'zz' })).toBe('<%- nativeLanguage %>');
+  });
+
   it('should start with the native language when the user chose none and the browser one is not supported', async () => {
     expect(await initialLanguage({ browser: 'zz' })).toBe('<%- nativeLanguage %>');
   });
