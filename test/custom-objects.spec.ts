@@ -442,6 +442,7 @@ describe('custom objects', () => {
       Coupon: { type: 'record', fields: [{ name: 'code', type: 'String', validations: { maxlength: 20 } }] },
       // Fields by name instead of a list, refused.
       FieldsByName: { type: 'legacy', fields: { code: { type: 'String' } } },
+      FieldWithoutName: { type: 'legacy', fields: [{ name: 'code', type: 'String' }, { type: 'String' }] },
     };
     /** The field of an object by its name. */
     const fieldOf = (object: { fields?: { name: string; type: any }[] }, name: string) => object.fields?.find(field => field.name === name);
@@ -574,6 +575,10 @@ describe('custom objects', () => {
 
     it('fails for an object with fields by name instead of a list', () => {
       expect(() => generator.getObject('FieldsByName')).toThrow(/The fields of the object FieldsByName .* must be a list/);
+    });
+
+    it('fails for an object with a field without its name', () => {
+      expect(() => generator.getObject('FieldWithoutName')).toThrow(/The fields of the object FieldWithoutName .* with their name/);
     });
 
     it('fails to declare an object whose name is not a name of the JDL', () => {

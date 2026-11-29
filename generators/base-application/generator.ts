@@ -307,7 +307,10 @@ export default class BaseApplicationGenerator<
       if (!config) {
         throw new Error(`The object ${name} is not declared in the objects of the .yo-rc.json file`);
       }
-      if (config.fields !== undefined && !Array.isArray(config.fields)) {
+      if (
+        config.fields !== undefined &&
+        (!Array.isArray(config.fields) || config.fields.some(field => typeof (field as { name?: unknown })?.name !== 'string'))
+      ) {
         throw new Error(`The fields of the object ${name} of the .yo-rc.json file must be a list of fields with their name`);
       }
       object = { ...structuredClone(config), name } as ApplicationObject;
