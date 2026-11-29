@@ -37,6 +37,8 @@ export type CommonAddedApplicationProperties = {
   devServerPort: number;
   /**
    * The address the development tools of the application reach the local server at, like the proxy of the dev server.
+   * An IPv4 address or a host name: written as the host of the urls (`http://<loopbackAddress>:<port>`) and as the address
+   * of the local services, like Hazelcast and Cassandra, an IPv6 address fits neither.
    */
   loopbackAddress: string;
   serverPort: number;
