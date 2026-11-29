@@ -3621,12 +3621,6 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "clientRoot/src/app/core/util/index.ts": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.ts": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/core/util/parse-links.service.spec.ts": {
     "stateCleared": "modified",
   },
@@ -4859,12 +4853,6 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/util/parse-links.service.spec.ts": {
@@ -6168,12 +6156,6 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "clientRoot/src/app/core/util/index.ts": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.ts": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/core/util/parse-links.service.spec.ts": {
     "stateCleared": "modified",
   },
@@ -7409,12 +7391,6 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/parse-links.service.spec.ts": {
@@ -8842,12 +8818,6 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "src/main/webapp/app/core/util/index.ts": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.ts": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/core/util/parse-links.service.spec.ts": {
     "stateCleared": "modified",
   },
@@ -10204,12 +10174,6 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "src/main/webapp/app/core/util/index.ts": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.ts": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/core/util/parse-links.service.spec.ts": {
     "stateCleared": "modified",
   },
@@ -11344,12 +11308,6 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/parse-links.service.spec.ts": {
