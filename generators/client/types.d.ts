@@ -34,6 +34,20 @@ export type ClientMenuItem = {
   translationKey?: string;
   name?: string;
   icon?: string;
+  /**
+   * The condition the item is shown with, an expression of the template of the client framework, which writes it as its
+   * conditional (`@if` in Angular, `{condition && ...}` in React, `v-if` in Vue). The navbar of each one has its own names:
+   * the account is `accountRef` (Angular), `isAuthenticated` (React) and `authenticated` (Vue) in the account menu.
+   */
+  if?: string;
+};
+
+/**
+ * An item of the account menu: shown with an authenticated account only (true), without one only (false), or always, the
+ * client framework writing its own condition, with the one of `if` when it has both.
+ */
+export type ClientAccountMenuItem = ClientMenuItem & {
+  authenticated?: boolean;
 };
 
 /** A route of the administration, loaded lazily from modulePath. */
@@ -86,10 +100,11 @@ export type Source = JavascriptSource &
      */
     addItemToAdminMenu?(args: ClientMenuItem): void;
     /**
-     * Add an item at the end of the account menu, shown with or without an authenticated account, and register its icon.
+     * Add an item at the end of the account menu, and register its icon: shown with an authenticated account only
+     * (`authenticated: true`), without one only (`authenticated: false`), or always.
      * Optional: a client framework implements it when its account menu has the add-element-to-account-menu needle.
      */
-    addItemToAccountMenu?(args: ClientMenuItem): void;
+    addItemToAccountMenu?(args: ClientAccountMenuItem): void;
     /**
      * Add webpack config.
      *

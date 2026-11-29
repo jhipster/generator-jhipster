@@ -101,3 +101,51 @@ describe('needle API React: an item and a route added to the administration', ()
     await helpers.runJHipsterInApplication('jhipster:react').withTask('postWriting', addAdminAboutTask).withOptions({ force: false });
   });
 });
+
+describe('needle API React: items of the account menu shown by the authentication of the account', () => {
+  before(() =>
+    helpers
+      .runJHipster('react')
+      .withJHipsterConfig({
+        clientFramework: 'react',
+        skipServer: true,
+      })
+      .withTask(
+        'postWriting',
+        asPostWritingTask<ClientEntity, ClientApplication>(function ({ source }) {
+          source.addItemToAccountMenu!({ route: 'profile', name: 'Profile', icon: 'circle-info', authenticated: true });
+          source.addItemToAccountMenu!({ route: 'help', name: 'Help', icon: 'circle-info', authenticated: false });
+          source.addItemToAccountMenu!({ route: 'billing', name: 'Billing', icon: 'circle-info', authenticated: true, if: 'showReports' });
+          source.addItemToAdminMenu!({ route: 'reports', name: 'Reports', icon: 'circle-info', if: 'showReports' });
+        }),
+      ),
+  );
+
+  it('adds an item shown with an authenticated account only', () => {
+    runResult.assertFileContent(
+      `${CLIENT_MAIN_SRC_DIR}app/shared/layout/menus/account.tsx`,
+      /\{isAuthenticated && \(\s*<MenuItem icon="circle-info" to="\/profile">/,
+    );
+  });
+
+  it('adds an item shown without an authenticated account only', () => {
+    runResult.assertFileContent(
+      `${CLIENT_MAIN_SRC_DIR}app/shared/layout/menus/account.tsx`,
+      /\{!isAuthenticated && \(\s*<MenuItem icon="circle-info" to="\/help">/,
+    );
+  });
+
+  it('adds an item with the condition it is given, joined with the one of the account', () => {
+    runResult.assertFileContent(
+      `${CLIENT_MAIN_SRC_DIR}app/shared/layout/menus/account.tsx`,
+      /\{\(?isAuthenticated\)? && \(?showReports\)? && \(\s*<MenuItem icon="circle-info" to="\/billing">/,
+    );
+  });
+
+  it('adds an item of the administration menu with the condition it is given', () => {
+    runResult.assertFileContent(
+      `${CLIENT_MAIN_SRC_DIR}app/shared/layout/menus/admin.tsx`,
+      /\{showReports && \(\s*<MenuItem icon="circle-info" to="\/reports">/,
+    );
+  });
+});

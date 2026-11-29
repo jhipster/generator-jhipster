@@ -19,7 +19,7 @@
 import { upperFirstCamelCase } from '../../../lib/utils/index.ts';
 import { createNeedleCallback } from '../../base-core/support/needles.ts';
 import { joinCallbacks } from '../../base-core/support/write-files.ts';
-import type { ClientAdminRoute, ClientMenuItem } from '../../client/types.d.ts';
+import type { ClientAccountMenuItem, ClientAdminRoute, ClientMenuItem } from '../../client/types.d.ts';
 import { addNamedImports } from '../../javascript-simple-application/support/imports.ts';
 import { addListItem } from '../../javascript-simple-application/support/list-items.ts';
 
@@ -32,7 +32,14 @@ export const addIconImport = ({ icon }: { icon: string }) => {
   );
 };
 
-/** Adds a MenuItem before the needle of a menu. */
+/** The conditions an item is shown with, joined, none without them. */
+const joinConditions = (...conditions: (string | undefined)[]): string | undefined => {
+  const given = conditions.filter(Boolean);
+  if (given.length < 2) return given[0];
+  return given.map(condition => `(${condition})`).join(' && ');
+};
+
+/** Adds a MenuItem before the needle of a menu, with its condition. */
 const addItemToMenu = ({
   needle,
   enableTranslation,
@@ -40,18 +47,28 @@ const addItemToMenu = ({
   translationKey,
   name = '',
   icon = 'asterisk',
-}: ClientMenuItem & { needle: string; enableTranslation?: boolean }) =>
-  createNeedleCallback({
-    needle,
-    contentToAdd: `<MenuItem icon="${icon}" to="/${route}">
+  if: condition,
+}: ClientMenuItem & { needle: string; enableTranslation?: boolean }) => {
+  const item = `<MenuItem icon="${icon}" to="/${route}">
   ${enableTranslation ? `<Translate contentKey="${translationKey}">${name}</Translate>` : name}
-</MenuItem>`,
+</MenuItem>`;
+  return createNeedleCallback({
+    needle,
+    contentToAdd: condition ? `{${condition} && (\n  ${item.replaceAll('\n', '\n  ')}\n)}` : item,
     contentToCheck: `to="/${route}"`,
   });
+};
 
-/** Adds a MenuItem before the add-element-to-account-menu needle of the account menu. */
-export const addItemToAccountMenu = (item: ClientMenuItem & { enableTranslation?: boolean }) =>
-  addItemToMenu({ needle: 'add-element-to-account-menu', ...item });
+/**
+ * Adds a MenuItem before the add-element-to-account-menu needle of the account menu, shown with an authenticated account,
+ * without one, or always.
+ */
+export const addItemToAccountMenu = ({ authenticated, ...item }: ClientAccountMenuItem & { enableTranslation?: boolean }) =>
+  addItemToMenu({
+    needle: 'add-element-to-account-menu',
+    ...item,
+    if: joinConditions(authenticated === undefined ? undefined : `${authenticated ? '' : '!'}isAuthenticated`, item.if),
+  });
 
 /** Adds a MenuItem before the add-element-to-admin-menu needle of the administration menu. */
 export const addItemToAdminMenu = (item: ClientMenuItem & { enableTranslation?: boolean }) =>

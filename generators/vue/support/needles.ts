@@ -19,7 +19,7 @@
 import { upperFirstCamelCase } from '../../../lib/utils/index.ts';
 import { createNeedleCallback } from '../../base-core/support/needles.ts';
 import { joinCallbacks } from '../../base-core/support/write-files.ts';
-import type { ClientAdminRoute, ClientMenuItem } from '../../client/types.d.ts';
+import type { ClientAccountMenuItem, ClientAdminRoute, ClientMenuItem } from '../../client/types.d.ts';
 import { addNamedImports } from '../../javascript-simple-application/support/imports.ts';
 import { addListItem } from '../../javascript-simple-application/support/list-items.ts';
 
@@ -32,7 +32,14 @@ export const addIconImport = ({ icon }: { icon: string }) => {
   );
 };
 
-/** Adds a dropdown item before the needle of a menu of the navbar. */
+/** The conditions an item is shown with, joined, none without them. */
+const joinConditions = (...conditions: (string | undefined)[]): string | undefined => {
+  const given = conditions.filter(Boolean);
+  if (given.length < 2) return given[0];
+  return given.map(condition => `(${condition})`).join(' && ');
+};
+
+/** Adds a dropdown item before the needle of a menu of the navbar, with its condition. */
 const addItemToMenu = ({
   needle,
   enableTranslation,
@@ -40,19 +47,24 @@ const addItemToMenu = ({
   translationKey,
   name = '',
   icon = 'asterisk',
+  if: condition,
 }: ClientMenuItem & { needle: string; enableTranslation?: boolean }) =>
   createNeedleCallback({
     needle,
-    contentToAdd: `<b-dropdown-item to="/${route}" active-class="active">
+    contentToAdd: `<b-dropdown-item to="/${route}"${condition ? ` v-if="${condition}"` : ''} active-class="active">
   <font-awesome-icon icon="${icon}" />
   <span>${enableTranslation ? `{{ t$('${translationKey}') }}` : name}</span>
 </b-dropdown-item>`,
     contentToCheck: `<b-dropdown-item to="/${route}"`,
   });
 
-/** Adds a dropdown item before the add-element-to-account-menu needle of the navbar. */
-export const addItemToAccountMenu = (item: ClientMenuItem & { enableTranslation?: boolean }) =>
-  addItemToMenu({ needle: 'add-element-to-account-menu', ...item });
+/** Adds a dropdown item before the add-element-to-account-menu needle of the navbar, shown with an authenticated account, without one, or always. */
+export const addItemToAccountMenu = ({ authenticated, ...item }: ClientAccountMenuItem & { enableTranslation?: boolean }) =>
+  addItemToMenu({
+    needle: 'add-element-to-account-menu',
+    ...item,
+    if: joinConditions(authenticated === undefined ? undefined : `${authenticated ? '' : '!'}authenticated`, item.if),
+  });
 
 /** Adds a dropdown item before the add-element-to-admin-menu needle of the navbar. */
 export const addItemToAdminMenu = (item: ClientMenuItem & { enableTranslation?: boolean }) =>
