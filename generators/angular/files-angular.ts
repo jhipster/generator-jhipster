@@ -275,8 +275,6 @@ export const files = asWriteFilesSection({
         'core/util/parse-links.service.ts',
         'core/util/alert.service.ts',
         'core/util/event-manager.service.ts',
-        'core/util/operators.spec.ts',
-        'core/util/operators.ts',
 
         // config
         'config/index.ts',
