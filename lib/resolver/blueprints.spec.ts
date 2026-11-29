@@ -103,12 +103,39 @@ describe('resolver - blueprints', () => {
       expect(resolver.getGeneratorMeta('@scope/jhipster-baz:client')).toBeDefined();
     });
 
-    it('should name the blueprints of package paths after their package name when several are asked for', () => {
+    it('should name each blueprint of several package paths after the namespace asked for', () => {
       const resolver = new GeneratorsResolver();
       const packagePaths = [join(process.cwd(), 'aliased-worktree'), join(process.cwd(), 'scoped-worktree')];
-      expect(resolver.lookupBlueprints(['@scope/jhipster-foo', '@scope/jhipster-baz'], { packagePaths })).toEqual([]);
+      expect(resolver.lookupBlueprints(['jhipster-foo', '@scope/jhipster-baz'], { packagePaths })).toEqual([]);
+      expect(resolver.getGeneratorMeta('jhipster-foo:client')?.packagePath).toBe(packagePaths[0]);
+      expect(resolver.getGeneratorMeta('@scope/jhipster-baz:client')?.packagePath).toBe(packagePaths[1]);
+      expect(resolver.getGeneratorMeta('@scope/jhipster-foo:client')).toBeUndefined();
+    });
+
+    it('should keep the scope of a blueprint asked for with it', () => {
+      const resolver = new GeneratorsResolver();
+      const packagePaths = [join(process.cwd(), 'aliased-worktree')];
+      expect(resolver.lookupBlueprints(['jhipster-foo', '@scope/jhipster-foo'], { packagePaths })).toEqual(['jhipster-foo']);
       expect(resolver.getGeneratorMeta('@scope/jhipster-foo:client')).toBeDefined();
+    });
+
+    it('should not name the package paths after a blueprint registered already', () => {
+      const store = getJHipsterStore({ empty: true });
+      new GeneratorsResolver({ store }).lookupBlueprints(['jhipster-foo'], { npmPaths, localOnly: true });
+      const resolver = new GeneratorsResolver({ store });
+      const packagePaths = [join(process.cwd(), 'aliased-worktree'), join(process.cwd(), 'scoped-worktree')];
+      expect(resolver.lookupBlueprints(['jhipster-foo', '@scope/jhipster-baz'], { packagePaths })).toEqual([]);
+      expect(store.namespaces().filter(namespace => namespace.startsWith('@scope/jhipster-baz:'))).toEqual(['@scope/jhipster-baz:client']);
+      expect(resolver.getGeneratorMeta('@scope/jhipster-baz:client')?.packagePath).toBe(packagePaths[1]);
       expect(resolver.getGeneratorMeta('jhipster-foo:client')).toBeUndefined();
+    });
+
+    it('should name the package paths with the customizeNamespace given instead', () => {
+      const resolver = new GeneratorsResolver();
+      const packagePaths = [join(process.cwd(), 'aliased-worktree')];
+      expect(resolver.lookupBlueprints(['jhipster-foo'], { packagePaths, customizeNamespace: namespace => namespace })).toEqual([
+        'jhipster-foo',
+      ]);
     });
 
     it('should resolve in the store given', () => {

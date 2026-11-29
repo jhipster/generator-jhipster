@@ -31,9 +31,9 @@ import { getJHipsterStore, lookupJHipsterGenerators } from './lookups.ts';
 export type LookupBlueprintsOptions = {
   /**
    * Folders of the blueprint packages, like a checkout or a linked blueprint, looked up instead of the installed
-   * packages. A blueprint is named after the name in its `package.json`, not after its folder; for a single namespace
-   * asked for, after that namespace, like the checkout of a package published under another name
-   * (`generator-jhipster-foo@npm:@scope/generator-jhipster-foo`), which `customizeNamespace` overrides.
+   * packages. A blueprint is named after the name in its `package.json`, not after its folder; a scoped one asked for
+   * without its scope, like the checkout of a package published under a scope (`generator-jhipster-foo@npm:@scope/...`),
+   * is named without it. `customizeNamespace` replaces that rule.
    */
   packagePaths?: string[];
   /** The `node_modules` folders to look the installed blueprints up in, the npm paths by default. */
@@ -99,10 +99,15 @@ export class GeneratorsResolver {
     }: LookupBlueprintsOptions = {},
   ): string[] {
     const missing = force ? namespaces : this.findMissing(namespaces);
-    if (packagePaths && !customizeNamespace && missing.length === 1) {
-      // The package paths are of the blueprint asked for, whatever its folder and the name of its package.json.
-      const [blueprint] = missing;
-      customizeNamespace = namespace => (namespace?.includes(':') ? `${blueprint}${namespace.slice(namespace.indexOf(':'))}` : namespace);
+    if (packagePaths && !customizeNamespace) {
+      // A checkout of a package published under a scope it is not asked for (@scope/generator-jhipster-foo asked for as
+      // jhipster-foo, installed as generator-jhipster-foo@npm:@scope/generator-jhipster-foo) is named without the scope.
+      customizeNamespace = namespace => {
+        const [, scope, unscoped] = /^(@[^/]+\/)([^:]+)/.exec(namespace ?? '') ?? [];
+        return unscoped && namespaces.includes(unscoped) && !namespaces.includes(`${scope}${unscoped}`) ?
+            namespace!.slice(scope.length)
+          : namespace;
+      };
     }
     if (missing.length > 0) {
       this.store.lookupSync({
