@@ -106,7 +106,12 @@ export const buildEntityTranslation = (entity: TranslatedEntity, texts: EntityTr
         ...Object.fromEntries(fields.map(field => [field.fieldName, field.fieldNameHumanized])),
         ...Object.fromEntries(relationships.map(relationship => [relationship.relationshipName, relationship.relationshipNameHumanized])),
         ...(fieldsWithDocumentation.length > 0 ?
-          { help: Object.fromEntries(fieldsWithDocumentation.map(field => [field.fieldName, field.documentation])) }
+          {
+            // The lines of a documentation are joined by a literal \n (formatComment): a line break in the translation.
+            help: Object.fromEntries(
+              fieldsWithDocumentation.map(field => [field.fieldName, field.documentation!.replaceAll(String.raw`\n`, '\n')]),
+            ),
+          }
         : {}),
       },
     },

@@ -108,6 +108,13 @@ describe('generator - languages:i18n-bootstrap - internal - buildEntityTranslati
     });
   });
 
+  it('should break the lines of the documentation of a field', () => {
+    const fields = [{ fieldName: 'name', fieldNameHumanized: 'Name', documentation: String.raw`First line\nSecond line` }];
+    expect(buildEntityTranslation({ ...entity, fields }, readTexts('en')).jhipsterApp.orderLine.help).toEqual({
+      name: 'First line\nSecond line',
+    });
+  });
+
   it('should write the texts of the changes of a microservice entity under the microservice', () => {
     const translation = buildEntityTranslation({ ...entity, microserviceAppName: 'orders', searchEngineAny: true }, readTexts('en'));
     expect(translation.jhipsterApp.orderLine).not.toHaveProperty('created');
