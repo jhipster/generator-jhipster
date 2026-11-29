@@ -121,6 +121,12 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
           classPath: 'com.couchbase.client.core.deps.org.LatencyUtils.PauseDetector',
           method: 'addListener',
         });
+        // Opening a bucket parses its topology on io threads, which can contend a lock in the SDK's shaded Jackson.
+        // BlockHound fails the bucket opening then, and the SDK never retries it.
+        source.addAllowBlockingCallsInside!({
+          classPath: 'com.couchbase.client.core.topology.TopologyParser',
+          method: 'parse',
+        });
       },
       integrationTest({ application, source }) {
         source.editJavaFile!(`${application.javaPackageTestDir}IntegrationTest.java`, {
