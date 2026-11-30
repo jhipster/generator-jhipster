@@ -658,6 +658,59 @@ relationship OneToOne { Order{publisher} to Member Order{recipient} to Member }`
     });
   });
 
+  describe('over relationships with a name the jdl does not give', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withFiles({
+          '.yo-rc.json': { 'generator-jhipster': { baseName: 'jhipster', creationTimestamp: 1577836800000 } },
+          '.jhipster/Order.json': {
+            name: 'Order',
+            annotations: { changelogDate: '20200101000100' },
+            fields: [],
+            relationships: [
+              {
+                relationshipName: 'publisher',
+                otherEntityName: 'member',
+                otherEntityRelationshipName: 'order',
+                relationshipType: 'one-to-one',
+                relationshipSide: 'left',
+              },
+              {
+                relationshipName: 'recipient',
+                otherEntityName: 'member',
+                otherEntityRelationshipName: 'receivedOrder',
+                relationshipType: 'one-to-one',
+                relationshipSide: 'left',
+              },
+            ],
+          },
+        })
+        .withOptions({
+          jsonOnly: true,
+          inline: `application { config { baseName jhipster } entities * }
+entity Order
+entity Member
+relationship OneToOne { Order{publisher} to Member Order{recipient} to Member{sentOrder} Order{reviewer} to Member }`,
+        });
+    });
+
+    it('should save the name of the entity file of a relationship the jdl gives again without one', () => {
+      const { relationships } = JSON.parse(runResult.getSnapshot()['.jhipster/Order.json'].contents!);
+      expect(
+        relationships.map(({ relationshipName, otherEntityRelationshipName, options }: any) => ({
+          relationshipName,
+          otherEntityRelationshipName,
+          options,
+        })),
+      ).toEqual([
+        { relationshipName: 'publisher', otherEntityRelationshipName: undefined, options: { backReferenceName: 'order' } },
+        { relationshipName: 'recipient', otherEntityRelationshipName: 'sentOrder', options: undefined },
+        { relationshipName: 'reviewer', otherEntityRelationshipName: undefined, options: undefined },
+      ]);
+    });
+  });
+
   describe('--json-only option', () => {
     describe('for entities only jdl', () => {
       describe('with valid parameters', () => {
