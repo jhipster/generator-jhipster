@@ -42,9 +42,10 @@ const PROJECT_TRANSLATIONS_FOLDER = '.blueprint/i18n';
  * `application.addTranslation`, written when the application is translated, else read without a file for the native language
  * and English, its fallback; `getWebappTranslation` gives the
  * translation of a key.
- * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, are merged into the webapp files of the
- * same name, key by key, the ones the generators add included, and a file of another name is a webapp file of its own, which
- * the client writes with the others (`projectTranslationFiles`).
+ * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, are read, the translations every generator
+ * gets, of the server and of the client: merged into the webapp files of the same name, key by key, the ones the generators
+ * add included. Its `<file>.json.ejs` templates are for the output of the client only: it renders them with
+ * `writeProjectTranslationFiles`.
  */
 export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   LanguagesEntity,
@@ -56,10 +57,6 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   translationData!: TranslationData;
   /** The translation files loaded, by language and by the name of the file. */
   loadedTranslations: Record<string, Record<string, Record<string, any>>> = {};
-  /** The names of the translation files of the project that are no translation file of the webapp. */
-  projectTranslationFiles = new Set<string>();
-  /** The translation files added by the generators that a translation file of the project was merged into. */
-  addedProjectTranslationFiles = new Set<string>();
 
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -84,6 +81,8 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
           loadTranslationFiles: () => (files: TranslationFiles) => this.loadTranslationFiles(application, files),
           writeTranslationFiles: () => (arg: Parameters<I18nApplication['writeTranslationFiles']>[0]) =>
             this.writeTranslationFiles(application, arg),
+          writeProjectTranslationFiles: () => (arg: Parameters<I18nApplication['writeProjectTranslationFiles']>[0]) =>
+            this.writeProjectTranslationFiles(application, arg),
           getWebappTranslation: () => (key: string, data?: Record<string, any>) => this.translationData.getClientTranslation(key, data),
           addTranslation:
             () =>
@@ -129,14 +128,10 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
           for (const path of this.globDestinationFiles(`${folder}*.json`)) {
             const file = path.slice(folder.length, -'.json'.length);
             const translation = this.readDestinationJSON(path) as Record<string, any>;
-            if (!loaded[file]) {
-              this.projectTranslationFiles.add(file);
-            }
             loaded[file] = merge({}, loaded[file], translation);
             this.mergeLoadedTranslation(application, languageTag, translation);
           }
         }
-        mutateDefaults(application, { projectTranslationFiles: [...this.projectTranslationFiles] });
       },
       loadExistingTranslations({ application }) {
         // The entity commands write the translations of their entities only: the files the application has are read.
@@ -166,7 +161,6 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
     if (!application.clientI18nDir || !destinationFile.startsWith(folder) || !destinationFile.endsWith('.json')) return translation;
     const projectFile = `${PROJECT_TRANSLATIONS_FOLDER}/${languageTag}/${destinationFile.slice(folder.length)}`;
     if (!this.existsDestination(projectFile)) return translation;
-    this.addedProjectTranslationFiles.add(destinationFile);
     return merge({}, translation, this.readDestinationJSON(projectFile));
   }
 
@@ -210,6 +204,24 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
     }
   }
 
+  /**
+   * Renders the output templates of the translation files of the project of each of the translated languages, when the
+   * application is translated.
+   */
+  writeProjectTranslationFiles(
+    application: I18nApplication & { enableTranslation: boolean },
+    { destinationFile }: Parameters<I18nApplication['writeProjectTranslationFiles']>[0],
+  ): void {
+    if (!application.enableTranslation) return;
+    for (const { languageTag } of application.translationLanguages) {
+      const folder = `${PROJECT_TRANSLATIONS_FOLDER}/${languageTag}/`;
+      for (const path of this.globDestinationFiles(`${folder}*.json.ejs`)) {
+        const destination = destinationFile(languageTag, path.slice(folder.length, -'.json.ejs'.length));
+        this.fs.copyTpl(this.destinationPath(path), this.destinationPath(destination), { ...application, lang: languageTag });
+      }
+    }
+  }
+
   /** Writes loaded translation files of each of the translated languages, when the application is translated. */
   writeTranslationFiles(
     application: I18nApplication & { enableTranslation: boolean },
@@ -219,16 +231,10 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
     for (const { languageTag } of application.translationLanguages) {
       for (const file of files) {
         const translation = this.loadedTranslations[languageTag]?.[file];
-        const projectFile = this.projectTranslationFiles.has(file);
         if (!translation) {
-          // A translation file of the project is written in the languages that have it.
-          if (projectFile) continue;
           throw new Error(`The translation ${file} of the language ${languageTag} is not loaded.`);
         }
-        const destination = destinationFile(languageTag, file);
-        // A file a generator added has the translation file of the project merged already.
-        if (projectFile && this.addedProjectTranslationFiles.has(destination)) continue;
-        this.writeDestination(destination, `${JSON.stringify(translation, null, 2)}\n`);
+        this.writeDestination(destinationFile(languageTag, file), `${JSON.stringify(translation, null, 2)}\n`);
       }
     }
   }

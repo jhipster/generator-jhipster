@@ -201,6 +201,10 @@ describe(`generator - ${generator}`, () => {
       '.blueprint/i18n/fr/global.json': { global: { title: 'Mon application' }, custom: { hello: 'Bonjour' } },
       '.blueprint/i18n/fr/health-indicators.json': { health: { indicator: { inventory: 'Inventaire' } } },
       '.blueprint/i18n/fr/health-groups.json': { health: { groups: { liveness: 'Vivacité' } } },
+      // A translation file read only, for the generators.
+      '.blueprint/i18n/fr/labels.json': { labels: { save: 'Enregistrer' } },
+      // The output template of the file, for the client only.
+      '.blueprint/i18n/fr/health-groups.json.ejs': '{ "health": { "groups": { "liveness": "Vivacité <%= lang %>" } } }\n',
     };
     const writeGlobal = function ({ application }: any) {
       // A generator adds a file of the name of a translation file of the project.
@@ -209,11 +213,10 @@ describe(`generator - ${generator}`, () => {
         destinationFile: 'src/main/webapp/i18n/fr/health-indicators.json',
         translation: { health: { indicator: { inventory: 'Inventory', shipping: 'Expédition' } } },
       });
-      // The client writes the translation files of the project with its own.
-      application.writeTranslationFiles({
-        files: ['global', ...application.projectTranslationFiles],
-        destinationFile: (languageTag: string, file: string) => `src/main/webapp/i18n/${languageTag}/${file}.json`,
-      });
+      const destinationFile = (languageTag: string, file: string) => `src/main/webapp/i18n/${languageTag}/${file}.json`;
+      application.writeTranslationFiles({ files: ['global'], destinationFile });
+      // The client renders the output templates of the translation files of the project.
+      application.writeProjectTranslationFiles({ destinationFile });
     };
 
     describe('with the translation enabled', () => {
@@ -242,15 +245,37 @@ describe(`generator - ${generator}`, () => {
         expect(result.application!.getWebappTranslation!('health.indicator.inventory')).toBe('Inventaire');
       });
 
-      it('should give the names of the translation files of the project that are no webapp file', () => {
-        expect(result.application!.projectTranslationFiles).toEqual(['health-groups', 'health-indicators']);
+      it('should read a translation file of the project without output template, and write no file of it', () => {
+        result.assertNoFile('src/main/webapp/i18n/fr/labels.json');
+        expect(result.application!.getWebappTranslation!('labels.save')).toBe('Enregistrer');
       });
 
-      it('should write a translation file of the project of another name', () => {
-        result.assertJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', { health: { groups: { liveness: 'Vivacité' } } });
+      it('should read a translation file of the project of another name, and write its output template', () => {
+        result.assertJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', { health: { groups: { liveness: 'Vivacité fr' } } });
         // The custom health keys are read along the ones of the webapp.
         expect(result.application!.getWebappTranslation!('health.groups.liveness')).toBe('Vivacité');
         expect(result.application!.getWebappTranslation!('health.indicator.binders')).toBeDefined();
+      });
+    });
+
+    describe('with the file of the project written by an earlier generation', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'] })
+          .withSharedApplication({ clientI18nDir: 'src/main/webapp/i18n/' })
+          .withFiles({ 'src/main/webapp/i18n/fr/health-groups.json': { health: { groups: { readiness: 'Disponibilité' } } } })
+          .commitFiles()
+          .withFiles(projectFiles)
+          .withTask('writing', writeGlobal);
+      });
+
+      it('should write the output template over the file, without the keys it no longer has', () => {
+        result.assertNoJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', {
+          health: { groups: { readiness: 'Disponibilité' } },
+        });
+        result.assertJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', { health: { groups: { liveness: 'Vivacité fr' } } });
       });
     });
 
