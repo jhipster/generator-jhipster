@@ -46,7 +46,7 @@ export default class SpringBootWebsocketGenerator extends SpringBootApplicationG
   }
 
   get [SpringBootApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
