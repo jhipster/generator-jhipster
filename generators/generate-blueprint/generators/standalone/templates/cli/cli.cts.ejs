@@ -1,14 +1,22 @@
 #!/usr/bin/env node
 
 const { dirname, basename, join } = require('node:path');
-const { version, bin } = require('../package.json');
+const { version, bin, name } = require('../package.json');
 
-// Get package name to use as namespace.
-// Allows blueprints to be aliased.
 const packagePath = dirname(__dirname);
-const packageFolderName = basename(packagePath);
 const devBlueprintPath = join(packagePath, '.blueprint');
-const blueprint = packageFolderName.startsWith('jhipster-') ? `generator-${packageFolderName}` : packageFolderName;
+// The blueprint is named as the packages of a project are: after its folder in node_modules, its scope folder
+// included, which allows it to be aliased (generator-jhipster-foo@npm:@scope/generator-jhipster-foo), else after its
+// package.json, like a checkout in a folder named after something else.
+const scopeFolderName = basename(dirname(packagePath));
+const packageFolderName = basename(packagePath);
+const blueprint = !packagePath.split(/[/\\]/).includes('node_modules')
+  ? name
+  : scopeFolderName.startsWith('@')
+    ? `${scopeFolderName}/${packageFolderName}`
+    : packageFolderName;
+// Its generators are registered under that name, whatever the name of its package.json.
+const blueprintNamespace = blueprint.replace(/(^|\/)generator-/, '$1');
 
 (async () => {
   const { runJHipster, done, logger } = await import('generator-jhipster/cli');
@@ -26,7 +34,13 @@ const blueprint = packageFolderName.startsWith('jhipster-') ? `generator-${packa
       console.log('===================== JHipster <%- humanizedBaseName %> =====================');
       console.log('');
     },
-    lookups: [{ packagePaths: [packagePath] }],
+    lookups: [
+      {
+        packagePaths: [packagePath],
+        customizeNamespace: (namespace: string | undefined) =>
+          namespace && `${blueprintNamespace}${namespace.includes(':') ? namespace.slice(namespace.indexOf(':')) : ''}`,
+      },
+    ],
     ...require('./cli-customizations.cts'),
   }).catch(done);
 
