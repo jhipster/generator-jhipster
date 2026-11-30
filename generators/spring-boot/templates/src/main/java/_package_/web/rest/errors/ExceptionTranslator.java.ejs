@@ -212,6 +212,15 @@ _%>
             return (ProblemDetailWithCause) new EmailAlreadyUsedException().getBody();
         if (ex instanceof <%- packageName %>.service.InvalidPasswordException)
             return (ProblemDetailWithCause) new InvalidPasswordException().getBody();
+        // The mail server is another server the application depends on: a bad gateway, with the message key of the reason
+        if (ex instanceof <%- packageName %>.service.MailNotSentException mailNotSentException)
+            return ProblemDetailWithCauseBuilder.instance()
+                .withStatus(HttpStatus.BAD_GATEWAY.value())
+                .withType(ErrorConstants.DEFAULT_TYPE)
+                .withTitle("Email not sent")
+                .withDetail(mailNotSentException.getMessage())
+                .withProperty(MESSAGE_KEY, mailNotSentException.getMessageKey())
+                .build();
 
         if (ex instanceof AuthenticationException) {
             // Ensure no information about existing users is revealed via failed authentication attempts

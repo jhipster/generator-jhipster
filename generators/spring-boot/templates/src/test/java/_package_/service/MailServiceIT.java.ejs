@@ -29,9 +29,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
+import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.thymeleaf.spring6.SpringTemplateEngine;
 
+import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.Multipart;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeBodyPart;
@@ -78,6 +83,12 @@ class MailServiceIT {
 
     @Autowired
     private MailService mailService;
+
+    @Autowired
+    private MessageSource messageSource;
+
+    @Autowired
+    private SpringTemplateEngine templateEngine;
 
     @BeforeEach
     void setup() {
@@ -185,13 +196,65 @@ class MailServiceIT {
         user.setLangKey(Constants.DEFAULT_LANGUAGE);
         user.setLogin("john");
         user.setEmail("john.doe@example.com");
-        mailService.sendCreationEmail(user);
+        mailService.sendCreationEmail(user)<%- reactive ? '.block()' : '' %>;
         verify(javaMailSender).send(messageCaptor.capture());
         MimeMessage message = messageCaptor.getValue();
         assertThat(message.getAllRecipients()[0]).hasToString(user.getEmail());
         assertThat(message.getFrom()[0]).hasToString(jHipsterProperties.getMail().getFrom());
         assertThat(message.getContent().toString()).isNotEmpty();
         assertThat(message.getDataHandler().getContentType()).isEqualTo("text/html;charset=UTF-8");
+    }
+
+    @Test
+    void testCreationEmailWithoutTheMailServer() {
+        doThrow(new MailSendException("test mail server down")).when(javaMailSender).send(any(MimeMessage.class));
+        assertCreationEmailNotSent(mailService, MailNotSentException.SEND_FAILED);
+    }
+
+    @Test
+    void testCreationEmailWithAnUnsupportedAuthentication() {
+        doThrow(new MailAuthenticationException(new AuthenticationFailedException("No authentication mechanisms supported by both server and client")))
+            .when(javaMailSender)
+            .send(any(MimeMessage.class));
+        assertCreationEmailNotSent(mailService, MailNotSentException.AUTH_UNSUPPORTED);
+    }
+
+    @Test
+    void testCreationEmailWithARefusedAuthentication() {
+        doThrow(new MailAuthenticationException(new AuthenticationFailedException("535 Authentication failed")))
+            .when(javaMailSender)
+            .send(any(MimeMessage.class));
+        assertCreationEmailNotSent(mailService, MailNotSentException.SEND_FAILED);
+    }
+
+    @Test
+    void testCreationEmailWithoutTheHostOfTheMailServer() {
+        JavaMailSenderImpl sender = new JavaMailSenderImpl();
+        assertCreationEmailNotSent(
+            new MailService(jHipsterProperties, sender, messageSource, templateEngine),
+            MailNotSentException.SETTINGS_UNAVAILABLE
+        );
+    }
+
+    @Test
+    void testCreationEmailWithoutThePasswordOfTheMailServer() {
+        JavaMailSenderImpl sender = new JavaMailSenderImpl();
+        sender.setHost("localhost");
+        sender.setUsername("john");
+        assertCreationEmailNotSent(
+            new MailService(jHipsterProperties, sender, messageSource, templateEngine),
+            MailNotSentException.PASSWORD_UNDEFINED
+        );
+    }
+
+    /** The creation email, which the administrator who creates a user waits for, fails with the message key of its reason. */
+    private void assertCreationEmailNotSent(MailService service, String messageKey) {
+        <%- user.persistClass %> user = new <%- user.persistClass %>();
+        user.setLangKey(Constants.DEFAULT_LANGUAGE);
+        user.setLogin("john");
+        user.setEmail("john.doe@example.com");
+        assertThatThrownBy(() -> service.sendCreationEmail(user)<%- reactive ? '.block()' : '' %>)
+            .isInstanceOfSatisfying(MailNotSentException.class, e -> assertThat(e.getMessageKey()).isEqualTo(messageKey));
     }
 
     @Test

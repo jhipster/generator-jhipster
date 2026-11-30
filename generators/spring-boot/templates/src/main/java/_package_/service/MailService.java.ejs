@@ -30,14 +30,17 @@ import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
+import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 <%_ if (reactive) { _%>
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 <%_ } else { _%>
 import org.springframework.scheduling.annotation.Async;
 <%_ } _%>
@@ -94,6 +97,19 @@ public class MailService {
     }
 
     private void sendEmailSync(String to, String subject, String content, boolean isMultipart, boolean isHtml) {
+        try {
+            deliverEmail(to, subject, content, isMultipart, isHtml);
+        } catch (MailNotSentException e) {
+            LOG.warn("Email could not be sent to user '{}'", to, e);
+        }
+    }
+
+    /**
+     * Sends an email, a failure thrown with the message key of its reason.
+     *
+     * @throws MailNotSentException when the mail settings are not available or the mail server does not send it.
+     */
+    private void deliverEmail(String to, String subject, String content, boolean isMultipart, boolean isHtml) {
         LOG.debug(
             "Send email[multipart '{}' and html '{}'] to '{}' with subject '{}' and content={}",
             isMultipart,
@@ -103,6 +119,7 @@ public class MailService {
             content
         );
 
+        checkMailSettings();
         // Prepare message using a Spring helper
         MimeMessage mimeMessage = javaMailSender.createMimeMessage();
         try {
@@ -113,9 +130,48 @@ public class MailService {
             message.setText(content, isHtml);
             javaMailSender.send(mimeMessage);
             LOG.debug("Sent email to User '{}'", to);
+        } catch (MailAuthenticationException e) {
+            throw new MailNotSentException(
+                isAuthenticationUnsupported(e) ? MailNotSentException.AUTH_UNSUPPORTED : MailNotSentException.SEND_FAILED,
+                "The mail server did not authenticate the client",
+                e
+            );
         } catch (MailException | MessagingException e) {
-            LOG.warn("Email could not be sent to user '{}'", to, e);
+            throw new MailNotSentException(MailNotSentException.SEND_FAILED, "The mail server did not send the email", e);
         }
+    }
+
+    /**
+     * Checks the settings of the mail server before sending: its host, and the password of its username.
+     */
+    private void checkMailSettings() {
+        if (!(javaMailSender instanceof JavaMailSenderImpl sender)) return;
+        // A session of JNDI tells its host in its properties.
+        if (
+            isBlank(sender.getHost()) &&
+            isBlank(sender.getSession().getProperty("mail.smtp.host")) &&
+            isBlank(sender.getSession().getProperty("mail.host"))
+        ) {
+            throw new MailNotSentException(MailNotSentException.SETTINGS_UNAVAILABLE, "The host of the mail server is not defined");
+        }
+        if (!isBlank(sender.getUsername()) && isBlank(sender.getPassword())) {
+            throw new MailNotSentException(MailNotSentException.PASSWORD_UNDEFINED, "The password of the mail server is not defined");
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    /**
+     * Whether the mail server and the client share no authentication method, which Jakarta Mail tells by the message of
+     * its failure only.
+     */
+    private static boolean isAuthenticationUnsupported(MailAuthenticationException e) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause.getMessage() != null && cause.getMessage().contains("No authentication mechanisms supported")) return true;
+        }
+        return false;
     }
 
 <%_ if (!reactive) { _%>
@@ -133,6 +189,19 @@ public class MailService {
     }
 
     private void sendEmailFromTemplateSync(<%- user.persistClass %> user, String templateName, String titleKey) {
+        try {
+            deliverEmailFromTemplate(user, templateName, titleKey);
+        } catch (MailNotSentException e) {
+            LOG.warn("Email could not be sent to user '{}'", user.getEmail(), e);
+        }
+    }
+
+    /**
+     * Sends an email of a template to a user, a failure thrown with the message key of its reason.
+     *
+     * @throws MailNotSentException when the mail settings are not available or the mail server does not send it.
+     */
+    private void deliverEmailFromTemplate(<%- user.persistClass %> user, String templateName, String titleKey) {
         if (user.getEmail() == null) {
             LOG.debug("Email doesn't exist for user '{}'", user.getLogin());
             return;
@@ -143,7 +212,7 @@ public class MailService {
         context.setVariable(BASE_URL, jHipsterProperties.getMail().getBaseUrl());
         String content = templateEngine.process(templateName, context);
         String subject = messageSource.getMessage(titleKey, null, locale);
-        sendEmailSync(user.getEmail(), subject, content, false, true);
+        deliverEmail(user.getEmail(), subject, content, false, true);
     }
 <%_ if (!authenticationTypeOauth2) { _%>
 
@@ -157,13 +226,24 @@ public class MailService {
     }
 
   <%_ } _%>
-  <%_ if (!reactive) { _%>
-    @Async
-  <%_ } _%>
+    /**
+     * Sends the creation email of a user, within the request: the administrator who creates the user learns of its failure.
+     *
+     * @throws MailNotSentException when the mail settings are not available or the mail server does not send it.
+     */
+  <%_ if (reactive) { _%>
+    public Mono<Void> sendCreationEmail(<%- user.persistClass %> user) {
+        return Mono.<Void>fromRunnable(() -> {
+            LOG.debug("Sending creation email to '{}'", user.getEmail());
+            deliverEmailFromTemplate(user, "mail/creationEmail", "email.activation.title");
+        }).subscribeOn(Schedulers.boundedElastic());
+    }
+  <%_ } else { _%>
     public void sendCreationEmail(<%- user.persistClass %> user) {
         LOG.debug("Sending creation email to '{}'", user.getEmail());
-        <%- localSendEmailFromTemplateApi %>(user, "mail/creationEmail", "email.activation.title");
+        deliverEmailFromTemplate(user, "mail/creationEmail", "email.activation.title");
     }
+  <%_ } _%>
 
   <%_ if (!reactive) { _%>
     @Async

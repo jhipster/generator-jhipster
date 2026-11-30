@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "إعدادات البريد غير متوفرة.",
+      "passwordundefined": "كلمة مرور خادم البريد غير محددة.",
+      "authunsupported": "خادم البريد لا يدعم المصادقة.",
+      "sendfailed": "تعذر إرسال البريد الإلكتروني."
     }
   },
   "footer": "هنا يضع الفووتر"

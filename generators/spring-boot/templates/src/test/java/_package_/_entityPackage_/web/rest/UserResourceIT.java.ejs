@@ -80,8 +80,20 @@ import jakarta.persistence.EntityManager;
 <%_ } _%>
 import java.util.*;
 import java.util.function.Consumer;
+<%_ if (!authenticationTypeOauth2) { _%>
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+<%_ } _%>
 
 import static org.assertj.core.api.Assertions.assertThat;
+<%_ if (!authenticationTypeOauth2) { _%>
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
+<%_ } _%>
 <%_ if (reactive && searchEngineElasticsearch) { _%>
 import static org.mockito.Mockito.*;
 <%_ } _%>
@@ -169,6 +181,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
     @Autowired
     private UserMapper userMapper;
+<%_ if (!authenticationTypeOauth2) { _%>
+
+    /** The mail server of the creation email, which the creation of a user sends within the request. */
+    @MockitoBean
+    private JavaMailSender javaMailSender;
+<%_ } _%>
 <%_ if (databaseTypeSql) { _%>
 
     @Autowired
@@ -248,6 +266,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 <%_ } _%>
 <%_ if (reactive && serverUsesCsrf) { _%>
         webTestClient = webTestClient.mutateWith(csrf());
+<%_ } _%>
+<%_ if (!authenticationTypeOauth2) { _%>
+        when(javaMailSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
 <%_ } _%>
         user = initTestUser();
     }
@@ -333,6 +354,50 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         assertThat(convertedUser.getImageUrl()).isEqualTo(DEFAULT_IMAGEURL);
   <%_ } _%>
         assertThat(convertedUser.getLangKey()).isEqualTo(DEFAULT_LANGKEY);
+    }
+
+    @Test
+  <%_ if (databaseTypeSql && !reactive) { _%>
+    @Transactional
+  <%_ } _%>
+    void createUserWithoutTheCreationEmail() throws Exception {
+        doThrow(new MailSendException("test mail server down")).when(javaMailSender).send(any(MimeMessage.class));
+        <%- user.adminUserDto %> userDTO = new <%- user.adminUserDto %>();
+        userDTO.setLogin(DEFAULT_LOGIN);
+        userDTO.setEmail(DEFAULT_EMAIL);
+        userDTO.setActivated(true);
+        userDTO.setLangKey(DEFAULT_LANGKEY);
+        userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
+
+        // The creation email is not sent: the administrator gets a bad gateway, with the message key of the reason
+  <%_ if (reactive) { _%>
+        webTestClient
+            .post()
+            .uri("/api/admin/users")
+            .header("Accept-Language", "en")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(userDTO))
+            .exchange()
+            .expectStatus()
+            .isEqualTo(502)
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.mail.sendfailed")
+            .jsonPath("$.localizedMessage")
+            .isEqualTo("The email could not be sent.");
+  <%_ } else { _%>
+        restUserMockMvc
+            .perform(
+                post("/api/admin/users")
+                    .header("Accept-Language", "en")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(userDTO))<% if (serverUsesCsrf) { %>
+                    .with(csrf())<% } %>
+            )
+            .andExpect(status().isBadGateway())
+            .andExpect(jsonPath("$.message").value("error.mail.sendfailed"))
+            .andExpect(jsonPath("$.localizedMessage").value("The email could not be sent."));
+  <%_ } _%>
     }
 
     @Test

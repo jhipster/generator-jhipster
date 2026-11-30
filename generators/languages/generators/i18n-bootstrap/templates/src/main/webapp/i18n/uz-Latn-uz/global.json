@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Faylni chiqarib bo‘lmaydi",
       "not.image": "Fayl rasm bo‘lishi kerak edi, lekin \"{{ fileType }}\" topildi"
+    },
+    "mail": {
+      "settingsunavailable": "Pochta sozlamalari mavjud emas.",
+      "passwordundefined": "Pochta serverining paroli belgilanmagan.",
+      "authunsupported": "Pochta serveri autentifikatsiyani qo'llab-quvvatlamaydi.",
+      "sendfailed": "Elektron xatni yuborib bo'lmadi."
     }
   },
   "footer": "Sahifa tag qismi"
