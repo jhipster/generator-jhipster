@@ -196,6 +196,74 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the translation files of the project', () => {
+    const projectFiles = {
+      '.blueprint/i18n/fr/global.json': { global: { title: 'Mon application' }, custom: { hello: 'Bonjour' } },
+      '.blueprint/i18n/fr/health-indicators.json': { health: { indicator: { inventory: 'Inventaire' } } },
+    };
+    const writeGlobal = function ({ application }: any) {
+      application.writeTranslationFiles({
+        files: ['global'],
+        destinationFile: (languageTag: string, file: string) => `src/main/webapp/i18n/${languageTag}/${file}.json`,
+      });
+    };
+
+    describe('with the translation enabled', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'] })
+          .withSharedApplication({ clientI18nDir: 'src/main/webapp/i18n/' })
+          // The translation files of the project are read from the disk, where the project keeps them.
+          .withFiles(projectFiles)
+          .commitFiles()
+          .withTask('writing', writeGlobal);
+      });
+
+      it('should merge the keys of the project into the webapp file of the same name', () => {
+        result.assertJsonFileContent('src/main/webapp/i18n/fr/global.json', {
+          global: { title: 'Mon application', menu: { home: 'Accueil' } },
+          custom: { hello: 'Bonjour' },
+        });
+        expect(result.application!.getWebappTranslation!('global.title')).toBe('Mon application');
+      });
+
+      it('should write a translation file of the project of another name', () => {
+        result.assertJsonFileContent('src/main/webapp/i18n/fr/health-indicators.json', {
+          health: { indicator: { inventory: 'Inventaire' } },
+        });
+        // The custom health indicator is read along the ones of the webapp.
+        expect(result.application!.getWebappTranslation!('health.indicator.inventory')).toBe('Inventaire');
+        expect(result.application!.getWebappTranslation!('health.indicator.binders')).toBeDefined();
+      });
+    });
+
+    describe('with the translation disabled', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withJHipsterConfig({ enableTranslation: false, nativeLanguage: 'fr' })
+          .withSharedApplication({ clientI18nDir: 'src/main/webapp/i18n/' })
+          // The translation files of the project are read from the disk, where the project keeps them.
+          .withFiles(projectFiles)
+          .commitFiles()
+          .withTask('writing', writeGlobal);
+      });
+
+      it('should write no translation file', () => {
+        result.assertNoFile('src/main/webapp/i18n/fr/health-indicators.json');
+        result.assertNoFile('src/main/webapp/i18n/fr/global.json');
+      });
+
+      it('should read the texts of the project', () => {
+        expect(result.application!.getWebappTranslation!('global.title')).toBe('Mon application');
+        expect(result.application!.getWebappTranslation!('health.indicator.inventory')).toBe('Inventaire');
+      });
+    });
+  });
+
   describe('mergeTranslation', () => {
     const mergeMenu = function ({ application }: any) {
       application.mergeTranslation({

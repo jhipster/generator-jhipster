@@ -21,6 +21,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import ejs from 'ejs';
+import merge from 'lodash-es/merge.js';
 
 import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
@@ -30,6 +31,7 @@ import TranslationData from '../../translation-data.ts';
 import type { Application as LanguagesApplication, Entity as LanguagesEntity, Source as LanguagesSource } from '../../types.ts';
 
 import { type EntityTranslationTexts, buildEntityTranslation } from './internal/entity-translations.ts';
+import { PROJECT_TRANSLATIONS_FOLDER, readProjectTranslations } from './internal/project-translations.ts';
 import { getWebappTranslationPreparation } from './internal/webapp-translations.ts';
 import { findTranslationSource, findTranslationSources, prepareTranslation } from './support/translation-file.ts';
 import type { Application as I18nApplication, TranslationFiles } from './types.d.ts';
@@ -42,6 +44,8 @@ const FALLBACK_LANGUAGE = 'en';
  * `application.addTranslation`, written when the application is translated, else read without a file for the native language
  * and English, its fallback; `getWebappTranslation` gives the
  * translation of a key.
+ * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, are merged into the webapp files of the
+ * same name, key by key, and a file of another name is a webapp file of its own.
  */
 export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   LanguagesEntity,
@@ -53,6 +57,8 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   translationData!: TranslationData;
   /** The translation files loaded, by language and by the name of the file. */
   loadedTranslations: Record<string, Record<string, Record<string, any>>> = {};
+  /** The names of the translation files of the project that are no translation file of the webapp. */
+  projectTranslationFiles = new Set<string>();
 
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -114,6 +120,17 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
           ...getWebappTranslationPreparation(application),
           context: application,
         });
+        const projectTranslations = readProjectTranslations(this.destinationPath(PROJECT_TRANSLATIONS_FOLDER));
+        for (const { languageTag } of application.translationLanguages) {
+          const loaded = (this.loadedTranslations[languageTag] ??= {});
+          for (const [file, translation] of Object.entries(projectTranslations[languageTag] ?? {})) {
+            if (!loaded[file]) {
+              this.projectTranslationFiles.add(file);
+            }
+            loaded[file] = merge({}, loaded[file], translation);
+            this.mergeLoadedTranslation(application, languageTag, translation);
+          }
+        }
       },
       async loadExistingTranslations({ application }) {
         // The entity commands write the translations of their entities only: the files the application has are read.
@@ -132,6 +149,28 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
 
   get [BaseApplicationGenerator.DEFAULT]() {
     return this.delegateTasksToBlueprint(() => this.default);
+  }
+
+  get writing() {
+    return this.asWritingTaskGroup({
+      writeProjectTranslationFiles({ application }) {
+        // The translation files of the project of other names than the webapp ones, in the languages that have them.
+        const { clientI18nDir, enableTranslation } = application as any;
+        if (!clientI18nDir || !enableTranslation) return;
+        for (const { languageTag } of application.translationLanguages) {
+          for (const file of this.projectTranslationFiles) {
+            const translation = this.loadedTranslations[languageTag]?.[file];
+            if (translation) {
+              this.writeDestination(`${clientI18nDir}${languageTag}/${file}.json`, `${JSON.stringify(translation, null, 2)}\n`);
+            }
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.WRITING]() {
+    return this.writing;
   }
 
   /** Merges a translation of a language into the translations of the native language, English as its fallback. */
