@@ -34,8 +34,9 @@ export const SessionsPage = () => {
     dispatch(findAll());
   }, []);
 
-  const doSessionInvalidation = series => () => {
-    dispatch(invalidateSession(series));
+  const doSessionInvalidation = series => async () => {
+    // The list is read again once the session is invalidated.
+    await dispatch(invalidateSession(series));
     dispatch(findAll());
   };
 
