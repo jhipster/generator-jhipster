@@ -149,6 +149,7 @@ type GeneratorsByNamespace = {
   'jhipster:languages:i18n-bootstrap': import('./languages/generators/i18n-bootstrap/generator.ts').default;
   liquibase: import('./liquibase/generator.ts').default;
   'jhipster:liquibase': import('./liquibase/generator.ts').default;
+  'jhipster:liquibase:entity-changes': import('./liquibase/generators/entity-changes/generator.ts').default;
   playwright: import('./playwright/generator.ts').default;
   'jhipster:playwright': import('./playwright/generator.ts').default;
   'project-name': import('./project-name/generator.ts').default;

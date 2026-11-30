@@ -209,6 +209,7 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:spring-boot:data-relational',
   'jhipster:spring-boot:liquibase',
   'liquibase',
+  'jhipster:liquibase:entity-changes',
 ];
 
 describe('generator - app - --incremental-changelog', () => {

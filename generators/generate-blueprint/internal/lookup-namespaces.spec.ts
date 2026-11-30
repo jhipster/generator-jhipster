@@ -107,6 +107,7 @@ describe('lookupGeneratorsNamespaces', () => {
   "languages:bootstrap",
   "languages:i18n-bootstrap",
   "liquibase",
+  "liquibase:entity-changes",
   "playwright",
   "project-name",
   "project-name:bootstrap",
