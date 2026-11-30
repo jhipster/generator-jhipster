@@ -43,7 +43,8 @@ const PROJECT_TRANSLATIONS_FOLDER = '.blueprint/i18n';
  * and English, its fallback; `getWebappTranslation` gives the
  * translation of a key.
  * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, are merged into the webapp files of the
- * same name, key by key, the ones the generators add included, and a file of another name is a webapp file of its own.
+ * same name, key by key, the ones the generators add included, and a file of another name is a webapp file of its own, which
+ * the client writes with the others (`projectTranslationFiles`).
  */
 export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   LanguagesEntity,
@@ -135,6 +136,7 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
             this.mergeLoadedTranslation(application, languageTag, translation);
           }
         }
+        mutateDefaults(application, { projectTranslationFiles: [...this.projectTranslationFiles] });
       },
       loadExistingTranslations({ application }) {
         // The entity commands write the translations of their entities only: the files the application has are read.
@@ -151,30 +153,6 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
 
   get [BaseApplicationGenerator.DEFAULT]() {
     return this.delegateTasksToBlueprint(() => this.default);
-  }
-
-  get postWriting() {
-    return this.asPostWritingTaskGroup({
-      writeProjectTranslationFiles({ application }) {
-        // The translation files of the project of other names than the webapp ones, in the languages that have them, once the
-        // generators added theirs: a file a generator added has the one of the project merged already.
-        const { clientI18nDir, enableTranslation } = application as any;
-        if (!clientI18nDir || !enableTranslation) return;
-        for (const { languageTag } of application.translationLanguages) {
-          for (const file of this.projectTranslationFiles) {
-            const translation = this.loadedTranslations[languageTag]?.[file];
-            const destinationFile = `${clientI18nDir}${languageTag}/${file}.json`;
-            if (translation && !this.addedProjectTranslationFiles.has(destinationFile)) {
-              this.writeDestination(destinationFile, `${JSON.stringify(translation, null, 2)}\n`);
-            }
-          }
-        }
-      },
-    });
-  }
-
-  get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.postWriting;
   }
 
   /** A translation a generator adds to a file of the webapp, with the translation file of the project of the same name merged. */
@@ -241,10 +219,16 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
     for (const { languageTag } of application.translationLanguages) {
       for (const file of files) {
         const translation = this.loadedTranslations[languageTag]?.[file];
+        const projectFile = this.projectTranslationFiles.has(file);
         if (!translation) {
+          // A translation file of the project is written in the languages that have it.
+          if (projectFile) continue;
           throw new Error(`The translation ${file} of the language ${languageTag} is not loaded.`);
         }
-        this.writeDestination(destinationFile(languageTag, file), `${JSON.stringify(translation, null, 2)}\n`);
+        const destination = destinationFile(languageTag, file);
+        // A file a generator added has the translation file of the project merged already.
+        if (projectFile && this.addedProjectTranslationFiles.has(destination)) continue;
+        this.writeDestination(destination, `${JSON.stringify(translation, null, 2)}\n`);
       }
     }
   }

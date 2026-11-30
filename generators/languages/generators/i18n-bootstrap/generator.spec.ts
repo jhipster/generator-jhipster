@@ -209,8 +209,9 @@ describe(`generator - ${generator}`, () => {
         destinationFile: 'src/main/webapp/i18n/fr/health-indicators.json',
         translation: { health: { indicator: { inventory: 'Inventory', shipping: 'Expédition' } } },
       });
+      // The client writes the translation files of the project with its own.
       application.writeTranslationFiles({
-        files: ['global'],
+        files: ['global', ...application.projectTranslationFiles],
         destinationFile: (languageTag: string, file: string) => `src/main/webapp/i18n/${languageTag}/${file}.json`,
       });
     };
@@ -239,6 +240,10 @@ describe(`generator - ${generator}`, () => {
           health: { indicator: { inventory: 'Inventaire', shipping: 'Expédition' } },
         });
         expect(result.application!.getWebappTranslation!('health.indicator.inventory')).toBe('Inventaire');
+      });
+
+      it('should give the names of the translation files of the project that are no webapp file', () => {
+        expect(result.application!.projectTranslationFiles).toEqual(['health-groups', 'health-indicators']);
       });
 
       it('should write a translation file of the project of another name', () => {

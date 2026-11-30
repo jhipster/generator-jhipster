@@ -62,6 +62,11 @@ export type Application = {
    * gives, rendered with the entity, else built from the texts of the language, entity/i18n/<language>.json.
    */
   getEntityTranslation: (languageTag: string, entity: Record<string, any>) => Record<string, any>;
+  /**
+   * The names of the translation files of the project, `.blueprint/i18n/<language>/<file>.json`, that are no translation
+   * file of the webapp: the client writes them with its own, in the languages that have them.
+   */
+  projectTranslationFiles: string[];
   /** Writes loaded translation files of each of the translated languages, when the application is translated. */
   writeTranslationFiles: (arg: { files: string[]; destinationFile: (languageTag: string, file: string) => string }) => void;
 };

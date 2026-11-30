@@ -154,6 +154,8 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           ...(application.withAdminUi ? ['configuration', 'logs', 'metrics', 'health'] : []),
           ...((application as any).communicationSpringWebsocket ? ['tracker'] : []),
           ...(application.applicationTypeGateway ? ['gateway'] : []),
+          // The translation files of the project that are no webapp file.
+          ...(application.projectTranslationFiles ?? []),
         ];
         application.writeTranslationFiles({
           files,
