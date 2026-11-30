@@ -49,7 +49,27 @@ import type {
 const { CommonDBTypes } = fieldTypes;
 const TYPE_BOOLEAN = CommonDBTypes.BOOLEAN;
 const { REACT } = clientFrameworkTypes;
-const REGEX_LITERAL_REPLACEMENTS: Record<string, string> = { '/': String.raw`\/`, [String.raw`\'`]: "'" };
+/**
+ * Writes a pattern as the body of a regex literal.
+ * A `/` ends the literal outside a character class, so it is escaped there; inside a character class it does not,
+ * and its escape is a useless one that fails the generated application's lint (`no-useless-escape`).
+ * The useless escape of `\'` (as produced by JDL) is dropped, other escapes are kept.
+ */
+const toRegexLiteralBody = (pattern: string): string => {
+  let inCharacterClass = false;
+  return pattern.replace(/\\.|[[\]/]/g, match => {
+    if (match === '[') {
+      inCharacterClass = true;
+    } else if (match === ']') {
+      inCharacterClass = false;
+    } else if (match === '/' || match === String.raw`\/`) {
+      return inCharacterClass ? '/' : String.raw`\/`;
+    } else if (match === String.raw`\'`) {
+      return "'";
+    }
+    return match;
+  });
+};
 
 /**
  * Client constants backing the values of `clientConstantsAsValues` fields, by field type.
@@ -278,11 +298,7 @@ ${comment}
         }
         const { fieldValidateRulesPattern } = field;
         if (fieldValidateRulesPattern !== undefined) {
-          // Regex literal: escape unescaped `/`, drop the useless escape of `\'` (as produced by JDL), keep other escapes.
-          field.fieldValidateRulesPatternReact ??= fieldValidateRulesPattern.replace(
-            /\\.|\//g,
-            match => REGEX_LITERAL_REPLACEMENTS[match] ?? match,
-          );
+          field.fieldValidateRulesPatternReact ??= toRegexLiteralBody(fieldValidateRulesPattern);
           // Single-quoted string literal content.
           field.fieldValidateRulesPatternReactString ??= fieldValidateRulesPattern.replace(/\\/g, '\\\\').replace(/'/g, String.raw`\'`);
         }

@@ -37,6 +37,12 @@
       "fieldValidateRules": ["pattern"],
       "fieldValidateRulesPattern": "^[a-zA-Z ,.\\'-]*$"
     },
+    {
+      "fieldName": "stringSlashPatternTom",
+      "fieldType": "String",
+      "fieldValidateRules": ["pattern"],
+      "fieldValidateRulesPattern": "^[0-9/]*$"
+    },
     { "fieldName": "integerTom", "fieldType": "Integer" },
     { "fieldName": "integerRequiredTom", "fieldType": "Integer", "fieldValidateRules": ["required"] },
     { "fieldName": "integerMinTom", "fieldType": "Integer", "fieldValidateRules": ["min"], "fieldValidateRulesMin": 0 },
