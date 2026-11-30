@@ -60,8 +60,6 @@ export type BaseChangelog<E extends BaseApplicationEntity = BaseApplicationEntit
 
   changelogDate?: string;
   previousEntity?: E;
-  /** A changelog removing its entity, the entity at its previous state: its table and its join tables dropped. */
-  removedEntity?: boolean;
 
   fieldChangelog?: boolean;
   relationshipChangelog?: boolean;

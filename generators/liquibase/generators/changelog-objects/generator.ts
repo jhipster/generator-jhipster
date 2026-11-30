@@ -26,9 +26,8 @@ import {
 import type { EntityChangelogObject } from '../../../base-application/generators/database-changelogs/types.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import type { ApplicationObjectConfig } from '../../../base-application/objects.ts';
-import type { BaseChangelog } from '../../../base-entity-changes/types.ts';
 import { CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY } from '../../internal/constants.ts';
-import type { LiquibaseEntityChange, LiquibaseEntityChanges } from '../../internal/types.ts';
+import type { LiquibaseDatabaseChangelog, LiquibaseEntityChange, LiquibaseEntityChanges } from '../../internal/types.ts';
 import type {
   Application as LiquibaseApplication,
   Config as LiquibaseConfig,
@@ -183,7 +182,7 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
         changelogDate,
         entityName,
         entity,
-      } satisfies Omit<BaseChangelog<LiquibaseEntity>, 'newEntity'>;
+      } satisfies Omit<LiquibaseDatabaseChangelog, 'newEntity'>;
       if (operation === 'create') {
         entityChanges.push(this.#ofObject(changelog, { ...base, newEntity: true, incremental: Boolean(entity.incrementalChangelogDate) }));
         continue;
@@ -239,10 +238,10 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
 
   /** The changes of an entity a changelog object updates, its previous state an entity to prepare like an entity file. */
   #entityUpdate(
-    base: Omit<BaseChangelog<LiquibaseEntity>, 'newEntity'>,
+    base: Omit<LiquibaseDatabaseChangelog, 'newEntity'>,
     changelog: EntityChangelogObject,
     otherEntities: Map<string, LiquibaseEntity>,
-  ): BaseChangelog<LiquibaseEntity> {
+  ): LiquibaseDatabaseChangelog {
     const { entity } = base;
     const previousEntity = this.#recordedEntity(changelog.entityName, changelog.previousEntity ?? {});
     this.#linkRelationships(changelog.entityName, previousEntity, otherEntities);
