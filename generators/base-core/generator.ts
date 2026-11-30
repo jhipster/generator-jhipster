@@ -27,7 +27,10 @@ import latestVersion from 'latest-version';
 import get from 'lodash-es/get.js';
 import merge from 'lodash-es/merge.js';
 import set from 'lodash-es/set.js';
+import { isFileStateDeleted } from 'mem-fs-editor/state';
+import { minimatch } from 'minimatch';
 import semver, { lt as semverLessThan } from 'semver';
+import { globSync } from 'tinyglobby';
 import type { PackageJson, SetRequired } from 'type-fest';
 import { stringify as stringifyYaml } from 'yaml';
 import type Environment from 'yeoman-environment';
@@ -1464,6 +1467,27 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
    */
   mergeDestinationJson(filepath: string, value: Record<string | number, any>) {
     this.editFile(filepath, { create: true }, content => JSON.stringify(merge(content ? JSON.parse(content) : {}, value), null, 2));
+  }
+
+  /**
+   * @experimental
+   * The files of the destination matching the patterns, relative to the destination root and sorted: the ones on the disk
+   * and the ones in memory, written by this generation, without the ones deleted in memory.
+   */
+  globDestinationFiles(patterns: string | string[]): string[] {
+    const cwd = this.destinationPath();
+    const patternList = [patterns].flat();
+    const files = new Set(globSync(patternList, { cwd, dot: true, onlyFiles: true }));
+    for (const file of this.env.sharedFs.all()) {
+      const relativePath = posixRelative(cwd.replaceAll('\\', '/'), file.path.replaceAll('\\', '/'));
+      if (relativePath.startsWith('..') || !patternList.some(pattern => minimatch(relativePath, pattern, { dot: true }))) continue;
+      if (isFileStateDeleted(file)) {
+        files.delete(relativePath);
+      } else if (file.contents) {
+        files.add(relativePath);
+      }
+    }
+    return [...files].sort();
   }
 
   /**

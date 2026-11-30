@@ -215,9 +215,7 @@ describe(`generator - ${generator}`, () => {
           .withMockedJHipsterGenerators()
           .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'] })
           .withSharedApplication({ clientI18nDir: 'src/main/webapp/i18n/' })
-          // The translation files of the project are read from the disk, where the project keeps them.
           .withFiles(projectFiles)
-          .commitFiles()
           .withTask('writing', writeGlobal);
       });
 
@@ -246,9 +244,7 @@ describe(`generator - ${generator}`, () => {
           .withMockedJHipsterGenerators()
           .withJHipsterConfig({ enableTranslation: false, nativeLanguage: 'fr' })
           .withSharedApplication({ clientI18nDir: 'src/main/webapp/i18n/' })
-          // The translation files of the project are read from the disk, where the project keeps them.
           .withFiles(projectFiles)
-          .commitFiles()
           .withTask('writing', writeGlobal);
       });
 

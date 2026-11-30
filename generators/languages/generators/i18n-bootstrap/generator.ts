@@ -31,12 +31,13 @@ import TranslationData from '../../translation-data.ts';
 import type { Application as LanguagesApplication, Entity as LanguagesEntity, Source as LanguagesSource } from '../../types.ts';
 
 import { type EntityTranslationTexts, buildEntityTranslation } from './internal/entity-translations.ts';
-import { PROJECT_TRANSLATIONS_FOLDER, readProjectTranslations } from './internal/project-translations.ts';
 import { getWebappTranslationPreparation } from './internal/webapp-translations.ts';
 import { findTranslationSource, findTranslationSources, prepareTranslation } from './support/translation-file.ts';
 import type { Application as I18nApplication, TranslationFiles } from './types.d.ts';
 
 const FALLBACK_LANGUAGE = 'en';
+/** The folder of the translation files of a project, `<folder>/<language>/<file>.json`, merged into the ones of the webapp. */
+const PROJECT_TRANSLATIONS_FOLDER = '.blueprint/i18n';
 
 /**
  * Prepares the translations of the application, whichever generator writes them: `translationLanguages` are the languages
@@ -120,10 +121,12 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
           ...getWebappTranslationPreparation(application),
           context: application,
         });
-        const projectTranslations = readProjectTranslations(this.destinationPath(PROJECT_TRANSLATIONS_FOLDER));
         for (const { languageTag } of application.translationLanguages) {
           const loaded = (this.loadedTranslations[languageTag] ??= {});
-          for (const [file, translation] of Object.entries(projectTranslations[languageTag] ?? {})) {
+          const folder = `${PROJECT_TRANSLATIONS_FOLDER}/${languageTag}/`;
+          for (const path of this.globDestinationFiles(`${folder}*.json`)) {
+            const file = path.slice(folder.length, -'.json'.length);
+            const translation = this.readDestinationJSON(path) as Record<string, any>;
             if (!loaded[file]) {
               this.projectTranslationFiles.add(file);
             }

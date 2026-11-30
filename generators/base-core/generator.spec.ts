@@ -146,6 +146,29 @@ describe('generator - base-core', () => {
     });
   });
 
+  describe('globDestinationFiles', () => {
+    let files: string[];
+    const GlobGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING](this: Base) {
+        this.deleteDestination('i18n/deleted.json');
+        files = this.globDestinationFiles('i18n/*.json');
+      },
+    });
+
+    before(async () => {
+      await helpers
+        .run('dummy')
+        .withGenerators([[GlobGenerator, { namespace: 'dummy' }]])
+        .withFiles({ 'i18n/disk.json': {}, 'i18n/deleted.json': {}, 'i18n/other.txt': '' })
+        .commitFiles()
+        .withFiles({ 'i18n/memory.json': {} });
+    });
+
+    it('should list the matching files of the disk and of the memory, without the ones deleted in memory', () => {
+      expect(files).toEqual(['i18n/disk.json', 'i18n/memory.json']);
+    });
+  });
+
   describe('templates context', () => {
     const ThisGenerator = helpers.createDummyGenerator(Base, {
       async [Base.WRITING]() {
