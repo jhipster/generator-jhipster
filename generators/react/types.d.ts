@@ -37,11 +37,6 @@ export type ReactFieldClientConstant = {
 
 export type Field = ClientField & {
   reactFieldClientConstant?: ReactFieldClientConstant;
-  /**
-   * The validation pattern of the field, as the content of a regular expression literal.
-   * @deprecated the form builds the pattern with `new RegExp(fieldValidateRulesPatternReactString)`, as Angular and Vue do.
-   */
-  fieldValidateRulesPatternReact?: string;
   /** The validation pattern of the field, as the content of a single-quoted string. */
   fieldValidateRulesPatternReactString?: string;
 };
