@@ -37,8 +37,6 @@ export type ReactFieldClientConstant = {
 
 export type Field = ClientField & {
   reactFieldClientConstant?: ReactFieldClientConstant;
-  /** The validation pattern of the field, as the content of a regular expression literal. */
-  fieldValidateRulesPatternReact?: string;
   /** The validation pattern of the field, as the content of a single-quoted string. */
   fieldValidateRulesPatternReactString?: string;
 };
