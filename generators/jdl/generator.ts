@@ -54,6 +54,24 @@ const toJdlFile = (file: string): string => {
 type ApplicationWithEntitiesAndPath = ApplicationWithEntities & { folder?: string; sharedFs?: MemFs<MemFsEditorFile> };
 
 /**
+ * Keeps the back reference name an entity file has for a relationship the jdl gives again without one: the relationships of
+ * the jdl replace the ones of the file, and a jdl written before the name was saved does not have it. The name is the saved
+ * one, or the one the relationship of the file gives, so its fields and columns keep their names.
+ */
+const keepBackReferenceNames = (oldConfig: { relationships?: any[] }, entity: { relationships?: any[] }): void => {
+  for (const relationship of entity.relationships ?? []) {
+    if (relationship.otherEntityRelationshipName || relationship.options?.backReferenceName !== undefined) continue;
+    const oldRelationship = oldConfig.relationships?.find(
+      old => old.relationshipName === relationship.relationshipName && old.otherEntityName === relationship.otherEntityName,
+    );
+    const backReferenceName = oldRelationship?.options?.backReferenceName ?? oldRelationship?.otherEntityRelationshipName;
+    if (backReferenceName !== undefined) {
+      relationship.options = { ...relationship.options, backReferenceName };
+    }
+  }
+};
+
+/**
  * Generates the applications, the entities and the deployments of jdl files.
  *
  * It is not blueprinted: a blueprint customizing it provides a jdl generator of its own, composing this one, and registers
@@ -393,6 +411,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
         const configFile = this.destinationPath(`${appPath}${JHIPSTER_CONFIG_DIR}/${upperFirst(entity.name)}.json`);
         // An entity written before, in memory or on the disk, keeps what the jdl does not state, like its changelog date.
         const oldConfig: any = fs.readJSON(configFile, {});
+        keepBackReferenceNames(oldConfig, entity);
         fs.writeJSON(configFile, mergeConfigContent(oldConfig, entity));
       }
     }
