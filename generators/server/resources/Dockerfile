@@ -31,7 +31,7 @@ FROM cassandra:6.0
 FROM mcr.microsoft.com/mssql/server:2025-latest
 LABEL ALIAS=mssql
 
-FROM neo4j:5.26.33
+FROM neo4j:5.26.34
 
 FROM hazelcast/management-center:5.12.1
 LABEL ALIAS=hazelcast
@@ -55,13 +55,13 @@ LABEL ALIAS=consul
 FROM prom/prometheus:v3.16.0
 LABEL ALIAS=prometheus
 
-FROM prom/alertmanager:v0.35.0
+FROM prom/alertmanager:v0.35.1
 LABEL ALIAS=prometheus-alertmanager
 
 FROM quay.io/coreos/prometheus-operator:v0.42.1
 LABEL ALIAS=prometheus-operator
 
-FROM grafana/grafana:13.3.1
+FROM grafana/grafana:13.3.2
 LABEL ALIAS=grafana
 
 FROM quay.io/coreos/grafana-watcher:v0.0.8

@@ -22,7 +22,7 @@
             <h2 id="<%- jhiPrefixDashed %>-<%- entityFileName %>-heading" data-cy="<%- entityNameCapitalized %>CreateUpdateHeading">__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.createOrEditLabel')</h2>
 
             <div>
-                <<%- jhiPrefixDashed %>-alert-error />
+                <<%- jhiPrefixDashed %>-alert-error [formFields]="serverErrorFields" />
 <%_ for (const field of fields.filter(field => !field.hidden && !(builtInUserManagement && field.readonly))) { _%>
   <%_ const { fieldName, fieldNameHumanized, fieldType, fieldTypeBlobContent, contentTypeFieldName } = field; _%>
 
@@ -75,7 +75,7 @@
                             <button type="button" (click)="editForm.<%- fieldName %>().value.set(''); editForm.<%- contentTypeFieldName %>().value.set('')"
                                     class="btn btn-secondary btn-xs pull-end">
         <%_ } _%>
-                                  <fa-icon icon="times" />
+                                  <fa-icon icon="xmark" />
                             </button>
                         </div>
                     }
@@ -85,7 +85,7 @@
       <%_ if (field.fieldTypeLocalDate) { _%>
                     <div class="input-group">
                         <input id="field_<%- fieldName %>" data-cy="<%- fieldName %>" type="text" class="form-control" ngbDatepicker #<%- fieldName %>Dp="ngbDatepicker" [formField]="editForm.<%- fieldName %>"/>
-                        <button type="button" class="btn btn-secondary" (click)="<%- fieldName %>Dp.toggle()"><fa-icon icon="calendar-alt" /></button>
+                        <button type="button" class="btn btn-secondary" (click)="<%- fieldName %>Dp.toggle()"><fa-icon icon="calendar-days" /></button>
                     </div>
       <%_ } else if (field.fieldTypeTimed) { _%>
                     <div class="d-flex">
@@ -102,6 +102,9 @@
                            [formField]="editForm.<%- fieldName %>"/>
       <%_ } _%>
     <%_ } _%>
+  <%_ } _%>
+  <%_ if (field.angularShowsServerError) { _%>
+                <<%- jhiPrefixDashed %>-server-error [field]="editForm.<%- fieldName %>" />
   <%_ } _%>
   <%_ if (field.fieldValidate) { _%>
                 @if (<%- fieldName %>Ref.invalid() && (<%- fieldName %>Ref.dirty() || <%- fieldName %>Ref.touched())) {
@@ -216,6 +219,9 @@
                     </select>
                 </div>
   <%_ } _%>
+  <%_ if (relationship.angularShowsServerError) { _%>
+            <<%- jhiPrefixDashed %>-server-error [field]="editForm.<%- propertyName %>" />
+  <%_ } _%>
   <%_ if (relationship.relationshipValidate && relationship.persistableRelationship) { _%>
             @let <%- propertyName %>Ref = editForm.<%- propertyName %>();
             @if (<%- propertyName %>Ref.invalid() && (<%- propertyName %>Ref.dirty() || <%- propertyName %>Ref.touched())) {
@@ -236,8 +242,8 @@
                     <fa-icon icon="arrow-left" />&nbsp;<span>__jhiTranslateTag__('entity.action.back')</span>
                 </button>
 
-                <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="btn btn-primary">
-                    <fa-icon icon="save" />&nbsp;<span>__jhiTranslateTag__('entity.action.save')</span>
+                <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="editForm().submitting()" class="btn btn-primary">
+                    <fa-icon icon="floppy-disk" />&nbsp;<span>__jhiTranslateTag__('entity.action.save')</span>
                 </button>
             </div>
         </form>

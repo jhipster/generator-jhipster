@@ -16,17 +16,23 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { describe, expect, it } from 'vitest';
+import { HttpInterceptorFn } from '@angular/common/http';
+<%_ if (enableTranslation) { _%>
+import { inject } from '@angular/core';
 
-import { filterNaN } from './operators';
+import { TranslateService } from '@ngx-translate/core';
 
-describe('Operators Test', () => {
-  describe('filterNaN', () => {
-    it('should return 0 for NaN', () => {
-      expect(filterNaN(Number.NaN)).toBe(0);
-    });
-    it('should return number for a number', () => {
-      expect(filterNaN(12345)).toBe(12345);
-    });
-  });
-});
+import { StateStorageService } from 'app/core/auth';
+<%_ } _%>
+
+/**
+ * Sends the language of the application, the one the server answers in.
+ */
+export const languageInterceptor: HttpInterceptorFn = (req, next) => {
+<%_ if (enableTranslation) { _%>
+  const language = inject(TranslateService).getCurrentLang() ?? inject(StateStorageService).getLocale() ?? '<%- nativeLanguage %>';
+<%_ } else { _%>
+  const language = '<%- nativeLanguage %>';
+<%_ } _%>
+  return next(req.clone({ setHeaders: { 'Accept-Language': language } }));
+};

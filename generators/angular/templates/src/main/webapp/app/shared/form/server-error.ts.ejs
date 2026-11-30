@@ -16,4 +16,20 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-export const filterNaN = (input: number): number => (Number.isNaN(input) ? 0 : input);
+import { Component, input } from '@angular/core';
+import { FieldTree } from '@angular/forms/signals';
+
+/**
+ * The message of the error the server gave for a field, shown next to the field.
+ */
+@Component({
+  selector: '<%- jhiPrefixDashed %>-server-error',
+  template: `
+    @if (field()().getError('server'); as error) {
+      <small class="form-text text-danger" data-cy="serverError">{{ error.message }}</small>
+    }
+  `,
+})
+export class ServerError {
+  readonly field = input.required<FieldTree<unknown>>();
+}

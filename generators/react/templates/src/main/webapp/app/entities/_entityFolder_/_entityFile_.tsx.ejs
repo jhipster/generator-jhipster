@@ -97,10 +97,6 @@ export const <%- entityReactName %> = () => {
 <%_ } else { _%>
   const [paginationState, setPaginationState] = useState(() => overridePaginationStateWithQueryParams(getPaginationState(pageLocation, ITEMS_PER_PAGE, '<%- primaryKey.name %>'), pageLocation.search));
 <%_ } _%>
-<%_ if (paginationInfiniteScroll) { _%>
-  const [sorting, setSorting] = useState(false);
-<%_ } _%>
-
 <%_ if (builtInUserManagement) { _%>
   const account = useAppSelector(state => state.authentication.account);
 <%_ } _%>
@@ -111,7 +107,6 @@ export const <%- entityReactName %> = () => {
 <%_ } _%>
 <%_ if (paginationInfiniteScroll) { _%>
   const links = useAppSelector(state => state.<%- entityReactState %>.links);
-  const updateSuccess = useAppSelector(state => state.<%- entityReactState %>.updateSuccess);
 <%_ } _%>
 
   const getAllEntities = () => {
@@ -158,17 +153,22 @@ export const <%- entityReactName %> = () => {
   };
 
 <%_ if (paginationInfiniteScroll) { _%>
+  // The list starts again from its first page, which the effect of the page loads when it changes.
   const resetAll = () => {
     dispatch(reset());
-    setPaginationState({
-      ...paginationState,
-      activePage: 1,
-    });
-    dispatch(getEntities({}));
+    if (paginationState.activePage === 1) {
+      getAllEntities();
+    } else {
+      setPaginationState({
+        ...paginationState,
+        activePage: 1,
+      });
+    }
   };
 
+  // The effect of the page loads the first one.
   useEffect(() => {
-    resetAll();
+    dispatch(reset());
   }, []);
 <%_ } _%>
 
@@ -176,9 +176,8 @@ export const <%- entityReactName %> = () => {
   const startSearching = (e) => {
     if (search) {
   <%_ if (paginationInfiniteScroll) { _%>
-      dispatch(reset());
-  <%_ } _%>
-  <%_ if (paginationNo) { _%>
+      resetAll();
+  <%_ } else if (paginationNo) { _%>
       dispatch(searchEntities({
         query: search,
         sort: `${sortState.sort},${sortState.order}`,
@@ -204,30 +203,42 @@ export const <%- entityReactName %> = () => {
   const clear = () => {
   <%_ if (paginationInfiniteScroll) { _%>
     dispatch(reset());
-  <%_ } _%>
     setSearch('');
-  <%_ if (!paginationNo) { _%>
+    // The first page without the search, which the state still has until the next render.
+    if (paginationState.activePage === 1) {
+      dispatch(
+        getEntities({
+          page: 0,
+          size: paginationState.itemsPerPage,
+          sort: `${paginationState.sort},${paginationState.order}`,
+        }),
+      );
+    } else {
+      setPaginationState({
+        ...paginationState,
+        activePage: 1,
+      });
+    }
+  <%_ } else { _%>
+    setSearch('');
+    <%_ if (!paginationNo) { _%>
     setPaginationState({
       ...paginationState,
       activePage: 1,
     });
-  <%_ } _%>
+    <%_ } _%>
     dispatch(getEntities({}));
+  <%_ } _%>
   };
 
   const handleSearch = event => setSearch(event.target.value);
 <%_ } _%>
 
 <%_ if (paginationInfiniteScroll) { _%>
-  useEffect(() => {
-    if (updateSuccess) {
-      resetAll();
-    }
-  }, [updateSuccess]);
-
+  // The list loads its page, and its first page again when it is sorted.
   useEffect(() => {
     getAllEntities();
-  }, [paginationState.activePage]);
+  }, [paginationState.activePage, paginationState.sort, paginationState.order]);
 
   const handleLoadMore = () => {
     if (globalThis.scrollY > 0) {
@@ -253,16 +264,11 @@ export const <%- entityReactName %> = () => {
   };
 <%_ } _%>
 
+<%_ if (!paginationInfiniteScroll) { _%>
   useEffect(() => {
-<%_ if (paginationInfiniteScroll) { _%>
-    if (sorting) {
-      getAllEntities();
-      setSorting(false);
-    }
-<%_ } else { _%>
     sortEntities();
+  }, [<%- paginationPagination ? 'paginationState.activePage, paginationState.order, paginationState.sort' : 'sortState.order, sortState.sort' %><%- searchEngineAny ? ', search' : '' %>]);
 <%_ } _%>
-  }, [<% if (paginationInfiniteScroll) { %>sorting<% } else if (paginationPagination) { %>paginationState.activePage, paginationState.order, paginationState.sort<% } else { %>sortState.order, sortState.sort<% } %><%- searchEngineAny ? ', search' : '' %>]);
 
 <%_ if (paginationPagination) { _%>
   useEffect(() => {
@@ -291,7 +297,6 @@ export const <%- entityReactName %> = () => {
       order: paginationState.sort === p && paginationState.order === ASC ? DESC : ASC,
       sort: p,
     });
-    setSorting(true);
 <%_ } else if (paginationPagination) { _%>
     setPaginationState({
       ...paginationState,
@@ -355,7 +360,7 @@ export const <%- entityReactName %> = () => {
         <Translate contentKey="<%- i18nKeyPrefix %>.home.title"><%- entityNamePluralHumanized %></Translate>
         <div className="d-flex justify-content-end">
           <Button className="me-2" variant="info" onClick={handleSyncList} disabled={loading}>
-            <FontAwesomeIcon icon="sync" spin={loading} /> <Translate contentKey="<%- i18nKeyPrefix %>.home.refreshListLabel">Refresh list</Translate>
+            <FontAwesomeIcon icon="arrows-rotate" spin={loading} /> <Translate contentKey="<%- i18nKeyPrefix %>.home.refreshListLabel">Refresh list</Translate>
           </Button>
 <%_ if (!readOnly) { _%>
             <Link to="/<%- entityPage %>/new" className="btn btn-primary" id="jh-create-entity" data-cy="entityCreateButton">
@@ -375,7 +380,7 @@ export const <%- entityReactName %> = () => {
                 <FormControl type="text" name="search" defaultValue={search} onChange={handleSearch}
               placeholder=<% if (enableTranslation) { %>{translate('<%- i18nKeyPrefix %>.home.search')}<% } else { %>"Search"<% } %>/>
                 <Button className="input-group-addon">
-                  <FontAwesomeIcon icon="search" />
+                  <FontAwesomeIcon icon="magnifying-glass" />
                 </Button>
                 <Button type="reset" className="input-group-addon" onClick={clear}>
                   <FontAwesomeIcon icon="trash" />
@@ -524,7 +529,7 @@ export const <%- entityReactName %> = () => {
                           </Link>
 <%_ if (!readOnly) { _%>
                           <Link to={`/<%- entityPage %>/${<%- entityInstance %>.<%- primaryKey.name %>}/edit<%- paginationPagination ? '?page=${paginationState.activePage}&sort=${paginationState.sort},${paginationState.order}' : '' %>`} className="btn btn-primary btn-sm" data-cy="entityEditButton">
-                            <FontAwesomeIcon icon="pencil-alt" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
+                            <FontAwesomeIcon icon="pencil" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
                           </Link>
                           <Button
                             variant="danger"
@@ -590,7 +595,9 @@ export const <%- entityReactName %> = () => {
           onClose={() => setDeleteId(undefined)}
           onDeleted={() => {
             setDeleteId(undefined);
-  <%_ if (!paginationInfiniteScroll) { _%>
+  <%_ if (paginationInfiniteScroll) { _%>
+            resetAll();
+  <%_ } else { _%>
             sortEntities();
   <%_ } _%>
           }}

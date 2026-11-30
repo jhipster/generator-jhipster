@@ -213,7 +213,7 @@ export class UserManagementDeleteDialog {
         [routerLink]="['/admin/user-management', userManagementRef.login, 'edit']"
         class="btn btn-primary"
       >
-        <fa-icon icon="pencil-alt" />&nbsp;<span>Edit</span>
+        <fa-icon icon="pencil" />&nbsp;<span>Edit</span>
       </button>
 
       <button
@@ -245,7 +245,7 @@ import { RouterTestingHarness } from "@angular/router/testing";
 import { FaIconLibrary } from "@fortawesome/angular-fontawesome";
 import {
   faArrowLeft,
-  faPencilAlt,
+  faPencil,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap/modal";
@@ -284,7 +284,7 @@ describe("UserManagement Management Detail Component", () => {
     });
     const library = TestBed.inject(FaIconLibrary);
     library.addIcons(faArrowLeft);
-    library.addIcons(faPencilAlt);
+    library.addIcons(faPencil);
 
     library.addIcons(faTrash);
   });
@@ -407,7 +407,10 @@ export class UserManagementDetail {
         (click)="load()"
         [disabled]="isLoading()"
       >
-        <fa-icon icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
+        <fa-icon
+          icon="arrows-rotate"
+          [animation]="isLoading() ? 'spin' : undefined"
+        />
         <span>Refresh list</span>
       </button>
 
@@ -539,7 +542,7 @@ export class UserManagementDetail {
                 class="btn btn-primary btn-sm"
                 data-cy="entityEditButton"
               >
-                <fa-icon icon="pencil-alt" />
+                <fa-icon icon="pencil" />
                 <span class="d-none d-md-inline">Edit</span>
               </a>
 
@@ -604,13 +607,13 @@ import { ActivatedRoute, convertToParamMap } from "@angular/router";
 
 import { FaIconLibrary } from "@fortawesome/angular-fontawesome";
 import {
+  faArrowsRotate,
   faEye,
-  faPencilAlt,
+  faPencil,
   faPlus,
   faSort,
   faSortDown,
   faSortUp,
-  faSync,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap/modal";
@@ -666,13 +669,13 @@ describe("UserManagement Management Component", () => {
 
     const library = TestBed.inject(FaIconLibrary);
     library.addIcons(
+      faArrowsRotate,
       faEye,
-      faPencilAlt,
+      faPencil,
       faPlus,
       faSort,
       faSortDown,
       faSortUp,
-      faSync,
       faTrash,
     );
     httpMock = TestBed.inject(HttpTestingController);
@@ -789,6 +792,25 @@ describe("UserManagement Management Component", () => {
 
     // THEN
     expect(routerNavigateSpy).toHaveBeenCalled();
+  });
+
+  it("should show the first page of a new sort", () => {
+    // GIVEN
+    comp.page.set(3);
+
+    // WHEN
+    comp.navigateToWithComponentValues({
+      predicate: "non-existing-column",
+      order: "asc",
+    });
+
+    // THEN
+    expect(routerNavigateSpy).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ page: 1 }),
+      }),
+    );
   });
 
   it("should calculate the sort attribute for an id", () => {
@@ -998,7 +1020,8 @@ export class UserManagement {
   }
 
   navigateToWithComponentValues(event: SortState): void {
-    this.handleNavigation(this.page(), event);
+    // A new sort shows its first page.
+    this.handleNavigation(1, event);
   }
 
   navigateToPage(page: number): void {
@@ -1297,30 +1320,6 @@ describe("UserManagement Service", () => {
       expect(expectedResult).toMatchObject(expected);
     });
 
-    it("should partial update a UserManagement", () => {
-      const patchObject = { ...sampleWithPartialData };
-      const returnedFromService = { ...requireRestSample };
-      const expected = { ...sampleWithRequiredData };
-
-      service
-        .partialUpdate(patchObject)
-        .subscribe((resp) => (expectedResult = resp));
-
-      const req = httpMock.expectOne({ method: "PATCH" });
-      req.flush(returnedFromService);
-      expect(expectedResult).toMatchObject(expected);
-    });
-
-    it("should send a partial update as it is, without the dates it does not have", () => {
-      service
-        .partialUpdate({ login: sampleWithRequiredData.login })
-        .subscribe();
-
-      const req = httpMock.expectOne({ method: "PATCH" });
-      expect(req.request.body).toEqual({ login: sampleWithRequiredData.login });
-      req.flush(requireRestSample);
-    });
-
     it("should return a list of UserManagement", () => {
       const returnedFromService = { ...requireRestSample };
 
@@ -1508,9 +1507,6 @@ import { serverApiUrl } from "app/config";
 import { createRequestOption } from "app/core/request";
 import { IUserManagement, NewUserManagement } from "../user-management.model";
 
-export type PartialUpdateUserManagement = Partial<IUserManagement> &
-  Pick<IUserManagement, "login">;
-
 @Service()
 export class UserManagementsService {
   readonly userManagementsParams = signal<
@@ -1549,15 +1545,6 @@ export class UserManagementService extends UserManagementsService {
 
   update(userManagement: IUserManagement): Observable<IUserManagement> {
     return this.http.put<IUserManagement>(
-      \`\${this.resourceUrl}/\${encodeURIComponent(this.getUserManagementIdentifier(userManagement))}\`,
-      userManagement,
-    );
-  }
-
-  partialUpdate(
-    userManagement: PartialUpdateUserManagement,
-  ): Observable<IUserManagement> {
-    return this.http.patch<IUserManagement>(
       \`\${this.resourceUrl}/\${encodeURIComponent(this.getUserManagementIdentifier(userManagement))}\`,
       userManagement,
     );
@@ -1679,6 +1666,13 @@ describe("UserManagement Form Service", () => {
         );
       });
 
+      it("should leave the dates and times of a new entity empty", () => {
+        const model = service.createUserManagementFormModel();
+
+        expect(model.createdDate).toBe("");
+        expect(model.lastModifiedDate).toBe("");
+      });
+
       it("passing IUserManagement without dates nor relationships should create a model with empty values", () => {
         const model = service.createUserManagementFormModel({
           ...sampleWithRequiredData,
@@ -1769,7 +1763,7 @@ describe("UserManagement Form Service", () => {
 
         expect(userManagement.firstName).toBe("");
         expect(userManagement.lastName).toBe("");
-        expect(userManagement.activated).toBe(null);
+        expect(userManagement.activated).toBeNull();
         expect(userManagement.imageUrl).toBe("");
         expect(userManagement.createdBy).toBe("");
         expect(userManagement.lastModifiedBy).toBe("");
@@ -1791,12 +1785,12 @@ describe("UserManagement Form Service", () => {
           entity,
         );
 
-        expect(userManagement.firstName).toBe(null);
-        expect(userManagement.lastName).toBe(null);
+        expect(userManagement.firstName).toBeNull();
+        expect(userManagement.lastName).toBeNull();
         expect(userManagement.activated).toBe(false);
-        expect(userManagement.imageUrl).toBe(null);
-        expect(userManagement.createdBy).toBe(null);
-        expect(userManagement.lastModifiedBy).toBe(null);
+        expect(userManagement.imageUrl).toBeNull();
+        expect(userManagement.createdBy).toBeNull();
+        expect(userManagement.lastModifiedBy).toBeNull();
       });
     });
   });
@@ -1839,7 +1833,7 @@ type UserManagementFormInput =
 
 type UserManagementFormDefaults = Pick<
   NewUserManagement,
-  "login" | "activated" | "createdDate" | "lastModifiedDate" | "authorities"
+  "login" | "activated" | "authorities"
 >;
 
 /**
@@ -1960,13 +1954,9 @@ export class UserManagementFormService {
   }
 
   private getFormDefaults(): UserManagementFormDefaults {
-    const currentTime = dayjs().toJSON();
-
     return {
       login: null,
       activated: true,
-      createdDate: currentTime,
-      lastModifiedDate: currentTime,
       authorities: [],
     };
   }
@@ -1986,7 +1976,7 @@ export class UserManagementFormService {
       </h2>
 
       <div>
-        <jhi-alert-error />
+        <jhi-alert-error [formFields]="serverErrorFields" />
 
         @let loginRef = editForm.login();
         <div class="mb-3">
@@ -1998,6 +1988,7 @@ export class UserManagementFormService {
             data-cy="login"
             [formField]="editForm.login"
           />
+          <jhi-server-error [field]="editForm.login" />
           @if (loginRef.invalid() && (loginRef.dirty() || loginRef.touched())) {
           <div>
             @if (loginRef.getError('required')) {
@@ -2026,6 +2017,7 @@ export class UserManagementFormService {
             data-cy="firstName"
             [formField]="editForm.firstName"
           />
+          <jhi-server-error [field]="editForm.firstName" />
           @if (firstNameRef.invalid() && (firstNameRef.dirty() ||
           firstNameRef.touched())) {
           <div>
@@ -2048,6 +2040,7 @@ export class UserManagementFormService {
             data-cy="lastName"
             [formField]="editForm.lastName"
           />
+          <jhi-server-error [field]="editForm.lastName" />
           @if (lastNameRef.invalid() && (lastNameRef.dirty() ||
           lastNameRef.touched())) {
           <div>
@@ -2070,6 +2063,7 @@ export class UserManagementFormService {
             data-cy="email"
             [formField]="editForm.email"
           />
+          <jhi-server-error [field]="editForm.email" />
           @if (emailRef.invalid() && (emailRef.dirty() || emailRef.touched())) {
           <div>
             @if (emailRef.getError('required')) {
@@ -2102,6 +2096,7 @@ export class UserManagementFormService {
           <label class="form-check-label" for="field_activated"
             >Activated</label
           >
+          <jhi-server-error [field]="editForm.activated" />
         </div>
         }
 
@@ -2119,6 +2114,7 @@ export class UserManagementFormService {
             }
           </select>
         </div>
+        <jhi-server-error [field]="editForm.authorities" />
       </div>
 
       <div>
@@ -2136,10 +2132,10 @@ export class UserManagementFormService {
           type="submit"
           id="save-entity"
           data-cy="entityCreateSaveButton"
-          [disabled]="isSaving()"
+          [disabled]="editForm().submitting()"
           class="btn btn-primary"
         >
-          <fa-icon icon="save" />&nbsp;<span>Save</span>
+          <fa-icon icon="floppy-disk" />&nbsp;<span>Save</span>
         </button>
       </div>
     </form>
@@ -2150,7 +2146,7 @@ export class UserManagementFormService {
   },
   "src/main/webapp/app/entities/admin/user-management/update/user-management-update.spec.ts": {
     "contents": "import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HttpResponse } from "@angular/common/http";
+import { HttpErrorResponse, HttpResponse } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { submit } from "@angular/forms/signals";
@@ -2221,7 +2217,7 @@ describe("UserManagement Management Update Component", () => {
 
     it("should save a valid submitted form", async () => {
       // GIVEN
-      vi.spyOn(comp, "save").mockImplementation(() => undefined);
+      vi.spyOn(comp, "save").mockResolvedValue(undefined);
       activatedRoute.data = of({ userManagement: sampleWithRequiredData });
       comp.ngOnInit();
 
@@ -2246,7 +2242,6 @@ describe("UserManagement Management Update Component", () => {
 
       // WHEN
       comp.save();
-      expect(comp.isSaving()).toEqual(true);
       saveSubject.next(userManagement);
       saveSubject.complete();
 
@@ -2259,7 +2254,6 @@ describe("UserManagement Management Update Component", () => {
       expect(userManagementService.update).toHaveBeenCalledWith(
         expect.objectContaining(userManagement),
       );
-      expect(comp.isSaving()).toEqual(false);
     });
 
     it("should call create service on save for new entity", () => {
@@ -2277,18 +2271,35 @@ describe("UserManagement Management Update Component", () => {
 
       // WHEN
       comp.save();
-      expect(comp.isSaving()).toEqual(true);
       saveSubject.next(userManagement);
       saveSubject.complete();
 
       // THEN
       expect(userManagementFormService.getUserManagement).toHaveBeenCalled();
       expect(userManagementService.create).toHaveBeenCalled();
-      expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).toHaveBeenCalled();
     });
 
-    it("should set isSaving to false on error", () => {
+    it("should resolve the submission when the service completes without a value", async () => {
+      // GIVEN
+      const saveSubject = new Subject<IUserManagement>();
+      vi.spyOn(userManagementFormService, "getUserManagement").mockReturnValue({
+        id: null,
+        login: null,
+      });
+      vi.spyOn(userManagementService, "create").mockReturnValue(saveSubject);
+      activatedRoute.data = of({ userManagement: null });
+      comp.ngOnInit();
+
+      // WHEN
+      const result = comp.save();
+      saveSubject.complete();
+
+      // THEN
+      expect(await result).toBeUndefined();
+    });
+
+    it("should not go back on error", () => {
       // GIVEN
       const saveSubject = new Subject<IUserManagement>();
       const userManagement = { id: 123, login: "Ozella.Kertzmann" };
@@ -2299,13 +2310,103 @@ describe("UserManagement Management Update Component", () => {
 
       // WHEN
       comp.save();
-      expect(comp.isSaving()).toEqual(true);
       saveSubject.error("This is an error!");
 
       // THEN
       expect(userManagementService.update).toHaveBeenCalled();
-      expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).not.toHaveBeenCalled();
+    });
+
+    it("should keep a boolean without value that nobody changed", () => {
+      // GIVEN
+      const saveSubject = new Subject<IUserManagement>();
+      const userManagement = {
+        ...{ id: 123, login: "Ozella.Kertzmann" },
+        activated: null,
+      };
+      vi.spyOn(userManagementService, "update").mockReturnValue(saveSubject);
+      activatedRoute.data = of({ userManagement });
+      comp.ngOnInit();
+
+      // WHEN
+      void comp.save();
+
+      // THEN
+      expect(userManagementService.update).toHaveBeenCalledWith(
+        expect.objectContaining({ activated: null }),
+      );
+    });
+
+    it("should mark the fields the server refused", async () => {
+      // GIVEN
+      const saveSubject = new Subject<IUserManagement>();
+      vi.spyOn(userManagementFormService, "getUserManagement").mockReturnValue({
+        id: null,
+        login: null,
+      });
+      vi.spyOn(userManagementService, "create").mockReturnValue(saveSubject);
+      activatedRoute.data = of({ userManagement: null });
+      comp.ngOnInit();
+
+      // WHEN
+      const result = comp.save();
+      saveSubject.error(
+        new HttpErrorResponse({
+          status: 400,
+          error: {
+            type: "https://www.jhipster.tech/problem/constraint-violation",
+            message: "error.validation",
+            fieldErrors: [
+              {
+                objectName: "userManagement",
+                field: "firstName",
+                message: "is refused",
+                code: "Refused",
+              },
+              {
+                objectName: "userManagement",
+                field: "createdDate",
+                message: "is refused",
+                code: "Refused",
+              },
+              {
+                objectName: "userManagement",
+                field: "notAField",
+                message: "is refused",
+                code: "Refused",
+              },
+            ],
+          },
+        }),
+      );
+
+      // THEN
+      expect(await result).toEqual([
+        expect.objectContaining({
+          kind: "server",
+          message: "is refused",
+          fieldTree: comp.editForm.firstName,
+        }),
+      ]);
+    });
+
+    it("should mark no field for an error without field errors", async () => {
+      // GIVEN
+      const saveSubject = new Subject<IUserManagement>();
+      vi.spyOn(userManagementFormService, "getUserManagement").mockReturnValue({
+        id: null,
+        login: null,
+      });
+      vi.spyOn(userManagementService, "create").mockReturnValue(saveSubject);
+      activatedRoute.data = of({ userManagement: null });
+      comp.ngOnInit();
+
+      // WHEN
+      const result = comp.save();
+      saveSubject.error(new HttpErrorResponse({ status: 500, error: null }));
+
+      // THEN
+      expect(await result).toBeUndefined();
     });
   });
 });
@@ -2315,15 +2416,23 @@ describe("UserManagement Management Update Component", () => {
   "src/main/webapp/app/entities/admin/user-management/update/user-management-update.ts": {
     "contents": "import { HttpResponse } from "@angular/common/http";
 import { Component, OnInit, computed, inject, signal } from "@angular/core";
-import { FormField, FormRoot } from "@angular/forms/signals";
+import {
+  FormField,
+  FormRoot,
+  TreeValidationResult,
+} from "@angular/forms/signals";
 import { ActivatedRoute } from "@angular/router";
 
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
-import { Observable, finalize, map } from "rxjs";
+import { Observable, map, tap } from "rxjs";
 
 import { AuthorityService } from "app/entities/admin/authority/service/authority.service";
 import { AlertError } from "app/shared/alert";
-import { SelectOptionsDirective } from "app/shared/form";
+import {
+  SelectOptionsDirective,
+  ServerError,
+  toSubmissionResult,
+} from "app/shared/form";
 import { IUserManagement, NewUserManagement } from "../user-management.model";
 import { UserManagementService } from "../service/user-management.service";
 
@@ -2338,10 +2447,10 @@ import { UserManagementFormService } from "./user-management-form.service";
     FormField,
     FormRoot,
     SelectOptionsDirective,
+    ServerError,
   ],
 })
 export class UserManagementUpdate implements OnInit {
-  readonly isSaving = signal(false);
   userManagement: IUserManagement | null = null;
 
   private readonly userManagementService = inject(UserManagementService);
@@ -2359,12 +2468,23 @@ export class UserManagementUpdate implements OnInit {
   readonly userManagementModel = signal(
     this.userManagementFormService.createUserManagementFormModel(),
   );
+  // The properties showing the error of the server, which marks them invalid and leaves them out of the alert.
+  // eslint-disable-next-line @typescript-eslint/member-ordering
+  readonly serverErrorFields = [
+    "login",
+    "firstName",
+    "lastName",
+    "email",
+    "activated",
+    "authorities",
+  ] as const;
+
   // A submit marks the fields as touched and sends nothing while the form is invalid.
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly editForm = this.userManagementFormService.createUserManagementForm(
     this.userManagementModel,
     {
-      submission: { action: () => Promise.resolve(this.save()) },
+      submission: { action: () => this.save() },
     },
   );
 
@@ -2383,18 +2503,17 @@ export class UserManagementUpdate implements OnInit {
     globalThis.history.back();
   }
 
-  save(): void {
-    this.isSaving.set(true);
+  save(): Promise<TreeValidationResult> {
     const userManagement = this.userManagementFormService.getUserManagement(
       this.userManagementModel(),
       this.userManagement,
     );
     if (userManagement.id === null) {
-      this.subscribeToSaveResponse(
+      return this.subscribeToSaveResponse(
         this.userManagementService.create(userManagement as NewUserManagement),
       );
     } else {
-      this.subscribeToSaveResponse(
+      return this.subscribeToSaveResponse(
         this.userManagementService.update(userManagement as IUserManagement),
       );
     }
@@ -2402,11 +2521,17 @@ export class UserManagementUpdate implements OnInit {
 
   private subscribeToSaveResponse(
     result: Observable<IUserManagement | null>,
-  ): void {
-    result.pipe(finalize(() => this.onSaveFinalize())).subscribe({
-      next: () => this.onSaveSuccess(),
-      error: () => this.onSaveError(),
-    });
+  ): Promise<TreeValidationResult> {
+    return toSubmissionResult(
+      this.editForm,
+      this.serverErrorFields,
+      result.pipe(
+        tap({
+          next: () => this.onSaveSuccess(),
+          error: () => this.onSaveError(),
+        }),
+      ),
+    );
   }
 
   private onSaveSuccess(): void {
@@ -2415,10 +2540,6 @@ export class UserManagementUpdate implements OnInit {
 
   private onSaveError(): void {
     // API for inheritance.
-  }
-
-  private onSaveFinalize(): void {
-    this.isSaving.set(false);
   }
 
   private updateForm(userManagement: IUserManagement): void {
@@ -2763,6 +2884,28 @@ describe("UserManagement screens", () => {
       flushAll(sample);
 
       expect(previousState).toHaveBeenCalled();
+    });
+
+    it("should disable the save while saving", async () => {
+      const fixture = await render();
+      vi.spyOn(fixture.componentInstance, "previousState");
+      const saveButton: HTMLButtonElement =
+        fixture.nativeElement.querySelector("#save-entity");
+
+      // The save is what is tested, whatever the validity of the sample.
+      const submission = submit(fixture.componentInstance.editForm, {
+        action: () => fixture.componentInstance.save(),
+        ignoreValidators: "all",
+      });
+      TestBed.tick();
+
+      expect(saveButton.disabled).toBe(true);
+
+      flushAll(sample);
+      await submission;
+      await fixture.whenStable();
+
+      expect(saveButton.disabled).toBe(false);
     });
 
     it("should accept the actions", async () => {
@@ -3424,13 +3567,25 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "clientRoot/src/app/core/auth/user-route-access.service.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/core/interceptor/auth-expired.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/core/interceptor/auth-expired.interceptor.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/interceptor/auth.interceptor.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/core/interceptor/error-handler.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/core/interceptor/error-handler.interceptor.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/interceptor/language.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/interceptor/language.interceptor.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/interceptor/notification.interceptor.ts": {
@@ -3464,12 +3619,6 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/util/parse-links.service.spec.ts": {
@@ -3842,6 +3991,18 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/form/select-options.directive.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-error.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-error.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-field-errors.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-field-errors.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/constants.ts": {
@@ -4649,7 +4810,16 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "clientRoot/src/app/core/interceptor/auth-expired.interceptor.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/core/interceptor/error-handler.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/core/interceptor/error-handler.interceptor.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/interceptor/language.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/interceptor/language.interceptor.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/interceptor/notification.interceptor.ts": {
@@ -4683,12 +4853,6 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/util/parse-links.service.spec.ts": {
@@ -5136,6 +5300,18 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/form/select-options.directive.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-error.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-error.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-field-errors.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-field-errors.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/admin.samples.ts": {
@@ -5923,13 +6099,25 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "clientRoot/src/app/core/auth/user-route-access.service.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/core/interceptor/auth-expired.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/core/interceptor/auth-expired.interceptor.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/interceptor/auth.interceptor.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/core/interceptor/error-handler.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/core/interceptor/error-handler.interceptor.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/interceptor/language.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/interceptor/language.interceptor.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/interceptor/notification.interceptor.ts": {
@@ -5966,12 +6154,6 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/util/parse-links.service.spec.ts": {
@@ -6347,6 +6529,18 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/form/select-options.directive.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-error.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-error.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-field-errors.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/server-field-errors.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/constants.ts": {
@@ -7148,7 +7342,16 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "src/main/webapp/app/core/interceptor/auth-expired.interceptor.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/interceptor/error-handler.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/interceptor/error-handler.interceptor.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/interceptor/language.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/interceptor/language.interceptor.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/interceptor/notification.interceptor.ts": {
@@ -7188,12 +7391,6 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/parse-links.service.spec.ts": {
@@ -7566,6 +7763,18 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/form/select-options.directive.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-error.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-error.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-field-errors.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-field-errors.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/admin.samples.ts": {
@@ -8555,13 +8764,25 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/interceptor/auth-expired.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/interceptor/auth-expired.interceptor.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/interceptor/auth.interceptor.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/interceptor/error-handler.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/interceptor/error-handler.interceptor.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/interceptor/language.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/interceptor/language.interceptor.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/interceptor/notification.interceptor.ts": {
@@ -8595,12 +8816,6 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/parse-links.service.spec.ts": {
@@ -9120,6 +9335,18 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/form/select-options.directive.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-error.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-error.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-field-errors.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-field-errors.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/admin.samples.ts": {
@@ -9902,7 +10129,16 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "src/main/webapp/app/core/interceptor/auth-expired.interceptor.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/interceptor/error-handler.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/interceptor/error-handler.interceptor.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/interceptor/language.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/interceptor/language.interceptor.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/interceptor/notification.interceptor.ts": {
@@ -9936,12 +10172,6 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/parse-links.service.spec.ts": {
@@ -10308,6 +10538,18 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/form/select-options.directive.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-error.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-error.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-field-errors.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-field-errors.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/constants.ts": {
@@ -11017,10 +11259,22 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/interceptor/auth-expired.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/interceptor/auth-expired.interceptor.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/interceptor/error-handler.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/interceptor/error-handler.interceptor.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/interceptor/language.interceptor.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/interceptor/language.interceptor.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/interceptor/notification.interceptor.ts": {
@@ -11054,12 +11308,6 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/index.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/core/util/operators.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/util/parse-links.service.spec.ts": {
@@ -11432,6 +11680,18 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/form/select-options.directive.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-error.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-error.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-field-errors.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/server-field-errors.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/constants.ts": {

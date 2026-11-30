@@ -406,5 +406,7 @@ export default asWritingTask<AngularEntity, AngularApplication>(function cleanup
   }
   if (control.isJhipsterVersionLessThan('9.5.0')) {
     this.removeFile(`${application.clientSrcDir}app/home/home.scss`);
+    this.removeFile(`${application.clientSrcDir}app/core/util/operators.ts`);
+    this.removeFile(`${application.clientSrcDir}app/core/util/operators.spec.ts`);
   }
 });

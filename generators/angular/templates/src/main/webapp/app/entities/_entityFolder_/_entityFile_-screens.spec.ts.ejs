@@ -36,7 +36,7 @@ _%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-<%_ if (!readOnly && validatedProperties.length > 0) { _%>
+<%_ if (!readOnly) { _%>
 import { submit } from '@angular/forms/signals';
 <%_ } _%>
 <%_ if (paginationInfiniteScroll) { _%>
@@ -363,6 +363,27 @@ describe('<%- entityAngularName %> screens', () => {
       flushAll(sample);
 
       expect(previousState).toHaveBeenCalled();
+    });
+
+    it('should disable the save while saving', async () => {
+      const fixture = await render();
+      vi.spyOn(fixture.componentInstance, 'previousState');
+      const saveButton: HTMLButtonElement = fixture.nativeElement.querySelector('#save-entity');
+
+      // The save is what is tested, whatever the validity of the sample.
+      const submission = submit(fixture.componentInstance.editForm, {
+        action: () => fixture.componentInstance.save(),
+        ignoreValidators: 'all',
+      });
+      TestBed.tick();
+
+      expect(saveButton.disabled).toBe(true);
+
+      flushAll(sample);
+      await submission;
+      await fixture.whenStable();
+
+      expect(saveButton.disabled).toBe(false);
     });
 
     it('should accept the actions', async () => {

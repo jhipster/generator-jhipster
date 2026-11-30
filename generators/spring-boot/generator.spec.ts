@@ -65,7 +65,11 @@ describe(`generator - ${generator}`, () => {
 
   describe('with gradle and the published libraries of JHipster', () => {
     before(async () => {
-      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, buildTool: 'gradle' });
+      // A published version given, as JHIPSTER_DEPENDENCIES_VERSION in the shell would give the option its value.
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipClient: true, buildTool: 'gradle' })
+        .withOptions({ jhipsterDependenciesVersion: '9.4.0' });
     });
 
     it('should leave the local maven repository commented out', () => {
@@ -546,16 +550,25 @@ describe(`generator - ${generator}`, () => {
               fieldType: 'String',
               options: { mapstructExpression: 'java(s.getId() + \\\\" | \\\\" + s.getName())' },
             },
+            // A backslash, as a JDL gives it, and as the entity file of a JDL imported before the JDL unescaped its strings.
+            { fieldName: 'split', fieldType: 'String', options: { mapstructExpression: 'java(s.getName().split("\\\\.")[0])' } },
+            {
+              fieldName: 'splitEscaped',
+              fieldType: 'String',
+              options: { mapstructExpression: 'java(s.getName().split(\\"\\\\\\\\.\\")[0])' },
+            },
           ],
         },
       ]);
     });
 
-    it('should escape every quote of the expressions exactly once', () => {
+    it('should escape every quote and backslash of the expressions exactly once', () => {
       const mapper = `${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/service/mapper/StreamRightsMapper.java`;
       runResult.assertFileContent(mapper, 'target = "details", expression = "java(s.getId() + \\" | \\" + s.getName())"');
       runResult.assertFileContent(mapper, 'target = "bare", expression = "java(s.getId() + \\" | \\" + s.getName())"');
       runResult.assertFileContent(mapper, 'target = "doubled", expression = "java(s.getId() + \\" | \\" + s.getName())"');
+      runResult.assertFileContent(mapper, 'target = "split", expression = "java(s.getName().split(\\"\\\\\\\\.\\")[0])"');
+      runResult.assertFileContent(mapper, 'target = "splitEscaped", expression = "java(s.getName().split(\\"\\\\\\\\.\\")[0])"');
     });
   });
 

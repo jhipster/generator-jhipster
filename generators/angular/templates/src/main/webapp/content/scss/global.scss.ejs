@@ -75,18 +75,6 @@ Main page styles
   background-size: contain;
 }
 
-/* wait autoprefixer update to allow simple generation of high pixel density media query */
-@media only screen and (-webkit-min-device-pixel-ratio: 2),
-  only screen and (-moz-min-device-pixel-ratio: 2),
-  only screen and (-o-min-device-pixel-ratio: 2/1),
-  only screen and (min-resolution: 192dpi),
-  only screen and (min-resolution: 2dppx) {
-  .hipster {
-    background: url('../images/<%- hipster %>.svg') no-repeat center top;
-    background-size: contain;
-  }
-}
-
 /* ==========================================================================
 Generic styles
 ========================================================================== */
@@ -126,11 +114,6 @@ Generic styles
   background-color: #fff;
 }
 <%_ } _%>
-
-.readonly {
-  background-color: #eee;
-  opacity: 1;
-}
 
 .footer {
   border-top: 1px solid rgba(0, 0, 0, 0.125);
@@ -227,13 +210,6 @@ ui bootstrap tweaks
 .pagination,
 .carousel {
   cursor: pointer;
-}
-
-.thread-dump-modal-lock {
-  max-width: 450px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .dropdown-menu {
