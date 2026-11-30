@@ -32,7 +32,7 @@
         ></b-alert>
       </div>
       <div>
-        <b-form @submit.prevent="doLogin()">
+        <b-form class="mb-3" @submit.prevent="doLogin()">
           <b-form-group :label="t$('global.form[\'username.label\']')" label-for="username">
             <b-form-input
               id="username"
@@ -69,7 +69,6 @@
             <b-button data-cy="submit" type="submit" variant="primary">{{ t$('login.form.button') }}</b-button>
           </div>
         </b-form>
-        <p></p>
 <%_ if (generateUserManagement) { _%>
         <div>
           <b-alert :model-value="true" variant="warning">

@@ -9,8 +9,7 @@
     >
       {{ labelText(filter.label) }}&nbsp;<span class="badge rounded-pill">{{ filter.count }}</span>
     </span>
-    <div class="mt-2">&nbsp;</div>
-    Filter
+    <div class="mt-4 pt-2">Filter</div>
     <input type="text" v-model="term" class="form-control" />
     <div class="pad" v-for="item of filteredItems" :key="item.title">
       <h6>
