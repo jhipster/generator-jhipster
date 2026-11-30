@@ -6,4 +6,6 @@
 # .blueprint/update-spring-boot empties this file at each Spring Boot update.
 ---
 dependencies: {}
-properties: {}
+properties:
+  # Tomcat 11.0.29 fixes vulnerabilities of 11.0.27, the Tomcat version of Spring Boot 4.2.0.
+  tomcat.version: '11.0.29'
