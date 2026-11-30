@@ -83,7 +83,7 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get [BaseApplicationGenerator.objectPriority(CHANGELOGS_CUSTOM_OBJECT, 'postPreparing')]() {
@@ -115,7 +115,7 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
   }
 
   get [BaseApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get [BaseApplicationGenerator.POST_WRITING_OBJECTS]() {
