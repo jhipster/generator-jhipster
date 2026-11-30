@@ -54,13 +54,6 @@ const toJdlFile = (file: string): string => {
 type ApplicationWithEntitiesAndPath = ApplicationWithEntities & { folder?: string; sharedFs?: MemFs<MemFsEditorFile> };
 
 /**
- * Generates the applications, the entities and the deployments of jdl files.
- *
- * It is not blueprinted: a blueprint customizing it provides a jdl generator of its own, composing this one, and registers
- * it in its cli. The applications it generates in their own folders use the blueprints their jdl declares, not the ones
- * given to it.
- */
-/**
  * Keeps the back reference name an entity file saved for a relationship the jdl gives again without one: the relationships of
  * the jdl replace the ones of the file, and a jdl written before the name was saved does not have it.
  */
@@ -76,6 +69,13 @@ const keepBackReferenceNames = (oldConfig: { relationships?: any[] }, entity: { 
   }
 };
 
+/**
+ * Generates the applications, the entities and the deployments of jdl files.
+ *
+ * It is not blueprinted: a blueprint customizing it provides a jdl generator of its own, composing this one, and registers
+ * it in its cli. The applications it generates in their own folders use the blueprints their jdl declares, not the ones
+ * given to it.
+ */
 export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOptions> {
   jdlFiles?: string[];
   inline?: string;
