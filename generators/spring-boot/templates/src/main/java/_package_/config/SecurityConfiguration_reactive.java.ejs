@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Value;
 import reactor.core.publisher.Flux;
 <%_ } _%>
 <%_ if (serverUsesCsrf) { _%>
+import org.springframework.web.server.WebFilter;
 import tech.jhipster.web.filter.reactive.CookieCsrfFilter;
 <%_ } _%>
 import tech.jhipster.config.JHipsterProperties;
@@ -227,7 +228,7 @@ public class SecurityConfiguration {
                 // See https://stackoverflow.com/q/74447118/65681
                 .csrfTokenRequestHandler(new ServerCsrfTokenRequestAttributeHandler()))
             // See https://github.com/spring-projects/spring-security/issues/5766
-            .addFilterAt(new CookieCsrfFilter(), SecurityWebFiltersOrder.REACTOR_CONTEXT)
+            .addFilterAt(cookieCsrfFilter(), SecurityWebFiltersOrder.REACTOR_CONTEXT)
 <%_ } else { _%>
                 .disable())
 <%_ } _%>
@@ -528,6 +529,22 @@ public class SecurityConfiguration {
             exception.getCause() instanceof JwtValidationException validation &&
             validation.getErrors().stream().anyMatch(error -> error.getDescription() != null && error.getDescription().startsWith("Jwt expired"));
         return new InvalidBearerTokenException(expired ? "The access token expired" : "The access token is invalid", exception.getCause());
+    }
+<%_ } _%>
+<%_ if (serverUsesCsrf) { _%>
+
+    /**
+     * Renders the CSRF token to its cookie, except in the response of a file, which a shared cache may keep: a request whose path
+     * has a period in its last segment, like the static files of the client, other than the index.html of the client, which is
+     * not cached and which the SpaWebFilter gives to the pages.
+     */
+    private static WebFilter cookieCsrfFilter() {
+        WebFilter cookieCsrfFilter = new CookieCsrfFilter();
+        return (exchange, chain) -> {
+            String path = exchange.getRequest().getPath().pathWithinApplication().value();
+            String file = path.substring(path.lastIndexOf('/') + 1);
+            return file.contains(".") && !"index.html".equals(file) ? chain.filter(exchange) : cookieCsrfFilter.filter(exchange, chain);
+        };
     }
 <%_ } _%>
 }

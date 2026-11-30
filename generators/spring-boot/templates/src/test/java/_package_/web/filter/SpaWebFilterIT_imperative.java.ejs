@@ -9,6 +9,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+<%_ if (serverUsesCsrf) { _%>
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+<%_ } _%>
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,6 +47,19 @@ class SpaWebFilterIT {
     void testFilterDoesNotForwardToIndexForDotFile() throws Exception {
         mockMvc.perform(get("/file.js")).andExpect(status().isNotFound());
     }
+<%_ if (serverUsesCsrf) { _%>
+
+    @Test
+    void testCsrfCookieInThePageResponse() throws Exception {
+        mockMvc.perform(get("/")).andExpect(cookie().exists("XSRF-TOKEN"));
+    }
+
+    @Test
+    void testNoCsrfCookieInTheResponseOfAFile() throws Exception {
+        // A shared cache may keep the response of a file.
+        mockMvc.perform(get("/file.js")).andExpect(cookie().doesNotExist("XSRF-TOKEN"));
+    }
+<%_ } _%>
 
     @Test
     void getBackendEndpoint() throws Exception {

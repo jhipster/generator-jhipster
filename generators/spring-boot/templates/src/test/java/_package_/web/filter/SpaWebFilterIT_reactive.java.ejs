@@ -52,6 +52,19 @@ class SpaWebFilterIT {
             .expectBody(String.class)
             .isEqualTo(SpaWebFilterTestController.INDEX_HTML_TEST_CONTENT);
     }
+<%_ if (serverUsesCsrf) { _%>
+
+    @Test
+    void testCsrfCookieInThePageResponse() {
+        webTestClient.get().uri("/").exchange().expectCookie().exists("XSRF-TOKEN");
+    }
+
+    @Test
+    void testNoCsrfCookieInTheResponseOfAFile() {
+        // A shared cache may keep the response of a file.
+        webTestClient.get().uri("/file.js").exchange().expectCookie().doesNotExist("XSRF-TOKEN");
+    }
+<%_ } _%>
 <%_ if (!skipUserManagement) { _%>
 
     @Test
