@@ -34,8 +34,7 @@ import authentication, {
   logoutServer,<% } %>
   clearAuthentication,
   logout,<% if (authenticationTypeJwt) { %>
-  logoutSession,
-  clearAuthToken,<% } %>
+  logoutSession,<% } %>
   authError,
   clearAuth,
   initialState,
@@ -308,7 +307,7 @@ describe('Authentication reducer tests', () => {
 <%_ } _%>
   });
 <%_ if (authenticationTypeJwt) { _%>
-  describe('clearAuthToken', () => {
+  describe('logout', () => {
     let store;
     const reducer = createReducer({ authentication: { account: { langKey: 'en' } } }, builder => {
       builder.addDefaultCase(() => {});
@@ -318,25 +317,25 @@ describe('Authentication reducer tests', () => {
         reducer,
       });
     });
-    it('clears the session token on clearAuthToken', async () => {
+    it('clears the session token on logout', async () => {
       const loginResponse = { headers: { authorization: 'Bearer TestToken' } };
       axios.post = vi.fn().mockResolvedValue(loginResponse);
 
       await store.dispatch(login({ username: 'test', password: 'test' }));
       expect(sessionStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBe('TestToken');
       expect(localStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBeNull();
-      clearAuthToken();
+      await store.dispatch(logout());
       expect(sessionStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBeNull();
       expect(localStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBeNull();
     });
-    it('clears the local storage token on clearAuthToken', async () => {
+    it('clears the local storage token on logout', async () => {
       const loginResponse = { headers: { authorization: 'Bearer TestToken' } };
       axios.post = vi.fn().mockResolvedValue(loginResponse);
 
       await store.dispatch(login({ username: 'user', password: 'user', rememberMe: true }));
       expect(sessionStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBeNull();
       expect(localStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBe('TestToken');
-      clearAuthToken();
+      await store.dispatch(logout());
       expect(sessionStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBeNull();
       expect(localStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBeNull();
     });

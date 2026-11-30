@@ -120,12 +120,8 @@ export const login: (credentials: IAuthParams) => AppThunk = credentials => asyn
 <%_ } _%>
 
 <%_ if (authenticationTypeJwt) { _%>
-export const clearAuthToken = () => {
-  clearAuthenticationToken();
-};
-
 export const logout: () => AppThunk = () => dispatch => {
-  clearAuthToken();
+  clearAuthenticationToken();
   dispatch(logoutSession());
 };
 <%_ } else { _%>
@@ -142,7 +138,7 @@ export const logout: () => AppThunk = () => async dispatch => {
 
 export const clearAuthentication = messageKey => (dispatch, getState) => {
 <%_ if (authenticationTypeJwt) { _%>
-  clearAuthToken();
+  clearAuthenticationToken();
 <%_ } _%>
   // Only a session that was authenticated has expired: a later 401 keeps the message of the first one.
   if (getState().authentication?.isAuthenticated) {
