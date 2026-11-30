@@ -200,8 +200,15 @@ describe(`generator - ${generator}`, () => {
     const projectFiles = {
       '.blueprint/i18n/fr/global.json': { global: { title: 'Mon application' }, custom: { hello: 'Bonjour' } },
       '.blueprint/i18n/fr/health-indicators.json': { health: { indicator: { inventory: 'Inventaire' } } },
+      '.blueprint/i18n/fr/health-groups.json': { health: { groups: { liveness: 'Vivacité' } } },
     };
     const writeGlobal = function ({ application }: any) {
+      // A generator adds a file of the name of a translation file of the project.
+      application.addTranslation({
+        languageTag: 'fr',
+        destinationFile: 'src/main/webapp/i18n/fr/health-indicators.json',
+        translation: { health: { indicator: { inventory: 'Inventory', shipping: 'Expédition' } } },
+      });
       application.writeTranslationFiles({
         files: ['global'],
         destinationFile: (languageTag: string, file: string) => `src/main/webapp/i18n/${languageTag}/${file}.json`,
@@ -227,12 +234,17 @@ describe(`generator - ${generator}`, () => {
         expect(result.application!.getWebappTranslation!('global.title')).toBe('Mon application');
       });
 
-      it('should write a translation file of the project of another name', () => {
+      it('should merge a translation file of the project into the file of the same name a generator adds', () => {
         result.assertJsonFileContent('src/main/webapp/i18n/fr/health-indicators.json', {
-          health: { indicator: { inventory: 'Inventaire' } },
+          health: { indicator: { inventory: 'Inventaire', shipping: 'Expédition' } },
         });
-        // The custom health indicator is read along the ones of the webapp.
         expect(result.application!.getWebappTranslation!('health.indicator.inventory')).toBe('Inventaire');
+      });
+
+      it('should write a translation file of the project of another name', () => {
+        result.assertJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', { health: { groups: { liveness: 'Vivacité' } } });
+        // The custom health keys are read along the ones of the webapp.
+        expect(result.application!.getWebappTranslation!('health.groups.liveness')).toBe('Vivacité');
         expect(result.application!.getWebappTranslation!('health.indicator.binders')).toBeDefined();
       });
     });
@@ -249,7 +261,7 @@ describe(`generator - ${generator}`, () => {
       });
 
       it('should write no translation file', () => {
-        result.assertNoFile('src/main/webapp/i18n/fr/health-indicators.json');
+        result.assertNoFile('src/main/webapp/i18n/fr/health-groups.json');
         result.assertNoFile('src/main/webapp/i18n/fr/global.json');
       });
 

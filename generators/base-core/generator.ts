@@ -1478,15 +1478,15 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
     const cwd = this.destinationPath();
     const patternList = [patterns].flat();
     const files = new Set(globSync(patternList, { cwd, dot: true, onlyFiles: true }));
-    for (const file of this.env.sharedFs.all()) {
+    this.env.sharedFs.each(file => {
       const relativePath = posixRelative(cwd.replaceAll('\\', '/'), file.path.replaceAll('\\', '/'));
-      if (relativePath.startsWith('..') || !patternList.some(pattern => minimatch(relativePath, pattern, { dot: true }))) continue;
+      if (relativePath.startsWith('..') || !patternList.some(pattern => minimatch(relativePath, pattern, { dot: true }))) return;
       if (isFileStateDeleted(file)) {
         files.delete(relativePath);
       } else if (file.contents) {
         files.add(relativePath);
       }
-    }
+    });
     return [...files].sort();
   }
 
