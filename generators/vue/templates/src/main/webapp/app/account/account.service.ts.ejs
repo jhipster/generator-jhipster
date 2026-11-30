@@ -29,10 +29,6 @@ import { type AccountStore } from '@/stores';
 export default class AccountService {
   constructor(private readonly store: AccountStore) {}
 
-  async update(): Promise<void> {
-    await this.loadAccount();
-  }
-
   async retrieveAccount(): Promise<boolean> {
     try {
       const response = await axios.get<IUser>('api/account');
