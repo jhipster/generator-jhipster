@@ -64,7 +64,9 @@ describe(`generator - ${generator}`, () => {
         .withJHipsterConfig({ skipUserManagement: true }, [
           { name: 'Foo', annotations: { changelogDate: '20200101000100' }, incrementalChangelog: true, fields: [] } as any,
         ])
-        .doInDir(cwd => writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.4.0' } })))
+        // The older version of the application is read from the .yo-rc.json file of the disk.
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.4.0' } } })
+        .commitFiles()
         .withSkipWritingPriorities();
     });
 

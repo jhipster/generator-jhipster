@@ -18,8 +18,8 @@
  */
 
 import { before, describe, expect, it } from 'expect-node';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import path, { basename, join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import { SERVER_MAIN_RES_DIR } from '../generator-constants.ts';
 import type GeneratorsByNamespace from '../types.ts';
@@ -238,16 +238,7 @@ describe('generator - app - --incremental-changelog', () => {
           .withJHipsterConfig({ incrementalChangelog: true })
           .withMockedSource({ except: exceptSourceMethods })
           .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
-          .doInDir(cwd => {
-            incrementalFiles.forEach(filePath => {
-              filePath = join(cwd, filePath);
-              const dirname = path.dirname(filePath);
-              if (!existsSync(dirname)) {
-                mkdirSync(dirname, { recursive: true });
-              }
-              writeFileSync(filePath, basename(filePath));
-            });
-          });
+          .withFiles(Object.fromEntries(incrementalFiles.map(filePath => [filePath, basename(filePath)])));
       });
 
       it('should create application', () => {
@@ -273,16 +264,7 @@ describe('generator - app - --incremental-changelog', () => {
           .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
           .withJHipsterConfig({ incrementalChangelog: true })
           .withOptions({ recreateInitialChangelog: true })
-          .doInDir(cwd => {
-            incrementalFiles.forEach(filePath => {
-              filePath = join(cwd, filePath);
-              const dirname = path.dirname(filePath);
-              if (!existsSync(dirname)) {
-                mkdirSync(dirname, { recursive: true });
-              }
-              writeFileSync(filePath, basename(filePath));
-            });
-          });
+          .withFiles(Object.fromEntries(incrementalFiles.map(filePath => [filePath, basename(filePath)])));
       });
 
       it('should create application', () => {

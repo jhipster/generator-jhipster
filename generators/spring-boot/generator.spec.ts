@@ -18,8 +18,7 @@
  */
 
 import { before, describe, expect, it } from 'expect-node';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, join } from 'node:path';
 import { createSecureContext } from 'node:tls';
 
 import { createReproducibleBase64Secret, createReproducibleSecret } from '../../lib/utils/secret.ts';
@@ -396,10 +395,8 @@ describe(`generator - ${generator}`, () => {
           .runJHipster(generator)
           .withJHipsterConfig({ skipClient: true })
           // On the disk, as in a project: an identical write to a file already modified in memory keeps its metadata.
-          .doInDir(cwd => {
-            mkdirSync(join(cwd, dirname(keyStoreFile)), { recursive: true });
-            writeFileSync(join(cwd, keyStoreFile), 'existing');
-          })
+          .withFiles({ [keyStoreFile]: 'existing' })
+          .commitFiles()
           .withOptions({ fakeKeytool: false });
       });
 
@@ -419,11 +416,8 @@ describe(`generator - ${generator}`, () => {
         await helpers
           .runJHipster(generator)
           .withJHipsterConfig({ skipClient: true, jhipsterVersion: '9.4.0' })
+          .withFiles({ [oldKeyStoreFile]: 'existing' })
           .commitFiles()
-          .doInDir(cwd => {
-            mkdirSync(join(cwd, dirname(oldKeyStoreFile)), { recursive: true });
-            writeFileSync(join(cwd, oldKeyStoreFile), 'existing');
-          })
           .withOptions({ fakeKeytool: false });
       });
 
