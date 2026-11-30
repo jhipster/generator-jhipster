@@ -202,9 +202,10 @@ const previousEntities = (generator: Generator): Map<string, EntityConfig> =>
  */
 const recordAfter = (generator: Generator, last: EntityChangelogObject, changelog: Omit<EntityChangelogObject, 'type'>): void => {
   if (last.entity) {
-    const { entity, ...lastWithoutEntity } = last;
+    // The name of an object is its key in the .yo-rc.json file, not one of its properties.
+    const { entity, name, ...lastWithoutEntity } = last as EntityChangelogObject & { entity: EntityConfig; name?: string };
     // Under the name it has: a changelog recorded before the names started with an underscore keeps its name.
-    generator.setObjectConfig((last as { name?: string }).name ?? changelogName(last), lastWithoutEntity);
+    generator.setObjectConfig(name ?? changelogName(last), lastWithoutEntity);
     previousEntities(generator).set(changelogName(changelog), entity);
   }
   record(generator, changelog);
