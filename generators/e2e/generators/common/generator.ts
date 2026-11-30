@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import type { Application as E2eApplication, Entity as E2eEntity } from '../../types.ts';
 
@@ -46,7 +47,7 @@ export default class E2eCommonGenerator extends BaseApplicationGenerator<E2eEnti
         );
       },
       npmScripts({ application }) {
-        Object.assign(application.packageJsonScripts, {
+        mutateDefaults(application.packageJsonScripts, {
           'ci:e2e:dev': 'concurrently -k -s first -n application,e2e -c red,blue npm:app:start npm:e2e:headless',
           'e2e:dev': 'concurrently -k -s first -n application,e2e -c red,blue npm:app:start npm:e2e',
           'pree2e:headless': 'npm run ci:server:await --if-present',
@@ -64,7 +65,7 @@ export default class E2eCommonGenerator extends BaseApplicationGenerator<E2eEnti
       clientWorkspaceScripts({ application }) {
         if (application.clientRootDir) {
           // The e2e tests run from the client workspace.
-          application.packageJsonScripts['e2e:headless'] = `${application.clientNpmRun} e2e:headless`;
+          mutateDefaults(application.packageJsonScripts, { 'e2e:headless': `${application.clientNpmRun} e2e:headless` });
         }
       },
     });

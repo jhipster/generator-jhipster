@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { mutateData, stringHashCode } from '../../lib/utils/index.ts';
+import { mutateData, mutateDefaults, stringHashCode } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { createFaker } from '../base-application/support/index.ts';
 import type { Source as ClientSource } from '../client/types.ts';
@@ -107,7 +107,7 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
         const clientStart = clientRootDir ? `"${clientNpmRun} start"` : 'npm:start';
         const coverageEnv = application.cypressCoverage ? ' --env CYPRESS_COVERAGE=true' : '';
 
-        Object.assign(application.clientPackageJsonScripts, {
+        mutateDefaults(application.clientPackageJsonScripts, {
           cypress: 'cypress open --e2e',
           e2e: 'npm run e2e:cypress:headed --',
           'e2e:cypress': 'cypress run --e2e --browser chrome',
@@ -122,7 +122,7 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
           application.e2eTls ? 'E2E_SERVER_PROTOCOL=https CYPRESS_BASE_URL=https://localhost:$npm_package_config_backend_port/ ' : '';
 
         // Scripts that handle server and client concurrently should be added to the root package.json
-        Object.assign(application.packageJsonScripts, {
+        mutateDefaults(application.packageJsonScripts, {
           'ci:e2e:run': `${e2eTlsEnv}concurrently -k -s first -n application,e2e -c red,blue npm:ci:e2e:server:start npm:e2e:headless`,
           'e2e:devserver':
             e2eNgBuilder ?
