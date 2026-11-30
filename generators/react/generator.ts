@@ -298,8 +298,10 @@ ${comment}
         }
         const { fieldValidateRulesPattern } = field;
         if (fieldValidateRulesPattern !== undefined) {
+          // Deprecated: the form builds the pattern from its string, see fieldValidateRulesPatternReactString.
           field.fieldValidateRulesPatternReact ??= toRegexLiteralBody(fieldValidateRulesPattern);
-          // Single-quoted string literal content.
+          // Single-quoted string literal content, given to `new RegExp` by the form, as Angular and Vue do: a regex literal
+          // would expose every useless escape of the pattern to the lint (`no-useless-escape`).
           field.fieldValidateRulesPatternReactString ??= fieldValidateRulesPattern.replace(/\\/g, '\\\\').replace(/'/g, String.raw`\'`);
         }
       },

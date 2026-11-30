@@ -298,6 +298,12 @@ describe(`generator - ${clientFramework}`, () => {
                 fieldValidateRulesPattern: String.raw`(^[a-z ,.\'-]+$)`,
               },
               { fieldName: 'path', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: String.raw`^/a\/b$` },
+              {
+                fieldName: 'code',
+                fieldType: 'String',
+                fieldValidateRules: ['pattern'],
+                fieldValidateRulesPattern: String.raw`^[0-9/.\-]*$`,
+              },
             ],
           },
         ])
@@ -305,14 +311,15 @@ describe(`generator - ${clientFramework}`, () => {
         .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
     });
 
-    it('should generate valid regex and string literals', () => {
+    it('should give the pattern to new RegExp as a valid string literal', () => {
       const updateFile = `${CLIENT_MAIN_SRC_DIR}app/entities/alumni/alumni-update.tsx`;
-      runResult.assertFileContent(updateFile, String.raw`value: /(^[a-z ,.'-]+$)/,`);
+      runResult.assertFileContent(updateFile, String.raw`value: new RegExp("(^[a-z ,.'-]+$)"), // NOSONAR`);
       runResult.assertFileContent(updateFile, String.raw`pattern: "(^[a-z ,.'-]+$)"`);
-      runResult.assertNoFileContent(updateFile, String.raw`value: /(^[a-z ,.\'-]+$)/,`);
+      runResult.assertFileContent(updateFile, String.raw`value: new RegExp("(^[a-z ,.\\'-]+$)"), // NOSONAR`);
       runResult.assertFileContent(updateFile, String.raw`pattern: "(^[a-z ,.\\'-]+$)"`);
-      runResult.assertFileContent(updateFile, String.raw`value: /^\/a\/b$/,`);
+      runResult.assertFileContent(updateFile, String.raw`value: new RegExp("^/a\\/b$"), // NOSONAR`);
       runResult.assertFileContent(updateFile, String.raw`pattern: "^/a\\/b$"`);
+      runResult.assertFileContent(updateFile, String.raw`value: new RegExp("^[0-9/.\\-]*$"), // NOSONAR`);
     });
   });
 
