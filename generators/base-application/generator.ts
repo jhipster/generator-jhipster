@@ -321,13 +321,16 @@ export default class BaseApplicationGenerator<
     return object;
   }
 
-  /** The objects of the application of a type, the name of the custom object handling them (`service`), sorted by name. */
-  findObjects(type: string): ApplicationObject[] {
+  /**
+   * The objects of the application of a type, the name of the custom object handling them (`service`), sorted by name,
+   * typed as the ones of that type are: `findObjects<Service>('service')`.
+   */
+  findObjects<T extends object = ApplicationObject>(type: string): T[] {
     return Object.entries<ApplicationObjectConfig>(this.#objectsStorage.getAll())
       .filter(([_name, config]) => config.type === type)
       .map(([name]) => name)
       .sort()
-      .map(name => this.getObject(name));
+      .map(name => this.getObject(name) as unknown as T);
   }
 
   /** The `objects` of the `.yo-rc.json` file, shared by the generators of the application. */

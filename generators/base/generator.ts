@@ -647,6 +647,22 @@ export default class BaseGenerator<
   }
 
   /**
+   * Utility method to get typed objects for autocomplete: the tasks of a phase of a custom object (`loadingService`,
+   * `preparingService`, `postPreparingService`), its objects coming by its name, with the type of its getter, for a name
+   * the generator declares as `customObjectNames`.
+   * @example
+   * get [Generator.objectPriority('service', 'preparing')]() {
+   *   return this.asCustomObjectTaskGroup('service', { prepareServices({ application, service }) {} });
+   * }
+   */
+  asCustomObjectTaskGroup<
+    const N extends keyof CustomObjectsOf<this>,
+    const T extends Record<string, GenericTask<this, Tasks['CustomObjectTaskParam'] & Pick<CustomObjectsOf<this>, N>>>,
+  >(_name: N, taskGroup: T): TaskGroup<keyof T> {
+    return taskGroup;
+  }
+
+  /**
    * Utility method to get typed objects for autocomplete: the custom objects of the generator come by name, with the type
    * of their getters, for the names it declares as `customObjectNames`.
    */

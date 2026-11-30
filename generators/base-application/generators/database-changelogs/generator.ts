@@ -42,12 +42,12 @@ export default class DatabaseChangelogsGenerator extends BaseApplicationGenerato
   }
 
   get [BaseApplicationGenerator.objectPriority(CHANGELOGS_CUSTOM_OBJECT, 'loading')]() {
-    return {
+    return this.asCustomObjectTaskGroup(CHANGELOGS_CUSTOM_OBJECT, {
       // The changelogs recorded when they are loaded, before the generators composing this one use them.
-      recordChangelogs: ({ changelogs }: { changelogs: EntityChangelogObject[] }) => {
+      recordChangelogs({ changelogs }) {
         this.log.debug(`${changelogs.length} entity changelogs`);
       },
-    };
+    });
   }
 
   /** The changelogs of the application (see getEntityChangelogs). */
