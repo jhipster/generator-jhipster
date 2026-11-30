@@ -51,6 +51,6 @@ export default class SonarGenerator extends JavascriptSimpleApplicationGenerator
   }
 
   get [JavascriptSimpleApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

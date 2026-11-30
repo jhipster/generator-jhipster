@@ -96,7 +96,7 @@ export default class SonarGenerator extends BaseSimpleApplicationGenerator<Appli
   }
 
   get [BaseSimpleApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -111,6 +111,6 @@ export default class SonarGenerator extends BaseSimpleApplicationGenerator<Appli
   }
 
   get [BaseSimpleApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 }
