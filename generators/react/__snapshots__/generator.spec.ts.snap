@@ -1294,6 +1294,9 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/config/store.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/config/translation.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/config/translation.ts": {
     "stateCleared": "modified",
   },
@@ -3552,6 +3555,9 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/config/store.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/config/translation.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/config/translation.ts": {
     "stateCleared": "modified",
   },
@@ -4597,6 +4603,9 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/config/store.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/config/translation.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/config/translation.ts": {

@@ -61,7 +61,7 @@ export const files = asWriteFilesSection({
     {
       condition: generator => generator.enableTranslation,
       ...clientApplicationTemplatesBlock(),
-      templates: ['config/translation.ts'],
+      templates: ['config/translation.ts', 'config/translation.spec.ts'],
     },
     {
       condition: generator => generator.communicationSpringWebsocket,

@@ -5424,6 +5424,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "clientRoot/src/app/shared/language/translate.directive.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/language/translation.provider.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/language/translation.provider.ts": {
     "stateCleared": "modified",
   },
@@ -7905,6 +7908,9 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "src/main/webapp/app/shared/language/translate.directive.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/language/translation.provider.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/language/translation.provider.ts": {
     "stateCleared": "modified",
   },
@@ -9484,6 +9490,9 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/language/translate.directive.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translation.provider.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/language/translation.provider.ts": {
