@@ -272,6 +272,22 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the entities command of a translated application', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'] })
+        .withSharedApplication({ clientI18nDir: 'src/main/webapp/i18n/' })
+        .withOptions({ commandName: 'entities' })
+        .withFiles({ 'src/main/webapp/i18n/fr/order.json': { shopApp: { order: { home: { title: 'Commandes' } } } } });
+    });
+
+    it('should read the translation files the application has, in memory too', () => {
+      expect(result.application!.getWebappTranslation!('shopApp.order.home.title')).toBe('Commandes');
+    });
+  });
+
   describe('mergeTranslation', () => {
     const mergeMenu = function ({ application }: any) {
       application.mergeTranslation({

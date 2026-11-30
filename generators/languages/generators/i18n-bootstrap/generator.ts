@@ -16,9 +16,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { existsSync } from 'node:fs';
-import { readdir } from 'node:fs/promises';
-import { join } from 'node:path';
 
 import ejs from 'ejs';
 import merge from 'lodash-es/merge.js';
@@ -139,15 +136,13 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
           }
         }
       },
-      async loadExistingTranslations({ application }) {
+      loadExistingTranslations({ application }) {
         // The entity commands write the translations of their entities only: the files the application has are read.
         const { clientI18nDir, commandName, enableTranslation, nativeLanguage } = application as any;
         if (!clientI18nDir || !enableTranslation || (commandName !== 'entity' && commandName !== 'entities')) return;
         for (const languageTag of new Set([nativeLanguage, FALLBACK_LANGUAGE])) {
-          const folder = this.destinationPath(`${clientI18nDir}${languageTag}`);
-          if (!existsSync(folder)) continue;
-          for (const file of (await readdir(folder)).filter(file => file.endsWith('.json')).sort()) {
-            this.mergeLoadedTranslation(application, languageTag, this.fs.readJSON(join(folder, file)) as Record<string, any>);
+          for (const file of this.globDestinationFiles(`${clientI18nDir}${languageTag}/*.json`)) {
+            this.mergeLoadedTranslation(application, languageTag, this.readDestinationJSON(file) as Record<string, any>);
           }
         }
       },
