@@ -143,6 +143,7 @@ exports[`generator - generate-blueprint with all option should match application
     "lint-staged": "LINT_STAGED_VERSION",
     "npm": "NPM_VERSION",
     "pnpm": "PNPM_VERSION",
+    "sonarqube-scanner": "SONARQUBE_SCANNER_VERSION",
     "wait-on": "WAIT_ON_VERSION",
   },
   "nodePackageManager": "npm",
@@ -394,6 +395,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
     "stateCleared": "modified",
   },
   "generators/base-simple-application/generators/bootstrap/templates/template-file-base-simple-application:bootstrap.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/templates/template-file-base-simple-application:sonar.ejs": {
     "stateCleared": "modified",
   },
   "generators/base-simple-application/index.ts": {
@@ -1308,6 +1324,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/javascript-simple-application/generators/prettier/templates/template-file-javascript-simple-application:prettier.ejs": {
     "stateCleared": "modified",
   },
+  "generators/javascript-simple-application/generators/sonar/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/javascript-simple-application/generators/sonar/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/javascript-simple-application/generators/sonar/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/javascript-simple-application/generators/sonar/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/javascript-simple-application/generators/sonar/templates/template-file-javascript-simple-application:sonar.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/javascript-simple-application/index.ts": {
     "stateCleared": "modified",
   },
@@ -2078,6 +2109,7 @@ exports[`generator - generate-blueprint with default config should match applica
     "lint-staged": "LINT_STAGED_VERSION",
     "npm": "NPM_VERSION",
     "pnpm": "PNPM_VERSION",
+    "sonarqube-scanner": "SONARQUBE_SCANNER_VERSION",
     "wait-on": "WAIT_ON_VERSION",
   },
   "nodePackageManager": "npm",
@@ -2297,6 +2329,7 @@ exports[`generator - generate-blueprint with local-blueprint option and app gene
     "lint-staged": "LINT_STAGED_VERSION",
     "npm": "NPM_VERSION",
     "pnpm": "PNPM_VERSION",
+    "sonarqube-scanner": "SONARQUBE_SCANNER_VERSION",
     "wait-on": "WAIT_ON_VERSION",
   },
   "nodePackageManager": "npm",
@@ -2444,6 +2477,7 @@ exports[`generator - generate-blueprint with local-blueprint option should match
     "lint-staged": "LINT_STAGED_VERSION",
     "npm": "NPM_VERSION",
     "pnpm": "PNPM_VERSION",
+    "sonarqube-scanner": "SONARQUBE_SCANNER_VERSION",
     "wait-on": "WAIT_ON_VERSION",
   },
   "nodePackageManager": "npm",

@@ -864,6 +864,18 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts, clientRoot/src/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -871,10 +883,12 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -1886,6 +1900,18 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts, clientRoot/src/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -1893,10 +1919,12 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -3044,6 +3072,18 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts, clientRoot/src/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -3051,10 +3091,12 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -4098,6 +4140,18 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -4105,10 +4159,12 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -5276,6 +5332,18 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -5283,10 +5351,12 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -6150,6 +6220,18 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -6157,10 +6239,12 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -7025,6 +7109,18 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -7032,10 +7128,12 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",

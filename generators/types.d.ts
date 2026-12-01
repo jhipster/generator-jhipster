@@ -55,6 +55,7 @@ type GeneratorsByNamespace = {
   'jhipster:base-application:database-bootstrap': import('./base-application/generators/database-bootstrap/generator.ts').default;
   'jhipster:base-application:database-changelogs': import('./base-application/generators/database-changelogs/generator.ts').default;
   'jhipster:base-simple-application:bootstrap': import('./base-simple-application/generators/bootstrap/generator.ts').default;
+  'jhipster:base-simple-application:sonar': import('./base-simple-application/generators/sonar/generator.ts').default;
   'jhipster:base-workspaces:bootstrap': import('./base-workspaces/generators/bootstrap/generator.ts').default;
   bootstrap: import('./bootstrap/generator.ts').default;
   'jhipster:bootstrap': import('./bootstrap/generator.ts').default;
@@ -134,6 +135,7 @@ type GeneratorsByNamespace = {
   'jhipster:javascript-simple-application:eslint': import('./javascript-simple-application/generators/eslint/generator.ts').default;
   'jhipster:javascript-simple-application:husky': import('./javascript-simple-application/generators/husky/generator.ts').default;
   'jhipster:javascript-simple-application:prettier': import('./javascript-simple-application/generators/prettier/generator.ts').default;
+  'jhipster:javascript-simple-application:sonar': import('./javascript-simple-application/generators/sonar/generator.ts').default;
   jdl: import('./jdl/generator.ts').default;
   'jhipster:jdl': import('./jdl/generator.ts').default;
   'jhipster:jdl:bootstrap': import('./jdl/generators/bootstrap/generator.ts').default;

@@ -41,6 +41,9 @@ exports[`generator - server - support - needles generated project should match s
   "pom.xml": {
     "stateCleared": "modified",
   },
+  "sonar-project.properties": {
+    "stateCleared": "modified",
+  },
   "src/main/docker/app.yml": {
     "stateCleared": "modified",
   },
