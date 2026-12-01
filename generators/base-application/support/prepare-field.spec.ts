@@ -24,7 +24,12 @@ import BaseGenerator from '../../base/index.ts';
 import { formatDateForChangelog } from '../../base/support/index.ts';
 
 import prepareEntityForTemplates from './prepare-entity.ts';
-import { getEnumValuesWithCustomValues, prepareCommonFieldForTemplates } from './prepare-field.ts';
+import {
+  ID_PATH_SEGMENT_PATTERN,
+  getEnumValuesWithCustomValues,
+  prepareCommonFieldForTemplates,
+  withoutDefaultIdPattern,
+} from './prepare-field.ts';
 
 const defaultConfig = getConfigWithDefaults();
 
@@ -64,6 +69,60 @@ describe('generator - base-application - support - prepareField', () => {
       it('should be unique with validation', () => {
         expect(field).toMatchObject({ unique: true, fieldValidate: true });
       });
+    });
+  });
+
+  describe('the default pattern of a String id', () => {
+    const prepare = (field: any) => prepareCommonFieldForTemplates(defaultEntity, field, defaultGenerator as any) as any;
+
+    it('is given to a String id the caller gives', () => {
+      const field = prepare({ fieldName: 'code', fieldType: 'String', id: true, autoGenerate: false });
+      expect(field).toMatchObject({
+        fieldValidate: true,
+        fieldValidationPattern: true,
+        fieldValidateRules: ['pattern'],
+        fieldValidateRulesPattern: ID_PATH_SEGMENT_PATTERN,
+        fieldValidateRulesPatternDefault: true,
+      });
+    });
+
+    it('accepts a segment of a path only', () => {
+      const pattern = new RegExp(ID_PATH_SEGMENT_PATTERN);
+      expect(['abc', 'ROLE_ADMIN', 'a.b', '.a', '...', 'a b', 'é'].filter(value => !pattern.test(value))).toEqual([]);
+      expect(['', '.', '..', 'a/b', 'a\\b', 'a%b', 'a;b', 'a\nb', '\u007F', '\u0085'].filter(value => pattern.test(value))).toEqual([]);
+    });
+
+    it('keeps a declared pattern', () => {
+      const field = prepare({
+        fieldName: 'code',
+        fieldType: 'String',
+        id: true,
+        autoGenerate: false,
+        fieldValidateRules: ['pattern'],
+        fieldValidateRulesPattern: '^[a-z]+$',
+      });
+      expect(field).toMatchObject({ fieldValidateRulesPattern: '^[a-z]+$' });
+      expect(field.fieldValidateRulesPatternDefault).toBeUndefined();
+    });
+
+    it('is left out of a field that copies the id', () => {
+      const field = prepare({ fieldName: 'code', fieldType: 'String', id: true, autoGenerate: false, fieldValidateRules: ['required'] });
+      expect({ ...field, ...withoutDefaultIdPattern(field) }).toMatchObject({
+        fieldValidate: true,
+        fieldValidationPattern: false,
+        fieldValidateRules: ['required'],
+        fieldValidateRulesPattern: undefined,
+        fieldValidateRulesPatternDefault: undefined,
+      });
+    });
+
+    it('is not given to a generated id nor to another field', () => {
+      for (const field of [
+        prepare({ fieldName: 'id', fieldType: 'String', id: true, autoGenerate: true }),
+        prepare({ fieldName: 'name', fieldType: 'String' }),
+      ]) {
+        expect(field.fieldValidateRulesPattern).toBeUndefined();
+      }
     });
   });
 

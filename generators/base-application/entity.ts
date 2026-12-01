@@ -77,6 +77,8 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     uniqueValue?: any[];
 
     generateFakeDataFromPattern?: () => string | undefined;
+    /** The pattern was not declared: it is the default one of an id the caller gives. */
+    fieldValidateRulesPatternDefault?: boolean;
 
     generateFakeData?: (type?: 'csv' | 'cypress' | 'json-serializable' | 'ts', options?: FakeDataOptions) => any;
 

@@ -777,7 +777,11 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 
     @Test<%- transactionalAnnotation %>
     void create<%- entityClass %>WithIdNotPathSegment() throws Exception {
-        // The id cannot be a segment of the url of the entity, so the entity cannot be created
+      <%_ const idPatternDefault = primaryKey.fields[0].fieldValidateRulesPatternDefault;
+          // A declared pattern may refuse the id before the check of the resource, or let it through.
+          const idPatternDeclared = primaryKey.fields[0].fieldValidationPattern && !idPatternDefault;
+      _%>
+        // The id cannot be a segment of the url of the entity, so the entity cannot be created<%- idPatternDefault ? ': its default pattern refuses it' : '' %>
         <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>("a/b");
       <%_ if (dtoMapstruct) { _%>
         <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(<%- persistInstance %>);
@@ -794,9 +798,19 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .exchange()
             .expectStatus()
             .isBadRequest()
+        <%_ if (!idPatternDeclared) { _%>
             .expectBody()
             .jsonPath("$.message")
+        <%_ } _%>
+        <%_ if (idPatternDeclared) { _%>
+            ;
+        <%_ } else if (idPatternDefault) { _%>
+            .isEqualTo("error.validation")
+            .jsonPath("$.fieldErrors.[0].field")
+            .isEqualTo("<%- primaryKey.name %>");
+        <%_ } else { _%>
             .isEqualTo("error.idinvalid");
+        <%_ } _%>
       <%_ } else { _%>
         rest<%- entityClass %>MockMvc
             .perform(
@@ -808,7 +822,14 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
                 .content(om.writeValueAsBytes(<%- restInstance %>))
             )
             .andExpect(status().isBadRequest())
+        <%_ if (idPatternDeclared) { _%>
+            ;
+        <%_ } else if (idPatternDefault) { _%>
+            .andExpect(jsonPath("$.message").value("error.validation"))
+            .andExpect(jsonPath("$.fieldErrors.[0].field").value("<%- primaryKey.name %>"));
+        <%_ } else { _%>
             .andExpect(jsonPath("$.message").value("error.idinvalid"));
+        <%_ } _%>
       <%_ } _%>
 
       <%_ if (databaseTypeCouchbase) { _%>
