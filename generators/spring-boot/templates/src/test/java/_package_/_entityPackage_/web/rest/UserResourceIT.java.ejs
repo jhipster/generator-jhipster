@@ -48,6 +48,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 <%_ if (reactive) { _%>
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 <%_ } else { _%>
@@ -157,6 +158,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 <%_ if (!authenticationTypeOauth2) { _%>
     private static final String UPDATED_LANGKEY = "fr";
 <%_ } _%>
+
+    @Value("${jhipster.clientApp.name:<%- camelizedBaseName %>}")
+    private String applicationName;
 
     @Autowired
     private ObjectMapper om;
@@ -369,7 +373,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         userDTO.setLangKey(DEFAULT_LANGKEY);
         userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
 
-        // The creation email is not sent: the administrator gets a bad gateway, with the message key of the reason
+        // The user is created without its creation email: the alert tells the administrator why it was not sent
   <%_ if (reactive) { _%>
         webTestClient
             .post()
@@ -379,12 +383,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
             .bodyValue(om.writeValueAsBytes(userDTO))
             .exchange()
             .expectStatus()
-            .isEqualTo(502)
-            .expectBody()
-            .jsonPath("$.message")
-            .isEqualTo("error.mail.sendfailed")
-            .jsonPath("$.localizedMessage")
-            .isEqualTo("The email could not be sent.");
+            .isCreated()
+            .expectHeader()
+    <%_ if (enableTranslation) { _%>
+            .valueEquals("X-" + applicationName + "-alert", "userManagement.createdWithoutEmail")
+            .expectHeader()
+            .valueEquals("X-" + applicationName + "-params", "The+email+could+not+be+sent.");
+    <%_ } else { _%>
+            .valueEquals("X-" + applicationName + "-alert", "The user is created, but its creation email was not sent. The mail server did not send the email.");
+    <%_ } _%>
+        assertThat(userRepository.findOneByLogin(DEFAULT_LOGIN).blockOptional()).isPresent();
   <%_ } else { _%>
         restUserMockMvc
             .perform(
@@ -394,9 +402,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                     .content(om.writeValueAsBytes(userDTO))<% if (serverUsesCsrf) { %>
                     .with(csrf())<% } %>
             )
-            .andExpect(status().isBadGateway())
-            .andExpect(jsonPath("$.message").value("error.mail.sendfailed"))
-            .andExpect(jsonPath("$.localizedMessage").value("The email could not be sent."));
+            .andExpect(status().isCreated())
+    <%_ if (enableTranslation) { _%>
+            .andExpect(header().string("X-" + applicationName + "-alert", "userManagement.createdWithoutEmail"))
+            .andExpect(header().string("X-" + applicationName + "-params", "The+email+could+not+be+sent."));
+    <%_ } else { _%>
+            .andExpect(header().string("X-" + applicationName + "-alert", "The user is created, but its creation email was not sent. The mail server did not send the email."));
+    <%_ } _%>
+        assertThat(userRepository.findOneByLogin(DEFAULT_LOGIN)).isPresent();
   <%_ } _%>
     }
 

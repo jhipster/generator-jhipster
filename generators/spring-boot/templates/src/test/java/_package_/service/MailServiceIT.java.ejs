@@ -29,12 +29,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.MessageSource;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
-import org.thymeleaf.spring6.SpringTemplateEngine;
 
 import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.Multipart;
@@ -83,12 +80,6 @@ class MailServiceIT {
 
     @Autowired
     private MailService mailService;
-
-    @Autowired
-    private MessageSource messageSource;
-
-    @Autowired
-    private SpringTemplateEngine templateEngine;
 
     @BeforeEach
     void setup() {
@@ -225,26 +216,6 @@ class MailServiceIT {
             .when(javaMailSender)
             .send(any(MimeMessage.class));
         assertCreationEmailNotSent(mailService, MailNotSentException.SEND_FAILED);
-    }
-
-    @Test
-    void testCreationEmailWithoutTheHostOfTheMailServer() {
-        JavaMailSenderImpl sender = new JavaMailSenderImpl();
-        assertCreationEmailNotSent(
-            new MailService(jHipsterProperties, sender, messageSource, templateEngine),
-            MailNotSentException.SETTINGS_UNAVAILABLE
-        );
-    }
-
-    @Test
-    void testCreationEmailWithoutThePasswordOfTheMailServer() {
-        JavaMailSenderImpl sender = new JavaMailSenderImpl();
-        sender.setHost("localhost");
-        sender.setUsername("john");
-        assertCreationEmailNotSent(
-            new MailService(jHipsterProperties, sender, messageSource, templateEngine),
-            MailNotSentException.PASSWORD_UNDEFINED
-        );
     }
 
     /** The creation email, which the administrator who creates a user waits for, fails with the message key of its reason. */

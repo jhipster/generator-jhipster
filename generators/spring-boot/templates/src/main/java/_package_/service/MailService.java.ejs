@@ -33,7 +33,6 @@ import org.springframework.context.MessageSource;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
@@ -47,7 +46,8 @@ import org.springframework.scheduling.annotation.Async;
 <%_ const localSendEmailFromTemplateApi = reactive ? 'sendEmailFromTemplate' : 'sendEmailFromTemplateSync'; _%>
 
 /**
- * Service for sending emails asynchronously.
+ * Service for sending emails, asynchronously but for the creation email, whose failure the administrator creating the user
+ * learns of.
 <%_ if (!reactive) { _%>
  * <p>
  * We use the {@link Async} annotation to send emails asynchronously.
@@ -105,9 +105,9 @@ public class MailService {
     }
 
     /**
-     * Sends an email, a failure thrown with the message key of its reason.
+     * Sends an email.
      *
-     * @throws MailNotSentException when the mail settings are not available or the mail server does not send it.
+     * @throws MailNotSentException with the message key of the reason when the mail server does not send the email.
      */
     private void deliverEmail(String to, String subject, String content, boolean isMultipart, boolean isHtml) {
         LOG.debug(
@@ -119,7 +119,6 @@ public class MailService {
             content
         );
 
-        checkMailSettings();
         // Prepare message using a Spring helper
         MimeMessage mimeMessage = javaMailSender.createMimeMessage();
         try {
@@ -139,28 +138,6 @@ public class MailService {
         } catch (MailException | MessagingException e) {
             throw new MailNotSentException(MailNotSentException.SEND_FAILED, "The mail server did not send the email", e);
         }
-    }
-
-    /**
-     * Checks the settings of the mail server before sending: its host, and the password of its username.
-     */
-    private void checkMailSettings() {
-        if (!(javaMailSender instanceof JavaMailSenderImpl sender)) return;
-        // A session of JNDI tells its host in its properties.
-        if (
-            isBlank(sender.getHost()) &&
-            isBlank(sender.getSession().getProperty("mail.smtp.host")) &&
-            isBlank(sender.getSession().getProperty("mail.host"))
-        ) {
-            throw new MailNotSentException(MailNotSentException.SETTINGS_UNAVAILABLE, "The host of the mail server is not defined");
-        }
-        if (!isBlank(sender.getUsername()) && isBlank(sender.getPassword())) {
-            throw new MailNotSentException(MailNotSentException.PASSWORD_UNDEFINED, "The password of the mail server is not defined");
-        }
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
     }
 
     /**
@@ -197,9 +174,9 @@ public class MailService {
     }
 
     /**
-     * Sends an email of a template to a user, a failure thrown with the message key of its reason.
+     * Sends an email of a template to a user.
      *
-     * @throws MailNotSentException when the mail settings are not available or the mail server does not send it.
+     * @throws MailNotSentException with the message key of the reason when the mail server does not send the email.
      */
     private void deliverEmailFromTemplate(<%- user.persistClass %> user, String templateName, String titleKey) {
         if (user.getEmail() == null) {
@@ -229,7 +206,7 @@ public class MailService {
     /**
      * Sends the creation email of a user, within the request: the administrator who creates the user learns of its failure.
      *
-     * @throws MailNotSentException when the mail settings are not available or the mail server does not send it.
+     * @throws MailNotSentException with the message key of the reason when the mail server does not send the email.
      */
   <%_ if (reactive) { _%>
     public Mono<Void> sendCreationEmail(<%- user.persistClass %> user) {

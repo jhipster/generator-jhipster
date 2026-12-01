@@ -21,27 +21,19 @@ package <%- packageName %>.service;
 import java.io.Serial;
 
 /**
- * An email that could not be sent, with the message key of the reason, which the clients translate.
+ * An email that could not be sent, with the message key of its reason, which the server translates.
  */
 public class MailNotSentException extends RuntimeException {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    /** The mail settings, like the host of the mail server, are not available. */
-    public static final String SETTINGS_UNAVAILABLE = "error.mail.settingsunavailable";
-    /** The mail server has a username without password. */
-    public static final String PASSWORD_UNDEFINED = "error.mail.passwordundefined";
     /** The mail server does not support the authentication method of the client. */
     public static final String AUTH_UNSUPPORTED = "error.mail.authunsupported";
     /** The mail server did not send the email. */
     public static final String SEND_FAILED = "error.mail.sendfailed";
 
     private final String messageKey;
-
-    public MailNotSentException(String messageKey, String message) {
-        this(messageKey, message, null);
-    }
 
     public MailNotSentException(String messageKey, String message, Throwable cause) {
         super(message, cause);

@@ -200,6 +200,9 @@ import <%- relationship.otherEntity.entityAngularName %>Service, { <%- relations
 <%_ } _%>
 import { type I<%- entityAngularName %>, <%- entityAngularName %> } from './<%- entityFileName %>.model';
 import <%- entityAngularName %>Service, { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
+<%_ if (builtInUserManagement) { _%>
+import { type HeaderMessage } from '@/shared/jhipster/headers';
+<%_ } _%>
 <%_ for (const constantImport of new Set(clientConstantFields.map(field => field.vueFieldClientConstant.vueConstantImport))) { _%>
 <%- constantImport %>
 <%_ } _%>
@@ -313,17 +316,39 @@ watch(
   },
 );
 
+<%_ if (builtInUserManagement) { _%>
+// The alert of the server for the created user, which tells when its creation email was not sent.
+let createdAlert: HeaderMessage = {};
+<%_ } _%>
 const { isSaving, save: saveEntity } = useEntitySave({
   alertService,
   isUpdate: () => <% if (userProvidedPrimaryKey) { %>isUpdate.value<% } else { %>Boolean(<%- entityInstance %>.value.<%- builtInUserManagement ? 'id' : primaryKey.name %>)<% } %>,
+<%_ if (builtInUserManagement) { _%>
+  create: () =>
+    <%- entityInstance %>Service().create(<%- entityInstance %>.value, alert => {
+      createdAlert = alert;
+    }),
+<%_ } else { _%>
   create: () => <%- entityInstance %>Service().create(<%- entityInstance %>.value),
+<%_ } _%>
   update: () => <%- entityInstance %>Service().update(<%- entityInstance %>.value),
   getId: saved => saved.<%- primaryKey.name %>,
 <%_ if (enableTranslation) { _%>
+  <%_ if (builtInUserManagement) { _%>
+  createdMessage: id =>
+    createdAlert.alertKey ?
+      t$(createdAlert.alertKey, { param: createdAlert.param }).toString()
+    : t$('<%- i18nAlertHeaderPrefix %>.created', { param: id }).toString(),
+  <%_ } else { _%>
   createdMessage: id => t$('<%- i18nAlertHeaderPrefix %>.created', { param: id }).toString(),
+  <%_ } _%>
   updatedMessage: id => t$('<%- i18nAlertHeaderPrefix %>.updated', { param: id }).toString(),
 <%_ } else { _%>
+  <%_ if (builtInUserManagement) { _%>
+  createdMessage: id => createdAlert.alertMessage ?? `A <%- entityAngularName %> is created with identifier ${id}`,
+  <%_ } else { _%>
   createdMessage: id => `A <%- entityAngularName %> is created with identifier ${id}`,
+  <%_ } _%>
   updatedMessage: id => `A <%- entityAngularName %> is updated with identifier ${id}`,
 <%_ } _%>
   onSaved: () => previousState(),
