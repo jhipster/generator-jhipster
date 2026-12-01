@@ -184,7 +184,11 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
         entity,
       } satisfies Omit<LiquibaseDatabaseChangelog, 'newEntity'>;
       if (operation === 'create') {
-        entityChanges.push(this.#ofObject(changelog, { ...base, newEntity: true, incremental: Boolean(entity.incrementalChangelogDate) }));
+        // An entity created again after its removal is created after the changelog dropping its table, an incremental one.
+        const createdAgain = this.changelogs.some(other => other.entityName === entityName && other.changelogDate < changelogDate);
+        entityChanges.push(
+          this.#ofObject(changelog, { ...base, newEntity: true, incremental: Boolean(entity.incrementalChangelogDate) || createdAgain }),
+        );
         continue;
       }
       if (operation === 'remove') {

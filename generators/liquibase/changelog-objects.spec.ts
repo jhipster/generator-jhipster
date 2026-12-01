@@ -108,6 +108,10 @@ const runInApplication = (jdl: string) =>
 /** Runs the jdl in the application with the entity Customer removed: its file removed, which the jdl leaves. */
 const runRemovingCustomer = (jdl: string) => runInApplication(jdl).doInDir(folder => rmSync(join(folder, '.jhipster/Customer.json')));
 
+/** The changelogs master.xml includes, in their order. */
+const masterChangelogs = (): string[] =>
+  [...runResult.fs.read(masterXml).matchAll(/config\/liquibase\/changelog\/(\w+)\.xml/g)].map(([, name]) => name);
+
 /** The changelog objects the .yo-rc.json file declares. */
 const changelogObjects = (): Record<string, any>[] => {
   const { objects = {} } = runResult.fs.readJSON('.yo-rc.json') as { objects?: Record<string, Record<string, any>> };
@@ -320,6 +324,13 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     it('should write the changelog dropping its table after it', () => {
       runResult.assertFileContent(`${changelogDir}/20200102000200_removed_entity_Customer.xml`, 'tableName="customer"');
     });
+    it('should add the changelog dropping its table to master.xml after the one dropping the foreign key', () => {
+      const changelogs = masterChangelogs();
+      expect(changelogs.indexOf('20200102000200_removed_entity_Customer')).toBeGreaterThan(
+        changelogs.indexOf('20200102000100_updated_entity_CustomerOrder'),
+      );
+      expect(changelogs.indexOf('20200102000100_updated_entity_CustomerOrder')).toBeGreaterThan(-1);
+    });
   });
 
   describe('when removing an entity owning a join table', () => {
@@ -358,6 +369,25 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
   });
 
+  describe('when creating again an entity removed', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerAndOrder)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runRemovingCustomer(jdlOrder);
+      await runInApplication(jdlCustomerAndOrder).withOptions({ creationTimestamp: '2020-01-03' });
+    });
+
+    it('should add the changelog creating it again to master.xml after the one dropping its table', () => {
+      expect(masterChangelogs().filter(name => name.endsWith('_entity_Customer'))).toEqual([
+        '20200101000100_added_entity_Customer',
+        '20200102000100_removed_entity_Customer',
+        '20200103000100_added_entity_Customer',
+      ]);
+    });
+  });
+
   describe('when regenerating without changes', () => {
     before(async () => {
       await helpers
@@ -390,6 +420,25 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     it('should add every changelog its objects record to master.xml', () => {
       runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200101000100_added_entity_Customer.xml');
       runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200102000100_updated_entity_Customer.xml');
+    });
+  });
+
+  describe('when changing an entity again, without incremental changelogs', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomerWithField);
+      await runInApplication(jdlCustomer).withOptions({ creationTimestamp: '2020-01-03' });
+    });
+
+    it('should keep the changelogs recorded before in master.xml, before the one of this generation', () => {
+      expect(masterChangelogs().filter(name => name.endsWith('_entity_Customer'))).toEqual([
+        '20200101000100_added_entity_Customer',
+        '20200102000100_updated_entity_Customer',
+        '20200103000100_updated_entity_Customer',
+      ]);
     });
   });
 

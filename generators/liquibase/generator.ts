@@ -285,13 +285,9 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         }
 
         for (const databaseChangelog of entityChanges) {
-          if (databaseChangelog.removedEntity) {
-            const removal = this.#prepareRemoval({ databaseChangelog, application });
-            if (removal) {
-              this.databaseChangelogs.push(removal);
-              databaseChangelog.liquibaseFiles = this.#changelogFiles(removal);
-            }
-          } else if (databaseChangelog.newEntity) {
+          // A removal is written last, see below.
+          if (databaseChangelog.removedEntity) continue;
+          if (databaseChangelog.newEntity) {
             this.#addChangelogOf(databaseChangelog, {
               databaseChangelog: {
                 ...databaseChangelog,
@@ -334,6 +330,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
               },
               application,
             });
+          }
+        }
+        // The removals come last, master.xml following this order: the changelogs of the other entities drop their
+        // relationships to a removed entity before its table is dropped.
+        for (const databaseChangelog of entityChanges) {
+          if (!databaseChangelog.removedEntity) continue;
+          const removal = this.#prepareRemoval({ databaseChangelog, application });
+          if (removal) {
+            this.databaseChangelogs.push(removal);
+            databaseChangelog.liquibaseFiles = this.#changelogFiles(removal);
           }
         }
       },
