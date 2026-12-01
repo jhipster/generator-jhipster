@@ -62,6 +62,13 @@ describe('generator - base-application - support - faker - createRandexp', () =>
     });
   }
 
+  it('should read the escape of a character with a meaning as the character itself', () => {
+    // `\x5C` is a backslash, which the class leaves out; `\\x5C` is a backslash followed by `x5C`.
+    expect(draw(String.raw`^[^a-z\x5C]{1,5}$`).filter(value => value.includes('\\'))).toStrictEqual([]);
+    expect(draw(String.raw`^[^a-z\x5C]{1,5}$`).filter(value => !new RegExp(String.raw`^[^a-z\x5C]{1,5}$`).test(value))).toStrictEqual([]);
+    expect(draw(String.raw`^a\\x5C$`, undefined, 1)).toStrictEqual([String.raw`a\x5C`]);
+  });
+
   it('should generate a back reference inside its own group, not measured', () => {
     expect(draw(String.raw`^(a\1)+$`, { min: 5, max: 9 }, 1)).toHaveLength(1);
   });
