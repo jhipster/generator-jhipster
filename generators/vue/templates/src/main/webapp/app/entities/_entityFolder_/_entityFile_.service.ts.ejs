@@ -38,7 +38,7 @@ export default class <%- entityAngularName %>Service {
 <%_ } _%>
 
   async find(<%- primaryKey.name %>: string | number, { signal }: RequestOptions = {}) : Promise<I<%- entityAngularName %>> {
-    const res = await axios.get(`${baseApiUrl}/${<%- primaryKey.name %>}`, { signal });
+    const res = await axios.get(`${baseApiUrl}/${encodeURIComponent(<%- primaryKey.name %>)}`, { signal });
     return res.data;
   }
 
@@ -49,7 +49,7 @@ export default class <%- entityAngularName %>Service {
 <%_ if (!readOnly) { _%>
 
   delete(<%- primaryKey.name %>: <%- primaryKey.tsType %>) : Promise<AxiosResponse<void>> {
-    return axios.delete(`${baseApiUrl}/${<%- primaryKey.name %>}`);
+    return axios.delete(`${baseApiUrl}/${encodeURIComponent(<%- primaryKey.name %>)}`);
   }
 
   async create(entity: I<%- entityAngularName %>) : Promise<I<%- entityAngularName %>> {
@@ -58,12 +58,12 @@ export default class <%- entityAngularName %>Service {
   }
 
   async update(entity: I<%- entityAngularName %>) : Promise<I<%- entityAngularName %>> {
-    const res = await axios.put(`${baseApiUrl}/${entity.<%- primaryKey.name %>}`, entity);
+    const res = await axios.put(`${baseApiUrl}/${encodeURIComponent(entity.<%- primaryKey.name %>!)}`, entity);
     return res.data;
   }
 
   async partialUpdate(entity: I<%- entityAngularName %>) : Promise<I<%- entityAngularName %>> {
-    const res = await axios.patch(`${baseApiUrl}/${entity.<%- primaryKey.name %>}`, entity);
+    const res = await axios.patch(`${baseApiUrl}/${encodeURIComponent(entity.<%- primaryKey.name %>!)}`, entity);
     return res.data;
   }
 <%_ } _%>
