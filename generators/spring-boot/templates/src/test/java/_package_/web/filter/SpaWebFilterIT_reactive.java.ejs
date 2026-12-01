@@ -60,9 +60,19 @@ class SpaWebFilterIT {
     }
 
     @Test
-    void testNoCsrfCookieInTheResponseOfAFile() {
-        // A shared cache may keep the response of a file.
+    void testCsrfCookieInTheIndexResponse() {
+        webTestClient.get().uri("/index.html").exchange().expectCookie().exists("XSRF-TOKEN");
+    }
+
+    @Test
+    void testNoCsrfCookieInFileResponses() {
+        // A shared cache may keep file responses.
         webTestClient.get().uri("/file.js").exchange().expectCookie().doesNotExist("XSRF-TOKEN");
+    }
+
+    @Test
+    void testCsrfTokenRequiredForAFile() {
+        webTestClient.post().uri("/file.js").exchange().expectStatus().isForbidden();
     }
 <%_ } _%>
 <%_ if (!skipUserManagement) { _%>

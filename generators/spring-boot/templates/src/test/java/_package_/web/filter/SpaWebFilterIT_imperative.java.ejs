@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 <%_ if (serverUsesCsrf) { _%>
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 <%_ } _%>
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
@@ -55,9 +56,19 @@ class SpaWebFilterIT {
     }
 
     @Test
-    void testNoCsrfCookieInTheResponseOfAFile() throws Exception {
-        // A shared cache may keep the response of a file.
+    void testCsrfCookieInTheIndexResponse() throws Exception {
+        mockMvc.perform(get("/index.html")).andExpect(cookie().exists("XSRF-TOKEN"));
+    }
+
+    @Test
+    void testNoCsrfCookieInFileResponses() throws Exception {
+        // A shared cache may keep file responses.
         mockMvc.perform(get("/file.js")).andExpect(cookie().doesNotExist("XSRF-TOKEN"));
+    }
+
+    @Test
+    void testCsrfTokenRequiredForAFile() throws Exception {
+        mockMvc.perform(post("/file.js")).andExpect(status().isForbidden());
     }
 <%_ } _%>
 

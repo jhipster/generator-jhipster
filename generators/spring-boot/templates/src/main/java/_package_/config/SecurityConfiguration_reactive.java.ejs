@@ -534,16 +534,16 @@ public class SecurityConfiguration {
 <%_ if (serverUsesCsrf) { _%>
 
     /**
-     * Renders the CSRF token to its cookie, except in the response of a file, which a shared cache may keep: a request whose path
-     * has a period in its last segment, like the static files of the client, other than the index.html of the client, which is
-     * not cached and which the SpaWebFilter gives to the pages.
+     * Renders the CSRF token to its cookie, except in file responses, which a shared cache may keep: a request whose path contains
+     * a period, the rule of the SpaWebFilter, other than the index.html of the client, which is not cached and which the
+     * SpaWebFilter gives to the pages. It also takes in API paths that contain a period, on purpose: the client gets the cookie
+     * from its pages and from /api/account.
      */
     private static WebFilter cookieCsrfFilter() {
         WebFilter cookieCsrfFilter = new CookieCsrfFilter();
         return (exchange, chain) -> {
             String path = exchange.getRequest().getPath().pathWithinApplication().value();
-            String file = path.substring(path.lastIndexOf('/') + 1);
-            return file.contains(".") && !"index.html".equals(file) ? chain.filter(exchange) : cookieCsrfFilter.filter(exchange, chain);
+            return path.contains(".") && !"/index.html".equals(path) ? chain.filter(exchange) : cookieCsrfFilter.filter(exchange, chain);
         };
     }
 <%_ } _%>

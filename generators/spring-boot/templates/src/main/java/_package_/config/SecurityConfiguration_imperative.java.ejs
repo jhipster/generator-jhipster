@@ -488,7 +488,7 @@ public class SecurityConfiguration {
              */
             this.xor.handle(request, response, csrfToken);
 
-            // Render the token value to a cookie by causing the deferred token to be loaded, except in the response of a file,
+            // Render the token value to a cookie by causing the deferred token to be loaded, except in file responses,
             // which a shared cache may keep.
             if (!isFileRequest(request)) {
                 csrfToken.get();
@@ -496,13 +496,13 @@ public class SecurityConfiguration {
         }
 
         /**
-         * Whether the request asks for a file, a path whose last segment contains a period, like the static files of the client,
-         * other than the index.html of the client, which is not cached.
+         * Whether the request asks for a file: a path that contains a period, the rule of the SpaWebFilter, other than the
+         * index.html of the client, which is not cached. It also takes in API paths that contain a period, on purpose: the client
+         * gets the cookie from its pages and from /api/account.
          */
         private static boolean isFileRequest(HttpServletRequest request) {
             String path = request.getRequestURI().substring(request.getContextPath().length());
-            String file = path.substring(path.lastIndexOf('/') + 1);
-            return file.contains(".") && !"index.html".equals(file);
+            return path.contains(".") && !"/index.html".equals(path);
         }
 
         @Override
