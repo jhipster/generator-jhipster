@@ -189,8 +189,7 @@ describe('Account screens', () => {
     const fixture = await render(Sessions);
 
     fixture.nativeElement.querySelector('tbody button').click();
-    fixture.componentInstance.error = true;
-    fixture.changeDetectorRef.markForCheck();
+    fixture.componentInstance.error.set(true);
     await fixture.whenStable();
 
     expect(remove).toHaveBeenCalledWith('series');
