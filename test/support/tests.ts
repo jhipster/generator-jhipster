@@ -190,12 +190,18 @@ export const basicTests = (data: {
 
 export const testBlueprintSupport = (
   generatorName: string,
-  options: { skipSbsBlueprint?: boolean; entity?: boolean; bootstrapGenerator?: boolean } = {},
+  options: {
+    skipSbsBlueprint?: boolean;
+    entity?: boolean;
+    bootstrapGenerator?: boolean;
+    /** A generator only a side-by-side blueprint complements, which a blueprint replacing it fails. */
+    sbsBlueprintOnly?: boolean;
+  } = {},
 ) => {
   if (typeof options === 'boolean') {
     options = { skipSbsBlueprint: options };
   }
-  const { skipSbsBlueprint = false, entity = false, bootstrapGenerator = false } = options;
+  const { skipSbsBlueprint = false, entity = false, bootstrapGenerator = false, sbsBlueprintOnly = false } = options;
 
   const generatorPath = getGenerator(generatorName);
   if (!existsSync(generatorPath)) {
@@ -240,7 +246,7 @@ export const testBlueprintSupport = (
     });
     return { prioritiesSpy, prioritiesCount, prioritiesTasks };
   };
-  describe('with blueprint', () => {
+  describe.skipIf(sbsBlueprintOnly)('with blueprint', () => {
     let spy: {
       prioritiesSpy: ReturnType<typeof exnode.fn>;
       prioritiesCount: number;

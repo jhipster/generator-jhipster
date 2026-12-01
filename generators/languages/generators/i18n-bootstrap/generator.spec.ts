@@ -23,7 +23,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 import Generator from './generator.ts';
 
-import { shouldSupportFeatures } from '#test-support';
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, result } from '#testing';
 
 const generator = `${basename(resolve(dirname(import.meta.dirname), '../'))}:${basename(import.meta.dirname)}`;
@@ -32,6 +32,7 @@ const translation = { home: { title: 'Welcome' } };
 
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
+  describe('blueprint support', () => testBlueprintSupport(generator, { bootstrapGenerator: true }));
 
   describe('with the translation enabled', () => {
     before(async () => {
