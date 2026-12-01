@@ -1505,6 +1505,7 @@ import { Observable } from "rxjs";
 
 import { serverApiUrl } from "app/config";
 import { createRequestOption } from "app/core/request";
+import { entityUrl } from "app/shared/jhipster/entity-url";
 import { IUserManagement, NewUserManagement } from "../user-management.model";
 
 @Service()
@@ -1545,15 +1546,16 @@ export class UserManagementService extends UserManagementsService {
 
   update(userManagement: IUserManagement): Observable<IUserManagement> {
     return this.http.put<IUserManagement>(
-      \`\${this.resourceUrl}/\${encodeURIComponent(this.getUserManagementIdentifier(userManagement))}\`,
+      entityUrl(
+        this.resourceUrl,
+        this.getUserManagementIdentifier(userManagement),
+      ),
       userManagement,
     );
   }
 
   find(login: string): Observable<IUserManagement> {
-    return this.http.get<IUserManagement>(
-      \`\${this.resourceUrl}/\${encodeURIComponent(login)}\`,
-    );
+    return this.http.get<IUserManagement>(entityUrl(this.resourceUrl, login));
   }
 
   query(req?: any): Observable<HttpResponse<IUserManagement[]>> {
@@ -1565,9 +1567,7 @@ export class UserManagementService extends UserManagementsService {
   }
 
   delete(login: string): Observable<undefined> {
-    return this.http.delete<undefined>(
-      \`\${this.resourceUrl}/\${encodeURIComponent(login)}\`,
-    );
+    return this.http.delete<undefined>(entityUrl(this.resourceUrl, login));
   }
 
   getUserManagementIdentifier(
@@ -4019,6 +4019,12 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -5349,6 +5355,12 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -6576,6 +6588,12 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
@@ -7831,6 +7849,12 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
@@ -9417,6 +9441,12 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -10620,6 +10650,12 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -11769,6 +11805,12 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {

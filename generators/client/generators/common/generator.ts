@@ -39,6 +39,7 @@ export default class CommonGenerator extends BaseApplicationGenerator {
               templates: [
                 'shared/jhipster/constants.ts',
                 'shared/jhipster/data-utils.ts',
+                'shared/jhipster/entity-url.ts',
                 'shared/jhipster/error.constants.ts',
                 'shared/jhipster/headers.ts',
                 'shared/jhipster/link-header.ts',
@@ -50,6 +51,7 @@ export default class CommonGenerator extends BaseApplicationGenerator {
               condition: ctx => ctx.clientTestFrameworkVitest,
               templates: [
                 'shared/jhipster/data-utils.spec.ts',
+                'shared/jhipster/entity-url.spec.ts',
                 'shared/jhipster/headers.spec.ts',
                 'shared/jhipster/link-header.spec.ts',
                 'shared/jhipster/pagination.spec.ts',
