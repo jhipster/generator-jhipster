@@ -63,6 +63,9 @@ export class SpringBootApplicationGenerator extends BaseApplicationGenerator<
 > {}
 
 export default class SpringBootGenerator extends SpringBootApplicationGenerator {
+  /** Whether an entity whose server is generated has a composite primary key, which the sort validator takes as a column. */
+  #sortsCompositePrimaryKeys = false;
+
   fakeKeytool!: boolean;
 
   constructor(args?: string[], options?: Options, features?: Features) {
@@ -511,6 +514,7 @@ ${classProperties
 
         // The server of an entity of another application, like a microservice entity in a gateway, is not generated here.
         if (!entity.skipServer) {
+          this.#sortsCompositePrimaryKeys = true;
           const unsupported = (reason: string): never => {
             throw new Error(`Composite primary keys are not supported ${reason} yet (entity ${entityName}).`);
           };
@@ -593,7 +597,8 @@ ${classProperties
       async writeFiles({ application }) {
         return this.writeFiles({
           sections: serverFiles,
-          context: application,
+          // The sort validator takes the @EmbeddedId of a composite primary key as a column, for the entities that have one.
+          context: { ...application, sortsCompositePrimaryKeys: this.#sortsCompositePrimaryKeys },
         });
       },
       generateKeyStore({ application }) {
