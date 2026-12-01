@@ -116,7 +116,7 @@
 <%_ } _%>
         </b-nav-item-dropdown>
 <%_ if (enableTranslation) { _%>
-        <b-nav-item-dropdown id="languagesnavBarDropdown" data-cy="languageMenu" end v-if="languages && Object.keys(languages).length > 1">
+        <b-nav-item-dropdown id="languagesnavBarDropdown" data-cy="languageMenu" end v-if="Object.keys(languages).length > 1">
           <template #button-content>
             <font-awesome-icon icon="flag" />
             <span class="no-bold">{{ t$('global.menu.language') }}</span>
@@ -233,7 +233,7 @@ const accountService = inject(accountServiceKey)!;
 <%_ if (enableTranslation) { _%>
 const currentLanguage = inject(currentLanguageKey, () => computed(() => navigator.language ?? '<%- nativeLanguage %>'), true);
 const changeLanguage = inject(changeLanguageKey)!;
-const languages = computed(() => getLanguages());
+const languages = getLanguages();
 const { t: t$ } = useI18n();
 
 const isActiveLanguage = (key: string) => key === currentLanguage.value;
