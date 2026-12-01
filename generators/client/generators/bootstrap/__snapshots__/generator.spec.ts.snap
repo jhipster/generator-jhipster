@@ -744,8 +744,11 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
         "fieldValidateRules": [
           "maxlength",
           "required",
+          "pattern",
         ],
         "fieldValidateRulesMaxlength": 50,
+        "fieldValidateRulesPattern": "^(?:\\.*[^./\\x5C%;\\x00-\\x1F\\x7F-\\x9F][^/\\x5C%;\\x00-\\x1F\\x7F-\\x9F]*|\\.{3,})$",
+        "fieldValidateRulesPatternDefault": true,
         "fieldValidationEmail": false,
         "fieldValidationMax": false,
         "fieldValidationMaxBytes": false,
@@ -757,7 +760,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
         "fieldValidationMinLength": false,
         "fieldValidationMinbytes": false,
         "fieldValidationMinlength": false,
-        "fieldValidationPattern": false,
+        "fieldValidationPattern": true,
         "fieldValidationRequired": true,
         "fieldValidationUnique": false,
         "fieldWithContentType": false,
@@ -878,13 +881,13 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
     "tsKeyType": "string",
     "tsPrimaryKeySamples": Any<Array>,
     "tsSampleWithFullData": "{
-  name: '13e08196-c7f7-4f05-9df5-047fea2afaa7'}",
+  name: '.w'}",
     "tsSampleWithNewData": "{
   name: null}",
     "tsSampleWithPartialData": "{
-  name: '7bd55631-a2c5-45ca-8628-9d2760e719a6'}",
+  name: '....r@'}",
     "tsSampleWithRequiredData": "{
-  name: '403e92cf-81b1-401a-9d29-24f9a5b9a4f7'}",
+  name: '5V,k~T'}",
     "updatableEntity": false,
     "useMicroserviceJson": false,
   },
