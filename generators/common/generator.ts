@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+import { mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { type PropertiesFileLines, editPropertiesFileCallback } from '../base-core/support/index.ts';
 
@@ -99,7 +100,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
         const client = !application.skipClient && application.clientFrameworkAny;
         const clientScript = (script: string) => `'npm run ${clientRootDir ? `-w ${clientRootDir} ` : ''}${script}'`;
         const server = skipServer ? [] : ['npm:backend:start'];
-        Object.assign(application.packageJsonScripts, {
+        mutateDefaults(application.packageJsonScripts, {
           watch: ['concurrently', ...(client ? [clientRootDir ? clientScript('start') : 'npm:start'] : []), ...server].join(' '),
           'build-watch': ['concurrently', ...(client ? [clientScript('webapp:build:dev -- --watch')] : []), ...server].join(' '),
         });

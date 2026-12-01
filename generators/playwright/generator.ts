@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { mutateData, stringHashCode } from '../../lib/utils/index.ts';
+import { mutateData, mutateDefaults, stringHashCode } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { createFaker } from '../base-application/support/index.ts';
 import type { Source as JavaSource } from '../java/types.d.ts';
@@ -88,7 +88,7 @@ export default class PlaywrightGenerator extends BaseApplicationGenerator<Playwr
         } = application;
         const clientStart = clientRootDir ? `"${clientNpmRun} start"` : 'npm:start';
 
-        Object.assign(application.clientPackageJsonScripts, {
+        mutateDefaults(application.clientPackageJsonScripts, {
           // Cypress downloads its binary from its own npm postinstall; playwright needs the browsers to be
           // fetched explicitly. The download is cached, so running it before every e2e run is cheap.
           'playwright:install': 'playwright install chromium',
@@ -106,7 +106,7 @@ export default class PlaywrightGenerator extends BaseApplicationGenerator<Playwr
           application.e2eTls ? 'E2E_SERVER_PROTOCOL=https E2E_BASE_URL=https://localhost:$npm_package_config_backend_port/ ' : '';
 
         // Scripts that handle server and client concurrently should be added to the root package.json
-        Object.assign(application.packageJsonScripts, {
+        mutateDefaults(application.packageJsonScripts, {
           'ci:e2e:run': `${e2eTlsEnv}concurrently -k -s first -n application,e2e -c red,blue npm:ci:e2e:server:start npm:e2e:headless`,
           'e2e:devserver':
             e2eNgBuilder ?
