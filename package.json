@@ -193,7 +193,7 @@
     "@types/semver": "7.8.0",
     "cpy-cli": "7.0.0",
     "diff": "9.0.0",
-    "eslint-config-prettier": "10.1.8",
+    "eslint-config-prettier": "10.1.9",
     "eslint-import-resolver-typescript": "4.4.5",
     "eslint-plugin-ejs-templates": "0.6.1",
     "eslint-plugin-n": "18.6.0",
