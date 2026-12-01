@@ -40,6 +40,45 @@ describe(`generator - ${generator}`, () => {
     expect(runResult.getComposedGenerators()).toContain('jhipster:client:bootstrap');
   });
 
+  describe('the samples of the primary key', () => {
+    const pattern = '^[a-z0-9]+(-[a-z0-9]+)*$';
+
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Screen',
+          fields: [
+            {
+              fieldName: 'slug',
+              fieldType: 'String',
+              options: { id: true },
+              fieldValidateRules: ['pattern', 'maxlength'],
+              fieldValidateRulesPattern: pattern,
+              fieldValidateRulesMaxlength: 100,
+            },
+          ],
+        },
+        { name: 'Code', fields: [{ fieldName: 'code', fieldType: 'String', options: { id: true } }] },
+      ]);
+    });
+
+    it('should draw the samples of an id, which follow its rules', () => {
+      const samples = runResult.entities!.Screen.primaryKey!.tsSampleValues!.map(sample => JSON.parse(String(sample).replaceAll("'", '"')));
+      expect(samples).toHaveLength(2);
+      expect(samples[0]).not.toEqual(samples[1]);
+      for (const sample of samples) {
+        expect(sample).toMatch(new RegExp(pattern));
+        expect(sample.length).toBeLessThanOrEqual(100);
+      }
+    });
+
+    it('should draw the samples of an id without validations', () => {
+      const [first, second] = runResult.entities!.Code.primaryKey!.tsSampleValues!;
+      expect(first).not.toEqual(second);
+      expect([first, second]).not.toEqual(["'ABC'", "'CBA'"]);
+    });
+  });
+
   describe('filterEntitiesAndPropertiesForClient', () => {
     // A field the clients skip, which the entity files declare.
     const hiddenField = { fieldName: 'hidden', fieldType: 'String', skipClient: true };
