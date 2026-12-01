@@ -203,8 +203,8 @@ describe(`generator - ${generator}`, () => {
       '.blueprint/i18n/fr/health-groups.json': { health: { groups: { liveness: 'Vivacité' } } },
       // A translation file read only, for the generators.
       '.blueprint/i18n/fr/labels.json': { labels: { save: 'Enregistrer' } },
-      // The output template of the file, for the client only.
-      '.blueprint/i18n/fr/health-groups.json.ejs': '{ "health": { "groups": { "liveness": "Vivacité <%= lang %>" } } }\n',
+      // The translation of an entity, of the file of its name.
+      '.blueprint/i18n/fr/order.json': { shopApp: { order: { home: { title: 'Mes commandes' } } } },
     };
     const writeGlobal = function ({ application }: any) {
       // A generator adds a file of the name of a translation file of the project.
@@ -213,10 +213,14 @@ describe(`generator - ${generator}`, () => {
         destinationFile: 'src/main/webapp/i18n/fr/health-indicators.json',
         translation: { health: { indicator: { inventory: 'Inventory', shipping: 'Expédition' } } },
       });
+      // A generator adds a key the project changes to another file.
+      application.mergeTranslation({
+        languageTag: 'fr',
+        destinationFile: 'src/main/webapp/i18n/fr/menu.json',
+        translation: { custom: { hello: 'Salut' } },
+      });
       const destinationFile = (languageTag: string, file: string) => `src/main/webapp/i18n/${languageTag}/${file}.json`;
       application.writeTranslationFiles({ files: ['global'], destinationFile });
-      // The client renders the output templates of the translation files of the project.
-      application.writeProjectTranslationFiles({ destinationFile });
     };
 
     describe('with the translation enabled', () => {
@@ -250,32 +254,30 @@ describe(`generator - ${generator}`, () => {
         expect(result.application!.getWebappTranslation!('labels.save')).toBe('Enregistrer');
       });
 
-      it('should read a translation file of the project of another name, and write its output template', () => {
-        result.assertJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', { health: { groups: { liveness: 'Vivacité fr' } } });
+      it('should read a translation file of the project of another name, and write no file of it', () => {
+        result.assertNoFile('src/main/webapp/i18n/fr/health-groups.json');
         // The custom health keys are read along the ones of the webapp.
         expect(result.application!.getWebappTranslation!('health.groups.liveness')).toBe('Vivacité');
         expect(result.application!.getWebappTranslation!('health.indicator.binders')).toBeDefined();
       });
-    });
 
-    describe('with the file of the project written by an earlier generation', () => {
-      before(async () => {
-        await helpers
-          .runJHipster(generator)
-          .withMockedJHipsterGenerators()
-          .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'] })
-          .withSharedApplication({ clientI18nDir: 'src/main/webapp/i18n/' })
-          .withFiles({ 'src/main/webapp/i18n/fr/health-groups.json': { health: { groups: { readiness: 'Disponibilité' } } } })
-          .commitFiles()
-          .withFiles(projectFiles)
-          .withTask('writing', writeGlobal);
+      it('should give the keys of the project to a translation a generator adds to another file', () => {
+        result.assertJsonFileContent('src/main/webapp/i18n/fr/menu.json', { custom: { hello: 'Bonjour' } });
       });
 
-      it('should write the output template over the file, without the keys it no longer has', () => {
-        result.assertNoJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', {
-          health: { groups: { readiness: 'Disponibilité' } },
-        });
-        result.assertJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', { health: { groups: { liveness: 'Vivacité fr' } } });
+      it('should merge the translation file of the project of the name of an entity into its translation', () => {
+        expect(
+          result.application!.getEntityTranslation('fr', {
+            entityTranslationKey: 'order',
+            frontendAppName: 'shopApp',
+            entityInstance: 'order',
+            entityAngularName: 'Order',
+            entityClassHumanized: 'Order',
+            entityClassPluralHumanized: 'Orders',
+            fields: [],
+            relationships: [],
+          }),
+        ).toMatchObject({ shopApp: { order: { home: { title: 'Mes commandes' } } } });
       });
     });
 
@@ -315,6 +317,25 @@ describe(`generator - ${generator}`, () => {
 
     it('should read the translation files the application has, in memory too', () => {
       expect(result.application!.getWebappTranslation!('shopApp.order.home.title')).toBe('Commandes');
+    });
+  });
+
+  describe('with the entities command of a translated application and the translation files of the project', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'] })
+        .withSharedApplication({ clientI18nDir: 'src/main/webapp/i18n/' })
+        .withOptions({ commandName: 'entities' })
+        .withFiles({
+          'src/main/webapp/i18n/fr/global.json': { global: { title: 'Ancien titre' } },
+          '.blueprint/i18n/fr/global.json': { global: { title: 'Mon application' } },
+        });
+    });
+
+    it('should take the keys of the project over the files the application has', () => {
+      expect(result.application!.getWebappTranslation!('global.title')).toBe('Mon application');
     });
   });
 

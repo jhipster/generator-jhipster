@@ -47,4 +47,46 @@ describe(`generator - ${generator}`, () => {
       expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
     });
   });
+
+  describe('with the output templates of the translation files of the project', () => {
+    const projectFiles = {
+      '.blueprint/i18n/fr/health-groups.json': { health: { groups: { liveness: 'Vivacité' } } },
+      '.blueprint/i18n/fr/health-groups.json.ejs': '{ "health": { "groups": { "liveness": "Vivacité <%= lang %>" } } }\n',
+    };
+
+    describe('with the translation enabled', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators({ except: ['jhipster:languages:i18n-bootstrap'] })
+          .withMockedSource()
+          .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'] })
+          .withFiles({ 'src/main/webapp/i18n/fr/health-groups.json': { health: { groups: { readiness: 'Disponibilité' } } } })
+          .commitFiles()
+          .withFiles(projectFiles);
+      });
+
+      it('should render them into the files of the client, over the ones of an earlier generation', () => {
+        result.assertJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', { health: { groups: { liveness: 'Vivacité fr' } } });
+        result.assertNoJsonFileContent('src/main/webapp/i18n/fr/health-groups.json', {
+          health: { groups: { readiness: 'Disponibilité' } },
+        });
+      });
+    });
+
+    describe('with the translation disabled', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators({ except: ['jhipster:languages:i18n-bootstrap'] })
+          .withMockedSource()
+          .withJHipsterConfig({ enableTranslation: false, nativeLanguage: 'fr' })
+          .withFiles(projectFiles);
+      });
+
+      it('should render none of them', () => {
+        result.assertNoFile('src/main/webapp/i18n/fr/health-groups.json');
+      });
+    });
+  });
 });

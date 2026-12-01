@@ -23,6 +23,7 @@ import { isContentTypeField } from '../../../base-application/internal/content-t
 import { getEnumInfo } from '../../../base-application/support/enum.ts';
 import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
+import { PROJECT_TRANSLATIONS_FOLDER } from '../../../languages/support/constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 
 export default class I18NGenerator extends ClientApplicationGenerator {
@@ -159,10 +160,20 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           files,
           destinationFile: (languageTag, file) => `${application.clientI18nDir}${languageTag}/${file}.json`,
         });
-        // The output templates of the translation files of the project.
-        application.writeProjectTranslationFiles({
-          destinationFile: (languageTag, file) => `${application.clientI18nDir}${languageTag}/${file}.json`,
-        });
+        // The output templates of the translation files of the project, rendered for the client only: the generators read the
+        // `.json` files beside them, merged into the translations.
+        if (application.enableTranslation) {
+          for (const { languageTag } of application.translationLanguages) {
+            const folder = `${PROJECT_TRANSLATIONS_FOLDER}/${languageTag}/`;
+            for (const path of this.globDestinationFiles(`${folder}*.json.ejs`)) {
+              const file = path.slice(folder.length, -'.json.ejs'.length);
+              this.fs.copyTpl(this.destinationPath(path), this.destinationPath(`${application.clientI18nDir}${languageTag}/${file}.json`), {
+                ...application,
+                lang: languageTag,
+              });
+            }
+          }
+        }
       },
       async writeEntityFiles({ application, entities }) {
         // The fields the clients skip have no translation.
