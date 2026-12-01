@@ -507,8 +507,8 @@ exports[`generator - app:bootstrap with default config should prepare EntityA - 
     "propertySupplierName": "getId",
     "relationships": [],
     "tsSampleValues": [
-      "'9fec3727-3421-4967-b213-ba36557ca194'",
-      "'1361f429-3817-4123-8ee3-fdf8943310b2'",
+      "'6fe41aa2-077f-41d3-b692-28efde354481'",
+      "'6e13b9b6-a70d-4146-9d4c-ef8f187a1a20'",
     ],
     "tsType": "string",
     "type": "UUID",
@@ -1715,8 +1715,8 @@ exports[`generator - app:bootstrap with default config should prepare User - sna
     "propertySupplierName": "getId",
     "relationships": [],
     "tsSampleValues": [
-      123,
-      456,
+      3944,
+      6275,
     ],
     "tsType": "number",
     "type": "Long",
@@ -2074,8 +2074,8 @@ exports[`generator - app:bootstrap with skipUserManagement should prepare Entity
     "propertySupplierName": "getId",
     "relationships": [],
     "tsSampleValues": [
-      "'9fec3727-3421-4967-b213-ba36557ca194'",
-      "'1361f429-3817-4123-8ee3-fdf8943310b2'",
+      "'6fe41aa2-077f-41d3-b692-28efde354481'",
+      "'6e13b9b6-a70d-4146-9d4c-ef8f187a1a20'",
     ],
     "tsType": "string",
     "type": "UUID",
