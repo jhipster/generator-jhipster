@@ -67,8 +67,8 @@ public interface <%- entityClass %>Repository extends R2dbcRepository<<%- persis
     Flux<<%- persistClass %>> findBy<%- relationship.relationshipNameCapitalized %>(<%- primaryKey.type %> id);
     <%_ } else if (relationship.relationshipOneToOne) { _%>
 
-      <%_ // The column is the one of the owner side, the other entity: its primary key itself with @MapsId. _%>
-    @Query("SELECT * FROM <%- entityTableName %> entity WHERE entity.<%- primaryKey.fields[0].columnName %> not in (select <%- relationship.otherRelationship.joinColumnNames[0] %> from <%- relationship.otherEntity.entityTableName %>)")
+      <%_ // The owner side, the other entity, holds the join column, its primary key with @MapsId: NOT EXISTS, as a NOT IN of a column with nulls is never true. _%>
+    @Query("SELECT * FROM <%- entityTableName %> entity WHERE NOT EXISTS (SELECT 1 FROM <%- relationship.otherEntity.entityTableName %> owner_side WHERE owner_side.<%- relationship.otherRelationship.joinColumnNames[0] %> = entity.<%- primaryKey.fields[0].columnName %>)")
     Flux<<%- persistClass %>> findAllWhere<%- relationship.relationshipNameCapitalized %>IsNull();
     <%_ } _%>
   <%_ } _%>

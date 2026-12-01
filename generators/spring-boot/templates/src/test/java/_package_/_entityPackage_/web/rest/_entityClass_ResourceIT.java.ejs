@@ -27,6 +27,11 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
 <%_ const filterTestableRelationships = (reactive ? relationships.filter(rel => rel.ownerSide && !rel.collection) : relationships).filter(rel => (rel.persistableRelationship || (databaseTypeSql && rel.relationshipManyToMany)) && !rel.otherEntity.hasCyclicRequiredRelationship);
     // The entities of those relationships, each one once: several relationships may target the same entity.
     const filterTestableOtherEntities = [...new Set(filterTestableRelationships.map(rel => rel.otherEntity))];
+    // The one-to-one relationships the entity is not the owner of, in a reactive application: the entities free for them are
+    // listed with an entity of the owner side inserted without the relationship, its join column null.
+    const freeOneToOneRelationships = databaseTypeSql && reactive ? relationships.filter(rel =>
+      rel.relationshipOneToOne && !rel.ownerSide && !rel.otherEntity.builtInUser && !rel.otherEntity.primaryKey?.derived
+      && !rel.otherEntity.anyRelationshipIsRequired && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
     const fieldsToTest = fields.filter(field => !field.id && !field.autoGenerate && !field.transient);
     // Fields a request may not set to null. Each is patched to null by the same test.
     const requiredFields = fieldsToTest.filter(field => field.fieldValidate && field.fieldValidationRequired);
@@ -97,6 +102,7 @@ import <%- relationship.otherEntity.entityAbsolutePackage %>.domain.<%- relation
         .filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage),
     );
     noCascadeOtherEntities.filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage).forEach(otherEntity => otherEntityResourceITs.add(otherEntity));
+    freeOneToOneRelationships.map(rel => rel.otherEntity).filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage).forEach(otherEntity => otherEntityResourceITs.add(otherEntity));
 _%>
 <%_ for (const otherEntity of otherEntityResourceITs) { _%>
 import <%- otherEntity.entityAbsolutePackage %>.web.rest.<%- otherEntity.entityNameCapitalized %>ResourceIT;
@@ -532,6 +538,12 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ for (const otherEntity of insertedByFilterTests) { _%>
         <%- otherEntity.entityNameCapitalized %>ResourceIT.deleteEntities(template);
     <%_ } _%>
+  <%_ } _%>
+  <%_ if (freeOneToOneRelationships.length > 0) { _%>
+        // The tests of the entities free for a one-to-one insert the entities of its owner side.
+  <%_ } _%>
+  <%_ for (const otherEntity of new Set(freeOneToOneRelationships.map(rel => rel.otherEntity))) { _%>
+        <%- otherEntity.entityNameCapitalized %>ResourceIT.deleteEntities(template);
   <%_ } _%>
 <%_ } _%>
     }
@@ -1181,6 +1193,29 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   ) { %>.toString()<% } %>))<%- reactive ? '' : ')' %>
 <%_ } _%>;
     }
+<%_ for (const relationship of freeOneToOneRelationships) { _%>
+
+    @Test
+    void getAll<%- entityClassPlural %>Where<%- relationship.relationshipNameCapitalized %>IsNull() {
+        // Initialize the database
+  <%_ if (!primaryKey.derived) { _%>
+    <%_ for (field of primaryKey.fields.filter(f => !f.autoGenerateByRepository)) { _%>
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.fieldJavaValueGenerator %>);
+    <%_ } _%>
+  <%_ } _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+        // An entity of the owner side without the relationship: its join column is null, which leaves the entity free
+        template.insert(<%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity()).block();
+
+        // Get all the <%- entityInstance %>List free for the relationship
+        webTestClient.get().uri(ENTITY_API_URL + "?filter=<%- relationship.relationshipName.toLowerCase() %>-is-null")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.[*].<%- primaryKey.name %>").value(hasItem(<%- idValue %>));
+    }
+<%_ } _%>
 <%_ if (databaseTypeCouchbase && !paginationNo) { _%>
   <%_ const sortField = fieldsToTest.find(field => !field.fieldTypeBinary); _%>
 
