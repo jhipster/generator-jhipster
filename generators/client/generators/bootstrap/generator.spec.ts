@@ -63,7 +63,9 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should draw the samples of an id, which follow its rules', () => {
-      const samples = runResult.entities!.Screen.primaryKey!.tsSampleValues!.map(sample => JSON.parse(String(sample).replaceAll("'", '"')));
+      const samples = (runResult.entities!.Screen as ClientEntity).primaryKey!.tsSampleValues!.map((sample: string | number) =>
+        JSON.parse(String(sample).replaceAll("'", '"')),
+      );
       expect(samples).toHaveLength(2);
       expect(samples[0]).not.toEqual(samples[1]);
       for (const sample of samples) {
@@ -73,7 +75,7 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should draw the samples of an id without validations', () => {
-      const [first, second] = runResult.entities!.Code.primaryKey!.tsSampleValues!;
+      const [first, second] = (runResult.entities!.Code as ClientEntity).primaryKey!.tsSampleValues!;
       expect(first).not.toEqual(second);
       expect([first, second]).not.toEqual(["'ABC'", "'CBA'"]);
     });
