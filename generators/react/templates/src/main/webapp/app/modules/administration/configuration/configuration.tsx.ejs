@@ -58,7 +58,7 @@ export const ConfigurationPage = () => {
       {sections.map(section => (
         <div key={section.label.text}>
           <h3>{labelText(section.label)}</h3>
-          <Table striped bordered responsive>
+          <Table striped bordered>
             <thead>
               <tr>
                 <th className="w-40 hand" onClick={() => setReverse(!reverse)}>
