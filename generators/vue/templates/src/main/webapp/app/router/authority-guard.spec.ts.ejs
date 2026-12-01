@@ -27,26 +27,26 @@ import { createAuthorityGuard } from './authority-guard';
 const route = (path: string, authorities?: string[]) => ({ path, fullPath: path, meta: { authorities } }) as unknown as RouteLocationNormalized;
 
 describe('authority guard', () => {
-  let accountService: { update: ReturnType<typeof vi.fn>; hasAnyAuthorityAndCheckAuth: ReturnType<typeof vi.fn> };
+  let accountService: { loadAccount: ReturnType<typeof vi.fn>; hasAnyAuthorityAndCheckAuth: ReturnType<typeof vi.fn> };
   let store: { authenticated: boolean };
   const guard = (to: RouteLocationNormalized, from: RouteLocationNormalized) =>
     (createAuthorityGuard({ accountService: accountService as unknown as AccountService, store: store as AccountStore }) as any)(to, from);
 
   beforeEach(() => {
-    accountService = { update: vi.fn().mockResolvedValue(undefined), hasAnyAuthorityAndCheckAuth: vi.fn().mockReturnValue(true) };
+    accountService = { loadAccount: vi.fn().mockResolvedValue(undefined), hasAnyAuthorityAndCheckAuth: vi.fn().mockReturnValue(true) };
     store = { authenticated: false };
   });
 
   it('should load the account on the first navigation', async () => {
     expect(await guard(route('/'), START_LOCATION)).toBe(true);
 
-    expect(accountService.update).toHaveBeenCalledOnce();
+    expect(accountService.loadAccount).toHaveBeenCalledOnce();
   });
 
   it('should not load the account again', async () => {
     expect(await guard(route('/'), route('/other'))).toBe(true);
 
-    expect(accountService.update).not.toHaveBeenCalled();
+    expect(accountService.loadAccount).not.toHaveBeenCalled();
     expect(accountService.hasAnyAuthorityAndCheckAuth).not.toHaveBeenCalled();
   });
 
