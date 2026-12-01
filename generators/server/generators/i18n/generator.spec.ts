@@ -44,6 +44,40 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the translations of the client', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({ except: ['jhipster:languages:i18n-bootstrap'] })
+        .withSharedApplication({
+          serverI18nDir: 'server/src/i18n/',
+          serverI18nTestDir: 'server/test/i18n/',
+          languagesToGenerate: ['en', 'fr'],
+        })
+        .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'en', languages: ['en', 'fr'] });
+    });
+
+    it('should write the error keys of the client to the messages of each language', () => {
+      result.assertFileContent('server/src/i18n/messages.properties', /^error\.http\.404=The page does not exist\.$/m);
+      result.assertFileContent(
+        'server/src/i18n/messages.properties',
+        /^error\.idexists=A new \{\{ entityName \}\} cannot already have an ID$/m,
+      );
+      result.assertFileContent('server/src/i18n/messages_fr.properties', /^error\.http\.404=La page n'existe pas\.$/m);
+      result.assertFileContent('server/test/i18n/messages_fr.properties', /^error\.http\.404=La page n'existe pas\.$/m);
+    });
+
+    it('should write the error keys once to the test messages of English, written for the test and for the language', () => {
+      const content = result.getSnapshot()['server/test/i18n/messages_en.properties']?.contents ?? '';
+      expect(content.match(/^error\.http\.404=/gm)).toHaveLength(1);
+    });
+
+    it('should keep the error page keys apart from the error keys', () => {
+      result.assertFileContent('server/src/i18n/messages.properties', /^errorPage\.title=Your request cannot be processed$/m);
+      result.assertNoFileContent('server/src/i18n/messages.properties', /^error\.title=Your request cannot be processed$/m);
+    });
+  });
+
   describe('with the files named by the language tag', () => {
     before(async () => {
       await helpers

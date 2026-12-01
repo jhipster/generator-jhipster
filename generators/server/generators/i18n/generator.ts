@@ -18,7 +18,10 @@
  */
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { SERVER_MAIN_RES_DIR, SERVER_TEST_RES_DIR } from '../../../generator-constants.ts';
+import type { Application as I18nApplication } from '../../../languages/generators/i18n-bootstrap/types.d.ts';
 import type { Application as ServerApplication, Entity as ServerEntity } from '../../types.ts';
+
+import { ERROR_TRANSLATION_FILES, errorMessagesProperties } from './internal/error-messages.ts';
 
 /**
  * Writes the messages of the server, the e-mails of the accounts among them, to the `serverI18nDir` of the application:
@@ -31,13 +34,17 @@ import type { Application as ServerApplication, Entity as ServerEntity } from '.
  * The languages are the `languagesToGenerate` of the application, the native one only unless the languages generator is
  * composed: a backend without a client composes it when the translation is enabled, like spring-boot does.
  */
-export default class ServerI18NGenerator extends BaseApplicationGenerator<ServerEntity, ServerApplication> {
+export default class ServerI18NGenerator extends BaseApplicationGenerator<ServerEntity, ServerApplication & Partial<I18nApplication>> {
+  /** The messages files written, by path, with the language of their error messages. */
+  #errorMessagesFiles = new Map<string, string>();
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();
     }
 
     await this.dependsOnBootstrap('languages');
+    await this.dependsOnJHipster('jhipster:languages:i18n-bootstrap');
     await this.dependsOnBootstrap('server');
   }
 
@@ -61,21 +68,46 @@ export default class ServerI18NGenerator extends BaseApplicationGenerator<Server
             test,
             destination: `messages_${serverI18nFileNaming === 'languageTag' ? languageTag : javaLocaleMessageSourceSuffix}.properties`,
           });
-        await this.writeFiles({
-          blocks: [
-            file('en', { destination: 'messages.properties' }),
-            ...languages.map(language => languageFile(language)),
-            ...(serverI18nTestDir ?
-              [file('en', { test: true }), ...(skipUserManagement ? [] : languages.map(language => languageFile(language, true)))]
-            : []),
-          ],
-          context: application,
-        });
+        const blocks = [
+          { languageTag: 'en', block: file('en', { destination: 'messages.properties' }) },
+          ...languages.map(language => ({ languageTag: language.languageTag, block: languageFile(language) })),
+          ...(serverI18nTestDir ?
+            [
+              { languageTag: 'en', block: file('en', { test: true }) },
+              ...(skipUserManagement ?
+                []
+              : languages.map(language => ({ languageTag: language.languageTag, block: languageFile(language, true) }))),
+            ]
+          : []),
+        ];
+        await this.writeFiles({ blocks: blocks.map(({ block }) => block), context: application });
+
+        // With English among the languages, its test file is written twice: it gets its error messages once.
+        this.#errorMessagesFiles = new Map(blocks.map(({ languageTag, block }) => [block.renameTo(), languageTag]));
       },
     });
   }
 
   get [BaseApplicationGenerator.WRITING]() {
     return this.writing;
+  }
+
+  get postWriting() {
+    return this.asPostWritingTaskGroup({
+      addErrorMessages({ application }) {
+        // The server translates the message key of a problem with the translations of the client, its error keys.
+        const { getWebappTranslationFile } = application;
+        if (!getWebappTranslationFile) return;
+        for (const [path, languageTag] of this.#errorMessagesFiles) {
+          const errorMessages = errorMessagesProperties(ERROR_TRANSLATION_FILES.map(name => getWebappTranslationFile(languageTag, name)));
+          if (!errorMessages) continue;
+          this.editFile(path, content => `${content.trimEnd()}\n\n${errorMessages}\n`);
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_WRITING]() {
+    return this.postWriting;
   }
 }
