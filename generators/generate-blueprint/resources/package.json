@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "@vitest/browser-preview": "5.0.0",
-    "@vitest/expect": "5.0.0",
+    "@vitest/browser-preview": "5.1.2",
+    "@vitest/expect": "5.1.2",
     "ejs-lint": "2.0.1",
     "eslint": "10.15.0",
     "globals": "17.12.0",
