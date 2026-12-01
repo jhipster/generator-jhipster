@@ -590,7 +590,7 @@ public class UserService {
   <%_ } _%>
   <%_ if (!authenticationTypeOauth2) { _%>
 
-    <%_ if (databaseTypeSql) { _%>
+    <%_ if (databaseTypeSql && reactive) { _%>
     @Transactional
     <%_ } _%>
     public <%- reactive ? 'Mono<Void>' : 'void' %> changePassword(String currentClearTextPassword, String newPassword) {
