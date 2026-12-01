@@ -111,6 +111,10 @@ describe(`generator - ${generator}`, () => {
     it('should leave an entity without them unchanged', () => {
       runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/domain/Author.java`, 'NotSortable');
     });
+
+    it('should not sort by a composite primary key, which no entity has', () => {
+      runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
+    });
   });
 
   describe('with a field of a pattern of two values', () => {
@@ -850,6 +854,10 @@ describe(`generator - ${generator}`, () => {
     it('should match generated files snapshot', () => {
       expect(runResult.getStateSnapshot()).toMatchSnapshot();
     });
+
+    it('should sort by the columns of the composite primary key', () => {
+      runResult.assertFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
+    });
   });
 
   describe('with a gateway and a microservice entity with a composite primary key', () => {
@@ -869,6 +877,10 @@ describe(`generator - ${generator}`, () => {
 
     it('should not generate the server of the entity', () => {
       runResult.assertNoFile('src/main/java/com/mycompany/myapp/domain/OrderLineId.java');
+    });
+
+    it('should not sort by the composite primary key of the entity', () => {
+      runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
     });
 
     it('should skip the client for the entity', () => {

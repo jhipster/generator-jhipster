@@ -91,7 +91,7 @@ public final class SortValidator {
         }
         Optional<Field> field = sortableField(entityClass, path[0]);
         if (path.length == 1) {
-<%_ if (databaseTypeSql && !reactive) { _%>
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
             // A composite primary key is sorted by its columns.
             return field
                 .filter(sortable -> isColumn(sortable) || sortable.isAnnotationPresent(jakarta.persistence.EmbeddedId.class))
