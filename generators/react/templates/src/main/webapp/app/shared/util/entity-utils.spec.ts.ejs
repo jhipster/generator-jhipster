@@ -25,7 +25,6 @@ import {
   leaveWhenNotFound,
   loadMoreDataWhenScrolled,
   mapIdList,
-  overridePaginationStateWithQueryParams,
 } from './entity-utils';
 
 describe('Entity utils', () => {
@@ -97,26 +96,6 @@ describe('Entity utils', () => {
     });
   });
 
-  describe('overridePaginationStateWithQueryParams', () => {
-    it('should take the page and the sort of the query', () => {
-      expect(overridePaginationStateWithQueryParams({ itemsPerPage: 20, activePage: 1, sort: 'id', order: 'asc' }, '?page=3&sort=name,desc')).toEqual({
-        itemsPerPage: 20,
-        activePage: 3,
-        sort: 'name',
-        order: 'desc',
-      });
-    });
-
-    it('should keep the state without a query', () => {
-      expect(overridePaginationStateWithQueryParams({ itemsPerPage: 20, activePage: 1, sort: 'id', order: 'asc' }, '')).toEqual({
-        itemsPerPage: 20,
-        activePage: 1,
-        sort: 'id',
-        order: 'asc',
-      });
-    });
-  });
-
   describe('getSortState', () => {
     it('should give the default field and order without a sort parameter', () => {
       expect(getSortState({ search: '' })).toEqual({ sort: 'id', order: 'asc' });
@@ -125,6 +104,10 @@ describe('Entity utils', () => {
 
     it('should give the field and the order of the sort parameter', () => {
       expect(getSortState({ search: '?sort=name,desc' })).toEqual({ sort: 'name', order: 'desc' });
+    });
+
+    it('should give the default order to a field without one', () => {
+      expect(getSortState({ search: '?sort=name' }, 'id', 'desc')).toEqual({ sort: 'name', order: 'desc' });
     });
   });
 
@@ -142,8 +125,8 @@ describe('Entity utils', () => {
       });
     });
 
-    it('should give the first page for a page that is not a number', () => {
-      expect(getPaginationState({ search: '?page=invalid' }, 25).activePage).toBe(1);
+    it('should give the first page for a page that is not a positive integer', () => {
+      expect(['?page=invalid', '?page=0', '?page=-2', '?page=3abc'].map(search => getPaginationState({ search }, 25).activePage)).toEqual([1, 1, 1, 1]);
     });
   });
 

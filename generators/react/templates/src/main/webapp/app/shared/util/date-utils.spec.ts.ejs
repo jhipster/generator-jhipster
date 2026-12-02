@@ -16,27 +16,18 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { TranslatorContext } from 'react-jhipster';
+import { describe, expect, it } from 'vitest';
 
-import dayjs from 'dayjs';
+import { formatDate } from './date-utils';
 
-export interface ITextFormatProps {
-  value: string | number | Date;
-  type: 'date';
-  format?: string;
-  blankOnInvalid?: boolean;
-  locale?: string;
-}
+describe('date-utils', () => {
+  describe('formatDate', () => {
+    it('should format a date with the format given', () => {
+      expect(formatDate('2026-01-02T03:04:00', 'YYYY-MM-DD HH:mm')).toBe('2026-01-02 03:04');
+    });
 
-/**
- * Formats a date with a format of dayjs, in the locale given or in the current one.
- */
-export const TextFormat = ({ value, format, blankOnInvalid, locale }: ITextFormatProps) => {
-  if (blankOnInvalid && !value) {
-    return null;
-  }
-
-  locale ??= TranslatorContext.context.locale ?? undefined;
-
-  return <span>{locale ? dayjs(value).locale(locale).format(format) : dayjs(value).format(format)}</span>;
-};
+    it('should give null without a date', () => {
+      expect([null, undefined, ''].map(date => formatDate(date, 'YYYY'))).toEqual([null, null, null]);
+    });
+  });
+});

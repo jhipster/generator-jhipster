@@ -18,7 +18,7 @@
 -%>
 import { type NavigateFunction } from 'react-router';
 
-import { SORT } from 'app/shared/util/pagination.constants';
+import { PAGE_PARAM, SORT_PARAM, parsePageParam, parseSortParam } from 'app/shared/jhipster/pagination';
 
 export interface ISortBaseState {
   sort: string;
@@ -34,26 +34,23 @@ export interface IPaginationBaseState extends ISortBaseState {
  * The sort of a list, from the sort parameter of the location: `<field>,<order>`, the default field and order without it.
  */
 export const getSortState = (location: { search: string }, sortField = 'id', sortOrder = 'asc'): ISortBaseState => {
-  const sortParam = new URLSearchParams(location.search).get(SORT);
-  if (!sortParam) {
-    return { sort: sortField, order: sortOrder };
-  }
-  const [sort, order] = sortParam.split(',');
-  return { sort, order };
+  const { predicate, order } = parseSortParam(new URLSearchParams(location.search).get(SORT_PARAM));
+  return { sort: predicate ?? sortField, order: order ?? sortOrder };
 };
 
 /**
- * The page and the sort of a list, from the page and the sort parameters of the location, the first page without a number.
+ * The page and the sort of a list, from the page and the sort parameters of the location, the first page without a valid one.
  */
 export const getPaginationState = (
   location: { search: string },
   itemsPerPage: number,
   sortField = 'id',
   sortOrder = 'asc',
-): IPaginationBaseState => {
-  const page = Number.parseInt(new URLSearchParams(location.search).get('page') ?? '', 10);
-  return { itemsPerPage, ...getSortState(location, sortField, sortOrder), activePage: Number.isNaN(page) ? 1 : page };
-};
+): IPaginationBaseState => ({
+  itemsPerPage,
+  ...getSortState(location, sortField, sortOrder),
+  activePage: parsePageParam(new URLSearchParams(location.search).get(PAGE_PARAM)),
+});
 
 /**
  * The items of a list scrolled to its next page: the items of the page alone for the first page, the items loaded and
@@ -107,28 +104,4 @@ export const leaveWhenNotFound = (navigate: NavigateFunction) => (error: any) =>
   if (error?.response?.status === 404) {
     navigate('/404', { replace: true });
   }
-};
-
-export const overrideSortStateWithQueryParams = (paginationBaseState: ISortBaseState, locationSearch: string) => {
-  const params = new URLSearchParams(locationSearch);
-  const sort = params.get(SORT);
-  if (sort) {
-    const sortSplit = sort.split(',');
-    paginationBaseState.sort = sortSplit[0];
-    paginationBaseState.order = sortSplit[1];
-  }
-  return paginationBaseState;
-};
-
-export const overridePaginationStateWithQueryParams = (paginationBaseState: IPaginationBaseState, locationSearch: string) => {
-  const sortedPaginationState: IPaginationBaseState = overrideSortStateWithQueryParams(
-    paginationBaseState,
-    locationSearch,
-  ) as IPaginationBaseState;
-  const params = new URLSearchParams(locationSearch);
-  const page = params.get('page');
-  if (page) {
-    sortedPaginationState.activePage = +page;
-  }
-  return sortedPaginationState;
 };
