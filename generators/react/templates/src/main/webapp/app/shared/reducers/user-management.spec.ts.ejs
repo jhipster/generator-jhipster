@@ -19,7 +19,6 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 import userManagement, { getUsers, reset } from 'app/shared/reducers/user-management';
@@ -72,9 +71,6 @@ describe('User management reducer tests', () => {
     const dispatch = vi.fn();
     const extra = {};
     beforeEach(() => {
-      configureStore({
-        reducer: (state = [], action) => [...state, action],
-      });
       axios.get = vi.fn().mockResolvedValue(resolvedObject);
     });
 
