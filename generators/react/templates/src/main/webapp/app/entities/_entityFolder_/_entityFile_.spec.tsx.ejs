@@ -33,12 +33,12 @@
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && field.restAccessReadWrite && !field.hidden);
     const requiredCollections = readOnly ? [] : screenRelationships.filter(rel => rel.collection && rel.relationshipRequired);
     const validatedForm = numericFormFields.length > 0 || builtInUserManagement || requiredCollections.length > 0;
-    const formInputFields = readOnly ? [] : fields.filter(field => !field.id && !field.hidden && !field.readonly && !field.transient && !field.autoGenerate && (!field.fieldTypeBinary || field.blobContentTypeText) && !field.fieldTypeBoolean && !field.fieldIsEnum);
+    const formInputFields = readOnly ? [] : fields.filter(field => !field.id && !field.hidden && !field.readonly && field.restAccessReadWrite && !field.autoGenerate && (!field.fieldTypeBinary || field.blobContentTypeText) && !field.fieldTypeBoolean && !field.fieldIsEnum);
     // The optional fields whose empty text is not one of their values.
     const blankFields = formInputFields.filter(field => !field.fieldValidationRequired && !field.fieldTypeString && !field.fieldTypeNumeric && !field.fieldTypeTimed);
     // The fields nobody fills in a new form: an optional enum, a date and time.
-    const untouchedEnums = readOnly ? [] : fields.filter(field => field.fieldIsEnum && !field.clientConstantsAsValues && field.defaultValue === undefined && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly && !field.transient);
-    const timedFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeTimed && !field.id && !field.hidden && !field.readonly && !field.transient);
+    const untouchedEnums = readOnly ? [] : fields.filter(field => field.fieldIsEnum && !field.clientConstantsAsValues && field.defaultValue === undefined && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly && field.restAccessReadWrite);
+    const timedFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeTimed && !field.id && !field.hidden && !field.readonly && field.restAccessReadWrite);
     const optionalTimedFields = timedFormFields.filter(field => !field.fieldValidationRequired);
     // The relationships of the form, that the server refuses by the name of their property.
     const formRelationships = readOnly ? [] : persistableRelationships.filter(rel => !rel.otherEntity.embedded);
