@@ -18,7 +18,7 @@
  */
 import { Faker, type LocaleDefinition, type Randomizer, base, en, generateMersenne53Randomizer } from '@faker-js/faker';
 import Randexp from 'randexp';
-import { types as TokenType } from 'ret';
+import { type Tokens, types as TokenType } from 'ret';
 
 import { languageToFakerLanguage } from '../../languages/support/languages.ts';
 
@@ -40,9 +40,6 @@ type LengthRange = [min: number, max: number];
 
 class RandexpWithFaker extends Randexp {
   faker: Faker;
-  declare tokens: Token;
-  declare _gen: (token: Token, groups: (string | null)[]) => string;
-  declare _randSelect: <T>(array: T[]) => T;
   /** Range of lengths each token can generate. */
   private readonly ranges = new WeakMap<Token, LengthRange>();
   /** The groups being measured, a back reference inside its own group not measured. */
@@ -74,10 +71,11 @@ class RandexpWithFaker extends Randexp {
     if (!length) {
       return super.gen();
     }
-    const [tokensMin, tokensMax] = this.lengthRange(this.tokens);
+    const { tokens } = this as unknown as { tokens: Token };
+    const [tokensMin, tokensMax] = this.lengthRange(tokens);
     const lo = Math.max(length.min ?? 0, tokensMin);
     const hi = Math.min(length.max ?? Infinity, tokensMax);
-    return lo > hi ? super.gen() : this.genWithin(this.tokens, [], lo, hi);
+    return lo > hi ? super.gen() : this.genWithin(tokens, [], lo, hi);
   }
 
   private lengthRange(token: Token): LengthRange {
@@ -105,7 +103,7 @@ class RandexpWithFaker extends Randexp {
           visit(token.value as Token);
         }
       };
-      visit(this.tokens);
+      visit((this as unknown as { tokens: Token }).tokens);
       this.groupsByNumber = groups;
     }
     return this.groupsByNumber;
@@ -210,7 +208,7 @@ class RandexpWithFaker extends Randexp {
         hi,
       );
     }
-    return this._gen(token, groups);
+    return this._gen(token as Tokens, groups);
   }
 
   /**
