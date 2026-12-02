@@ -573,6 +573,12 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/shared/DurationFormat.tsx": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/TextFormat.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/TextFormat.tsx": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/auth/authentication-token.spec.ts": {
     "stateCleared": "modified",
   },
@@ -697,6 +703,18 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/model/user.model.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/application-profile.spec.ts": {
@@ -1548,6 +1566,12 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/shared/DurationFormat.tsx": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/TextFormat.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/TextFormat.tsx": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/auth/private-route.spec.tsx": {
     "stateCleared": "modified",
   },
@@ -1714,6 +1738,18 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/model/user.model.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/application-profile.spec.ts": {
@@ -2778,6 +2814,12 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/shared/DurationFormat.tsx": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/TextFormat.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/TextFormat.tsx": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/auth/authentication-token.spec.ts": {
     "stateCleared": "modified",
   },
@@ -2905,6 +2947,18 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/model/user.model.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/application-profile.spec.ts": {
@@ -3798,6 +3852,12 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/shared/DurationFormat.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/TextFormat.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/TextFormat.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/auth/private-route.spec.tsx": {
     "stateCleared": "modified",
   },
@@ -3964,6 +4024,18 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/model/user.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
@@ -4976,6 +5048,12 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/shared/DurationFormat.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/TextFormat.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/TextFormat.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/auth/authentication-token.spec.ts": {
     "stateCleared": "modified",
   },
@@ -5151,6 +5229,18 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/model/user.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
@@ -5935,6 +6025,12 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/shared/DurationFormat.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/TextFormat.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/TextFormat.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/auth/private-route.spec.tsx": {
     "stateCleared": "modified",
   },
@@ -6053,6 +6149,18 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/model/user.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
@@ -6827,6 +6935,12 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/app/shared/DurationFormat.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/TextFormat.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/TextFormat.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/auth/private-route.spec.tsx": {
     "stateCleared": "modified",
   },
@@ -6945,6 +7059,18 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/model/user.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {

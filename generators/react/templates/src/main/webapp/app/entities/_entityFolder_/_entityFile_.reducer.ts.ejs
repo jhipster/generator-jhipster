@@ -16,10 +16,6 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ if (paginationInfiniteScroll) { _%>
-import { loadMoreDataWhenScrolled } from 'react-jhipster';
-<%_ } _%>
-
 import { createAsyncThunk, isFulfilled, isPending } from '@reduxjs/toolkit';
 import axios from 'axios';
 
@@ -28,7 +24,7 @@ import { getPageNumberFromLinkHeader } from 'app/shared/jhipster/link-header';
 <%_ } _%>
 import { I<%- entityReactName %>, defaultValue } from 'app/shared/model/<%- entityModelFileName %>.model';
 import { EntityState, IQueryParams, createEntitySlice, serializeAxiosError } from 'app/shared/reducers/reducer.utils';
-import { cleanEntity } from 'app/shared/util/entity-utils';
+import { cleanEntity<%- paginationInfiniteScroll ? ', loadMoreDataWhenScrolled' : '' %> } from 'app/shared/util/entity-utils';
 <%_ if (!paginationInfiniteScroll && paginationNo) { _%>
 import { ASC } from 'app/shared/util/pagination.constants';
 <%_ } _%>
