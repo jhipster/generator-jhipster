@@ -316,13 +316,10 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
         if (this == o) {
             return true;
         }
-        if (!(o instanceof <%- persistClass %>)) {
-            return false;
-        }
 <%_ if (embedded) { _%>
         return false;
 <%_ } else { _%>
-        return <%- primaryKey.propertySupplierName %>() != null && <%- primaryKey.propertySupplierName %>().equals(((<%- persistClass %>) o).<%- primaryKey.propertySupplierName %>());
+        return o instanceof <%- persistClass %> other && <%- primaryKey.propertySupplierName %>() != null && <%- primaryKey.propertySupplierName %>().equals(other.<%- primaryKey.propertySupplierName %>());
 <%_ } _%>
     }
 
