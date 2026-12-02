@@ -96,7 +96,7 @@ _%>
             <textarea class="<%- fieldInputClass %>" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"
               :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()" v-model="v$.<%- fieldName %>.$model" <%- field.fieldValidate && field.fieldValidateRules.includes('required') ? ' required' : '' %>></textarea>
     <%_ } else { _%>
-            <input type="<%- field.htmlInputType %>" class="<%- fieldInputClass %>" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"
+            <input type="<%- field.htmlInputType %>" class="<%- fieldInputClass %>" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>"<%- field.htmlInputType === 'hidden' ? '' : ` data-cy="${fieldName}"` %>
               :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()" v-model<%- field.htmlInputType === 'number' ? '.number' : '' %>="v$.<%- fieldName %>.$model" <%- field.fieldValidate && field.fieldValidateRules.includes('required') ? ' required' : '' %><%- (field.id && userProvidedPrimaryKey) ? ' :readonly="isUpdate"' : '' %>/>
       <%_ if (field.fieldTypeBinary) { _%>
             <input type="hidden" class="<%- fieldInputClass %>" name="<%- contentTypeFieldName %>" id="<%- entityFileName %>-<%- contentTypeFieldName %>"
