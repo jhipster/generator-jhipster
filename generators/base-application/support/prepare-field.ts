@@ -63,6 +63,7 @@ export const withoutDefaultIdPattern = (field: BaseApplicationField): Partial<Ba
     fieldValidateRulesPattern: undefined,
     fieldValidateRulesPatternDefault: undefined,
     fieldValidationPattern: false,
+    fieldValidationPatternControlCharacters: false,
     fieldValidate: fieldValidateRules.some(rule => rule !== UNIQUE),
   };
 };
