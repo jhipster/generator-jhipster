@@ -58,7 +58,7 @@ export class <%- entityAngularNamePlural %>Service {
 }
 
 <%_ // A composite key is given to find and delete by its parts.
-    const keyParameters = primaryKey.composite ? primaryKey.fields.map(field => `${field.fieldName}: I${entityAngularName}['${field.fieldName}']`).join(', ') : `${primaryKey.name}: ${tsKeyType}`;
+    const keyParameters = primaryKey.composite ? primaryKey.fields.map(field => `${field.fieldName}: ${angularInterfaceName}['${field.fieldName}']`).join(', ') : `${primaryKey.name}: ${tsKeyType}`;
     const keyArguments = primaryKey.composite ? primaryKey.fields.map(field => field.fieldName).join(', ') : primaryKey.name;
 _%>
 @Service()
@@ -104,7 +104,7 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
     /**
      * The parts of the id of the <%- entityInstance %>, in the order of its url.
      */
-    get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>: Pick<I<%- entityAngularName %>, <%- angularPrimaryKeyNames %>>): [<%- primaryKey.fields.map(field => `I${entityAngularName}['${field.fieldName}']`).join(', ') %>] {
+    get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>: Pick<I<%- entityAngularName %>, <%- angularPrimaryKeyNames %>>): [<%- primaryKey.fields.map(field => `${angularInterfaceName}['${field.fieldName}']`).join(', ') %>] {
         return [<%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>];
     }
 
