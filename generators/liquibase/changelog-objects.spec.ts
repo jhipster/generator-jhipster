@@ -39,6 +39,7 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:spring-boot:liquibase',
   'liquibase',
   'jhipster:liquibase:changelog-objects',
+  'jhipster:liquibase:entity-changes',
   'jhipster:base-application:database-changelogs',
 ];
 
@@ -111,6 +112,10 @@ const runRemovingCustomer = (jdl: string) => runInApplication(jdl).doInDir(folde
 /** The changelogs master.xml includes, in their order. */
 const masterChangelogs = (): string[] =>
   [...runResult.fs.read(masterXml).matchAll(/config\/liquibase\/changelog\/(\w+)\.xml/g)].map(([, name]) => name);
+
+/** The warnings of the last generation. */
+const warnings = (): string[] =>
+  (runResult.env.adapter.log as any).warn.mock.calls.map(({ arguments: [message] }: { arguments: [string] }) => message);
 
 /** The changelog objects the .yo-rc.json file declares. */
 const changelogObjects = (): Record<string, any>[] => {
@@ -275,6 +280,28 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
       );
       runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_constraints_Customer.xml`, 'defaultValue="bar"');
     });
+    it('should not warn about the field, its default value migrated', () => {
+      expect(warnings().filter(message => message.includes('original'))).toEqual([]);
+    });
+  });
+
+  describe('when changing the type of a field', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomer.replace('original String', 'original Integer'));
+    });
+
+    it('should record the changelog changing the field', () => {
+      expect(changelogObjects().find(({ operation }) => operation === 'update')).toMatchObject({ changedFields: ['original'] });
+    });
+    it('should warn that the changelog does not migrate it', () => {
+      expect(warnings().filter(message => message.includes('original'))).toEqual([
+        'The fields original of the entity Customer changed: the changelog migrates their default value only, the database has to be changed by hand.',
+      ]);
+    });
   });
 
   describe('when removing an entity', () => {
@@ -287,10 +314,15 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should write the changelog dropping its table', () => {
-      runResult.assertFileContent(
-        `${changelogDir}/20200102000100_removed_entity_Customer.xml`,
-        'dropTable cascadeConstraints="true" tableName="customer"',
-      );
+      runResult.assertFileContent(`${changelogDir}/20200102000100_removed_entity_Customer.xml`, '<dropTable tableName="customer"/>');
+    });
+    it('should not drop the constraints of the other tables', () => {
+      runResult.assertNoFileContent(`${changelogDir}/20200102000100_removed_entity_Customer.xml`, 'cascadeConstraints');
+    });
+    it('should warn that the changelog deletes the data of the entity', () => {
+      expect(warnings().filter(message => message.includes('removed'))).toEqual([
+        'The entity Customer is removed: its changelog drops the table customer, deleting its data.',
+      ]);
     });
     it('should record the file of the changelog in its object', () => {
       const removal = changelogObjects().find(({ operation }) => operation === 'remove');
@@ -344,9 +376,9 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
 
     it('should write the changelog dropping its join table, then its table', () => {
       const changelog = Object.values(runResult.getSnapshot(`**/${changelogDir}/*_removed_entity_Customer.xml`))[0].contents!;
-      const joinTable = changelog.indexOf('dropTable cascadeConstraints="true" tableName="rel_customer__order"');
+      const joinTable = changelog.indexOf('<dropTable tableName="rel_customer__order"/>');
       expect(joinTable).toBeGreaterThan(-1);
-      expect(changelog.indexOf('dropTable cascadeConstraints="true" tableName="customer"')).toBeGreaterThan(joinTable);
+      expect(changelog.indexOf('<dropTable tableName="customer"/>')).toBeGreaterThan(joinTable);
     });
   });
 
@@ -389,18 +421,91 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
   });
 
   describe('when regenerating without changes', () => {
+    const addedEntity = `${changelogDir}/20200101000100_added_entity_Customer.xml`;
     before(async () => {
       await helpers
         .runJDL(jdlCustomer)
         .withMockedSource({ except: exceptSourceMethods })
         .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
-      await runInApplication(jdlCustomer);
+      // The changelog creating the entity as the project has it, changed since it was written.
+      await runInApplication(jdlCustomer).onGenerator(generator => {
+        generator.writeDestination(addedEntity, `${generator.readDestination(addedEntity)}<!-- applied -->\n`);
+      });
     });
 
-    it('should write the changelog creating the entity again, no other changelog following it', () => {
-      expect(Object.keys(runResult.getSnapshot(`**/${changelogDir}/*_entity_*`))).toEqual([
-        `${changelogDir}/20200101000100_added_entity_Customer.xml`,
+    it('should keep the changelog creating the entity as the project has it', () => {
+      runResult.assertFileContent(addedEntity, '<!-- applied -->');
+    });
+    it('should write it back as a file written once', () => {
+      expect(runResult.memFs.get(runResult.generator.destinationPath(addedEntity)).editorMetadata).toMatchObject({ writeOnce: true });
+    });
+    it('should keep the changelog creating the entity in master.xml', () => {
+      expect(masterChangelogs().filter(name => name.endsWith('_entity_Customer'))).toEqual(['20200101000100_added_entity_Customer']);
+    });
+  });
+
+  describe('when regenerating without the changelog creating the entity, no changelog following it', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomer).onGenerator(generator => {
+        generator.deleteDestination(`${changelogDir}/20200101000100_added_entity_Customer.xml`);
+      });
+    });
+
+    it('should write it again from the entity', () => {
+      runResult.assertFileContent(`${changelogDir}/20200101000100_added_entity_Customer.xml`, 'column name="original" type="varchar(255)"');
+    });
+  });
+
+  describe('when regenerating without the changelog of an update', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomerWithField);
+      await runInApplication(jdlCustomerWithField)
+        .withOptions({ creationTimestamp: '2020-01-03' })
+        .onGenerator(generator => {
+          generator.deleteDestination(`${changelogDir}/20200102000100_updated_entity_Customer.xml`);
+        });
+    });
+
+    it('should not write it again', () => {
+      runResult.assertNoFile(`${changelogDir}/20200102000100_updated_entity_Customer.xml`);
+    });
+    it('should warn that it is missing', () => {
+      expect(warnings().filter(message => message.includes('missing'))).toEqual([
+        'The files 20200102000100_updated_entity_Customer of the changelog _20200102000100_Customer are missing and cannot be written again: master.xml includes them, the database has to be changed by hand.',
       ]);
+    });
+    it('should keep it in master.xml', () => {
+      expect(masterChangelogs()).toContain('20200102000100_updated_entity_Customer');
+    });
+  });
+
+  describe('when regenerating a changelog whose recorded files differ from the ones it writes', () => {
+    const recorded = [
+      { changelogName: '20200101000100_added_entity_Customer', section: 'incremental' },
+      { changelogName: '20200101000100_kept_Customer', section: 'incremental' },
+    ];
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlCustomer).onGenerator(generator => {
+        generator.fs.extendJSON(generator.destinationPath('.yo-rc.json'), {
+          objects: { _20200101000100_Customer: { liquibaseFiles: recorded } },
+        });
+      });
+    });
+
+    it('should keep the files recorded', () => {
+      expect(changelogObjects()).toMatchObject([{ liquibaseFiles: recorded }]);
     });
   });
 
@@ -442,6 +547,58 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
   });
 
+  describe('when regenerating without the changelog creating an entity whose former updates its object records', () => {
+    before(async () => {
+      const entityFiles = (jdl: string) => jdl.replace('liquibaseChangelogs objects', 'incrementalChangelog true');
+      await helpers
+        .runJDL(entityFiles(jdlCustomer))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(entityFiles(jdlCustomerWithField));
+      await runInApplication(jdlCustomerWithField).withOptions({ creationTimestamp: '2020-01-03' });
+      await runInApplication(jdlCustomerWithField)
+        .withOptions({ creationTimestamp: '2020-01-04' })
+        .onGenerator(generator => {
+          generator.deleteDestination(`${changelogDir}/20200101000100_added_entity_Customer.xml`);
+        });
+    });
+
+    it('should not write it again, the entity having changed since', () => {
+      runResult.assertNoFile(`${changelogDir}/20200101000100_added_entity_Customer.xml`);
+    });
+    it('should warn that it is missing', () => {
+      expect(warnings().filter(message => message.includes('missing'))).toEqual([
+        'The files 20200101000100_added_entity_Customer of the changelog _20200101000100_Customer are missing and cannot be written again: master.xml includes them, the database has to be changed by hand.',
+      ]);
+    });
+  });
+
+  describe('when an application whose master.xml does not have the creation of its entities switches to the changelog objects', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomer.replace('liquibaseChangelogs objects', 'incrementalChangelog true'))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      // The entity files kept, the changelogs and master.xml gone.
+      await runInApplication(jdlCustomer).onGenerator(generator => {
+        generator.deleteDestination(`${changelogDir}/**`);
+        generator.deleteDestination(masterXml);
+      });
+    });
+
+    it('should write the changelog creating the entity, master.xml not having it', () => {
+      runResult.assertFileContent(`${changelogDir}/20200101000100_added_entity_Customer.xml`, 'column name="original" type="varchar(255)"');
+    });
+    it('should record the files of the changelog in its object', () => {
+      expect(changelogObjects()).toMatchObject([
+        { operation: 'create', liquibaseFiles: [{ changelogName: '20200101000100_added_entity_Customer', section: 'incremental' }] },
+      ]);
+    });
+    it('should add the changelog to master.xml', () => {
+      expect(masterChangelogs()).toContain('20200101000100_added_entity_Customer');
+    });
+  });
+
   describe('when an application of incremental changelogs from the entity files switches to the changelog objects', () => {
     before(async () => {
       await helpers
@@ -463,6 +620,47 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
     it('should not write the changelog creating the entity again', () => {
       expect(runResult.getSnapshot(`**/${changelogDir}/*_added_entity_*`)).toEqual({});
+    });
+  });
+
+  describe('when an application with an update of incremental changelogs from the entity files switches to the changelog objects', () => {
+    before(async () => {
+      const entityFiles = (jdl: string) => jdl.replace('liquibaseChangelogs objects', 'incrementalChangelog true');
+      await helpers
+        .runJDL(entityFiles(jdlCustomer))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(entityFiles(jdlCustomerWithField));
+      // master.xml written again, from the changelog objects.
+      await runInApplication(
+        jdlCustomerWithField.replace('liquibaseChangelogs objects', 'liquibaseChangelogs objects\n    incrementalChangelog false'),
+      ).withOptions({
+        creationTimestamp: '2020-01-03',
+      });
+    });
+
+    it('should write no changelog', () => {
+      expect(runResult.getSnapshot(`**/${changelogDir}/*_entity_*`)).toEqual({});
+    });
+    it('should record the files of the creation, then the ones of the former update, in the changelog creating the entity', () => {
+      expect(changelogObjects()).toMatchObject([
+        {
+          operation: 'create',
+          entityName: 'Customer',
+          liquibaseFiles: [
+            { changelogName: '20200101000100_added_entity_Customer', section: 'incremental' },
+            { changelogName: '20200102000100_updated_entity_Customer', section: 'incremental' },
+            { changelogName: '20200102000100_updated_entity_migrate_Customer', section: 'incremental' },
+          ],
+        },
+      ]);
+    });
+    it('should keep the changelogs of the entity in master.xml, in their order', () => {
+      expect(masterChangelogs().filter(name => name.endsWith('_entity_Customer') || name.endsWith('_Customer'))).toEqual([
+        '20200101000100_added_entity_Customer',
+        '20200102000100_updated_entity_Customer',
+        '20200102000100_updated_entity_migrate_Customer',
+      ]);
     });
   });
 });

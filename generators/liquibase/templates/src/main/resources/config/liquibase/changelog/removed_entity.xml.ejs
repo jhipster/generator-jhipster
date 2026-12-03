@@ -24,10 +24,10 @@
     <changeSet id="<%- changelogDate %>-1-drop-table" author="jhipster">
 <%_ for (const relationship of entity.relationships) { _%>
   <%_ if (relationship.shouldWriteJoinTable) { _%>
-        <dropTable cascadeConstraints="true" tableName="<%- relationship.joinTable.name %>"/>
+        <dropTable tableName="<%- relationship.joinTable.name %>"/>
   <%_ } _%>
 <%_ } _%>
-        <dropTable cascadeConstraints="true" tableName="<%- entity.entityTableName %>"/>
+        <dropTable tableName="<%- entity.entityTableName %>"/>
     </changeSet>
 
     <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->

@@ -1055,6 +1055,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       jhiPrefix,
       reactive: application.reactive,
       incrementalChangelog: this.#entityChanges.incremental,
+      writeOnceChangelogs: Boolean(this.#entityChanges.writeOnce),
     };
   }
 
