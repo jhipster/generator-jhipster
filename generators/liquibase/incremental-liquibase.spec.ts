@@ -675,6 +675,32 @@ entity Customer {
     });
   });
 
+  describe('when regenerating only the entity that gets a relationship', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlApplicationWithEntities)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      // Like applying a change in two steps: the entity files first, then the generation of the touched entities.
+      await helpers.runJDLInApplication(jdlApplicationWithEntitiesAndRelationship).withOptions({ jsonOnly: true });
+
+      await helpers
+        .runJHipsterInApplication('jhipster:entities')
+        .withArguments(['One'])
+        .withMockedSource({ except: exceptSourceMethods })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should regenerate the entity, whose relationship references an entity it does not regenerate', () => {
+      const written = Object.keys(runResult.getSnapshot('**/domain/*.java'));
+      expect(written).toContain('src/main/java/com/mycompany/myapp/domain/One.java');
+      expect(written).not.toContain('src/main/java/com/mycompany/myapp/domain/Another.java');
+    });
+  });
+
   describe('when adding a many-to-many relationship', () => {
     before(async () => {
       await helpers
