@@ -1450,6 +1450,27 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 <%_ } _%>
 <%_ if (!paginationNo) { _%>
   <%_ const sortRelationship = relationships.find(relationship => relationship.persistableRelationship && !relationship.collection && !relationship.otherEntity.embedded); _%>
+  <%_ if (primaryKey.composite) { _%>
+
+    @Test<%- transactionalAnnotation %>
+    void getAll<%- entityClassPlural %>SortedByThePartsOfTheirId() throws Exception {
+        // Initialize the database
+    <%_ if (!primaryKey.derived) { _%>
+      <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+        <%- primaryKeySetter %>;
+      <%_ } _%>
+    <%_ } _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+
+        rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "?<%- primaryKey.fields.map(field => `sort=${field.fieldName},desc`).join('&') %>"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+    <%_ for (const { path, value } of idJsonPaths) { _%>
+            .andExpect(jsonPath("$.[*].<%- path %>").value(hasItem(<%- value %>)))
+    <%_ } _%>
+            ;
+    }
+  <%_ } _%>
 
     @Test<%- transactionalAnnotation %>
     void getAll<%- entityClassPlural %>SortedByWhatIsNotAProperty() <%- reactive ? '' : 'throws Exception ' %>{

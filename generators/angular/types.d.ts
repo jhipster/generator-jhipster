@@ -56,8 +56,6 @@ export type Field = ClientField & {
    * auto-generated id. Angular skips the errors of a read-only field, so a server error marks only these ones.
    */
   angularShowsServerError?: boolean;
-  /** The property the list sorts the field by, the path of a part of a composite primary key in its embedded id. */
-  angularSortBy?: string;
 };
 
 export type Relationship = ClientRelationship & {

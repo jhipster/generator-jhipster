@@ -98,6 +98,10 @@ _%>
   <%_ } else { _%>
     public <% if (reactive) { %>Mono<ResponseEntity<List<<%- restClass %>>>><% } else { %>ResponseEntity<List<<%- restClass %>>><% } %> getAll<%- entityClassPlural %>(@org.springdoc.core.annotations.ParameterObject Pageable pageable<%- reactive ? ', ServerHttpRequest request' : '' %><%- fieldsContainNoOwnerOneToOne ? ', @RequestParam(name = "filter", required = false) String filter' : '' %><%- implementsEagerLoadApis ? ', @RequestParam(name = "eagerload", required = false, defaultValue = "true") boolean eagerload' : '' %>) {<%- include('get_all_stream_template', { viaService }) -%>
         LOG.debug("REST request to get a page of <%- entityClassPlural %>");
+    <%_ if (primaryKey?.composite) { _%>
+        // The parts of the id are sorted by their paths in the embedded id.
+        pageable = SortValidator.withEmbeddedIdPaths(<%- persistClass %>.class, pageable);
+    <%_ } _%>
         SortValidator.checkSortable(<%- persistClass %>.class, pageable.getSort(), <%- readOnly ? `"${entityAlertName}"` : 'ENTITY_NAME' %>);
     <%_ if (reactive) { _%>
         return <%- entityInstance %><%- viaService ? 'Service.countAll' : 'Repository.count' %>().zipWith(<%- entityInstance %><%- viaService ? 'Service.findAll' : 'Repository.findAllBy' %>(pageable)<%- reactiveEntityToDto %>.collectList())
