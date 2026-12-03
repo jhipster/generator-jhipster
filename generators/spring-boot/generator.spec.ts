@@ -938,6 +938,92 @@ describe(`generator - ${generator}`, () => {
       ).rejects.toThrow('Relationships to entities with a composite primary key are not supported yet (Shipment -> OrderLine).');
     });
 
+    it('should reject a database other than sql', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, databaseType: 'mongodb' }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with the "mongodb" database yet (entity OrderLine).');
+    });
+
+    it('should reject JPA metamodel filtering', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            service: 'serviceClass',
+            jpaMetamodelFiltering: true,
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with JPA metamodel filtering yet (entity OrderLine).');
+    });
+
+    it('should reject a search engine', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, searchEngine: 'elasticsearch' }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with a search engine yet (entity OrderLine).');
+    });
+
+    it('should reject an @Id relationship', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          { name: 'Order', changelogDate: '20160926101209' },
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+            relationships: [{ relationshipName: 'order', otherEntityName: 'Order', relationshipType: 'one-to-one', options: { id: true } }],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with @Id relationships yet (entity OrderLine).');
+    });
+
+    it('should reject a relationship between microservice entities to one with a composite primary key in a gateway', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ applicationType: 'gateway', reactive: true, skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            microserviceName: 'sales',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+          {
+            name: 'Shipment',
+            changelogDate: '20160926101211',
+            microserviceName: 'sales',
+            relationships: [{ relationshipName: 'orderLine', otherEntityName: 'OrderLine', relationshipType: 'many-to-one' }],
+          },
+        ]),
+      ).rejects.toThrow('Relationships to entities with a composite primary key are not supported yet (Shipment -> OrderLine).');
+    });
+
     it('should reject a reactive application', async () => {
       await expect(
         helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, reactive: true }, [
