@@ -1296,6 +1296,13 @@ describe("UserManagement Service", () => {
       expect(expectedResult).toMatchObject(expected);
     });
 
+    it("should send the key of the userManagement as the segments of its url", () => {
+      service.find("Ozella.Kertzmann").subscribe();
+
+      const req = httpMock.expectOne({ method: "GET" });
+      expect(req.request.url).toContain("Ozella.Kertzmann");
+    });
+
     it("should create a UserManagement", () => {
       const userManagement = { ...sampleWithNewData };
       const returnedFromService = { ...requireRestSample };
@@ -1583,10 +1590,15 @@ export class UserManagementService extends UserManagementsService {
     return [userManagement.login];
   }
 
+  /**
+   * The key of the userManagement in its url: the parts of its id, each one encoded, joined by slashes.
+   */
   getUserManagementIdentifier(
     userManagement: Pick<IUserManagement, "login">,
   ): string {
-    return userManagement.login;
+    return this.getUserManagementIdentifierParts(userManagement)
+      .map((part) => encodeURIComponent(part))
+      .join("/");
   }
 
   compareUserManagement(

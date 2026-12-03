@@ -510,9 +510,17 @@ exports[`generator - app:bootstrap with default config should prepare EntityA - 
       "'6fe41aa2-077f-41d3-b692-28efde354481'",
       "'6e13b9b6-a70d-4146-9d4c-ef8f187a1a20'",
     ],
+    "tsSampleIdentifiers": [
+      ""6fe41aa2-077f-41d3-b692-28efde354481"",
+      ""6e13b9b6-a70d-4146-9d4c-ef8f187a1a20"",
+    ],
     "tsSampleParams": [
       "{ id: '6fe41aa2-077f-41d3-b692-28efde354481' }",
       "{ id: '6e13b9b6-a70d-4146-9d4c-ef8f187a1a20' }",
+    ],
+    "tsSampleProperties": [
+      "id: '6fe41aa2-077f-41d3-b692-28efde354481'",
+      "id: '6e13b9b6-a70d-4146-9d4c-ef8f187a1a20'",
     ],
     "tsSampleValues": [
       "'6fe41aa2-077f-41d3-b692-28efde354481'",
@@ -1726,9 +1734,17 @@ exports[`generator - app:bootstrap with default config should prepare User - sna
       "3944",
       "6275",
     ],
+    "tsSampleIdentifiers": [
+      ""3944"",
+      ""6275"",
+    ],
     "tsSampleParams": [
       "{ id: 3944 }",
       "{ id: 6275 }",
+    ],
+    "tsSampleProperties": [
+      "id: 3944",
+      "id: 6275",
     ],
     "tsSampleValues": [
       3944,
@@ -2093,9 +2109,17 @@ exports[`generator - app:bootstrap with skipUserManagement should prepare Entity
       "'6fe41aa2-077f-41d3-b692-28efde354481'",
       "'6e13b9b6-a70d-4146-9d4c-ef8f187a1a20'",
     ],
+    "tsSampleIdentifiers": [
+      ""6fe41aa2-077f-41d3-b692-28efde354481"",
+      ""6e13b9b6-a70d-4146-9d4c-ef8f187a1a20"",
+    ],
     "tsSampleParams": [
       "{ id: '6fe41aa2-077f-41d3-b692-28efde354481' }",
       "{ id: '6e13b9b6-a70d-4146-9d4c-ef8f187a1a20' }",
+    ],
+    "tsSampleProperties": [
+      "id: '6fe41aa2-077f-41d3-b692-28efde354481'",
+      "id: '6e13b9b6-a70d-4146-9d4c-ef8f187a1a20'",
     ],
     "tsSampleValues": [
       "'6fe41aa2-077f-41d3-b692-28efde354481'",

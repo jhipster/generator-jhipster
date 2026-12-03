@@ -16,7 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ const tsKeyId = primaryKey.tsSampleValues[0];
+<%_ const tsKeyId = primaryKey.tsSampleIdentifiers[0];
     // The key is given to find and delete by its parts.
     const tsKeyArgs = primaryKey.tsSampleArgs[0];
 _%>
@@ -60,7 +60,6 @@ describe('<%- entityAngularName %> Service', () => {
             req.flush(returnedFromService);
             expect(expectedResult).toMatchObject(expected);
         });
-<%_ if (primaryKey.composite) { _%>
 
         it('should send the key of the <%- entityInstance %> as the segments of its url', () => {
             service.find(<%- tsKeyArgs %>).subscribe();
@@ -68,7 +67,6 @@ describe('<%- entityAngularName %> Service', () => {
             const req = httpMock.expectOne({ method: 'GET' });
             expect(req.request.url).toContain(<%- tsKeyId %>);
         });
-<%_ } _%>
 
 <%_ if (!readOnly) { _%>
         it('should create a <%- entityAngularName %>', () => {
