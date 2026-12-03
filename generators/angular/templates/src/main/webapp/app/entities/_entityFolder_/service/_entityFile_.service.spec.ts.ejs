@@ -16,7 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ const tsKeyId = primaryKey.tsSampleValues[0]; _%>
+<%_ const tsKeyId = primaryKey.tsSampleValues[0];
+    // A composite key is given to find and delete by its parts.
+    const tsKeyArgs = primaryKey.composite ? primaryKey.tsSampleArgs[0] : tsKeyId;
+_%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -51,7 +54,7 @@ describe('<%- entityAngularName %> Service', () => {
             const returnedFromService = { ...requireRestSample };
             const expected = { ...sampleWithRequiredData };
 
-            service.find(<%- tsKeyId %>).subscribe(resp => expectedResult = resp);
+            service.find(<%- tsKeyArgs %>).subscribe(resp => expectedResult = resp);
 
             const req = httpMock.expectOne({ method: 'GET' });
             req.flush(returnedFromService);
@@ -60,7 +63,7 @@ describe('<%- entityAngularName %> Service', () => {
 <%_ if (primaryKey.composite) { _%>
 
         it('should send the key of the <%- entityInstance %> as the segments of its url', () => {
-            service.find(<%- tsKeyId %>).subscribe();
+            service.find(<%- tsKeyArgs %>).subscribe();
 
             const req = httpMock.expectOne({ method: 'GET' });
             expect(req.request.url).toContain(<%- tsKeyId %>);
@@ -109,7 +112,7 @@ describe('<%- entityAngularName %> Service', () => {
 
 <%_ if (!readOnly) { _%>
         it('should delete a <%- entityAngularName %>', () => {
-            service.delete(<%- tsKeyId %>).subscribe();
+            service.delete(<%- tsKeyArgs %>).subscribe();
 
             const requests = httpMock.match({ method: 'DELETE' });
             expect(requests).toHaveLength(1);

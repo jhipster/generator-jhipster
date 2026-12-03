@@ -53,7 +53,7 @@ export class <%- entityAngularName %>DeleteDialog {
 
 <%_ if (primaryKey.composite) { _%>
     confirmDelete(<%- entityInstance %>: I<%- entityAngularName %>): void {
-        this.<%- entityInstance %>Service.delete(this.<%- entityInstance %>Service.get<%- entityAngularName %>Identifier(<%- entityInstance %>)).subscribe(() => {
+        this.<%- entityInstance %>Service.delete(...this.<%- entityInstance %>Service.get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>)).subscribe(() => {
 <%_ } else { _%>
     confirmDelete(<%- primaryKey.name %>: <%- tsKeyType %>): void {
         this.<%- entityInstance %>Service.delete(<%- primaryKey.name %>).subscribe(() => {
