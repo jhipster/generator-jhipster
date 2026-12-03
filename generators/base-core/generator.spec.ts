@@ -237,6 +237,51 @@ describe('generator - base-core', () => {
     });
   });
 
+  describe('keepDestination', () => {
+    let kept: boolean | undefined;
+    const KeepGenerator = helpers.createDummyGenerator(Base, {
+      [Base.WRITING]() {
+        kept = (this as unknown as Base).keepDestination('once.txt');
+      },
+    });
+
+    describe('with an existing file', () => {
+      before(async () => {
+        kept = undefined;
+        await helpers
+          .run('dummy')
+          .withGenerators([[KeepGenerator, { namespace: 'dummy' }]])
+          .withFiles({ 'once.txt': 'kept' })
+          .commitFiles();
+      });
+
+      it('should tell that the file exists', () => {
+        expect(kept).toBe(true);
+      });
+      it('should keep the file, marked as written once', () => {
+        const file = runResult.memFs.get(runResult.generator.destinationPath('once.txt'));
+        expect(file.contents?.toString()).toBe('kept');
+        // Committed by the run: the state it had is kept as stateCleared.
+        expect(file.stateCleared).toBe('modified');
+        expect(file.editorMetadata).toMatchObject({ writeOnce: true });
+      });
+    });
+
+    describe('without an existing file', () => {
+      before(async () => {
+        kept = undefined;
+        await helpers.run('dummy').withGenerators([[KeepGenerator, { namespace: 'dummy' }]]);
+      });
+
+      it('should tell that the file does not exist', () => {
+        expect(kept).toBe(false);
+      });
+      it('should not write the file', () => {
+        runResult.assertNoFile('once.txt');
+      });
+    });
+  });
+
   describe('generators of the same package', () => {
     const app = 'jhipster-foo:app';
     const other = 'jhipster-foo:other';

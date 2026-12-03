@@ -1316,10 +1316,8 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
 
             const writeOnce = fileSpec.override !== undefined && !resolveCallback(fileSpec.override);
             const existingFile = destinationFile.replace(/\.jhi$/, '');
-            if (writeOnce && this.fs.exists(existingFile)) {
+            if (writeOnce && this.keepDestination(existingFile)) {
               this.log.debug(`skipping file ${destinationFile}`);
-              // Written back as it is: a file a generator keeps is told apart from the files no generator writes.
-              this.writeDestination(existingFile, this.fs.read(existingFile, { raw: true }), { metadata: { writeOnce: true } });
               return undefined;
             }
 
@@ -1445,6 +1443,22 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
     };
 
     return writeCallback(...transformCallbacks);
+  }
+
+  /**
+   * Keeps a file of the destination the generator writes once (like a template with `override` false), without a template
+   * to write it again, like a migration only the generation recording its change could write: written back as it is,
+   * flagged written once, so it is told apart from the files no generator writes. Nothing is written when it does not
+   * exist: the caller tells it.
+   * @returns whether the file exists.
+   */
+  keepDestination(filepath: string): boolean {
+    const destinationFile = this.destinationPath(filepath);
+    if (!this.fs.exists(destinationFile)) {
+      return false;
+    }
+    this.writeDestination(destinationFile, this.fs.read(destinationFile, { raw: true }), { metadata: { writeOnce: true } });
+    return true;
   }
 
   /**
