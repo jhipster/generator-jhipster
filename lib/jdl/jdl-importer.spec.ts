@@ -364,6 +364,10 @@ relationship OneToOne {
       const DEPLOYMENT_NAMES = ['docker-compose', 'kubernetes'];
 
       before(() => {
+        // Earlier tests write deployment folders too, and the importer merges into an existing .yo-rc.json.
+        DEPLOYMENT_NAMES.forEach(name => {
+          rmSync(name, { recursive: true, force: true });
+        });
         const importer = createImporterFromFiles([getTestFile('deployments.jdl')]);
         importer.import();
         DEPLOYMENT_NAMES.forEach(name => {
