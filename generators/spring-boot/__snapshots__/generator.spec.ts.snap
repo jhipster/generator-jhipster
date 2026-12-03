@@ -335,6 +335,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "pom.xml": {
     "stateCleared": "modified",
   },
+  "sonar-project.properties": {
+    "stateCleared": "modified",
+  },
   "src/main/docker/app.yml": {
     "stateCleared": "modified",
   },

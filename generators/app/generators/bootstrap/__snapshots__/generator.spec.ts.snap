@@ -507,8 +507,8 @@ exports[`generator - app:bootstrap with default config should prepare EntityA - 
     "propertySupplierName": "getId",
     "relationships": [],
     "tsSampleParams": [
-      "{ id: '9fec3727-3421-4967-b213-ba36557ca194' }",
-      "{ id: '1361f429-3817-4123-8ee3-fdf8943310b2' }",
+      "{ id: '6fe41aa2-077f-41d3-b692-28efde354481' }",
+      "{ id: '6e13b9b6-a70d-4146-9d4c-ef8f187a1a20' }",
     ],
     "tsSampleValues": [
       "'6fe41aa2-077f-41d3-b692-28efde354481'",
@@ -1719,8 +1719,8 @@ exports[`generator - app:bootstrap with default config should prepare User - sna
     "propertySupplierName": "getId",
     "relationships": [],
     "tsSampleParams": [
-      "{ id: 123 }",
-      "{ id: 456 }",
+      "{ id: 3944 }",
+      "{ id: 6275 }",
     ],
     "tsSampleValues": [
       3944,
@@ -2082,8 +2082,8 @@ exports[`generator - app:bootstrap with skipUserManagement should prepare Entity
     "propertySupplierName": "getId",
     "relationships": [],
     "tsSampleParams": [
-      "{ id: '9fec3727-3421-4967-b213-ba36557ca194' }",
-      "{ id: '1361f429-3817-4123-8ee3-fdf8943310b2' }",
+      "{ id: '6fe41aa2-077f-41d3-b692-28efde354481' }",
+      "{ id: '6e13b9b6-a70d-4146-9d4c-ef8f187a1a20' }",
     ],
     "tsSampleValues": [
       "'6fe41aa2-077f-41d3-b692-28efde354481'",
