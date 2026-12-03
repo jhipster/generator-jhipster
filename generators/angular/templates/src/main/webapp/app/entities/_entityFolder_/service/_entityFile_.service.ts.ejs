@@ -33,9 +33,7 @@ import {
 
 import { <%- (applicationTypeGateway || applicationTypeMicroservice) && locals.microserviceName ? 'microserviceContextPath, ' : '' %>serverApiUrl } from 'app/config';
 import { createRequestOption<%- searchEngineAny ? `, ${searchType}` : '' %> } from 'app/core/request';
-<%_ if (!primaryKey.composite) { _%>
 import { entityUrl } from 'app/shared/jhipster/entity-url';
-<%_ } _%>
 import { I<%- entityAngularName %><% if (!readOnly) { %>, New<%- entityAngularName %><% } %> } from '../<%- entityFileName %>.model';
 
 @Service()
@@ -59,6 +57,10 @@ export class <%- entityAngularNamePlural %>Service {
 <%_ } _%>
 }
 
+<%_ // A composite key is given to find and delete by its parts.
+    const keyParameters = primaryKey.composite ? primaryKey.fields.map(field => `${field.fieldName}: I${entityAngularName}['${field.fieldName}']`).join(', ') : `${primaryKey.name}: ${tsKeyType}`;
+    const keyArguments = primaryKey.composite ? primaryKey.fields.map(field => field.fieldName).join(', ') : primaryKey.name;
+_%>
 @Service()
 export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural %>Service {
     protected readonly http = inject(HttpClient);
@@ -71,20 +73,12 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
 <%_ if (!readOnly && updatableEntity) { _%>
 
     update(<%- entityInstance %>: I<%- entityAngularName %>): Observable<I<%- entityAngularName %>> {
-  <%_ if (primaryKey.composite) { _%>
-        return this.http.put<I<%- entityAngularName %>>(`${this.resourceUrl}/${this.get<%- entityAngularName %>Identifier(<%- entityInstance %>)}`, <%- entityInstance %>);
-  <%_ } else { _%>
-        return this.http.put<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, this.get<%- entityAngularName %>Identifier(<%- entityInstance %>)), <%- entityInstance %>);
-  <%_ } _%>
+        return this.http.put<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, <%- primaryKey.composite ? `...this.get${entityAngularName}IdentifierParts(${entityInstance})` : `this.get${entityAngularName}Identifier(${entityInstance})` %>), <%- entityInstance %>);
     }
 <%_ } _%>
 
-    find(<%- primaryKey.name %>: <%- tsKeyType %>): Observable<I<%- entityAngularName %>> {
-<%_ if (primaryKey.composite) { _%>
-        return this.http.get<I<%- entityAngularName %>>(`${this.resourceUrl}/${<%- primaryKey.name %>}`);
-<%_ } else { _%>
-        return this.http.get<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, <%- primaryKey.name %>));
-<%_ } _%>
+    find(<%- keyParameters %>): Observable<I<%- entityAngularName %>> {
+        return this.http.get<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, <%- keyArguments %>));
     }
 
     query(req?: any): Observable<HttpResponse<I<%- entityAngularName %>[]>> {
@@ -93,12 +87,8 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
     }
 
 <%_ if (!readOnly) { _%>
-    delete(<%- primaryKey.name %>: <%- tsKeyType %>): Observable<undefined> {
-  <%_ if (primaryKey.composite) { _%>
-        return this.http.delete<undefined>(`${this.resourceUrl}/${<%- primaryKey.name %>}`);
-  <%_ } else { _%>
-        return this.http.delete<undefined>(entityUrl(this.resourceUrl, <%- primaryKey.name %>));
-  <%_ } _%>
+    delete(<%- keyParameters %>): Observable<undefined> {
+        return this.http.delete<undefined>(entityUrl(this.resourceUrl, <%- keyArguments %>));
     }
 
 <%_ } _%>
@@ -112,12 +102,19 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
 
 <%_ if (primaryKey.composite) { _%>
     /**
+     * The parts of the id of the <%- entityInstance %>, in the order of its url.
+     */
+    get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>: Pick<I<%- entityAngularName %>, <%- angularPrimaryKeyNames %>>): [<%- primaryKey.fields.map(field => `I${entityAngularName}['${field.fieldName}']`).join(', ') %>] {
+        return [<%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>];
+    }
+
+    /**
      * The key of the <%- entityInstance %> in its url: the parts of its id, each one encoded, joined by slashes.
      */
 <%_ } _%>
     get<%- entityAngularName %>Identifier(<%- entityInstance %>: Pick<I<%- entityAngularName %>, <%- angularPrimaryKeyNames %>>): <%- primaryKey.tsType %> {
 <%_ if (primaryKey.composite) { _%>
-        return [<%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>].map(part => encodeURIComponent(part)).join('/');
+        return this.get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>).map(part => encodeURIComponent(part)).join('/');
 <%_ } else { _%>
         return <%- entityInstance %>.<%- primaryKey.name %>;
 <%_ } _%>

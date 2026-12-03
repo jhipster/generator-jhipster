@@ -89,6 +89,10 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
         index =>
           `{ ${entity.primaryKey!.fields.map(field => `${field.fieldName}: ${generateTestEntityId(field.fieldType as FieldType, index)}`).join(', ')} }`,
       );
+      // The parts of the key of a sample, as the arguments of find and delete.
+      entity.primaryKey.tsSampleArgs = ([0, 1] as const).map(index =>
+        entity.primaryKey!.fields.map(field => generateTestEntityId(field.fieldType as FieldType, index)).join(', '),
+      );
     }
     entity.tsPrimaryKeySamples = primaryKeySamples.map(sample => stringifyTsEntity(sample));
   }

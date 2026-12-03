@@ -53,7 +53,7 @@ describe('<%- entityAngularName %> Management Delete Component', () => {
       comp.confirmDelete(<%- primaryKey.composite ? primaryKey.tsSampleParams[0] : tsKeyId %>);
 
       // THEN
-      expect(service.delete).toHaveBeenCalledWith(<%- tsKeyId %>);
+      expect(service.delete).toHaveBeenCalledWith(<%- primaryKey.composite ? primaryKey.tsSampleArgs[0] : tsKeyId %>);
       expect(mockActiveModal.close).toHaveBeenCalledWith('deleted');
     });
   });
