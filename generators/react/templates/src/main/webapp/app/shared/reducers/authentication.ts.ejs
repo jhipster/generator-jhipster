@@ -16,10 +16,6 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ if (enableTranslation) { _%>
-import { Storage } from 'react-jhipster';
-<%_ } _%>
-
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import axios, { AxiosResponse } from 'axios';
 
@@ -29,6 +25,7 @@ import { clearAuthenticationToken, storeAuthenticationToken } from 'app/shared/a
 <%_ } _%>
 <%_ if (enableTranslation) { _%>
 import { setLocale } from 'app/shared/reducers/locale';
+import { getStoredLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
 
 import { serializeAxiosError } from './reducer.utils';
@@ -62,7 +59,7 @@ export const getSession = (): AppThunk => <%- enableTranslation ? 'async' : '' %
 
   const { account } = getState().authentication;
   if (account?.langKey) {
-    const langKey = Storage.session.get('locale', account.langKey);
+    const langKey = getStoredLocale() ?? account.langKey;
     await dispatch(setLocale(langKey));
   }
 <%_ } else { _%>

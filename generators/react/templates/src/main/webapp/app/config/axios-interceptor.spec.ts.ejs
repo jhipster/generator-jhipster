@@ -26,6 +26,9 @@ import { TranslatorContext } from 'react-jhipster';
 <%_ if (authenticationTypeJwt) { _%>
 import { AUTHENTICATION_TOKEN_KEY } from 'app/shared/jhipster/constants';
 <%_ } _%>
+<%_ if (enableTranslation) { _%>
+import { clearStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
+<%_ } _%>
 
 import setupAxiosInterceptors from './axios-interceptor';
 
@@ -63,9 +66,9 @@ describe('Axios Interceptor', () => {
     it('onRequestSuccess sends the language of the application', () => {
       expect((axios.interceptors.request as any).handlers[0].fulfilled({ headers: {} }).headers['Accept-Language']).toEqual('<%- nativeLanguage %>');
 <%_ if (enableTranslation) { _%>
-      sessionStorage.setItem('locale', JSON.stringify('xx'));
+      storeLocale('xx');
       expect((axios.interceptors.request as any).handlers[0].fulfilled({ headers: {} }).headers['Accept-Language']).toEqual('xx');
-      sessionStorage.removeItem('locale');
+      clearStoredLocale();
       TranslatorContext.setLocale('yy');
       expect((axios.interceptors.request as any).handlers[0].fulfilled({ headers: {} }).headers['Accept-Language']).toEqual('yy');
 <%_ } _%>

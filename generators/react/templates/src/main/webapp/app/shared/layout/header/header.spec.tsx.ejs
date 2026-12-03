@@ -17,9 +17,6 @@
  limitations under the License.
 -%>
 import { beforeEach, describe, expect, it<%- (applicationTypeGateway && microfrontend) || enableTranslation ? ', vi' : '' %> } from 'vitest';
-<%_ if (enableTranslation) { _%>
-import { Storage } from 'react-jhipster';
-<%_ } _%>
 import { MemoryRouter } from 'react-router';
 
 import { act, <%- enableTranslation ? 'fireEvent, ' : '' %>render<%- enableTranslation ? ', waitFor' : '' %> } from '@testing-library/react';
@@ -29,6 +26,7 @@ import initStore from 'app/config/store';
 import { hideLoading, showLoading } from 'app/shared/reducers/loading-bar';
 <%_ if (enableTranslation) { _%>
 import { setLocale } from 'app/shared/reducers/locale';
+import { clearStoredLocale, getStoredLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
 
 import Header from './header';
@@ -191,9 +189,9 @@ describe('Header', () => {
     expect(container.querySelector('[data-cy="language-bb"]')!.textContent).toBe('Language B');
     fireEvent.click(container.querySelector('[data-cy="language-bb"]')!);
 
-    expect(Storage.session.get('locale')).toBe('bb');
+    expect(getStoredLocale()).toBe('bb');
     expect(setLocale).toHaveBeenCalledWith('bb');
-    Storage.session.remove('locale');
+    clearStoredLocale();
   });
 
   it('should show the name of the current language in the locale menu', () => {
