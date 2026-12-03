@@ -16,7 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ const tsKeyParams = primaryKey.tsSampleParams[0]; _%>
+<%_ const tsKeyParams = primaryKey.tsSampleParams[0];
+    // find takes the key of a composite primary key by its fields, a single one as is.
+    const tsKey = primaryKey.composite ? tsKeyParams : primaryKey.tsSampleValues[0];
+_%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
@@ -64,7 +67,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
           <%- entityInstance %>Resolve(mockActivatedRouteSnapshot).subscribe({
             next(result) {
               // THEN
-              expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleParams[0] %>);
+              expect(service.find).toHaveBeenCalledWith(<%- tsKey %>);
               expect(result).toEqual(<%- tsKeyParams %>);
               resolve();
             },
@@ -102,7 +105,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
       await TestBed.runInInjectionContext(async () => {
         await expect(lastValueFrom(<%- entityInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
         // THEN
-        expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleParams[0] %>);
+        expect(service.find).toHaveBeenCalledWith(<%- tsKey %>);
         expect(mockRouter.navigate).toHaveBeenCalledWith(['404']);
       });
     });
@@ -118,7 +121,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
       await TestBed.runInInjectionContext(async () => {
         await expect(lastValueFrom(<%- entityInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
         // THEN
-        expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleParams[0] %>);
+        expect(service.find).toHaveBeenCalledWith(<%- tsKey %>);
         expect(mockRouter.navigate).toHaveBeenCalledWith(['error']);
       });
     });

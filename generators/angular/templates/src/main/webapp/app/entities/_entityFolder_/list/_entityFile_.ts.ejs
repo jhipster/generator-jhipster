@@ -245,7 +245,7 @@ export class <%- componentName %> {
   }
 
 <%_ if (primaryKey) { _%>
-  track<%- primaryKey.nameCapitalized %> = (item: I<%- entityAngularName %>): string => this.<%- entityInstance %>Service.get<%- entityAngularName %>Identifier(item);
+  track<%- primaryKey.nameCapitalized %> = (item: I<%- entityAngularName %>): <%- primaryKey.composite ? 'string' : primaryKey.tsType %> => this.<%- entityInstance %>Service.get<%- entityAngularName %>Identifier(item);
 
 <%_ } _%>
 <%_ if (paginationInfiniteScroll) { _%>

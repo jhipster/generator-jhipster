@@ -4,7 +4,7 @@ exports[`generator - angular builtIn UserManagementEntity should match snapshot 
 {
   "src/main/webapp/app/entities/admin/user-management/delete/user-management-delete-dialog.html": {
     "contents": "@if (userManagement) {
-<form name="deleteForm" (ngSubmit)="confirmDelete(userManagement)">
+<form name="deleteForm" (ngSubmit)="confirmDelete(userManagement.login)">
   <div class="modal-header">
     <h4 class="modal-title" data-cy="userManagementDeleteDialogHeading">
       Confirm delete operation
@@ -71,12 +71,10 @@ describe("UserManagement Management Delete Component", () => {
       vi.spyOn(mockActiveModal, "close");
 
       // WHEN
-      comp.confirmDelete({ login: "Ozella.Kertzmann" });
+      comp.confirmDelete("Ozella.Kertzmann");
 
       // THEN
-      expect(service.delete).toHaveBeenCalledWith({
-        login: "Ozella.Kertzmann",
-      });
+      expect(service.delete).toHaveBeenCalledWith("Ozella.Kertzmann");
       expect(mockActiveModal.close).toHaveBeenCalledWith("deleted");
     });
   });
@@ -110,7 +108,7 @@ import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap/modal";
 
 import { ITEM_DELETED_EVENT } from "app/config";
 import { AlertError } from "app/shared/alert";
-import { IUserManagement, UserManagementKey } from "../user-management.model";
+import { IUserManagement } from "../user-management.model";
 import { UserManagementService } from "../service/user-management.service";
 
 @Component({
@@ -127,8 +125,8 @@ export class UserManagementDeleteDialog {
     this.activeModal.dismiss();
   }
 
-  confirmDelete(userManagement: UserManagementKey): void {
-    this.userManagementService.delete(userManagement).subscribe(() => {
+  confirmDelete(login: string): void {
+    this.userManagementService.delete(login).subscribe(() => {
       this.activeModal.close(ITEM_DELETED_EVENT);
     });
   }
@@ -766,7 +764,7 @@ describe("UserManagement Management Component", () => {
       vi.spyOn(service, "getUserManagementIdentifier");
       const login = comp.trackLogin(entity);
       expect(service.getUserManagementIdentifier).toHaveBeenCalledWith(entity);
-      expect(login).toBe("Ozella.Kertzmann");
+      expect(login).toBe(entity.login);
     });
   });
 
@@ -1130,9 +1128,7 @@ describe("UserManagement routing resolve service", () => {
           userManagementResolve(mockActivatedRouteSnapshot).subscribe({
             next(result) {
               // THEN
-              expect(service.find).toHaveBeenCalledWith({
-                login: "Ozella.Kertzmann",
-              });
+              expect(service.find).toHaveBeenCalledWith("Ozella.Kertzmann");
               expect(result).toEqual({ login: "Ozella.Kertzmann" });
               resolve();
             },
@@ -1176,9 +1172,7 @@ describe("UserManagement routing resolve service", () => {
           lastValueFrom(userManagementResolve(mockActivatedRouteSnapshot)),
         ).rejects.toThrow("no elements in sequence");
         // THEN
-        expect(service.find).toHaveBeenCalledWith({
-          login: "Ozella.Kertzmann",
-        });
+        expect(service.find).toHaveBeenCalledWith("Ozella.Kertzmann");
         expect(mockRouter.navigate).toHaveBeenCalledWith(["404"]);
       });
     });
@@ -1202,9 +1196,7 @@ describe("UserManagement routing resolve service", () => {
           lastValueFrom(userManagementResolve(mockActivatedRouteSnapshot)),
         ).rejects.toThrow("no elements in sequence");
         // THEN
-        expect(service.find).toHaveBeenCalledWith({
-          login: "Ozella.Kertzmann",
-        });
+        expect(service.find).toHaveBeenCalledWith("Ozella.Kertzmann");
         expect(mockRouter.navigate).toHaveBeenCalledWith(["error"]);
       });
     });
@@ -1226,11 +1218,11 @@ import { UserManagementService } from "../service/user-management.service";
 const userManagementResolve = (
   route: ActivatedRouteSnapshot,
 ): Observable<null | IUserManagement> => {
-  const { login } = route.params;
+  const login = route.params["login"];
   if (login) {
     const router = inject(Router);
     const service = inject(UserManagementService);
-    return service.find({ login }).pipe(
+    return service.find(login).pipe(
       catchError((error: HttpErrorResponse) => {
         if (error.status === 404) {
           void router.navigate(["404"]);
@@ -1294,7 +1286,7 @@ describe("UserManagement Service", () => {
       const expected = { ...sampleWithRequiredData };
 
       service
-        .find({ login: "Ozella.Kertzmann" })
+        .find("Ozella.Kertzmann")
         .subscribe((resp) => (expectedResult = resp));
 
       const req = httpMock.expectOne({ method: "GET" });
@@ -1303,7 +1295,7 @@ describe("UserManagement Service", () => {
     });
 
     it("should send the key of the userManagement as the segments of its url", () => {
-      service.find({ login: "Ozella.Kertzmann" }).subscribe();
+      service.find("Ozella.Kertzmann").subscribe();
 
       const req = httpMock.expectOne({ method: "GET" });
       expect(req.request.url).toContain("Ozella.Kertzmann");
@@ -1350,7 +1342,7 @@ describe("UserManagement Service", () => {
     });
 
     it("should delete a UserManagement", () => {
-      service.delete({ login: "Ozella.Kertzmann" }).subscribe();
+      service.delete("Ozella.Kertzmann").subscribe();
 
       const requests = httpMock.match({ method: "DELETE" });
       expect(requests).toHaveLength(1);
@@ -1569,19 +1561,14 @@ export class UserManagementService extends UserManagementsService {
     return this.http.put<IUserManagement>(
       entityUrl(
         this.resourceUrl,
-        ...this.getUserManagementIdentifierParts(userManagement),
+        this.getUserManagementIdentifier(userManagement),
       ),
       userManagement,
     );
   }
 
-  find(userManagement: UserManagementKey): Observable<IUserManagement> {
-    return this.http.get<IUserManagement>(
-      entityUrl(
-        this.resourceUrl,
-        ...this.getUserManagementIdentifierParts(userManagement),
-      ),
-    );
+  find(login: string): Observable<IUserManagement> {
+    return this.http.get<IUserManagement>(entityUrl(this.resourceUrl, login));
   }
 
   query(req?: any): Observable<HttpResponse<IUserManagement[]>> {
@@ -1592,31 +1579,12 @@ export class UserManagementService extends UserManagementsService {
     });
   }
 
-  delete(userManagement: UserManagementKey): Observable<undefined> {
-    return this.http.delete<undefined>(
-      entityUrl(
-        this.resourceUrl,
-        ...this.getUserManagementIdentifierParts(userManagement),
-      ),
-    );
+  delete(login: string): Observable<undefined> {
+    return this.http.delete<undefined>(entityUrl(this.resourceUrl, login));
   }
 
-  /**
-   * The parts of the id of the userManagement, in the order of its url.
-   */
-  getUserManagementIdentifierParts(
-    userManagement: UserManagementKey,
-  ): [IUserManagement["login"]] {
-    return [userManagement.login];
-  }
-
-  /**
-   * The key of the userManagement in its url: the parts of its id, each one encoded, joined by slashes.
-   */
   getUserManagementIdentifier(userManagement: UserManagementKey): string {
-    return this.getUserManagementIdentifierParts(userManagement)
-      .map((part) => encodeURIComponent(part))
-      .join("/");
+    return userManagement.login;
   }
 
   compareUserManagement(

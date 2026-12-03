@@ -27,7 +27,7 @@ import { AlertError } from 'app/shared/alert';
 <%_ if (enableTranslation) { _%>
 import { TranslateDirective } from 'app/shared/language';
 <%_ } _%>
-import { I<%- entityAngularName %>, <%- entityAngularName %>Key } from '../<%- entityFileName %>.model';
+import { I<%- entityAngularName %><%- primaryKey.composite ? `, ${entityAngularName}Key` : '' %> } from '../<%- entityFileName %>.model';
 import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
 
 @Component({
@@ -51,8 +51,9 @@ export class <%- entityAngularName %>DeleteDialog {
         this.activeModal.dismiss();
     }
 
-    confirmDelete(<%- entityInstance %>: <%- entityAngularName %>Key): void {
-        this.<%- entityInstance %>Service.delete(<%- entityInstance %>).subscribe(() => {
+<%_ const deleteParam = primaryKey.composite ? entityInstance : primaryKey.name; _%>
+    confirmDelete(<%- deleteParam %>: <%- primaryKey.composite ? `${entityAngularName}Key` : tsKeyType %>): void {
+        this.<%- entityInstance %>Service.delete(<%- deleteParam %>).subscribe(() => {
             this.activeModal.close(ITEM_DELETED_EVENT);
         });
     }
