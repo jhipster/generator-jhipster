@@ -224,7 +224,11 @@ export const askForServiceDiscovery: any = asPromptingWorkspacesTask(async funct
       this.log.verboseInfo(` -${app.baseName} (${app.serviceDiscoveryType})`);
     });
 
-    if (!askForPrompts) return;
+    if (!askForPrompts) {
+      // Without prompts, applications that mix service discoveries take the default of the prompt.
+      this.jhipsterConfig.serviceDiscoveryType = CONSUL;
+      return;
+    }
     await this.prompt(
       [
         {
@@ -297,7 +301,11 @@ export const askForServiceDiscoveryWorkspace = asPromptingWorkspacesTask(async f
       this.log.verboseInfo(` -${app.baseName} (${app.serviceDiscoveryType})`);
     });
 
-    if (!askForPrompts) return;
+    if (!askForPrompts) {
+      // Without prompts, applications that mix service discoveries take the default of the prompt.
+      this.jhipsterConfig.serviceDiscoveryType = CONSUL;
+      return;
+    }
     await this.prompt(
       [
         {
