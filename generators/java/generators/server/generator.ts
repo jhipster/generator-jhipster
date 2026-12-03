@@ -117,7 +117,7 @@ export default class ServerGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   get postWriting() {
@@ -147,6 +147,6 @@ export default class ServerGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

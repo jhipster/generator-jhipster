@@ -24,13 +24,14 @@ import type { Entity as ClientEntity } from '../../types.d.ts';
 
 import Generator from './generator.ts';
 
-import { shouldSupportFeatures } from '#test-support';
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, runResult } from '#testing';
 
 const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basename(import.meta.dirname)}`;
 
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
+  describe('blueprint support', () => testBlueprintSupport(generator, { bootstrapGenerator: true, sbsBlueprintOnly: true }));
 
   it('bootstrap migration', async () => {
     await helpers

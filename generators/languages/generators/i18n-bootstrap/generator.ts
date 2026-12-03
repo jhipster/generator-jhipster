@@ -100,7 +100,7 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get default() {
@@ -131,7 +131,7 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   /** Merges a translation of a language into the translations of the native language, English as its fallback. */
