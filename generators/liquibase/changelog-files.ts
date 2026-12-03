@@ -100,7 +100,7 @@ export const fakeFiles = asWriteFilesSection<any>({
         {
           file: 'config/liquibase/fake-data/table_entity.csv',
           renameTo: generator => {
-            if (!generator.incrementalChangelog || generator.recreateInitialChangelog) {
+            if (!generator.incrementalChangelog) {
               return `config/liquibase/fake-data/${generator.entity.entityTableName}.csv`;
             }
 

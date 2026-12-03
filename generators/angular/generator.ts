@@ -37,8 +37,8 @@ import {
   addAdminEntitiesRoute,
   addEntitiesRoute,
   addIconImport,
+  addItemToAccountMenu,
   addItemToAdminMenu,
-  type addItemToMenu,
   addRoute,
   addToEntitiesMenu,
   isAdminPageEntity,
@@ -110,7 +110,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -118,6 +118,10 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:eslint');
         await this.composeWithJHipster('jhipster:client:common');
+        if (this.jhipsterConfigWithDefaults.skipServer) {
+          // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
+          await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
+        }
         if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {
           await this.composeWithJHipster('jhipster:client:encode-csrf-token');
         }
@@ -126,7 +130,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -205,7 +209,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
           }
         };
 
-        source.addAdminRoute = (args: Omit<Parameters<typeof addRoute>[0], 'needle'>) =>
+        source.addAdminRoute = args =>
           this.editFile(
             `${application.clientSrcDir}app/admin/admin.routes.ts`,
             addRoute({
@@ -214,10 +218,24 @@ export default class AngularGenerator extends AngularApplicationGenerator {
             }),
           );
 
-        source.addItemToAdminMenu = (args: Omit<Parameters<typeof addItemToMenu>[0], 'needle' | 'enableTranslation' | 'jhiPrefix'>) => {
+        source.addItemToAdminMenu = args => {
           this.editFile(
             `${application.clientSrcDir}app/layouts/navbar/navbar.html`,
             addItemToAdminMenu({
+              enableTranslation: application.enableTranslation,
+              jhiPrefix: application.jhiPrefix,
+              ...args,
+            }),
+          );
+          if (args.icon) {
+            source.addIconImport!({ icon: args.icon });
+          }
+        };
+
+        source.addItemToAccountMenu = args => {
+          this.editFile(
+            `${application.clientSrcDir}app/layouts/navbar/navbar.html`,
+            addItemToAccountMenu({
               enableTranslation: application.enableTranslation,
               jhiPrefix: application.jhiPrefix,
               ...args,
@@ -238,7 +256,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get postPreparing() {
@@ -252,7 +270,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   get preparingEachEntity() {
@@ -272,7 +290,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
@@ -317,7 +335,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get preparingEachEntityRelationship() {
@@ -337,7 +355,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get postPreparingEachEntity() {
@@ -367,11 +385,53 @@ export default class AngularGenerator extends AngularApplicationGenerator {
               )),
         });
       },
+      prepareFormEmptyValues({ entity }) {
+        for (const field of entity.fields) {
+          mutateData(field, {
+            __override__: false,
+            angularFormKeepsEmptyValue: ({
+              fieldValidationRequired,
+              id,
+              clientConstantsAsValues,
+              fieldTypeBoolean,
+              fieldTypeString,
+              blobContentTypeText,
+            }) =>
+              !fieldValidationRequired &&
+              !id &&
+              !clientConstantsAsValues &&
+              Boolean(fieldTypeBoolean || fieldTypeString || blobContentTypeText),
+          });
+        }
+        mutateData(entity, {
+          __override__: false,
+          angularFormKeepsEmptyValues: ({ fields }) => fields.some(field => field.angularFormKeepsEmptyValue),
+        });
+      },
+      prepareServerErrors({ entity }) {
+        for (const field of entity.fields) {
+          mutateDefaults(field, {
+            angularShowsServerError: ({ hidden, readonly, id, autoGenerate }) => !hidden && !readonly && !(id && autoGenerate),
+          });
+        }
+        for (const relationship of entity.relationships) {
+          mutateDefaults(relationship, {
+            angularShowsServerError: ({ otherEntity, persistableRelationship }) =>
+              Boolean(otherEntity.primaryKey && persistableRelationship),
+          });
+        }
+        mutateDefaults(entity, {
+          angularServerErrorProperties: ({ fields, relationships }) => [
+            ...fields.filter(field => field.angularShowsServerError).map(field => field.fieldName),
+            ...relationships.filter(relationship => relationship.angularShowsServerError).map(relationship => relationship.propertyName),
+          ],
+        });
+      },
     });
   }
 
   get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparingEachEntity);
+    return this.postPreparingEachEntity;
   }
 
   get default() {
@@ -405,7 +465,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
@@ -515,7 +575,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -526,7 +586,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -581,8 +641,8 @@ export default class AngularGenerator extends AngularApplicationGenerator {
         const { clientDistDir, clientSrcDir, clientI18nDir, temporaryDir } = application;
         source.addSonarProperties?.([
           { key: 'sonar.test.inclusions', value: `${clientSrcDir}app/**/*.spec.ts`, valueSep: ', ' },
-          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/TESTS-results-sonar-vitest.xml` },
-          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info` },
+          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/TESTS-results-sonar-vitest.xml`, valueSep: ', ' },
+          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info`, valueSep: ', ' },
           {
             key: 'sonar.exclusions',
             value: `${clientSrcDir}content/**/*.*, ${clientI18nDir}*.ts, ${clientDistDir}**/*.*`,
@@ -594,7 +654,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -604,7 +664,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   get end() {
@@ -621,6 +681,6 @@ export default class AngularGenerator extends AngularApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 }

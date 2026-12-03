@@ -66,7 +66,12 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
     mutateData(entity, {
       tsKeyType: getTypescriptKeyType(entity.primaryKey.type),
     });
-    entity.primaryKey.tsSampleValues = [generateTestEntityId(entity.primaryKey, 0), generateTestEntityId(entity.primaryKey, 1)];
-    entity.tsPrimaryKeySamples = generateTsSamples(5, entity.primaryKey.fields, 2).map(sample => stringifyTsEntity(sample));
+    const primaryKeySamples = generateTsSamples(5, entity.primaryKey.fields, 2);
+    // The samples of a single id are drawn, following its rules, like a pattern, which a form checks.
+    entity.primaryKey.tsSampleValues =
+      entity.primaryKey.fields.length === 1 ?
+        primaryKeySamples.map(sample => Object.values(sample)[0])
+      : [generateTestEntityId(entity.primaryKey, 0), generateTestEntityId(entity.primaryKey, 1)];
+    entity.tsPrimaryKeySamples = primaryKeySamples.map(sample => stringifyTsEntity(sample));
   }
 }

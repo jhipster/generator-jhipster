@@ -19,6 +19,7 @@
 <%_ const editableId = !primaryKey.autoGenerate && !builtInUserManagement; _%>
 <%_ const timedFields = fields.filter(field => field.fieldTypeTimed); _%>
 <%_ const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient); _%>
+<%_ const emptyValueFields = fields.filter(field => field.angularFormKeepsEmptyValue); _%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
 <%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one.
     const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
@@ -62,6 +63,16 @@ describe('<%- entityAngularName %> Form Service', () => {
           ]),
         );
       });
+<%_ if (timedFields.filter(field => !field.fieldTsDefaultValue).length > 0) { _%>
+
+      it('should leave the dates and times of a new entity empty', () => {
+        const model = service.create<%- entityAngularName %>FormModel();
+
+  <%_ for (const field of timedFields.filter(field => !field.fieldTsDefaultValue)) { _%>
+        expect(model.<%- field.fieldName %>).toBe('');
+  <%_ } _%>
+      });
+<%_ } _%>
 <%_ if (timedFields.length > 0 || collectionRelationships.length > 0) { _%>
 
       it('passing I<%- entityAngularName %> without <%- [timedFields.length > 0 ? 'dates' : '', collectionRelationships.length > 0 ? 'relationships' : ''].filter(Boolean).join(' nor ') %> should create a model with empty values', () => {
@@ -197,6 +208,38 @@ describe('<%- entityAngularName %> Form Service', () => {
 
         expect(<%- entityInstance %>).toMatchObject(sampleWithRequiredData);
       });
+<%_ if (emptyValueFields.length > 0) { _%>
+
+      it('should keep the empty values of the edited entity', () => {
+        const entity = {
+          ...sampleWithRequiredData,
+  <%_ for (const field of emptyValueFields) { _%>
+          <%- field.fieldName %>: <%- field.fieldTypeBoolean ? 'null' : "''" %>,
+  <%_ } _%>
+        };
+
+        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
+
+  <%_ for (const field of emptyValueFields) { _%>
+        expect(<%- entityInstance %>.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBeNull()' : "toBe('')" %>;
+  <%_ } _%>
+      });
+
+      it('should return the empty values of an entity without them', () => {
+        const entity = {
+          ...sampleWithRequiredData,
+  <%_ for (const field of emptyValueFields) { _%>
+          <%- field.fieldName %>: <%- field.fieldTypeBoolean ? 'false' : 'null' %>,
+  <%_ } _%>
+        };
+
+        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
+
+  <%_ for (const field of emptyValueFields) { _%>
+        expect(<%- entityInstance %>.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBe(false)' : 'toBeNull()' %>;
+  <%_ } _%>
+      });
+<%_ } _%>
     });
   });
 });

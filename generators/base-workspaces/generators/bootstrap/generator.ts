@@ -18,7 +18,7 @@
  */
 import defaults from 'lodash-es/defaults.js';
 
-import { finalizeMutations, removeFieldsWithNullishValues } from '../../../../lib/utils/object.ts';
+import { removeFieldsWithNullishValues } from '../../../../lib/utils/object.ts';
 import { normalizePathEnd } from '../../../../lib/utils/path.ts';
 import { CONTEXT_DATA_EXISTING_PROJECT } from '../../../base/support/constants.ts';
 import BaseWorkspacesGenerator from '../../index.ts';
@@ -45,7 +45,7 @@ export default class BootstrapWorkspacesGenerator extends BaseWorkspacesGenerato
   }
 
   get [BaseWorkspacesGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get postPreparing() {
@@ -57,7 +57,7 @@ export default class BootstrapWorkspacesGenerator extends BaseWorkspacesGenerato
   }
 
   get [BaseWorkspacesGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   get loadingWorkspaces() {
@@ -69,7 +69,7 @@ export default class BootstrapWorkspacesGenerator extends BaseWorkspacesGenerato
   }
 
   get [BaseWorkspacesGenerator.LOADING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.loadingWorkspaces);
+    return this.loadingWorkspaces;
   }
 
   get preparingWorkspaces() {
@@ -81,14 +81,10 @@ export default class BootstrapWorkspacesGenerator extends BaseWorkspacesGenerato
         // elk is not offered any more, kept for existing configurations. TODO drop for v10
         deployment.monitoringElk = deployment.monitoring === 'elk';
       },
-      finalizeDeploymentMutations({ deployment }) {
-        // Applies the delayed command defaults and derived properties (monitoringPrometheus, serviceDiscoveryConsul, ...).
-        finalizeMutations(deployment);
-      },
     });
   }
 
   get [BaseWorkspacesGenerator.PREPARING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.preparingWorkspaces);
+    return this.preparingWorkspaces;
   }
 }

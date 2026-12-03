@@ -36,7 +36,7 @@ import {
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../base-workspaces/internal/index.ts';
 import { askForDirectoryPath } from '../base-workspaces/prompts.ts';
 import type { Features as BaseWorkspacesFeatures, Options as BaseWorkspacesOptions } from '../base-workspaces/types.ts';
-import { createDockerDeploymentServices } from '../docker/support/index.ts';
+import { createDockerDeploymentServices, getDeploymentKeycloakRealm } from '../docker/support/index.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { writeFiles } from './files.ts';
@@ -79,7 +79,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get prompting() {
@@ -89,7 +89,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
+    return this.prompting;
   }
 
   get preparing() {
@@ -101,7 +101,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get promptingWorkspaces() {
@@ -113,7 +113,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PROMPTING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.promptingWorkspaces);
+    return this.promptingWorkspaces;
   }
 
   get configuringWorkspaces() {
@@ -134,7 +134,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.CONFIGURING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.configuringWorkspaces);
+    return this.configuringWorkspaces;
   }
 
   get loadingWorkspaces() {
@@ -151,7 +151,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.LOADING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.loadingWorkspaces);
+    return this.loadingWorkspaces;
   }
 
   get preparingWorkspaces() {
@@ -163,7 +163,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PREPARING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.preparingWorkspaces);
+    return this.preparingWorkspaces;
   }
 
   get writing() {
@@ -172,7 +172,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
       async setAppsYaml({ deployment, applications }) {
         const faker = await createFaker();
 
-        deployment.keycloakRedirectUris = '';
+        const keycloakWebAppRedirectUris: string[] = [];
         deployment.keycloakAppSchemes = [...new Set(applications.flatMap(appConfig => appConfig.oauth2AppSchemes ?? []))];
         deployment.appsYaml = applications.map(appConfig => {
           const lowercaseBaseName = appConfig.baseName.toLowerCase();
@@ -201,12 +201,12 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
               faker.seed(stringHashCode(appConfig.baseName));
               deployment.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
             }
-            deployment.keycloakRedirectUris += `"http://localhost:${appConfig.composePort}/*", "https://localhost:${appConfig.composePort}/*", `;
+            keycloakWebAppRedirectUris.push(`http://localhost:${appConfig.composePort}/*`, `https://localhost:${appConfig.composePort}/*`);
             if (appConfig.devServerPort !== undefined) {
-              deployment.keycloakRedirectUris += `"http://localhost:${appConfig.devServerPort}/*", `;
+              keycloakWebAppRedirectUris.push(`http://localhost:${appConfig.devServerPort}/*`);
             }
             if (appConfig.devServerPortProxy !== undefined) {
-              deployment.keycloakRedirectUris += `"http://localhost:${appConfig.devServerPortProxy}/*", `;
+              keycloakWebAppRedirectUris.push(`http://localhost:${appConfig.devServerPortProxy}/*`);
             }
             // Split ports by ":" and take last 2 elements to skip the hostname/IP if present
             const ports = yamlConfig.ports[0].split(':').slice(-2);
@@ -304,6 +304,17 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
           yamlString = yamlArray.join('\n');
           return yamlString;
         });
+        deployment.keycloakWebAppRedirectUris = keycloakWebAppRedirectUris;
+        deployment.keycloakRedirectUris = keycloakWebAppRedirectUris.map(redirectUri => `"${redirectUri}", `).join('');
+        Object.assign(
+          deployment,
+          getDeploymentKeycloakRealm({
+            includesApplicationTypeGateway: Boolean(deployment.includesApplicationTypeGateway),
+            entryPort: deployment.entryPort!,
+            keycloakWebAppRedirectUris,
+            keycloakAppSchemes: deployment.keycloakAppSchemes,
+          }),
+        );
       },
       cleanupOldFilesTask,
       writeFiles,
@@ -311,7 +322,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get end() {
@@ -335,7 +346,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   checkApplicationsDockerImages({ applications }: { applications: WorkspacesApplication[] }) {

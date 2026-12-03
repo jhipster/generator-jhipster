@@ -225,6 +225,7 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
     },
   ],
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -609,6 +610,12 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -699,6 +706,18 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -721,6 +740,9 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/reducer.utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/util/date-utils.ts": {
@@ -807,6 +829,9 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/favicon.ico": {
     "stateCleared": "modified",
   },
@@ -861,17 +886,31 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts, clientRoot/src/app/**/*.spec.tsx",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-vitest.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -1108,6 +1147,7 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   ],
   "languagesToGenerateDefinition": Any<Array>,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -1289,6 +1329,9 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/config/store.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/config/translation.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/config/translation.ts": {
@@ -1570,6 +1613,12 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -1696,6 +1745,18 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -1730,6 +1791,9 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/user-management.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/util/date-utils.ts": {
@@ -1822,6 +1886,9 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/favicon.ico": {
     "stateCleared": "modified",
   },
@@ -1877,17 +1944,31 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts, clientRoot/src/app/**/*.spec.tsx",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-vitest.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -2393,6 +2474,7 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
     },
   ],
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -2780,6 +2862,12 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -2870,6 +2958,18 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -2892,6 +2992,9 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/reducer.utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/util/date-utils.ts": {
@@ -2978,6 +3081,9 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/favicon.ico": {
     "stateCleared": "modified",
   },
@@ -3032,17 +3138,31 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts, clientRoot/src/app/**/*.spec.tsx",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-vitest.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -3357,6 +3477,7 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   ],
   "languagesToGenerateDefinition": Any<Array>,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -3541,6 +3662,9 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/config/store.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/config/translation.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/config/translation.ts": {
@@ -3786,6 +3910,12 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -3909,6 +4039,18 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -3937,6 +4079,9 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/reducer.utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/date-utils.ts": {
@@ -4029,6 +4174,9 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/favicon.ico": {
     "stateCleared": "modified",
   },
@@ -4080,17 +4228,31 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-vitest.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -4406,6 +4568,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   ],
   "languagesToGenerateDefinition": Any<Array>,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -4585,6 +4748,9 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/config/store.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/config/translation.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/config/translation.ts": {
@@ -4947,6 +5113,12 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -5076,6 +5248,18 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -5110,6 +5294,9 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/user-management.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/date-utils.ts": {
@@ -5199,6 +5386,9 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/favicon.ico": {
     "stateCleared": "modified",
   },
@@ -5252,17 +5442,31 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-vitest.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -5508,6 +5712,7 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
     },
   ],
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -5871,6 +6076,12 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -5961,6 +6172,18 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -5983,6 +6206,9 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/reducer.utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/date-utils.ts": {
@@ -6072,6 +6298,9 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/favicon.ico": {
     "stateCleared": "modified",
   },
@@ -6123,17 +6352,31 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-vitest.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -6380,6 +6623,7 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     },
   ],
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -6746,6 +6990,12 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -6836,6 +7086,18 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -6858,6 +7120,9 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/reducer.utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/date-utils.ts": {
@@ -6944,6 +7209,9 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/favicon.ico": {
     "stateCleared": "modified",
   },
@@ -6995,17 +7263,31 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-vitest.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",

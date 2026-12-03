@@ -18,7 +18,6 @@
 -%>
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, LOCALE_ID, inject } from '@angular/core';
-import { Title } from '@angular/platform-browser';
 import { NavigationError, Router, RouterFeatures, TitleStrategy, provideRouter, withComponentInputBinding, withDebugTracing, withNavigationErrorHandler } from '@angular/router';
 import { provideSignalFormsConfig } from '@angular/forms/signals';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -31,6 +30,7 @@ import { authExpiredInterceptor } from 'app/core/interceptor/auth-expired.interc
 import { authInterceptor } from 'app/core/interceptor/auth.interceptor';
 <%_ } _%>
 import { errorHandlerInterceptor } from 'app/core/interceptor/error-handler.interceptor';
+import { languageInterceptor } from 'app/core/interceptor/language.interceptor';
 import { notificationInterceptor } from 'app/core/interceptor/notification.interceptor';
 
 import './config/dayjs';
@@ -85,6 +85,7 @@ export const appConfig: ApplicationConfig = {
     provideServiceWorker('ngsw-worker.js', { enabled: false }),
     provideHttpClient(
       withInterceptors([
+        languageInterceptor,
 <%_ if (authenticationTypeJwt) { _%>
         authInterceptor,
 <%_ } _%>
@@ -93,7 +94,6 @@ export const appConfig: ApplicationConfig = {
         notificationInterceptor
       ])
     ),
-    Title,
     { provide: LOCALE_ID, useValue: '<%- angularLocaleId %>' },
     { provide: NgbDateAdapter, useClass: NgbDateDayjsAdapter },
 <%_ if (enableI18nRTL) { _%>

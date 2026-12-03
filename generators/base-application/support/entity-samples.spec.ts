@@ -286,6 +286,87 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     );
   });
 
+  it('should draw a value of a pattern within the minlength and the maxlength of its field', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      fieldValidateRules: ['required', 'minlength', 'maxlength', 'pattern'],
+      fieldValidateRulesMinlength: 3,
+      fieldValidateRulesMaxlength: 10,
+      fieldValidateRulesPattern: '^[a-z]+$',
+    });
+    const values = samples([field], 30).map(sample => sample.code);
+    // A value left undefined is not a text: tested as one, it would be 'undefined', of the pattern, and toEqual ignores it.
+    expect(values.filter(value => typeof value !== 'string' || !/^[a-z]{3,10}$/.test(value))).toStrictEqual([]);
+  });
+
+  it('should draw a value of a pattern with a minlength above the repetitions it draws by default', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      fieldValidateRules: ['minlength', 'pattern'],
+      fieldValidateRulesMinlength: 12,
+      fieldValidateRulesPattern: '^[a-z]+$',
+    });
+    const values = samples([field], 30).map(sample => sample.code);
+    expect(values.filter(value => typeof value !== 'string' || !/^[a-z]{12,}$/.test(value))).toStrictEqual([]);
+  });
+
+  it('should draw a value of nested repetitions with a minlength within the 255 characters of its column', () => {
+    const field = prepareField({
+      fieldName: 'name',
+      fieldType: 'String',
+      fieldValidateRules: ['minlength', 'pattern'],
+      fieldValidateRulesMinlength: 80,
+      fieldValidateRulesPattern: '^[a-z]+( [a-z]+)*$',
+    });
+    const values = samples([field], 30).map(sample => sample.name);
+    expect(
+      values.filter(value => typeof value !== 'string' || value.length < 80 || value.length > 255 || !/^[a-z]+( [a-z]+)*$/.test(value)),
+    ).toStrictEqual([]);
+  });
+
+  it('should draw a value of a pattern within its maxlength instead of cutting it', () => {
+    const field = prepareField({
+      fieldName: 'site',
+      fieldType: 'String',
+      fieldValidateRules: ['minlength', 'maxlength', 'pattern'],
+      fieldValidateRulesMinlength: 6,
+      fieldValidateRulesMaxlength: 12,
+      fieldValidateRulesPattern: String.raw`^[a-z]+\.com$`,
+    });
+    const values = samples([field], 30).map(sample => sample.site);
+    expect(values.filter(value => typeof value !== 'string' || !/^[a-z]{2,8}\.com$/.test(value))).toStrictEqual([]);
+  });
+
+  it('should draw a value of a pattern with a back reference within the minlength of its field', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      fieldValidateRules: ['minlength', 'pattern'],
+      fieldValidateRulesMinlength: 20,
+      fieldValidateRulesPattern: String.raw`^(a+)\1$`,
+    });
+    const values = samples([field], 30).map(sample => sample.code);
+    expect(values.filter(value => typeof value !== 'string' || value.length < 20 || !/^(a+)\1$/.test(value))).toStrictEqual([]);
+  });
+
+  it('should warn once of a pattern giving no value within the length of its field', () => {
+    const warnings: string[] = [];
+    const warningGenerator = { jhipsterConfig: config, log: { warn: (message: string) => warnings.push(message), debug() {} } };
+    Object.setPrototypeOf(warningGenerator, BaseGenerator.prototype);
+    const field = prepareCommonFieldForTemplates(
+      entity,
+      { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[a-z]{300}$' } as any,
+      warningGenerator as any,
+    );
+    samples([field], 3);
+    samples([field], 3);
+    expect(warnings).toStrictEqual([
+      'The pattern ^[a-z]{300}$ of the field code gives no value of 0 to 255 characters (its minlength, and its maxlength or the 255 characters of its column): its fake data may be dropped or longer than its column.',
+    ]);
+  });
+
   it('should draw a duration as ISO 8601', () => {
     const [sample] = samples([prepareField({ fieldName: 'time', fieldType: 'Duration' })], 1);
     expect(sample.time).toMatch(/^PT\d+M$/);
@@ -295,6 +376,49 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     const [sample] = samples([prepareField({ fieldName: 'at', fieldType: 'Instant' })], 1);
     expect(sample.at).toBeInstanceOf(Date);
     expect((sample.at as Date).toISOString()).toMatch(/T\d{2}:\d{2}:00\.000Z$/);
+  });
+
+  describe('with a blob of a file', () => {
+    const file = '../fake-data/blob/hipster.png';
+    const base64 = (text: string) => Buffer.from(text).toString('base64');
+    // fieldTypeBinary is prepared by the common generator.
+    const blobField = (rules: Record<string, number> = {}) =>
+      prepareField({
+        fieldName: 'image',
+        fieldType: 'byte[]',
+        fieldTypeBinary: true,
+        fieldTypeBlobContent: 'image',
+        fieldValidateRules: Object.keys(rules),
+        ...Object.fromEntries(
+          Object.entries(rules).map(([rule, value]) => [`fieldValidateRules${rule[0].toUpperCase()}${rule.slice(1)}`, value]),
+        ),
+      });
+    const formats = (field: any) => {
+      const [sample] = samples([field], 1);
+      return {
+        ts: formatEntitySample([field], sample, 'ts').image,
+        json: formatEntitySample([field], sample, 'json-serializable').image,
+        csv: formatEntitySample([field], sample, 'csv').image,
+      };
+    };
+
+    it('should give the file of the fake data within its minbytes and maxbytes', () => {
+      expect(formats(blobField({ minbytes: 2, maxbytes: 10000 }))).toEqual({ ts: `'${file}'`, json: base64(file), csv: file });
+    });
+
+    it('should cut the file over its maxbytes, written as base64 in a CSV instead of the file', () => {
+      expect(formats(blobField({ maxbytes: 8 }))).toEqual({ ts: "'../fake-'", json: base64('../fake-'), csv: base64('../fake-') });
+    });
+
+    it('should complete the file under its minbytes to the characters a client measures it by', () => {
+      // A client measures 3 bytes by 4 characters of base64: 30 bytes take 40 characters.
+      const text = `${file}${'X'.repeat(11)}`;
+      expect(formats(blobField({ minbytes: 30 }))).toEqual({ ts: `'${text}'`, json: base64(text), csv: base64(text) });
+    });
+
+    it('should fail when no text fits both its minbytes and its maxbytes', () => {
+      expect(() => samples([blobField({ minbytes: 7, maxbytes: 8 })], 1)).toThrow(/minbytes 7 and maxbytes 8/);
+    });
   });
 
   describe('formatEntitySample', () => {

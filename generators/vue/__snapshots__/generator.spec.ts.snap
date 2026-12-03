@@ -225,6 +225,7 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
     },
   ],
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -663,6 +664,12 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -789,6 +796,9 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
   "clientRoot/src/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/content/scss/_bootstrap-variables.scss": {
     "stateCleared": "modified",
   },
@@ -858,17 +868,31 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-sonar.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
-        "value": "temp/test-results/lcov.info",
+        "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -1115,6 +1139,7 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
   ],
   "languagesToGenerateDefinition": Any<Array>,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -1649,6 +1674,12 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -1805,6 +1836,9 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
   "clientRoot/src/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/content/scss/_bootstrap-variables.scss": {
     "stateCleared": "modified",
   },
@@ -1875,17 +1909,31 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-sonar.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
-        "value": "temp/test-results/lcov.info",
+        "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -2141,6 +2189,7 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
     },
   ],
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -2594,6 +2643,12 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -2720,6 +2775,9 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
   "clientRoot/src/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/content/scss/_bootstrap-variables.scss": {
     "stateCleared": "modified",
   },
@@ -2783,17 +2841,31 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-sonar.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
-        "value": "temp/test-results/lcov.info",
+        "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -3050,6 +3122,7 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
   ],
   "languagesToGenerateDefinition": Any<Array>,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -3566,6 +3639,12 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -3722,6 +3801,9 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
   "src/main/webapp/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/content/scss/_bootstrap-variables.scss": {
     "stateCleared": "modified",
   },
@@ -3782,17 +3864,31 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-sonar.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
-        "value": "temp/test-results/lcov.info",
+        "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -4050,6 +4146,7 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
   ],
   "languagesToGenerateDefinition": Any<Array>,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -4657,6 +4754,12 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -4813,6 +4916,9 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
   "src/main/webapp/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/content/scss/_bootstrap-variables.scss": {
     "stateCleared": "modified",
   },
@@ -4881,17 +4987,31 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-sonar.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
-        "value": "temp/test-results/lcov.info",
+        "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -5147,6 +5267,7 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
     },
   ],
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -5567,6 +5688,12 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -5693,6 +5820,9 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
   "src/main/webapp/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/content/scss/_bootstrap-variables.scss": {
     "stateCleared": "modified",
   },
@@ -5759,17 +5889,31 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-sonar.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
-        "value": "temp/test-results/lcov.info",
+        "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -6026,6 +6170,7 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
     },
   ],
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -6455,6 +6600,12 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -6581,6 +6732,9 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
   "src/main/webapp/content/images/logo-jhipster.png": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/content/js/loading-error.js": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/content/scss/_bootstrap-variables.scss": {
     "stateCleared": "modified",
   },
@@ -6647,17 +6801,31 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts",
         "valueSep": ", ",
       },
       {
         "key": "sonar.testExecutionReportPaths",
-        "value": "temp/test-results/jest/TESTS-results-sonar.xml",
+        "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
-        "value": "temp/test-results/lcov.info",
+        "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",

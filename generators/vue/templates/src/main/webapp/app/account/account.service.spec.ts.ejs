@@ -70,7 +70,7 @@ describe('Account Service test suite', () => {
     axiosStub.get.mockResolvedValue({});
 
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(store.logon).toBeNull();
     expect(accountService.authenticated).toBe(false);
@@ -80,7 +80,7 @@ describe('Account Service test suite', () => {
   it('should init service and log out if already logged in before but no account found', async () => {
     axiosStub.get.mockResolvedValue({});
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(store.logon).toBeNull();
     expect(accountService.authenticated).toBe(false);
@@ -93,7 +93,7 @@ describe('Account Service test suite', () => {
       return Promise.resolve({});
     });
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(accountService.authenticated).toBe(false);
     expect(store.account).toBeNull();
@@ -102,7 +102,7 @@ describe('Account Service test suite', () => {
   it('should init service and check for authority after retrieving account but getAccount failed', async () => {
     axiosStub.get.mockRejectedValue(new Error());
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(accountService.hasAnyAuthorityAndCheckAuth('USER')).toBe(false);
   });
@@ -110,7 +110,7 @@ describe('Account Service test suite', () => {
   it('should init service and check for authority after retrieving account', async () => {
     axiosStub.get.mockResolvedValue({ status: 200, data: { authorities: ['USER'], langKey: 'en', login: 'ADMIN' } });
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(accountService.hasAnyAuthorityAndCheckAuth('USER')).toBe(true);
   });
@@ -118,7 +118,7 @@ describe('Account Service test suite', () => {
   it('should init service as not authenticated and not return any authorities admin and not retrieve account', async () => {
     axiosStub.get.mockRejectedValue(new Error());
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(accountService.hasAnyAuthorityAndCheckAuth('ADMIN')).toBe(false);
   });
@@ -126,7 +126,7 @@ describe('Account Service test suite', () => {
   it('should init service as not authenticated and not return authority user', async () => {
     axiosStub.get.mockRejectedValue(new Error());
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(accountService.hasAnyAuthorityAndCheckAuth('USER')).toBe(false);
   });
@@ -139,8 +139,8 @@ describe('Account Service test suite', () => {
     axiosStub.get.mockResolvedValue({ status: 200, data: { authorities: ['USER'], langKey: 'en', login: 'ADMIN' } });
     accountService = new AccountService(store);
 
-    await accountService.update();
-    await accountService.update();
+    await accountService.loadAccount();
+    await accountService.loadAccount();
 
     expect(axiosStub.get).toHaveBeenCalledOnce();
 <%_ if (authenticationTypeJwt) { _%>
@@ -160,7 +160,7 @@ describe('Account Service test suite', () => {
   it('should check any of the authorities', async () => {
     axiosStub.get.mockResolvedValue({ status: 200, data: { authorities: ['USER'], langKey: 'en', login: 'ADMIN' } });
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(accountService.hasAnyAuthorityAndCheckAuth(['ADMIN', 'USER'])).toBe(true);
     expect(accountService.hasAnyAuthorityAndCheckAuth(['ADMIN'])).toBe(false);

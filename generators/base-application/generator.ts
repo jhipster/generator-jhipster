@@ -307,6 +307,12 @@ export default class BaseApplicationGenerator<
       if (!config) {
         throw new Error(`The object ${name} is not declared in the objects of the .yo-rc.json file`);
       }
+      if (
+        config.fields !== undefined &&
+        (!Array.isArray(config.fields) || config.fields.some(field => typeof (field as { name?: unknown })?.name !== 'string'))
+      ) {
+        throw new Error(`The fields of the object ${name} of the .yo-rc.json file must be a list of fields with their name`);
+      }
       object = { ...structuredClone(config), name } as ApplicationObject;
       // Kept before its references are embedded, so an object referencing itself, directly or not, is the same instance.
       objects.set(name, object);
@@ -315,13 +321,16 @@ export default class BaseApplicationGenerator<
     return object;
   }
 
-  /** The objects of the application of a type, the name of the custom object handling them (`service`), sorted by name. */
-  findObjects(type: string): ApplicationObject[] {
+  /**
+   * The objects of the application of a type, the name of the custom object handling them (`service`), sorted by name,
+   * typed as the ones of that type are: `findObjects<Service>('service')`.
+   */
+  findObjects<T extends object = ApplicationObject>(type: string): T[] {
     return Object.entries<ApplicationObjectConfig>(this.#objectsStorage.getAll())
       .filter(([_name, config]) => config.type === type)
       .map(([name]) => name)
       .sort()
-      .map(name => this.getObject(name));
+      .map(name => this.getObject(name) as unknown as T);
   }
 
   /** The `objects` of the `.yo-rc.json` file, shared by the generators of the application. */
@@ -369,16 +378,32 @@ export default class BaseApplicationGenerator<
 
   /**
    * A copy of a value with the fields merged over it, the nested objects merged too: the referenced objects and entities
-   * are kept, and a list or a value of the fields replaces the one of the value.
+   * are kept, the fields of an object are merged by their name, in the order of the value with the new ones at the end,
+   * and another list or a value of the fields replaces the one of the value.
    */
   #mergeOver(value: Record<string, unknown>, fields: Record<string, unknown>): Record<string, unknown> {
     const mergeable = (item: unknown): item is Record<string, unknown> =>
       Boolean(item) && typeof item === 'object' && !Array.isArray(item) && !this.#embedded.has(item as object);
     const merged: Record<string, unknown> = { ...value };
     for (const [key, field] of Object.entries(fields)) {
-      merged[key] = mergeable(field) && mergeable(value[key]) ? this.#mergeOver(value[key], field) : field;
+      if (key === 'fields' && Array.isArray(field) && Array.isArray(value[key])) {
+        merged[key] = this.#mergeFieldsOver(value[key] as Record<string, unknown>[], field as Record<string, unknown>[]);
+      } else {
+        merged[key] = mergeable(field) && mergeable(value[key]) ? this.#mergeOver(value[key], field) : field;
+      }
     }
     return merged;
+  }
+
+  /** The fields of an object with the ones of the same name merged over them, and the other ones added at the end. */
+  #mergeFieldsOver(fields: Record<string, unknown>[], overFields: Record<string, unknown>[]): Record<string, unknown>[] {
+    const overByName = new Map(overFields.map(field => [field.name, field]));
+    const merged = fields.map(field => {
+      const over = overByName.get(field.name);
+      return over ? this.#mergeOver(field, over) : field;
+    });
+    const names = new Set(fields.map(field => field.name));
+    return [...merged, ...overFields.filter(field => !names.has(field.name))];
   }
 
   /** The object (`#/objects/<Name>`) or the entity (`.jhipster/<Entity>.json`) a reference names. */
@@ -842,7 +867,7 @@ export default class BaseApplicationGenerator<
         this.#getEntitiesDataToPrepare().forEach(({ description, ...data }) => {
           this.log.debug(`Queueing entity tasks ${PREPARING_EACH_ENTITY} for ${description}`);
           const args = this.getArgsForPriority(PREPARING_EACH_ENTITY);
-          const entityDefaults = withDefaults(this.enableDelayedMutations(data.entity));
+          const entityDefaults = withDefaults(this.enableDelayedMutations(data.entity, { finalizeAt: POST_PREPARING_EACH_ENTITY_QUEUE }));
           tasks.forEach(task => {
             this.queueTask({
               ...task,
@@ -863,7 +888,7 @@ export default class BaseApplicationGenerator<
         this.#getEntitiesFieldsDataToPrepare().forEach(({ description, ...data }) => {
           this.log.debug(`Queueing entity tasks ${PREPARING_EACH_ENTITY_FIELD} for ${description}`);
           const args = this.getArgsForPriority(PREPARING_EACH_ENTITY_FIELD);
-          const fieldDefaults = withDefaults(this.enableDelayedMutations(data.field));
+          const fieldDefaults = withDefaults(this.enableDelayedMutations(data.field, { finalizeAt: POST_PREPARING_EACH_ENTITY_QUEUE }));
           tasks.forEach(task => {
             this.queueTask({
               ...task,
@@ -884,7 +909,9 @@ export default class BaseApplicationGenerator<
         this.#getEntitiesRelationshipsDataToPrepare().forEach(({ description, ...data }) => {
           this.log.debug(`Queueing entity tasks ${PREPARING_EACH_ENTITY_RELATIONSHIP} for ${description}`);
           const args = this.getArgsForPriority(PREPARING_EACH_ENTITY_RELATIONSHIP);
-          const relationshipDefaults = withDefaults(this.enableDelayedMutations(data.relationship));
+          const relationshipDefaults = withDefaults(
+            this.enableDelayedMutations(data.relationship, { finalizeAt: POST_PREPARING_EACH_ENTITY_QUEUE }),
+          );
           tasks.forEach(task => {
             this.queueTask({
               ...task,
@@ -894,6 +921,10 @@ export default class BaseApplicationGenerator<
         });
       },
     });
+
+    // The delayed defaults of the entities, their fields and their relationships are applied once every generator prepared
+    // them: queued once by the folder of the application, it runs before every post preparing task of its entities.
+    this.queueMutationsFinalization(POST_PREPARING_EACH_ENTITY_QUEUE);
 
     this.queueTask({
       queueName: POST_PREPARING_EACH_ENTITY_QUEUE,

@@ -25,7 +25,7 @@ import { checkImages, configureImageNames } from '../base-workspaces/internal/do
 import type { Features as BaseWorkspacesFeatures } from '../base-workspaces/types.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../spring-boot/generators/data-relational/support/index.ts';
 
-import { applicationFiles, writeDeploymentFiles } from './files.ts';
+import { applicationFiles, keycloakRealmFiles, writeDeploymentFiles } from './files.ts';
 import type {
   Config as KubernetesConfig,
   Deployment as KubernetesDeployment,
@@ -69,7 +69,7 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
   }
 
   get [BaseWorkspacesGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get preparingWorkspaces() {
@@ -79,7 +79,7 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PREPARING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.preparingWorkspaces);
+    return this.preparingWorkspaces;
   }
 
   get writing() {
@@ -95,12 +95,17 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
           sections: writeDeploymentFiles('k8s'),
           context: deployment,
         });
+        await this.writeFiles({
+          sections: keycloakRealmFiles('k8s'),
+          context: deployment,
+          rootTemplatesPath: this.fetchFromInstalledJHipster('docker/templates/docker'),
+        });
       },
     });
   }
 
   get [BaseWorkspacesGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get end() {
@@ -159,7 +164,7 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
   }
 
   get [BaseWorkspacesGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

@@ -34,7 +34,14 @@ import type { Config as SpringBootConfig } from '../spring-boot/types.d.ts';
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntitiesFiles, writeEntitiesFiles } from './entity-files-react.ts';
 import { writeFiles } from './files-react.ts';
-import { isTranslatedReactFile, translateReactFilesTransform } from './support/index.ts';
+import {
+  addAdminRoute,
+  addIconImport,
+  addItemToAccountMenu,
+  addItemToAdminMenu,
+  isTranslatedReactFile,
+  translateReactFilesTransform,
+} from './support/index.ts';
 import type {
   Application as ReactApplication,
   Config as ReactConfig,
@@ -49,7 +56,6 @@ import type {
 const { CommonDBTypes } = fieldTypes;
 const TYPE_BOOLEAN = CommonDBTypes.BOOLEAN;
 const { REACT } = clientFrameworkTypes;
-const REGEX_LITERAL_REPLACEMENTS: Record<string, string> = { '/': String.raw`\/`, [String.raw`\'`]: "'" };
 
 /**
  * Client constants backing the values of `clientConstantsAsValues` fields, by field type.
@@ -111,7 +117,7 @@ export default class ReactGenerator extends ReactApplicationGenerator {
   }
 
   get [ReactApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -119,6 +125,10 @@ export default class ReactGenerator extends ReactApplicationGenerator {
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:eslint');
         await this.composeWithJHipster('jhipster:client:common');
+        if (this.jhipsterConfigWithDefaults.skipServer) {
+          // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
+          await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
+        }
         // The models of the entities are the types of the REST API.
         await this.composeWithJHipster('jhipster:client:rest-domain');
         if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {
@@ -129,7 +139,7 @@ export default class ReactGenerator extends ReactApplicationGenerator {
   }
 
   get [ReactApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -173,6 +183,34 @@ ${comment}
               contentToCheck: style,
             }),
           );
+        };
+
+        source.addIconImport = args => {
+          const ignoreNonExisting = this.ignoreNeedlesError && 'Icon imports not updated with icon';
+          this.editFile(`${application.clientSrcDir}app/config/icon-loader.ts`, { ignoreNonExisting }, addIconImport(args));
+        };
+
+        source.addItemToAdminMenu = args => {
+          this.editFile(
+            `${application.clientSrcDir}app/shared/layout/menus/admin.tsx`,
+            addItemToAdminMenu({ enableTranslation: application.enableTranslation, ...args }),
+          );
+          if (args.icon) {
+            source.addIconImport!({ icon: args.icon });
+          }
+        };
+
+        source.addAdminRoute = args =>
+          this.editFile(`${application.clientSrcDir}app/modules/administration/index.tsx`, addAdminRoute(args));
+
+        source.addItemToAccountMenu = args => {
+          this.editFile(
+            `${application.clientSrcDir}app/shared/layout/menus/account.tsx`,
+            addItemToAccountMenu({ enableTranslation: application.enableTranslation, ...args }),
+          );
+          if (args.icon) {
+            source.addIconImport!({ icon: args.icon });
+          }
         };
 
         source.addEntitiesToClient = ({ application, entities }) => {
@@ -234,7 +272,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get postPreparing() {
@@ -248,7 +286,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   get preparingEachEntity() {
@@ -263,7 +301,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
@@ -278,12 +316,8 @@ ${comment}
         }
         const { fieldValidateRulesPattern } = field;
         if (fieldValidateRulesPattern !== undefined) {
-          // Regex literal: escape unescaped `/`, drop the useless escape of `\'` (as produced by JDL), keep other escapes.
-          field.fieldValidateRulesPatternReact ??= fieldValidateRulesPattern.replace(
-            /\\.|\//g,
-            match => REGEX_LITERAL_REPLACEMENTS[match] ?? match,
-          );
-          // Single-quoted string literal content.
+          // Single-quoted string literal content, given to `new RegExp` by the form, as Angular and Vue do: a regex literal
+          // would expose every useless escape of the pattern to the lint (`no-useless-escape`).
           field.fieldValidateRulesPatternReactString ??= fieldValidateRulesPattern.replace(/\\/g, '\\\\').replace(/'/g, String.raw`\'`);
         }
       },
@@ -291,7 +325,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get postPreparingEachEntity() {
@@ -319,7 +353,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparingEachEntity);
+    return this.postPreparingEachEntity;
   }
 
   get default() {
@@ -340,7 +374,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
@@ -373,7 +407,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -384,7 +418,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -424,8 +458,8 @@ ${comment}
         const { clientI18nDir, clientDistDir, clientSrcDir, temporaryDir } = application;
         source.addSonarProperties?.([
           { key: 'sonar.test.inclusions', value: `${clientSrcDir}app/**/*.spec.ts, ${clientSrcDir}app/**/*.spec.tsx`, valueSep: ', ' },
-          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/jest/TESTS-results-vitest.xml` },
-          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info` },
+          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/TESTS-results-vitest.xml`, valueSep: ', ' },
+          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info`, valueSep: ', ' },
           {
             key: 'sonar.exclusions',
             value: `${clientSrcDir}content/**/*.*, ${clientI18nDir}*.ts, ${clientDistDir}**/*.*`,
@@ -437,7 +471,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -447,7 +481,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   get end() {
@@ -464,7 +498,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

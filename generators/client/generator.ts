@@ -96,7 +96,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -119,7 +119,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -155,7 +155,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get postPreparing() {
@@ -186,7 +186,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   get preparingEachEntity() {
@@ -200,7 +200,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
@@ -214,7 +214,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get preparingEachEntityRelationship() {
@@ -230,7 +230,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get writing() {
@@ -245,7 +245,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -262,11 +262,23 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
+      sonarSources({ application, source }) {
+        const { clientFrameworkBuiltIn, clientSrcDir } = application;
+        // The source folder of the client in sonar.sources and sonar.tests: src when it is in it, the folder of the backend,
+        // which Sonar does not take twice.
+        if (clientFrameworkBuiltIn) {
+          const clientSources = clientSrcDir.startsWith('src/') ? 'src' : clientSrcDir.slice(0, -1);
+          source.addSonarProperties?.([
+            { key: 'sonar.sources', value: clientSources, valueSep: ', ' },
+            { key: 'sonar.tests', value: clientSources, valueSep: ', ' },
+          ]);
+        }
+      },
       packageJsonScripts({ application }) {
         if (!application.clientFrameworkBuiltIn) {
           return;
@@ -302,6 +314,6 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

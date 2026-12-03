@@ -21,7 +21,7 @@ import type { ComposeOptions } from 'yeoman-generator';
 import { getConfigWithDefaults } from '../../lib/jhipster/default-application-options.ts';
 import { mutateDefaults } from '../../lib/utils/index.ts';
 import BaseGenerator from '../base/index.ts';
-import { POST_WRITING_OBJECTS, PRIORITY_NAMES, WRITING_OBJECTS, priorityMatches } from '../base-core/priorities.ts';
+import { POST_WRITING_OBJECTS, PRIORITY_NAMES, QUEUES, WRITING_OBJECTS, priorityMatches } from '../base-core/priorities.ts';
 import type { GenericTask, TaskGroup } from '../base-core/types.ts';
 import type GeneratorsByNamespace from '../types.ts';
 
@@ -98,6 +98,17 @@ export default class BaseSimpleApplicationGenerator<
       },
       ...features,
     } as Features);
+
+    if (this.options.help) {
+      return;
+    }
+
+    // The delayed defaults of the application are applied once every generator prepared it: queued by each generator
+    // before its own tasks, once by the folder of the application (a workspace has one for each of its applications), it
+    // runs before every post preparing task of the application.
+    this.on('before:queueOwnTasks', () => {
+      this.queueMutationsFinalization(QUEUES.POST_PREPARING_QUEUE);
+    });
   }
 
   override get context(): Application {
@@ -109,8 +120,11 @@ export default class BaseSimpleApplicationGenerator<
   }
 
   get #application(): Application {
-    return this.getContextData(CONTEXT_DATA_APPLICATION_KEY, {
-      factory: () => this.enableDelayedMutations({} as Application, { autoDelay: true }),
+    // Declared each time it is read, as one created by another generator or by a test of the folder too: its delayed
+    // defaults are applied once every generator prepared it, at the start of postPreparing.
+    return this.enableDelayedMutations(this.getContextData(CONTEXT_DATA_APPLICATION_KEY, { factory: () => ({}) as Application }), {
+      autoDelay: true,
+      finalizeAt: QUEUES.POST_PREPARING_QUEUE,
     });
   }
 

@@ -21,6 +21,9 @@
     <div class="col-lg-6 col-md-8 col-sm-10">
       <h1 id="login-title" data-cy="loginTitle">{{ t$('login.title') }}</h1>
       <div>
+        <b-alert data-cy="sessionExpired" variant="warning" :model-value="sessionExpired && !authenticationError">{{
+          t$('login.messages.error.sessionExpired')
+        }}</b-alert>
         <b-alert
           data-cy="loginError"
           variant="danger"
@@ -29,7 +32,7 @@
         ></b-alert>
       </div>
       <div>
-        <b-form @submit.prevent="doLogin()">
+        <b-form class="mb-3" @submit.prevent="doLogin()">
           <b-form-group :label="t$('global.form[\'username.label\']')" label-for="username">
             <b-form-input
               id="username"
@@ -66,7 +69,6 @@
             <b-button data-cy="submit" type="submit" variant="primary">{{ t$('login.form.button') }}</b-button>
           </div>
         </b-form>
-        <p></p>
 <%_ if (generateUserManagement) { _%>
         <div>
           <b-alert :model-value="true" variant="warning">
@@ -108,6 +110,12 @@ const { t: t$ } = useI18n();
 <%_ } _%>
 
 const authenticationError = ref(false);
+// A session that expired leaves for the login, which tells it.
+const sessionExpired = ref(window.history.state?.sessionExpired === true);
+if (sessionExpired.value) {
+  // Told once: a reload of the login, or a return to it, does not tell it again.
+  window.history.replaceState({ ...window.history.state, sessionExpired: undefined }, '');
+}
 const submitted = ref(false);
 const login = ref<string | null>(null);
 const password = ref<string | null>(null);
@@ -159,6 +167,7 @@ const doLogin = async () => {
 
 defineExpose({
   authenticationError,
+  sessionExpired,
   submitted,
   login,
   password,

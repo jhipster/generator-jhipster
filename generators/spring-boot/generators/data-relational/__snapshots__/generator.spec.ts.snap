@@ -74,10 +74,7 @@ public class Note implements Serializable {
         if (this == o) {
             return true;
         }
-        if (!(o instanceof Note)) {
-            return false;
-        }
-        return getId() != null && getId().equals(((Note) o).getId());
+        return o instanceof Note other && getId() != null && getId().equals(other.getId());
     }
 
     @Override
@@ -178,10 +175,7 @@ public class Note implements Serializable {
         if (this == o) {
             return true;
         }
-        if (!(o instanceof Note)) {
-            return false;
-        }
-        return getId() != null && getId().equals(((Note) o).getId());
+        return o instanceof Note other && getId() != null && getId().equals(other.getId());
     }
 
     @Override

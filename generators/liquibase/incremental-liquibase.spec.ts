@@ -18,8 +18,8 @@
  */
 
 import { before, describe, expect, it } from 'expect-node';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import path, { basename, join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import { SERVER_MAIN_RES_DIR } from '../generator-constants.ts';
 import type GeneratorsByNamespace from '../types.ts';
@@ -209,6 +209,7 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:spring-boot:data-relational',
   'jhipster:spring-boot:liquibase',
   'liquibase',
+  'jhipster:liquibase:entity-changes',
 ];
 
 describe('generator - app - --incremental-changelog', () => {
@@ -237,16 +238,7 @@ describe('generator - app - --incremental-changelog', () => {
           .withJHipsterConfig({ incrementalChangelog: true })
           .withMockedSource({ except: exceptSourceMethods })
           .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
-          .doInDir(cwd => {
-            incrementalFiles.forEach(filePath => {
-              filePath = join(cwd, filePath);
-              const dirname = path.dirname(filePath);
-              if (!existsSync(dirname)) {
-                mkdirSync(dirname, { recursive: true });
-              }
-              writeFileSync(filePath, basename(filePath));
-            });
-          });
+          .withFiles(Object.fromEntries(incrementalFiles.map(filePath => [filePath, basename(filePath)])));
       });
 
       it('should create application', () => {
@@ -272,16 +264,7 @@ describe('generator - app - --incremental-changelog', () => {
           .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
           .withJHipsterConfig({ incrementalChangelog: true })
           .withOptions({ recreateInitialChangelog: true })
-          .doInDir(cwd => {
-            incrementalFiles.forEach(filePath => {
-              filePath = join(cwd, filePath);
-              const dirname = path.dirname(filePath);
-              if (!existsSync(dirname)) {
-                mkdirSync(dirname, { recursive: true });
-              }
-              writeFileSync(filePath, basename(filePath));
-            });
-          });
+          .withFiles(Object.fromEntries(incrementalFiles.map(filePath => [filePath, basename(filePath)])));
       });
 
       it('should create application', () => {
@@ -514,6 +497,67 @@ entity Customer {
     it('should take its incrementalChangelogDate from the incremental section of master.xml', () => {
       runResult.assertJsonFileContent('.jhipster/Customer.json', { annotations: { incrementalChangelogDate: '20200101000100' } });
       runResult.assertNoFileContent('.jhipster/Customer.json', '"changelogDate"');
+    });
+  });
+
+  describe('when adding a field to an entity of a 9.4.0 application with a back reference named after the entity', () => {
+    const entities = (relationship: string, invoiceFields = '') => `
+entity Member {
+    name String
+}
+entity Invoice {
+    total Integer${invoiceFields}
+}
+relationship OneToMany {
+    ${relationship}
+}
+`;
+    before(async () => {
+      // The relationship named as 9.4.0 named it, `member`, which a relationship without name gets in this version only for an older application.
+      await helpers
+        .runJDL(`${jdlApplication}${entities('Member{publishedInvoices} to Invoice{member}')}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await helpers
+        .runJDLInApplication(`${jdlApplication}${entities('Member{publishedInvoices} to Invoice', '\n    note String')}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' })
+        .doInDir(cwd => {
+          // The entity files as 9.4.0 wrote them for the unidirectional relationship: no name on the relationship, no back reference.
+          const memberFile = join(cwd, '.jhipster/Member.json');
+          const member = JSON.parse(readFileSync(memberFile).toString());
+          for (const relationship of member.relationships) {
+            delete relationship.otherEntityRelationshipName;
+          }
+          writeFileSync(memberFile, JSON.stringify(member));
+          const invoiceFile = join(cwd, '.jhipster/Invoice.json');
+          writeFileSync(invoiceFile, JSON.stringify({ ...JSON.parse(readFileSync(invoiceFile).toString()), relationships: [] }));
+          const yoRcFile = join(cwd, '.yo-rc.json');
+          const yoRc = JSON.parse(readFileSync(yoRcFile).toString());
+          writeFileSync(
+            yoRcFile,
+            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.4.0' } }),
+          );
+        });
+    });
+
+    it('should save the name of the back reference', () => {
+      runResult.assertJsonFileContent('.jhipster/Member.json', {
+        relationships: [{ relationshipName: 'publishedInvoices', options: { backReferenceName: 'member' } }],
+      });
+    });
+    it('should only add the column of the field', () => {
+      const changelogs = Object.keys(runResult.getSnapshot('**/config/liquibase/changelog/20200102*_Invoice.xml'));
+      // No changelog of constraints: the foreign key of the back reference stays.
+      expect(changelogs.map(file => basename(file))).toEqual([
+        '20200102000100_updated_entity_Invoice.xml',
+        '20200102000100_updated_entity_migrate_Invoice.xml',
+      ]);
+      const changelog = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_Invoice.xml`;
+      runResult.assertFileContent(changelog, 'column name="note"');
+      runResult.assertNoFileContent(changelog, 'dropColumn');
+      runResult.assertNoFileContent(changelog, 'member_as_published_invoices_id');
     });
   });
 

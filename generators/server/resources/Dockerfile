@@ -10,7 +10,7 @@ LABEL ALIAS=jhipster-control-center
 FROM jhipster/consul-config-loader:v0.4.1
 LABEL ALIAS=consul-config-loader
 
-FROM postgres:18.6
+FROM postgres:19.0
 LABEL ALIAS=postgresql
 
 FROM quay.io/keycloak/keycloak:26.8.2-3
@@ -18,7 +18,7 @@ LABEL ALIAS=keycloak
 
 FROM mysql:26.10.0
 
-FROM mariadb:13.0.2
+FROM mariadb:13.1.2
 
 FROM mongo:9.0.8
 LABEL ALIAS=mongodb
@@ -31,19 +31,19 @@ FROM cassandra:6.0
 FROM mcr.microsoft.com/mssql/server:2025-latest
 LABEL ALIAS=mssql
 
-FROM neo4j:5.26.33
+FROM neo4j:5.26.34
 
 FROM hazelcast/management-center:5.12.1
 LABEL ALIAS=hazelcast
 
 FROM memcached:1.6.45-alpine
 
-FROM redis:8.10.3
+FROM redis:8.12.0
 
 FROM apache/kafka-native:4.3.1
 LABEL ALIAS=kafka
 
-FROM apachepulsar/pulsar:4.2.4
+FROM apachepulsar/pulsar:5.0.1
 LABEL ALIAS=pulsar
 
 FROM sonarqube:26.11.0.134175-community
@@ -55,13 +55,13 @@ LABEL ALIAS=consul
 FROM prom/prometheus:v3.16.0
 LABEL ALIAS=prometheus
 
-FROM prom/alertmanager:v0.35.0
+FROM prom/alertmanager:v0.35.1
 LABEL ALIAS=prometheus-alertmanager
 
 FROM quay.io/coreos/prometheus-operator:v0.42.1
 LABEL ALIAS=prometheus-operator
 
-FROM grafana/grafana:13.3.1
+FROM grafana/grafana:13.3.2
 LABEL ALIAS=grafana
 
 FROM quay.io/coreos/grafana-watcher:v0.0.8

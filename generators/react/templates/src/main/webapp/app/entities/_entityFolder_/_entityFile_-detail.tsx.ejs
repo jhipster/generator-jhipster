@@ -21,13 +21,8 @@ import { useEffect
 , useState
 <%_ } _%> } from 'react';
 import { <%- builtInUserManagement ? 'Badge, ' : '' %><%- readOnly ? '' : 'Button, ' %>Col, <%- anyFieldHasDocumentation ? 'OverlayTrigger, ' : '' %>Row<%- anyFieldHasDocumentation ? ', Tooltip' : '' %> } from 'react-bootstrap';
-import {
-  Translate,
-<%_ if (anyFieldIsDateDerived) { _%>
-  TextFormat
-<%_ } _%>
-} from 'react-jhipster';
-import { Link, <%- readOnly ? '' : 'useNavigate, ' %>useParams } from 'react-router';
+import { Translate } from 'react-jhipster';
+import { Link, useNavigate, useParams } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
@@ -41,6 +36,10 @@ import { DurationFormat } from 'app/shared/DurationFormat';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import { byteSize, openFile } from 'app/shared/jhipster/data-utils';
 <%_ } _%>
+<%_ if (anyFieldIsDateDerived) { _%>
+import { formatDate } from 'app/shared/util/date-utils';
+<%_ } _%>
+import { leaveWhenNotFound } from 'app/shared/util/entity-utils';
 
 <%_ if (!readOnly) { _%>
 import <%- entityReactName %>DeleteDialog from './<%- entityFileName %>-delete-dialog';
@@ -51,13 +50,13 @@ export const <%- entityReactName %>Detail = () => {
   const dispatch = useAppDispatch();
 
   const { id } = useParams<'id'>();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    dispatch(getEntity(id!));
+    dispatch(getEntity(id!)).unwrap().catch(leaveWhenNotFound(navigate));
   }, []);
 
 <%_ if (!readOnly) { _%>
-  const navigate = useNavigate();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
 <%_ } _%>
@@ -99,11 +98,11 @@ export const <%- entityReactName %>Detail = () => {
   <%_ } else if (field.fieldTypeBoolean) { _%>
               {<%- entityInstance %>Entity.<%- fieldName %> ? 'true' : 'false'}
   <%_ } else if (field.fieldTypeTimed) { _%>
-              {<%- entityInstance %>Entity.<%- fieldName %> ? <TextFormat value={<%- entityInstance %>Entity.<%- fieldName %>} type="date" format={APP_DATE_FORMAT} /> : null}
+              {formatDate(<%- entityInstance %>Entity.<%- fieldName %>, APP_DATE_FORMAT)}
   <%_ } else if (field.fieldTypeDuration) { _%>
               {<%- entityInstance %>Entity.<%- fieldName %> ? <DurationFormat value={<%- entityInstance %>Entity.<%- fieldName %>} /> : null} ({<%- entityInstance %>Entity.<%- fieldName %>})
   <%_ } else if (field.fieldTypeLocalDate) { _%>
-              {<%- entityInstance %>Entity.<%- fieldName %> ? <TextFormat value={<%- entityInstance %>Entity.<%- fieldName %>} type="date" format={APP_LOCAL_DATE_FORMAT} /> : null}
+              {formatDate(<%- entityInstance %>Entity.<%- fieldName %>, APP_LOCAL_DATE_FORMAT)}
   <%_ } else if (field.fieldTypeBinary) { _%>
     <%_ if (field.blobContentTypeText) { _%>
                 {<%- entityInstance %>Entity.<%- field.fieldName %>}
@@ -191,8 +190,9 @@ export const <%- entityReactName %>Detail = () => {
 <%_ if (!readOnly) { _%>
         &nbsp;
         <Link to={`/<%- entityPage %>/${<%- entityInstance %>Entity.<%- primaryKey.name %>}/edit`} replace className="btn btn-primary">
-          <FontAwesomeIcon icon="pencil-alt" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
+          <FontAwesomeIcon icon="pencil" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
         </Link>
+        &nbsp;
         <Button onClick={() => setShowDeleteDialog(true)}<% if (builtInUserManagement) { %> disabled={account.login === <%- entityInstance %>Entity.login}<% } %> variant="danger" data-cy="entityDeleteButton">
           <FontAwesomeIcon icon="trash" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.delete">Delete</Translate></span>
         </Button>

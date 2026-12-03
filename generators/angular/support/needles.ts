@@ -19,7 +19,14 @@
 import { upperFirstCamelCase } from '../../../lib/utils/index.ts';
 import { createNeedleCallback } from '../../base-core/support/needles.ts';
 import { joinCallbacks } from '../../base-core/support/write-files.ts';
-import type { Application as ClientApplication, Entity as ClientEntity } from '../../client/types.d.ts';
+import type {
+  Application as ClientApplication,
+  ClientAccountMenuItem,
+  ClientMenuItem,
+  Entity as ClientEntity,
+} from '../../client/types.d.ts';
+import { addNamedImports } from '../../javascript-simple-application/support/imports.ts';
+import { addListItem } from '../../javascript-simple-application/support/list-items.ts';
 
 export function addRoute({
   needle,
@@ -110,13 +117,22 @@ export function addAdminEntitiesRoute<const E extends ClientEntity, const A exte
   );
 }
 
-type MenuItem = {
+type MenuItem = ClientMenuItem & {
   jhiPrefix: string;
   enableTranslation?: boolean;
-  route: string;
-  translationKey?: string;
-  icon?: string;
-  name?: string;
+};
+
+/** The conditions an item is shown with, joined, none without them. */
+const joinConditions = (...conditions: (string | undefined)[]): string | undefined => {
+  const given = conditions.filter(Boolean);
+  if (given.length < 2) return given[0];
+  return given.map(condition => `(${condition})`).join(' && ');
+};
+
+/** The condition of the account an item of the account menu is shown with, in the navbar. */
+const accountCondition = (authenticated?: boolean): string | undefined => {
+  if (authenticated === undefined) return undefined;
+  return authenticated ? 'accountRef !== null' : 'accountRef === null';
 };
 
 export function addItemToMenu({
@@ -127,15 +143,17 @@ export function addItemToMenu({
   route,
   translationKey,
   name = '',
+  if: condition,
 }: MenuItem & { needle: string }) {
   const routerLink = `routerLink="/${route}"`;
-  const contentToAdd = `
+  const item = `
         <li>
           <a class="dropdown-item" ${routerLink} routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="collapseNavbar()">
             <fa-icon icon="${icon}" [fixedWidth]="true" />
             <span${enableTranslation ? ` ${jhiPrefix}Translate="${translationKey}"` : ''}>${name}</span>
           </a>
         </li>`;
+  const contentToAdd = condition ? `\n        @if (${condition}) {${item.replaceAll('\n', '\n  ')}\n        }` : item;
 
   return createNeedleCallback({
     needle,
@@ -150,17 +168,21 @@ export const addItemToAdminMenu = (menu: MenuItem) =>
     ...menu,
   });
 
+/** An item at the end of the account menu, shown with an authenticated account, without one, or always. */
+export const addItemToAccountMenu = ({ authenticated, ...menu }: MenuItem & ClientAccountMenuItem) =>
+  addItemToMenu({
+    needle: 'add-element-to-account-menu',
+    ...menu,
+    if: joinConditions(accountCondition(authenticated), menu.if),
+  });
+
+/** Adds an icon to the named imports of @fortawesome/free-solid-svg-icons, and to the list of the icons before its add-icon-import needle. */
 export const addIconImport = ({ icon }: { icon: string }) => {
   const iconImport = `fa${upperFirstCamelCase(icon)}`;
-  return createNeedleCallback({
-    needle: 'jhipster-needle-add-icon-import',
-    contentToCheck: new RegExp(String.raw`\b${iconImport}\b`),
-    contentToAdd: (content, { indentPrefix }) =>
-      content.replace(
-        /(\r?\n)(\s*)\/\/ jhipster-needle-add-icon-import/g,
-        `\n${indentPrefix}${iconImport},\n${indentPrefix}// jhipster-needle-add-icon-import`,
-      ),
-  });
+  return joinCallbacks(
+    addNamedImports({ module: '@fortawesome/free-solid-svg-icons', names: [iconImport] }),
+    addListItem({ needle: 'add-icon-import', item: iconImport }),
+  );
 };
 
 export function addToEntitiesMenu<const E extends ClientEntity, const A extends ClientApplication<E>>({

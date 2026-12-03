@@ -38,6 +38,12 @@
       "fieldValidateRules": ["pattern"],
       "fieldValidateRulesPattern": "^[a-zA-Z ,.\\'-]*$"
     },
+    {
+      "fieldName": "stringSlashPatternTom",
+      "fieldType": "String",
+      "fieldValidateRules": ["pattern"],
+      "fieldValidateRulesPattern": "^[0-9/.\\-]*$"
+    },
     { "fieldName": "integerTom", "fieldType": "Integer" },
     { "fieldName": "integerReadonly", "fieldType": "Integer", "options": { "readonly": true } },
     { "fieldName": "integerRequiredTom", "fieldType": "Integer", "fieldValidateRules": ["required"] },

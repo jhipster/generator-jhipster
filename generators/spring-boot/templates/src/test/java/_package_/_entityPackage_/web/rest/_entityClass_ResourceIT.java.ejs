@@ -25,6 +25,13 @@ import static <%- packageName %>.test.util.TestUtil.createUpdateProxyForBean;
 import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdateBody;
 <%_ } _%>
 <%_ const filterTestableRelationships = (reactive ? relationships.filter(rel => rel.ownerSide && !rel.collection) : relationships).filter(rel => (rel.persistableRelationship || (databaseTypeSql && rel.relationshipManyToMany)) && !rel.otherEntity.hasCyclicRequiredRelationship);
+    // The entities of those relationships, each one once: several relationships may target the same entity.
+    const filterTestableOtherEntities = [...new Set(filterTestableRelationships.map(rel => rel.otherEntity))];
+    // The one-to-one relationships the entity is not the owner of, in a reactive application: the entities free for them are
+    // listed with an entity of the owner side inserted without the relationship, its join column null.
+    const freeOneToOneRelationships = databaseTypeSql && reactive ? relationships.filter(rel =>
+      rel.relationshipOneToOne && !rel.ownerSide && !rel.otherEntity.builtInUser && !rel.otherEntity.primaryKey?.derived
+      && !rel.otherEntity.anyRelationshipIsRequired && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
     const fieldsToTest = fields.filter(
       field =>
         !field.id
@@ -106,13 +113,14 @@ import <%- relationship.otherEntity.entityAbsolutePackage %>.domain.<%- relation
         .filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage),
     );
     noCascadeOtherEntities.filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage).forEach(otherEntity => otherEntityResourceITs.add(otherEntity));
+    freeOneToOneRelationships.map(rel => rel.otherEntity).filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage).forEach(otherEntity => otherEntityResourceITs.add(otherEntity));
 _%>
 <%_ for (const otherEntity of otherEntityResourceITs) { _%>
 import <%- otherEntity.entityAbsolutePackage %>.web.rest.<%- otherEntity.entityNameCapitalized %>ResourceIT;
 <%_ } _%>
 <%_ if (jpaMetamodelFiltering && reactive) { _%>
-  <%_ for (const relationship of filterTestableRelationships) { _%>
-import <%- relationship.otherEntity.entityAbsolutePackage %>.repository.<%- relationship.otherEntity.entityNameCapitalized %>Repository;
+  <%_ for (const otherEntity of filterTestableOtherEntities) { _%>
+import <%- otherEntity.entityAbsolutePackage %>.repository.<%- otherEntity.entityNameCapitalized %>Repository;
   <%_ } _%>
 <%_ } else { _%>
   <%_ for (const otherEntity of noCascadeOtherEntities) { _%>
@@ -385,9 +393,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     private <%- persistClass %> inserted<%- persistClass %>;
 
 <%_ if (jpaMetamodelFiltering && reactive) { _%>
-  <%_ for (const relationship of filterTestableRelationships.filter(rel => !rel.otherEntity.builtInUser)) { _%>
+  <%_ for (const otherEntity of filterTestableOtherEntities.filter(otherEntity => !otherEntity.builtInUser)) { _%>
     @Autowired
-    private <%- relationship.otherEntity.entityNameCapitalized %>Repository <%- relationship.otherEntity.persistInstance %>Repository;
+    private <%- otherEntity.entityNameCapitalized %>Repository <%- otherEntity.persistInstance %>Repository;
   <%_ } _%>
 <%_ } else { _%>
   <%_ for (const otherEntity of noCascadeOtherEntities) { _%>
@@ -462,6 +470,12 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             <%- otherEntityName %> = TestUtil.findAll(em, <%- relationship.otherEntity.persistClass %>.class).getFirst();
         }
             <%_ } _%>
+          <%_ } else if (databaseTypeSql && reactive && otherEntity.primaryKey?.derived) { _%>
+            <%_ const mapsIdRelationship = otherEntity.primaryKey.relationships[0]; _%>
+        <%- otherEntityName %> = <%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.create<%- (fieldStatus === 'UPDATED_') ? 'Updated' : '' %>Entity(<%- otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
+        // The template inserts it as it is: its id is the one of the entity it maps, as its repository sets it
+        <%- otherEntityName %>.<%- otherEntity.primaryKey.propertyConsumerName %>(<%- otherEntityName %>.<%- mapsIdRelationship.propertySupplierName %>().<%- mapsIdRelationship.otherEntity.primaryKey.propertySupplierName %>());
+        <%- otherEntityName %> = template.insert(<%- otherEntityName %>).block();
           <%_ } else { _%>
         <%- otherEntityName %> = <%- createEntityPrefix %><%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.create<%- (fieldStatus === 'UPDATED_') ? 'Updated' : '' %>Entity(<%- (databaseType === 'sql' && otherEntity.anyRelationshipIsRequired) ? entityManagerVariable : '' %>)<%- createEntityPostfix %>;
           <%_ } _%>
@@ -527,6 +541,21 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         }
 <%_ if (databaseTypeSql && reactive) { _%>
         deleteEntities(template);
+  <%_ if (jpaMetamodelFiltering) { _%>
+    <%_ const insertedByFilterTests = filterTestableOtherEntities.filter(otherEntity => !otherEntity.builtInUser && otherEntity.entityNameCapitalized !== entityNameCapitalized); _%>
+    <%_ if (insertedByFilterTests.length > 0) { _%>
+        // The filter tests of the relationships insert the related entities: no transaction rolls them back.
+    <%_ } _%>
+    <%_ for (const otherEntity of insertedByFilterTests) { _%>
+        <%- otherEntity.entityNameCapitalized %>ResourceIT.deleteEntities(template);
+    <%_ } _%>
+  <%_ } _%>
+  <%_ if (freeOneToOneRelationships.length > 0) { _%>
+        // The tests of the entities free for a one-to-one insert the entities of its owner side.
+  <%_ } _%>
+  <%_ for (const otherEntity of new Set(freeOneToOneRelationships.map(rel => rel.otherEntity))) { _%>
+        <%- otherEntity.entityNameCapitalized %>ResourceIT.deleteEntities(template);
+  <%_ } _%>
 <%_ } _%>
     }
 <%_ if (!readOnly) { _%>
@@ -657,6 +686,212 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
   <%_ } _%>
     }
+  <%_ if (!primaryKey.autoGenerate) { _%>
+
+    @Test<%- transactionalAnnotation %>
+    void create<%- entityClass %>WithoutId() throws Exception {
+        // The id of the entity is given by the request, so an entity without it cannot be created: the id is either
+        // validated as required or checked by the resource
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(null);
+    <%_ if (dtoMapstruct) { _%>
+        <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(<%- persistInstance %>);
+    <%_ } _%>
+
+        long databaseSizeBeforeCreate = getRepositoryCount();
+
+    <%_ if (reactive) { _%>
+        webTestClient
+            .post()
+            .uri(ENTITY_API_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(<%- restInstance %>))
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+    <%_ } else { _%>
+        rest<%- entityClass %>MockMvc
+            .perform(
+                post(ENTITY_API_URL)
+      <%_ if (serverUsesCsrf) { _%>
+                .with(csrf())
+      <%_ } _%>
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsBytes(<%- restInstance %>))
+            )
+            .andExpect(status().isBadRequest());
+    <%_ } _%>
+
+    <%_ if (databaseTypeCouchbase) { _%>
+        SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
+    <%_ } _%>
+        assertSameRepositoryCount(databaseSizeBeforeCreate);
+    }
+    <%_ if (primaryKey.typeString) { _%>
+
+    @Test<%- transactionalAnnotation %>
+    void create<%- entityClass %>WithIdNotPathSegment() throws Exception {
+        // The id cannot be a segment of the url of the entity, so the entity cannot be created
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>("a/b");
+      <%_ if (dtoMapstruct) { _%>
+        <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(<%- persistInstance %>);
+      <%_ } _%>
+
+        long databaseSizeBeforeCreate = getRepositoryCount();
+
+      <%_ if (reactive) { _%>
+        webTestClient
+            .post()
+            .uri(ENTITY_API_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(<%- restInstance %>))
+            .exchange()
+            .expectStatus()
+            .isBadRequest()
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.idinvalid");
+      <%_ } else { _%>
+        rest<%- entityClass %>MockMvc
+            .perform(
+                post(ENTITY_API_URL)
+        <%_ if (serverUsesCsrf) { _%>
+                .with(csrf())
+        <%_ } _%>
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsBytes(<%- restInstance %>))
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.idinvalid"));
+      <%_ } _%>
+
+      <%_ if (databaseTypeCouchbase) { _%>
+        SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
+      <%_ } _%>
+        assertSameRepositoryCount(databaseSizeBeforeCreate);
+    }
+
+    @Test<%- transactionalAnnotation %>
+    void create<%- entityClass %>WithIdEncodedInLocation() throws Exception {
+        // The location of the new entity encodes its id as a segment of the url
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>("a b");
+      <%_ if (dtoMapstruct) { _%>
+        <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(<%- persistInstance %>);
+      <%_ } _%>
+
+      <%_ if (reactive) { _%>
+        webTestClient
+            .post()
+            .uri(ENTITY_API_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(<%- restInstance %>))
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .expectHeader()
+            .valueEquals("Location", "/api/<%- entityApiUrl %>/a%20b");
+      <%_ } else { _%>
+        rest<%- entityClass %>MockMvc
+            .perform(
+                post(ENTITY_API_URL)
+        <%_ if (serverUsesCsrf) { _%>
+                .with(csrf())
+        <%_ } _%>
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsBytes(<%- restInstance %>))
+            )
+            .andExpect(status().isCreated())
+            .andExpect(header().string("Location", "/api/<%- entityApiUrl %>/a%20b"));
+      <%_ } _%>
+
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.findById("a b")<%- reactive ? '.block()' : '.orElseThrow()' %>;
+    }
+    <%_ } _%>
+  <%_ } _%>
+  <%_ if (updatableEntity && !primaryKey.derived && primaryKey.typeUUID) { _%>
+
+    @Test<%- transactionalAnnotation %>
+    void patch<%- entityClass %>WithUpperCaseId() throws Exception {
+        // Initialize the database
+    <%_ for (field of primaryKey.fields.filter(f => !f.autoGenerateByRepository)) { _%>
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.fieldJavaValueGenerator %>);
+    <%_ } _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+
+        // A UUID is the same whatever the case of its letters
+        var patchJson = om.createObjectNode();
+        patchJson.put("<%- primaryKey.name %>", inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>().toString().toUpperCase());
+
+    <%_ if (reactive) { _%>
+        webTestClient.patch().uri(ENTITY_API_URL_ID, inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>())
+            .contentType(MediaType.valueOf("application/merge-patch+json"))
+            .bodyValue(om.writeValueAsBytes(patchJson))
+            .exchange()
+            .expectStatus()
+            .isOk();
+    <%_ } else { _%>
+        rest<%- entityClass %>MockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>())
+      <%_ if (serverUsesCsrf) { _%>
+                .with(csrf())
+      <%_ } _%>
+                .contentType("application/merge-patch+json")
+                .content(om.writeValueAsBytes(patchJson))
+            )
+            .andExpect(status().isOk());
+    <%_ } _%>
+    }
+  <%_ } _%>
+  <%_ if (updatableEntity && !primaryKey.derived && (primaryKey.typeLong || primaryKey.typeInteger)) { _%>
+
+    @Test<%- transactionalAnnotation %>
+    void patch<%- entityClass %>WithOutOfRangeId() throws Exception {
+        // Initialize the database
+    <%_ for (field of primaryKey.fields.filter(f => !f.autoGenerateByRepository)) { _%>
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.fieldJavaValueGenerator %>);
+    <%_ } _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+
+        // An id out of the range of its type is not the id of the url, even if it wraps around to it
+        var patchJson = om.createObjectNode();
+    <%_ if (primaryKey.typeInteger) { _%>
+        patchJson.put("<%- primaryKey.name %>", inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>() + 4294967296L);
+    <%_ } else { _%>
+        patchJson.put("<%- primaryKey.name %>", java.math.BigInteger.valueOf(inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>()).add(java.math.BigInteger.ONE.shiftLeft(64)));
+    <%_ } _%>
+
+    <%_ if (reactive) { _%>
+        webTestClient.patch().uri(ENTITY_API_URL_ID, inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>())
+            .contentType(MediaType.valueOf("application/merge-patch+json"))
+            .bodyValue(om.writeValueAsBytes(patchJson))
+            .exchange()
+            .expectStatus()
+            .isBadRequest()
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.idinvalid");
+    <%_ } else { _%>
+        rest<%- entityClass %>MockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>())
+      <%_ if (serverUsesCsrf) { _%>
+                .with(csrf())
+      <%_ } _%>
+                .contentType("application/merge-patch+json")
+                .content(om.writeValueAsBytes(patchJson))
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.idinvalid"));
+    <%_ } _%>
+
+    <%_ if (databaseTypeCouchbase) { _%>
+        SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
+    <%_ } _%>
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+    }
+  <%_ } _%>
 
   <%_ if (databaseTypeSql && isUsingMapsId && updatableEntity) { _%>
     @Test<%- transactionalAnnotation %>
@@ -969,6 +1204,29 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   ) { %>.toString()<% } %>))<%- reactive ? '' : ')' %>
 <%_ } _%>;
     }
+<%_ for (const relationship of freeOneToOneRelationships) { _%>
+
+    @Test
+    void getAll<%- entityClassPlural %>Where<%- relationship.relationshipNameCapitalized %>IsNull() {
+        // Initialize the database
+  <%_ if (!primaryKey.derived) { _%>
+    <%_ for (field of primaryKey.fields.filter(f => !f.autoGenerateByRepository)) { _%>
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.fieldJavaValueGenerator %>);
+    <%_ } _%>
+  <%_ } _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+        // An entity of the owner side without the relationship: its join column is null, which leaves the entity free
+        template.insert(<%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity()).block();
+
+        // Get all the <%- entityInstance %>List free for the relationship
+        webTestClient.get().uri(ENTITY_API_URL + "?filter=<%- relationship.relationshipName.toLowerCase() %>-is-null")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.[*].<%- primaryKey.name %>").value(hasItem(<%- idValue %>));
+    }
+<%_ } _%>
 <%_ if (databaseTypeCouchbase && !paginationNo) { _%>
   <%_ const sortField = fieldsToTest.find(field => !field.fieldTypeBinary); _%>
 
@@ -1231,7 +1489,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 
     @Test<%- transactionalAnnotation %>
     void getAll<%- entityClassPlural %>By<%- relationship.relationshipNameCapitalized %>IsEqualToSomething() <%- reactive ? '' : 'throws Exception ' %>{
-    <%_ if ((relationship.relationshipValidate && relationship.relationshipOneToOne) || relationship.id) { _%>
+    <%_ // The related entity createEntity already made, an @Id or a required one-to-one: the entity is saved here with it. _%>
+    <%_ const existingRelated = (relationship.relationshipValidate && relationship.relationshipOneToOne) || relationship.id; _%>
+    <%_ if (existingRelated) { _%>
         // Get already existing entity
         <%- relationship.otherEntity.persistClass %> <%- relationship.relationshipFieldName %> = <%- persistInstance %>.<%- relationship.propertySupplierName %>();
     <%_ } else { _%>
@@ -1267,6 +1527,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ } _%>
     <%_ if (!reactive) { _%>
         <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
+        <%- relationship.otherEntity.primaryKey.type %> <%- relationship.relationshipFieldName %>Id = <%- relationship.relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.propertySupplierName %>();
+    <%_ } else if (existingRelated) { _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
         <%- relationship.otherEntity.primaryKey.type %> <%- relationship.relationshipFieldName %>Id = <%- relationship.relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.propertySupplierName %>();
     <%_ } _%>
         // Get all the <%- entityInstance %>List where <%- relationship.relationshipFieldName %> equals to <%- relationship.relationshipFieldName %>Id

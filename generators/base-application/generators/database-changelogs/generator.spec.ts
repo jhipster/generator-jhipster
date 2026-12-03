@@ -154,6 +154,7 @@ describe(`generator - ${generator}`, () => {
     it('keeps the entity in the last changelog only, at its final properties', () => {
       const objects = changelogObjects();
       expect(objects._20200101000100_Order).not.toHaveProperty('entity');
+      expect(objects._20200101000100_Order).not.toHaveProperty('name');
       const update = Object.values(objects).find(object => object.operation === 'update');
       expect(update.entity.fields.map((field: Record<string, any>) => field.fieldName)).toEqual(['id', 'code', 'total']);
       expect(update.entity.fields[0]).toMatchObject({ fieldName: 'id', id: true });
@@ -325,6 +326,7 @@ describe(`generator - ${generator}`, () => {
     it('keeps the name of a changelog recorded without the underscore', () => {
       const objects = changelogObjects();
       expect(objects['20200101000100_Order']).not.toHaveProperty('entity');
+      expect(objects['20200101000100_Order']).not.toHaveProperty('name');
       expect(objects).not.toHaveProperty('_20200101000100_Order');
     });
   });

@@ -59,6 +59,7 @@ export type SimpleTaskTypes<
     PreparingTaskParam: TaskParamWithSource<S> & TaskParamWithApplication<A> & ApplicationDefaultsTaskParam<A>;
     PostPreparingTaskParam: TaskParamWithSource<S> & TaskParamWithApplication<A>;
     DefaultTaskParam: TaskParamWithApplication<A>;
+    CustomObjectTaskParam: TaskParamWithApplication<A>;
     WritingTaskParam: TaskParamWithApplication<A>;
     PostWritingTaskParam: TaskParamWithSource<S> & TaskParamWithApplication<A>;
     PreConflictsTaskParam: TaskParamWithApplication<A>;

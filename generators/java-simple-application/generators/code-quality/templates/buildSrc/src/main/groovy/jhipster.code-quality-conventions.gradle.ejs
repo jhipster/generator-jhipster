@@ -72,10 +72,3 @@ checkstyle {
 nohttp {
     source.include("build.gradle", "README.md")
 }
-
-// workaround for https://github.com/checkstyle/checkstyle/issues/14123
-configurations.checkstyle {
-    resolutionStrategy.capabilitiesResolution.withCapability("com.google.collections:google-collections") {
-      select("com.google.guava:guava:0")
-    }
-}

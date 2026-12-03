@@ -18,12 +18,11 @@
  */
 
 import { before, beforeEach, describe, expect, it } from 'expect-node';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import { createJHipsterLogger, finalizeMutations, mutateData } from '../../lib/utils/index.ts';
 
 import Base from './index.ts';
+import { QUEUES } from './priorities.ts';
 import { editPropertiesFileCallback } from './support/properties-file.ts';
 
 import { defaultHelpers as helpers, runResult } from '#testing';
@@ -134,14 +133,35 @@ describe('generator - base-core', () => {
       await helpers
         .run('dummy')
         .withGenerators([[RelativeDirGenerator, { namespace: 'dummy' }]])
-        .doInDir(cwd => {
-          mkdirSync(join(cwd, 'templates'));
-          writeFileSync(join(cwd, 'templates/relative.txt.ejs'), '<%- relativeDir(from, to) %>');
-        });
+        .withFiles({ 'templates/relative.txt.ejs': '<%- relativeDir(from, to) %>' })
+        .commitFiles();
     });
 
     it('should give relativeDir to the templates', () => {
       expect(runResult.memFs.get(runResult.generator.destinationPath('relative.txt')).contents?.toString()).toBe('b/');
+    });
+  });
+
+  describe('globDestinationFiles', () => {
+    let files: string[];
+    const GlobGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING](this: Base) {
+        this.deleteDestination('i18n/deleted.json');
+        files = this.globDestinationFiles('i18n/*.json');
+      },
+    });
+
+    before(async () => {
+      await helpers
+        .run('dummy')
+        .withGenerators([[GlobGenerator, { namespace: 'dummy' }]])
+        .withFiles({ 'i18n/disk.json': {}, 'i18n/deleted.json': {}, 'i18n/other.txt': '' })
+        .commitFiles()
+        .withFiles({ 'i18n/memory.json': {} });
+    });
+
+    it('should list the matching files of the disk and of the memory, without the ones deleted in memory', () => {
+      expect(files).toEqual(['i18n/disk.json', 'i18n/memory.json']);
     });
   });
 
@@ -160,10 +180,8 @@ describe('generator - base-core', () => {
         .run(namespace)
         .withGenerators([[ThisGenerator, { namespace }]])
         .withOptions({ reproducibleTests: true })
-        .doInDir(cwd => {
-          mkdirSync(join(cwd, 'templates'));
-          writeFileSync(join(cwd, 'templates/this.txt.ejs'), '<%- this.options.namespace %>');
-        });
+        .withFiles({ 'templates/this.txt.ejs': '<%- this.options.namespace %>' })
+        .commitFiles();
 
     it('should not give the generator to the templates of a JHipster generator', async () => {
       await expect(runWithNamespace('jhipster:dummy')).rejects.toThrow('reads this.options');
@@ -190,11 +208,8 @@ describe('generator - base-core', () => {
         await helpers
           .run('dummy')
           .withGenerators([[OverrideGenerator, { namespace: 'dummy' }]])
-          .doInDir(cwd => {
-            mkdirSync(join(cwd, 'templates'));
-            writeFileSync(join(cwd, 'templates/once.txt.ejs'), 'from the template');
-            writeFileSync(join(cwd, 'once.txt'), 'kept');
-          });
+          .withFiles({ 'templates/once.txt.ejs': 'from the template', 'once.txt': 'kept' })
+          .commitFiles();
       });
 
       it('should keep the file, marked as written', () => {
@@ -211,10 +226,8 @@ describe('generator - base-core', () => {
         await helpers
           .run('dummy')
           .withGenerators([[OverrideGenerator, { namespace: 'dummy' }]])
-          .doInDir(cwd => {
-            mkdirSync(join(cwd, 'templates'));
-            writeFileSync(join(cwd, 'templates/once.txt.ejs'), 'from the template');
-          });
+          .withFiles({ 'templates/once.txt.ejs': 'from the template' })
+          .commitFiles();
       });
 
       it('should write the file from its template, flagged as write once', () => {
@@ -308,6 +321,33 @@ describe('generator - base-core', () => {
         messages: [],
         debug: ['The delayed default of prop2 was dropped: it waited for prop, and another mutation set prop2 ("first") first.'],
       });
+    });
+
+    it('mutates at once the data declared to finalize at a queue whose finalization ran', async () => {
+      const results: { prop2?: string; prop3?: string } = {};
+      const data: { prop?: string; prop2?: string; prop3?: string; missing?: string } = {};
+      await helpers.run('dummy').withGenerators([
+        [
+          helpers.createDummyGenerator(Base, {
+            [Base.INITIALIZING]() {
+              this.enableDelayedMutations(data, { autoDelay: true, finalizeAt: QUEUES.DEFAULT_QUEUE });
+              this.queueMutationsFinalization(QUEUES.DEFAULT_QUEUE);
+              mutateData(data, { prop2: ctx => ctx.prop });
+            },
+            [Base.CONFIGURING]() {
+              mutateData(data, { prop: 'bar' });
+            },
+            [Base.WRITING]() {
+              results.prop2 = data.prop2;
+              this.enableDelayedMutations(data, { autoDelay: true, finalizeAt: QUEUES.DEFAULT_QUEUE });
+              mutateData(data, { prop3: ctx => ctx.missing ?? 'at once' });
+              results.prop3 = data.prop3;
+            },
+          }),
+          { namespace: 'dummy' },
+        ],
+      ]);
+      expect(results).toEqual({ prop2: 'bar', prop3: 'at once' });
     });
   });
 

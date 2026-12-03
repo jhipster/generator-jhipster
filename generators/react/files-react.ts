@@ -61,7 +61,7 @@ export const files = asWriteFilesSection({
     {
       condition: generator => generator.enableTranslation,
       ...clientApplicationTemplatesBlock(),
-      templates: ['config/translation.ts'],
+      templates: ['config/translation.ts', 'config/translation.spec.ts'],
     },
     {
       condition: generator => generator.communicationSpringWebsocket,
@@ -217,6 +217,8 @@ export const files = asWriteFilesSection({
         'shared/error/error-boundary-routes.tsx',
         'shared/error/page-not-found.tsx',
         'shared/DurationFormat.tsx',
+        'shared/pagination/item-count.tsx',
+        'shared/pagination/pagination.tsx',
         // model
         'shared/model/user.model.ts',
       ],
@@ -282,6 +284,9 @@ export const files = asWriteFilesSection({
         'config/notification-middleware.spec.ts',
         'shared/reducers/reducer.utils.spec.ts',
         'shared/DurationFormat.spec.tsx',
+        'shared/util/date-utils.spec.ts',
+        'shared/pagination/item-count.spec.tsx',
+        'shared/pagination/pagination.spec.tsx',
         'shared/reducers/application-profile.spec.ts',
         'shared/reducers/authentication.spec.ts',
         'shared/util/entity-utils.spec.ts',

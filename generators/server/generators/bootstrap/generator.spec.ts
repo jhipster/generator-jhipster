@@ -23,13 +23,14 @@ import { testBootstrapEntities } from '../../../../test/support/bootstrap-tests.
 
 import Generator from './generator.ts';
 
-import { shouldSupportFeatures } from '#test-support';
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, runResult } from '#testing';
 
 const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basename(import.meta.dirname)}`;
 
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
+  describe('blueprint support', () => testBlueprintSupport(generator, { bootstrapGenerator: true, sbsBlueprintOnly: true }));
 
   it('bootstrap migration', async () => {
     await helpers
@@ -65,8 +66,8 @@ describe(`generator - ${generator}`, () => {
       });
 
       it('should add the other side of a one-to-many and of a one-to-one', () => {
-        expect(otherSides('Author')).toEqual(['book']);
-        expect(otherSides('Editor')).toEqual(['book']);
+        expect(otherSides('Author')).toEqual(['bookAsAuthors']);
+        expect(otherSides('Editor')).toEqual(['bookAsEditor']);
       });
     });
 
@@ -79,7 +80,7 @@ describe(`generator - ${generator}`, () => {
       });
 
       it('should add the other side of a one-to-many only', () => {
-        expect(otherSides('Author')).toEqual(['book']);
+        expect(otherSides('Author')).toEqual(['bookAsAuthors']);
         expect(otherSides('Editor')).toEqual([]);
       });
 

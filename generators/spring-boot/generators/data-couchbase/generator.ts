@@ -45,7 +45,7 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -65,7 +65,7 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -76,7 +76,7 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -121,6 +121,12 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
           classPath: 'com.couchbase.client.core.deps.org.LatencyUtils.PauseDetector',
           method: 'addListener',
         });
+        // Opening a bucket parses its topology on io threads, which can contend a lock in the SDK's shaded Jackson.
+        // BlockHound fails the bucket opening then, and the SDK never retries it.
+        source.addAllowBlockingCallsInside!({
+          classPath: 'com.couchbase.client.core.topology.TopologyParser',
+          method: 'parse',
+        });
       },
       integrationTest({ application, source }) {
         source.editJavaFile!(`${application.javaPackageTestDir}IntegrationTest.java`, {
@@ -143,6 +149,6 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }
