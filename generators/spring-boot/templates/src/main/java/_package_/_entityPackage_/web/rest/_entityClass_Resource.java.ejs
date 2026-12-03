@@ -543,83 +543,59 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
 
 <%_ } _%>
     /**
-<%_ if (primaryKey.composite) { _%>
      * {@code GET  /<%- entityApiUrl %><%- primaryKey.fields.map(field => `/:${field.fieldName}`).join('') %>} : get the <%- entityInstance %> of the id.
      *
-  <%_ for (const field of primaryKey.fields) { _%>
-     * @param <%- field.fieldName %> the <%- field.fieldName %> of the id of the <%- instanceName %> to retrieve.
-  <%_ } _%>
-<%_ } else { _%>
-     * {@code GET  /<%- entityApiUrl %>/:id} : get the "id" <%- entityInstance %>.
-     *
-     * @param id the id of the <%- instanceName %> to retrieve.
+<%_ for (const field of primaryKey.fields) { _%>
+     * @param <%- field.fieldName %> the <%- field.fieldName %> of the <%- instanceName %> to retrieve.
 <%_ } _%>
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the <%- instanceName %>, or with status {@code 404 (Not Found)}.
      */
-<%_ if (primaryKey.composite) { _%>
     @GetMapping("<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>")
-<%_ } else { _%>
-    @GetMapping("/{id}")
-<%_ } _%>
 <%_ if (databaseTypeSql && isUsingMapsId && !viaService) { _%>
     @Transactional(readOnly = true)
 <%_ } _%>
 <%_ if (entitySpringReadPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringReadPreAuthorize %>")
 <%_ } _%>
+    public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> get<%- entityClass %>(<%- primaryKey.fields.map(field => `@PathVariable("${field.fieldName}") ${field.javaFieldType} ${field.fieldName}`).join(', ') %>) {
 <%_ if (primaryKey.composite) { _%>
-    public ResponseEntity<<%- instanceType %>> get<%- entityClass %>(<%- primaryKey.fields.map(field => `@PathVariable("${field.fieldName}") ${field.javaFieldType} ${field.fieldName}`).join(', ') %>) {
-        final <%- primaryKey.type %> id = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
-<%_ } else { _%>
-    public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> get<%- entityClass %>(@PathVariable("id") <%- primaryKey.type %> id) {
+        final <%- primaryKey.type %> <%- primaryKey.name %> = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
 <%_ } _%>
-        LOG.debug("REST request to get <%- entityClass %> : {}", id);<%- include('../../_partials_entity_/get_template', { viaService, returnDirectly: false, implementsEagerLoadApis }) -%>
+        LOG.debug("REST request to get <%- entityClass %> : {}", <%- primaryKey.name %>);<%- include('../../_partials_entity_/get_template', { viaService, returnDirectly: false, implementsEagerLoadApis, idVariable: primaryKey.name }) -%>
         return ResponseUtil.wrapOrNotFound(<%- instanceName %>);
     }
 <%_ if (!readOnly) { _%>
 
     /**
-  <%_ if (primaryKey.composite) { _%>
      * {@code DELETE  /<%- entityApiUrl %><%- primaryKey.fields.map(field => `/:${field.fieldName}`).join('') %>} : delete the <%- entityInstance %> of the id.
      *
-    <%_ for (const field of primaryKey.fields) { _%>
-     * @param <%- field.fieldName %> the <%- field.fieldName %> of the id of the <%- instanceName %> to delete.
-    <%_ } _%>
-  <%_ } else { _%>
-     * {@code DELETE  /<%- entityApiUrl %>/:id} : delete the "id" <%- entityInstance %>.
-     *
-     * @param id the id of the <%- instanceName %> to delete.
+  <%_ for (const field of primaryKey.fields) { _%>
+     * @param <%- field.fieldName %> the <%- field.fieldName %> of the <%- instanceName %> to delete.
   <%_ } _%>
      * @return the {@link ResponseEntity} with status {@code 204 (NO_CONTENT)}.
      */
-  <%_ if (primaryKey.composite) { _%>
     @DeleteMapping("<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>")
-  <%_ } else { _%>
-    @DeleteMapping("/{id}")
-  <%_ } _%>
   <%_ if (entitySpringPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringPreAuthorize %>")
   <%_ } _%>
+    public <%- reactive ? 'Mono<' : '' %>ResponseEntity<Void><%- reactive ? '>' : '' %> delete<%- entityClass %>(<%- primaryKey.fields.map(field => `@PathVariable("${field.fieldName}") ${field.javaFieldType} ${field.fieldName}`).join(', ') %>) {
   <%_ if (primaryKey.composite) { _%>
-    public ResponseEntity<Void> delete<%- entityClass %>(<%- primaryKey.fields.map(field => `@PathVariable("${field.fieldName}") ${field.javaFieldType} ${field.fieldName}`).join(', ') %>) {
-        final <%- primaryKey.type %> id = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
-  <%_ } else { _%>
-    public <%- reactive ? 'Mono<' : '' %>ResponseEntity<Void><%- reactive ? '>' : '' %> delete<%- entityClass %>(@PathVariable("id") <%- primaryKey.type %> id) {
+        final <%- primaryKey.type %> <%- primaryKey.name %> = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
   <%_ } _%>
-        LOG.debug("REST request to delete <%- entityClass %> : {}", id);
-<%- include('../../_partials_entity_/delete_template', { viaService, fromResource: true }) -%>
+        LOG.debug("REST request to delete <%- entityClass %> : {}", <%- primaryKey.name %>);
+<%- include('../../_partials_entity_/delete_template', { viaService, fromResource: true, idVariable: primaryKey.name }) -%>
   <%_ if (reactive) { _%>
     <%_ if (databaseTypeCouchbase) { _%>
             .then(Mono.just(ResponseEntity.noContent()
-                .headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, id<%- idToString %>)).build())
+                .headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, <%- primaryKey.name %><%- idToString %>)).build())
             );
     <%_ } else { _%>
             .then(Mono.just(ResponseEntity.noContent()
-                .headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, id<%- idToString %>)).build())
+                .headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, <%- primaryKey.name %><%- idToString %>)).build())
         );
     <%_ } _%>
   <%_ } else { _%>
-        return ResponseEntity.noContent().headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, id<%- idToString %>)).build();
+        return ResponseEntity.noContent().headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, <%- primaryKey.name %><%- idToString %>)).build();
   <%_ } _%>
     }
 <%_ } _%>
