@@ -33,6 +33,7 @@ import {
 
 import { <%- (applicationTypeGateway || applicationTypeMicroservice) && locals.microserviceName ? 'microserviceContextPath, ' : '' %>serverApiUrl } from 'app/config';
 import { createRequestOption<%- searchEngineAny ? `, ${searchType}` : '' %> } from 'app/core/request';
+import { entityUrl } from 'app/shared/jhipster/entity-url';
 import { I<%- entityAngularName %><% if (!readOnly) { %>, New<%- entityAngularName %><% } %> } from '../<%- entityFileName %>.model';
 
 @Service()
@@ -68,12 +69,12 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
 <%_ if (!readOnly && updatableEntity) { _%>
 
     update(<%- entityInstance %>: I<%- entityAngularName %>): Observable<I<%- entityAngularName %>> {
-        return this.http.put<I<%- entityAngularName %>>(`${this.resourceUrl}/${encodeURIComponent(this.get<%- entityAngularName %>Identifier(<%- entityInstance %>))}`, <%- entityInstance %>);
+        return this.http.put<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, this.get<%- entityAngularName %>Identifier(<%- entityInstance %>)), <%- entityInstance %>);
     }
 <%_ } _%>
 
     find(<%- primaryKey.name %>: <%- tsKeyType %>): Observable<I<%- entityAngularName %>> {
-        return this.http.get<I<%- entityAngularName %>>(`${this.resourceUrl}/${encodeURIComponent(<%- primaryKey.name %>)}`);
+        return this.http.get<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, <%- primaryKey.name %>));
     }
 
     query(req?: any): Observable<HttpResponse<I<%- entityAngularName %>[]>> {
@@ -83,7 +84,7 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
 
 <%_ if (!readOnly) { _%>
     delete(<%- primaryKey.name %>: <%- tsKeyType %>): Observable<undefined> {
-        return this.http.delete<undefined>(`${this.resourceUrl}/${encodeURIComponent(<%- primaryKey.name %>)}`);
+        return this.http.delete<undefined>(entityUrl(this.resourceUrl, <%- primaryKey.name %>));
     }
 
 <%_ } _%>

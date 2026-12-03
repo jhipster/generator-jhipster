@@ -23,6 +23,7 @@ import { loadMoreDataWhenScrolled } from 'react-jhipster';
 import { createAsyncThunk, isFulfilled, isPending } from '@reduxjs/toolkit';
 import axios from 'axios';
 
+import { entityUrl } from 'app/shared/jhipster/entity-url';
 <%_ if (paginationInfiniteScroll) { _%>
 import { getPageNumberFromLinkHeader } from 'app/shared/jhipster/link-header';
 <%_ } _%>
@@ -99,7 +100,7 @@ export const getEntities = createAsyncThunk(
 export const getEntity = createAsyncThunk(
   '<%- entityInstance %>/fetch_entity',
   async (id: string | number) => {
-    const requestUrl = `${apiUrl}/${id}`;
+    const requestUrl = entityUrl(apiUrl, id);
     return axios.get<I<%- entityReactName %>>(requestUrl);
   },
   { serializeError: serializeAxiosError },
@@ -114,19 +115,19 @@ export const createEntity = createAsyncThunk(
 
 export const updateEntity = createAsyncThunk(
   '<%- entityInstance %>/update_entity',
-  async (entity: I<%- entityReactName %>) => axios.put<I<%- entityReactName %>>(`${apiUrl}/${entity.<%- primaryKey.name %>}`, cleanEntity(entity)),
+  async (entity: I<%- entityReactName %>) => axios.put<I<%- entityReactName %>>(entityUrl(apiUrl, entity.<%- primaryKey.name %>!), cleanEntity(entity)),
   { serializeError: serializeAxiosError },
 );
 
 export const partialUpdateEntity = createAsyncThunk(
   '<%- entityInstance %>/partial_update_entity',
-  async (entity: I<%- entityReactName %>) => axios.patch<I<%- entityReactName %>>(`${apiUrl}/${entity.<%- primaryKey.name %>}`, cleanEntity(entity)),
+  async (entity: I<%- entityReactName %>) => axios.patch<I<%- entityReactName %>>(entityUrl(apiUrl, entity.<%- primaryKey.name %>!), cleanEntity(entity)),
   { serializeError: serializeAxiosError },
 );
 
 export const deleteEntity = createAsyncThunk(
   '<%- entityInstance %>/delete_entity',
-  async (id: string | number) => axios.delete<I<%- entityReactName %>>(`${apiUrl}/${id}`),
+  async (id: string | number) => axios.delete<I<%- entityReactName %>>(entityUrl(apiUrl, id)),
   { serializeError: serializeAxiosError },
 );
 <%_ } _%>

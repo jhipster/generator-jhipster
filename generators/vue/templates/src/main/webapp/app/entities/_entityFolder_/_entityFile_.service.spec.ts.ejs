@@ -79,6 +79,26 @@ describe('Service Tests', () => {
 <%_ } _%>
       });
 
+<%_ if (primaryKey.typeString && !readOnly) { _%>
+      it('should encode the id in the url of the api', async () => {
+        // An id with characters a url reserves.
+        const id = 'a/b?c#d';
+        axiosStub.get.mockResolvedValue({ data: {} });
+        axiosStub.put.mockResolvedValue({ data: {} });
+        axiosStub.patch.mockResolvedValue({ data: {} });
+        axiosStub.delete.mockResolvedValue({});
+
+        await service.find(id);
+        await service.update({ <%- primaryKey.name %>: id });
+        await service.partialUpdate({ <%- primaryKey.name %>: id });
+        await service.delete(id);
+
+        for (const request of [axiosStub.get, axiosStub.put, axiosStub.patch, axiosStub.delete]) {
+          expect(request.mock.calls.at(-1)![0]).toMatch(/\/a%2Fb%3Fc%23d$/);
+        }
+      });
+
+<%_ } _%>
       it('should not find an element', async () => {
         axiosStub.get.mockRejectedValue(error);
         await expect(service.find(<%- tsKeyId %>)).rejects.toMatchObject(error);

@@ -389,6 +389,22 @@ describe('Entities reducer tests', () => {
       expect(dispatch).not.toHaveBeenCalledWith(expect.any(Function));
       expect(axios.get).not.toHaveBeenCalled();
     });
+  <%_ if (primaryKey.typeString) { _%>
+
+    it('encodes the id in the url of the api', async () => {
+      // An id with characters a url reserves.
+      const id = 'a/b?c#d';
+
+      await getEntity(id)(dispatch, getState, extra);
+      await updateEntity({ <%- primaryKey.name %>: id })(dispatch, getState, extra);
+      await partialUpdateEntity({ <%- primaryKey.name %>: id })(dispatch, getState, extra);
+      await deleteEntity(id)(dispatch, getState, extra);
+
+      for (const request of [axios.get, axios.put, axios.patch, axios.delete]) {
+        expect(vi.mocked(request).mock.calls[0][0]).toMatch(/\/a%2Fb%3Fc%23d$/);
+      }
+    });
+  <%_ } _%>
 <%_ } _%>
 
     it('dispatches RESET actions', async () => {
