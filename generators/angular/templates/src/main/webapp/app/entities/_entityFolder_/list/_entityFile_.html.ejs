@@ -185,7 +185,7 @@
       <%_ } else { _%>
                     @if (<%- `${entityInstance}.${relationshipFieldName}` %>) {
                         <div>
-                            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- entityInstance %>.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>, 'view']">{{ <%- entityInstance %>.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
+                            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${entityInstance}.${relationshipFieldName}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- entityInstance %>.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
                         </div>
                     }
       <%_ } _%>

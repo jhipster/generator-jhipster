@@ -50,7 +50,7 @@ export type <%- entityAngularName %>Key = Pick<I<%- entityAngularName %>, <%- an
 <%_ if (!readOnly && primaryKey) { _%>
   <%_ if (primaryKey.autoGenerate) { _%>
 
-export type New<%- entityAngularName %> = Omit<I<%- entityAngularName %>, '<%- primaryKey.name %>'> & { <%- primaryKey.name %>: null };
+export type New<%- entityAngularName %> = Omit<I<%- entityAngularName %>, <%- angularPrimaryKeyNames %>> & { <%- primaryKey.fields.map(field => `${field.fieldName}: null`).join('; ') %> };
   <%_ } else { _%>
 
 // The id of a new <%- entityInstance %> is given by the user.
