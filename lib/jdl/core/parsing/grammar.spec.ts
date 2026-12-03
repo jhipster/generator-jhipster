@@ -1927,7 +1927,7 @@ entity A {
             const value: any = Values[option][key];
 
             before(() => {
-              const content = parseFromContent(`${option === PAGINATION ? 'paginate' : option} A with ${value}`);
+              const content = parseFromContent(`${option} A with ${value}`);
               // @ts-expect-error FIXME
               parsedOption = content.options[option][value];
             });
@@ -1938,6 +1938,21 @@ entity A {
                 excluded: [],
               });
             });
+          });
+        });
+      });
+      describe('with the deprecated paginate keyword', () => {
+        let parsedOption: any;
+
+        before(() => {
+          const content = parseFromContent('paginate A with infinite-scroll');
+          parsedOption = (content.options[PAGINATION] as Record<string, ParsedJDLOption>)['infinite-scroll'];
+        });
+
+        it('should parse it as pagination', () => {
+          expect(parsedOption).toEqual({
+            list: ['A'],
+            excluded: [],
           });
         });
       });
