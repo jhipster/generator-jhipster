@@ -23,7 +23,6 @@ import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
 <%_ if (relationships.length !== 0) { _%>
 import org.springframework.data.couchbase.repository.Query;
 import org.springframework.data.domain.Pageable;
-import static <%- packageName %>.repository.JHipsterCouchbaseRepository.pageableStatement;
 import com.couchbase.client.java.query.QueryScanConsistency;
 import org.springframework.data.couchbase.repository.ScanConsistency;
   <%_ if (reactive) { _%>
