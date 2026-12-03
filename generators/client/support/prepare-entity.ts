@@ -62,14 +62,13 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
       4,
       clientFields.filter(field => !field.id && field.fieldValidationRequired),
     );
-    // A new entity has no primary key yet, every part of a composite one.
-    const newPrimaryKey = Object.fromEntries(
-      (entity.primaryKey.composite ? entity.primaryKey.fields.map(field => field.fieldName) : [entity.primaryKey.name]).map(name => [
-        name,
-        null,
-      ]),
+    // A new entity has no primary key yet, none of the parts of a composite one.
+    entity.tsSampleWithNewData = stringifyTsEntity(
+      entity.primaryKey.composite ?
+        { ...newSample, ...Object.fromEntries(entity.primaryKey.fields.map(field => [field.fieldName, null])) }
+      : { ...newSample, [entity.primaryKey.name]: null },
+      options,
     );
-    entity.tsSampleWithNewData = stringifyTsEntity({ ...newSample, ...newPrimaryKey }, options);
 
     mutateData(entity, {
       tsKeyType: getTypescriptKeyType(entity.primaryKey.type),
@@ -84,12 +83,13 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
             `'${entity.primaryKey!.fields.map(field => generateTestEntityId(field.fieldType as FieldType, index, false)).join('/')}'`,
         )
       : primaryKeySamples.map(sample => Object.values(sample)[0]);
-    // The parameters of the route of a sample, with the same id as its key.
-    entity.primaryKey.tsSampleParams = ([0, 1] as const).map(index =>
-      entity.primaryKey!.composite ?
-        `{ ${entity.primaryKey!.fields.map(field => `${field.fieldName}: ${generateTestEntityId(field.fieldType as FieldType, index)}`).join(', ')} }`
-      : `{ ${entity.primaryKey!.name}: ${entity.primaryKey!.tsSampleValues![index]} }`,
-    );
+    if (entity.primaryKey.composite) {
+      // The parameters of the route of a sample, one per part of the key.
+      entity.primaryKey.tsSampleParams = ([0, 1] as const).map(
+        index =>
+          `{ ${entity.primaryKey!.fields.map(field => `${field.fieldName}: ${generateTestEntityId(field.fieldType as FieldType, index)}`).join(', ')} }`,
+      );
+    }
     entity.tsPrimaryKeySamples = primaryKeySamples.map(sample => stringifyTsEntity(sample));
   }
 }

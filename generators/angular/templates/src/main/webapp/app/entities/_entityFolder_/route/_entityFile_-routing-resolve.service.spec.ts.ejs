@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 <%_ const tsKeyId = primaryKey.tsSampleValues[0];
-    const tsKeyParams = primaryKey.tsSampleParams[0];
+    const tsKeyParams = primaryKey.composite ? primaryKey.tsSampleParams[0] : `{ ${primaryKey.name}: ${tsKeyId} }`;
 _%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';

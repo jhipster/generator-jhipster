@@ -24,7 +24,7 @@
 
     <div class="modal-body">
         <<%- jhiPrefixDashed %>-alert-error />
-        <p id="<%- jhiPrefixDashed %>-delete-<%- entityInstance %>-heading">__jhiTranslateTag__('<%- i18nKeyPrefix %>.delete.question', { "id": "<%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(" + ', ' + ") %>" })</p>
+        <p id="<%- jhiPrefixDashed %>-delete-<%- entityInstance %>-heading">__jhiTranslateTag__('<%- i18nKeyPrefix %>.delete.question', { "id": "<%- primaryKey.composite ? primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(" + ', ' + ") : `${entityInstance}.${primaryKey.name}` %>" })</p>
     </div>
 
     <div class="modal-footer">
