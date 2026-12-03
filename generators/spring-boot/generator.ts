@@ -240,6 +240,12 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
 
   get preparing() {
     return this.asPreparingTaskGroup({
+      backendSupportsCompositePrimaryKey({ application }) {
+        // The imperative SQL applications support composite primary keys.
+        if (!application.reactive && application.databaseTypeSql) {
+          mutateDefaults(application, { backendSupportsCompositePrimaryKey: true });
+        }
+      },
       loading({ applicationDefaults }) {
         applicationDefaults({
           communicationSpringWebsocket: ({ websocket }) => websocket === SPRING_WEBSOCKET,
