@@ -410,6 +410,12 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ entity, entityName }) {
+        // The Vue client addresses an entity by a single id.
+        if (entity.primaryKey?.composite && !entity.embedded && !entity.skipClient) {
+          throw new Error(`Composite primary keys are not supported by the Vue client yet (entity ${entityName}).`);
+        }
+      },
       prepareFieldValidation({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
