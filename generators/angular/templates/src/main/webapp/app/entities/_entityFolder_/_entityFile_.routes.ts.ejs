@@ -38,7 +38,7 @@ const <%- entityInstance %>Route: Routes = [
     canActivate: [userRouteAccessService],
   },
   {
-    path: '<%- primaryKey.fields.map(field => `:${field.fieldName}`).join('/') %>/view',
+    path: '<%- primaryKey.composite ? primaryKey.fields.map(field => `:${field.fieldName}`).join('/') : `:${primaryKey.name}` %>/view',
     loadComponent: () => import('./detail/<%- entityFileName %>-detail').then(m => m.<%- entityAngularName %>Detail),
     resolve: {
       <%- entityInstance %>: <%- entityAngularName %>Resolve
@@ -67,7 +67,7 @@ const <%- entityInstance %>Route: Routes = [
 <%_ } _%>
 <%_ if (!readOnly && updatableEntity) { _%>
   {
-    path: '<%- primaryKey.fields.map(field => `:${field.fieldName}`).join('/') %>/edit',
+    path: '<%- primaryKey.composite ? primaryKey.fields.map(field => `:${field.fieldName}`).join('/') : `:${primaryKey.name}` %>/edit',
     loadComponent: () => import('./update/<%- entityFileName %>-update').then(m => m.<%- entityAngularName %>Update),
     resolve: {
       <%- entityInstance %>: <%- entityAngularName %>Resolve

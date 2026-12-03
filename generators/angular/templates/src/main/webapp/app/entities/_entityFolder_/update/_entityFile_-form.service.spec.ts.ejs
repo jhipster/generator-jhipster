@@ -181,14 +181,14 @@ describe('<%- entityAngularName %> Form Service', () => {
         const editing = signal(false);
         const form = TestBed.runInInjectionContext(() => service.create<%- entityAngularName %>Form(signal(service.create<%- entityAngularName %>FormModel()), editing));
 
-  <%_ for (const field of primaryKey.fields) { _%>
-        expect(form.<%- field.fieldName %>().readonly()).toBe(false);
+  <%_ for (const fieldName of primaryKey.composite ? primaryKey.fields.map(field => field.fieldName) : [primaryKey.name]) { _%>
+        expect(form.<%- fieldName %>().readonly()).toBe(false);
   <%_ } _%>
 
         editing.set(true);
 
-  <%_ for (const field of primaryKey.fields) { _%>
-        expect(form.<%- field.fieldName %>().readonly()).toBe(true);
+  <%_ for (const fieldName of primaryKey.composite ? primaryKey.fields.map(field => field.fieldName) : [primaryKey.name]) { _%>
+        expect(form.<%- fieldName %>().readonly()).toBe(true);
   <%_ } _%>
       });
 <%_ } _%>

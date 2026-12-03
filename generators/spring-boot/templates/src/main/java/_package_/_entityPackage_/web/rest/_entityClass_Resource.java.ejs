@@ -200,7 +200,11 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
             throw BadRequestAlertException.idexists(ENTITY_NAME);
         }
   <%_ } else { _%>
-        if (<%- instanceName %>.<%- primaryKey.propertySupplierName %>() == null<%- (primaryKey.composite ? primaryKey.fields : []).map(field => ` || ${instanceName}.${primaryKey.propertySupplierName}().${field.propertySupplierName}() == null`).join('') %>) {
+    <%_ if (primaryKey.composite) { _%>
+        if (<%- [`${instanceName}.${primaryKey.propertySupplierName}()`, ...primaryKey.fields.map(field => `${instanceName}.${primaryKey.propertySupplierName}().${field.propertySupplierName}()`)].map(value => `${value} == null`).join(' || ') %>) {
+    <%_ } else { _%>
+        if (<%- instanceName %>.<%- primaryKey.propertySupplierName %>() == null) {
+    <%_ } _%>
             throw BadRequestAlertException.idnull(ENTITY_NAME);
         }
     <%_ if (primaryKey.typeString) { _%>
@@ -286,7 +290,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
 <%_ if (!readOnly && updatableEntity) { _%>
 
     /**
-     * {@code PUT  /<%- entityApiUrl %><%- primaryKey.fields.map(field => `/:${field.fieldName}`).join('') %>} : Updates an existing <%- entityInstance %>.
+     * {@code PUT  /<%- entityApiUrl %>/:<%- primaryKey.composite ? primaryKey.fields.map(field => field.fieldName).join('/:') : primaryKey.name %>} : Updates an existing <%- entityInstance %>.
      *
   <%_ if (primaryKey.composite) { _%>
     <%_ for (const field of primaryKey.fields) { _%>
@@ -301,13 +305,21 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
      * or with status {@code 500 (Internal Server Error)} if the <%- instanceName %> couldn't be updated.
      * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
+  <%_ if (primaryKey.composite) { _%>
     @PutMapping("<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>")
+  <%_ } else { _%>
+    @PutMapping("/{<%- primaryKey.name %>}")
+  <%_ } _%>
   <%_ if (entitySpringPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringPreAuthorize %>")
   <%_ } _%>
     public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> update<%- entityClass %>(
-  <%_ for (const field of primaryKey.fields) { _%>
+  <%_ if (primaryKey.composite) { _%>
+    <%_ for (const field of primaryKey.fields) { _%>
         @PathVariable(value = "<%- field.fieldName %>", required = false) final <%- field.javaFieldType %> <%- field.fieldName %>,
+    <%_ } _%>
+  <%_ } else { _%>
+        @PathVariable(value = "<%- primaryKey.name %>", required = false) final <%- primaryKey.type %> <%- primaryKey.name %>,
   <%_ } _%>
         <%- anyPropertyHasValidation ? '@Valid ' : '' %>@RequestBody <%- restClass %> <%- restInstance %>
     ) throws URISyntaxException {
@@ -358,7 +370,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
     }
 
     /**
-     * {@code PATCH  /<%- entityApiUrl %><%- primaryKey.fields.map(field => `/:${field.fieldName}`).join('') %>} : Partial updates given fields of an existing <%- entityInstance %>, field will ignore if it is null
+     * {@code PATCH  /<%- entityApiUrl %>/:<%- primaryKey.composite ? primaryKey.fields.map(field => field.fieldName).join('/:') : primaryKey.name %>} : Partial updates given fields of an existing <%- entityInstance %>, field will ignore if it is null
      *
   <%_ if (primaryKey.composite) { _%>
     <%_ for (const field of primaryKey.fields) { _%>
@@ -374,13 +386,21 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
      * or with status {@code 500 (Internal Server Error)} if the <%- instanceName %> couldn't be updated.
      * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
+  <%_ if (primaryKey.composite) { _%>
     @PatchMapping(value = "<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>", consumes = {"application/json", "application/merge-patch+json"})
+  <%_ } else { _%>
+    @PatchMapping(value = "/{<%- primaryKey.name %>}", consumes = {"application/json", "application/merge-patch+json"})
+  <%_ } _%>
   <%_ if (entitySpringPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringPreAuthorize %>")
   <%_ } _%>
     public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> partialUpdate<%- entityClass %>(
-  <%_ for (const field of primaryKey.fields) { _%>
+  <%_ if (primaryKey.composite) { _%>
+    <%_ for (const field of primaryKey.fields) { _%>
         @PathVariable(value = "<%- field.fieldName %>", required = false) final <%- field.javaFieldType %> <%- field.fieldName %>,
+    <%_ } _%>
+  <%_ } else { _%>
+        @PathVariable(value = "<%- primaryKey.name %>", required = false) final <%- primaryKey.type %> <%- primaryKey.name %>,
   <%_ } _%>
         @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = <%- instanceType %>.class)))
         @RequestBody ObjectNode <%- instanceName %>
@@ -651,11 +671,19 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
 <%_ if (!readOnly && (primaryKey.composite ? primaryKey.fields.some(field => field.fieldTypeString) : primaryKey.typeString && !primaryKey.autoGenerate)) { _%>
 
     /**
-     * Whether an id, or a part of a composite id, can be a segment of the url of the entity: the server rejects an url with
-     * an encoded slash, backslash, percent sign, semicolon or control character, and an empty, {@code .} or {@code ..} segment.
+  <%_ if (primaryKey.composite) { _%>
+     * Whether a part of a composite id can be a segment of the url of the entity: the server rejects an url with an encoded
+     * slash, backslash, percent sign, semicolon or control character, and an empty, {@code .} or {@code ..} segment.
      *
-     * @param value the id, or the part of the id.
-     * @return {@code true} if the value can be a segment of the url.
+     * @param value the part of the id.
+     * @return {@code true} if the part can be a segment of the url.
+  <%_ } else { _%>
+     * Whether an id can be the segment of the url of the entity: the server rejects an url with an encoded slash,
+     * backslash, percent sign, semicolon or control character, and an empty, {@code .} or {@code ..} segment.
+     *
+     * @param value the id.
+     * @return {@code true} if the id can be a segment of the url.
+  <%_ } _%>
      */
     private static boolean isPathSegment(String value) {
         return (
