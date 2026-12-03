@@ -84,6 +84,8 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
   angularTsSampleWithNewData?: string;
   /** The names of the properties of the primary key, as a union of string literal types, like `'orderId' | 'lineCode'`. */
   angularPrimaryKeyNames?: string;
+  /** The name of the interface of the model of the entity, like `IOrder`. */
+  angularInterfaceName?: string;
 }
 
 export type Application<E extends Entity = Entity> = {
