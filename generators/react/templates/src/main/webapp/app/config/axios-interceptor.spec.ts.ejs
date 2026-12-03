@@ -54,7 +54,6 @@ describe('Axios Interceptor', () => {
       expect(onUnauthenticated).toHaveBeenCalledTimes(1);
     });
     it('onResponseError does not call onUnauthenticated for other errors', async () => {
-      onUnauthenticated.mockClear();
       const serverError = { status: 500 };
       await expect((axios.interceptors.response as any).handlers[0].rejected(serverError)).rejects.toBe(serverError);
       const networkError = {};
