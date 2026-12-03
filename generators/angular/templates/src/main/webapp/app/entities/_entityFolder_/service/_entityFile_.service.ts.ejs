@@ -57,9 +57,9 @@ export class <%- entityAngularNamePlural %>Service {
 <%_ } _%>
 }
 
-<%_ // A composite key is given to find and delete by its parts.
-    const keyParameters = primaryKey.composite ? primaryKey.fields.map(field => `${field.fieldName}: ${angularInterfaceName}['${field.fieldName}']`).join(', ') : `${primaryKey.name}: ${tsKeyType}`;
-    const keyArguments = primaryKey.composite ? primaryKey.fields.map(field => field.fieldName).join(', ') : primaryKey.name;
+<%_ // The key is given to find and delete by its parts.
+    const keyParameters = primaryKey.fields.map(field => `${field.fieldName}: ${angularInterfaceName}['${field.fieldName}']`).join(', ');
+    const keyArguments = primaryKey.fields.map(field => field.fieldName).join(', ');
 _%>
 @Service()
 export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural %>Service {
@@ -73,7 +73,7 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
 <%_ if (!readOnly && updatableEntity) { _%>
 
     update(<%- entityInstance %>: I<%- entityAngularName %>): Observable<I<%- entityAngularName %>> {
-        return this.http.put<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, <%- primaryKey.composite ? `...this.get${entityAngularName}IdentifierParts(${entityInstance})` : `this.get${entityAngularName}Identifier(${entityInstance})` %>), <%- entityInstance %>);
+        return this.http.put<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, ...this.get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>)), <%- entityInstance %>);
     }
 <%_ } _%>
 
@@ -100,7 +100,6 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
     }
 <%_ } _%>
 
-<%_ if (primaryKey.composite) { _%>
     /**
      * The parts of the id of the <%- entityInstance %>, in the order of its url.
      */
@@ -108,6 +107,7 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
         return [<%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>];
     }
 
+<%_ if (primaryKey.composite) { _%>
     /**
      * The key of the <%- entityInstance %> in its url: the parts of its id, each one encoded, joined by slashes.
      */

@@ -83,17 +83,18 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
             `'${entity.primaryKey!.fields.map(field => generateTestEntityId(field.fieldType as FieldType, index, false)).join('/')}'`,
         )
       : primaryKeySamples.map(sample => Object.values(sample)[0]);
-    if (entity.primaryKey.composite) {
-      // The parameters of the route of a sample, one per part of the key.
-      entity.primaryKey.tsSampleParams = ([0, 1] as const).map(
-        index =>
-          `{ ${entity.primaryKey!.fields.map(field => `${field.fieldName}: ${generateTestEntityId(field.fieldType as FieldType, index)}`).join(', ')} }`,
-      );
-      // The parts of the key of a sample, as the arguments of find and delete.
-      entity.primaryKey.tsSampleArgs = ([0, 1] as const).map(index =>
-        entity.primaryKey!.fields.map(field => generateTestEntityId(field.fieldType as FieldType, index)).join(', '),
-      );
-    }
+    // The parts of the key of a sample, one by field of the key.
+    const sampleParts = ([0, 1] as const).map(index =>
+      entity.primaryKey!.composite ?
+        entity.primaryKey!.fields.map(field => generateTestEntityId(field.fieldType as FieldType, index))
+      : [entity.primaryKey!.tsSampleValues![index]],
+    );
+    // The parameters of the route of a sample, one per part of the key.
+    entity.primaryKey.tsSampleParams = sampleParts.map(
+      parts => `{ ${entity.primaryKey!.fields.map((field, index) => `${field.fieldName}: ${parts[index]}`).join(', ')} }`,
+    );
+    // The parts of the key of a sample, as the arguments of find and delete.
+    entity.primaryKey.tsSampleArgs = sampleParts.map(parts => parts.join(', '));
     entity.tsPrimaryKeySamples = primaryKeySamples.map(sample => stringifyTsEntity(sample));
   }
 }

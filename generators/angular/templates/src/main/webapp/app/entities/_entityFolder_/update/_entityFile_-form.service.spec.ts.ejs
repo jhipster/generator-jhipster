@@ -177,17 +177,17 @@ describe('<%- entityAngularName %> Form Service', () => {
       });
 <%_ } else if (editableId) { _%>
 
-      it('should make the <%- primaryKey.composite ? 'parts of the id' : primaryKey.name %> readonly once an entity is edited', () => {
+      it('should make the <%- primaryKey.fields.map(field => field.fieldName).join(', ') %> readonly once an entity is edited', () => {
         const editing = signal(false);
         const form = TestBed.runInInjectionContext(() => service.create<%- entityAngularName %>Form(signal(service.create<%- entityAngularName %>FormModel()), editing));
 
-  <%_ for (const fieldName of primaryKey.composite ? primaryKey.fields.map(field => field.fieldName) : [primaryKey.name]) { _%>
+  <%_ for (const { fieldName } of primaryKey.fields) { _%>
         expect(form.<%- fieldName %>().readonly()).toBe(false);
   <%_ } _%>
 
         editing.set(true);
 
-  <%_ for (const fieldName of primaryKey.composite ? primaryKey.fields.map(field => field.fieldName) : [primaryKey.name]) { _%>
+  <%_ for (const { fieldName } of primaryKey.fields) { _%>
         expect(form.<%- fieldName %>().readonly()).toBe(true);
   <%_ } _%>
       });
