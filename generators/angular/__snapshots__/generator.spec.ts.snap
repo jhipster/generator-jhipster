@@ -4,7 +4,7 @@ exports[`generator - angular builtIn UserManagementEntity should match snapshot 
 {
   "src/main/webapp/app/entities/admin/user-management/delete/user-management-delete-dialog.html": {
     "contents": "@if (userManagement) {
-<form name="deleteForm" (ngSubmit)="confirmDelete(userManagement.login)">
+<form name="deleteForm" (ngSubmit)="confirmDelete(userManagement)">
   <div class="modal-header">
     <h4 class="modal-title" data-cy="userManagementDeleteDialogHeading">
       Confirm delete operation
@@ -71,7 +71,7 @@ describe("UserManagement Management Delete Component", () => {
       vi.spyOn(mockActiveModal, "close");
 
       // WHEN
-      comp.confirmDelete("Ozella.Kertzmann");
+      comp.confirmDelete({ login: "Ozella.Kertzmann" });
 
       // THEN
       expect(service.delete).toHaveBeenCalledWith("Ozella.Kertzmann");
@@ -125,10 +125,16 @@ export class UserManagementDeleteDialog {
     this.activeModal.dismiss();
   }
 
-  confirmDelete(login: string): void {
-    this.userManagementService.delete(login).subscribe(() => {
-      this.activeModal.close(ITEM_DELETED_EVENT);
-    });
+  confirmDelete(userManagement: IUserManagement): void {
+    this.userManagementService
+      .delete(
+        ...this.userManagementService.getUserManagementIdentifierParts(
+          userManagement,
+        ),
+      )
+      .subscribe(() => {
+        this.activeModal.close(ITEM_DELETED_EVENT);
+      });
   }
 }
 ",
@@ -760,7 +766,7 @@ describe("UserManagement Management Component", () => {
       vi.spyOn(service, "getUserManagementIdentifier");
       const login = comp.trackLogin(entity);
       expect(service.getUserManagementIdentifier).toHaveBeenCalledWith(entity);
-      expect(login).toBe(entity.login);
+      expect(login).toBe("Ozella.Kertzmann");
     });
   });
 
@@ -1115,7 +1121,7 @@ describe("UserManagement routing resolve service", () => {
   describe("resolve", () => {
     it("should return IUserManagement returned by find", async () => {
       // GIVEN
-      service.find = vi.fn((login) => of({ login }));
+      service.find = vi.fn(() => of({ login: "Ozella.Kertzmann" }));
       mockActivatedRouteSnapshot.params = { login: "Ozella.Kertzmann" };
 
       // WHEN
@@ -1214,7 +1220,7 @@ import { UserManagementService } from "../service/user-management.service";
 const userManagementResolve = (
   route: ActivatedRouteSnapshot,
 ): Observable<null | IUserManagement> => {
-  const login = route.params["login"];
+  const { login } = route.params;
   if (login) {
     const router = inject(Router);
     const service = inject(UserManagementService);
@@ -1546,13 +1552,13 @@ export class UserManagementService extends UserManagementsService {
     return this.http.put<IUserManagement>(
       entityUrl(
         this.resourceUrl,
-        this.getUserManagementIdentifier(userManagement),
+        ...this.getUserManagementIdentifierParts(userManagement),
       ),
       userManagement,
     );
   }
 
-  find(login: string): Observable<IUserManagement> {
+  find(login: IUserManagement["login"]): Observable<IUserManagement> {
     return this.http.get<IUserManagement>(entityUrl(this.resourceUrl, login));
   }
 
@@ -1564,8 +1570,17 @@ export class UserManagementService extends UserManagementsService {
     });
   }
 
-  delete(login: string): Observable<undefined> {
+  delete(login: IUserManagement["login"]): Observable<undefined> {
     return this.http.delete<undefined>(entityUrl(this.resourceUrl, login));
+  }
+
+  /**
+   * The parts of the id of the userManagement, in the order of its url.
+   */
+  getUserManagementIdentifierParts(
+    userManagement: Pick<IUserManagement, "login">,
+  ): [IUserManagement["login"]] {
+    return [userManagement.login];
   }
 
   getUserManagementIdentifier(
@@ -2980,8 +2995,9 @@ export interface IUserManagement {
   authorities?: string[] | null;
 }
 
+// The id of a new userManagement is given by the user.
 export type NewUserManagement = Omit<IUserManagement, "login"> & {
-  login: null;
+  login: IUserManagement["login"] | null;
 };
 ",
     "stateCleared": "modified",

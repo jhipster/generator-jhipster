@@ -16,7 +16,6 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ const tsKeyId = primaryKey.tsSampleValues[0]; _%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -50,10 +49,10 @@ describe('<%- entityAngularName %> Management Delete Component', () => {
       vi.spyOn(mockActiveModal, 'close');
 
       // WHEN
-      comp.confirmDelete(<%- primaryKey.composite ? primaryKey.tsSampleParams[0] : tsKeyId %>);
+      comp.confirmDelete(<%- primaryKey.tsSampleParams[0] %>);
 
       // THEN
-      expect(service.delete).toHaveBeenCalledWith(<%- primaryKey.composite ? primaryKey.tsSampleArgs[0] : tsKeyId %>);
+      expect(service.delete).toHaveBeenCalledWith(<%- primaryKey.tsSampleArgs[0] %>);
       expect(mockActiveModal.close).toHaveBeenCalledWith('deleted');
     });
   });

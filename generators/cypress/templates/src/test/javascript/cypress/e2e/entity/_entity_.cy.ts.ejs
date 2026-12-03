@@ -110,7 +110,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
     if (<%- entityInstance %>) {
       cy.authenticatedRequest({
         method: 'DELETE',
-        url: `/<%- baseApi + entityApiUrl %>/<%- primaryKey.composite ? primaryKey.fields.map(field => `\${encodeURIComponent(${entityInstance}.${field.fieldName})}`).join('/') : `\${${entityInstance}.${primaryKey.name}}` %>`,
+        url: `/<%- baseApi + entityApiUrl %>/<%- primaryKey.fields.map(field => `\${encodeURIComponent(${entityInstance}.${field.fieldName})}`).join('/') %>`,
       }).then(() => {
         <%- entityInstance %> = undefined;
       });

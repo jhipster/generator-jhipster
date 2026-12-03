@@ -326,9 +326,9 @@ export type PrimaryKey<F extends Field = Field> = {
   javaBuildSpecification?: string;
 
   tsSampleValues?: (string | number)[];
-  /** The properties of the primary key of each sample value, as a TypeScript object literal like `{ orderId: 123, lineCode: 'ABC' }`. */
+  /** The properties of the primary key of the first two sample values, as a TypeScript object literal like `{ orderId: 123, lineCode: 'ABC' }`. */
   tsSampleParams?: string[];
-  /** The parts of the primary key of each sample value, as the TypeScript arguments of a call, like `123, 'ABC'`. */
+  /** The parts of the primary key of the first two sample values, as the TypeScript arguments of a call, like `123, 'ABC'`. */
   tsSampleArgs?: string[];
   javaSampleValues?: string[];
 

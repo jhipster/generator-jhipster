@@ -373,7 +373,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 <%_ } _%>
 
     private static final String ENTITY_API_URL = "/api/<%- entityApiUrl %>";
-    private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{<%- primaryKey.composite ? primaryKey.fields.map(field => field.fieldName).join('}/{') : primaryKey.name %>}";
+    private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{<%- primaryKey.fields.map(field => field.fieldName).join('}/{') %>}";
 <%_ if (searchEngineAny) { _%>
     private static final String ENTITY_SEARCH_API_URL = "/api/<%- entityApiUrl %>/_search";
 <%_ } _%>

@@ -17,8 +17,8 @@
  limitations under the License.
 -%>
 <%_ const tsKeyId = primaryKey.tsSampleValues[0];
-    // A composite key is given to find and delete by its parts.
-    const tsKeyArgs = primaryKey.composite ? primaryKey.tsSampleArgs[0] : tsKeyId;
+    // The key is given to find and delete by its parts.
+    const tsKeyArgs = primaryKey.tsSampleArgs[0];
 _%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';

@@ -16,9 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ const tsKeyId = primaryKey.tsSampleValues[0];
-    const tsKeyParams = primaryKey.composite ? primaryKey.tsSampleParams[0] : `{ ${primaryKey.name}: ${tsKeyId} }`;
-_%>
+<%_ const tsKeyParams = primaryKey.tsSampleParams[0]; _%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
@@ -57,7 +55,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
   describe('resolve', () => {
     it('should return I<%- entityAngularName %> returned by find', async () => {
       // GIVEN
-      service.find = vi.fn(<%- primaryKey.composite ? `() => of(${tsKeyParams})` : `${primaryKey.name} => of({ ${primaryKey.name} })` %>);
+      service.find = vi.fn(() => of(<%- tsKeyParams %>));
       mockActivatedRouteSnapshot.params = <%- tsKeyParams %>;
 
       // WHEN
@@ -66,7 +64,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
           <%- entityInstance %>Resolve(mockActivatedRouteSnapshot).subscribe({
             next(result) {
               // THEN
-              expect(service.find).toHaveBeenCalledWith(<%- primaryKey.composite ? primaryKey.tsSampleArgs[0] : tsKeyId %>);
+              expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleArgs[0] %>);
               expect(result).toEqual(<%- tsKeyParams %>);
               resolve();
             },
@@ -104,7 +102,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
       await TestBed.runInInjectionContext(async () => {
         await expect(lastValueFrom(<%- entityInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
         // THEN
-        expect(service.find).toHaveBeenCalledWith(<%- tsKeyId %>);
+        expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleArgs[0] %>);
         expect(mockRouter.navigate).toHaveBeenCalledWith(['404']);
       });
     });
@@ -120,7 +118,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
       await TestBed.runInInjectionContext(async () => {
         await expect(lastValueFrom(<%- entityInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
         // THEN
-        expect(service.find).toHaveBeenCalledWith(<%- tsKeyId %>);
+        expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleArgs[0] %>);
         expect(mockRouter.navigate).toHaveBeenCalledWith(['error']);
       });
     });
