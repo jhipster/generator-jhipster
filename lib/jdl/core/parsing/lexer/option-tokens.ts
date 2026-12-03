@@ -30,6 +30,7 @@ const tokens = [
   { name: 'READ_ONLY', pattern: 'readOnly', type: 'unary' },
   { name: 'EMBEDDED', pattern: 'embedded', type: 'unary' },
   { name: 'DTO', pattern: 'dto', type: 'binary' },
+  { name: 'PAGINATION', pattern: 'pagination', type: 'binary' },
   { name: 'PAGINATE', pattern: 'paginate', type: 'binary' },
   { name: 'SERVICE', pattern: 'service', type: 'binary' },
   { name: 'MICROSERVICE', pattern: 'microservice', type: 'binary' },
