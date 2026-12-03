@@ -311,8 +311,7 @@ public class UserService {
                 .getAuthorities()
                 .stream()
                 .map(authorityRepository::findById)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
+                .flatMap(Optional::stream)
                 .collect(Collectors.toSet());
             user.setAuthorities(authorities);
         }
@@ -416,8 +415,7 @@ public class UserService {
                     .getAuthorities()
                     .stream()
                     .map(authorityRepository::findById)
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
+                    .flatMap(Optional::stream)
                     .forEach(managedAuthorities::add);
       <%_ } _%>
       <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
