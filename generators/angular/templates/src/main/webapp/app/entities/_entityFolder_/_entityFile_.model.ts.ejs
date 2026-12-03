@@ -42,6 +42,11 @@ export interface I<%- entityAngularName %> {
   <%- propertyName %>?: <%- relationshipShouldUsePick ? 'Pick<' : '' %><%- propertyTsType %><%- relationshipShouldUsePick ? `, '${otherEntity.primaryKey.name}'${otherEntity.primaryKey.name === otherEntityField ? '' : ` | '${otherEntityField}'`}>` : '' %><%- collection ? '[]' : '' %> | null;
 <%_ } _%>
 }
+<%_ if (primaryKey) { _%>
+
+// The fields of the id of the <%- entityInstance %>, which identify it.
+export type <%- entityAngularName %>Key = Pick<I<%- entityAngularName %>, <%- angularPrimaryKeyNames %>>;
+<%_ } _%>
 <%_ if (!readOnly && primaryKey) { _%>
   <%_ if (primaryKey.autoGenerate) { _%>
 

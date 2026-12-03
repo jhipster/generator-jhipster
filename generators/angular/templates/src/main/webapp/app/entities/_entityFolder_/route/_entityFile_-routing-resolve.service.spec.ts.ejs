@@ -64,7 +64,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
           <%- entityInstance %>Resolve(mockActivatedRouteSnapshot).subscribe({
             next(result) {
               // THEN
-              expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleArgs[0] %>);
+              expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleParams[0] %>);
               expect(result).toEqual(<%- tsKeyParams %>);
               resolve();
             },
@@ -102,7 +102,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
       await TestBed.runInInjectionContext(async () => {
         await expect(lastValueFrom(<%- entityInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
         // THEN
-        expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleArgs[0] %>);
+        expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleParams[0] %>);
         expect(mockRouter.navigate).toHaveBeenCalledWith(['404']);
       });
     });
@@ -118,7 +118,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
       await TestBed.runInInjectionContext(async () => {
         await expect(lastValueFrom(<%- entityInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
         // THEN
-        expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleArgs[0] %>);
+        expect(service.find).toHaveBeenCalledWith(<%- primaryKey.tsSampleParams[0] %>);
         expect(mockRouter.navigate).toHaveBeenCalledWith(['error']);
       });
     });
