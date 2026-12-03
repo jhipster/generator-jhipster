@@ -21,12 +21,7 @@ import { useEffect
 , useState
 <%_ } _%> } from 'react';
 import { <%- builtInUserManagement ? 'Badge, ' : '' %><%- readOnly ? '' : 'Button, ' %>Col, <%- anyFieldHasDocumentation ? 'OverlayTrigger, ' : '' %>Row<%- anyFieldHasDocumentation ? ', Tooltip' : '' %> } from 'react-bootstrap';
-import {
-  Translate,
-<%_ if (anyFieldIsDateDerived) { _%>
-  TextFormat
-<%_ } _%>
-} from 'react-jhipster';
+import { Translate } from 'react-jhipster';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -40,6 +35,9 @@ import { DurationFormat } from 'app/shared/DurationFormat';
 <%_ } _%>
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import { byteSize, openFile } from 'app/shared/jhipster/data-utils';
+<%_ } _%>
+<%_ if (anyFieldIsDateDerived) { _%>
+import { formatDate } from 'app/shared/util/date-utils';
 <%_ } _%>
 import { leaveWhenNotFound } from 'app/shared/util/entity-utils';
 
@@ -100,11 +98,11 @@ export const <%- entityReactName %>Detail = () => {
   <%_ } else if (field.fieldTypeBoolean) { _%>
               {<%- entityInstance %>Entity.<%- fieldName %> ? 'true' : 'false'}
   <%_ } else if (field.fieldTypeTimed) { _%>
-              {<%- entityInstance %>Entity.<%- fieldName %> ? <TextFormat value={<%- entityInstance %>Entity.<%- fieldName %>} type="date" format={APP_DATE_FORMAT} /> : null}
+              {formatDate(<%- entityInstance %>Entity.<%- fieldName %>, APP_DATE_FORMAT)}
   <%_ } else if (field.fieldTypeDuration) { _%>
               {<%- entityInstance %>Entity.<%- fieldName %> ? <DurationFormat value={<%- entityInstance %>Entity.<%- fieldName %>} /> : null} ({<%- entityInstance %>Entity.<%- fieldName %>})
   <%_ } else if (field.fieldTypeLocalDate) { _%>
-              {<%- entityInstance %>Entity.<%- fieldName %> ? <TextFormat value={<%- entityInstance %>Entity.<%- fieldName %>} type="date" format={APP_LOCAL_DATE_FORMAT} /> : null}
+              {formatDate(<%- entityInstance %>Entity.<%- fieldName %>, APP_LOCAL_DATE_FORMAT)}
   <%_ } else if (field.fieldTypeBinary) { _%>
     <%_ if (field.blobContentTypeText) { _%>
                 {<%- entityInstance %>Entity.<%- field.fieldName %>}

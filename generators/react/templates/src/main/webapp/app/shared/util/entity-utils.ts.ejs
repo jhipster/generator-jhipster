@@ -16,10 +16,59 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { IPaginationBaseState, ISortBaseState } from 'react-jhipster';
 import { type NavigateFunction } from 'react-router';
 
-import { SORT } from 'app/shared/util/pagination.constants';
+import { PAGE_PARAM, SORT_PARAM, parsePageParam, parseSortParam } from 'app/shared/jhipster/pagination';
+
+export interface ISortBaseState {
+  sort: string;
+  order: string;
+}
+
+export interface IPaginationBaseState extends ISortBaseState {
+  itemsPerPage: number;
+  activePage: number;
+}
+
+/**
+ * The sort of a list, from the sort parameter of the location: `<field>,<order>`, the default field and order without it.
+ */
+export const getSortState = (location: { search: string }, sortField = 'id', sortOrder = 'asc'): ISortBaseState => {
+  const { predicate, order } = parseSortParam(new URLSearchParams(location.search).get(SORT_PARAM));
+  return { sort: predicate ?? sortField, order: order ?? sortOrder };
+};
+
+/**
+ * The page and the sort of a list, from the page and the sort parameters of the location, the first page without a valid one.
+ */
+export const getPaginationState = (
+  location: { search: string },
+  itemsPerPage: number,
+  sortField = 'id',
+  sortOrder = 'asc',
+): IPaginationBaseState => ({
+  itemsPerPage,
+  ...getSortState(location, sortField, sortOrder),
+  activePage: parsePageParam(new URLSearchParams(location.search).get(PAGE_PARAM)),
+});
+
+/**
+ * The items of a list scrolled to its next page: the items of the page alone for the first page, the items loaded and
+ * the ones of the page after them, null when the page has more items than the ones loaded.
+ *
+ * @param currentData The items loaded.
+ * @param incomingData The items of the page.
+ * @param links The links of the pages, from the Link header.
+ */
+export const loadMoreDataWhenScrolled = (currentData: any, incomingData: any, links: any): any => {
+  if (links.first === links.last || !currentData.length) {
+    return incomingData;
+  }
+  if (currentData.length >= incomingData.length) {
+    return [...currentData, ...incomingData];
+  }
+  return null;
+};
 
 /**
  * Removes fields with an 'id' field that equals ''.
@@ -55,28 +104,4 @@ export const leaveWhenNotFound = (navigate: NavigateFunction) => (error: any) =>
   if (error?.response?.status === 404) {
     navigate('/404', { replace: true });
   }
-};
-
-export const overrideSortStateWithQueryParams = (paginationBaseState: ISortBaseState, locationSearch: string) => {
-  const params = new URLSearchParams(locationSearch);
-  const sort = params.get(SORT);
-  if (sort) {
-    const sortSplit = sort.split(',');
-    paginationBaseState.sort = sortSplit[0];
-    paginationBaseState.order = sortSplit[1];
-  }
-  return paginationBaseState;
-};
-
-export const overridePaginationStateWithQueryParams = (paginationBaseState: IPaginationBaseState, locationSearch: string) => {
-  const sortedPaginationState: IPaginationBaseState = overrideSortStateWithQueryParams(
-    paginationBaseState,
-    locationSearch,
-  ) as IPaginationBaseState;
-  const params = new URLSearchParams(locationSearch);
-  const page = params.get('page');
-  if (page) {
-    sortedPaginationState.activePage = +page;
-  }
-  return sortedPaginationState;
 };
