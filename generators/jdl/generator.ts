@@ -261,6 +261,14 @@ export default class JdlGenerator extends BaseGenerator<JdlConfig, JdlOptions> {
           this.log.info(`Ignoring ${this.exportedDeployments.length} deployments`);
           return;
         }
+        if ((this.options as { dryRun?: boolean }).dryRun && this.applications.length > 1) {
+          // The applications are generated in their own environments, and a dry run doesn't write their files,
+          // which the deployments read from the disk.
+          this.log.info(
+            `Skipping ${this.exportedDeployments.length} deployments: with --dry-run, the applications they deploy aren't written`,
+          );
+          return;
+        }
 
         this.log.info(`Generating ${this.exportedDeployments.length} deployments`);
         for (const deployment of this.exportedDeployments) {
