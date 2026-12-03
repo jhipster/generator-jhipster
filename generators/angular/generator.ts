@@ -414,6 +414,15 @@ export default class AngularGenerator extends AngularApplicationGenerator {
           angularFormKeepsEmptyValues: ({ fields }) => fields.some(field => field.angularFormKeepsEmptyValue),
         });
       },
+      prepareSortBy({ entity }) {
+        // The server sorts the parts of a composite primary key by the path of the property in its embedded id.
+        const embeddedIdName = entity.primaryKey?.composite ? entity.primaryKey.name : undefined;
+        for (const field of entity.fields) {
+          mutateDefaults(field, {
+            angularSortBy: ({ fieldName, id }) => (id && embeddedIdName ? `${embeddedIdName}.${fieldName}` : fieldName),
+          });
+        }
+      },
       prepareServerErrors({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {

@@ -78,7 +78,7 @@
   <%_ if (builtInUserManagement && field.fieldName === 'activated') { _%>
                     <th scope="col"></th>
   <%_ } else { _%>
-                    <th scope="col"<% if (fieldSupportsSortBy) { %> <%- jhiPrefix %>SortBy="<%- primaryKey.composite && field.id ? `${primaryKey.name}.${field.fieldName}` : field.fieldName %>"<% } %>>
+                    <th scope="col"<% if (fieldSupportsSortBy) { %> <%- jhiPrefix %>SortBy="<%- field.angularSortBy %>"<% } %>>
                         <div class="d-flex">
                             <span>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</span>
     <%_ if (fieldSupportsSortBy) { _%>

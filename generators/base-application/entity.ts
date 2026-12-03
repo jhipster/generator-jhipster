@@ -325,11 +325,16 @@ export type PrimaryKey<F extends Field = Field> = {
   javaValueGenerator?: string;
   javaBuildSpecification?: string;
 
+  /** The value of the first field of the primary key of each sample value, the key itself when it has a single field. */
   tsSampleValues?: (string | number)[];
   /** The properties of the primary key of the first two sample values, as a TypeScript object literal like `{ orderId: 123, lineCode: 'ABC' }`. */
   tsSampleParams?: string[];
+  /** The properties of the primary key of the first two sample values, as the properties of a TypeScript object literal like `orderId: 123, lineCode: 'ABC'`. */
+  tsSampleProperties?: string[];
   /** The parts of the primary key of the first two sample values, as the TypeScript arguments of a call, like `123, 'ABC'`. */
   tsSampleArgs?: string[];
+  /** The identifier of the first two sample values in the client, as a TypeScript string literal like `'123/ABC'`. */
+  tsSampleIdentifiers?: string[];
   javaSampleValues?: string[];
 
   hasUUID?: boolean;
