@@ -110,7 +110,7 @@ import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap/modal";
 
 import { ITEM_DELETED_EVENT } from "app/config";
 import { AlertError } from "app/shared/alert";
-import { IUserManagement } from "../user-management.model";
+import { IUserManagement, UserManagementKey } from "../user-management.model";
 import { UserManagementService } from "../service/user-management.service";
 
 @Component({
@@ -127,7 +127,7 @@ export class UserManagementDeleteDialog {
     this.activeModal.dismiss();
   }
 
-  confirmDelete(userManagement: IUserManagement): void {
+  confirmDelete(userManagement: UserManagementKey): void {
     this.userManagementService.delete(userManagement).subscribe(() => {
       this.activeModal.close(ITEM_DELETED_EVENT);
     });
