@@ -33,9 +33,6 @@ import org.testcontainers.containers.output.Slf4jLogConsumer;
 public class DatabaseTestcontainer {
 
     private static final <%- containerType %> DATABASE_CONTAINER = <%- useTestcontainersV1 ? `(${testcontainerClass}) ` : '' %>new <%- testcontainerClass %><%- useTestcontainersV1 ? '<>' : '' %>("<%- testcontainerDockerImageName %>")
-<%_ if (!prodDatabaseTypeMssql) { /* SQL Server containers throw UnsupportedOperationException on withDatabaseName. */ _%>
-        .withDatabaseName("<%- baseName %>")
-<%_ } _%>
         <%- testcontainerClassInitialization %>
         .withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger(DatabaseTestcontainer.class)))
         .withReuse(true);
