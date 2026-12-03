@@ -18,7 +18,7 @@ LABEL ALIAS=keycloak
 
 FROM mysql:26.10.0
 
-FROM mariadb:13.0.2
+FROM mariadb:13.1.2
 
 FROM mongo:8.3.11
 LABEL ALIAS=mongodb
