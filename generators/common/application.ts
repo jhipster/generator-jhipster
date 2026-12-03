@@ -82,7 +82,7 @@ export const mutateApplication = {
   authenticationTypeJwt: data => data.authenticationType === 'jwt',
   authenticationTypeOauth2: data => data.authenticationType === 'oauth2',
 
-  websocketAny: ({ websocket }) => Boolean(websocket) && websocket !== 'no',
+  websocketAny: ({ websocket }) => typeof websocket === 'string' && websocket !== 'no',
   generateUserTracker: finalizeDefault(() => false),
 
   authenticationUsesCsrf: ({ authenticationType }) => ['oauth2', 'session'].includes(authenticationType!),
