@@ -33,6 +33,7 @@ import org.springframework.dao.ConcurrencyFailureException;
 <%_ } _%>
 <%_ if (!databaseTypeNo) { _%>
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.core.PropertyReferenceException;
 <%_ } _%>
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConversionException;
