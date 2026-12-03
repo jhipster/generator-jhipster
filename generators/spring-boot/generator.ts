@@ -515,7 +515,7 @@ ${classProperties
             throw new Error(`Composite primary keys are not supported ${reason} yet (entity ${entityName}).`);
           };
           if (application.reactive) unsupported('by reactive applications');
-          if (!application.databaseTypeSql) unsupported(`with the "${entity.databaseType}" database`);
+          if (!application.databaseTypeSql) unsupported(`with the "${application.databaseType}" database`);
           if (entity.dtoMapstruct) unsupported('with MapStruct DTOs');
           if (entity.jpaMetamodelFiltering) unsupported('with JPA metamodel filtering');
           if (entity.searchEngineAny) unsupported('with a search engine');
