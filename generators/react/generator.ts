@@ -330,6 +330,12 @@ ${comment}
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ entity, entityName }) {
+        // The React client addresses an entity by a single id.
+        if (entity.primaryKey?.composite && !entity.embedded && !entity.skipClient) {
+          throw new Error(`Composite primary keys are not supported by the React client yet (entity ${entityName}).`);
+        }
+      },
       prepareEntityModel({ entity }) {
         // The fields the clients skip are left out of the model.
         const fieldsWithoutId = entity.fields.filter(field => !field.id && isClientField(field));
