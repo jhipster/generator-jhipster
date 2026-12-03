@@ -180,7 +180,7 @@ describe('<%- entityAngularName %> Management Component', () => {
             vi.spyOn(service, 'get<%- entityAngularName %>Identifier');
             const <%- primaryKey.name %> = comp.track<%- primaryKey.nameCapitalized %>(entity);
             expect(service.get<%- entityAngularName %>Identifier).toHaveBeenCalledWith(entity);
-            expect(<%- primaryKey.name %>).toBe(<%- primaryKey.tsSampleIdentifiers[0] %>);
+            expect(<%- primaryKey.name %>).toBe(<%- primaryKey.composite ? primaryKey.tsSampleIdentifiers[0] : `entity.${primaryKey.name}` %>);
         });
     });
 
