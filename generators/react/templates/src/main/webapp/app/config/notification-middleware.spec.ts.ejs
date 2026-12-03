@@ -416,6 +416,26 @@ describe('Notification Middleware', () => {
     expect(toast.error).toHaveBeenCalledWith('Bad foo');
   });
 
+  it('should trigger an error toast message for the translation of the server of a message key without translation', () => {
+    store.dispatch({
+      type: ERROR_TYPE,
+      error: {
+        isAxiosError: true,
+        response: {
+          status: 502,
+          data: {
+            type: PROBLEM_WITH_MESSAGE_TYPE,
+            status: 502,
+            message: 'error.mail.sendfailed',
+            localizedMessage: 'Le courriel n’a pas pu être envoyé',
+            detail: 'Mail server connection failed',
+          },
+        },
+      },
+    });
+    expect(toast.error).toHaveBeenCalledWith(<%- enableTranslation ? "'Le courriel n’a pas pu être envoyé'" : "'Mail server connection failed'" %>);
+  });
+
   it('should trigger an error toast message for a validation failure without field errors', () => {
     store.dispatch({
       type: ERROR_TYPE,
