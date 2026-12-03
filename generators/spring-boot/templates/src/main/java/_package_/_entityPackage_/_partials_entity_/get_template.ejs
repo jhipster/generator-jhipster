@@ -22,9 +22,9 @@
     const returnPrefix = returnDirectly ? 'return' : `${instanceType} ${restInstance} =`;
 _%>
 <%_ if (viaService) { _%>
-        <%- returnPrefix %> <%- entityInstance %>Service.findOne(id);
+        <%- returnPrefix %> <%- entityInstance %>Service.findOne(<%- locals.idVariable ?? 'id' %>);
 <%_ } else { _%>
-        <%- returnPrefix %> <%- entityInstance %>Repository.<%- implementsEagerLoadApis ? 'findOneWithEagerRelationships(id)' : 'findById(id)' %><%- dtoMapstruct ? '' : ';' %>
+        <%- returnPrefix %> <%- entityInstance %>Repository.<%- implementsEagerLoadApis ? 'findOneWithEagerRelationships' : 'findById' %>(<%- locals.idVariable ?? 'id' %>)<%- dtoMapstruct ? '' : ';' %>
   <%_ if (dtoMapstruct) { _%>
             .map(<%- entityToDtoReference %>);
   <%_ } _%>
