@@ -17,8 +17,8 @@
  limitations under the License.
 -%>
 <%_ const tsKeyId = primaryKey.tsSampleIdentifiers[0];
-    // The key is given to find and delete by its parts.
-    const tsKeyArgs = primaryKey.tsSampleArgs[0];
+    // The key is given to find and delete by its fields.
+    const tsKey = primaryKey.tsSampleParams[0];
 _%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -54,7 +54,7 @@ describe('<%- entityAngularName %> Service', () => {
             const returnedFromService = { ...requireRestSample };
             const expected = { ...sampleWithRequiredData };
 
-            service.find(<%- tsKeyArgs %>).subscribe(resp => expectedResult = resp);
+            service.find(<%- tsKey %>).subscribe(resp => expectedResult = resp);
 
             const req = httpMock.expectOne({ method: 'GET' });
             req.flush(returnedFromService);
@@ -62,7 +62,7 @@ describe('<%- entityAngularName %> Service', () => {
         });
 
         it('should send the key of the <%- entityInstance %> as the segments of its url', () => {
-            service.find(<%- tsKeyArgs %>).subscribe();
+            service.find(<%- tsKey %>).subscribe();
 
             const req = httpMock.expectOne({ method: 'GET' });
             expect(req.request.url).toContain(<%- tsKeyId %>);
@@ -110,7 +110,7 @@ describe('<%- entityAngularName %> Service', () => {
 
 <%_ if (!readOnly) { _%>
         it('should delete a <%- entityAngularName %>', () => {
-            service.delete(<%- tsKeyArgs %>).subscribe();
+            service.delete(<%- tsKey %>).subscribe();
 
             const requests = httpMock.match({ method: 'DELETE' });
             expect(requests).toHaveLength(1);

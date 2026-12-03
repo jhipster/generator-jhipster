@@ -80,8 +80,6 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
       keyFields.map(field => `${field.fieldName}: ${sample[field.fieldName]}`).join(', '),
     );
     entity.primaryKey.tsSampleParams = entity.primaryKey.tsSampleProperties.map(properties => `{ ${properties} }`);
-    // The fields of the key of a sample, as the arguments of find and delete.
-    entity.primaryKey.tsSampleArgs = primaryKeySamples.map(sample => keyFields.map(field => sample[field.fieldName]).join(', '));
     // The identifier of a sample in the client: the fields of its key, each one encoded, joined by slashes, as its url has them.
     entity.primaryKey.tsSampleIdentifiers = keySamples.map(sample =>
       JSON.stringify(keyFields.map(field => encodeURIComponent(String(sample[field.fieldName]))).join('/')),

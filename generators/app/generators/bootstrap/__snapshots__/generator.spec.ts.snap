@@ -506,10 +506,6 @@ exports[`generator - app:bootstrap with default config should prepare EntityA - 
     "propertyConsumerName": "setId",
     "propertySupplierName": "getId",
     "relationships": [],
-    "tsSampleArgs": [
-      "'6fe41aa2-077f-41d3-b692-28efde354481'",
-      "'6e13b9b6-a70d-4146-9d4c-ef8f187a1a20'",
-    ],
     "tsSampleIdentifiers": [
       ""6fe41aa2-077f-41d3-b692-28efde354481"",
       ""6e13b9b6-a70d-4146-9d4c-ef8f187a1a20"",
@@ -1730,10 +1726,6 @@ exports[`generator - app:bootstrap with default config should prepare User - sna
     "propertyConsumerName": "setId",
     "propertySupplierName": "getId",
     "relationships": [],
-    "tsSampleArgs": [
-      "3944",
-      "6275",
-    ],
     "tsSampleIdentifiers": [
       ""3944"",
       ""6275"",
@@ -2105,10 +2097,6 @@ exports[`generator - app:bootstrap with skipUserManagement should prepare Entity
     "propertyConsumerName": "setId",
     "propertySupplierName": "getId",
     "relationships": [],
-    "tsSampleArgs": [
-      "'6fe41aa2-077f-41d3-b692-28efde354481'",
-      "'6e13b9b6-a70d-4146-9d4c-ef8f187a1a20'",
-    ],
     "tsSampleIdentifiers": [
       ""6fe41aa2-077f-41d3-b692-28efde354481"",
       ""6e13b9b6-a70d-4146-9d4c-ef8f187a1a20"",

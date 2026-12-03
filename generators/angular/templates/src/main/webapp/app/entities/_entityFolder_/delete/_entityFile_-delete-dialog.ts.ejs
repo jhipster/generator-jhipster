@@ -52,7 +52,7 @@ export class <%- entityAngularName %>DeleteDialog {
     }
 
     confirmDelete(<%- entityInstance %>: I<%- entityAngularName %>): void {
-        this.<%- entityInstance %>Service.delete(...this.<%- entityInstance %>Service.get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>)).subscribe(() => {
+        this.<%- entityInstance %>Service.delete(<%- entityInstance %>).subscribe(() => {
             this.activeModal.close(ITEM_DELETED_EVENT);
         });
     }

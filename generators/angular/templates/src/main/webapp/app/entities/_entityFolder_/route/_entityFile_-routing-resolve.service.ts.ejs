@@ -31,7 +31,7 @@ const <%- entityInstance %>Resolve = (route: ActivatedRouteSnapshot): Observable
     const router = inject(Router);
     const service = inject(<%- entityAngularName %>Service);
     return service
-      .find(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>)
+      .find({ <%- primaryKey.fields.map(field => field.fieldName).join(', ') %> })
       .pipe(
         catchError((error: HttpErrorResponse) => {
           if (error.status === 404) {
