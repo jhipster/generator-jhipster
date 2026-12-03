@@ -167,6 +167,7 @@ JDLApplicationConfiguration {
         createdConfiguration = createApplicationConfigurationFromObject(
           {
             [OptionNames.DATABASE_TYPE]: 'postgresql',
+            [OptionNames.DEV_DATABASE_TYPE]: 'sql',
             [OptionNames.TEST_FRAMEWORKS]: ['cypress', 'jest'],
           },
           runtime,
@@ -185,6 +186,9 @@ JDLApplicationConfiguration {
         expect(warnSpy.mock.calls).toEqual([
           [
             "The value 'postgresql' isn't a JHipster value for the option 'databaseType' (sql, mongodb, cassandra, couchbase, neo4j, no). Ignore this warning if a blueprint provides it.",
+          ],
+          [
+            "The value 'sql' isn't a JHipster value for the option 'devDatabaseType' (h2Disk, h2Memory, mysql, mariadb, postgresql, oracle, mssql, mongodb, cassandra, couchbase, neo4j, no). Ignore this warning if a blueprint provides it.",
           ],
           [
             "The value 'jest' isn't a JHipster value for the option 'testFrameworks' (cypress, playwright, cucumber, gatling). Ignore this warning if a blueprint provides it.",

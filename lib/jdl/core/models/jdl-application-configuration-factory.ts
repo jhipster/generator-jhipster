@@ -36,9 +36,9 @@ const knownValues = (optionName: string): string[] | undefined => {
     return undefined;
   }
   const names = Object.values(values as Record<string, string>);
-  // Without SQL, the development and production databases are the application's database.
+  // Without SQL, the development and production databases are the application's database, but never sql itself.
   if (optionName === 'devDatabaseType' || optionName === 'prodDatabaseType') {
-    return [...new Set([...names, ...Object.values(jhipsterOptionValues.databaseType)])];
+    return [...new Set([...names, ...Object.values(jhipsterOptionValues.databaseType).filter(value => value !== 'sql')])];
   }
   return names;
 };
