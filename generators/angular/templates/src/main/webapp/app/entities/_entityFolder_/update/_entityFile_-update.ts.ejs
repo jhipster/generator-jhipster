@@ -233,7 +233,7 @@ export class <%- entityAngularName %>Update implements OnInit {
         const <%- entityInstance %> = this.<%- entityInstance %>FormService.get<%- entityAngularName %>(this.<%- entityInstance %>Model()<%- angularFormKeepsEmptyValues ? `, this.${entityInstance}` : '' %>);
 <%_ if (primaryKey.autoGenerate || builtInUserManagement) { _%>
   <%_ if (updatableEntity) { _%>
-        if (<%- entityInstance %>.<%- builtInUserManagement ? 'id' : primaryKey.name %> === null) {
+        if (<%- builtInUserManagement ? `${entityInstance}.id === null` : primaryKey.fields.map(field => `${entityInstance}.${field.fieldName} === null`).join(' && ') %>) {
             return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %><%- builtInUserManagement ? ` as New${entityAngularName}` : '' %>));
         } else {
             return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.update(<%- entityInstance %><%- builtInUserManagement ? ` as I${entityAngularName}` : '' %>));
