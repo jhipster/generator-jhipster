@@ -171,7 +171,7 @@ describe(`generator - ${generator}`, () => {
     it('should describe the jdl entities of the sample', () => {
       const [sample] = runResult.generator.samples;
       assert(sample.generator === 'app');
-      expect(sample.jdlEntity).toBe('*');
+      expect(sample.jdlEntity).toBe('*,composite-id');
       expect(sample.jdls['custom-id.jdl']).toEqual({
         file: '.blueprint/generate-sample/templates/test-integration/samples/jdl-entities/custom-id.jdl',
       });

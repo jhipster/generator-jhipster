@@ -369,9 +369,6 @@ exports[`generator - generate-sample with vue-default-additional (specific jdl-e
   "02-authority-relationship.jdl": {
     "stateCleared": "modified",
   },
-  "composite-id.jdl": {
-    "stateCleared": "modified",
-  },
   "custom-domain.jdl": {
     "stateCleared": "modified",
   },

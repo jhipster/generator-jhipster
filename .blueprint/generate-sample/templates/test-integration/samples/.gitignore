@@ -4,3 +4,4 @@
 !.jhipster/*
 *-sample/.yo-rc.json
 !jdl-entities/*
+!jdl-entities-optional/*

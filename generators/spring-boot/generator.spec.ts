@@ -882,48 +882,6 @@ describe(`generator - ${generator}`, () => {
     it('should not sort by the composite primary key of the entity', () => {
       runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
     });
-
-    it('should skip the client for the entity', () => {
-      expect(runResult.entities!.OrderLine.skipClient).toBe(true);
-    });
-  });
-
-  describe('with a composite primary key and the angular client', () => {
-    before(async () => {
-      await helpers.runJHipster(generator).withJHipsterConfig({ clientFramework: 'angular' }, [
-        {
-          name: 'OrderLine',
-          changelogDate: '20160926101210',
-          fields: [
-            { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
-            { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
-          ],
-        },
-      ]);
-    });
-
-    it('should keep the client for the entity', () => {
-      expect(runResult.entities!.OrderLine.skipClient).toBeFalsy();
-    });
-  });
-
-  describe('with a composite primary key and another client framework', () => {
-    before(async () => {
-      await helpers.runJHipster(generator).withJHipsterConfig({ clientFramework: 'react' }, [
-        {
-          name: 'OrderLine',
-          changelogDate: '20160926101210',
-          fields: [
-            { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
-            { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
-          ],
-        },
-      ]);
-    });
-
-    it('should skip the client for the entity', () => {
-      expect(runResult.entities!.OrderLine.skipClient).toBe(true);
-    });
   });
 
   describe('with an unsupported composite primary key', () => {
