@@ -16,7 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, <%- enableTranslation ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 
 import axios from 'axios';
 <%_ if (enableTranslation) { _%>
@@ -66,9 +66,9 @@ describe('Axios Interceptor', () => {
     it('onRequestSuccess sends the language of the application', () => {
       expect((axios.interceptors.request as any).handlers[0].fulfilled({ headers: {} }).headers['Accept-Language']).toEqual('<%- nativeLanguage %>');
 <%_ if (enableTranslation) { _%>
+      onTestFinished(clearStoredLocale);
       storeLocale('xx');
       expect((axios.interceptors.request as any).handlers[0].fulfilled({ headers: {} }).headers['Accept-Language']).toEqual('xx');
-      clearStoredLocale();
       TranslatorContext.setLocale('yy');
       expect((axios.interceptors.request as any).handlers[0].fulfilled({ headers: {} }).headers['Accept-Language']).toEqual('yy');
 <%_ } _%>
