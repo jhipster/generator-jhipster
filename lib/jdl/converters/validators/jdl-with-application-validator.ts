@@ -177,9 +177,9 @@ function checkForAbsentEntities({
     absentEntities.push(jdlRelationship.to);
   }
   if (absentEntities.length !== 0) {
-    // Only a missing destination can be a built-in entity, and JHipster's are User and Authority.
+    // Only a missing destination can be a built-in entity.
     const hint =
-      absentEntities.includes(jdlRelationship.to) && ['User', 'Authority'].includes(jdlRelationship.to) ?
+      absentEntities.includes(jdlRelationship.to) ?
         ` If '${jdlRelationship.to}' is a built-in entity declare like '${jdlRelationship.from} to ${jdlRelationship.to} with builtInEntity'.`
       : '';
     throw new Error(

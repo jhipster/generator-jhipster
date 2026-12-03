@@ -230,7 +230,9 @@ describe('jdl - JDLWithApplicationValidator', () => {
         it('should fail', () => {
           expect(() => {
             checker.checkForErrors();
-          }).toThrow('In the relationship between Source and Other, Other is not declared.');
+          }).toThrow(
+            "In the relationship between Source and Other, Other is not declared. If 'Other' is a built-in entity declare like 'Source to Other with builtInEntity'.",
+          );
         });
       });
     });
