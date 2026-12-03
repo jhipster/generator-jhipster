@@ -78,7 +78,9 @@ export const askForClustersModeWorkspace = asPromptingWorkspacesTask(async funct
 });
 
 export const askForServiceDiscoveryWorkspace = asPromptingWorkspacesTask(async function askForServiceDiscovery({ control, applications }) {
-  if (!this.shouldAskForPrompts({ control })) return;
+  const askForPrompts = this.shouldAskForPrompts({ control });
+  // Without prompts, a deployment that doesn't set it takes the service discovery of its applications.
+  if (!askForPrompts && this.jhipsterConfig.serviceDiscoveryType) return;
   const serviceDiscoveryEnabledApps = applications.filter(app => app.serviceDiscoveryAny);
   if (serviceDiscoveryEnabledApps.length === 0) {
     this.jhipsterConfig.serviceDiscoveryType = NO_SERVICE_DISCOVERY;
@@ -100,6 +102,7 @@ export const askForServiceDiscoveryWorkspace = asPromptingWorkspacesTask(async f
       this.log.verboseInfo(` -${app.baseName} (${app.serviceDiscoveryType})`);
     });
 
+    if (!askForPrompts) return;
     await this.prompt(
       [
         {
@@ -126,7 +129,7 @@ export const askForServiceDiscoveryWorkspace = asPromptingWorkspacesTask(async f
       this.config,
     );
   }
-  if (this.jhipsterConfig.serviceDiscoveryType === EUREKA) {
+  if (askForPrompts && this.jhipsterConfig.serviceDiscoveryType === EUREKA) {
     await this.prompt(
       [
         {

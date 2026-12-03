@@ -205,7 +205,9 @@ export default class KubernetesCommonGenerator extends BaseKubernetesGenerator {
         );
       },
       async askForServiceDiscovery({ control, applications }) {
-        if (!this.shouldAskForPrompts({ control })) return;
+        const askForPrompts = this.shouldAskForPrompts({ control });
+        // Without prompts, a deployment that doesn't set it takes the service discovery of its applications.
+        if (!askForPrompts && this.jhipsterConfig.serviceDiscoveryType) return;
 
         const serviceDiscoveryEnabledApps = applications
           .filter(app => app.serviceDiscoveryAny)
@@ -234,6 +236,7 @@ export default class KubernetesCommonGenerator extends BaseKubernetesGenerator {
             this.log.verboseInfo(` -${app.baseName} (${app.serviceDiscoveryType})`);
           });
 
+          if (!askForPrompts) return;
           await this.prompt(
             [
               {
