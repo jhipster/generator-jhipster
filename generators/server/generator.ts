@@ -20,6 +20,7 @@
 import { APPLICATION_TYPE_GATEWAY } from '../../lib/core/application-types.ts';
 import { databaseTypes, entityOptions, fieldTypes, reservedKeywords, searchEngineTypes, validations } from '../../lib/jhipster/index.ts';
 import { isReservedPaginationWords } from '../../lib/jhipster/reserved-keywords.ts';
+import { mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { stringifyApplicationData } from '../base-application/support/index.ts';
 import { isReservedH2Keyword } from '../spring-boot/generators/data-relational/support/h2-reserved-keywords.ts';
@@ -81,6 +82,19 @@ export default class JHipsterServerGenerator extends BaseApplicationGenerator<
 
   get [BaseApplicationGenerator.COMPOSING]() {
     return this.composing;
+  }
+
+  get postPreparing() {
+    return this.asPostPreparingTaskGroup({
+      backendSupportsCompositePrimaryKey({ application }) {
+        // A backend that supports composite primary keys sets it before.
+        mutateDefaults(application, { backendSupportsCompositePrimaryKey: false });
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING]() {
+    return this.postPreparing;
   }
 
   get configuringEachEntity() {
@@ -261,6 +275,25 @@ export default class JHipsterServerGenerator extends BaseApplicationGenerator<
 
   get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
     return this.postPreparingEachEntity;
+  }
+
+  get default() {
+    return this.asDefaultTaskGroup({
+      checkCompositePrimaryKeys({ application, entities }) {
+        if (application.backendSupportsCompositePrimaryKey) return;
+        // The server of an entity of another application, like a microservice entity in a gateway, is not generated here.
+        const compositeEntities = entities.filter(entity => entity.primaryKey?.composite && !entity.embedded && !entity.skipServer);
+        if (compositeEntities.length > 0) {
+          throw new Error(
+            `Composite primary keys are not supported by the backend (entities ${compositeEntities.map(entity => entity.name).join(', ')}).`,
+          );
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.DEFAULT]() {
+    return this.default;
   }
 
   /**
