@@ -18,7 +18,7 @@
 -%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { configureStore, createReducer } from '@reduxjs/toolkit';
+import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 <%_ if (authenticationTypeJwt) { _%>
@@ -309,13 +309,9 @@ describe('Authentication reducer tests', () => {
 <%_ if (authenticationTypeJwt) { _%>
   describe('logout', () => {
     let store;
-    const reducer = createReducer({ authentication: { account: { langKey: 'en' } } }, builder => {
-      builder.addDefaultCase(() => {});
-    });
+    const state = { authentication: { account: { langKey: 'en' } } };
     beforeEach(() => {
-      store = configureStore({
-        reducer,
-      });
+      store = configureStore({ reducer: () => state });
     });
     it('clears the session token on logout', async () => {
       const loginResponse = { headers: { authorization: 'Bearer TestToken' } };
@@ -340,11 +336,8 @@ describe('Authentication reducer tests', () => {
       expect(localStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBeNull();
     });
     it('keeps no token when the login does not give one', async () => {
-      store = configureStore({
-        reducer: createReducer({ authentication: { account: {} } }, builder => {
-          builder.addDefaultCase(() => {});
-        }),
-      });
+      const withoutLanguage = { authentication: { account: {} } };
+      store = configureStore({ reducer: () => withoutLanguage });
       axios.post = vi.fn().mockResolvedValue({ headers: {} });
 
       await store.dispatch(login({ username: 'test', password: 'test' }));

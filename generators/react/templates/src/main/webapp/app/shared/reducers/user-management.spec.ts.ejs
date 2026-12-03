@@ -32,7 +32,7 @@ describe('User management reducer tests', () => {
 
   describe('Common', () => {
     it('should return the initial state', () => {
-      expect(userManagement(undefined, { type: 'unknown' })).toEqual({ ...initialState });
+      expect(userManagement(undefined, { type: 'unknown' })).toEqual(initialState);
     });
 
     it('should reset the state', () => {
