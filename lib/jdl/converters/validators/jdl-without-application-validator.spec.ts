@@ -122,9 +122,7 @@ describe('jdl - JDLWithoutApplicationValidator', () => {
       it('should fail', () => {
         expect(() => {
           validator.checkForErrors();
-        }).toThrow(
-          "In the relationship between Source and Valid, Source is not declared. If 'Valid' is a built-in entity declare like 'Source to Valid with builtInEntity'.",
-        );
+        }).toThrow('In the relationship between Source and Valid, Source is not declared.');
       });
     });
     describe('when the destination entity of a relationship is missing', () => {
@@ -182,10 +180,35 @@ describe('jdl - JDLWithoutApplicationValidator', () => {
         it('should fail', () => {
           expect(() => {
             checker.checkForErrors();
-          }).toThrow(
-            "In the relationship between Source and Other, Other is not declared. If 'Other' is a built-in entity declare like 'Source to Other with builtInEntity'.",
-          );
+          }).toThrow('In the relationship between Source and Other, Other is not declared.');
         });
+      });
+    });
+    describe('when the User entity is missing without the builtInEntity option', () => {
+      let checker: ReturnType<typeof createValidator>;
+
+      before(() => {
+        const sourceEntity = new JDLEntity({
+          name: 'Source',
+        });
+        const relationship = new JDLRelationship({
+          from: sourceEntity.name,
+          to: 'User',
+          type: relationshipTypes.MANY_TO_ONE,
+          injectedFieldInFrom: 'user',
+        });
+        const jdlObject = new JDLObject();
+        jdlObject.addEntity(sourceEntity);
+        jdlObject.addRelationship(relationship);
+        checker = createValidator(jdlObject);
+      });
+
+      it('should suggest the builtInEntity option', () => {
+        expect(() => {
+          checker.checkForErrors();
+        }).toThrow(
+          "In the relationship between Source and User, User is not declared. If 'User' is a built-in entity declare like 'Source to User with builtInEntity'.",
+        );
       });
     });
     describe('when having DTOs without services', () => {
