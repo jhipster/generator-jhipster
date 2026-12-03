@@ -10,7 +10,7 @@ LABEL ALIAS=jhipster-control-center
 FROM jhipster/consul-config-loader:v0.4.1
 LABEL ALIAS=consul-config-loader
 
-FROM postgres:18.6
+FROM postgres:18.7
 LABEL ALIAS=postgresql
 
 FROM quay.io/keycloak/keycloak:26.8.2-3
@@ -20,7 +20,7 @@ FROM mysql:26.10.0
 
 FROM mariadb:13.1.2
 
-FROM mongo:8.3.11
+FROM mongo:8.3.17
 LABEL ALIAS=mongodb
 
 FROM couchbase/server:8.0.4
@@ -40,16 +40,16 @@ FROM memcached:1.6.45-alpine
 
 FROM redis:8.12.0
 
-FROM apache/kafka-native:4.3.1
+FROM apache/kafka-native:4.4.0
 LABEL ALIAS=kafka
 
-FROM apachepulsar/pulsar:4.2.4
+FROM apachepulsar/pulsar:4.2.5
 LABEL ALIAS=pulsar
 
 FROM sonarqube:26.11.0.134175-community
 LABEL ALIAS=sonar
 
-FROM hashicorp/consul:2.1.0
+FROM hashicorp/consul:2.1.1
 LABEL ALIAS=consul
 
 FROM prom/prometheus:v3.16.0
