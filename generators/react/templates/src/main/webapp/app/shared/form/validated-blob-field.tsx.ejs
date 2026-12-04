@@ -1,0 +1,35 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { type ComponentProps } from 'react';
+import { ValidatedBlobField as JhiValidatedBlobField } from 'react-jhipster';
+
+/**
+ * The blob field of react-jhipster, with its fields registered at each render: the field of react-jhipster registers them
+ * once, before the ValidatedForm around it resets its default values, which drops them with their validation, like the
+ * required rule.
+ */
+export const ValidatedBlobField = (props: ComponentProps<typeof JhiValidatedBlobField>) => {
+  const { register, name, validate } = props;
+  register?.(name, validate);
+  register?.(`${name}ContentType`, validate);
+  return <JhiValidatedBlobField {...props} />;
+};
+
+// The ValidatedForm of react-jhipster gives its registration to its direct children of this name.
+ValidatedBlobField.displayName = 'ValidatedBlobField';

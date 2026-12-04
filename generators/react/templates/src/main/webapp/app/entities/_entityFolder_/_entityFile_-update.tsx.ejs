@@ -37,9 +37,6 @@ import {
 } from 'react-bootstrap';
 import {
   Translate,
-<%_ if (anyFieldHasFileBasedContentType) { _%>
-  ValidatedBlobField,
-<%_ } _%>
   ValidatedField,
   ValidatedForm,
 <%_ if (builtInUserManagement) { _%>
@@ -48,6 +45,9 @@ import {
   isNumber,
   translate,
 } from 'react-jhipster';
+<%_ if (anyFieldHasFileBasedContentType) { _%>
+import { ValidatedBlobField } from 'app/shared/form/validated-blob-field';
+<%_ } _%>
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
