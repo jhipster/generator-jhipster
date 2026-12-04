@@ -31,12 +31,5 @@ export const isEmpty = (value: unknown): boolean =>
 export const isEmail = (value: unknown): boolean => isEmpty(value) || (typeof value === 'string' && EMAIL_PATTERN.test(value));
 
 /** Whether the value is a number, or is not given: the required rule tells a missing value. */
-export const isNumber = (value: unknown): boolean => {
-  if (isEmpty(value)) {
-    return true;
-  }
-  if (typeof value === 'boolean' || Array.isArray(value)) {
-    return false;
-  }
-  return !Number.isNaN(Number(value));
-};
+export const isNumber = (value: unknown): boolean =>
+  isEmpty(value) || ((typeof value === 'string' || typeof value === 'number') && !Number.isNaN(Number(value)));

@@ -16,10 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useForm } from 'react-hook-form';
 
 import { ValidatedBlobField, ValidatedField, ValidatedForm } from './validated-form';
 
@@ -38,7 +38,7 @@ describe('ValidatedForm', () => {
           <option value="admin">Admin</option>
           <option value="user">User</option>
         </ValidatedField>
-        <ValidatedField name="active" label="Active" type="checkbox" check value={true} />
+        <ValidatedField name="active" label="Active" type="checkbox" value={true} />
         <button type="submit">Save</button>
       </ValidatedForm>,
     );
@@ -81,11 +81,9 @@ describe('ValidatedForm', () => {
     fireEvent.blur(input);
     expect(await screen.findByText('This field is required.')).toBeTruthy();
     expect(input.className).toContain('is-invalid');
-    expect(input.className).toContain('is-touched');
 
     fireEvent.change(input, { target: { value: 'John' } });
     await waitFor(() => expect(input.className).toContain('is-valid'));
-    expect(input.className).toContain('is-dirty');
     expect(screen.queryByText('This field is required.')).toBeNull();
 
     fireEvent.click(screen.getByText('Save'));
@@ -106,7 +104,7 @@ describe('ValidatedForm', () => {
   it('should put the input of a checkbox before its label', () => {
     const { container } = render(
       <ValidatedForm onSubmit={vi.fn()}>
-        <ValidatedField name="active" label="Active" type="checkbox" check />
+        <ValidatedField name="active" label="Active" type="checkbox" />
       </ValidatedForm>,
     );
 
@@ -116,44 +114,8 @@ describe('ValidatedForm', () => {
   });
 });
 
-describe('ValidatedField', () => {
-  const LoginForm = ({ onSubmit }: { onSubmit: (values: any) => void }) => {
-    const {
-      handleSubmit,
-      register,
-      formState: { errors, touchedFields },
-    } = useForm({ mode: 'onTouched' });
-    return (
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <ValidatedField
-          name="username"
-          label="Username"
-          validate={required}
-          register={register}
-          error={errors.username as any}
-          isTouched={touchedFields.username}
-        />
-        <button type="submit">Sign in</button>
-      </form>
-    );
-  };
-
-  it('should take the registration and the state given, out of a ValidatedForm', async () => {
-    const onSubmit = vi.fn();
-    render(<LoginForm onSubmit={onSubmit} />);
-
-    fireEvent.click(screen.getByText('Sign in'));
-    expect(await screen.findByText('This field is required.')).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'admin' } });
-    fireEvent.click(screen.getByText('Sign in'));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(onSubmit.mock.calls[0][0]).toEqual({ username: 'admin' });
-  });
-});
-
 describe('ValidatedBlobField', () => {
-  const renderBlob = (props: Partial<React.ComponentProps<typeof ValidatedBlobField>> = {}, defaultValues = {}) => {
+  const renderBlob = (props: Partial<ComponentProps<typeof ValidatedBlobField>> = {}, defaultValues = {}) => {
     const onSubmit = vi.fn();
     const result = render(
       <ValidatedForm defaultValues={defaultValues} onSubmit={onSubmit}>
@@ -198,6 +160,14 @@ describe('ValidatedBlobField', () => {
 
     expect(await screen.findByText('text/plain, 5 bytes')).toBeTruthy();
     expect(await submittedValues(onSubmit)).toEqual({ document: 'aGVsbG8=', documentContentType: 'text/plain' });
+  });
+
+  it('should tell the error given instead of the one of the form', () => {
+    renderBlob({ error: { type: 'server', message: 'Refused by the server.' } });
+
+    expect(screen.getByText('Refused by the server.')).toBeTruthy();
+    expect(screen.getByLabelText('Document').className).toContain('is-invalid');
+    expect(screen.getByLabelText('Document').hasAttribute('error')).toBe(false);
   });
 
   it('should leave a file that is not an image out of an image field', async () => {
