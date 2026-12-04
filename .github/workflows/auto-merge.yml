@@ -18,7 +18,9 @@
 #
 
 name: Dependabot auto-merge
-on: pull_request_target
+# pull_request, as GitHub blocks pull_request_target in public repositories: the pull requests of Dependabot
+# come from branches of this repository, and their token takes the permissions below.
+on: pull_request
 permissions:
   pull-requests: write
   contents: write
