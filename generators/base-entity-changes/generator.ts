@@ -82,7 +82,7 @@ export default abstract class BaseEntityChangesGenerator<
   >,
 > extends BaseApplicationGenerator<Entity, Application, Config, Options, Source, Features, Tasks> {
   recreateInitialChangelog!: boolean;
-  private entityChanges!: any[];
+  private entityChanges?: any[];
 
   abstract isChangelogNew({ entityName, changelogDate }: { entityName: string; changelogDate: string }): boolean;
 
@@ -94,7 +94,9 @@ export default abstract class BaseEntityChangesGenerator<
     const firstArg = super.getTaskFirstArgForPriority(priorityName);
     if (([DEFAULT, WRITING_ENTITIES, POST_WRITING_ENTITIES] as string[]).includes(priorityName)) {
       const { application, entities } = firstArg as Tasks['DefaultTaskParam'];
-      this.entityChanges = this.generateIncrementalChanges({ application, entities });
+      // Computed once, at the default priority, with all the entities: the writing priorities only get the entities to write,
+      // and the relationships of these can't be resolved without the others.
+      this.entityChanges ??= this.generateIncrementalChanges({ application, entities });
     }
     if (([DEFAULT] as string[]).includes(priorityName)) {
       return { ...firstArg, entityChanges: this.entityChanges };
