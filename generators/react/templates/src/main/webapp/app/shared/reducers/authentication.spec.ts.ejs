@@ -16,7 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, <%- enableTranslation ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 
 import { configureStore, createReducer } from '@reduxjs/toolkit';
 import axios from 'axios';
@@ -41,6 +41,7 @@ import authentication, {
 } from 'app/shared/reducers/authentication';
 <%_ if (enableTranslation) { _%>
 import locale from 'app/shared/reducers/locale';
+import { clearStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
 
 describe('Authentication reducer tests', () => {
@@ -250,6 +251,20 @@ describe('Authentication reducer tests', () => {
 
 <%_ if (enableTranslation) { _%>
     it('sets the language of the account on getSession', async () => {
+      axios.get = vi.fn().mockResolvedValue({ data: { activated: true, langKey: '<%- nativeLanguage %>' } });
+      const sessionStore = configureStore({
+        reducer: { authentication, locale },
+        preloadedState: { locale: { ...locale(undefined, { type: '' }), loadedKeys: ['<%- nativeLanguage %>'] } },
+      });
+
+      sessionStore.dispatch(getSession());
+
+      await vi.waitFor(() => expect(sessionStore.getState().locale.currentLocale).toBe('<%- nativeLanguage %>'));
+    });
+
+    it('sets the language of the account on getSession when the one the user chose is not supported', async () => {
+      onTestFinished(clearStoredLocale);
+      storeLocale('zz');
       axios.get = vi.fn().mockResolvedValue({ data: { activated: true, langKey: '<%- nativeLanguage %>' } });
       const sessionStore = configureStore({
         reducer: { authentication, locale },

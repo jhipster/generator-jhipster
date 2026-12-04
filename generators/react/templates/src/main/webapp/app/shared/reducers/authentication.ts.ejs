@@ -16,19 +16,19 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ if (enableTranslation) { _%>
-import { Storage } from 'react-jhipster';
-<%_ } _%>
-
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import axios, { AxiosResponse } from 'axios';
 
 import { AppThunk } from 'app/config/store';
+<%_ if (enableTranslation) { _%>
+import { languages } from 'app/config/translation';
+<%_ } _%>
 <%_ if (authenticationTypeJwt) { _%>
 import { clearAuthenticationToken, storeAuthenticationToken } from 'app/shared/auth/authentication-token';
 <%_ } _%>
 <%_ if (enableTranslation) { _%>
 import { setLocale } from 'app/shared/reducers/locale';
+import { getStoredLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
 
 import { serializeAxiosError } from './reducer.utils';
@@ -62,8 +62,11 @@ export const getSession = (): AppThunk => <%- enableTranslation ? 'async' : '' %
 
   const { account } = getState().authentication;
   if (account?.langKey) {
-    const langKey = Storage.session.get('locale', account.langKey);
-    await dispatch(setLocale(langKey));
+    // The language the user chose in the session, else the one of the account, when the application supports it.
+    const langKey = [getStoredLocale(), account.langKey].find(locale => locale && Object.hasOwn(languages, locale));
+    if (langKey) {
+      await dispatch(setLocale(langKey));
+    }
   }
 <%_ } else { _%>
   dispatch(getAccount());
