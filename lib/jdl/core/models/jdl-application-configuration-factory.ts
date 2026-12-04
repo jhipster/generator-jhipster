@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+import { jhipsterOptionValues } from '../../../jhipster/application-options.ts';
 import type { JDLApplicationOptionTypeValue } from '../types/parsing.ts';
 import type { JDLRuntime } from '../types/runtime.ts';
 import logger from '../utils/objects/logger.ts';
@@ -27,6 +28,30 @@ import type JDLApplicationConfigurationOption from './jdl-application-configurat
 import JDLApplicationConfiguration from './jdl-application-configuration.ts';
 import ListJDLApplicationConfigurationOption from './list-jdl-application-configuration-option.ts';
 import StringJDLApplicationConfigurationOption from './string-jdl-application-configuration-option.ts';
+
+// Built-in options aren't validated, so that blueprints can add values, but a value JHipster doesn't know is usually a typo.
+const knownValues = (optionName: string): string[] | undefined => {
+  const values: unknown = (jhipsterOptionValues as Record<string, unknown>)[optionName];
+  if (optionName === 'nodePackageManager' || !values || typeof values !== 'object' || Array.isArray(values)) {
+    return undefined;
+  }
+  const names = Object.values(values as Record<string, string>);
+  // Without SQL, the development and production databases are the application's database, but never sql itself.
+  if (optionName === 'devDatabaseType' || optionName === 'prodDatabaseType') {
+    return [...new Set([...names, ...Object.values(jhipsterOptionValues.databaseType).filter(value => value !== 'sql')])];
+  }
+  return names;
+};
+
+const warnForUnknownValues = (optionName: string, optionValue: string | string[]) => {
+  const values = knownValues(optionName);
+  const unknown = values ? [optionValue].flat().filter(value => !values.includes(value)) : [];
+  for (const value of unknown) {
+    logger.warn(
+      `The value '${value}' isn't a JHipster value for the option '${optionName}' (${values!.join(', ')}). Ignore this warning if a blueprint provides it.`,
+    );
+  }
+};
 
 export default function createApplicationConfigurationFromObject(
   configurationObject: Record<string, any> = {},
@@ -44,6 +69,9 @@ export default function createApplicationConfigurationFromObject(
       !runtime.applicationDefinition.doesOptionValueExist(optionName, optionValue)
     ) {
       throw new Error(`The value '${optionValue}' is not allowed for the option '${optionName}'.`);
+    }
+    if (Array.isArray(optionValue) || typeof optionValue === 'string') {
+      warnForUnknownValues(optionName, optionValue);
     }
     configuration.setOption(createApplicationJDLConfigurationOption(optionName, optionValue, runtime));
   });
