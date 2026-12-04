@@ -81,6 +81,8 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         applicationDefaults(mutateApplicationPreparing, {
           // Deprecated: Spring Boot 3 is no longer supported, springBoot4 is always true.
           springBoot4: true,
+          // Deprecated: the CQL loader of Cassandra was removed, databaseMigrationLoader is always false.
+          databaseMigrationLoader: false,
         });
       },
       hibernate({ application, applicationDefaults }) {

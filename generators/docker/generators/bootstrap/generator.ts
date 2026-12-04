@@ -18,12 +18,11 @@
  */
 import BaseSimpleApplicationGenerator from '../../../base-simple-application/index.ts';
 import { mutateApplicationLoading, mutateApplicationPreparing } from '../../application.ts';
-import { DOCKER_COMPOSE_SOURCES_DIR, SERVICE_COMPLETED_SUCCESSFULLY, SERVICE_HEALTHY } from '../../constants.ts';
+import { DOCKER_COMPOSE_SOURCES_DIR, SERVICE_HEALTHY } from '../../constants.ts';
 import { createDockerDeploymentServices, mergeDockerComposeFile } from '../../support/index.ts';
 import type {
   Application as DockerApplication,
   Config as DockerConfig,
-  DockerComposeServiceConfig,
   Options as DockerOptions,
   Source as DockerSource,
 } from '../../types.ts';
@@ -120,32 +119,15 @@ export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<
       cassandra({ application }) {
         const app = application as DockerComposeApplication;
         if (!app.databaseTypeCassandra) return;
-        const { dockerContainers, databaseMigrationLoader, backendTypeSpringBoot } = app;
+        const { dockerContainers, backendTypeSpringBoot } = app;
         const contactPoint = `${app.lowercaseBaseName}-cassandra`;
-        // The service that applies the cql scripts of the application, with the cql loader.
-        const migration: DockerComposeServiceConfig = {
-          environment: [
-            `CASSANDRA_CONTACT_POINT=${contactPoint}`,
-            'USER=docker-cassandra-migration',
-            'CREATE_KEYSPACE_SCRIPT=create-keyspace-prod.cql',
-          ],
-          build: { context: '.', dockerfile: 'cassandra/Cassandra-Migration.Dockerfile' },
-          volumes: ['../resources/config/cql:/cql:ro'],
-        };
         addDockerComposeFile(app, 'cassandra', {
           cassandra: { image: dockerContainers.cassandra, container_name: contactPoint, ...springBootIgnore(backendTypeSpringBoot) },
-          ...(databaseMigrationLoader ? { 'cassandra-migration': { ...migration, ...springBootIgnore(backendTypeSpringBoot) } } : {}),
         });
         addDockerComposeFile(app, 'cassandra-cluster', {
           cassandra: { container_name: contactPoint, image: dockerContainers.cassandra },
           'cassandra-node': { image: dockerContainers.cassandra, environment: [`CASSANDRA_SEEDS=${contactPoint}`] },
-          ...(databaseMigrationLoader ? { 'cassandra-migration': migration } : {}),
         });
-        if (databaseMigrationLoader) {
-          addDockerComposeFile(app, 'cassandra-migration', {
-            'cassandra-migration': { environment: [`CASSANDRA_CONTACT_POINT=${contactPoint}`] },
-          });
-        }
       },
       couchbase({ application }) {
         const app = application as DockerComposeApplication;
@@ -187,7 +169,6 @@ export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<
         // The services the application waits for, in the order the docker generator added them to the `app` file.
         const dependencies: [string, unknown, string][] = [
           ['cassandra', app.databaseTypeCassandra, SERVICE_HEALTHY],
-          ['cassandra-migration', app.databaseTypeCassandra && app.databaseMigrationLoader, SERVICE_COMPLETED_SUCCESSFULLY],
           [
             app.prodDatabaseType,
             app.databaseTypeSql &&
