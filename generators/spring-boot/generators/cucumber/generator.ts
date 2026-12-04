@@ -33,18 +33,6 @@ export default class CucumberGenerator extends JavaApplicationGenerator {
     }
   }
 
-  get preparing() {
-    return this.asPreparingTaskGroup({
-      preparing({ application }) {
-        application.javaIntegrationTestExclude.push('**/*CucumberIT*');
-      },
-    });
-  }
-
-  get [JavaApplicationGenerator.PREPARING]() {
-    return this.preparing;
-  }
-
   get writing() {
     return this.asWritingTaskGroup({
       async cleanupTask({ application, control }) {
@@ -55,10 +43,10 @@ export default class CucumberGenerator extends JavaApplicationGenerator {
             `${application.srcTestJava}features/user/user.feature`,
           ],
           '9.0.0-alpha.0': [
-            `${application.javaPackageTestDir}cucumber/CucumberIT.java`,
             `${application.srcTestResources}${application.packageFolder}cucumber/gitkeep`,
             [application.buildToolGradle, `${application.gradleBuildSrc}src/main/groovy/jhipster.cucumber-conventions.gradle`],
           ],
+          '9.5.1': [`${application.javaPackageTestDir}cucumber/CucumberTest.java`],
         });
       },
       async writeFiles({ application }) {
@@ -70,7 +58,7 @@ export default class CucumberGenerator extends JavaApplicationGenerator {
                 renameTo: moveToJavaPackageTestDir,
                 templates: [
                   // Create Cucumber test files
-                  'cucumber/CucumberTest.java',
+                  'cucumber/CucumberIT.java',
                   'cucumber/stepdefs/BasicStepDefs.java',
                   'cucumber/stepdefs/StepDefs.java',
                   'cucumber/CucumberTestContextConfiguration.java',
