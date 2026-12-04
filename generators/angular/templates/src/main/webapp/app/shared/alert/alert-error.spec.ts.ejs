@@ -324,5 +324,24 @@ describe('Alert Error Component', () => {
       expect(comp.alerts()).toHaveLength(1);
       expect(comp.alerts()[0].<%- mainAlertField %>).toBe(<%- enableTranslation ? '\'error.http.500\'' : '\'Detailed error message\'' %>);
     });
+
+    it('should display the translation of the server of a message key without translation', () => {
+      // GIVEN
+      const response = new HttpErrorResponse({
+        url: 'http://localhost:8080/api/foos',
+        headers: new HttpHeaders(),
+        status: 502,
+        error: {
+          status: 502,
+          message: 'error.mail.sendfailed',
+          localizedMessage: 'Le courriel n’a pas pu être envoyé',
+          detail: 'Mail server connection failed',
+        },
+      });
+      eventManager.broadcast({ name: '<%- frontendAppName %>.httpError', content: response });
+      // THEN
+      expect(comp.alerts()).toHaveLength(1);
+      expect(comp.alerts()[0].message).toBe(<%- enableTranslation ? '\'Le courriel n’a pas pu être envoyé\'' : '\'Mail server connection failed\'' %>);
+    });
   });
 });

@@ -143,7 +143,16 @@ export class AlertError implements OnDestroy {
     const params = isProblemWithMessage(problem) ? problem.params : undefined;
 <%_ } _%>
     if (problem?.message) {
-      this.addErrorAlert(problem.detail ?? problem.message<%- enableTranslation ? ', problem.message, params ? { entityName: this.translateService.instant(`global.menu.entities.${params}`) } : undefined' : '' %>);
+<%_ if (enableTranslation) { _%>
+      // The text of a message key the client does not translate: the translation of the server, else the detail.
+      this.addErrorAlert(
+        problem.localizedMessage ?? problem.detail ?? problem.message,
+        problem.message,
+        params ? { entityName: this.translateService.instant(`global.menu.entities.${params}`) } : undefined,
+      );
+<%_ } else { _%>
+      this.addErrorAlert(problem.detail ?? problem.message);
+<%_ } _%>
     } else if (typeof error === 'string' && error !== '') {
       this.addErrorAlert(error<%- enableTranslation ? ', error' : '' %>);
     } else {
