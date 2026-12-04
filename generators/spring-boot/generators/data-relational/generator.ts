@@ -87,8 +87,8 @@ export default class SqlGenerator extends BaseApplicationGenerator<
         application.devDatabaseExtraOptions = getDBCExtraOption(application.devDatabaseType);
         application.prodDatabaseExtraOptions = getDBCExtraOption(application.prodDatabaseType);
 
-        const { prodDatabaseType, dockerContainers } = application;
-        applicationDefaults(getTestcontainerSupport({ databaseType: prodDatabaseType, dockerContainers }));
+        const { baseName, prodDatabaseType, dockerContainers } = application;
+        applicationDefaults(getTestcontainerSupport({ baseName, databaseType: prodDatabaseType, dockerContainers }));
 
         applicationDefaults({
           implementsDynamicSourceTestcontainersSupport: data => Boolean(!application.devDatabaseTypeH2Any && data.testcontainerClass),
