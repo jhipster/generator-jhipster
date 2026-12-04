@@ -26,7 +26,7 @@
   "devDependencies": {
     "@eslint-react/eslint-plugin": "5.30.7",
     "@eslint/js": "10.0.1",
-    "@module-federation/runtime": "2.9.4",
+    "@module-federation/runtime": "2.9.5",
     "@module-federation/vite": "1.25.1",
     "@stylistic/eslint-plugin": "6.0.1",
     "@testing-library/react": "16.3.3",
