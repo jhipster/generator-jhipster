@@ -181,6 +181,16 @@ describe('ValidatedBlobField', () => {
     expect(await submittedValues(onSubmit)).toEqual({ document: undefined, documentContentType: undefined });
   });
 
+  it('should keep the blob when its input loses the focus', async () => {
+    renderBlob({}, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
+
+    fireEvent.blur(screen.getByLabelText('Document'));
+    // The file is read asynchronously, a blob cleared would be gone by then.
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(screen.getByText('Open the document')).toBeTruthy();
+  });
+
   it('should take the base64 and the content type of the file chosen', async () => {
     const { onSubmit } = renderBlob();
 
