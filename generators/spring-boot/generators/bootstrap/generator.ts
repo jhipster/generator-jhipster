@@ -24,10 +24,11 @@ import { getEntityDerivedPropertyMutations } from '../../../../lib/command/mutat
 import type { FieldType } from '../../../../lib/jhipster/field-types.ts';
 import { fieldTypes } from '../../../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../../../lib/utils/object.ts';
+import { stringHashCode } from '../../../../lib/utils/string.ts';
 import databaseData from '../../../base-application/generators/database-bootstrap/support/database-data.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
-import { generateEntitySamples } from '../../../base-application/support/index.ts';
+import { createFaker, generateEntitySamples } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
 import { javaValue } from '../../../java/support/index.ts';
 import { getJavaValueGeneratorForType, getSpecificationBuildForType } from '../../../server/support/index.ts';
@@ -335,6 +336,15 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           for (const field of primaryKey.fields) {
             mutateDefaults(field, { fieldJavaValueGenerator: getJavaValueGeneratorForType(field.fieldType) });
           }
+        }
+      },
+      async preparePartialPatchTestFields({ application, entity }) {
+        // The fields the partial update test sends, drawn once for the entity: the faker of the entity, reseeded before each
+        // template, does not give the same draws while the templates render.
+        const faker = await createFaker();
+        faker.seed(stringHashCode(`${application.baseName}-${entity.entityClass}-partial-update`));
+        for (const field of entity.fields.filter(field => !field.id && !field.autoGenerate && !field.transient)) {
+          field.sbTestPartialPatchIncluded = faker.datatype.boolean();
         }
       },
       prepareTestValues({ entity }) {
