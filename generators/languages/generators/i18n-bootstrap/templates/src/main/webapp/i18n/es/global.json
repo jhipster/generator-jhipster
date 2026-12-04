@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "No se pudo extraer el fichero",
       "not.image": "Se esperaba que el fichero fuera una imagen pero se encontro \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "La configuración del correo no está disponible.",
+      "passwordundefined": "La contraseña del servidor de correo no está definida.",
+      "authunsupported": "El servidor de correo no admite la autenticación.",
+      "sendfailed": "No se pudo enviar el correo electrónico."
     }
   },
   "footer": "Pie de página"

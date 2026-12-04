@@ -7,6 +7,7 @@
       "createOrEditLabel": "Luo tai muokkaa käyttäjää"
     },
     "created": "Uusi käyttäjä on luotu tunnuksella {{ param }}",
+    "createdWithoutEmail": "Käyttäjä on luotu, mutta sen luontisähköpostia ei lähetetty. {{ param }}",
     "updated": "Käyttäjä on päivitetty. Tunnus {{ param }}",
     "deleted": "Käyttäjä on poistettu. Tunnus {{ param }}",
     "delete": {

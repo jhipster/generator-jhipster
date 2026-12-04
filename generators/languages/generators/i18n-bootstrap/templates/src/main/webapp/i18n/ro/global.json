@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Setările de e-mail nu sunt disponibile.",
+      "passwordundefined": "Parola serverului de e-mail nu este definită.",
+      "authunsupported": "Serverul de e-mail nu acceptă autentificarea.",
+      "sendfailed": "E-mailul nu a putut fi trimis."
     }
   },
   "footer": "Acesta este subsolul paginii dumneavoastră"

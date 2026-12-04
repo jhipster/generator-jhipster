@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Fayl çıxarıla bilmədi",
       "not.image": "Faylın bir şəkil olması gözlənilirdi; ancaq \"{{ fileType }}\" olduğu göründü"
+    },
+    "mail": {
+      "settingsunavailable": "Poçt parametrləri mövcud deyil.",
+      "passwordundefined": "Poçt serverinin şifrəsi təyin edilməyib.",
+      "authunsupported": "Poçt serveri autentifikasiyanı dəstəkləmir.",
+      "sendfailed": "E-poçt göndərilə bilmədi."
     }
   },
   "footer": "Səhifənin aşağısı üçün məlumat"

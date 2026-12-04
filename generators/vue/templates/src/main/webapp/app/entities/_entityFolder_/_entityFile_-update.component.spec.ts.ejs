@@ -308,9 +308,41 @@ _%>
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.create).toHaveBeenCalledWith(entity);
+        expect(<%- entityInstance %>ServiceStub.create).toHaveBeenCalledWith(entity<%- builtInUserManagement ? ', expect.any(Function)' : '' %>);
         expect(comp.isSaving).toEqual(false);
       });
+<%_ if (builtInUserManagement) { _%>
+
+      it('Should show the alert of the server for the created user', async () => {
+        // GIVEN
+        const entity = { login: 'jhi' };
+        // The server tells that the creation email was not sent.
+        <%- entityInstance %>ServiceStub.create.mockImplementation(async (_user, onAlert) => {
+  <%_ if (enableTranslation) { _%>
+          onAlert({ alertKey: 'userManagement.createdWithoutEmail', param: 'The email could not be sent.' });
+  <%_ } else { _%>
+          onAlert({ alertMessage: 'The user is created, but its creation email was not sent.' });
+  <%_ } _%>
+          return entity;
+        });
+        const showSuccess = vi.spyOn(alertService, 'showSuccess').mockImplementation(() => {});
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        comp.<%- entityInstance %> = entity;
+        vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
+
+        // WHEN
+        comp.save();
+        await flushPromises();
+
+        // THEN
+  <%_ if (enableTranslation) { _%>
+        expect(showSuccess).toHaveBeenCalledWith('userManagement.createdWithoutEmail');
+  <%_ } else { _%>
+        expect(showSuccess).toHaveBeenCalledWith('The user is created, but its creation email was not sent.');
+  <%_ } _%>
+      });
+<%_ } _%>
     });
 
     describe('Before route enter', () => {

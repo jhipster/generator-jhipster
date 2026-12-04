@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "无法解压缩文件",
       "not.image": "文件应该是图片格式，但实际却是 \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "邮件设置不可用。",
+      "passwordundefined": "邮件服务器的密码未定义。",
+      "authunsupported": "邮件服务器不支持该身份验证。",
+      "sendfailed": "无法发送电子邮件。"
     }
   },
   "footer": "这里是页脚"

@@ -7,6 +7,7 @@
       "createOrEditLabel": "Vytvořit nebo upravit uživatele"
     },
     "created": "Byl vytvořen nový uživatel s identifikátorem {{ param }}",
+    "createdWithoutEmail": "Uživatel byl vytvořen, ale e-mail o jeho vytvoření nebyl odeslán. {{ param }}",
     "updated": "Byl aktualizovaný uživatel s identifikátorem {{ param }}",
     "deleted": "Byl vymazaný uživatel s identifikátorem {{ param }}",
     "delete": {

@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Impossible d'extraire le fichier",
       "not.image": "Le fichier doit être une image et non du type \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Les paramètres de messagerie ne sont pas disponibles.",
+      "passwordundefined": "Le mot de passe du serveur de messagerie n'est pas défini.",
+      "authunsupported": "Le serveur de messagerie ne prend pas en charge l'authentification.",
+      "sendfailed": "Le courriel n'a pas pu être envoyé."
     }
   },
   "footer": "Ceci est votre pied de page"

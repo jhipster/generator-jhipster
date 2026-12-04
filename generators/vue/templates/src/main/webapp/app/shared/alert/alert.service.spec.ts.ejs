@@ -239,6 +239,38 @@ describe('Alert Service test suite', () => {
     });
   });
 
+<%_ if (enableTranslation) { _%>
+  it('should show the translation of the server of a message key without translation', () => {
+    // GIVEN
+    alertService = new AlertService({ toast: { create: toastStub }, i18n: { t: translationStub, te: vi.fn(() => false) } as any });
+
+    // WHEN
+    alertService.showHttpError({
+      status: 502,
+      data: { type: PROBLEM_WITH_MESSAGE_TYPE, message: 'error.mail.sendfailed', localizedMessage: 'Le courriel n’a pas pu être envoyé' },
+    });
+
+    // THEN
+    expect(translationStub).not.toHaveBeenCalled();
+    expect(toastStub).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ body: 'Le courriel n’a pas pu être envoyé' }));
+  });
+
+  it('should show the translation of the client of a message key that has one', () => {
+    // GIVEN
+    translationStub.mockReturnValueOnce('Mail not sent');
+    alertService = new AlertService({ toast: { create: toastStub }, i18n: { t: translationStub, te: vi.fn(() => true) } as any });
+
+    // WHEN
+    alertService.showHttpError({
+      status: 502,
+      data: { type: PROBLEM_WITH_MESSAGE_TYPE, message: 'error.mail.sendfailed', localizedMessage: 'Le courriel n’a pas pu être envoyé' },
+    });
+
+    // THEN
+    expect(toastStub).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ body: 'Mail not sent' }));
+  });
+
+<%_ } _%>
   it('should show error toast when http status != 400,404 without a body', () => {
 <%_ if (enableTranslation) { _%>
     // GIVEN

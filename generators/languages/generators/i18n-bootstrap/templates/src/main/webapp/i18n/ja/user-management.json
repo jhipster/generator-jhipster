@@ -7,6 +7,7 @@
       "createOrEditLabel": "ユーザーの作成または編集"
     },
     "created": "新しいユーザーがID {{ param }} で作成されました。",
+    "createdWithoutEmail": "ユーザーは作成されましたが、作成メールは送信されませんでした。{{ param }}",
     "updated": "ID {{ param }} のユーザーが更新されました。",
     "deleted": "ID {{ param }} のユーザーが削除されました。",
     "delete": {

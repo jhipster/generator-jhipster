@@ -80,6 +80,8 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
             ),
           getEntityTranslation: () => (languageTag: string, entity: Record<string, any>) => this.getEntityTranslation(languageTag, entity),
           loadTranslationFiles: () => (files: TranslationFiles) => this.loadTranslationFiles(application, files),
+          getWebappTranslationFile: () => (languageTag: string, file: string) =>
+            this.getWebappTranslationFile(application, languageTag, file),
           writeTranslationFiles: () => (arg: Parameters<I18nApplication['writeTranslationFiles']>[0]) =>
             this.writeTranslationFiles(application, arg),
           getWebappTranslation: () => (key: string, data?: Record<string, any>) => this.translationData.getClientTranslation(key, data),
@@ -210,6 +212,24 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
       throw new Error(`The entity translations of the language ${languageTag} are missing: no entity/i18n/${languageTag}.json file.`);
     }
     return buildEntityTranslation(entity as any, this.fs.readJSON(texts.path) as unknown as EntityTranslationTexts);
+  }
+
+  /**
+   * A translation file of the webapp in a language, like the client writes it: the one loaded, else read from the templates
+   * like the loaded ones, for an application without client, or a language it does not translate.
+   */
+  getWebappTranslationFile(application: Record<string, any>, languageTag: string, file: string): Record<string, any> | undefined {
+    const loaded = this.loadedTranslations[languageTag]?.[file];
+    if (loaded) return loaded;
+    const source = findTranslationSource(this.jhipsterTemplatesFolders, `${CLIENT_MAIN_SRC_DIR}i18n/${languageTag}/${file}.json`);
+    if (!source) return undefined;
+    const content = this.fs.read(source.path);
+    const translation = JSON.parse(
+      source.template ? ejs.render(content, { ...application, lang: languageTag }, { filename: source.path }) : content,
+    );
+    const options = application as Parameters<typeof getWebappTranslationPreparation>[0];
+    const { names, conditions } = getWebappTranslationPreparation(options);
+    return prepareTranslation(translation, { names, conditions: conditions[file], options });
   }
 
   /** Loads the translation files of each of the translated languages, all of them. */

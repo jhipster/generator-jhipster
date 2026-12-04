@@ -77,6 +77,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.context.MessageSource;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
@@ -93,11 +94,13 @@ import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.List;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 <%_ if (generateBuiltInUserEntity) { _%>
 import java.util.Set;
 <%_ } _%>
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -127,6 +130,9 @@ _%>
 <%_ } _%>
     private static final String FIELD_ERRORS_KEY = "fieldErrors";
     private static final String MESSAGE_KEY = "message";
+    private static final String LOCALIZED_MESSAGE_KEY = "localizedMessage";
+    /** A placeholder of a translation, like the client writes it: {{ name }}. */
+    private static final Pattern TRANSLATION_PLACEHOLDER = Pattern.compile("\\{\\{\\s*([\\w.]+)\\s*}}");
     private static final String PATH_KEY = "path";
 <%_ if (generateBuiltInUserEntity) { _%>
     private static final String USER_OBJECT_NAME = "userManagement";
@@ -242,6 +248,8 @@ _%>
             getMappedMessageKey(err) != null ? getMappedMessageKey(err) : "error.http." + problem.getStatus()
         );
 
+        setLocalizedMessage(problem, request);
+
         if (problemProperties == null || !problemProperties.containsKey(PATH_KEY)) problem.setProperty(PATH_KEY, getPathValue(request));
 
         setFieldErrors(problem, err, problemProperties);
@@ -249,6 +257,41 @@ _%>
         problem.setCause(buildCause(err.getCause(), request).orElse(null));
 
         return problem;
+    }
+
+    /**
+     * Adds the translation of the message key of a problem in the language of the request, from the messages of the server,
+     * which have the error keys of the client: its placeholders are filled with the properties of the problem, the name of
+     * the entity being its params.
+     */
+    private void setLocalizedMessage(ProblemDetailWithCause problem, <%- requestClass %> request) {
+        MessageSource messageSource = getMessageSource();
+        Map<String, Object> properties = problem.getProperties();
+        if (
+            messageSource == null ||
+            properties == null ||
+            properties.containsKey(LOCALIZED_MESSAGE_KEY) ||
+            !(properties.get(MESSAGE_KEY) instanceof String messageKey)
+        ) return;
+        String message = messageSource.getMessage(messageKey, null, null, getLocale(request));
+        if (message == null) return;
+        problem.setProperty(
+            LOCALIZED_MESSAGE_KEY,
+            TRANSLATION_PLACEHOLDER.matcher(message).replaceAll(placeholder -> {
+                String name = placeholder.group(1);
+                Object value = properties.containsKey(name) ? properties.get(name) : "entityName".equals(name) ? properties.get("params") : null;
+                return Matcher.quoteReplacement(value != null ? value.toString() : placeholder.group());
+            })
+        );
+    }
+
+    private Locale getLocale(<%- requestClass %> request) {
+<%_ if (reactive) { _%>
+        Locale locale = request.getLocaleContext().getLocale();
+        return locale != null ? locale : Locale.getDefault();
+<%_ } else { _%>
+        return request.getLocale();
+<%_ } _%>
     }
 
     private void setFieldErrors(ProblemDetailWithCause problem, Throwable err, Map<String, Object> problemProperties) {

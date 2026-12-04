@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Nije moguće izdvojiti datoteku.",
       "not.image": "Očekivano je da datoteka bude slika ali je prepoznato \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Postavke pošte nisu dostupne.",
+      "passwordundefined": "Lozinka poslužitelja pošte nije postavljena.",
+      "authunsupported": "Poslužitelj pošte ne podržava autentifikaciju.",
+      "sendfailed": "E-poruku nije bilo moguće poslati."
     }
   },
   "footer": "Ovo je podnožje stranice"

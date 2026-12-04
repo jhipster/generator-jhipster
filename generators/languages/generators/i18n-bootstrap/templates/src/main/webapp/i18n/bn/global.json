@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "মেইল সেটিংস উপলব্ধ নয়।",
+      "passwordundefined": "মেইল সার্ভারের পাসওয়ার্ড নির্ধারণ করা হয়নি।",
+      "authunsupported": "মেইল সার্ভার প্রমাণীকরণ সমর্থন করে না।",
+      "sendfailed": "ইমেইল পাঠানো যায়নি।"
     }
   },
   "footer": "This is your footer"
