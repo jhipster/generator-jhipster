@@ -96,7 +96,7 @@ describe('Register Component', () => {
     register.confirmPassword = filledRegisterAccount.password;
     await register.$nextTick();
     register.register();
-    await register.$nextTick();
+    await flushPromises();
 
     expect(axiosStub.post).toHaveBeenCalledWith('api/register', {
       email: 'jhi@pster.net',
@@ -117,10 +117,9 @@ describe('Register Component', () => {
     register.confirmPassword = filledRegisterAccount.password;
     await register.$nextTick();
     register.register();
-    await register.$nextTick();
+    await flushPromises();
 
     expect(axiosStub.post).toHaveBeenCalledWith('api/register', { email: 'jhi@pster.net', langKey: '<%- nativeLanguage %>', login: 'jhi', password: 'jhipster' });
-    await register.$nextTick();
     expect(register.success).toBeNull();
     expect(register.error).toBeNull();
     expect(register.errorEmailExists).toBeNull();
@@ -134,10 +133,9 @@ describe('Register Component', () => {
     register.confirmPassword = filledRegisterAccount.password;
     await register.$nextTick();
     register.register();
-    await register.$nextTick();
+    await flushPromises();
 
     expect(axiosStub.post).toHaveBeenCalledWith('api/register', { email: 'jhi@pster.net', langKey: '<%- nativeLanguage %>', login: 'jhi', password: 'jhipster' });
-    await register.$nextTick();
     expect(register.success).toBeNull();
     expect(register.error).toBeNull();
     expect(register.errorEmailExists).toBe('ERROR');
@@ -151,10 +149,9 @@ describe('Register Component', () => {
     register.confirmPassword = filledRegisterAccount.password;
     await register.$nextTick();
     register.register();
-    await register.$nextTick();
+    await flushPromises();
 
     expect(axiosStub.post).toHaveBeenCalledWith('api/register', { email: 'jhi@pster.net', langKey: '<%- nativeLanguage %>', login: 'jhi', password: 'jhipster' });
-    await register.$nextTick();
     expect(register.success).toBeNull();
     expect(register.errorEmailExists).toBeNull();
     expect(register.errorUserExists).toBeNull();
