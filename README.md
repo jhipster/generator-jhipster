@@ -22,7 +22,7 @@ The following Java and Node combinations are tested and verified by GitHub Actio
 
 | Java  | Node  | Status |
 | ----- | ----- | ------ |
-| 21/25 | 22/24 | ✅     |
+| 21/25 | 24/26 | ✅     |
 
 ## Sponsors
 

@@ -25,7 +25,6 @@ import BaseApplicationGenerator from '../base-application/index.ts';
 import type { Application as CommonApplication, Config as CommonConfig, Entity as CommonEntity } from '../common/types.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
-import { checkNode } from './support/index.ts';
 
 export default class AppGenerator extends BaseApplicationGenerator<CommonEntity, CommonApplication, CommonConfig> {
   async beforeQueue() {
@@ -49,10 +48,12 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
   get initializing() {
     return this.asInitializingTaskGroup({
       validateNode() {
-        if (this.skipChecks) {
-          return;
+        // The supported versions are the engines of package.json, which npm checks on install.
+        if (!this.skipChecks && !process.release.lts) {
+          this.log.warn(
+            'Your Node version is not LTS (Long Term Support), use it at your own risk! JHipster does not support non-LTS releases, so if you encounter a bug, please use a LTS version first.',
+          );
         }
-        checkNode(this.logger);
       },
 
       async checkForNewJHVersion() {

@@ -53,7 +53,6 @@ get [Generator.INITIALIZING]() {
       this.log.info('Welcome to your generator');
     },
     envChecks() {
-      checkNode();
       checkDocker();
     },
     async loadOptions() {
