@@ -62,7 +62,6 @@ describe('jdl - DeploymentConverter', () => {
     "istio": undefined,
     "kubernetesServiceType": undefined,
     "monitoring": "no",
-    "serviceDiscoveryType": "consul",
     "storageType": undefined,
   },
 ]

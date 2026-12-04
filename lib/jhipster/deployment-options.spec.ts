@@ -63,7 +63,6 @@ describe('jdl - DeploymentOptions', () => {
             kubernetesUseDynamicStorage: false,
             kubernetesStorageClassName: '',
             monitoring: 'no',
-            serviceDiscoveryType: 'consul',
             ingressDomain: '',
             ingressType: 'nginx',
             istio: false,

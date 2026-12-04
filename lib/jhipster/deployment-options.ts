@@ -110,7 +110,6 @@ const Options = {
         appsFolders: [] as string[],
         directoryPath: this.directoryPath,
         clusteredDbApps: [] as string[],
-        serviceDiscoveryType: this.serviceDiscoveryType.consul,
         dockerRepositoryName: this.dockerRepositoryName,
         dockerPushCommand: this.dockerPushCommand,
         kubernetesNamespace: this.kubernetesNamespace,
@@ -131,7 +130,6 @@ const Options = {
         gatewayType: this.gatewayType.springCloudGateway,
         clusteredDbApps: [],
         monitoring: this.monitoring.no,
-        serviceDiscoveryType: this.serviceDiscoveryType.consul,
       };
     }
 
