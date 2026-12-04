@@ -98,8 +98,8 @@ public final class SortValidator {
         if (embeddedId.isEmpty() || pageable.getSort().isUnsorted()) {
             return pageable;
         }
-        String idName = embeddedId.get().getName();
-        Class<?> idClass = embeddedId.get().getType();
+        String idName = embeddedId.orElseThrow().getName();
+        Class<?> idClass = embeddedId.orElseThrow().getType();
         Sort sort = Sort.by(
             pageable
                 .getSort()
