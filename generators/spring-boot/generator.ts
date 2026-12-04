@@ -513,7 +513,7 @@ ${classProperties
             `${application.javaPackageSrcDir}config/JacksonConfiguration.java`,
           ],
         });
-        if (control.isJhipsterVersionLessThan('9.4.1')) {
+        if (control.isJhipsterVersionLessThan('9.5.1')) {
           // The sample KeyStore was renamed: the one of the project is kept, under its new name.
           const oldKeyStoreFile = this.destinationPath(`${application.srcMainResources}config/tls/keystore.p12`);
           const keyStoreFile = this.destinationPath(`${application.srcMainResources}config/tls/keystore-samples.p12`);

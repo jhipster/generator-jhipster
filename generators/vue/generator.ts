@@ -520,7 +520,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
     return this.asWritingTaskGroup({
       async cleanup({ control, application }) {
         await control.cleanupFiles({
-          '9.5.0': [
+          '9.5.1': [
             // The login modal was replaced with a login page
             `${application.clientSrcDir}app/account/login-modal.ts`,
             `${application.clientSrcDir}app/account/login-modal.spec.ts`,

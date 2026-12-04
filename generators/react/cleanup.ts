@@ -92,7 +92,7 @@ export default asWritingTask<ClientEntity, ClientApplication>(async function cle
   }
 
   await control.cleanupFiles({
-    '9.5.0': [
+    '9.5.1': [
       `${application.clientSrcDir}app/shared/layout/footer/footer.scss`,
       `${application.clientSrcDir}app/modules/administration/user-management/index.tsx`,
       `${application.clientSrcDir}app/modules/administration/user-management/user-management.tsx`,

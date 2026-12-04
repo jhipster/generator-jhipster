@@ -542,7 +542,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
             `${application.clientRootDir}webpack/logo-jhipster.png`,
             [application.microfrontend, `${application.clientRootDir}webpack/webpack.microfrontend.js`],
           ],
-          '9.5.0': [
+          '9.5.1': [
             `${application.clientSrcDir}app/admin/configuration/configuration.model.ts`,
             `${application.clientSrcDir}app/admin/health/health.model.ts`,
             `${application.clientSrcDir}app/admin/logs/log.model.ts`,

@@ -88,7 +88,7 @@ export const cleanupEntitiesFiles = asWritingEntitiesTask<ClientEntity, ClientAp
       this.removeFile(`${application.clientTestDir}/spec/app/entities/${entityFolderName}/${entityFileName}.service.spec.ts`);
     }
   }
-  if (control.isJhipsterVersionLessThan('9.5.0')) {
+  if (control.isJhipsterVersionLessThan('9.5.1')) {
     for (const entity of (application.filterEntitiesForClient ?? (entities => entities))(entities).filter(entity => !entity.builtInUser)) {
       this.removeFile(`${application.clientSrcDir}app/shared/model/${entity.entityModelFileName}.model.ts`);
       // The components are written with script setup, in their .vue.
