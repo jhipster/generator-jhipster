@@ -21,9 +21,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "sonar-analyse": "true",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-default-additional (n[0]/j[0])",
@@ -46,9 +44,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-default-additional-playwright (n[2]/j[0])",
@@ -74,9 +70,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-mysql-es-noi18n-mapsid (n[2]/j[2])",
@@ -95,9 +89,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "entity": "sql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-mongodb-kafka-cucumber (n[2]/j[1])",
@@ -119,9 +111,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-h2mem-ws-nol2 (n[0]/j[2])",
@@ -143,9 +133,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-couchbase (n[1]/j[1])",
@@ -164,9 +152,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "entity": "couchbase",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-gradle-couchbase-search (n[0]/j[2])",
@@ -186,9 +172,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "entity": "couchbase",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-gradle-fr (n[2]/j[2])",
@@ -208,9 +192,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "entity": "sql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-gradle-mariadb-oauth2-infinispan (n[2]/j[2])",
@@ -233,9 +215,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-gradle-h2disk-ws-nocache (n[2]/j[1])",
@@ -259,9 +239,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-webflux-mongodb (n[2]/j[0])",
@@ -280,9 +258,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "entity": "mongodb",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-webflux-gradle-mongodb-oauth2 (n[2]/j[1])",
@@ -302,9 +278,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "entity": "mongodb",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-webflux-psql-default (n[2]/j[1])",
@@ -323,9 +297,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "entity": "sql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-webflux-psql-additional (n[2]/j[2])",
@@ -343,9 +315,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "jdl-samples": "webflux-psql,custom-domain",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-webflux-gradle-session-h2mem-es (n[1]/j[0])",
@@ -368,9 +338,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "entity": "sqllight",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-webflux-couchbase (n[1]/j[2])",
@@ -389,9 +357,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "entity": "couchbase",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-default-windows (n[0]/j[2])",
@@ -416,9 +382,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ms-ng-oauth2-mongodb-caffeine (n[1]/j[1])",
@@ -442,9 +406,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "true",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "mf-ng-eureka-jwt-psql-ehcache (n[0]/j[1])",
@@ -467,9 +429,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "true",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ms-mf-ng-consul-oauth2-neo4j (n[0]/j[1])",
@@ -492,9 +452,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       },
       "workspaces": "true",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -520,9 +478,7 @@ exports[`generator - github-build-matrix with daily-couchbase should match matri
       "app-sample": "daily-ngx-couchbase",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-couchbase",
@@ -542,9 +498,7 @@ exports[`generator - github-build-matrix with daily-couchbase should match matri
       "app-sample": "daily-gradle-ngx-couchbase",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-webflux-couchbase",
@@ -563,9 +517,7 @@ exports[`generator - github-build-matrix with daily-couchbase should match matri
       "app-sample": "daily-webflux-couchbase",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -591,9 +543,7 @@ exports[`generator - github-build-matrix with daily-elasticsearch should match m
       "app-sample": "daily-ng-mysql-es-noi18n-mapsid",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-psql-es-noi18n",
@@ -613,9 +563,7 @@ exports[`generator - github-build-matrix with daily-elasticsearch should match m
       "app-sample": "daily-gradle-ngx-psql-es-noi18n",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -641,9 +589,7 @@ exports[`generator - github-build-matrix with daily-monolith-oauth2 should match
       "app-sample": "daily-ngx-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-oauth2",
@@ -662,9 +608,7 @@ exports[`generator - github-build-matrix with daily-monolith-oauth2 should match
       "app-sample": "daily-react-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-oauth2",
@@ -684,9 +628,7 @@ exports[`generator - github-build-matrix with daily-monolith-oauth2 should match
       "app-sample": "daily-gradle-ngx-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-react-oauth2",
@@ -706,9 +648,7 @@ exports[`generator - github-build-matrix with daily-monolith-oauth2 should match
       "app-sample": "daily-gradle-react-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -734,9 +674,7 @@ exports[`generator - github-build-matrix with daily-ms-jwt should match matrix v
       "app-sample": "daily-ms-ngx-gateway-eureka",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ms-micro-eureka",
@@ -755,9 +693,7 @@ exports[`generator - github-build-matrix with daily-ms-jwt should match matrix v
       "app-sample": "daily-ms-micro-eureka",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ms-ngx-gateway-consul",
@@ -776,9 +712,7 @@ exports[`generator - github-build-matrix with daily-ms-jwt should match matrix v
       "app-sample": "daily-ms-ngx-gateway-consul",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ms-micro-consul",
@@ -797,9 +731,7 @@ exports[`generator - github-build-matrix with daily-ms-jwt should match matrix v
       "app-sample": "daily-ms-micro-consul",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ms-ngx-gateway-eureka",
@@ -819,9 +751,7 @@ exports[`generator - github-build-matrix with daily-ms-jwt should match matrix v
       "app-sample": "daily-gradle-ms-ngx-gateway-eureka",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ms-micro-eureka",
@@ -841,9 +771,7 @@ exports[`generator - github-build-matrix with daily-ms-jwt should match matrix v
       "app-sample": "daily-gradle-ms-micro-eureka",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ms-ngx-gateway-consul",
@@ -863,9 +791,7 @@ exports[`generator - github-build-matrix with daily-ms-jwt should match matrix v
       "app-sample": "daily-gradle-ms-ngx-gateway-consul",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ms-micro-consul",
@@ -885,9 +811,7 @@ exports[`generator - github-build-matrix with daily-ms-jwt should match matrix v
       "app-sample": "daily-gradle-ms-micro-consul",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -913,9 +837,7 @@ exports[`generator - github-build-matrix with daily-ms-oauth2 should match matri
       "app-sample": "daily-ms-ngx-gateway-eureka-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ms-micro-eureka-oauth2",
@@ -934,9 +856,7 @@ exports[`generator - github-build-matrix with daily-ms-oauth2 should match matri
       "app-sample": "daily-ms-micro-eureka-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ms-ngx-gateway-consul-oauth2",
@@ -955,9 +875,7 @@ exports[`generator - github-build-matrix with daily-ms-oauth2 should match matri
       "app-sample": "daily-ms-ngx-gateway-consul-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ms-micro-consul-oauth2",
@@ -976,9 +894,7 @@ exports[`generator - github-build-matrix with daily-ms-oauth2 should match matri
       "app-sample": "daily-ms-micro-consul-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ms-ngx-gateway-eureka-oauth2",
@@ -998,9 +914,7 @@ exports[`generator - github-build-matrix with daily-ms-oauth2 should match matri
       "app-sample": "daily-gradle-ms-ngx-gateway-eureka-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ms-micro-eureka-oauth2",
@@ -1020,9 +934,7 @@ exports[`generator - github-build-matrix with daily-ms-oauth2 should match matri
       "app-sample": "daily-gradle-ms-micro-eureka-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ms-ngx-gateway-consul-oauth2",
@@ -1042,9 +954,7 @@ exports[`generator - github-build-matrix with daily-ms-oauth2 should match matri
       "app-sample": "daily-gradle-ms-ngx-gateway-consul-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ms-micro-consul-oauth2",
@@ -1064,9 +974,7 @@ exports[`generator - github-build-matrix with daily-ms-oauth2 should match matri
       "app-sample": "daily-gradle-ms-micro-consul-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -1092,9 +1000,7 @@ exports[`generator - github-build-matrix with daily-neo4j should match matrix va
       "app-sample": "daily-ngx-neo4j",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-neo4j",
@@ -1114,9 +1020,7 @@ exports[`generator - github-build-matrix with daily-neo4j should match matrix va
       "app-sample": "daily-gradle-ngx-neo4j",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-maven-neo4j",
@@ -1135,9 +1039,7 @@ exports[`generator - github-build-matrix with daily-neo4j should match matrix va
       "app-sample": "daily-react-maven-neo4j",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-gradle-neo4j",
@@ -1157,9 +1059,7 @@ exports[`generator - github-build-matrix with daily-neo4j should match matrix va
       "app-sample": "daily-react-gradle-neo4j",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-neo4j",
@@ -1178,9 +1078,7 @@ exports[`generator - github-build-matrix with daily-neo4j should match matrix va
       "app-sample": "daily-vue-maven-neo4j",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-neo4j",
@@ -1200,9 +1098,7 @@ exports[`generator - github-build-matrix with daily-neo4j should match matrix va
       "app-sample": "daily-vue-gradle-neo4j",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-webflux-neo4j",
@@ -1221,9 +1117,7 @@ exports[`generator - github-build-matrix with daily-neo4j should match matrix va
       "app-sample": "daily-webflux-neo4j",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -1250,9 +1144,7 @@ exports[`generator - github-build-matrix with daily-ng-gradle-nosql should match
       "app-sample": "daily-gradle-ngx-mongodb",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-cassandra",
@@ -1272,9 +1164,7 @@ exports[`generator - github-build-matrix with daily-ng-gradle-nosql should match
       "app-sample": "daily-gradle-ngx-cassandra",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -1301,9 +1191,7 @@ exports[`generator - github-build-matrix with daily-ng-gradle-sql should match m
       "app-sample": "daily-gradle-ngx-mysql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-sass-noi18n",
@@ -1323,9 +1211,7 @@ exports[`generator - github-build-matrix with daily-ng-gradle-sql should match m
       "app-sample": "daily-gradle-ngx-sass-noi18n",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-websocket",
@@ -1345,9 +1231,7 @@ exports[`generator - github-build-matrix with daily-ng-gradle-sql should match m
       "app-sample": "daily-gradle-ngx-websocket",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-hazelcast-cucumber",
@@ -1367,9 +1251,7 @@ exports[`generator - github-build-matrix with daily-ng-gradle-sql should match m
       "app-sample": "daily-gradle-ngx-hazelcast-cucumber",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-mariadb-kafka-nol2",
@@ -1389,9 +1271,7 @@ exports[`generator - github-build-matrix with daily-ng-gradle-sql should match m
       "app-sample": "daily-gradle-ngx-mariadb-kafka-nol2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-session",
@@ -1411,9 +1291,7 @@ exports[`generator - github-build-matrix with daily-ng-gradle-sql should match m
       "app-sample": "daily-gradle-ngx-session",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-infinispan",
@@ -1433,9 +1311,7 @@ exports[`generator - github-build-matrix with daily-ng-gradle-sql should match m
       "app-sample": "daily-gradle-ngx-infinispan",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -1461,9 +1337,7 @@ exports[`generator - github-build-matrix with daily-ng-maven-nosql should match 
       "app-sample": "daily-ngx-mongodb",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-cassandra",
@@ -1482,9 +1356,7 @@ exports[`generator - github-build-matrix with daily-ng-maven-nosql should match 
       "app-sample": "daily-ngx-cassandra",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -1510,9 +1382,7 @@ exports[`generator - github-build-matrix with daily-ng-maven-sql should match ma
       "app-sample": "daily-ngx-mysql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-sass-noi18n",
@@ -1531,9 +1401,7 @@ exports[`generator - github-build-matrix with daily-ng-maven-sql should match ma
       "app-sample": "daily-ngx-sass-noi18n",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-websocket",
@@ -1552,9 +1420,7 @@ exports[`generator - github-build-matrix with daily-ng-maven-sql should match ma
       "app-sample": "daily-ngx-websocket",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-hazelcast-cucumber",
@@ -1573,9 +1439,7 @@ exports[`generator - github-build-matrix with daily-ng-maven-sql should match ma
       "app-sample": "daily-ngx-hazelcast-cucumber",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-mariadb-kafka-nol2",
@@ -1594,9 +1458,7 @@ exports[`generator - github-build-matrix with daily-ng-maven-sql should match ma
       "app-sample": "daily-ngx-mariadb-kafka-nol2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-session",
@@ -1615,9 +1477,7 @@ exports[`generator - github-build-matrix with daily-ng-maven-sql should match ma
       "app-sample": "daily-ngx-session",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-infinispan",
@@ -1636,9 +1496,7 @@ exports[`generator - github-build-matrix with daily-ng-maven-sql should match ma
       "app-sample": "daily-ngx-infinispan",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -1664,9 +1522,7 @@ exports[`generator - github-build-matrix with daily-no-database should match mat
       "app-sample": "daily-ngx-nodatabase-jwt",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-nodatabase-oauth2",
@@ -1685,9 +1541,7 @@ exports[`generator - github-build-matrix with daily-no-database should match mat
       "app-sample": "daily-ngx-nodatabase-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-nodatabase-session",
@@ -1706,9 +1560,7 @@ exports[`generator - github-build-matrix with daily-no-database should match mat
       "app-sample": "daily-ngx-nodatabase-session",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-ngx-nodatabase-gateway-eureka-oauth2",
@@ -1727,9 +1579,7 @@ exports[`generator - github-build-matrix with daily-no-database should match mat
       "app-sample": "daily-ngx-nodatabase-gateway-eureka-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-nodatabase-jwt-gradle",
@@ -1749,9 +1599,7 @@ exports[`generator - github-build-matrix with daily-no-database should match mat
       "app-sample": "daily-react-nodatabase-jwt-gradle",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-nodatabase-oauth2-gradle",
@@ -1771,9 +1619,7 @@ exports[`generator - github-build-matrix with daily-no-database should match mat
       "app-sample": "daily-react-nodatabase-oauth2-gradle",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-nodatabase-session-gradle",
@@ -1793,9 +1639,7 @@ exports[`generator - github-build-matrix with daily-no-database should match mat
       "app-sample": "daily-react-nodatabase-session-gradle",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-ngx-nodatabase-gateway-consul-jwt",
@@ -1815,9 +1659,7 @@ exports[`generator - github-build-matrix with daily-no-database should match mat
       "app-sample": "daily-gradle-ngx-nodatabase-gateway-consul-jwt",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -1844,9 +1686,7 @@ exports[`generator - github-build-matrix with daily-react-gradle-nosql should ma
       "app-sample": "daily-gradle-react-mongodb",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-react-cassandra",
@@ -1866,9 +1706,7 @@ exports[`generator - github-build-matrix with daily-react-gradle-nosql should ma
       "app-sample": "daily-gradle-react-cassandra",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -1895,9 +1733,7 @@ exports[`generator - github-build-matrix with daily-react-gradle-sql should matc
       "app-sample": "daily-gradle-react-mysql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-react-sass-noi18n",
@@ -1917,9 +1753,7 @@ exports[`generator - github-build-matrix with daily-react-gradle-sql should matc
       "app-sample": "daily-gradle-react-sass-noi18n",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-react-websocket",
@@ -1939,9 +1773,7 @@ exports[`generator - github-build-matrix with daily-react-gradle-sql should matc
       "app-sample": "daily-gradle-react-websocket",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-react-hazelcast-cucumber",
@@ -1961,9 +1793,7 @@ exports[`generator - github-build-matrix with daily-react-gradle-sql should matc
       "app-sample": "daily-gradle-react-hazelcast-cucumber",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-react-mariadb-kafka-nol2",
@@ -1983,9 +1813,7 @@ exports[`generator - github-build-matrix with daily-react-gradle-sql should matc
       "app-sample": "daily-gradle-react-mariadb-kafka-nol2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-react-session",
@@ -2005,9 +1833,7 @@ exports[`generator - github-build-matrix with daily-react-gradle-sql should matc
       "app-sample": "daily-gradle-react-session",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-gradle-react-infinispan",
@@ -2027,9 +1853,7 @@ exports[`generator - github-build-matrix with daily-react-gradle-sql should matc
       "app-sample": "daily-gradle-react-infinispan",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -2055,9 +1879,7 @@ exports[`generator - github-build-matrix with daily-react-maven-nosql should mat
       "app-sample": "daily-react-mongodb",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-cassandra",
@@ -2076,9 +1898,7 @@ exports[`generator - github-build-matrix with daily-react-maven-nosql should mat
       "app-sample": "daily-react-cassandra",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -2104,9 +1924,7 @@ exports[`generator - github-build-matrix with daily-react-maven-sql should match
       "app-sample": "daily-react-mysql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-sass-noi18n",
@@ -2125,9 +1943,7 @@ exports[`generator - github-build-matrix with daily-react-maven-sql should match
       "app-sample": "daily-react-sass-noi18n",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-websocket",
@@ -2146,9 +1962,7 @@ exports[`generator - github-build-matrix with daily-react-maven-sql should match
       "app-sample": "daily-react-websocket",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-hazelcast-cucumber",
@@ -2167,9 +1981,7 @@ exports[`generator - github-build-matrix with daily-react-maven-sql should match
       "app-sample": "daily-react-hazelcast-cucumber",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-mariadb-kafka",
@@ -2188,9 +2000,7 @@ exports[`generator - github-build-matrix with daily-react-maven-sql should match
       "app-sample": "daily-react-mariadb-kafka",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-session",
@@ -2209,9 +2019,7 @@ exports[`generator - github-build-matrix with daily-react-maven-sql should match
       "app-sample": "daily-react-session",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-react-infinispan",
@@ -2230,9 +2038,7 @@ exports[`generator - github-build-matrix with daily-react-maven-sql should match
       "app-sample": "daily-react-infinispan",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -2259,9 +2065,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-nosql should matc
       "app-sample": "daily-vue-gradle-mongodb",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-cassandra",
@@ -2281,9 +2085,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-nosql should matc
       "app-sample": "daily-vue-gradle-cassandra",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -2310,9 +2112,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-sql should match 
       "app-sample": "daily-vue-gradle-psql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-mysql",
@@ -2332,9 +2132,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-sql should match 
       "app-sample": "daily-vue-gradle-mysql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-noi18n",
@@ -2354,9 +2152,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-sql should match 
       "app-sample": "daily-vue-gradle-noi18n",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-fulli18n-fr",
@@ -2376,9 +2172,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-sql should match 
       "app-sample": "daily-vue-gradle-fulli18n-fr",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-oauth2",
@@ -2398,9 +2192,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-sql should match 
       "app-sample": "daily-vue-gradle-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-session",
@@ -2420,9 +2212,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-sql should match 
       "app-sample": "daily-vue-gradle-session",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-es",
@@ -2442,9 +2232,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-sql should match 
       "app-sample": "daily-vue-gradle-es",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-websocket",
@@ -2464,9 +2252,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-sql should match 
       "app-sample": "daily-vue-gradle-websocket",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-gradle-theme",
@@ -2486,9 +2272,7 @@ exports[`generator - github-build-matrix with daily-vue-gradle-sql should match 
       "app-sample": "daily-vue-gradle-theme",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -2514,9 +2298,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-nosql should match
       "app-sample": "daily-vue-maven-mongodb",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-cassandra",
@@ -2535,9 +2317,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-nosql should match
       "app-sample": "daily-vue-maven-cassandra",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -2563,9 +2343,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-sql should match m
       "app-sample": "daily-vue-maven-psql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-mysql",
@@ -2584,9 +2362,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-sql should match m
       "app-sample": "daily-vue-maven-mysql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-noi18n",
@@ -2605,9 +2381,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-sql should match m
       "app-sample": "daily-vue-maven-noi18n",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-fulli18n-fr",
@@ -2626,9 +2400,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-sql should match m
       "app-sample": "daily-vue-maven-fulli18n-fr",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-oauth2",
@@ -2647,9 +2419,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-sql should match m
       "app-sample": "daily-vue-maven-oauth2",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-session",
@@ -2668,9 +2438,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-sql should match m
       "app-sample": "daily-vue-maven-session",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-es",
@@ -2689,9 +2457,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-sql should match m
       "app-sample": "daily-vue-maven-es",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-websocket",
@@ -2710,9 +2476,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-sql should match m
       "app-sample": "daily-vue-maven-websocket",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "daily-vue-maven-theme",
@@ -2731,9 +2495,7 @@ exports[`generator - github-build-matrix with daily-vue-maven-sql should match m
       "app-sample": "daily-vue-maven-theme",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -2752,9 +2514,7 @@ exports[`generator - github-build-matrix with devserver should match matrix valu
       "default-environment": "prod",
       "jwt-secret-key": "ZjY4MTM4YjI5YzMwZjhjYjI2OTNkNTRjMWQ5Y2Q0Y2YwOWNmZTE2NzRmYzU3NTMwM2NjOTE3MTllOTM3MWRkMzcyYTljMjVmNmQ0Y2MxOTUzODc0MDhhMTlkMDIxMzI2YzQzZDM2ZDE3MmQ3NjVkODk3OTVmYzljYTQyZDNmMTQ=",
       "args": "--sample-yorc-folder --entities-sample sqllight --client-bundler esbuild",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-default-module-federation",
@@ -2766,9 +2526,7 @@ exports[`generator - github-build-matrix with devserver should match matrix valu
       "default-environment": "prod",
       "jwt-secret-key": "ZjY4MTM4YjI5YzMwZjhjYjI2OTNkNTRjMWQ5Y2Q0Y2YwOWNmZTE2NzRmYzU3NTMwM2NjOTE3MTllOTM3MWRkMzcyYTljMjVmNmQ0Y2MxOTUzODc0MDhhMTlkMDIxMzI2YzQzZDM2ZDE3MmQ3NjVkODk3OTVmYzljYTQyZDNmMTQ=",
       "args": "--auth oauth2 --sample-yorc-folder --entities-sample sqllight --microfrontend",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ng-default-playwright",
@@ -2780,9 +2538,7 @@ exports[`generator - github-build-matrix with devserver should match matrix valu
       "default-environment": "prod",
       "jwt-secret-key": "ZjY4MTM4YjI5YzMwZjhjYjI2OTNkNTRjMWQ5Y2Q0Y2YwOWNmZTE2NzRmYzU3NTMwM2NjOTE3MTllOTM3MWRkMzcyYTljMjVmNmQ0Y2MxOTUzODc0MDhhMTlkMDIxMzI2YzQzZDM2ZDE3MmQ3NjVkODk3OTVmYzljYTQyZDNmMTQ=",
       "args": "--sample-yorc-folder --entities-sample sqllight --client-bundler esbuild",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "react-default",
@@ -2794,9 +2550,7 @@ exports[`generator - github-build-matrix with devserver should match matrix valu
       "default-environment": "prod",
       "jwt-secret-key": "ZjY4MTM4YjI5YzMwZjhjYjI2OTNkNTRjMWQ5Y2Q0Y2YwOWNmZTE2NzRmYzU3NTMwM2NjOTE3MTllOTM3MWRkMzcyYTljMjVmNmQ0Y2MxOTUzODc0MDhhMTlkMDIxMzI2YzQzZDM2ZDE3MmQ3NjVkODk3OTVmYzljYTQyZDNmMTQ=",
       "args": "--sample-yorc-folder --entities-sample sqllight",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "vue-default",
@@ -2808,9 +2562,7 @@ exports[`generator - github-build-matrix with devserver should match matrix valu
       "default-environment": "prod",
       "jwt-secret-key": "ZjY4MTM4YjI5YzMwZjhjYjI2OTNkNTRjMWQ5Y2Q0Y2YwOWNmZTE2NzRmYzU3NTMwM2NjOTE3MTllOTM3MWRkMzcyYTljMjVmNmQ0Y2MxOTUzODc0MDhhMTlkMDIxMzI2YzQzZDM2ZDE3MmQ3NjVkODk3OTVmYzljYTQyZDNmMTQ=",
       "args": "--sample-yorc-folder --entities-sample sqllight",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -2832,9 +2584,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    databaseType cassandra\\n    buildTool maven\\n    authenticationType jwt\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "cassandra-reactive(true)-gradle-elasticsearch-oauth2-consul-kafka",
@@ -2849,9 +2599,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    databaseType cassandra\\n    reactive true\\n    buildTool gradle\\n    searchEngine elasticsearch\\n    authenticationType oauth2\\n    serviceDiscoveryType consul\\n    messageBroker kafka\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "mongodb-maven-jwt-kafka",
@@ -2866,9 +2614,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    databaseType mongodb\\n    buildTool maven\\n    authenticationType jwt\\n    messageBroker kafka\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "mongodb-reactive(true)-gradle-elasticsearch-oauth2-consul",
@@ -2883,9 +2629,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    databaseType mongodb\\n    reactive true\\n    buildTool gradle\\n    searchEngine elasticsearch\\n    authenticationType oauth2\\n    serviceDiscoveryType consul\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "neo4j-maven-jwt-eureka",
@@ -2900,9 +2644,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    databaseType neo4j\\n    buildTool maven\\n    authenticationType jwt\\n    serviceDiscoveryType eureka\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "neo4j-reactive(true)-gradle-elasticsearch-oauth2-eureka-kafka",
@@ -2917,9 +2659,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    databaseType neo4j\\n    reactive true\\n    buildTool gradle\\n    searchEngine elasticsearch\\n    authenticationType oauth2\\n    serviceDiscoveryType eureka\\n    messageBroker kafka\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "postgresql-cacheProvider(no)-maven-jwt-eureka-kafka",
@@ -2934,9 +2674,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    prodDatabaseType postgresql\\n    cacheProvider no\\n    buildTool maven\\n    authenticationType jwt\\n    serviceDiscoveryType eureka\\n    messageBroker kafka\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "mysql-memcached-gradle-elasticsearch-oauth2-eureka",
@@ -2951,9 +2689,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    prodDatabaseType mysql\\n    cacheProvider memcached\\n    buildTool gradle\\n    searchEngine elasticsearch\\n    authenticationType oauth2\\n    serviceDiscoveryType eureka\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "mariadb-redis-maven-jwt-consul",
@@ -2968,9 +2704,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    prodDatabaseType mariadb\\n    cacheProvider redis\\n    buildTool maven\\n    authenticationType jwt\\n    serviceDiscoveryType consul\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "postgresql-reactive(true)-gradle-elasticsearch-oauth2-kafka",
@@ -2985,9 +2719,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    prodDatabaseType postgresql\\n    reactive true\\n    buildTool gradle\\n    searchEngine elasticsearch\\n    authenticationType oauth2\\n    messageBroker kafka\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "mysql-reactive(true)-maven-jwt-consul-kafka",
@@ -3002,9 +2734,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    prodDatabaseType mysql\\n    reactive true\\n    buildTool maven\\n    authenticationType jwt\\n    serviceDiscoveryType consul\\n    messageBroker kafka\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "mariadb-reactive(true)-gradle-elasticsearch-oauth2",
@@ -3019,9 +2749,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    prodDatabaseType mariadb\\n    reactive true\\n    buildTool gradle\\n    searchEngine elasticsearch\\n    authenticationType oauth2\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "h2",
@@ -3036,9 +2764,7 @@ exports[`generator - github-build-matrix with docker-compose-integration should 
       "args": "jdl",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    devDatabaseType h2Disk\\n  }\\n}",
       "samples-group": "docker-compose-integration",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -3048,21 +2774,15 @@ exports[`generator - github-build-matrix with generators should match matrix val
 "{
   "database-changelog": {
     "disabled": false,
-    "build-jhipster-bom": true,
-    "jhipster-bom-branch": "main",
-    "jhipster-bom-cicd-version": "0.0.0-CICD"
+    "build-jhipster-bom": false
   },
   "generate-blueprint": {
     "disabled": false,
-    "build-jhipster-bom": true,
-    "jhipster-bom-branch": "main",
-    "jhipster-bom-cicd-version": "0.0.0-CICD"
+    "build-jhipster-bom": false
   },
   "graalvm": {
     "disabled": false,
-    "build-jhipster-bom": true,
-    "jhipster-bom-branch": "main",
-    "jhipster-bom-cicd-version": "0.0.0-CICD"
+    "build-jhipster-bom": false
   }
 }"
 `;
@@ -3081,9 +2801,7 @@ exports[`generator - github-build-matrix with graalvm should match matrix value 
       "jwt-secret-key": "ZjY4MTM4YjI5YzMwZjhjYjI2OTNkNTRjMWQ5Y2Q0Y2YwOWNmZTE2NzRmYzU3NTMwM2NjOTE3MTllOTM3MWRkMzcyYTljMjVmNmQ0Y2MxOTUzODc0MDhhMTlkMDIxMzI2YzQzZDM2ZDE3MmQ3NjVkODk3OTVmYzljYTQyZDNmMTQ=",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    buildTool maven\\n    graalvmSupport true\\n  }\\n}",
       "samples-group": "graalvm",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "maven-reactive(true)",
@@ -3096,9 +2814,7 @@ exports[`generator - github-build-matrix with graalvm should match matrix value 
       "jwt-secret-key": "ZjY4MTM4YjI5YzMwZjhjYjI2OTNkNTRjMWQ5Y2Q0Y2YwOWNmZTE2NzRmYzU3NTMwM2NjOTE3MTllOTM3MWRkMzcyYTljMjVmNmQ0Y2MxOTUzODc0MDhhMTlkMDIxMzI2YzQzZDM2ZDE3MmQ3NjVkODk3OTVmYzljYTQyZDNmMTQ=",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    buildTool maven\\n    reactive true\\n    graalvmSupport true\\n  }\\n}",
       "samples-group": "graalvm",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "gradle",
@@ -3111,9 +2827,7 @@ exports[`generator - github-build-matrix with graalvm should match matrix value 
       "jwt-secret-key": "ZjY4MTM4YjI5YzMwZjhjYjI2OTNkNTRjMWQ5Y2Q0Y2YwOWNmZTE2NzRmYzU3NTMwM2NjOTE3MTllOTM3MWRkMzcyYTljMjVmNmQ0Y2MxOTUzODc0MDhhMTlkMDIxMzI2YzQzZDM2ZDE3MmQ3NjVkODk3OTVmYzljYTQyZDNmMTQ=",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    buildTool gradle\\n    graalvmSupport true\\n  }\\n}",
       "samples-group": "graalvm",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "gradle-reactive(true)",
@@ -3126,9 +2840,7 @@ exports[`generator - github-build-matrix with graalvm should match matrix value 
       "jwt-secret-key": "ZjY4MTM4YjI5YzMwZjhjYjI2OTNkNTRjMWQ5Y2Q0Y2YwOWNmZTE2NzRmYzU3NTMwM2NjOTE3MTllOTM3MWRkMzcyYTljMjVmNmQ0Y2MxOTUzODc0MDhhMTlkMDIxMzI2YzQzZDM2ZDE3MmQ3NjVkODk3OTVmYzljYTQyZDNmMTQ=",
       "jdl": "application {\\n  config {\\n    testFrameworks [cypress]\\n    buildTool gradle\\n    reactive true\\n    graalvmSupport true\\n  }\\n}",
       "samples-group": "graalvm",
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -3154,9 +2866,7 @@ exports[`generator - github-build-matrix with react should match matrix value 1`
       "entity": "sqlfull",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "react-maven-h2mem-memcached (n[2]/j[1])",
@@ -3178,9 +2888,7 @@ exports[`generator - github-build-matrix with react should match matrix value 1`
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "react-gradle-mysql-es-noi18n-mapsid (n[0]/j[1])",
@@ -3200,9 +2908,7 @@ exports[`generator - github-build-matrix with react should match matrix value 1`
       "entity": "sql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "react-gradle-cassandra-session-redis (n[2]/j[1])",
@@ -3222,9 +2928,7 @@ exports[`generator - github-build-matrix with react should match matrix value 1`
       "entity": "cassandra",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "react-default-windows (n[1]/j[1])",
@@ -3250,9 +2954,7 @@ exports[`generator - github-build-matrix with react should match matrix value 1`
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ms-react-consul-jwt-cassandra-redis (n[2]/j[1])",
@@ -3275,9 +2977,7 @@ exports[`generator - github-build-matrix with react should match matrix value 1`
       },
       "workspaces": "true",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ms-mf-react-eureka-oauth2-mariadb-infinispan (n[1]/j[1])",
@@ -3300,9 +3000,7 @@ exports[`generator - github-build-matrix with react should match matrix value 1`
       },
       "workspaces": "true",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
@@ -3328,9 +3026,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       "entity": "sqlfull",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "vue-default-additional (n[2]/j[1])",
@@ -3350,9 +3046,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       "jdl-entity": "custom-id",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "vue-noi18n-mysql-ws-oauth2 (n[2]/j[1])",
@@ -3371,9 +3065,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       "entity": "sqlfull",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "vue-federation-fulli18n-mysql-es (n[1]/j[2])",
@@ -3392,9 +3084,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       "entity": "sql",
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "vue-gradle-h2mem-ws-session (n[0]/j[0])",
@@ -3417,9 +3107,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "vue-rsbuild-h2disk-ws-theme (n[0]/j[1])",
@@ -3441,9 +3129,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "vue-oauth2-cassandra-fr (n[1]/j[2])",
@@ -3465,9 +3151,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "vue-default-windows (n[1]/j[0])",
@@ -3492,9 +3176,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       },
       "workspaces": "false",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ms-vue-eureka-jwt-couchbase-hazelcast (n[0]/j[1])",
@@ -3517,9 +3199,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       },
       "workspaces": "true",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "ms-mf-vue-consul-oauth2-mysql-memcached (n[2]/j[1])",
@@ -3542,9 +3222,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       },
       "workspaces": "true",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     },
     {
       "job-name": "stack-vue-no-db (n[1]/j[0])",
@@ -3567,9 +3245,7 @@ exports[`generator - github-build-matrix with vue should match matrix value 1`] 
       },
       "workspaces": "true",
       "disabled": false,
-      "build-jhipster-bom": true,
-      "jhipster-bom-branch": "main",
-      "jhipster-bom-cicd-version": "0.0.0-CICD"
+      "build-jhipster-bom": false
     }
   ]
 }"
