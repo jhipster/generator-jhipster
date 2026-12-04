@@ -41,7 +41,6 @@ describe('registerLocale', () => {
   };
 
   beforeEach(() => {
-    vi.mocked(setLocale).mockClear();
     Storage.session.remove('locale');
   });
 
