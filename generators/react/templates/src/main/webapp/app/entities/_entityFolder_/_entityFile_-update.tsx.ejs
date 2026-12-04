@@ -36,7 +36,6 @@ import {
 <%_ } _%>
 } from 'react-bootstrap';
 import {
-  Translate,
 <%_ if (anyFieldHasFileBasedContentType) { _%>
   ValidatedBlobField,
 <%_ } _%>
@@ -46,8 +45,8 @@ import {
   isEmail,
 <%_ } _%>
   isNumber,
-  translate,
 } from 'react-jhipster';
+import { Translate, translate } from 'app/shared/language/translate';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';

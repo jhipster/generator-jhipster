@@ -24,7 +24,10 @@ import {
   Nav,
   Navbar,
 } from 'react-bootstrap';
-import { <%- enableTranslation ? 'Storage, ' : '' %>Translate } from 'react-jhipster';
+<%_ if (enableTranslation) { _%>
+import { Storage } from 'react-jhipster';
+<%_ } _%>
+import { Translate } from 'app/shared/language/translate';
 
 import LoadingBar, { LoadingBarRef } from 'react-top-loading-bar';
 

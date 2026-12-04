@@ -18,7 +18,8 @@
 -%>
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (enableTranslation) { _%>
-import { Storage, TranslatorContext } from 'react-jhipster';
+import { Storage } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 
 import { configureStore } from '@reduxjs/toolkit';
