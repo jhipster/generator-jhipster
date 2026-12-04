@@ -24,7 +24,6 @@ import { Piscina } from 'piscina';
 import { isDistFolder } from '../../../lib/index.ts';
 import type BaseGenerator from '../../base-core/index.ts';
 import { addLineNumbers } from '../internal/transform-utils.ts';
-import { esmWorkerPoolOptions } from '../internal/worker-pool.ts';
 
 import type eslintWorker from './eslint-worker.ts';
 
@@ -58,8 +57,8 @@ export const createESLintTransform = async function (
       const fileContents = file.contents.toString();
       pool ??=
         poolOptions ?
-          new Piscina({ maxThreads: 2, idleTimeout: 100, ...esmWorkerPoolOptions(workerModule), ...poolOptions })
-        : (eslintPool ??= new Piscina({ maxThreads: 2, ...esmWorkerPoolOptions(workerModule) }));
+          new Piscina({ maxThreads: 2, idleTimeout: 100, filename: workerModule.href, ...poolOptions })
+        : (eslintPool ??= new Piscina({ maxThreads: 2, filename: workerModule.href }));
       const result = await pool.run({
         cwd,
         filePath: file.path,
