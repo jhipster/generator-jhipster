@@ -122,9 +122,7 @@ describe('jdl - JDLWithoutApplicationValidator', () => {
       it('should fail', () => {
         expect(() => {
           validator.checkForErrors();
-        }).toThrow(
-          "In the relationship between Source and Valid, Source is not declared. If 'Valid' is a built-in entity declare like 'Source to Valid with builtInEntity'.",
-        );
+        }).toThrow('In the relationship between Source and Valid, Source is not declared.');
       });
     });
     describe('when the destination entity of a relationship is missing', () => {

@@ -177,11 +177,14 @@ function checkForAbsentEntities({
     absentEntities.push(jdlRelationship.to);
   }
   if (absentEntities.length !== 0) {
+    // Only a missing destination can be a built-in entity.
+    const hint =
+      absentEntities.includes(jdlRelationship.to) ?
+        ` If '${jdlRelationship.to}' is a built-in entity declare like '${jdlRelationship.from} to ${jdlRelationship.to} with builtInEntity'.`
+      : '';
     throw new Error(
       `In the relationship between ${jdlRelationship.from} and ${jdlRelationship.to}, ` +
-        `${absentEntities.join(' and ')} ${absentEntities.length === 1 ? 'is' : 'are'} not declared. If '${
-          jdlRelationship.to
-        }' is a built-in entity declare like '${jdlRelationship.from} to ${jdlRelationship.to} with builtInEntity'.`,
+        `${absentEntities.join(' and ')} ${absentEntities.length === 1 ? 'is' : 'are'} not declared.${hint}`,
     );
   }
 }
