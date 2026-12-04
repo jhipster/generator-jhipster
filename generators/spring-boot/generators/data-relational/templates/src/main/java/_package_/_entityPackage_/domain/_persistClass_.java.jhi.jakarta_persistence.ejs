@@ -22,6 +22,9 @@
 -%>
 <&_ if (fragment.importSection) { -&>
 import jakarta.persistence.*;
+<%_ if (fields.some(field => field.readonly && !field.id && !field.transient)) { _%>
+import com.fasterxml.jackson.annotation.JsonProperty;
+<%_ } _%>
 <%_ if (prodDatabaseTypePostgresql && anyFieldHasTextContentType || anyFieldIsUUID && (prodDatabaseTypeMysql || prodDatabaseTypeMariadb)) { _%>
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -53,6 +56,9 @@ import org.hibernate.type.SqlTypes;
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
   <%_ } else if (field.fieldTypeBytes) { _%>
     @Lob
+  <%_ } _%>
+  <%_ if (field.readonly && !field.id && !field.transient) { _%>
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
   <%_ } _%>
   <%_ if (field.fieldTypeUUID && (prodDatabaseTypeMysql || prodDatabaseTypeMariadb)) { _%>
     @JdbcTypeCode(SqlTypes.VARCHAR)

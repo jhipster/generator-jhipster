@@ -19,7 +19,7 @@
 import assert from 'node:assert';
 
 import { isOfficialApplicationType } from '../../../../lib/core/application-types.ts';
-import { validations } from '../../../../lib/jhipster/index.ts';
+import { databaseTypes, validations } from '../../../../lib/jhipster/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { stringifyApplicationData } from '../../../base-application/support/index.ts';
 import type {
@@ -30,9 +30,11 @@ import type {
 } from '../../../common/types.ts';
 
 const {
-  Validations: { MAX, MIN, MAXLENGTH, MINLENGTH, MAXBYTES, MINBYTES, PATTERN, REQUIRED },
+  Validations: { MAX, MIN, MAXLENGTH, MINLENGTH, MAXBYTES, MINBYTES, PATTERN, REQUIRED, UNIQUE },
   SUPPORTED_VALIDATION_RULES,
 } = validations;
+
+const { SQL } = databaseTypes;
 
 export default class BootstrapApplicationGenerator extends BaseApplicationGenerator<CommonEntity, CommonApplication, CommonConfig> {
   async beforeQueue() {
@@ -84,6 +86,14 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
       configureFields({ entityName, entityConfig }) {
         entityConfig.name ??= entityName;
 
+        // A JPA readonly field is stored at neither insert nor update, so its column cannot keep a required or unique
+        // constraint.
+        const { databaseType, reactive } = this.jhipsterConfigWithDefaults as CommonConfig & {
+          databaseType?: string;
+          reactive?: boolean;
+        };
+        const jpaDatabase = ((entityConfig as { databaseType?: string }).databaseType ?? databaseType) === SQL && !reactive;
+
         entityConfig.fields!.forEach((field: CommonField) => {
           const { fieldName, fieldType, fieldValidateRules } = field;
 
@@ -91,8 +101,13 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
           assert(fieldType, `fieldType is missing in .jhipster/${entityName}.json for field ${stringifyApplicationData(field)}`);
 
           const readonlyField = field.readonly || Boolean((field as { options?: { readonly?: boolean } }).options?.readonly);
-          if (readonlyField && field.fieldValidateRules?.includes(REQUIRED)) {
-            throw new Error(`A readonly field can't be required in .jhipster/${entityName}.json for field ${fieldName}`);
+          if (readonlyField && jpaDatabase) {
+            if (fieldValidateRules?.includes(REQUIRED)) {
+              throw new Error(`A readonly field can't be required in .jhipster/${entityName}.json for field ${fieldName}`);
+            }
+            if (fieldValidateRules?.includes(UNIQUE)) {
+              throw new Error(`A readonly field can't be unique in .jhipster/${entityName}.json for field ${fieldName}`);
+            }
           }
 
           if (fieldValidateRules !== undefined) {

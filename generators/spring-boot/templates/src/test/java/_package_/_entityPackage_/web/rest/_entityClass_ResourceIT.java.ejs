@@ -39,6 +39,21 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
         && !field.transient
         && !(field.readonly && databaseTypeSql && !reactive),
     );
+    // The readonly fields of a JPA entity: their columns are updated by neither the entity nor a request, a generated
+    // test seeds them and checks a request leaves them unchanged.
+    const readonlyFieldsToTest =
+      databaseTypeSql && !reactive && !readOnly && updatableEntity && !primaryKey.derived && primaryKey.ids.length === 1
+        ? fields.filter(
+            field =>
+              field.readonly
+              && !field.id
+              && !field.autoGenerate
+              && !field.transient
+              && !field.fieldTypeBinary
+              && field.sbTestDefaultValue !== undefined
+              && field.sbTestUpdatedValue !== undefined,
+          )
+        : [];
     // Fields a request may not set to null. Each is patched to null by the same test.
     const requiredFields = fieldsToTest.filter(field => field.fieldValidate && field.fieldValidationRequired);
     // Owner side relationships whose related entity has a field that can be observed after a request carrying a
@@ -330,6 +345,11 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     private static final <%- field.javaFieldType %> <%- smallerValueName %> = <%- field.sbTestSmallerValue %>;
     <%_ } _%>
   <%_ } _%>
+<%_ } _%>
+<%_ for (const field of readonlyFieldsToTest) { _%>
+
+    private static final <%- field.javaFieldType %> STORED_<%- field.fieldNameUnderscored.toUpperCase() %> = <%- field.sbTestDefaultValue %>;
+    private static final <%- field.javaFieldType %> CLIENT_<%- field.fieldNameUnderscored.toUpperCase() %> = <%- field.sbTestUpdatedValue %>;
 <%_ } _%>
 
     private static final String ENTITY_API_URL = "/api/<%- entityApiUrl %>";
@@ -1777,6 +1797,54 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       });
   <%_ } _%>
     }
+<%_ if (readonlyFieldsToTest.length > 0) { _%>
+
+    @Test<%- transactionalAnnotation %>
+    void put<%- entityClass %>DoesNotWriteReadonlyFields() throws Exception {
+        // Initialize the database
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+
+        // The database holds a value in the readonly columns, which the entity does not write.
+  <%_ for (const field of readonlyFieldsToTest) { _%>
+        em.createQuery("update <%- persistClass %> e set e.<%- field.fieldName %> = :value where e.<%- primaryKey.name %> = :id")
+            .setParameter("value", STORED_<%- field.fieldNameUnderscored.toUpperCase() %>)
+            .setParameter("id", <%- persistInstance %>.<%- primaryKey.propertySupplierName %>())
+            .executeUpdate();
+  <%_ } _%>
+        em.clear();
+
+        // The client sends other values for them, which the API ignores.
+        <%- persistClass %> updated<%- persistClass %> = <%- entityInstance %>Repository
+            .findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>())
+            .orElseThrow();
+  <%_ if (fluentMethods) { _%>
+        updated<%- persistClass %><% for (const field of readonlyFieldsToTest) { %>
+            .<%- field.fieldName %>(CLIENT_<%- field.fieldNameUnderscored.toUpperCase() %>)<% } %>;
+  <%_ } else { _%>
+    <%_ for (const field of readonlyFieldsToTest) { _%>
+        updated<%- persistClass %>.<%- field.propertyConsumerName %>(CLIENT_<%- field.fieldNameUnderscored.toUpperCase() %>);
+    <%_ } _%>
+  <%_ } _%>
+  <%_ if (dtoMapstruct) { _%>
+        <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(updated<%- persistClass %>);
+  <%_ } _%>
+
+        rest<%- entityClass %>MockMvc.perform(put(ENTITY_API_URL_ID, <%- dtoMapstruct ? dtoInstance : `updated${persistClass}` %>.<%- primaryKey.propertySupplierName %>())<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(om.writeValueAsBytes(<%- dtoMapstruct ? dtoInstance : `updated${persistClass}` %>)))
+            .andExpect(status().isOk());
+
+        // The readonly columns are unchanged.
+        em.flush();
+        em.clear();
+        <%- persistClass %> test<%- entityClass %> = <%- entityInstance %>Repository
+            .findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>())
+            .orElseThrow();
+  <%_ for (const field of readonlyFieldsToTest) { _%>
+        assertThat(test<%- entityClass %>.<%- field.propertySupplierName %>()).isEqualTo(STORED_<%- field.fieldNameUnderscored.toUpperCase() %>);
+  <%_ } _%>
+    }
+<%_ } _%>
 
     @Test<%- transactionalAnnotation %>
     void putNonExisting<%- entityClass %>() throws Exception {

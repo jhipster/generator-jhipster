@@ -314,33 +314,84 @@ describe(`generator - ${generator}`, () => {
   });
 
   describe('with an entity that has a readonly field that is required', () => {
-    it('should reject the entity', async () => {
+    const readonlyRequiredEntity = () => ({
+      name: 'EntityA',
+      changelogDate: '20220129025419',
+      fields: [
+        {
+          fieldName: 'id',
+          fieldType: UUID,
+        },
+        {
+          fieldName: 'name',
+          fieldType: 'String',
+          options: {
+            readonly: true,
+          },
+          fieldValidateRules: ['required'],
+        } as any,
+      ],
+    });
+
+    it('should reject the entity of a JPA application', async () => {
       const run = helpers
         .runJHipster(generator)
-        .withJHipsterConfig({}, [
-          {
-            name: 'EntityA',
-            changelogDate: '20220129025419',
-            fields: [
-              {
-                fieldName: 'id',
-                fieldType: UUID,
-              },
-              {
-                fieldName: 'name',
-                fieldType: 'String',
-                options: {
-                  readonly: true,
-                },
-                fieldValidateRules: ['required'],
-              } as any,
-            ],
-          },
-        ])
+        .withJHipsterConfig({}, [readonlyRequiredEntity()])
         .withSkipWritingPriorities()
         .withMockedJHipsterGenerators()
         .withOptions({ skipChecks: false });
       await expect(run).rejects.toThrow(/A readonly field can't be required/);
+    });
+
+    it('should accept the entity of a MongoDB application', async () => {
+      const run = helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ databaseType: 'mongodb' }, [readonlyRequiredEntity()])
+        .withSkipWritingPriorities()
+        .withMockedJHipsterGenerators()
+        .withOptions({ skipChecks: false });
+      await expect(run).resolves.toBeDefined();
+    });
+  });
+
+  describe('with an entity that has a readonly field that is unique', () => {
+    const readonlyUniqueEntity = () => ({
+      name: 'EntityA',
+      changelogDate: '20220129025419',
+      fields: [
+        {
+          fieldName: 'id',
+          fieldType: UUID,
+        },
+        {
+          fieldName: 'name',
+          fieldType: 'String',
+          options: {
+            readonly: true,
+          },
+          fieldValidateRules: ['unique'],
+        } as any,
+      ],
+    });
+
+    it('should reject the entity of a JPA application', async () => {
+      const run = helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({}, [readonlyUniqueEntity()])
+        .withSkipWritingPriorities()
+        .withMockedJHipsterGenerators()
+        .withOptions({ skipChecks: false });
+      await expect(run).rejects.toThrow(/A readonly field can't be unique/);
+    });
+
+    it('should accept the entity of a MongoDB application', async () => {
+      const run = helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ databaseType: 'mongodb' }, [readonlyUniqueEntity()])
+        .withSkipWritingPriorities()
+        .withMockedJHipsterGenerators()
+        .withOptions({ skipChecks: false });
+      await expect(run).resolves.toBeDefined();
     });
   });
 });
