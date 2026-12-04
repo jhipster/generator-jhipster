@@ -489,7 +489,7 @@ entity Customer {
           const yoRc = JSON.parse(readFileSync(yoRcFile).toString());
           writeFileSync(
             yoRcFile,
-            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.4.0' } }),
+            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.5.0' } }),
           );
         });
     });
@@ -500,7 +500,7 @@ entity Customer {
     });
   });
 
-  describe('when adding a field to an entity of a 9.4.0 application with a back reference named after the entity', () => {
+  describe('when adding a field to an entity of a 9.5.0 application with a back reference named after the entity', () => {
     const entities = (relationship: string, invoiceFields = '') => `
 entity Member {
     name String
@@ -513,7 +513,7 @@ relationship OneToMany {
 }
 `;
     before(async () => {
-      // The relationship named as 9.4.0 named it, `member`, which a relationship without name gets in this version only for an older application.
+      // The relationship named as 9.5.0 named it, `member`, which a relationship without name gets in this version only for an older application.
       await helpers
         .runJDL(`${jdlApplication}${entities('Member{publishedInvoices} to Invoice{member}')}`)
         .withMockedSource({ except: exceptSourceMethods })
@@ -524,7 +524,7 @@ relationship OneToMany {
         .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
         .withOptions({ creationTimestamp: '2020-01-02' })
         .doInDir(cwd => {
-          // The entity files as 9.4.0 wrote them for the unidirectional relationship: no name on the relationship, no back reference.
+          // The entity files as 9.5.0 wrote them for the unidirectional relationship: no name on the relationship, no back reference.
           const memberFile = join(cwd, '.jhipster/Member.json');
           const member = JSON.parse(readFileSync(memberFile).toString());
           for (const relationship of member.relationships) {
@@ -537,7 +537,7 @@ relationship OneToMany {
           const yoRc = JSON.parse(readFileSync(yoRcFile).toString());
           writeFileSync(
             yoRcFile,
-            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.4.0' } }),
+            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.5.0' } }),
           );
         });
     });

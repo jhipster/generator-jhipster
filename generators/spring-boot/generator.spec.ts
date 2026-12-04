@@ -409,13 +409,13 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
-    describe('with the KeyStore of a project generated before 9.4.1', () => {
+    describe('with the KeyStore of a project generated before 9.5.1', () => {
       const oldKeyStoreFile = 'src/main/resources/config/tls/keystore.p12';
 
       before(async () => {
         await helpers
           .runJHipster(generator)
-          .withJHipsterConfig({ skipClient: true, jhipsterVersion: '9.4.0' })
+          .withJHipsterConfig({ skipClient: true, jhipsterVersion: '9.5.0' })
           .withFiles({ [oldKeyStoreFile]: 'existing' })
           .commitFiles()
           .withOptions({ fakeKeytool: false });
