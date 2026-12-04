@@ -1,0 +1,84 @@
+#
+# Copyright the original author or authors from the JHipster project.
+#
+# This file is part of the JHipster project, see https://www.jhipster.tech/
+# for more information.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+# Publishes generator-jhipster to npm with trusted publishing: npm gets a short-lived credential from
+# GitHub for this run, so there's no npm token to expire and the package gets provenance.
+# The jhipster-ansible release tool starts it after pushing the release tag.
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, like v10.0.0-beta.1
+        required: true
+      dist-tag:
+        description: npm dist-tag, like latest or beta
+        required: true
+      dry-run:
+        description: Check everything, including the trusted publishing login, without publishing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'jhipster/generator-jhipster'
+    runs-on: ubuntu-latest
+    # A maintainer approves each publish in this environment.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          registry-url: https://registry.npmjs.org
+      - name: Check the tag, the dist-tag and npm
+        env:
+          TAG: ${{ inputs.tag }}
+          DIST_TAG: ${{ inputs.dist-tag }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::package.json at $TAG says $version. Check out the right tag."
+            exit 1
+          fi
+          case "$version" in
+            *-*) if [ "$DIST_TAG" = latest ]; then echo "::error::$version is a prerelease, so it can't be published as latest."; exit 1; fi ;;
+          esac
+          # Trusted publishing needs npm 11.5.1 or later.
+          node -e "const [a, b, c] = process.argv[1].split('.').map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)" "$(npm -v)" \
+            || { echo "::error::npm $(npm -v) can't use trusted publishing; it needs 11.5.1 or later."; exit 1; }
+      - run: npm ci
+      - name: Publish ${{ inputs.tag }} to the ${{ inputs.dist-tag }} dist-tag
+        env:
+          DIST_TAG: ${{ inputs.dist-tag }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: npm publish --provenance --access public --tag "$DIST_TAG" $DRY_RUN
