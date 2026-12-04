@@ -1,0 +1,145 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import React from 'react';
+
+import { TranslatorContext } from 'app/shared/language/translator-context';
+
+export type TranslateProps = {
+  contentKey: string;
+  /** The values of the {{ name }} expressions of the translation. */
+  interpolate?: Record<string, unknown>;
+  /** The element rendering the translation. */
+  component?: string;
+  /** Rendered for a missing key when TranslatorContext renders the inner text of missing keys. */
+  children?: React.ReactNode;
+};
+
+type Translated = {
+  /** Whether the translation holds HTML, its strings rendered as HTML. */
+  html: boolean;
+  parts: React.ReactNode[];
+};
+
+const HTML_TAG = /<[a-z][\s\S]*>/i;
+const EXPRESSION = /{{\s*(\w+)\s*}}/g;
+const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => HTML_ESCAPES[char]);
+
+/** The value of the key parts, the parts joined by dots being a key too, like 'login.messages.error.other' of a flat key. */
+const findTranslation = (translations: unknown, keyParts: string[]): unknown => {
+  if (keyParts.length === 0) {
+    return translations;
+  }
+  if (typeof translations !== 'object' || translations === null) {
+    return undefined;
+  }
+  for (let length = 1; length <= keyParts.length; length++) {
+    const key = keyParts.slice(0, length).join('.');
+    if (Object.hasOwn(translations, key)) {
+      const found = findTranslation((translations as Record<string, unknown>)[key], keyParts.slice(length));
+      if (found !== undefined) {
+        return found;
+      }
+    }
+  }
+  return undefined;
+};
+
+/** The translation with the values of its expressions, escaped when it holds HTML; an element value is a part of its own. */
+const interpolateValues = (translation: string, values: Record<string, unknown> | undefined, html: boolean): React.ReactNode[] => {
+  if (!values) {
+    return [translation];
+  }
+  const parts: React.ReactNode[] = [];
+  let text = '';
+  let index = 0;
+  for (const match of translation.matchAll(EXPRESSION)) {
+    text += translation.slice(index, match.index);
+    index = match.index + match[0].length;
+    const value = values[match[1]];
+    if (React.isValidElement(value)) {
+      parts.push(text, value);
+      text = '';
+    } else if (typeof value === 'string' || typeof value === 'number') {
+      text += html ? escapeHtml(String(value)) : String(value);
+    }
+  }
+  parts.push(text + translation.slice(index));
+  return parts;
+};
+
+/** The translation of the key in the current locale, undefined before the translations are loaded. */
+const translateParts = (
+  key: string,
+  interpolate: Record<string, unknown> | undefined,
+  children: React.ReactNode,
+): Translated | undefined => {
+  const { translations, locale, defaultLocale, renderInnerTextForMissingKeys, missingTranslationMsg } = TranslatorContext.context;
+  if (Object.keys(translations).length === 0) {
+    return undefined;
+  }
+  const currentLocale = locale || defaultLocale;
+  const translation = currentLocale ? findTranslation(translations[currentLocale], key.split('.')) : undefined;
+  if (typeof translation === 'string' || typeof translation === 'number' || typeof translation === 'boolean') {
+    const text = String(translation);
+    const html = HTML_TAG.test(text);
+    return { html, parts: interpolateValues(text, interpolate, html) };
+  }
+  if (renderInnerTextForMissingKeys && children) {
+    return { html: false, parts: [children] };
+  }
+  return { html: false, parts: [`${missingTranslationMsg}[${key}]`] };
+};
+
+const renderParts = ({ html, parts }: Translated, component: string): React.ReactNode[] =>
+  parts.map((part, index) => {
+    if (html && typeof part === 'string') {
+      return React.createElement(component, { key: index, dangerouslySetInnerHTML: { __html: part } });
+    }
+    return <React.Fragment key={index}>{part}</React.Fragment>;
+  });
+
+/**
+ * The translation of the key: a string, an element when it holds HTML or interpolates elements, null before the translations
+ * are loaded.
+ */
+export const translate = (contentKey: string, interpolate?: Record<string, unknown>, children?: string): any => {
+  const translated = translateParts(contentKey, interpolate, children);
+  if (!translated) {
+    return null;
+  }
+  if (!translated.html && translated.parts.every(part => typeof part === 'string')) {
+    return translated.parts.join('');
+  }
+  const nodes = renderParts(translated, 'span');
+  return nodes.length === 1 ? nodes[0] : <>{nodes}</>;
+};
+
+/** Renders the translation of the key in its component, a span by default. */
+export const Translate = ({ contentKey, interpolate, component = 'span', children }: TranslateProps) => {
+  const translated = translateParts(contentKey, interpolate, children);
+  if (!translated) {
+    return React.createElement(component);
+  }
+  if (translated.html) {
+    return <>{renderParts(translated, component)}</>;
+  }
+  return React.createElement(component, null, ...translated.parts);
+};

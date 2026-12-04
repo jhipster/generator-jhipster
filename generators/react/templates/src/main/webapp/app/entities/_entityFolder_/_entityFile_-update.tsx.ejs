@@ -35,9 +35,9 @@ import {
   Tooltip,
 <%_ } _%>
 } from 'react-bootstrap';
-import { Translate, translate } from 'react-jhipster';
 import { <%- anyFieldHasFileBasedContentType ? 'ValidatedBlobField, ' : '' %>ValidatedField, ValidatedForm } from 'app/shared/form/validated-form';
 import { <%- builtInUserManagement ? 'isEmail, ' : '' %>isNumber } from 'app/shared/form/validators';
+import { Translate, translate } from 'app/shared/language/translate';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';

@@ -1,0 +1,108 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { render } from '@testing-library/react';
+
+import { Translate, translate } from './translate';
+import { TranslatorContext } from './translator-context';
+
+describe('translate', () => {
+  const context = { ...TranslatorContext.context };
+
+  beforeEach(() => {
+    Object.assign(TranslatorContext.context, { translations: {}, locale: null, defaultLocale: 'en', renderInnerTextForMissingKeys: false });
+    TranslatorContext.registerTranslations('en', {
+      global: { title: 'Title', count: 'Showing {{first}} - {{ total }} items' },
+      'login.messages.error.other': 'Another notice',
+      settings: { title: 'User settings for [<strong>{{username}}</strong>]' },
+    });
+    TranslatorContext.registerTranslations('fr', { global: { title: 'Titre' } });
+  });
+
+  afterEach(() => {
+    Object.assign(TranslatorContext.context, context);
+  });
+
+  it('should translate a nested key in the current locale, else in the default one', () => {
+    expect(translate('global.title')).toBe('Title');
+    TranslatorContext.setLocale('fr');
+    expect(translate('global.title')).toBe('Titre');
+  });
+
+  it('should translate a key holding dots', () => {
+    expect(translate('login.messages.error.other')).toBe('Another notice');
+  });
+
+  it('should interpolate the values of the expressions', () => {
+    expect(translate('global.count', { first: 1, total: 20 })).toBe('Showing 1 - 20 items');
+  });
+
+  it('should keep the expressions without values', () => {
+    expect(translate('global.count')).toBe('Showing {{first}} - {{ total }} items');
+  });
+
+  it('should tell a missing key, or render its children when the context asks for it', () => {
+    expect(translate('global.missing', undefined, 'Default')).toBe('translation-not-found[global.missing]');
+    TranslatorContext.setRenderInnerTextForMissingKeys(true);
+    expect(translate('global.missing', undefined, 'Default')).toBe('Default');
+    TranslatorContext.setRenderInnerTextForMissingKeys(false);
+    expect(render(<Translate contentKey="global.missing">Default</Translate>).container.innerHTML).toBe(
+      '<span>translation-not-found[global.missing]</span>',
+    );
+  });
+
+  it('should render nothing before the translations are loaded', () => {
+    TranslatorContext.context.translations = {};
+    expect(translate('global.title')).toBeNull();
+    expect(render(<Translate contentKey="global.title" />).container.innerHTML).toBe('<span></span>');
+  });
+
+  it('should render the translation in its component', () => {
+    expect(render(<Translate contentKey="global.title" component="h2" />).container.innerHTML).toBe('<h2>Title</h2>');
+  });
+
+  it('should render the HTML of a translation, the values escaped', () => {
+    const { container } = render(<Translate contentKey="settings.title" interpolate={{ username: '<img src=x onerror=alert(1)>' }} />);
+    expect(container.innerHTML).toBe('<span>User settings for [<strong>&lt;img src=x onerror=alert(1)&gt;</strong>]</span>');
+  });
+
+  it('should render a value holding HTML as text in a translation without HTML', () => {
+    const { container } = render(<Translate contentKey="global.count" interpolate={{ first: '<b>1</b>', total: 2 }} />);
+    expect(container.innerHTML).toBe('<span>Showing &lt;b&gt;1&lt;/b&gt; - 2 items</span>');
+  });
+
+  it('should render an element value', () => {
+    const { container } = render(<Translate contentKey="global.count" interpolate={{ first: <b>1</b>, total: 2 }} />);
+    expect(container.innerHTML).toBe('<span>Showing <b>1</b> - 2 items</span>');
+  });
+
+  it('should merge the translations registered for a locale', () => {
+    TranslatorContext.registerTranslations('en', { global: { subtitle: 'Subtitle' } });
+    expect(translate('global.title')).toBe('Title');
+    expect(translate('global.subtitle')).toBe('Subtitle');
+  });
+
+  it('should keep the previous locale and fall back to the default one', () => {
+    TranslatorContext.setLocale('fr');
+    TranslatorContext.setLocale('');
+    expect(TranslatorContext.context.previousLocale).toBe('fr');
+    expect(TranslatorContext.context.locale).toBe('en');
+  });
+});
