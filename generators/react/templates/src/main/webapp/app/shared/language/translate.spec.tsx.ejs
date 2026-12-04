@@ -29,7 +29,7 @@ describe('translate', () => {
   beforeEach(() => {
     Object.assign(TranslatorContext.context, { translations: {}, locale: null, defaultLocale: 'en', renderInnerTextForMissingKeys: false });
     TranslatorContext.registerTranslations('en', {
-      global: { title: 'Title', count: 'Showing {{first}} - {{ total }} items' },
+      global: { title: 'Title', count: 'Showing {{first}} - {{ total }} items', zero: 0, enabled: false },
       'login.messages.error.other': 'Another notice',
       settings: { title: 'User settings for [<strong>{{username}}</strong>]' },
     });
@@ -52,6 +52,11 @@ describe('translate', () => {
 
   it('should interpolate the values of the expressions', () => {
     expect(translate('global.count', { first: 1, total: 20 })).toBe('Showing 1 - 20 items');
+  });
+
+  it('should translate a number or a boolean', () => {
+    expect(translate('global.zero')).toBe('0');
+    expect(translate('global.enabled')).toBe('false');
   });
 
   it('should keep the expressions without values', () => {
@@ -83,6 +88,11 @@ describe('translate', () => {
     expect(container.innerHTML).toBe('<span>User settings for [<strong>&lt;img src=x onerror=alert(1)&gt;</strong>]</span>');
   });
 
+  it('should give an element rendering the HTML of a translation', () => {
+    const { container } = render(<>{translate('settings.title', { username: '<b>admin</b>' })}</>);
+    expect(container.innerHTML).toBe('<span>User settings for [<strong>&lt;b&gt;admin&lt;/b&gt;</strong>]</span>');
+  });
+
   it('should render a value holding HTML as text in a translation without HTML', () => {
     const { container } = render(<Translate contentKey="global.count" interpolate={{ first: '<b>1</b>', total: 2 }} />);
     expect(container.innerHTML).toBe('<span>Showing &lt;b&gt;1&lt;/b&gt; - 2 items</span>');
@@ -97,6 +107,24 @@ describe('translate', () => {
     TranslatorContext.registerTranslations('en', { global: { subtitle: 'Subtitle' } });
     expect(translate('global.title')).toBe('Title');
     expect(translate('global.subtitle')).toBe('Subtitle');
+  });
+
+  it('should leave the prototype of the objects out of the translations merged', () => {
+    try {
+      TranslatorContext.registerTranslations('en', JSON.parse('{"__proto__": {"polluted": "yes"}}'));
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    } finally {
+      delete (Object.prototype as Record<string, unknown>).polluted;
+    }
+  });
+
+  it('should not take an inherited property for a translation', () => {
+    try {
+      (Object.prototype as Record<string, unknown>).inherited = 'Inherited';
+      expect(translate('global.inherited')).toBe('translation-not-found[global.inherited]');
+    } finally {
+      delete (Object.prototype as Record<string, unknown>).inherited;
+    }
   });
 
   it('should keep the previous locale and fall back to the default one', () => {
