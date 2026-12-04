@@ -79,9 +79,7 @@ describe('Settings reducer tests', () => {
         updateSuccess: false,
         updateFailure: false,
       };
-      expect(account({ ...initialState, loading: true }, reset())).toEqual({
-        ...initialState,
-      });
+      expect(account({ ...initialState, loading: true }, reset())).toEqual(initialState);
     });
   });
 

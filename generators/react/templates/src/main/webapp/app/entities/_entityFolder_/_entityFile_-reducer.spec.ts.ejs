@@ -129,9 +129,7 @@ describe('Entities reducer tests', () => {
 <%_ } _%>
 
     it('should reset the state', () => {
-      expect(reducer({ ...initialState, loading: true }, reset())).toEqual({
-        ...initialState,
-      });
+      expect(reducer({ ...initialState, loading: true }, reset())).toEqual(initialState);
     });
   });
 
