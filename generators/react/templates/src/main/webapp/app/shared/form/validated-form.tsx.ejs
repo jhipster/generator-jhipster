@@ -135,7 +135,7 @@ export const ValidatedField = ({
   );
 };
 
-export type ValidatedBlobFieldProps = Omit<FormControlProps, 'value' | 'type'> & {
+export type ValidatedBlobFieldProps = Omit<FormControlProps, 'value' | 'type' | 'onChange'> & {
   name: string;
   label?: ReactNode;
   validate?: RegisterOptions;
@@ -145,6 +145,8 @@ export type ValidatedBlobFieldProps = Omit<FormControlProps, 'value' | 'type'> &
   isImage?: boolean;
   /** The label of the link opening a blob that is not an image. */
   openActionLabel?: ReactNode;
+  /** Called when the blob changes: a file read, or the blob cleared. */
+  onChange?: () => void;
 };
 
 /**
@@ -170,12 +172,14 @@ export const ValidatedBlobField = ({
   const error = givenError ?? formError;
 
   // Registered at each render, like the input of a ValidatedField: the reset of the form drops the fields registered before it.
+  // The content type takes no rules: a file may have no type, and the rules of the blob tell whether one is chosen.
   register(name, validate);
-  register(contentTypeName, validate);
+  register(contentTypeName);
 
   const setBlob = (data: string | undefined, dataContentType: string | undefined) => {
     setValue(contentTypeName, dataContentType, { shouldValidate: true, shouldDirty: true });
     setValue(name, data, { shouldValidate: true, shouldDirty: true });
+    onChange?.();
   };
 
   const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -185,7 +189,6 @@ export const ValidatedBlobField = ({
     } else if (!isImage || file.type.startsWith('image/')) {
       toBase64(file, data => setBlob(data, file.type));
     }
-    onChange?.(event);
   };
 
   return (
@@ -218,7 +221,15 @@ export const ValidatedBlobField = ({
           </Row>
         </div>
       ) : null}
-      <FormControl {...attributes} type="file" id={id} name={name} isValid={isTouched && !error} isInvalid={!!error} onChange={onFileChange} />
+      <FormControl
+        {...attributes}
+        type="file"
+        id={id}
+        name={name}
+        isValid={isTouched && !error}
+        isInvalid={!!error}
+        onChange={onFileChange}
+      />
       {error && <Form.Control.Feedback type="invalid">{error.message}</Form.Control.Feedback>}
     </Form.Group>
   );

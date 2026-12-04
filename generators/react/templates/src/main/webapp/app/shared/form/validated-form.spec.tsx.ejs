@@ -162,6 +162,26 @@ describe('ValidatedBlobField', () => {
     expect(await submittedValues(onSubmit)).toEqual({ document: 'aGVsbG8=', documentContentType: 'text/plain' });
   });
 
+  it('should submit a required blob whose file has no content type', async () => {
+    const { onSubmit } = renderBlob({ validate: { required: { value: true, message: 'The document is required.' } } });
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [new File(['hello'], 'hello', { type: '' })] } });
+
+    expect(await screen.findByText(', 5 bytes')).toBeTruthy();
+    expect(await submittedValues(onSubmit)).toEqual({ document: 'aGVsbG8=', documentContentType: '' });
+  });
+
+  it('should tell its change once a file is read and once the blob is cleared', async () => {
+    const onChange = vi.fn();
+    renderBlob({ onChange }, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
+
+    fireEvent.click(screen.getByText('x', { exact: false, selector: 'strong' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [new File(['hello'], 'hello.txt', { type: 'text/plain' })] } });
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+  });
+
   it('should tell the error given instead of the one of the form', () => {
     renderBlob({ error: { type: 'server', message: 'Refused by the server.' } });
 
