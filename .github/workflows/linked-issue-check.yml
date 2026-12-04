@@ -39,7 +39,7 @@ jobs:
     steps:
       - name: Get Linked Issues
         id: get-linked-issues
-        uses: nearform-actions/github-action-check-linked-issues@v1
+        uses: nearform-actions/github-action-check-linked-issues@da25b46705a9da660023ab77cb0e5672a65e2910 # v1.9.0
         with:
           custom-body-comment: 'This PR is not linked to any issues. Please consider adding the corresponding issues if they exist, in the pull request description.'
         continue-on-error: true
@@ -62,12 +62,12 @@ jobs:
       # Install all tools and check configuration
       #----------------------------------------------------------------------
       - name: 'SETUP: Checkout generator-jhipster'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: generator-jhipster
           fetch-depth: 2
       - uses: ./generator-jhipster/.github/actions/setup-default-node-java
-      - uses: jhipster/actions/setup-runner@v2
+      - uses: jhipster/actions/setup-runner@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           maven-cache: true
           gradle-cache: true
@@ -86,7 +86,7 @@ jobs:
           JHIPSTER_DEPENDENCIES_VERSION: 0.0.0-CICD
       - run: jhipster.cjs info
         if: steps.project.outputs.contains-sample != 'false'
-      - uses: jhipster/actions/compare-sample@v2
+      - uses: jhipster/actions/compare-sample@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         id: compare
         if: >-
           !contains(github.event.pull_request.labels.*.name, 'pr: disable-compare')
@@ -100,7 +100,7 @@ jobs:
       #----------------------------------------------------------------------
       # Launch tests
       #----------------------------------------------------------------------
-      - uses: jhipster/actions/build-jhipster-bom@v2
+      - uses: jhipster/actions/build-jhipster-bom@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         if: steps.project.outputs.contains-sample != 'false'
         with:
           jhipster-bom-ref: main
@@ -137,13 +137,13 @@ jobs:
           PLAYWRIGHT_VIDEO: >-
             ${{ contains(github.event.pull_request.labels.*.name, 'ci: e2e-video') && 'true' || 'false' }}
       - name: 'BACKEND: Store failure logs'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.backend.outcome == 'failure' && steps.project.outputs.contains-sample != 'false'
         with:
           name: log-${{ matrix.number }}
           path: app/**/test-results/**/*.xml
       - name: 'E2E: Store failure screenshots'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.e2e.outcome == 'failure' && steps.project.outputs.contains-sample != 'false'
         with:
           name: screenshots-${{ matrix.number }}
@@ -153,7 +153,7 @@ jobs:
             app/**/playwright/report
       - name: Dump docker logs
         if: always() && steps.project.outputs.contains-sample != 'false'
-        uses: jwalton/gh-docker-logs@v2
+        uses: jwalton/gh-docker-logs@2741064ab9d7af54b0b1ffb6076cf64c16f0220e # v2.2.2
 
   check-closing-issues:
     permissions:
