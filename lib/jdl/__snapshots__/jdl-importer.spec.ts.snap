@@ -635,7 +635,6 @@ exports[`jdl - JDLImporter import when parsing deployment config should export t
       "dockerRepositoryName": "test",
       "gatewayType": "SpringCloudGateway",
       "monitoring": "no",
-      "serviceDiscoveryType": "consul",
     },
   },
   {
@@ -657,7 +656,6 @@ exports[`jdl - JDLImporter import when parsing deployment config should export t
       "kubernetesStorageClassName": "KubernetesStorageClassName",
       "kubernetesUseDynamicStorage": false,
       "monitoring": "no",
-      "serviceDiscoveryType": "consul",
     },
   },
 ]
