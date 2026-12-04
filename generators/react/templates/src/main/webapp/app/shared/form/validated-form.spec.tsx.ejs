@@ -170,6 +170,18 @@ describe('ValidatedBlobField', () => {
     expect(screen.getByLabelText('Document').hasAttribute('error')).toBe(false);
   });
 
+  it('should tell the error of a required blob, and submit once a file is chosen', async () => {
+    const { onSubmit } = renderBlob({ validate: { required: { value: true, message: 'The document is required.' } } });
+
+    fireEvent.click(screen.getByText('Save'));
+    expect(await screen.findByText('The document is required.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [new File(['hello'], 'hello.txt', { type: 'text/plain' })] } });
+    await waitFor(() => expect(screen.queryByText('The document is required.')).toBeNull());
+    expect(await submittedValues(onSubmit)).toEqual({ document: 'aGVsbG8=', documentContentType: 'text/plain' });
+  });
+
   it('should leave a file that is not an image out of an image field', async () => {
     const { container } = renderBlob({ isImage: true });
 

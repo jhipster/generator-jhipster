@@ -169,10 +169,9 @@ export const ValidatedBlobField = ({
   const { isTouched, error: formError } = getFieldState(name, formState);
   const error = givenError ?? formError;
 
-  useEffect(() => {
-    register(name, validate);
-    register(contentTypeName, validate);
-  }, [register]);
+  // Registered at each render, like the input of a ValidatedField: the reset of the form drops the fields registered before it.
+  register(name, validate);
+  register(contentTypeName, validate);
 
   const setBlob = (data: string | undefined, dataContentType: string | undefined) => {
     setValue(contentTypeName, dataContentType, { shouldValidate: true, shouldDirty: true });
