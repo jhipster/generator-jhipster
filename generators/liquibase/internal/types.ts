@@ -19,8 +19,18 @@
 import type { BaseChangelog } from '../../base-entity-changes/types.ts';
 import type { Entity as LiquibaseEntity, LiquibaseChangelogSection } from '../types.ts';
 
+/** A changelog of an entity the liquibase generator writes. */
+export type LiquibaseDatabaseChangelog = BaseChangelog<LiquibaseEntity> & {
+  /** A changelog removing its entity, the entity at its previous state: its table and its join tables dropped. */
+  removedEntity?: boolean;
+  writeContext?: NonNullable<BaseChangelog<LiquibaseEntity>['writeContext']> & {
+    /** Whether the changelog is written once, the files the project has kept (see LiquibaseEntityChanges). */
+    writeOnceChangelogs?: boolean;
+  };
+};
+
 /** A change of an entity the liquibase generator writes the changelogs of, with the files they write once prepared. */
-export type LiquibaseEntityChange = BaseChangelog<LiquibaseEntity> & {
+export type LiquibaseEntityChange = LiquibaseDatabaseChangelog & {
   /** The files the changelogs of the change write, by the section of master.xml they are added to. */
   liquibaseFiles?: LiquibaseChangelogSection[];
 };
@@ -34,4 +44,9 @@ export type LiquibaseEntityChanges = {
    * change with its own fake data.
    */
   incremental: boolean;
+  /**
+   * Whether a changelog is written once: every file of the changelogs given declared at each generation, the one the
+   * project has kept, written back as it is (override false).
+   */
+  writeOnce?: boolean;
 };

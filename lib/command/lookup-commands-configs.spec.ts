@@ -76,6 +76,7 @@ describe('jdl options', () => {
   "enableTranslation",
   "nativeLanguage",
   "incrementalChangelog",
+  "liquibaseChangelogs",
   "baseName",
   "enableSwaggerCodegen",
   "searchEngine",
