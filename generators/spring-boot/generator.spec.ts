@@ -111,6 +111,10 @@ describe(`generator - ${generator}`, () => {
     it('should leave an entity without them unchanged', () => {
       runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/domain/Author.java`, 'NotSortable');
     });
+
+    it('should not sort by a composite primary key, which no entity has', () => {
+      runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
+    });
   });
 
   describe('with a field of a pattern of two values', () => {
@@ -829,6 +833,210 @@ describe(`generator - ${generator}`, () => {
       it('should match order', () => {
         expect(runResult.askedQuestions.map(({ name }) => name)).not.toContain('syncUserWithIdp');
       });
+    });
+  });
+
+  describe('with a composite primary key', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'OrderLine',
+          changelogDate: '20160926101210',
+          fields: [
+            { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+            { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            { fieldName: 'productCode', fieldType: 'String' },
+          ],
+        },
+      ]);
+    });
+
+    it('should match generated files snapshot', () => {
+      expect(runResult.getStateSnapshot()).toMatchSnapshot();
+    });
+
+    it('should sort by the columns of the composite primary key', () => {
+      runResult.assertFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
+    });
+  });
+
+  describe('with a gateway and a microservice entity with a composite primary key', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ applicationType: 'gateway', reactive: true, skipClient: true }, [
+        {
+          name: 'OrderLine',
+          changelogDate: '20160926101210',
+          microserviceName: 'sales',
+          fields: [
+            { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+            { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should not generate the server of the entity', () => {
+      runResult.assertNoFile('src/main/java/com/mycompany/myapp/domain/OrderLineId.java');
+    });
+
+    it('should not sort by the composite primary key of the entity', () => {
+      runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
+    });
+  });
+
+  describe('with an unsupported composite primary key', () => {
+    it('should reject a MapStruct dto', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            dto: 'mapstruct',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with MapStruct DTOs yet (entity OrderLine).');
+    });
+
+    it('should reject an unsupported id field type', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'BigDecimal', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow(
+        'Composite primary key field type(s) "BigDecimal" (lineNumber) of entity OrderLine are not supported yet. Supported types are: String, Integer, Long, UUID.',
+      );
+    });
+
+    it('should reject a relationship to an entity with a composite primary key', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+          {
+            name: 'Shipment',
+            changelogDate: '20160926101211',
+            relationships: [{ relationshipName: 'orderLine', otherEntityName: 'OrderLine', relationshipType: 'many-to-one' }],
+          },
+        ]),
+      ).rejects.toThrow('Relationships to entities with a composite primary key are not supported yet (Shipment -> OrderLine).');
+    });
+
+    it('should reject a database other than sql', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, databaseType: 'mongodb' }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with the "mongodb" database yet (entity OrderLine).');
+    });
+
+    it('should reject JPA metamodel filtering', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            service: 'serviceClass',
+            jpaMetamodelFiltering: true,
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with JPA metamodel filtering yet (entity OrderLine).');
+    });
+
+    it('should reject a search engine', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, searchEngine: 'elasticsearch' }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with a search engine yet (entity OrderLine).');
+    });
+
+    it('should reject an @Id relationship', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          { name: 'Order', changelogDate: '20160926101209' },
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+            relationships: [{ relationshipName: 'order', otherEntityName: 'Order', relationshipType: 'one-to-one', options: { id: true } }],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with @Id relationships yet (entity OrderLine).');
+    });
+
+    it('should reject a relationship between microservice entities to one with a composite primary key in a gateway', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ applicationType: 'gateway', reactive: true, skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            microserviceName: 'sales',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+          {
+            name: 'Shipment',
+            changelogDate: '20160926101211',
+            microserviceName: 'sales',
+            relationships: [{ relationshipName: 'orderLine', otherEntityName: 'OrderLine', relationshipType: 'many-to-one' }],
+          },
+        ]),
+      ).rejects.toThrow('Relationships to entities with a composite primary key are not supported yet (Shipment -> OrderLine).');
+    });
+
+    it('should reject a reactive application', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, reactive: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported by reactive applications yet (entity OrderLine).');
     });
   });
 

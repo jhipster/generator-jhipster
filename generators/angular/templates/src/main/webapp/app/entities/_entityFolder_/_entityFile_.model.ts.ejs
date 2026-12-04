@@ -42,7 +42,18 @@ export interface I<%- entityAngularName %> {
   <%- propertyName %>?: <%- relationshipShouldUsePick ? 'Pick<' : '' %><%- propertyTsType %><%- relationshipShouldUsePick ? `, '${otherEntity.primaryKey.name}'${otherEntity.primaryKey.name === otherEntityField ? '' : ` | '${otherEntityField}'`}>` : '' %><%- collection ? '[]' : '' %> | null;
 <%_ } _%>
 }
-<%_ if (!readOnly && primaryKey) { _%>
+<%_ if (primaryKey) { _%>
 
-export type New<%- entityAngularName %> = Omit<I<%- entityAngularName %>, '<%- primaryKey.name %>'> & { <%- primaryKey.name %>: null };
+// The fields of the id of the <%- entityInstance %>, which identify it.
+export type <%- entityAngularName %>Key = Pick<I<%- entityAngularName %>, <%- angularPrimaryKeyNames %>>;
+<%_ } _%>
+<%_ if (!readOnly && primaryKey) { _%>
+  <%_ if (primaryKey.autoGenerate) { _%>
+
+export type New<%- entityAngularName %> = Omit<I<%- entityAngularName %>, <%- angularPrimaryKeyNames %>> & { <%- primaryKey.fields.map(field => `${field.fieldName}: null`).join('; ') %> };
+  <%_ } else { _%>
+
+// The id of a new <%- entityInstance %> is given by the user.
+export type New<%- entityAngularName %> = Omit<I<%- entityAngularName %>, <%- angularPrimaryKeyNames %>> & { <%- primaryKey.fields.map(field => `${field.fieldName}: ${angularInterfaceName}['${field.fieldName}'] | null`).join('; ') %> };
+  <%_ } _%>
 <%_ } _%>

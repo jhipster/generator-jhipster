@@ -30,7 +30,7 @@ import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-
 import { generateEntitySamples } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
 import { javaValue } from '../../../java/support/index.ts';
-import { getJavaValueGeneratorForType, getSpecificationBuildForType } from '../../../server/support/index.ts';
+import { compositeIdFieldTypes, getJavaValueGeneratorForType, getSpecificationBuildForType } from '../../../server/support/index.ts';
 import {
   mutateApplicationLoading,
   mutateApplicationPreparing,
@@ -327,14 +327,19 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
     return this.asPostPreparingEachEntityTaskGroup({
       prepareEntity({ entity }) {
         const { primaryKey } = entity;
+        // The Spring Boot generator rejects a composite key with a part of another type, which has no value generator.
+        if (primaryKey?.composite && primaryKey.fields.some(field => !compositeIdFieldTypes.includes(field.javaFieldType))) return;
         if (primaryKey) {
-          mutateDefaults(primaryKey, {
-            javaBuildSpecification: getSpecificationBuildForType(primaryKey.type),
-            javaValueGenerator: getJavaValueGeneratorForType(primaryKey.type),
-          });
           for (const field of primaryKey.fields) {
             mutateDefaults(field, { fieldJavaValueGenerator: getJavaValueGeneratorForType(field.fieldType) });
           }
+          mutateDefaults(primaryKey, {
+            javaBuildSpecification: getSpecificationBuildForType(primaryKey.type),
+            javaValueGenerator:
+              primaryKey.composite ?
+                `new ${primaryKey.type}(${primaryKey.fields.map(field => field.fieldJavaValueGenerator).join(', ')})`
+              : getJavaValueGeneratorForType(primaryKey.type),
+          });
         }
       },
       prepareTestValues({ entity }) {

@@ -32,6 +32,27 @@ describe(`generator - ${generator}`, () => {
   describe('blueprint support', () => testBlueprintSupport(generator));
   checkEnforcements({}, generator, 'spring-boot');
 
+  describe('with a composite primary key and a backend that does not support it', () => {
+    it('should reject it', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true }, [
+            {
+              name: 'OrderLine',
+              changelogDate: '20160926101210',
+              fields: [
+                { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+                { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+              ],
+            },
+          ])
+          .withMockedSource({ except: ['addTestSpringFactory'] })
+          .withMockedJHipsterGenerators({ filter: ns => filterBasicServerGenerators(ns) || ns === 'jhipster:spring-boot' }),
+      ).rejects.toThrow('Composite primary keys are not supported by the backend (entities OrderLine).');
+    });
+  });
+
   describe('composing', () => {
     describe('databaseType option', () => {
       describe('no with jwt', () => {

@@ -260,7 +260,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
             const <%- entityInstance %> = <%- testEntityPrimaryKey0 %>;
-            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue({ <%- builtInUserManagement ? 'id: null, ' : '' %><%- primaryKey.name %>: null });
+            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue({ <%- builtInUserManagement ? 'id: null, ' : '' %><%- primaryKey.fields.map(field => `${field.fieldName}: null`).join(', ') %> });
             vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
             vi.spyOn(comp, 'previousState');
             activatedRoute.data = of({ <%- entityInstance %>: null });
@@ -298,7 +298,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
             expect(comp.previousState).toHaveBeenCalled();
         });
 <%_ } _%>
-<%_ const newEntityToCreate = primaryKey.autoGenerate || !updatableEntity || builtInUserManagement ? `{ ${builtInUserManagement ? 'id: null, ' : ''}${primaryKey.name}: null }` : testEntityPrimaryKey0; _%>
+<%_ const newEntityToCreate = primaryKey.autoGenerate || !updatableEntity || builtInUserManagement ? `{ ${builtInUserManagement ? 'id: null, ' : ''}${primaryKey.fields.map(field => `${field.fieldName}: null`).join(', ')} }` : testEntityPrimaryKey0; _%>
 
         it('should resolve the submission when the service completes without a value', async () => {
             // GIVEN
@@ -355,7 +355,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         });
 <%_ } _%>
 <%_ if (refusedProperty) { _%>
-  <%_ const newEntity = primaryKey.autoGenerate || !updatableEntity || builtInUserManagement ? `{ ${builtInUserManagement ? 'id: null, ' : ''}${primaryKey.name}: null }` : testEntityPrimaryKey0; _%>
+  <%_ const newEntity = primaryKey.autoGenerate || !updatableEntity || builtInUserManagement ? `{ ${builtInUserManagement ? 'id: null, ' : ''}${primaryKey.fields.map(field => `${field.fieldName}: null`).join(', ')} }` : testEntityPrimaryKey0; _%>
 
         it('should mark the fields the server refused', async () => {
             // GIVEN
