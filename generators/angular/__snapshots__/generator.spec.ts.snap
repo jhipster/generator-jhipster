@@ -2437,7 +2437,7 @@ import {
   ServerError,
   toSubmissionResult,
 } from "app/shared/form";
-import { IUserManagement, NewUserManagement } from "../user-management.model";
+import { IUserManagement } from "../user-management.model";
 import { UserManagementService } from "../service/user-management.service";
 
 import { UserManagementFormService } from "./user-management-form.service";
@@ -2514,7 +2514,7 @@ export class UserManagementUpdate implements OnInit {
     );
     if (userManagement.id === null) {
       return this.subscribeToSaveResponse(
-        this.userManagementService.create(userManagement as NewUserManagement),
+        this.userManagementService.create(userManagement),
       );
     } else {
       return this.subscribeToSaveResponse(

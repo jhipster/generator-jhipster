@@ -229,7 +229,7 @@ export class <%- entityAngularName %>FormService {
 <%_ for (const { propertyName } of formRelationships) { _%>
       <%- propertyName %>: model.<%- propertyName %>,
 <%_ } _%>
-    }<% if (!updatableEntity) { %> as New<%- entityAngularName %><% } %>;
+    }<% if (!updatableEntity && primaryKey.autoGenerate) { %> as New<%- entityAngularName %><% } %>;
   }
 <%_ if (containDefaultProperties) { _%>
 
