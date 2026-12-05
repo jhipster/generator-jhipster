@@ -21,8 +21,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { supportedLanguages } from '../../../support/languages.ts';
+import type { Entity as LanguagesEntity } from '../../../types.ts';
 
-import { type EntityTranslationTexts, buildEntityTranslation, getEntityTranslations } from './entity-translations.ts';
+import {
+  type EntityTranslationTexts,
+  buildEntityTranslation,
+  getEntityEnumTranslations,
+  getEntityMenuTranslationValue,
+  getEntityTranslationContext,
+  getEntityTranslations,
+} from './entity-translations.ts';
 
 const textsFolder = join(import.meta.dirname, '../templates/entity/i18n');
 const readTexts = (languageTag: string): EntityTranslationTexts =>
@@ -126,5 +134,59 @@ describe('generator - languages:i18n-bootstrap - internal - buildEntityTranslati
         deleted: 'A Order Line is deleted with identifier {{ param }}',
       },
     });
+  });
+});
+
+const entity = (entity: Record<string, any>) => entity as unknown as LanguagesEntity;
+
+describe('generator - languages:i18n-bootstrap - internal - getEntityTranslationContext', () => {
+  const application = { baseName: 'sample', i18nKeyRoot: 'sampleApp' };
+
+  it('should give the context of the entity in the language, rooted at the root of the translation keys, without the content type field of a blob', () => {
+    const context = getEntityTranslationContext(
+      application,
+      entity({
+        entityName: 'Foo',
+        fields: [{ fieldName: 'photo' }, { fieldName: 'photoContentType', contentTypeOf: 'photo' }],
+      }),
+      'fr',
+    );
+    expect(context).toMatchObject({
+      baseName: 'sample',
+      frontendAppName: 'sampleApp',
+      entityName: 'Foo',
+      lang: 'fr',
+    });
+    expect(context.fields).toEqual([{ fieldName: 'photo' }]);
+  });
+});
+
+describe('generator - languages:i18n-bootstrap - internal - getEntityEnumTranslations', () => {
+  it('should give the translation of each enum whose values are translated, in the client root folder of the entity', () => {
+    expect(
+      getEntityEnumTranslations(
+        entity({
+          clientRootFolder: 'blog',
+          fields: [
+            { fieldName: 'name', fieldType: 'String' },
+            { fieldName: 'language', fieldIsEnum: true, fieldType: 'Language', fieldValues: 'FRENCH (fr),ENGLISH' },
+            { fieldName: 'status', fieldIsEnum: true, fieldType: 'Status', fieldValues: 'ON,OFF', clientConstantsAsValues: true },
+          ],
+        }),
+        'sampleApp',
+      ),
+    ).toEqual([{ file: 'blog-language', translation: { sampleApp: { Language: { null: '', FRENCH: 'fr', ENGLISH: 'ENGLISH' } } } }]);
+  });
+});
+
+describe('generator - languages:i18n-bootstrap - internal - getEntityMenuTranslationValue', () => {
+  it('should give the humanized name of the entity', () => {
+    expect(getEntityMenuTranslationValue(entity({ entityNameHumanized: 'Line of an order', entityNameCapitalized: 'OrderLine' }))).toBe(
+      'Line of an order',
+    );
+  });
+
+  it('should give the capitalized name of the entity in words without its humanized name', () => {
+    expect(getEntityMenuTranslationValue(entity({ entityNameCapitalized: 'OrderLine' }))).toBe('Order Line');
   });
 });

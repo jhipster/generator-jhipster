@@ -22,7 +22,6 @@ import merge from 'lodash-es/merge.js';
 
 import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
-import type { Entity as ClientEntity } from '../../../client/types.d.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../support/constants.ts';
 import { findLanguageForTag } from '../../support/languages.ts';
@@ -30,11 +29,12 @@ import TranslationData from '../../translation-data.ts';
 import type { Application as LanguagesApplication, Entity as LanguagesEntity, Source as LanguagesSource } from '../../types.ts';
 
 import {
+  type EntityTranslationTexts,
+  buildEntityTranslation,
   getEntityEnumTranslations,
   getEntityMenuTranslationValue,
   getEntityTranslationContext,
-} from './internal/client-entity-translations.ts';
-import { type EntityTranslationTexts, buildEntityTranslation } from './internal/entity-translations.ts';
+} from './internal/entity-translations.ts';
 import { getWebappTranslationPreparation } from './internal/webapp-translations.ts';
 import { findTranslationSource, findTranslationSources, prepareTranslation } from './support/translation-file.ts';
 import type { Application as I18nApplication, TranslationFiles } from './types.d.ts';
@@ -130,10 +130,9 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
-      loadEntityTranslations({ application, entity: languagesEntity }) {
+      loadEntityTranslations({ application, entity }) {
         // Read once the entity is prepared, before any file is written: the files of an application not translated read them.
         // Every field of every entity is read, whichever generator uses it: the client writes the fields it keeps.
-        const entity = languagesEntity as unknown as ClientEntity;
         if (entity.builtInUser || entity.builtInUserManagement) return;
         const { i18nKeyRoot } = application;
         for (const { languageTag } of application.translationLanguages) {
