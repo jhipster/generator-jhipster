@@ -45,7 +45,14 @@ describe('generator - base-application - bootstrap - enums', () => {
     }
 
     get [BaseApplicationGenerator.PREPARING_EACH_ENTITY]() {
-      return { preparingEachEntity: () => events.push('preparingEachEntity') };
+      return {
+        preparingEachEntity: ({ entity }: any) => {
+          events.push('preparingEachEntity');
+          // A blueprint gives a field its own enum property, before the field is prepared.
+          const size = entity.fields.find(({ fieldName }: any) => fieldName === 'size');
+          if (size) size.enumInstance = 'shirtSize';
+        },
+      };
     }
 
     get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
@@ -99,7 +106,13 @@ describe('generator - base-application - bootstrap - enums', () => {
           name: 'Bar',
           fields: [
             { fieldName: 'spoken', fieldType: 'Language', fieldValues: 'FRENCH,ENGLISH (english)' },
-            { fieldName: 'size', fieldType: 'Size', fieldValues: 'S,M' },
+            {
+              fieldName: 'size',
+              fieldType: 'Size',
+              fieldValues: 'S,M',
+              fieldTypeDocumentation: 'The size of a shirt',
+              fieldValuesJavadocs: { S: 'Small' },
+            },
           ],
         },
       ]);
@@ -136,6 +149,39 @@ describe('generator - base-application - bootstrap - enums', () => {
         { name: 'M', value: 'M' },
       ],
     });
+  });
+
+  it('prepares the enum info of each enum once, as getEnumInfo gives the one of a field', () => {
+    const [language, size] = loadedEnums;
+    expect(size).toEqual(
+      expect.objectContaining({
+        enumName: 'Size',
+        enumJavadoc: '/**\n * The size of a shirt\n */',
+        enums: ['S', 'M'],
+        withoutCustomValues: true,
+        withSomeCustomValues: false,
+        withCustomValues: false,
+        enumValues: [
+          { name: 'S', value: 'S', comment: '    /**\n     * Small\n     */' },
+          { name: 'M', value: 'M', comment: undefined },
+        ],
+      }),
+    );
+    expect(language).toEqual(
+      expect.objectContaining({
+        enumName: 'Language',
+        enumJavadoc: undefined,
+        enums: ['FRENCH', 'ENGLISH (english)'],
+        withoutCustomValues: false,
+        withSomeCustomValues: true,
+        withCustomValues: false,
+      }),
+    );
+  });
+
+  it('keeps the enum properties a blueprint gives a field', () => {
+    expect(fields['Bar.size'].enumInstance).toBe('shirtSize');
+    expect(fields['Bar.size'].enumFileName).toBe('size');
   });
 
   it('gives the fields their prepared enum', () => {
