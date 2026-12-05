@@ -39,7 +39,7 @@ const FALLBACK_LANGUAGE = 'en';
  * Prepares the translations of the application, whichever generator writes them: `translationLanguages` are the languages
  * translated, `loadTranslationFiles` loads all the files of each of them, `writeTranslationFiles` writes the ones the application uses, and a translation file is added by
  * `application.addTranslation`, written when the application is translated, else read without a file for the native language
- * and English, its fallback; `getWebappTranslation` gives the
+ * and English, its fallback; `loadTranslation` reads a translation before its file is written; `getWebappTranslation` gives the
  * translation of a key.
  * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, are merged into the translations, before
  * any generator reads them, of the server and of the client: into the loaded file of the same name, the translation of an
@@ -83,6 +83,11 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
           writeTranslationFiles: () => (arg: Parameters<I18nApplication['writeTranslationFiles']>[0]) =>
             this.writeTranslationFiles(application, arg),
           getWebappTranslation: () => (key: string, data?: Record<string, any>) => this.translationData.getClientTranslation(key, data),
+          loadTranslation:
+            () =>
+            ({ languageTag, translation }: Parameters<I18nApplication['loadTranslation']>[0]) => {
+              this.mergeLoadedTranslation(application, languageTag, this.withProjectKeys(languageTag, translation));
+            },
           addTranslation:
             () =>
             ({ languageTag, destinationFile, translation }: Parameters<I18nApplication['addTranslation']>[0]) => {
