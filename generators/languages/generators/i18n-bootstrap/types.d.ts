@@ -42,7 +42,7 @@ export type Application = {
   getWebappTranslation?: GetWebappTranslationCallback;
   /**
    * Reads a translation of a language, for the native language and English, its fallback, before a generator writes its file
-   * (addTranslation): like the translation of an enum, read once the enums are prepared.
+   * (addTranslation): like the translations of an entity, read once the entity is prepared.
    */
   loadTranslation: (arg: { languageTag: string; translation: Record<string, any> }) => void;
   /**

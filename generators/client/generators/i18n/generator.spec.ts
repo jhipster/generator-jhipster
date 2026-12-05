@@ -140,7 +140,7 @@ describe(`generator - ${generator}`, () => {
   describe('with an application not translated', () => {
     const translations: Record<string, string> = {};
 
-    /** A generator of the application reading the translations before the files are written, as the clients do. */
+    /** A generator of the application reading the translations before the files are written. */
     class TranslationReader extends BaseApplicationGenerator {
       constructor(args: any, options: any, features: any) {
         super(args, options, { ...features, queueCommandTasks: false });
@@ -153,8 +153,11 @@ describe(`generator - ${generator}`, () => {
       get [BaseApplicationGenerator.DEFAULT]() {
         return {
           readTranslations: ({ application }: any) => {
+            translations.title = application.getWebappTranslation('sampleApp.foo.home.title');
+            translations.field = application.getWebappTranslation('sampleApp.foo.myEnum');
             translations.french = application.getWebappTranslation('sampleApp.MyEnum.FRENCH');
             translations.english = application.getWebappTranslation('sampleApp.MyEnum.ENGLISH');
+            translations.menu = application.getWebappTranslation('global.menu.entities.foo');
           },
         };
       }
@@ -170,15 +173,15 @@ describe(`generator - ${generator}`, () => {
         ]);
     });
 
-    it('should read the translation of each enum before the files are written', () => {
-      expect(translations).toEqual({ french: 'fr', english: 'ENGLISH' });
+    it('should read the translations of each entity before the files are written', () => {
+      expect(translations).toEqual({ title: 'Foos', field: 'My Enum', french: 'fr', english: 'ENGLISH', menu: 'Foo' });
     });
   });
 
-  describe('with a translation of an enum in the project', () => {
-    let french: string;
+  describe('with a translation of an entity in the project', () => {
+    const translations: Record<string, string> = {};
 
-    /** A generator of the application reading the translations once the files are written, as the clients do. */
+    /** A generator of the application reading the translations once the files are written. */
     class TranslationReader extends BaseApplicationGenerator {
       constructor(args: any, options: any, features: any) {
         super(args, options, { ...features, queueCommandTasks: false });
@@ -191,7 +194,8 @@ describe(`generator - ${generator}`, () => {
       get [BaseApplicationGenerator.POST_WRITING]() {
         return {
           readTranslations: ({ application }: any) => {
-            french = application.getWebappTranslation('sampleApp.MyEnum.FRENCH');
+            translations.title = application.getWebappTranslation('sampleApp.foo.home.title');
+            translations.french = application.getWebappTranslation('sampleApp.MyEnum.FRENCH');
           },
         };
       }
@@ -204,11 +208,14 @@ describe(`generator - ${generator}`, () => {
         .withJHipsterConfig({ baseName: 'sample', enableTranslation: false, skipUserManagement: true }, [
           { name: 'Foo', fields: [{ fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH (fr),ENGLISH' }] },
         ])
-        .withFiles({ '.blueprint/i18n/en/myEnum.json': { sampleApp: { MyEnum: { FRENCH: 'Français' } } } });
+        .withFiles({
+          '.blueprint/i18n/en/foo.json': { sampleApp: { foo: { home: { title: 'Les Foos' } } } },
+          '.blueprint/i18n/en/myEnum.json': { sampleApp: { MyEnum: { FRENCH: 'Français' } } },
+        });
     });
 
-    it('should read the translation of the project', () => {
-      expect(french).toBe('Français');
+    it('should read the translations of the project', () => {
+      expect(translations).toEqual({ title: 'Les Foos', french: 'Français' });
     });
   });
 });
