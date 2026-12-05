@@ -37,7 +37,7 @@
     "@vitest/eslint-plugin": "1.6.28",
     "autoprefixer": "10.7.1",
     "eslint": "10.16.0",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "happy-dom": "21.0.4",
     "jiti": "2.7.0",
     "postcss-rtlcss": "6.1.0",
