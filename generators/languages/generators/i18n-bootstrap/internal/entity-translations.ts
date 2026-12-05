@@ -17,6 +17,11 @@
  * limitations under the License.
  */
 
+import { startCase } from '../../../../../lib/utils/string-utils.ts';
+import { isContentTypeField } from '../../../../base-application/internal/content-type-fields.ts';
+import { getEnumInfo } from '../../../../base-application/support/enum.ts';
+import type { Entity as LanguagesEntity } from '../../../types.ts';
+
 /** The names of an entity in a translation. */
 type EntityNames = {
   /** The humanized name of the entity. */
@@ -118,3 +123,46 @@ export const buildEntityTranslation = (entity: TranslatedEntity, texts: EntityTr
     ...(microserviceAppName && !readOnly ? { [microserviceAppName]: { [entityTranslationKey]: { created, updated, deleted } } } : {}),
   };
 };
+
+/**
+ * The context of the translation file of an entity in a language: the content type field of a blob is shown with its blob. Its
+ * keys are rooted at `i18nKeyRoot`, the root of the translation keys of the application, the `frontendAppName` the templates of
+ * the translations and `getEntityTranslation` read.
+ */
+export const getEntityTranslationContext = <const E extends LanguagesEntity>(
+  application: { baseName: string; i18nKeyRoot: string },
+  entity: E,
+  languageTag: string,
+) => {
+  const { baseName, i18nKeyRoot } = application;
+  return {
+    ...entity,
+    fields: entity.fields.filter(field => !isContentTypeField(field)),
+    baseName,
+    frontendAppName: i18nKeyRoot,
+    lang: languageTag,
+  };
+};
+
+/**
+ * The translation of each enum of an entity whose values are translated, its file prefixed with the client root folder of the
+ * entity.
+ */
+export const getEntityEnumTranslations = (entity: LanguagesEntity, i18nKeyRoot: string) =>
+  entity.fields
+    .filter(field => field.fieldIsEnum && !field.clientConstantsAsValues)
+    .map(field => {
+      const { clientRootFolder, enumInstance, enumName, enumValues } = getEnumInfo(field, entity.clientRootFolder);
+      return {
+        file: `${clientRootFolder}${enumInstance}`,
+        translation: {
+          [i18nKeyRoot]: {
+            [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
+          },
+        },
+      };
+    });
+
+/** The label of the menu entry of an entity, in the entities menu. */
+export const getEntityMenuTranslationValue = (entity: LanguagesEntity) =>
+  entity.entityNameHumanized ?? startCase(entity.entityNameCapitalized);

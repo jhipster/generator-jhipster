@@ -24,7 +24,7 @@ import {
   getEntityEnumTranslations,
   getEntityMenuTranslationValue,
   getEntityTranslationContext,
-} from '../../../languages/generators/i18n-bootstrap/internal/client-entity-translations.ts';
+} from '../../../languages/generators/i18n-bootstrap/internal/entity-translations.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../../languages/support/constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 
