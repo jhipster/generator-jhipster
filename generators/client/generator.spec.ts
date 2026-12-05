@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, it } from 'expect-node';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
 import { testFrameworkTypes } from '../../lib/jhipster/index.ts';
@@ -177,6 +177,55 @@ describe(`generator - ${generator}`, () => {
     });
     it('should compose with jhipster:vue', () => {
       result.assertGeneratorNotComposed('jhipster:vue');
+    });
+  });
+  describe('with an enum of several entities', () => {
+    const writtenEnums: string[] = [];
+
+    before(async () => {
+      const myEnum = { fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH,ENGLISH' };
+      const hiddenField = { fieldName: 'hidden', fieldType: 'Hidden', fieldValues: 'A,B', skipClient: true };
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipServer: true }, [
+          { name: 'Foo', fields: [myEnum, hiddenField] },
+          { name: 'Bar', fields: [{ ...myEnum, fieldName: 'otherEnum' }] },
+          { name: 'Baz', skipClient: true, fields: [{ fieldName: 'skipped', fieldType: 'Skipped', fieldValues: 'C,D' }] },
+        ])
+        .onGenerator(generator => {
+          const writeFiles = generator.writeFiles.bind(generator);
+          generator.writeFiles = (options: any) => {
+            for (const { destinationFile } of options.templates ?? []) {
+              if (destinationFile.includes('/enumerations/')) writtenEnums.push(destinationFile);
+            }
+            return writeFiles(options);
+          };
+        });
+    });
+
+    it('should write the model of each enum of the client once', () => {
+      expect(writtenEnums).toEqual(['src/main/webapp/app/entities/enumerations/my-enum.model.ts']);
+      expect(Object.keys(result.getStateSnapshot('**/enumerations/*.model.ts')).filter(file => !file.endsWith('.rest.model.ts'))).toEqual([
+        'src/main/webapp/app/entities/enumerations/my-enum.model.ts',
+      ]);
+    });
+  });
+
+  describe('with the entities option', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipServer: true }, [
+          { name: 'Foo', fields: [{ fieldName: 'size', fieldType: 'Size', fieldValues: 'S,M' }] },
+          { name: 'Bar', fields: [{ fieldName: 'color', fieldType: 'Color', fieldValues: 'RED,BLUE' }] },
+        ])
+        .withOptions({ entities: ['Bar'] });
+    });
+
+    it('should write the enum models of the entities of the option', () => {
+      expect(Object.keys(result.getStateSnapshot('**/enumerations/*.model.ts')).filter(file => !file.endsWith('.rest.model.ts'))).toEqual([
+        'src/main/webapp/app/entities/enumerations/color.model.ts',
+      ]);
     });
   });
 });
