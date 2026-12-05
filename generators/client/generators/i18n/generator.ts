@@ -145,16 +145,18 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           if (clientEntity && !clientEntity.builtInUserManagement) {
             application.loadTranslation({
               languageTag,
+              file: clientEntity.entityTranslationKey,
               translation: application.getEntityTranslation(
                 languageTag,
                 getEntityTranslationContext(application, clientEntity, languageTag),
               ),
             });
           }
-          for (const { translation } of getEntityEnumTranslations(entity, frontendAppName)) {
-            application.loadTranslation({ languageTag, translation });
+          for (const { file, translation } of getEntityEnumTranslations(entity, frontendAppName)) {
+            application.loadTranslation({ languageTag, file, translation });
           }
           if (entity.entityTranslationKeyMenuPath.startsWith('global')) {
+            // Read only: merged into the global file by the needle of the menu, once the entities are written.
             application.loadTranslation({
               languageTag,
               translation: { global: { menu: { entities: { [entity.entityTranslationKeyMenu]: getEntityMenuTranslationValue(entity) } } } },
@@ -257,32 +259,21 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           entitiesToWriteTranslationFor.push(application.userManagement);
         }
 
-        // Copy each
+        // The translations loaded once each entity is prepared.
         const { clientI18nDir, frontendAppName } = application;
-        for (const entity of entitiesToWriteTranslationFor) {
-          if (entity.builtInUserManagement) {
-            application.writeTranslationFiles({
-              files: ['user-management'],
-              destinationFile: (languageTag, file) => `${clientI18nDir}${languageTag}/${file}.json`,
-            });
-            continue;
-          }
-          for (const { languageTag } of application.translationLanguages) {
-            application.addTranslation({
-              languageTag,
-              destinationFile: `${clientI18nDir}${languageTag}/${entity.entityTranslationKey}.json`,
-              translation: application.getEntityTranslation(languageTag, getEntityTranslationContext(application, entity, languageTag)),
-            });
-          }
-        }
-
-        for (const entity of entities.filter(entity => !entity.skipClient && !entity.builtInUser)) {
-          for (const { file, translation } of getEntityEnumTranslations(entity, frontendAppName)) {
-            for (const { languageTag } of application.translationLanguages) {
-              application.addTranslation({ languageTag, destinationFile: `${clientI18nDir}${languageTag}/${file}.json`, translation });
-            }
-          }
-        }
+        const destinationFile = (languageTag: string, file: string) => `${clientI18nDir}${languageTag}/${file}.json`;
+        application.writeTranslationFiles({
+          files: entitiesToWriteTranslationFor.map(entity =>
+            entity.builtInUserManagement ? 'user-management' : entity.entityTranslationKey,
+          ),
+          destinationFile,
+        });
+        application.writeTranslationFiles({
+          files: entities
+            .filter(entity => !entity.skipClient && !entity.builtInUser)
+            .flatMap(entity => getEntityEnumTranslations(entity, frontendAppName).map(({ file }) => file)),
+          destinationFile,
+        });
       },
     });
   }
