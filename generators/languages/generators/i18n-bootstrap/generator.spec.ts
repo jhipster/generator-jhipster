@@ -506,4 +506,93 @@ describe(`generator - ${generator}`, () => {
       expect(translations).toEqual({ title: 'Les Foos', french: 'Français' });
     });
   });
+
+  describe('loading the translations of the entities, with the entities command of a translated application', () => {
+    const translations: Record<string, string> = {};
+
+    /** A generator of the application reading the translations while the files are written. */
+    class TranslationReader extends BaseApplicationGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, { ...features, queueCommandTasks: false });
+      }
+
+      async beforeQueue() {
+        await this.dependsOnJHipster('jhipster:languages:i18n-bootstrap');
+      }
+
+      get [BaseApplicationGenerator.WRITING]() {
+        return {
+          readTranslations: ({ application }: any) => {
+            translations.title = application.getWebappTranslation('sampleApp.foo.home.title');
+            translations.french = application.getWebappTranslation('sampleApp.MyEnum.FRENCH');
+            translations.menu = application.getWebappTranslation('global.menu.entities.foo');
+            translations.global = application.getWebappTranslation('global.title');
+          },
+        };
+      }
+    }
+
+    before(async () => {
+      await helpers
+        .run(TranslationReader)
+        .withJHipsterGenerators()
+        .withJHipsterConfig(
+          { baseName: 'sample', enableTranslation: true, nativeLanguage: 'en', languages: ['en'], skipUserManagement: true },
+          [{ name: 'Foo', fields: [{ fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH (fr),ENGLISH' }] }],
+        )
+        .withSharedApplication({ clientI18nDir: 'src/main/webapp/i18n/' })
+        .withOptions({ commandName: 'entities' })
+        .withFiles({
+          'src/main/webapp/i18n/en/foo.json': { sampleApp: { foo: { home: { title: 'Old Foos' } } } },
+          'src/main/webapp/i18n/en/myEnum.json': { sampleApp: { MyEnum: { FRENCH: 'Old French' } } },
+          'src/main/webapp/i18n/en/global.json': { global: { title: 'My title', menu: { entities: { foo: 'Old Foo' } } } },
+        });
+    });
+
+    it('should read the translations of the entities over the files the application has, and the other keys of the files', () => {
+      expect(translations).toEqual({ title: 'Foos', french: 'fr', menu: 'Foo', global: 'My title' });
+    });
+  });
+
+  describe('loading the translations of the entities, with an application translated in several languages', () => {
+    const entityTranslationLanguages: string[] = [];
+
+    /** A generator of the application recording the languages of the translations of the entities built. */
+    class TranslationRecorder extends BaseApplicationGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, { ...features, queueCommandTasks: false });
+      }
+
+      async beforeQueue() {
+        await this.dependsOnJHipster('jhipster:languages:i18n-bootstrap');
+      }
+
+      get [BaseApplicationGenerator.POST_PREPARING]() {
+        return {
+          recordEntityTranslations: ({ application }: any) => {
+            const { getEntityTranslation } = application;
+            application.getEntityTranslation = (languageTag: string, entity: any) => {
+              entityTranslationLanguages.push(languageTag);
+              return getEntityTranslation(languageTag, entity);
+            };
+          },
+        };
+      }
+    }
+
+    before(async () => {
+      await helpers
+        .run(TranslationRecorder)
+        .withJHipsterGenerators()
+        .withJHipsterConfig(
+          { baseName: 'sample', enableTranslation: true, nativeLanguage: 'fr', languages: ['fr', 'de', 'en'], skipUserManagement: true },
+          [{ name: 'Foo' }],
+        )
+        .withSharedApplication({ languagesToGenerate: ['fr', 'de', 'en'] });
+    });
+
+    it('should build the translation of each entity for the native language and English only, the ones read without a file', () => {
+      expect(entityTranslationLanguages).toEqual(['fr', 'en']);
+    });
+  });
 });
