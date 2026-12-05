@@ -18,16 +18,16 @@
  */
 import { describe, expect, it } from 'expect-node';
 
-import type { Entity as ClientEntity } from '../../../types.d.ts';
+import type { Entity as ClientEntity } from '../../../../client/types.d.ts';
 
-import { getEntityEnumTranslations, getEntityMenuTranslationValue, getEntityTranslationContext } from './entity-translations.ts';
+import { getEntityEnumTranslations, getEntityMenuTranslationValue, getEntityTranslationContext } from './client-entity-translations.ts';
 
 const entity = (entity: Record<string, any>) => entity as unknown as ClientEntity;
 
-describe('generator - client:i18n - internal - getEntityTranslationContext', () => {
-  const application = { baseName: 'sample', clientSrcDir: 'src/', clientI18nDir: 'i18n/', frontendAppName: 'sampleApp' };
+describe('generator - languages:i18n-bootstrap - internal - getEntityTranslationContext', () => {
+  const application = { baseName: 'sample', clientSrcDir: 'src/', clientI18nDir: 'i18n/', appTranslationRoot: 'sampleApp' };
 
-  it('should give the texts of the entity in the language, without the content type field of a blob', () => {
+  it('should give the texts of the entity in the language, rooted at the translation root, without the content type field of a blob', () => {
     const context = getEntityTranslationContext(
       application,
       entity({
@@ -36,12 +36,19 @@ describe('generator - client:i18n - internal - getEntityTranslationContext', () 
       }),
       'fr',
     );
-    expect(context).toMatchObject({ ...application, entityName: 'Foo', lang: 'fr' });
+    expect(context).toMatchObject({
+      baseName: 'sample',
+      clientSrcDir: 'src/',
+      clientI18nDir: 'i18n/',
+      frontendAppName: 'sampleApp',
+      entityName: 'Foo',
+      lang: 'fr',
+    });
     expect(context.fields).toEqual([{ fieldName: 'photo' }]);
   });
 });
 
-describe('generator - client:i18n - internal - getEntityEnumTranslations', () => {
+describe('generator - languages:i18n-bootstrap - internal - getEntityEnumTranslations', () => {
   it('should give the translation of each enum the client translates, in the client root folder of the entity', () => {
     expect(
       getEntityEnumTranslations(
@@ -59,7 +66,7 @@ describe('generator - client:i18n - internal - getEntityEnumTranslations', () =>
   });
 });
 
-describe('generator - client:i18n - internal - getEntityMenuTranslationValue', () => {
+describe('generator - languages:i18n-bootstrap - internal - getEntityMenuTranslationValue', () => {
   it('should give the humanized name of the entity', () => {
     expect(getEntityMenuTranslationValue(entity({ entityNameHumanized: 'Line of an order', entityNameCapitalized: 'OrderLine' }))).toBe(
       'Line of an order',

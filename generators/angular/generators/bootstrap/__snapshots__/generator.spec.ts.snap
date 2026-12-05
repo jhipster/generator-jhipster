@@ -4,6 +4,7 @@ exports[`generator - angular:bootstrap bootstrapping default config should prepa
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
+  "appTranslationRoot": "jhipsterApp",
   "applicationType": "monolith",
   "applicationTypeAny": true,
   "applicationTypeGateway": false,

@@ -4,6 +4,7 @@ exports[`generator - react:bootstrap bootstrapping default config should prepare
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
+  "appTranslationRoot": "jhipsterApp",
   "applicationType": "monolith",
   "applicationTypeAny": true,
   "applicationTypeGateway": false,

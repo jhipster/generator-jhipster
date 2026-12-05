@@ -20,28 +20,31 @@
 import { startCase } from '../../../../../lib/utils/string-utils.ts';
 import { isContentTypeField } from '../../../../base-application/internal/content-type-fields.ts';
 import { getEnumInfo } from '../../../../base-application/support/enum.ts';
-import type { Entity as ClientEntity } from '../../../types.d.ts';
+import type { Entity as ClientEntity } from '../../../../client/types.d.ts';
 
-/** The texts of an entity in a language, its translation file: the content type field of a blob is shown with its blob. */
+/**
+ * The texts of an entity in a language, its translation file: the content type field of a blob is shown with its blob. Its keys
+ * are rooted at the translation root of the application, the `frontendAppName` of the templates of the translations.
+ */
 export const getEntityTranslationContext = (
-  application: { baseName: string; clientSrcDir: string; clientI18nDir: string; frontendAppName: string },
+  application: { baseName: string; appTranslationRoot: string; clientSrcDir?: string; clientI18nDir?: string },
   entity: ClientEntity,
   languageTag: string,
 ) => {
-  const { baseName, clientSrcDir, clientI18nDir, frontendAppName } = application;
+  const { baseName, appTranslationRoot, clientSrcDir, clientI18nDir } = application;
   return {
     ...entity,
     fields: entity.fields.filter(field => !isContentTypeField(field)),
     baseName,
     clientSrcDir,
     clientI18nDir,
-    frontendAppName,
+    frontendAppName: appTranslationRoot,
     lang: languageTag,
   };
 };
 
 /** The translation of each enum of an entity, its file prefixed with the client root folder of the entity. */
-export const getEntityEnumTranslations = (entity: ClientEntity, frontendAppName: string) =>
+export const getEntityEnumTranslations = (entity: ClientEntity, appTranslationRoot: string) =>
   entity.fields
     .filter(field => field.fieldIsEnum && !field.clientConstantsAsValues)
     .map(field => {
@@ -49,7 +52,7 @@ export const getEntityEnumTranslations = (entity: ClientEntity, frontendAppName:
       return {
         file: `${clientRootFolder}${enumInstance}`,
         translation: {
-          [frontendAppName]: {
+          [appTranslationRoot]: {
             [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
           },
         },

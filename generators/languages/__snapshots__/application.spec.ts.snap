@@ -3,6 +3,7 @@
 exports[`application mutation test expects mutateApplication to match snapshot 1`] = `
 {
   "addLanguageCallbacks": [],
+  "appTranslationRoot": "frontendAppName",
   "enableI18nRTL": false,
   "enableTranslation": false,
   "languages": [

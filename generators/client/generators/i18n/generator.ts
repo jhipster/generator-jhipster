@@ -20,10 +20,13 @@
 import BaseApplicationGenerator from '../../../base-application/generator.ts';
 import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
+import {
+  getEntityEnumTranslations,
+  getEntityMenuTranslationValue,
+  getEntityTranslationContext,
+} from '../../../languages/generators/i18n-bootstrap/internal/client-entity-translations.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../../languages/support/constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
-
-import { getEntityEnumTranslations, getEntityMenuTranslationValue, getEntityTranslationContext } from './internal/entity-translations.ts';
 
 export default class I18NGenerator extends ClientApplicationGenerator {
   async beforeQueue() {
@@ -93,43 +96,6 @@ export default class I18NGenerator extends ClientApplicationGenerator {
 
   get [ClientApplicationGenerator.PREPARING]() {
     return this.preparing;
-  }
-
-  get postPreparingEachEntity() {
-    return this.asPostPreparingEachEntityTaskGroup({
-      loadEntityTranslations({ application, entity }) {
-        // Read once the entity is prepared, before any file is written: the files of an application not translated read them.
-        if (entity.skipClient || entity.builtInUser) return;
-        const { frontendAppName } = application;
-        const [clientEntity] = application.filterEntitiesAndPropertiesForClient?.([entity]) ?? [entity];
-        for (const { languageTag } of application.translationLanguages) {
-          if (clientEntity && !clientEntity.builtInUserManagement) {
-            application.loadTranslation({
-              languageTag,
-              file: clientEntity.entityTranslationKey,
-              translation: application.getEntityTranslation(
-                languageTag,
-                getEntityTranslationContext(application, clientEntity, languageTag),
-              ),
-            });
-          }
-          for (const { file, translation } of getEntityEnumTranslations(entity, frontendAppName)) {
-            application.loadTranslation({ languageTag, file, translation });
-          }
-          if (entity.entityTranslationKeyMenuPath.startsWith('global')) {
-            // Read only: merged into the global file by the needle of the menu, once the entities are written.
-            application.loadTranslation({
-              languageTag,
-              translation: { global: { menu: { entities: { [entity.entityTranslationKeyMenu]: getEntityMenuTranslationValue(entity) } } } },
-            });
-          }
-        }
-      },
-    });
-  }
-
-  get [ClientApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.postPreparingEachEntity;
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -220,19 +186,29 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           entitiesToWriteTranslationFor.push(application.userManagement);
         }
 
-        // The translations loaded once each entity is prepared.
-        const { clientI18nDir, frontendAppName } = application;
+        // The translation of each entity, without the fields the clients skip, is built when it is written.
+        const { appTranslationRoot, clientI18nDir } = application;
         const destinationFile = (languageTag: string, file: string) => `${clientI18nDir}${languageTag}/${file}.json`;
+        for (const entity of entitiesToWriteTranslationFor.filter(entity => !entity.builtInUserManagement)) {
+          for (const { languageTag } of application.translationLanguages) {
+            application.loadTranslation({
+              languageTag,
+              file: entity.entityTranslationKey,
+              translation: application.getEntityTranslation(languageTag, getEntityTranslationContext(application, entity, languageTag)),
+            });
+          }
+        }
         application.writeTranslationFiles({
           files: entitiesToWriteTranslationFor.map(entity =>
             entity.builtInUserManagement ? 'user-management' : entity.entityTranslationKey,
           ),
           destinationFile,
         });
+        // The translations of the enums loaded once each entity is prepared.
         application.writeTranslationFiles({
           files: entities
             .filter(entity => !entity.skipClient && !entity.builtInUser)
-            .flatMap(entity => getEntityEnumTranslations(entity, frontendAppName).map(({ file }) => file)),
+            .flatMap(entity => getEntityEnumTranslations(entity, appTranslationRoot).map(({ file }) => file)),
           destinationFile,
         });
       },
