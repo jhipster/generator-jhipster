@@ -35,7 +35,7 @@ const createGenerators = (
     autoDelegateToBlueprint,
   }: { undelegatedPriorities?: string[]; sbsBlueprint?: boolean; autoDelegateToBlueprint?: boolean } = {},
 ) => {
-  // A generator of JHipster whose priority getters return their tasks, the base generator delegating them.
+  // A generator of JHipster whose priority getters do not call delegateTasksToBlueprint.
   class CoreTestGenerator extends BaseGenerator {
     static override undelegatedPriorities = undelegatedPriorities;
 
@@ -148,7 +148,7 @@ describe('generator - base - automatic delegation of the entities priorities to 
   const writingEntities = exnode.fn();
   const blueprintWritingEntities = exnode.fn();
 
-  // A generator of JHipster whose entities priority getter returns its tasks, the base generator delegating them.
+  // A generator of JHipster whose entities priority getter does not call delegateTasksToBlueprint.
   class EntitiesTestGenerator extends BaseApplicationGenerator {
     async beforeQueue() {
       await this.composeWithBlueprints();

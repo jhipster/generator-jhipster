@@ -33,7 +33,7 @@ ruleTester.run('no-unregistered-task-group', rule, {
     `class G {
       get end() {}
       get [BaseApplicationGenerator.END]() {
-        return this.asEndTaskGroup(this.end);
+        return this.delegateTasksToBlueprint(() => this.end);
       }
     }`,
     // A task group read through \`this\` runs from wherever it is read.
