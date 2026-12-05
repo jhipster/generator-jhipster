@@ -181,7 +181,7 @@ describe('<%- entityAngularName %> Service', () => {
 
                 const compareResult = service.compare<%- entityAngularName %>(entity1, entity2);
 
-                expect(compareResult).toEqual(true);
+                expect(compareResult).toBe(true);
             });
 
             it('should return false if one entity is null', () => {
@@ -191,8 +191,8 @@ describe('<%- entityAngularName %> Service', () => {
                 const compareResult1 = service.compare<%- entityAngularName %>(entity1, entity2);
                 const compareResult2 = service.compare<%- entityAngularName %>(entity2, entity1);
 
-                expect(compareResult1).toEqual(false);
-                expect(compareResult2).toEqual(false);
+                expect(compareResult1).toBe(false);
+                expect(compareResult2).toBe(false);
             });
 
             it('should return false if primaryKey differs', () => {
@@ -202,8 +202,8 @@ describe('<%- entityAngularName %> Service', () => {
                 const compareResult1 = service.compare<%- entityAngularName %>(entity1, entity2);
                 const compareResult2 = service.compare<%- entityAngularName %>(entity2, entity1);
 
-                expect(compareResult1).toEqual(false);
-                expect(compareResult2).toEqual(false);
+                expect(compareResult1).toBe(false);
+                expect(compareResult2).toBe(false);
             });
 
             it('should return true if primaryKey matches', () => {
@@ -213,8 +213,8 @@ describe('<%- entityAngularName %> Service', () => {
                 const compareResult1 = service.compare<%- entityAngularName %>(entity1, entity2);
                 const compareResult2 = service.compare<%- entityAngularName %>(entity2, entity1);
 
-                expect(compareResult1).toEqual(true);
-                expect(compareResult2).toEqual(true);
+                expect(compareResult1).toBe(true);
+                expect(compareResult2).toBe(true);
             });
         });
     });
