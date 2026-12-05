@@ -1164,6 +1164,7 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
   "javaCompatibleVersions": [
@@ -2118,6 +2119,7 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
   "javaCompatibleVersions": [
