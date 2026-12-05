@@ -25,6 +25,7 @@ import type { FieldType } from '../../../../lib/jhipster/field-types.ts';
 import { fieldTypes } from '../../../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../../../lib/utils/object.ts';
 import databaseData from '../../../base-application/generators/database-bootstrap/support/database-data.ts';
+import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
 import { generateEntitySamples } from '../../../base-application/support/index.ts';
@@ -39,7 +40,6 @@ import {
 } from '../../application.ts';
 import command from '../../command.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
-import { getJdbcUrl, getR2dbcUrl } from '../data-relational/support/database-url.ts';
 
 const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
 
@@ -78,10 +78,7 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         }
       },
       defaults({ applicationDefaults }) {
-        applicationDefaults(mutateApplicationPreparing, {
-          // Deprecated: Spring Boot 3 is no longer supported, springBoot4 is always true.
-          springBoot4: true,
-        });
+        applicationDefaults(mutateApplicationPreparing);
       },
       hibernate({ application, applicationDefaults }) {
         if (application.databaseTypeSql && !application.reactive) {
