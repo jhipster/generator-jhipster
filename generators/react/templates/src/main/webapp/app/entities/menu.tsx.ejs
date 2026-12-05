@@ -19,7 +19,7 @@
 <%_ if (applicationTypeMicroservice && enableTranslation) { _%>
 import { useEffect } from 'react';
 <%_ } _%>
-import { Translate } from 'react-jhipster';<%- hasNonBuiltInEntity ? '' : ' // eslint-disable-line' %>
+import { Translate } from 'app/shared/language/translate';<%- hasNonBuiltInEntity ? '' : ' // eslint-disable-line' %>
 
 <%_ if (applicationTypeMicroservice && enableTranslation) { _%>
 import { useAppDispatch, useAppSelector } from 'app/config/store';

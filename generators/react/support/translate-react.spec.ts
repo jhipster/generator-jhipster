@@ -130,6 +130,17 @@ translate('global', { pattern: '^[a-z$&{|}~]+$' })
 `);
         });
 
+        it('should remove the imports of the translation module', () => {
+          const body = `import { Storage } from 'react-jhipster';
+import { Translate, translate } from 'app/shared/language/translate';
+import { TranslatorContext } from 'app/shared/language/translator-context';
+`;
+          expect(replaceReactTranslations(body, extension)).toBe(`import { Storage } from 'react-jhipster';
+
+import { TranslatorContext } from 'app/shared/language/translator-context';
+`);
+        });
+
         it('should translate tsx file - snapshot', () => {
           const body = `
 import React from 'react';

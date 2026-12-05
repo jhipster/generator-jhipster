@@ -48,7 +48,10 @@
 _%>
 import { afterEach, <%- validatedForm ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (translatorContext) { _%>
-import { TranslatorContext<%- enableTranslation && refusedField?.fieldValidationRequired ? ', translate' : '' %> } from 'react-jhipster';
+  <%_ if (enableTranslation && refusedField?.fieldValidationRequired) { _%>
+import { translate } from 'app/shared/language/translate';
+  <%_ } _%>
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 import { Route, Routes } from 'react-router';
 
