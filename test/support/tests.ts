@@ -332,7 +332,7 @@ export const testBlueprintSupport = (
       await context;
     });
     it(`should compose with jhipster-foo:${generatorName} blueprint once`, () => {
-      expect(runResult.assertGeneratorComposedOnce(`jhipster-foo-sbs:${generatorName}`));
+      runResult.assertGeneratorComposedOnce(`jhipster-foo-sbs:${generatorName}`);
     });
     it('should call every priority', () => {
       expect(spy.prioritiesSpy.mock.calls.length).toBe(spy.prioritiesCount);
