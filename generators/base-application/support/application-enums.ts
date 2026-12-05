@@ -23,6 +23,7 @@ import type { Field as BaseField } from '../../../lib/jhipster/types/field.ts';
 import type { Enum } from '../enums.ts';
 import type { Entity as BaseApplicationEntity, Field as BaseApplicationField } from '../types.d.ts';
 
+import { getEnumInfo } from './enum.ts';
 import { getEnumValuesWithCustomValues } from './prepare-field.ts';
 
 /** The name of the custom object of the enums of the application. */
@@ -79,3 +80,34 @@ export const loadApplicationEnums = (entities: BaseEntity[]): Enum<BaseApplicati
   }
   return [...enums.values()];
 };
+
+/**
+ * The enum info of an enum of the application, as `getEnumInfo` gives the one of a field using it.
+ * @param clientRootFolder - the client root folder of the entity the enum is written for
+ */
+export const getApplicationEnumInfo = (applicationEnum: Enum, clientRootFolder?: string) =>
+  getEnumInfo(
+    {
+      fieldType: applicationEnum.name,
+      fieldValues: applicationEnum.values,
+      fieldTypeDocumentation: applicationEnum.documentation,
+      fieldValuesJavadocs: applicationEnum.valuesDocumentation,
+      enumInstance: applicationEnum.enumInstance,
+    },
+    clientRootFolder,
+  );
+
+/**
+ * The uses of the enums by the entities written: every entity, or the ones of the entities option.
+ * @param entitiesToWrite - the names of the entities of the entities option
+ */
+export const getEnumReferencesToWrite = <E extends Enum>(applicationEnum: E, entitiesToWrite: string[] = []): E['references'] =>
+  applicationEnum.references.filter(({ entity }) => entitiesToWrite.length === 0 || entitiesToWrite.includes(entity.name));
+
+/**
+ * The entities written using the enums: every entity, or the ones of the entities option.
+ * @param entitiesToWrite - the names of the entities of the entities option
+ */
+export const getEnumEntitiesToWrite = <E extends Enum>(enums: E[], entitiesToWrite?: string[]): E['references'][number]['entity'][] => [
+  ...new Set(enums.flatMap(applicationEnum => getEnumReferencesToWrite(applicationEnum, entitiesToWrite).map(({ entity }) => entity))),
+];

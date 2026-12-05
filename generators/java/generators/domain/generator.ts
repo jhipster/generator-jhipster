@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import { mutateData } from '../../../../lib/utils/index.ts';
-import { getEnumInfo } from '../../../base-application/support/index.ts';
+import { getApplicationEnumInfo, getEnumReferencesToWrite } from '../../../base-application/support/index.ts';
 import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { mutateValidatedField } from '../../application.ts';
 import { JavaApplicationGenerator } from '../../generator.ts';
@@ -201,13 +201,12 @@ export default class DomainGenerator extends JavaApplicationGenerator {
         if (!this.generateEnums) return;
 
         // The enums of the entities written, every entity without the entities option.
-        const { entities: entitiesToWrite = [] } = this.options;
+        const { entities: entitiesToWrite } = this.options;
         for (const applicationEnum of enums) {
           // Written once in the package of each entity using it on the server.
           const entitiesByPackage = new Map<string, (typeof applicationEnum.references)[number]['entity']>();
-          for (const { entity, field } of applicationEnum.references) {
+          for (const { entity, field } of getEnumReferencesToWrite(applicationEnum, entitiesToWrite)) {
             if (entity.skipServer || field.skipServer) continue;
-            if (entitiesToWrite.length > 0 && !entitiesToWrite.includes(entity.name)) continue;
             const entityAbsolutePackage = entity.entityAbsolutePackage || application.packageName!;
             if (!entitiesByPackage.has(entityAbsolutePackage)) {
               entitiesByPackage.set(entityAbsolutePackage, entity);
@@ -218,16 +217,7 @@ export default class DomainGenerator extends JavaApplicationGenerator {
               sections: enumFiles,
               context: {
                 ...application,
-                ...getEnumInfo(
-                  {
-                    fieldType: applicationEnum.name,
-                    fieldValues: applicationEnum.values,
-                    fieldTypeDocumentation: applicationEnum.documentation,
-                    fieldValuesJavadocs: applicationEnum.valuesDocumentation,
-                    enumInstance: applicationEnum.enumInstance,
-                  },
-                  entity.clientRootFolder,
-                ),
+                ...getApplicationEnumInfo(applicationEnum, entity.clientRootFolder),
                 entityJavaPackageFolder: entity.entityJavaPackageFolder,
                 entityAbsolutePackage,
               },

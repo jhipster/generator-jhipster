@@ -89,4 +89,50 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
+  describe('with an enum of entities of several client root folders', () => {
+    before(async () => {
+      const myEnum = { fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH,ENGLISH' };
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({ except: ['jhipster:languages:i18n-bootstrap'] })
+        .withMockedSource()
+        .withJHipsterConfig({ baseName: 'sample', enableTranslation: true, nativeLanguage: 'en', languages: ['en'] }, [
+          { name: 'Foo', clientRootFolder: 'first', fields: [myEnum] },
+          { name: 'Bar', clientRootFolder: 'first', fields: [{ ...myEnum, fieldName: 'otherEnum' }] },
+          { name: 'Baz', clientRootFolder: 'second', fields: [myEnum] },
+          { name: 'Qux', fields: [myEnum] },
+          { name: 'Skipped', skipClient: true, clientRootFolder: 'skipped', fields: [myEnum] },
+        ]);
+    });
+
+    it('should write the translation of the enum in each client root folder using it', () => {
+      expect(Object.keys(result.getStateSnapshot('**/*{myEnum,MyEnum}.json')).sort()).toEqual([
+        'src/main/webapp/i18n/en/first-myEnum.json',
+        'src/main/webapp/i18n/en/myEnum.json',
+        'src/main/webapp/i18n/en/second-myEnum.json',
+      ]);
+      result.assertJsonFileContent('src/main/webapp/i18n/en/second-myEnum.json', {
+        sampleApp: { MyEnum: { null: '', FRENCH: 'FRENCH', ENGLISH: 'ENGLISH' } },
+      });
+    });
+  });
+
+  describe('with the entities option', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({ except: ['jhipster:languages:i18n-bootstrap'] })
+        .withMockedSource()
+        .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'en', languages: ['en'] }, [
+          { name: 'Foo', fields: [{ fieldName: 'size', fieldType: 'Size', fieldValues: 'S,M' }] },
+          { name: 'Bar', fields: [{ fieldName: 'color', fieldType: 'Color', fieldValues: 'RED,BLUE' }] },
+        ])
+        .withOptions({ entities: ['Bar'] });
+    });
+
+    it('should write the enum translations of the entities of the option', () => {
+      result.assertFile('src/main/webapp/i18n/en/color.json');
+      result.assertNoFile('src/main/webapp/i18n/en/size.json');
+    });
+  });
 });

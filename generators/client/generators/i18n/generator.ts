@@ -20,13 +20,15 @@
 import { startCase } from '../../../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../../../base-application/generator.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
-import { getEnumInfo } from '../../../base-application/support/enum.ts';
+import { getApplicationEnumInfo, getEnumReferencesToWrite } from '../../../base-application/support/application-enums.ts';
 import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../../languages/support/constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 
 export default class I18NGenerator extends ClientApplicationGenerator {
+  declare readonly customObjectNames: readonly ['enums'];
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();
@@ -212,24 +214,6 @@ export default class I18NGenerator extends ClientApplicationGenerator {
             });
           }
         }
-
-        for (const entity of entities.filter(entity => !entity.skipClient && !entity.builtInUser)) {
-          for (const field of entity.fields) {
-            if (!field.fieldIsEnum || field.clientConstantsAsValues) continue;
-            const { clientRootFolder, enumInstance, enumName, enumValues } = getEnumInfo(field, entity.clientRootFolder);
-            for (const { languageTag } of application.translationLanguages) {
-              application.addTranslation({
-                languageTag,
-                destinationFile: `${clientI18nDir}${languageTag}/${clientRootFolder}${enumInstance}.json`,
-                translation: {
-                  [frontendAppName]: {
-                    [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
-                  },
-                },
-              });
-            }
-          }
-        }
       },
     });
   }
@@ -287,5 +271,43 @@ export default class I18NGenerator extends ClientApplicationGenerator {
     if (languages?.some(lang => languagesToMigrate[lang as string])) {
       this.jhipsterConfig.languages = languages.map(lang => languagesToMigrate[lang as string] ?? lang);
     }
+  }
+
+  get writingObjects() {
+    return this.asWritingObjectsTaskGroup({
+      writeEnumTranslations({ application, enums }) {
+        const { clientI18nDir, frontendAppName } = application;
+        const { entities: entitiesToWrite } = this.options;
+        for (const applicationEnum of enums) {
+          // Once in the client root folder of each entity using it, as its translation file and keys are prefixed with it.
+          const entityClientRootFolders = new Set(
+            getEnumReferencesToWrite(applicationEnum, entitiesToWrite)
+              .filter(({ entity, field }) => !entity.skipClient && !entity.builtInUser && !field.clientConstantsAsValues)
+              .map(({ entity }) => entity.clientRootFolder),
+          );
+          for (const entityClientRootFolder of entityClientRootFolders) {
+            const { clientRootFolder, enumInstance, enumName, enumValues } = getApplicationEnumInfo(
+              applicationEnum,
+              entityClientRootFolder,
+            );
+            for (const { languageTag } of application.translationLanguages) {
+              application.addTranslation({
+                languageTag,
+                destinationFile: `${clientI18nDir}${languageTag}/${clientRootFolder}${enumInstance}.json`,
+                translation: {
+                  [frontendAppName]: {
+                    [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
+                  },
+                },
+              });
+            }
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.WRITING_OBJECTS]() {
+    return this.writingObjects;
   }
 }
