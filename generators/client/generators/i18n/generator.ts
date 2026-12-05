@@ -17,52 +17,13 @@
  * limitations under the License.
  */
 
-import { startCase } from '../../../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../../../base-application/generator.ts';
-import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
-import { getEnumInfo } from '../../../base-application/support/enum.ts';
 import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../../languages/support/constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
-import type { Entity as ClientEntity } from '../../types.d.ts';
 
-/** The texts of an entity in a language, its translation file: the content type field of a blob is shown with its blob. */
-const getEntityTranslationContext = (
-  application: { baseName: string; clientSrcDir: string; clientI18nDir: string; frontendAppName: string },
-  entity: ClientEntity,
-  languageTag: string,
-) => {
-  const { baseName, clientSrcDir, clientI18nDir, frontendAppName } = application;
-  return {
-    ...entity,
-    fields: entity.fields.filter(field => !isContentTypeField(field)),
-    baseName,
-    clientSrcDir,
-    clientI18nDir,
-    frontendAppName,
-    lang: languageTag,
-  };
-};
-
-/** The translation of each enum of an entity, its file prefixed with the client root folder of the entity. */
-const getEntityEnumTranslations = (entity: ClientEntity, frontendAppName: string) =>
-  entity.fields
-    .filter(field => field.fieldIsEnum && !field.clientConstantsAsValues)
-    .map(field => {
-      const { clientRootFolder, enumInstance, enumName, enumValues } = getEnumInfo(field, entity.clientRootFolder);
-      return {
-        file: `${clientRootFolder}${enumInstance}`,
-        translation: {
-          [frontendAppName]: {
-            [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
-          },
-        },
-      };
-    });
-
-/** The label of the menu entry of an entity, in the entities menu. */
-const getEntityMenuTranslationValue = (entity: ClientEntity) => entity.entityNameHumanized ?? startCase(entity.entityNameCapitalized);
+import { getEntityEnumTranslations, getEntityMenuTranslationValue, getEntityTranslationContext } from './internal/entity-translations.ts';
 
 export default class I18NGenerator extends ClientApplicationGenerator {
   async beforeQueue() {
