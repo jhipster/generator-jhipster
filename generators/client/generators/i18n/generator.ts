@@ -20,11 +20,41 @@
 import { startCase } from '../../../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../../../base-application/generator.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
-import { getApplicationEnumInfo, getEnumReferencesToWrite } from '../../../base-application/support/application-enums.ts';
+import {
+  ENUMS_CUSTOM_OBJECT,
+  getApplicationEnumInfo,
+  getEnumReferencesToWrite,
+} from '../../../base-application/support/application-enums.ts';
+import type { Enum } from '../../../base-application/types.d.ts';
 import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../../languages/support/constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
+import type { Entity as ClientEntity } from '../../types.d.ts';
+
+/**
+ * The client root folders of the entities using an enum the clients translate: once in each of them, as its translation file
+ * and keys are prefixed with it.
+ */
+const getEnumClientRootFolders = (references: Enum<ClientEntity, ClientEntity['fields'][number]>['references']): Set<string> =>
+  new Set(
+    references
+      .filter(({ entity, field }) => !entity.skipClient && !entity.builtInUser && !field.clientConstantsAsValues)
+      .map(({ entity }) => entity.clientRootFolder),
+  );
+
+/** The translation of an enum, its file prefixed with the client root folder of the entities using it. */
+const getEnumTranslation = (applicationEnum: Enum, entityClientRootFolder: string, frontendAppName: string) => {
+  const { clientRootFolder, enumInstance, enumName, enumValues } = getApplicationEnumInfo(applicationEnum, entityClientRootFolder);
+  return {
+    file: `${clientRootFolder}${enumInstance}`,
+    translation: {
+      [frontendAppName]: {
+        [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
+      },
+    },
+  };
+};
 
 export default class I18NGenerator extends ClientApplicationGenerator {
   declare readonly customObjectNames: readonly ['enums'];
@@ -273,33 +303,37 @@ export default class I18NGenerator extends ClientApplicationGenerator {
     }
   }
 
+  get postPreparingEnums() {
+    return this.asCustomObjectTaskGroup(ENUMS_CUSTOM_OBJECT, {
+      loadEnumTranslations({ application, enums }) {
+        // Read once the enums are prepared, before any file is written: the files of an application not translated read them.
+        for (const applicationEnum of enums) {
+          for (const entityClientRootFolder of getEnumClientRootFolders(applicationEnum.references)) {
+            const { translation } = getEnumTranslation(applicationEnum, entityClientRootFolder, application.frontendAppName);
+            for (const { languageTag } of application.translationLanguages) {
+              application.loadTranslation({ languageTag, translation });
+            }
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.objectPriority(ENUMS_CUSTOM_OBJECT, 'postPreparing')]() {
+    return this.postPreparingEnums;
+  }
+
   get writingObjects() {
     return this.asWritingObjectsTaskGroup({
       writeEnumTranslations({ application, enums }) {
         const { clientI18nDir, frontendAppName } = application;
         const { entities: entitiesToWrite } = this.options;
         for (const applicationEnum of enums) {
-          // Once in the client root folder of each entity using it, as its translation file and keys are prefixed with it.
-          const entityClientRootFolders = new Set(
-            getEnumReferencesToWrite(applicationEnum, entitiesToWrite)
-              .filter(({ entity, field }) => !entity.skipClient && !entity.builtInUser && !field.clientConstantsAsValues)
-              .map(({ entity }) => entity.clientRootFolder),
-          );
-          for (const entityClientRootFolder of entityClientRootFolders) {
-            const { clientRootFolder, enumInstance, enumName, enumValues } = getApplicationEnumInfo(
-              applicationEnum,
-              entityClientRootFolder,
-            );
+          const references = getEnumReferencesToWrite(applicationEnum, entitiesToWrite);
+          for (const entityClientRootFolder of getEnumClientRootFolders(references)) {
+            const { file, translation } = getEnumTranslation(applicationEnum, entityClientRootFolder, frontendAppName);
             for (const { languageTag } of application.translationLanguages) {
-              application.addTranslation({
-                languageTag,
-                destinationFile: `${clientI18nDir}${languageTag}/${clientRootFolder}${enumInstance}.json`,
-                translation: {
-                  [frontendAppName]: {
-                    [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
-                  },
-                },
-              });
+              application.addTranslation({ languageTag, destinationFile: `${clientI18nDir}${languageTag}/${file}.json`, translation });
             }
           }
         }

@@ -41,6 +41,11 @@ export type Application = {
   /** The translation of a key, with the values of its placeholders. */
   getWebappTranslation?: GetWebappTranslationCallback;
   /**
+   * Reads a translation of a language, for the native language and English, its fallback, before a generator writes its file
+   * (addTranslation): like the translation of an enum, read once the enums are prepared.
+   */
+  loadTranslation: (arg: { languageTag: string; translation: Record<string, any> }) => void;
+  /**
    * Adds a translation file of a language: written to its destination when the application is translated, and read for
    * the native language and English, its fallback.
    */
