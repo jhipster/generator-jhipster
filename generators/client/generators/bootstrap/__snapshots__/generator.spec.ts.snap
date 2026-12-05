@@ -4,7 +4,6 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
-  "appTranslationRoot": "jhipsterApp",
   "applicationType": "monolith",
   "applicationTypeAny": true,
   "applicationTypeGateway": false,
@@ -172,6 +171,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",

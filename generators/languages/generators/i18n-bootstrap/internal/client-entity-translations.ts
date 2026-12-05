@@ -24,27 +24,28 @@ import type { Entity as ClientEntity } from '../../../../client/types.d.ts';
 
 /**
  * The texts of an entity in a language, its translation file: the content type field of a blob is shown with its blob. Its keys
- * are rooted at the translation root of the application, the `frontendAppName` of the templates of the translations.
+ * are rooted at `i18nKeyRoot`, the root of the translation keys of the application: the `frontendAppName` of the templates of
+ * the translations.
  */
 export const getEntityTranslationContext = (
-  application: { baseName: string; appTranslationRoot: string; clientSrcDir?: string; clientI18nDir?: string },
+  application: { baseName: string; i18nKeyRoot: string; clientSrcDir?: string; clientI18nDir?: string },
   entity: ClientEntity,
   languageTag: string,
 ) => {
-  const { baseName, appTranslationRoot, clientSrcDir, clientI18nDir } = application;
+  const { baseName, i18nKeyRoot, clientSrcDir, clientI18nDir } = application;
   return {
     ...entity,
     fields: entity.fields.filter(field => !isContentTypeField(field)),
     baseName,
     clientSrcDir,
     clientI18nDir,
-    frontendAppName: appTranslationRoot,
+    frontendAppName: i18nKeyRoot,
     lang: languageTag,
   };
 };
 
 /** The translation of each enum of an entity, its file prefixed with the client root folder of the entity. */
-export const getEntityEnumTranslations = (entity: ClientEntity, appTranslationRoot: string) =>
+export const getEntityEnumTranslations = (entity: ClientEntity, i18nKeyRoot: string) =>
   entity.fields
     .filter(field => field.fieldIsEnum && !field.clientConstantsAsValues)
     .map(field => {
@@ -52,7 +53,7 @@ export const getEntityEnumTranslations = (entity: ClientEntity, appTranslationRo
       return {
         file: `${clientRootFolder}${enumInstance}`,
         translation: {
-          [appTranslationRoot]: {
+          [i18nKeyRoot]: {
             [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
           },
         },

@@ -4,7 +4,6 @@ exports[`generator - angular:bootstrap bootstrapping default config should prepa
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
-  "appTranslationRoot": "jhipsterApp",
   "applicationType": "monolith",
   "applicationTypeAny": true,
   "applicationTypeGateway": false,
@@ -171,6 +170,7 @@ exports[`generator - angular:bootstrap bootstrapping default config should prepa
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",

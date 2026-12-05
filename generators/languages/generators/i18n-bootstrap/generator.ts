@@ -47,7 +47,7 @@ const FALLBACK_LANGUAGE = 'en';
  * like the translation of an entity, `writeTranslationFiles` writes the loaded files the application uses when it is translated, and
  * `getWebappTranslation` gives the translation of a key: the native language and English, its fallback, are read without a file.
  * Once each entity is prepared, the translations of the entity, of its enums and of its menu entry are loaded, rooted at
- * `appTranslationRoot`, with every field: the generator writing them keeps the fields it uses.
+ * `i18nKeyRoot`, with every field: the generator writing them keeps the fields it uses.
  * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, read while preparing, are merged into the
  * translations, before any generator reads them, of the server and of the client: into the loaded file of the same name, the
  * translation of an entity of the same name, and the keys of a translation a generator loads or merges. Their
@@ -135,13 +135,13 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
         // Every field of every entity is read, whichever generator uses it: the client writes the fields it keeps.
         const entity = languagesEntity as unknown as ClientEntity;
         if (entity.builtInUser || entity.builtInUserManagement) return;
-        const { appTranslationRoot } = application;
+        const { i18nKeyRoot } = application;
         for (const { languageTag } of application.translationLanguages) {
           application.loadTranslation({
             languageTag,
             translation: application.getEntityTranslation(languageTag, getEntityTranslationContext(application, entity, languageTag)),
           });
-          for (const { file, translation } of getEntityEnumTranslations(entity, appTranslationRoot)) {
+          for (const { file, translation } of getEntityEnumTranslations(entity, i18nKeyRoot)) {
             application.loadTranslation({ languageTag, file, translation });
           }
           if (entity.entityTranslationKeyMenuPath.startsWith('global')) {

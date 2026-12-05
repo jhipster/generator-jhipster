@@ -59,7 +59,7 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should root the translations at the name the base name gives to a client application', () => {
-      expect(result.application!.appTranslationRoot).toBe('sampleApp');
+      expect(result.application!.i18nKeyRoot).toBe('sampleApp');
       expect(result.entities!.Foo).toMatchObject({ i18nKeyPrefix: 'sampleApp.foo' });
     });
   });
@@ -83,7 +83,7 @@ describe(`generator - ${generator}`, () => {
     }
 
     /** A generator of the application reading the root of its translations. */
-    class TranslationRootReader extends BaseApplicationGenerator {
+    class I18nKeyRootReader extends BaseApplicationGenerator {
       constructor(args: any, options: any, features: any) {
         super(args, options, { ...features, queueCommandTasks: false });
       }
@@ -96,8 +96,8 @@ describe(`generator - ${generator}`, () => {
 
       get [BaseApplicationGenerator.DEFAULT]() {
         return {
-          readTranslationRoot: ({ application, entities }: any) => {
-            read.appTranslationRoot = application.appTranslationRoot;
+          readI18nKeyRoot: ({ application, entities }: any) => {
+            read.i18nKeyRoot = application.i18nKeyRoot;
             read.i18nKeyPrefix = entities.find((entity: any) => entity.name === 'Foo').i18nKeyPrefix;
           },
         };
@@ -106,14 +106,14 @@ describe(`generator - ${generator}`, () => {
 
     before(async () => {
       await helpers
-        .run(TranslationRootReader)
+        .run(I18nKeyRootReader)
         .withJHipsterGenerators()
         .withGenerators([[ClientNaming, { namespace: 'test:client-naming' }]])
         .withJHipsterConfig({ baseName: 'sample', skipUserManagement: true }, [{ name: 'Foo' }]);
     });
 
     it('should root the translations at the name of the client application', () => {
-      expect(read).toEqual({ appTranslationRoot: 'otherApp', i18nKeyPrefix: 'otherApp.foo' });
+      expect(read).toEqual({ i18nKeyRoot: 'otherApp', i18nKeyPrefix: 'otherApp.foo' });
     });
   });
 });
