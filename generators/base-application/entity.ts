@@ -28,6 +28,7 @@ import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from
 import { camelCase, kebabCase, lowerFirst, pluralize, snakeCase, startCase, upperFirst } from '../../lib/utils/string-utils.ts';
 import { formatDocAsApiDescription } from '../java/support/doc.ts';
 
+import type { Enum } from './enums.ts';
 import { restNumberLimit, ruleNumber } from './internal/number-limits.ts';
 import { isFieldEnumType } from './internal/types/field-types.ts';
 import type { FakerWithRandexp } from './support/faker.ts';
@@ -61,6 +62,8 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
 
     fieldApiDescription: string | undefined;
 
+    /** The enum of the field, prepared once for the fields using it. */
+    enum?: Enum;
     enumFileName?: string;
     enumValues?: { name: string; value: string }[];
 
