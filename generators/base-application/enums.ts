@@ -18,8 +18,9 @@
  */
 import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from '../../lib/utils/object.ts';
 import { kebabCase, lowerFirst } from '../../lib/utils/string-utils.ts';
+import { formatDocAsJavaDoc } from '../java/support/doc.ts';
 
-import { getEnumValuesWithCustomValues } from './support/prepare-field.ts';
+import { type EnumNameValue, type EnumValuesData, getCustomValuesState, getEnumNameValues, splitEnumValues } from './support/enum.ts';
 
 /** The field using an enum, with its entity. */
 export type EnumReference<E = any, F = any> = {
@@ -44,18 +45,32 @@ export type Enum<E = any, F = any> = {
   references: EnumReference<E, F>[];
 } & Partial<EnumAddedProperties>;
 
-type EnumAddedProperties = {
+/** The properties of an enum, prepared once: the ones `getEnumInfo` gives for a field, the client root folder aside. */
+type EnumAddedProperties = EnumValuesData & {
   /** The name of the files of the enum. */
   enumFileName: string;
   /** The name of an instance of the enum. */
   enumInstance: string;
-  /** The values of the enum, with their custom value, the name when they have none. */
-  enumValues: { name: string; value: string }[];
+  /** The name of the enum, its type. */
+  enumName: string;
+  /** The documentation of the enum, as a Javadoc. */
+  enumJavadoc: string | undefined;
+  /** The values as declared, each one trimmed: `B (b)`. */
+  enums: string[];
+  /** The values of the enum, with their custom value, the name when they have none, and the Javadoc of their documentation. */
+  enumValues: EnumNameValue[];
 };
 
 export const mutateEnum = {
   __override__: false,
   enumFileName: ({ name }) => kebabCase(name),
   enumInstance: ({ name }) => lowerFirst(name),
-  enumValues: ({ values }) => getEnumValuesWithCustomValues(values),
+  enumName: ({ name }) => name,
+  enumJavadoc: ({ documentation }) => documentation && formatDocAsJavaDoc(documentation),
+  enums: ({ values }) => splitEnumValues(values),
+  withoutCustomValues: ({ enums }) => getCustomValuesState(enums!).withoutCustomValues,
+  withSomeCustomValues: ({ enums }) => getCustomValuesState(enums!).withSomeCustomValues,
+  withCustomValues: ({ enums }) => getCustomValuesState(enums!).withCustomValues,
+  enumValues: ({ enums, withoutCustomValues, valuesDocumentation }) =>
+    getEnumNameValues(enums!, { withoutCustomValues: withoutCustomValues! }, valuesDocumentation),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Enum>, EnumAddedProperties>;

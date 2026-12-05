@@ -23,7 +23,6 @@ import type { Field as BaseField } from '../../../lib/jhipster/types/field.ts';
 import type { Enum } from '../enums.ts';
 import type { Entity as BaseApplicationEntity, Field as BaseApplicationField } from '../types.d.ts';
 
-import { getEnumInfo } from './enum.ts';
 import { getEnumValuesWithCustomValues } from './prepare-field.ts';
 
 /** The name of the custom object of the enums of the application. */
@@ -82,20 +81,25 @@ export const loadApplicationEnums = (entities: BaseEntity[]): Enum<BaseApplicati
 };
 
 /**
- * The enum info of an enum of the application, as `getEnumInfo` gives the one of a field using it.
+ * The enum info of an enum of the application, prepared once (`mutateEnum`), as `getEnumInfo` gives the one of a field using
+ * it.
  * @param clientRootFolder - the client root folder of the entity the enum is written for
  */
-export const getApplicationEnumInfo = (applicationEnum: Enum, clientRootFolder?: string) =>
-  getEnumInfo(
-    {
-      fieldType: applicationEnum.name,
-      fieldValues: applicationEnum.values,
-      fieldTypeDocumentation: applicationEnum.documentation,
-      fieldValuesJavadocs: applicationEnum.valuesDocumentation,
-      enumInstance: applicationEnum.enumInstance,
-    },
-    clientRootFolder,
-  );
+export const getApplicationEnumInfo = (applicationEnum: Enum, clientRootFolder?: string) => {
+  const { enumName, enumJavadoc, enumInstance, enums, withoutCustomValues, withSomeCustomValues, withCustomValues, enumValues } =
+    applicationEnum;
+  return {
+    enumName: enumName!,
+    enumJavadoc,
+    enumInstance: enumInstance!,
+    enums: enums!,
+    withoutCustomValues: withoutCustomValues!,
+    withSomeCustomValues: withSomeCustomValues!,
+    withCustomValues: withCustomValues!,
+    enumValues: enumValues!,
+    clientRootFolder: clientRootFolder ? `${clientRootFolder}-` : '',
+  };
+};
 
 /**
  * The uses of the enums by the entities written: every entity, or the ones of the entities option.
