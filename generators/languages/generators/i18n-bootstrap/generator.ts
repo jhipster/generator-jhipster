@@ -22,6 +22,7 @@ import merge from 'lodash-es/merge.js';
 
 import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
+import { ENUMS_CUSTOM_OBJECT } from '../../../base-application/support/application-enums.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../support/constants.ts';
 import { findLanguageForTag } from '../../support/languages.ts';
@@ -31,10 +32,10 @@ import type { Application as LanguagesApplication, Entity as LanguagesEntity, So
 import {
   type EntityTranslationTexts,
   buildEntityTranslation,
-  getEntityEnumTranslations,
   getEntityMenuTranslationValue,
   getEntityTranslationContext,
 } from './internal/entity-translations.ts';
+import { getEnumClientRootFolders, getEnumTranslation } from './internal/enum-translations.ts';
 import { getWebappTranslationPreparation } from './internal/webapp-translations.ts';
 import { findTranslationSource, findTranslationSources, prepareTranslation } from './support/translation-file.ts';
 import type { Application as I18nApplication, TranslationFiles } from './types.d.ts';
@@ -46,9 +47,10 @@ const FALLBACK_LANGUAGE = 'en';
  * translated, `loadTranslationFiles` loads all the files of each of them, `loadTranslation` loads a translation a generator gives,
  * like the translation of an entity, `writeTranslationFiles` writes the loaded files the application uses when it is translated, and
  * `getWebappTranslation` gives the translation of a key: the native language and English, its fallback, are read without a file.
- * Once each entity is prepared, the translations of the entity, of its enums and of its menu entry are loaded, rooted at
- * `i18nKeyRoot`, with every field: the generator writing them keeps the fields it uses. The entity commands read the translation
- * files the application has, and the translations the generators load take over them.
+ * Once each entity is prepared, the translations of the entity and of its menu entry are loaded, and once the enums are
+ * prepared, the translation of each enum, rooted at `i18nKeyRoot`, for every entity and field: the generator writing
+ * them keeps the ones it uses. The entity commands read the translation files the application has, and the translations
+ * the generators load take over them.
  * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, read while preparing, are merged into the
  * translations, before any generator reads them, of the server and of the client: into the loaded file of the same name, the
  * translation of an entity of the same name, and the keys of a translation a generator loads or merges. Their
@@ -61,6 +63,8 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   any,
   LanguagesSource
 > {
+  declare readonly customObjectNames: readonly ['enums'];
+
   translationData!: TranslationData;
   /** The translation files loaded, by language and by the name of the file. */
   loadedTranslations: Record<string, Record<string, Record<string, any>>> = {};
@@ -138,11 +142,9 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
         // Read once the entity is prepared, before any file is written: the files of an application not translated read them.
         // Every field of every entity is read, whichever generator uses it: the client writes the fields it keeps.
         if (entity.builtInUser || entity.builtInUserManagement) return;
-        const { i18nKeyRoot, nativeLanguage } = application;
+        // The translations of its enums are read once the enums are prepared.
+        const { nativeLanguage } = application;
         for (const { languageTag } of application.translationLanguages) {
-          for (const { file, translation } of getEntityEnumTranslations(entity, i18nKeyRoot)) {
-            application.loadTranslation({ languageTag, file, translation });
-          }
           // Loaded without a file, a translation is read for the native language and English, its fallback, only.
           if (languageTag !== nativeLanguage && languageTag !== FALLBACK_LANGUAGE) continue;
           application.loadTranslation({
@@ -208,6 +210,28 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
 
   get [BaseApplicationGenerator.DEFAULT]() {
     return this.default;
+  }
+
+  get postPreparingEnums() {
+    return this.asCustomObjectTaskGroup(ENUMS_CUSTOM_OBJECT, {
+      loadEnumTranslations({ application, enums }) {
+        // Read once the enums are prepared, before any file is written: the files of an application not translated read them.
+        // Read for every entity using them, whichever generator uses it: the client writes the files of the entities it keeps.
+        const { i18nKeyRoot } = application;
+        for (const applicationEnum of enums) {
+          for (const entityClientRootFolder of getEnumClientRootFolders(applicationEnum.references)) {
+            const { file, translation } = getEnumTranslation(applicationEnum, entityClientRootFolder, i18nKeyRoot);
+            for (const { languageTag } of application.translationLanguages) {
+              application.loadTranslation({ languageTag, file, translation });
+            }
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.objectPriority(ENUMS_CUSTOM_OBJECT, 'postPreparing')]() {
+    return this.postPreparingEnums;
   }
 
   /**
