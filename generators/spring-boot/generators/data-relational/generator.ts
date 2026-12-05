@@ -21,6 +21,7 @@ import assert from 'node:assert';
 
 import { databaseTypes } from '../../../../lib/jhipster/index.ts';
 import { isReservedTableName } from '../../../../lib/jhipster/reserved-keywords.ts';
+import { getDBCExtraOption } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 
 import cleanupTask from './cleanup.ts';
@@ -32,7 +33,7 @@ import {
   getTestcontainerSupport,
   javaSqlDatabaseArtifacts,
 } from './internal/dependencies.ts';
-import { getDBCExtraOption, getJdbcUrl, getR2dbcUrl } from './support/index.ts';
+import { getJdbcUrl, getR2dbcUrl } from './support/index.ts';
 import type {
   Application as SpringDataRelationalApplication,
   Config as SpringDataRelationalConfig,

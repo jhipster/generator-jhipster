@@ -229,9 +229,6 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
 
     communicationSpringWebsocket: boolean;
 
-    /** @deprecated Spring Boot 3 is no longer supported, always true. */
-    springBoot4: boolean;
-
     hibernateNamingPhysicalStrategy?: string;
     hibernateNamingImplicitStrategy?: string;
   };
