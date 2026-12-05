@@ -55,7 +55,6 @@ const expectedEntity = (entity: any) => ({
   resetFakerSeed: expect.any(Function),
 
   otherEntities: expect.any(Array),
-  regularEagerRelations: expect.any(Array),
   reactiveEagerRelations: expect.any(Array),
   reactiveRegularEagerRelations: expect.any(Array),
 

@@ -3,6 +3,7 @@ import type {
   ExportGeneratorOptionsFromCommand,
   ExportStoragePropertiesFromCommand,
 } from '../../lib/command/index.ts';
+import type { DatabaseEntity } from '../base-application/generators/database-bootstrap/types.d.ts';
 import type { Entity as BaseApplicationEntity, Features as BaseApplicationFeatures } from '../base-application/types.ts';
 import type {
   Application as CommonApplication,
@@ -20,7 +21,6 @@ import type {
   Source as JavaSource,
 } from '../java/types.ts';
 import type { Relationship as LanguagesRelationship } from '../languages/types.d.ts';
-import type { DatabaseEntity } from '../liquibase/types.ts';
 
 import type { ServerAddedApplicationProperties } from './application.ts';
 import type Command from './command.ts';

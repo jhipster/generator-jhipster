@@ -39,7 +39,7 @@ import type { Options as BootstrapOptions } from '../bootstrap/types.d.ts';
 import { GENERATOR_JHIPSTER, JHIPSTER_CONFIG_DIR } from '../generator-constants.ts';
 import type { Options as GitOptions } from '../git/types.d.ts';
 
-import { allNewApplications, resolveJDLDefinitions, resolveJDLDefinitionsOf } from './internal/index.ts';
+import { allNewApplications, resolveJDLDefinitionsOf } from './internal/index.ts';
 import type { Config as JdlConfig, Options as JdlOptions } from './types.ts';
 
 /**
@@ -183,7 +183,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
             skipDeploymentFileGeneration: true,
           },
           // The cli passes the definitions; run through the environment with blueprints, they are built as the cli does.
-          resolveJDLDefinitions(this.options) ??
+          this.options.jdlDefinitions ??
             (blueprints ?
               resolveJDLDefinitionsOf({
                 blueprints,
