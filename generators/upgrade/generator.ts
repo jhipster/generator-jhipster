@@ -187,7 +187,8 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
           }
           // Regenerate sources
           this.log.info(`Regenerating sources using ${this.executable} executable`);
-          await this.spawn('npx', ['--no', this.executable, ...customCliOptions, ...DEFAULT_CLI_OPTIONS.split(' ')], {
+          // `--` stops npx from parsing the options that follow, like --force, as its own
+          await this.spawn('npx', ['--no', '--', this.executable, ...customCliOptions, ...DEFAULT_CLI_OPTIONS.split(' ')], {
             stdio: this.spawnStdio,
           });
         }
