@@ -21,6 +21,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
+import BaseApplicationGenerator from '../../../base-application/index.ts';
+
 import Generator from './generator.ts';
 
 import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
@@ -44,7 +46,7 @@ describe(`generator - ${generator}`, () => {
       await helpers
         .runJHipster(generator)
         .withMockedJHipsterGenerators()
-        .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr', 'en'] })
+        .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr', 'en'], skipUserManagement: true })
         .withTask('postPreparing', function ({ application }: any) {
           application.loadTranslation({ languageTag: 'fr', file: 'home', translation });
           // Read only, without its file.
@@ -73,7 +75,7 @@ describe(`generator - ${generator}`, () => {
       await helpers
         .runJHipster(generator)
         .withMockedJHipsterGenerators()
-        .withJHipsterConfig({ enableTranslation: false, nativeLanguage: 'fr' })
+        .withJHipsterConfig({ enableTranslation: false, nativeLanguage: 'fr', skipUserManagement: true })
         .withTask('postPreparing', function ({ application }: any) {
           application.loadTranslation({ languageTag: 'fr', file: 'home', translation });
           application.loadTranslation({ languageTag: 'en', file: 'home', translation: { home: { title: 'Hi', subtitle: 'Home' } } });
@@ -126,7 +128,7 @@ describe(`generator - ${generator}`, () => {
         await helpers
           .runJHipster(generator)
           .withMockedJHipsterGenerators()
-          .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'] })
+          .withJHipsterConfig({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'], skipUserManagement: true })
           .withTask('writing', loadAndWrite);
       });
 
@@ -403,6 +405,105 @@ describe(`generator - ${generator}`, () => {
       it('should read the translation', () => {
         expect(result.application!.getWebappTranslation!('global.menu.entities.order')).toBe('Commande');
       });
+    });
+  });
+
+  describe('loading the translations of the entities, with an application not translated', () => {
+    const translations: Record<string, string> = {};
+
+    /** A generator of the application reading the translations before the files are written. */
+    class TranslationReader extends BaseApplicationGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, { ...features, queueCommandTasks: false });
+      }
+
+      async beforeQueue() {
+        await this.dependsOnJHipster('jhipster:languages:i18n-bootstrap');
+      }
+
+      get [BaseApplicationGenerator.DEFAULT]() {
+        return {
+          readTranslations: ({ application }: any) => {
+            translations.title = application.getWebappTranslation('sampleApp.foo.home.title');
+            translations.field = application.getWebappTranslation('sampleApp.foo.myEnum');
+            translations.french = application.getWebappTranslation('sampleApp.MyEnum.FRENCH');
+            translations.english = application.getWebappTranslation('sampleApp.MyEnum.ENGLISH');
+            translations.menu = application.getWebappTranslation('global.menu.entities.foo');
+            translations.skippedField = application.getWebappTranslation('sampleApp.foo.hidden');
+            translations.skippedEntity = application.getWebappTranslation('sampleApp.bar.home.title');
+          },
+        };
+      }
+    }
+
+    before(async () => {
+      await helpers
+        .run(TranslationReader)
+        // The bootstrap of the translations runs, with the bootstraps it depends on only.
+        .withJHipsterGenerators()
+        .withJHipsterConfig({ baseName: 'sample', enableTranslation: false, skipUserManagement: true }, [
+          {
+            name: 'Foo',
+            fields: [
+              { fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH (fr),ENGLISH' },
+              { fieldName: 'hidden', fieldType: 'String', options: { skipClient: true } },
+            ],
+          },
+          { name: 'Bar', skipClient: true },
+        ]);
+    });
+
+    it('should read the translations of each entity before the files are written, the ones the clients skip too', () => {
+      expect(translations).toEqual({
+        title: 'Foos',
+        field: 'My Enum',
+        french: 'fr',
+        english: 'ENGLISH',
+        menu: 'Foo',
+        skippedField: 'Hidden',
+        skippedEntity: 'Bars',
+      });
+    });
+  });
+
+  describe('loading the translations of the entities, with a translation of an entity in the project', () => {
+    const translations: Record<string, string> = {};
+
+    /** A generator of the application reading the translations once the files are written. */
+    class TranslationReader extends BaseApplicationGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, { ...features, queueCommandTasks: false });
+      }
+
+      async beforeQueue() {
+        await this.dependsOnJHipster('jhipster:languages:i18n-bootstrap');
+      }
+
+      get [BaseApplicationGenerator.POST_WRITING]() {
+        return {
+          readTranslations: ({ application }: any) => {
+            translations.title = application.getWebappTranslation('sampleApp.foo.home.title');
+            translations.french = application.getWebappTranslation('sampleApp.MyEnum.FRENCH');
+          },
+        };
+      }
+    }
+
+    before(async () => {
+      await helpers
+        .run(TranslationReader)
+        .withJHipsterGenerators()
+        .withJHipsterConfig({ baseName: 'sample', enableTranslation: false, skipUserManagement: true }, [
+          { name: 'Foo', fields: [{ fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH (fr),ENGLISH' }] },
+        ])
+        .withFiles({
+          '.blueprint/i18n/en/foo.json': { sampleApp: { foo: { home: { title: 'Les Foos' } } } },
+          '.blueprint/i18n/en/myEnum.json': { sampleApp: { MyEnum: { FRENCH: 'Français' } } },
+        });
+    });
+
+    it('should read the translations of the project', () => {
+      expect(translations).toEqual({ title: 'Les Foos', french: 'Français' });
     });
   });
 });

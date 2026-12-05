@@ -22,12 +22,18 @@ import merge from 'lodash-es/merge.js';
 
 import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
+import type { Entity as ClientEntity } from '../../../client/types.d.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../support/constants.ts';
 import { findLanguageForTag } from '../../support/languages.ts';
 import TranslationData from '../../translation-data.ts';
 import type { Application as LanguagesApplication, Entity as LanguagesEntity, Source as LanguagesSource } from '../../types.ts';
 
+import {
+  getEntityEnumTranslations,
+  getEntityMenuTranslationValue,
+  getEntityTranslationContext,
+} from './internal/client-entity-translations.ts';
 import { type EntityTranslationTexts, buildEntityTranslation } from './internal/entity-translations.ts';
 import { getWebappTranslationPreparation } from './internal/webapp-translations.ts';
 import { findTranslationSource, findTranslationSources, prepareTranslation } from './support/translation-file.ts';
@@ -40,6 +46,8 @@ const FALLBACK_LANGUAGE = 'en';
  * translated, `loadTranslationFiles` loads all the files of each of them, `loadTranslation` loads a translation a generator gives,
  * like the translation of an entity, `writeTranslationFiles` writes the loaded files the application uses when it is translated, and
  * `getWebappTranslation` gives the translation of a key: the native language and English, its fallback, are read without a file.
+ * Once each entity is prepared, the translations of the entity, of its enums and of its menu entry are loaded, rooted at
+ * `appTranslationRoot`, with every field: the generator writing them keeps the fields it uses.
  * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, read while preparing, are merged into the
  * translations, before any generator reads them, of the server and of the client: into the loaded file of the same name, the
  * translation of an entity of the same name, and the keys of a translation a generator loads or merges. Their
@@ -118,6 +126,38 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
 
   get [BaseApplicationGenerator.PREPARING]() {
     return this.preparing;
+  }
+
+  get postPreparingEachEntity() {
+    return this.asPostPreparingEachEntityTaskGroup({
+      loadEntityTranslations({ application, entity: languagesEntity }) {
+        // Read once the entity is prepared, before any file is written: the files of an application not translated read them.
+        // Every field of every entity is read, whichever generator uses it: the client writes the fields it keeps.
+        const entity = languagesEntity as unknown as ClientEntity;
+        if (entity.builtInUser || entity.builtInUserManagement) return;
+        const { appTranslationRoot } = application;
+        for (const { languageTag } of application.translationLanguages) {
+          application.loadTranslation({
+            languageTag,
+            translation: application.getEntityTranslation(languageTag, getEntityTranslationContext(application, entity, languageTag)),
+          });
+          for (const { file, translation } of getEntityEnumTranslations(entity, appTranslationRoot)) {
+            application.loadTranslation({ languageTag, file, translation });
+          }
+          if (entity.entityTranslationKeyMenuPath.startsWith('global')) {
+            // Read only: merged into the global file by the needle of the menu, once the entities are written.
+            application.loadTranslation({
+              languageTag,
+              translation: { global: { menu: { entities: { [entity.entityTranslationKeyMenu]: getEntityMenuTranslationValue(entity) } } } },
+            });
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
+    return this.postPreparingEachEntity;
   }
 
   get default() {
