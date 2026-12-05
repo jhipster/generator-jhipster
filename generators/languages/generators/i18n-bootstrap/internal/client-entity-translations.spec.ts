@@ -25,9 +25,9 @@ import { getEntityEnumTranslations, getEntityMenuTranslationValue, getEntityTran
 const entity = (entity: Record<string, any>) => entity as unknown as ClientEntity;
 
 describe('generator - languages:i18n-bootstrap - internal - getEntityTranslationContext', () => {
-  const application = { baseName: 'sample', clientSrcDir: 'src/', clientI18nDir: 'i18n/', appTranslationRoot: 'sampleApp' };
+  const application = { baseName: 'sample', clientSrcDir: 'src/', clientI18nDir: 'i18n/', i18nKeyRoot: 'sampleApp' };
 
-  it('should give the texts of the entity in the language, rooted at the translation root, without the content type field of a blob', () => {
+  it('should give the texts of the entity in the language, rooted at the root of the translation keys, without the content type field of a blob', () => {
     const context = getEntityTranslationContext(
       application,
       entity({

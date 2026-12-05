@@ -44,7 +44,7 @@ export type LanguagesPreparingAddedApplicationProperties = {
    * The root of the keys of the translations of the application, like the ones of its entities, whichever generator reads them:
    * the name of the client application.
    */
-  appTranslationRoot: string;
+  i18nKeyRoot: string;
 };
 
 export type LanguagesAddedApplicationProperties = LanguagesLoadingAddedApplicationProperties & LanguagesPreparingAddedApplicationProperties;
@@ -120,7 +120,7 @@ export const mutateApplicationPreparing = {
     },
   ),
   // Applied once every generator prepared the application, the name of the client application a blueprint gives included.
-  appTranslationRoot: ({ baseName, frontendAppName }: Application) => frontendAppName ?? getFrontendAppName({ baseName }),
+  i18nKeyRoot: ({ baseName, frontendAppName }: Application) => frontendAppName ?? getFrontendAppName({ baseName }),
   enableI18nRTL: ({ nativeLanguageDefinition, languagesDefinition }: LanguagesAddedApplicationProperties) =>
     nativeLanguageDefinition.rtl || languagesDefinition.some(lang => lang.rtl),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Application>, LanguagesPreparingAddedApplicationProperties>;

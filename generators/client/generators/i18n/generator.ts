@@ -187,7 +187,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
         }
 
         // The translation of each entity, without the fields the clients skip, is built when it is written.
-        const { appTranslationRoot, clientI18nDir } = application;
+        const { i18nKeyRoot, clientI18nDir } = application;
         const destinationFile = (languageTag: string, file: string) => `${clientI18nDir}${languageTag}/${file}.json`;
         for (const entity of entitiesToWriteTranslationFor.filter(entity => !entity.builtInUserManagement)) {
           for (const { languageTag } of application.translationLanguages) {
@@ -208,7 +208,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
         application.writeTranslationFiles({
           files: entities
             .filter(entity => !entity.skipClient && !entity.builtInUser)
-            .flatMap(entity => getEntityEnumTranslations(entity, appTranslationRoot).map(({ file }) => file)),
+            .flatMap(entity => getEntityEnumTranslations(entity, i18nKeyRoot).map(({ file }) => file)),
           destinationFile,
         });
       },

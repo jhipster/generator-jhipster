@@ -4,7 +4,6 @@ exports[`generator - vue:bootstrap bootstrapping default config should prepare a
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
-  "appTranslationRoot": "jhipsterApp",
   "applicationType": "monolith",
   "applicationTypeAny": true,
   "applicationTypeGateway": false,
@@ -134,6 +133,7 @@ exports[`generator - vue:bootstrap bootstrapping default config should prepare a
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",
