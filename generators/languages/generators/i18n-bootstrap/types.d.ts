@@ -41,15 +41,11 @@ export type Application = {
   /** The translation of a key, with the values of its placeholders. */
   getWebappTranslation?: GetWebappTranslationCallback;
   /**
-   * Reads a translation of a language, for the native language and English, its fallback, before a generator writes its file
-   * (addTranslation): like the translations of an entity, read once the entity is prepared.
+   * Loads a translation of a language a generator gives, like the translation of an entity, loaded once the entity is
+   * prepared: read for the native language and English, its fallback, and, given the name of its file, written by
+   * writeTranslationFiles.
    */
-  loadTranslation: (arg: { languageTag: string; translation: Record<string, any> }) => void;
-  /**
-   * Adds a translation file of a language: written to its destination when the application is translated, and read for
-   * the native language and English, its fallback.
-   */
-  addTranslation: (arg: { languageTag: string; destinationFile: string; translation: Record<string, any> }) => void;
+  loadTranslation: (arg: { languageTag: string; file?: string; translation: Record<string, any> }) => void;
   /**
    * Merges a translation into a translation file of a language, like the entities of a menu: merged into the file when the
    * application is translated, and read for the native language and English, its fallback.
