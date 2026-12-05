@@ -20,6 +20,7 @@
 import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
+import { enumFiles } from './entity-files.ts';
 import Generator from './index.ts';
 
 import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
@@ -191,6 +192,57 @@ describe(`generator - ${generator}`, () => {
 
     it('should not contain jakarta', () => {
       result.assertNoFile('src/main/java/com/mycompany/myapp/domain/Foo.java');
+    });
+  });
+
+  describe('with an enum of entities of several packages', () => {
+    const writtenEnums: string[] = [];
+
+    before(async () => {
+      const myEnum = { fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH,ENGLISH' };
+      await helpers
+        .runJHipster<Generator>(generator)
+        .withJHipsterConfig({}, [
+          { name: 'Foo', fields: [myEnum] },
+          { name: 'Bar', fields: [{ ...myEnum, fieldName: 'otherEnum' }] },
+          { name: 'Baz', entityPackage: 'other', fields: [myEnum] },
+          { name: 'Qux', skipServer: true, entityPackage: 'skipped', fields: [myEnum] },
+        ])
+        .onGenerator(generator => {
+          const writeFiles = generator.writeFiles.bind(generator);
+          generator.writeFiles = (options: any) => {
+            if (options.sections === enumFiles) {
+              writtenEnums.push(options.context.entityAbsolutePackage);
+            }
+            return writeFiles(options);
+          };
+        });
+    });
+
+    it('should write the enum once in the package of each entity using it on the server', () => {
+      expect(writtenEnums).toEqual(['com.mycompany.myapp', 'com.mycompany.myapp.other']);
+      expect(Object.keys(result.getStateSnapshot('**/enumeration/**')).sort()).toEqual([
+        'src/main/java/com/mycompany/myapp/domain/enumeration/MyEnum.java',
+        'src/main/java/com/mycompany/myapp/other/domain/enumeration/MyEnum.java',
+      ]);
+    });
+  });
+
+  describe('with the entities option', () => {
+    before(async () => {
+      await helpers
+        .runJHipster<Generator>(generator)
+        .withJHipsterConfig({}, [
+          { name: 'Foo', fields: [{ fieldName: 'size', fieldType: 'Size', fieldValues: 'S,M' }] },
+          { name: 'Bar', fields: [{ fieldName: 'color', fieldType: 'Color', fieldValues: 'RED,BLUE' }] },
+        ])
+        .withOptions({ entities: ['Bar'] });
+    });
+
+    it('should write the enums of the entities of the option', () => {
+      expect(Object.keys(result.getStateSnapshot('**/enumeration/**'))).toEqual([
+        'src/main/java/com/mycompany/myapp/domain/enumeration/Color.java',
+      ]);
     });
   });
 
