@@ -431,6 +431,7 @@ describe(`generator - ${generator}`, () => {
             translations.menu = application.getWebappTranslation('global.menu.entities.foo');
             translations.skippedField = application.getWebappTranslation('sampleApp.foo.hidden');
             translations.skippedEntity = application.getWebappTranslation('sampleApp.bar.home.title');
+            translations.skippedEnum = application.getWebappTranslation('sampleApp.Status.ON');
           },
         };
       }
@@ -449,7 +450,7 @@ describe(`generator - ${generator}`, () => {
               { fieldName: 'hidden', fieldType: 'String', options: { skipClient: true } },
             ],
           },
-          { name: 'Bar', skipClient: true },
+          { name: 'Bar', skipClient: true, fields: [{ fieldName: 'status', fieldType: 'Status', fieldValues: 'ON (on)' }] },
         ]);
     });
 
@@ -462,6 +463,7 @@ describe(`generator - ${generator}`, () => {
         menu: 'Foo',
         skippedField: 'Hidden',
         skippedEntity: 'Bars',
+        skippedEnum: 'on',
       });
     });
   });
