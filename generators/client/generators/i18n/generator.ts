@@ -206,9 +206,14 @@ export default class I18NGenerator extends ClientApplicationGenerator {
         });
         // The translations of the enums loaded once each entity is prepared.
         application.writeTranslationFiles({
-          files: entities
-            .filter(entity => !entity.skipClient && !entity.builtInUser)
-            .flatMap(entity => getEntityEnumTranslations(entity, i18nKeyRoot).map(({ file }) => file)),
+          // Once each: the entities sharing an enum share its file.
+          files: [
+            ...new Set(
+              entities
+                .filter(entity => !entity.skipClient && !entity.builtInUser)
+                .flatMap(entity => getEntityEnumTranslations(entity, i18nKeyRoot).map(({ file }) => file)),
+            ),
+          ],
           destinationFile,
         });
       },

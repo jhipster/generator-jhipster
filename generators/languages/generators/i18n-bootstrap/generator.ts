@@ -47,7 +47,8 @@ const FALLBACK_LANGUAGE = 'en';
  * like the translation of an entity, `writeTranslationFiles` writes the loaded files the application uses when it is translated, and
  * `getWebappTranslation` gives the translation of a key: the native language and English, its fallback, are read without a file.
  * Once each entity is prepared, the translations of the entity, of its enums and of its menu entry are loaded, rooted at
- * `i18nKeyRoot`, with every field: the generator writing them keeps the fields it uses.
+ * `i18nKeyRoot`, with every field: the generator writing them keeps the fields it uses. The entity commands read the translation
+ * files the application has, and the translations the generators load take over them.
  * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, read while preparing, are merged into the
  * translations, before any generator reads them, of the server and of the client: into the loaded file of the same name, the
  * translation of an entity of the same name, and the keys of a translation a generator loads or merges. Their
@@ -65,6 +66,8 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   loadedTranslations: Record<string, Record<string, Record<string, any>>> = {};
   /** The translation files of the project, by language and by the name of the file. */
   projectTranslations: Record<string, Record<string, Record<string, any>>> = {};
+  /** The translations the generators loaded, newer than the translation files the entity commands read. */
+  generatorTranslations: { languageTag: string; translation: Record<string, any> }[] = [];
 
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -97,6 +100,7 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
               if (file) {
                 (this.loadedTranslations[languageTag] ??= {})[file] = translation;
               }
+              this.generatorTranslations.push({ languageTag, translation });
               this.mergeLoadedTranslation(application, languageTag, translation);
             },
           mergeTranslation:
@@ -134,15 +138,17 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
         // Read once the entity is prepared, before any file is written: the files of an application not translated read them.
         // Every field of every entity is read, whichever generator uses it: the client writes the fields it keeps.
         if (entity.builtInUser || entity.builtInUserManagement) return;
-        const { i18nKeyRoot } = application;
+        const { i18nKeyRoot, nativeLanguage } = application;
         for (const { languageTag } of application.translationLanguages) {
+          for (const { file, translation } of getEntityEnumTranslations(entity, i18nKeyRoot)) {
+            application.loadTranslation({ languageTag, file, translation });
+          }
+          // Loaded without a file, a translation is read for the native language and English, its fallback, only.
+          if (languageTag !== nativeLanguage && languageTag !== FALLBACK_LANGUAGE) continue;
           application.loadTranslation({
             languageTag,
             translation: application.getEntityTranslation(languageTag, getEntityTranslationContext(application, entity, languageTag)),
           });
-          for (const { file, translation } of getEntityEnumTranslations(entity, i18nKeyRoot)) {
-            application.loadTranslation({ languageTag, file, translation });
-          }
           if (entity.entityTranslationKeyMenuPath.startsWith('global')) {
             // Read only: merged into the global file by the needle of the menu, once the entities are written.
             application.loadTranslation({
@@ -179,6 +185,10 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
           for (const file of this.globDestinationFiles(`${clientI18nDir}${languageTag}/*.json`)) {
             this.mergeLoadedTranslation(application, languageTag, this.readDestinationJSON(file) as Record<string, any>);
           }
+        }
+        // The translations the generators loaded, like the ones of the entities, are newer than the files: they take over.
+        for (const { languageTag, translation } of this.generatorTranslations) {
+          this.mergeLoadedTranslation(application, languageTag, translation);
         }
       },
       loadProjectTranslations({ application }) {
