@@ -53,11 +53,10 @@ describe('/account/settings', () => {
   });
 
   beforeEach(() => {
+    cy.intercept('POST', '/api/account').as('settingsSave');
     cy.login(username, password);
     cy.visit('/account/settings');
     cy.get(emailSettingsSelector).should('have.value', testUserEmail);
-
-    cy.intercept('POST', '/api/account').as('settingsSave');
   });
 
   afterEach(() => {
