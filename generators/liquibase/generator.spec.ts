@@ -119,6 +119,7 @@ describe(`generator - ${generator}`, () => {
           `<changeSet id="${annotations.textBlobLargeObjectsChangelogDate}-summary" author="jhipster" dbms="postgresql">`,
         );
         runResult.assertFileContent(file, "SET content = convert_from(lo_get(content::bigint::oid), 'UTF8')");
+        runResult.assertFileContent(file, '<columnExists tableName="post" columnName="content"/>');
         runResult.assertNoFileContent(file, 'image');
       });
 

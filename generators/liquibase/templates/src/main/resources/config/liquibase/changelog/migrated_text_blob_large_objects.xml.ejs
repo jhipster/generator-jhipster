@@ -21,11 +21,15 @@
     <!--
         JHipster 8.0.0 to 9.4.0 mapped a TextBlob field to @Lob String, which Hibernate saves on PostgreSQL as a large object,
         storing its OID in the text column. These fields are now mapped as text: copy the content of each large object back
-        into its column and delete the large object. Rows that already hold text are left alone.
+        into its column and delete the large object. Rows that already hold text are left alone. A column that doesn't exist
+        yet at this point, in a new database or after a later rename, has no large objects to move.
     -->
 <%_ for (const field of textBlobFields) { _%>
     <changeSet id="<%- changelogDate %>-<%- field.columnName %>" author="jhipster" dbms="postgresql">
         <validCheckSum>ANY</validCheckSum>
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="<%- entity.entityTableName %>" columnName="<%- field.columnName %>"/>
+        </preConditions>
         <sql splitStatements="false">
             DO $$
             DECLARE

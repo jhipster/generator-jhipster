@@ -621,16 +621,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
   get postWritingEntities() {
     return this.asPostWritingEntitiesTaskGroup({
-      postWriteTextBlobLargeObjectsChangelogs({ application, entities, source }) {
-        for (const entity of entities) {
-          const changelog = this.#textBlobLargeObjectsChangelog(application, entity);
-          if (changelog) {
-            source.addLiquibaseIncrementalChangelog!({
-              changelogName: `${changelog.changelogDate}_migrated_text_blob_large_objects_${entity.entityClass}`,
-            });
-          }
-        }
-      },
       postWriteChangelogs({ source }) {
         return Promise.all(
           this.databaseChangelogs.map(databaseChangelog => {
@@ -650,6 +640,17 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             return undefined;
           }),
         );
+      },
+      // After the changelogs of this run, which can rename a TextBlob column.
+      postWriteTextBlobLargeObjectsChangelogs({ application, entities, source }) {
+        for (const entity of entities) {
+          const changelog = this.#textBlobLargeObjectsChangelog(application, entity);
+          if (changelog) {
+            source.addLiquibaseIncrementalChangelog!({
+              changelogName: `${changelog.changelogDate}_migrated_text_blob_large_objects_${entity.entityClass}`,
+            });
+          }
+        }
       },
     });
   }
