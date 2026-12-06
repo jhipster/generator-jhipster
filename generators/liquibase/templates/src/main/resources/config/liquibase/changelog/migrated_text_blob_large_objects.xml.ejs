@@ -23,6 +23,10 @@
         storing its OID in the text column. These fields are now mapped as text: copy the content of each large object back
         into its column and delete the large object. Rows that already hold text are left alone. A column that doesn't exist
         yet at this point, in a new database or after a later rename, has no large objects to move.
+
+        Liquibase must connect as the role that owns the large objects (the one the application saved them with) or as a
+        superuser: with lo_compat_privileges off, other roles get "permission denied for large object". Large objects that
+        no row points to, left by rows updated or deleted before the upgrade, aren't deleted: run vacuumlo to remove them.
     -->
 <%_ for (const field of textBlobFields) { _%>
     <changeSet id="<%- changelogDate %>-<%- field.columnName %>" author="jhipster" dbms="postgresql">
@@ -35,7 +39,7 @@
             DECLARE
                 large_objects oid[];
             BEGIN
-                SELECT array_agg(m.oid) INTO large_objects
+                SELECT array_agg(DISTINCT m.oid) INTO large_objects
                 FROM <%- entity.entityTableName %> t
                 JOIN pg_largeobject_metadata m
                   ON m.oid = (CASE WHEN t.<%- field.columnName %> ~ '^[0-9]{1,10}$' AND t.<%- field.columnName %>::bigint &lt;= 4294967295
