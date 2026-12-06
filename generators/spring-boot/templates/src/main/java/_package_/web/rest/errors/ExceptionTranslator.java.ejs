@@ -72,6 +72,7 @@ import org.springframework.http.ProblemDetail;
 import tech.jhipster.web.rest.errors.ProblemDetailWithCause;
 import tech.jhipster.web.rest.errors.ProblemDetailWithCause.ProblemDetailWithCauseBuilder;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -208,6 +209,13 @@ _%>
     }
 
     private ProblemDetailWithCause getProblemDetailWithCause(Throwable ex) {
+        if (isAuthenticationServiceFailure(ex)) {
+            // The cause, like a failure of the database, is not told to the client
+            return ProblemDetailWithCauseBuilder.instance()
+                .withStatus(HttpStatus.INTERNAL_SERVER_ERROR.value())
+                .withDetail("Authentication is unavailable")
+                .build();
+        }
 <%_ if (!skipUserManagement) { _%>
         if (ex instanceof <%- packageName %>.service.UsernameAlreadyUsedException)
             return (ProblemDetailWithCause) new LoginAlreadyUsedException().getBody();
@@ -461,6 +469,7 @@ _%>
 <%_ if (!databaseTypeNo && !databaseTypeCassandra) { _%>
         if (err instanceof ConcurrencyFailureException) return HttpStatus.CONFLICT;
 <%_ } _%>
+        if (isAuthenticationServiceFailure(err)) return HttpStatus.INTERNAL_SERVER_ERROR;
         if (err instanceof AuthenticationException) return HttpStatus.UNAUTHORIZED;
         if (err instanceof ConstraintViolationException) return HttpStatus.BAD_REQUEST;
         if (err instanceof OpenApiResourceNotFoundException) return HttpStatus.NOT_FOUND;
@@ -546,6 +555,15 @@ _%>
     }
 
 <%_ } _%>
+    /**
+     * An authentication that failed for another reason than the credentials or the state of the user: the authentication
+     * provider wraps the exceptions of the user details service, the ones of an outage of the database as well as a user
+     * not activated.
+     */
+    private boolean isAuthenticationServiceFailure(Throwable err) {
+        return err instanceof InternalAuthenticationServiceException && !(err.getCause() instanceof AuthenticationException);
+    }
+
     private boolean containsPackageName(String message) {
         return message != null && PACKAGE_NAME.matcher(message).find();
     }
