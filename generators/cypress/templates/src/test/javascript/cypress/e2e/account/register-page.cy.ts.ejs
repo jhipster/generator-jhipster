@@ -28,11 +28,8 @@ import {
 
 describe('/account/register', () => {
   beforeEach(() => {
-    cy.visit('/account/register');
-  });
-
-  beforeEach(() => {
     cy.intercept('POST', '/api/register').as('registerSave');
+    cy.visit('/account/register');
   });
 
   it('should be accessible through menu', () => {
