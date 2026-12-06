@@ -25,7 +25,6 @@ import { Router, provideRouter } from '@angular/router';
 
 import { RxStomp, RxStompConfig, RxStompState } from '@stomp/rx-stomp';
 import { of } from 'rxjs';
-import SockJS from 'sockjs-client';
 
 import { <%- authenticationTypeJwt ? 'AuthServerProvider' : 'CSRFService' %> } from 'app/core/auth';
 import { Account } from 'app/core/auth/account.model';
@@ -37,14 +36,14 @@ import { CSRF_TOKEN_HEADER_NAME } from 'app/shared/jhipster/constants';
 import { TrackerActivity } from './tracker-activity.model';
 import { TrackerService } from './tracker.service';
 
-vi.mock('sockjs-client', () => ({ default: vi.fn(() => ({})) }));
+// The specs share their modules: the tracker service keeps the mock of the web socket of the first spec that loads it, so every spec that loads it mocks it the same way.
+vi.mock('sockjs-client', () => ({ default: (url: string) => ({ url }) }));
 
 describe('TrackerService', () => {
   let service: TrackerService;
   let account: WritableSignal<Account | null>;
 
   beforeEach(() => {
-    vi.mocked(SockJS).mockClear();
     vi.spyOn(RxStomp.prototype, 'activate').mockReturnValue(undefined);
     vi.spyOn(RxStomp.prototype, 'deactivate').mockResolvedValue(undefined);
     vi.spyOn(RxStomp.prototype, 'publish').mockReturnValue(undefined);
@@ -132,9 +131,7 @@ describe('TrackerService', () => {
   it('should open the connection to the tracker', () => {
     connect();
 
-    configured().webSocketFactory!();
-
-    expect(SockJS).toHaveBeenCalledWith(expect.stringMatching(/\/websocket\/tracker$/));
+    expect(configured().webSocketFactory!()).toEqual({ url: expect.stringMatching(/\/websocket\/tracker$/) });
   });
 <%_ if (authenticationTypeJwt) { _%>
 
@@ -142,9 +139,7 @@ describe('TrackerService', () => {
     vi.spyOn(TestBed.inject(AuthServerProvider), 'getToken').mockReturnValue('token');
     connect();
 
-    configured().webSocketFactory!();
-
-    expect(SockJS).toHaveBeenCalledWith(expect.stringMatching(/\/websocket\/tracker\?access_token=token$/));
+    expect(configured().webSocketFactory!()).toEqual({ url: expect.stringMatching(/\/websocket\/tracker\?access_token=token$/) });
   });
 <%_ } _%>
 <%_ if (authenticationUsesCsrf) { _%>
