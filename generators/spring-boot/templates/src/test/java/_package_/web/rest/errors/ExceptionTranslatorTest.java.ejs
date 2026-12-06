@@ -37,6 +37,9 @@ import reactor.core.publisher.Mono;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.ServletWebRequest;
 <%_ } _%>
+<%_ if (!databaseTypeNo) { _%>
+import org.springframework.transaction.CannotCreateTransactionException;
+<%_ } _%>
 import tech.jhipster.config.JHipsterConstants;
 import tech.jhipster.web.rest.errors.ProblemDetailWithCause;
 
@@ -130,6 +133,17 @@ class ExceptionTranslatorTest {
         return new IllegalStateException("Failed", new IllegalArgumentException(detail));
     }
 
+<%_ if (!databaseTypeNo) { _%>
+    @Test
+    void shouldReplaceInProductionTheDetailOfATransactionThatCantStart() {
+        Throwable exception = new CannotCreateTransactionException(
+            "Could not open JPA EntityManager for transaction",
+            new IllegalStateException("HikariPool-1 - Connection is not available, request timed out after 30000ms")
+        );
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, exception)).isEqualTo("Failure during data access");
+    }
+
+<%_ } _%>
     @Test
     void shouldKeepTheDetailOfTheCauseOutOfProduction() {
         assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_DEVELOPMENT)).isEqualTo(CLASS_NAME_DETAIL);
