@@ -90,11 +90,11 @@ public class ExceptionTranslatorTestController {
     }
 
     @GetMapping("/data-exception")
-    public void dataException(@RequestParam String sqlState) {
+    public void dataException() {
         throw new UncategorizedR2dbcException(
             "test data exception",
             null,
-            new R2dbcNonTransientResourceException("test data exception", sqlState)
+            new R2dbcNonTransientResourceException("test value too long", "22001")
         );
     }
 
@@ -117,10 +117,10 @@ public class ExceptionTranslatorTestController {
     }
 
     @GetMapping("/data-exception")
-    public void dataException(@RequestParam String sqlState) {
+    public void dataException() {
         throw new DataIntegrityViolationException(
             "test data exception",
-            new DataException("test data exception", new SQLException("test", sqlState), "update test")
+            new DataException("test value too long", new SQLException("test", "22001"), "update test")
         );
     }
 

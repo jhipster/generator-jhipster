@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test;
 <%_ if (databaseTypeSql) { _%>
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 <%_ } _%>
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -87,27 +86,19 @@ class ExceptionTranslatorIT {
     @ParameterizedTest
     @CsvSource({
         "UNIQUE, insert into test, 409",
-        "FOREIGN_KEY, insert into test, 400",
         "FOREIGN_KEY, delete from test, 409",
         "FOREIGN_KEY, /* delete Test */ delete from test, 409",
+        "FOREIGN_KEY, insert into test, 400",
         "OTHER, insert into test, 400",
+        "NOT_NULL, insert into test, 500",
+        "CHECK, insert into test, 500",
     })
-    void testConstraintViolationOfTheRequest(String kind, String sql, int status) throws Exception {
+    void testConstraintViolation(String kind, String sql, int status) throws Exception {
         mockMvc
             .perform(get("/api/exception-translator-test/constraint-violation").param("kind", kind).param("sql", sql))
             .andExpect(status().is(status))
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = { "NOT_NULL", "CHECK" })
-    void testConstraintViolationOfTheApplication(String kind) throws Exception {
-        mockMvc
-            .perform(get("/api/exception-translator-test/constraint-violation").param("kind", kind).param("sql", "insert into test"))
-            .andExpect(status().isInternalServerError())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.message").value("error.http.500"));
     }
 
     @Test
@@ -116,25 +107,16 @@ class ExceptionTranslatorIT {
             .perform(get("/api/exception-translator-test/missing-property"))
             .andExpect(status().isInternalServerError())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.message").value("error.http.500"));
+            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION));
     }
 
     @Test
     void testDataException() throws Exception {
         mockMvc
-            .perform(get("/api/exception-translator-test/data-exception").param("sqlState", "22001"))
-            .andExpect(status().isBadRequest())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION));
-    }
-
-    @Test
-    void testDivisionByZero() throws Exception {
-        mockMvc
-            .perform(get("/api/exception-translator-test/data-exception").param("sqlState", "22012"))
+            .perform(get("/api/exception-translator-test/data-exception"))
             .andExpect(status().isInternalServerError())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.message").value("error.http.500"));
+            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION));
     }
 
     @Test
