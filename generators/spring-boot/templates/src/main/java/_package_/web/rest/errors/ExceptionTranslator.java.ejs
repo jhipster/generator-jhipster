@@ -196,6 +196,12 @@ _%>
         if (request.getResponse().isCommitted()) {
             return Mono.error(ex);
         }
+<%_ } _%>
+        if (statusCode.is5xxServerError()) {
+            // Spring does not log an exception handled here: a server error would not show in the logs above debug
+            LOG.error("Answering with the server error {}", statusCode.value(), ex);
+        }
+<%_ if (reactive) { _%>
         return Mono.just(
             new ResponseEntity<>(body, updateContentType(headers), HttpStatusCode.valueOf(((ProblemDetailWithCause) body).getStatus()))
         );
