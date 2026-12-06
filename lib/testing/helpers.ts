@@ -118,11 +118,6 @@ const runResult = result as JHipsterRunResult<BaseApplicationGenerator>;
 const coreRunResult = result as JHipsterRunResult;
 
 /**
- * @deprecated see typedResult
- */
-export const resultWithGenerator = <T extends BaseCoreGenerator>(): JHipsterRunResult<T> => runResult as unknown as JHipsterRunResult<T>;
-
-/**
  * Custom typedResult that returns a JHipsterRunResult instead of RunResult
  */
 export const typedResult = <T extends BaseCoreGenerator>(): JHipsterRunResult<T> => runResult as unknown as JHipsterRunResult<T>;

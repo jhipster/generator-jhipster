@@ -156,13 +156,6 @@ const command = {
       },
       scope: 'none',
     },
-    /** @deprecated use `jdlDefinitions` */
-    jdlDefinition: {
-      internal: {
-        type: Object,
-      },
-      scope: 'none',
-    },
     removeNeedles: {
       description: 'Remove needles; they are used by entity and language generators to inject code into files',
       cli: {

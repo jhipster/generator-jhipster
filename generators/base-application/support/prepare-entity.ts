@@ -30,16 +30,10 @@ import { upperFirst } from '../../../lib/utils/string-utils.ts';
 import { parseChangelog } from '../../base/support/timestamp.ts';
 import type CoreGenerator from '../../base-core/generator.ts';
 import { getTypescriptKeyType } from '../../client/support/index.ts';
-import type { DatabaseProperty } from '../../liquibase/types.ts';
-import type { Entity as ServerEntity } from '../../server/types.ts';
 import { mutateEntity } from '../entity.ts';
 import { hibernateSnakeCase } from '../generators/database-bootstrap/support/index.ts';
-import type {
-  Application as BaseApplicationApplication,
-  Entity as BaseApplicationEntity,
-  Field as BaseApplicationField,
-  PrimaryKey,
-} from '../types.ts';
+import type { DatabaseProperty } from '../generators/database-bootstrap/types.d.ts';
+import type { Entity as BaseApplicationEntity, Field as BaseApplicationField, PrimaryKey } from '../types.ts';
 
 import { createFaker } from './faker.ts';
 import { fieldIsEnum } from './field-utils.ts';
@@ -387,18 +381,6 @@ function fieldToId(field: BaseApplicationField): any {
 }
 
 /**
- * @deprecated the entity no longer gets a copy of the configuration of the application: the generators read the
- * application, the common bootstrap prepares the microservice and the search engine of the entities.
- */
-export function loadRequiredConfigIntoEntity<const E extends Partial<ServerEntity>>(
-  this: CoreGenerator | void,
-  entity: E,
-  _config: BaseApplicationApplication,
-): E {
-  return entity;
-}
-
-/**
  * The `anyField*` properties of the entity, which follow its fields: a copy of the entity with part of the fields takes
  * the ones of the fields it keeps.
  */
@@ -503,8 +485,6 @@ function preparePostEntityCommonDerivedPropertiesNotTyped(entity: EntityAll) {
   entity.containsBagRelationships = entity.relationships.some(relationship => relationship.bagRelationship);
   entity.eagerRelations = entity.relationships.filter(rel => rel.relationshipEagerLoad);
   // Deprecated: kept for blueprints, not used by the generator anymore.
-  entity.regularEagerRelations = entity.eagerRelations.filter(rel => rel.id !== true);
-
   entity.reactiveEagerRelations = entity.relationships.filter(
     rel => rel.relationshipType === 'many-to-one' || (rel.relationshipType === 'one-to-one' && rel.ownerSide),
   );

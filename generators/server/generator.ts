@@ -21,11 +21,11 @@ import { APPLICATION_TYPE_GATEWAY } from '../../lib/core/application-types.ts';
 import { databaseTypes, entityOptions, fieldTypes, reservedKeywords, searchEngineTypes, validations } from '../../lib/jhipster/index.ts';
 import { isReservedPaginationWords } from '../../lib/jhipster/reserved-keywords.ts';
 import { mutateDefaults } from '../../lib/utils/index.ts';
+import { hibernateSnakeCase } from '../base-application/generators/database-bootstrap/support/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { stringifyApplicationData } from '../base-application/support/index.ts';
 import { isReservedH2Keyword } from '../spring-boot/generators/data-relational/support/h2-reserved-keywords.ts';
 
-import { hibernateSnakeCase } from './support/index.ts';
 import type {
   Application as ServerApplication,
   Config as ServerConfig,

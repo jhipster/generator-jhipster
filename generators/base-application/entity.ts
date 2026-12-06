@@ -55,8 +55,6 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     fieldNameCapitalized: string;
     fieldNameHumanized: string;
     fieldNameUnderscored: string;
-    /** @deprecated use propertyTranslationKey */
-    fieldTranslationKey?: string;
     propertyTranslationKey?: string;
 
     fieldApiDescription: string | undefined;
