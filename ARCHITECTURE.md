@@ -53,7 +53,9 @@ get [Generator.INITIALIZING]() {
       this.log.info('Welcome to your generator');
     },
     envChecks() {
-      checkDocker();
+      if (!isDockerComposeAvailable()) {
+        this.log.warn('Docker Compose is not installed');
+      }
     },
     async loadOptions() {
       this.parseJHipsterArguments(command.arguments);

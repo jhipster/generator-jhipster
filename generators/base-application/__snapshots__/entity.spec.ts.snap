@@ -1,7 +1,5 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`mutation object test expects FAKE_DATA_NUMBER_RANGE to match snapshot 1`] = `{}`;
-
 exports[`mutation object test expects mutateEntity to match snapshot 1`] = `
 {
   "clientRootFolder": "",

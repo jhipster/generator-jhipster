@@ -21,16 +21,6 @@ import { databaseTypes } from '../../../lib/jhipster/index.ts';
 
 const { SQL } = databaseTypes;
 
-/**
- * @deprecated moved to `jhipster:base-application:database-bootstrap`; import them from
- * `generators/base-application/generators/database-bootstrap/support`.
- */
-export {
-  type DatabaseTypeData,
-  databaseTypeData,
-  getDatabaseTypeData,
-} from '../../base-application/generators/database-bootstrap/support/index.ts';
-
 export const R2DBC_DB_OPTIONS = [
   {
     value: databaseTypes.POSTGRESQL,
@@ -85,13 +75,7 @@ export function getDBTypeFromDBValue(db: string): string {
 }
 
 /**
- * @deprecated moved to `jhipster:base-application:database-bootstrap`; import them from
+ * @deprecated moved to `jhipster:base-application:database-bootstrap`; import it from
  * `generators/base-application/generators/database-bootstrap/support`.
  */
-export {
-  calculateDbName,
-  calculateDbNameWithLimit,
-  getFKConstraintName,
-  getJoinTableName,
-  getUXConstraintName,
-} from '../../base-application/generators/database-bootstrap/support/index.ts';
+export { getJoinTableName } from '../../base-application/generators/database-bootstrap/support/index.ts';

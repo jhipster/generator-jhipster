@@ -19,8 +19,8 @@
 
 import { databaseTypes, searchEngineTypes } from '../../../lib/jhipster/index.ts';
 import { mutateData } from '../../../lib/utils/object.ts';
+import type { DatabaseField, DatabaseRelationship } from '../../base-application/generators/database-bootstrap/types.d.ts';
 import type { RelationshipWithEntity } from '../../base-application/types.ts';
-import type { DatabaseField, DatabaseRelationship } from '../../liquibase/types.ts';
 import type {
   Entity as SpringBootEntity,
   Field as SpringBootField,
