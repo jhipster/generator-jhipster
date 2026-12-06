@@ -282,11 +282,7 @@ describe("UserManagement Management Detail Component", () => {
         ),
       ],
     });
-    const library = TestBed.inject(FaIconLibrary);
-    library.addIcons(faArrowLeft);
-    library.addIcons(faPencil);
-
-    library.addIcons(faTrash);
+    TestBed.inject(FaIconLibrary).addIcons(faArrowLeft, faPencil, faTrash);
   });
 
   beforeEach(() => {
