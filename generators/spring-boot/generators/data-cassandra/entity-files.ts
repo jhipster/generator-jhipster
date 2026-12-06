@@ -57,16 +57,6 @@ export const entityFiles = asWriteFilesSection({
         },
       ],
     },
-    {
-      condition: ctx => !ctx.skipDbChangelog && ctx.databaseMigrationLoader,
-      path: SERVER_MAIN_RES_DIR,
-      templates: [
-        {
-          file: 'config/cql/changelog/added_entity.cql',
-          renameTo: ctx => `config/cql/changelog/${ctx.changelogDate}_added_entity_${ctx.entityClass}.cql`,
-        },
-      ],
-    },
   ],
   domainFiles,
   repositoryFiles,
@@ -79,9 +69,12 @@ export const cleanupCassandraEntityFilesTask = asWritingEntitiesTask<SpringBootE
 }) {
   if (!application.databaseMigrationLiquibase) return;
   for (const entity of entities.filter(entity => !entity.skipServer && !entity.skipDbChangelog)) {
+    const cqlChangelog = `${application.srcMainResources}config/cql/changelog/${entity.changelogDate}_added_entity_${entity.entityClass}.cql`;
     await control.cleanupFiles({
       // The custom cql migration was replaced with liquibase
-      '9.3.1': [`${application.srcMainResources}config/cql/changelog/${entity.changelogDate}_added_entity_${entity.entityClass}.cql`],
+      '9.3.1': [cqlChangelog],
+      // The cql loader was removed, the applications that used it moved to liquibase
+      '9.5.1': [cqlChangelog],
     });
   }
 });

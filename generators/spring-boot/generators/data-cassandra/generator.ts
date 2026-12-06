@@ -41,11 +41,23 @@ export default class CassandraGenerator extends SpringBootApplicationGenerator {
   get configuring() {
     return this.asConfiguringTaskGroup({
       configMigration({ control }) {
-        // Cassandra switched from the custom CQL loader to liquibase, keep the loader for existing applications.
-        // Cassandra ignored databaseMigration before, so any stored value other than an explicit liquibase
-        // opt-in means the application still relies on the CQL scripts.
-        if (control.isJhipsterVersionLessThan('9.3.1') && this.jhipsterConfig.databaseMigration !== 'liquibase') {
-          this.jhipsterConfig.databaseMigration = 'loader';
+        // The stored value may be a choice that no longer exists, like loader.
+        const { databaseMigration }: { databaseMigration?: string } = this.jhipsterConfig;
+        if (databaseMigration === 'liquibase') return;
+        // Cassandra ignored databaseMigration before v9.3.1: an application prior to it relies on the CQL scripts.
+        const cqlLoader = databaseMigration === 'loader' || control.isJhipsterVersionLessThan('9.3.1');
+        if (!cqlLoader && databaseMigration === undefined) return;
+        // Liquibase creates the keyspace tables of Cassandra, the custom CQL loader was removed.
+        this.jhipsterConfig.databaseMigration = 'liquibase';
+        if (cqlLoader) {
+          this.log.warn(
+            'The CQL loader of Cassandra was removed, the application now uses Liquibase, which creates the tables at startup. ' +
+              'On an existing database, whose tables the CQL scripts created, mark the changesets of the initial schema and of ' +
+              'the entities as applied with the changelogSync command of Liquibase before starting the application, and move ' +
+              'the CQL scripts written by hand in src/main/resources/config/cql/changelog to Liquibase changesets.',
+          );
+        } else {
+          this.log.warn('Cassandra creates its tables with Liquibase, databaseMigration is set to liquibase.');
         }
       },
     });
@@ -127,6 +139,15 @@ export default class CassandraGenerator extends SpringBootApplicationGenerator {
               `${application.srcMainResources}config/cql/changelog/00000000000000_create-tables.cql`,
               `${application.srcMainResources}config/cql/changelog/00000000000001_insert_default_users.cql`,
             ],
+          ],
+          '9.5.1': [
+            // The cql loader was removed, the applications that used it moved to liquibase
+            `${application.srcMainResources}config/cql/create-keyspace-prod.cql`,
+            `${application.srcMainResources}config/cql/create-keyspace.cql`,
+            `${application.srcMainResources}config/cql/drop-keyspace.cql`,
+            `${application.srcMainResources}config/cql/changelog/README.md`,
+            `${application.srcMainResources}config/cql/changelog/00000000000000_create-tables.cql`,
+            `${application.srcMainResources}config/cql/changelog/00000000000001_insert_default_users.cql`,
           ],
         });
       },

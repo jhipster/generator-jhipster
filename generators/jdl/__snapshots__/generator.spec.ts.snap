@@ -215,7 +215,7 @@ Options:
   --sync-user-with-idp                     Allow relationships with User for oauth2 applications
   --cache-provider <value>                 Cache provider (choices: "no", "caffeine", "ehcache", "hazelcast", "infinispan", "memcached", "redis")
   --enable-hibernate-cache                 Enable hibernate cache
-  --database-migration <value>             Database migration (choices: "liquibase", "loader", "no")
+  --database-migration <value>             Database migration (choices: "liquibase", "no")
   --message-broker <value>                 message broker (choices: "kafka", "pulsar", "no")
   --with-generated-flag                    Add a GeneratedByJHipster annotation to all generated java classes and interfaces
   --package-name <value>                   The package name for the generated application

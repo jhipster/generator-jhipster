@@ -397,7 +397,7 @@ const command = {
         tokenType: 'NAME',
         tokenValuePattern: ALPHANUMERIC_PATTERN,
       },
-      choices: ['liquibase', 'loader', 'no'],
+      choices: ['liquibase', 'no'],
       scope: 'storage',
     },
     messageBroker: {
