@@ -699,7 +699,7 @@ describe("UserManagement Management Component", () => {
     await vi.runAllTimersAsync();
 
     // THEN
-    expect(comp.isLoading()).toEqual(false);
+    expect(comp.isLoading()).toBe(false);
     expect(comp.userManagements()[0]).toEqual(
       expect.objectContaining({ login: "Ozella.Kertzmann" }),
     );
@@ -724,7 +724,7 @@ describe("UserManagement Management Component", () => {
 
     // THEN
     expect(req.cancelled).toBeTruthy();
-    expect(comp.isLoading()).toEqual(false);
+    expect(comp.isLoading()).toBe(false);
     expect(comp.userManagements()[0]).toEqual(
       expect.objectContaining({ login: "Ozella.Kertzmann" }),
     );
@@ -1437,7 +1437,7 @@ describe("UserManagement Service", () => {
 
         const compareResult = service.compareUserManagement(entity1, entity2);
 
-        expect(compareResult).toEqual(true);
+        expect(compareResult).toBe(true);
       });
 
       it("should return false if one entity is null", () => {
@@ -1447,8 +1447,8 @@ describe("UserManagement Service", () => {
         const compareResult1 = service.compareUserManagement(entity1, entity2);
         const compareResult2 = service.compareUserManagement(entity2, entity1);
 
-        expect(compareResult1).toEqual(false);
-        expect(compareResult2).toEqual(false);
+        expect(compareResult1).toBe(false);
+        expect(compareResult2).toBe(false);
       });
 
       it("should return false if primaryKey differs", () => {
@@ -1458,8 +1458,8 @@ describe("UserManagement Service", () => {
         const compareResult1 = service.compareUserManagement(entity1, entity2);
         const compareResult2 = service.compareUserManagement(entity2, entity1);
 
-        expect(compareResult1).toEqual(false);
-        expect(compareResult2).toEqual(false);
+        expect(compareResult1).toBe(false);
+        expect(compareResult2).toBe(false);
       });
 
       it("should return true if primaryKey matches", () => {
@@ -1469,8 +1469,8 @@ describe("UserManagement Service", () => {
         const compareResult1 = service.compareUserManagement(entity1, entity2);
         const compareResult2 = service.compareUserManagement(entity2, entity1);
 
-        expect(compareResult1).toEqual(true);
-        expect(compareResult2).toEqual(true);
+        expect(compareResult1).toBe(true);
+        expect(compareResult2).toBe(true);
       });
     });
   });
