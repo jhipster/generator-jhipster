@@ -27,7 +27,7 @@ const CLIENT_ADDITIONAL_CONFIG_MATRIX = {
   skipJhipsterDependencies: [false, true],
   enableTranslation: [false, true],
   clientRootDir: [undefined, { value: 'clientRoot/' }, { value: '' }],
-  websocket: [false, true],
+  websocket: ['no', 'spring-websocket'],
 };
 
 export const buildClientSamples = (commonConfig?: ConfigAll): Matrix => {

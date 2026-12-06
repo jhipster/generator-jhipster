@@ -3100,7 +3100,7 @@ Object.freeze(sampleWithFullData);
 }
 `;
 
-exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match application snapshot 1`] = `
+exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -3260,6 +3260,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "generateInMemoryUserCredentials": true,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -3419,13 +3420,16 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "user": undefined,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -4018,6 +4022,9 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
     "stateCleared": "modified",
   },
@@ -4192,6 +4199,9 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "clientRoot/src/robots.txt": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/sockjs-client.polyfill.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/swagger-ui/index.html": {
     "stateCleared": "modified",
   },
@@ -4213,7 +4223,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
 }
 `;
 
-exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -4273,6 +4283,15 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
       },
     },
     {
+      "dependencies": {
+        "@stomp/rx-stomp": "STOMP_RX_STOMP_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+      },
+      "devDependencies": {
+        "@types/sockjs-client": "TYPES_SOCKJS_CLIENT_VERSION",
+      },
+    },
+    {
       "devDependencies": {
         "eslint-config-prettier": "ESLINT_CONFIG_PRETTIER_VERSION",
         "eslint-plugin-prettier": "ESLINT_PLUGIN_PRETTIER_VERSION",
@@ -4296,7 +4315,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
 }
 `;
 
-exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match application snapshot 1`] = `
+exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -4456,6 +4475,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -4605,13 +4625,16 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "user": Any<Object>,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -4818,6 +4841,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/auth-session.service.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/auth/csrf.service.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/index.ts": {
@@ -5369,6 +5395,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
     "stateCleared": "modified",
   },
@@ -5600,6 +5629,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "clientRoot/src/robots.txt": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/sockjs-client.polyfill.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/swagger-ui/index.html": {
     "stateCleared": "modified",
   },
@@ -5621,7 +5653,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
 }
 `;
 
-exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -5685,6 +5717,16 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
       },
     },
     {
+      "dependencies": {
+        "@stomp/rx-stomp": "STOMP_RX_STOMP_VERSION",
+        "ngx-cookie-service": "NGX_COOKIE_SERVICE_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+      },
+      "devDependencies": {
+        "@types/sockjs-client": "TYPES_SOCKJS_CLIENT_VERSION",
+      },
+    },
+    {
       "devDependencies": {
         "eslint-config-prettier": "ESLINT_CONFIG_PRETTIER_VERSION",
         "eslint-plugin-prettier": "ESLINT_PLUGIN_PRETTIER_VERSION",
@@ -5708,7 +5750,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
 }
 `;
 
-exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match application snapshot 1`] = `
+exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -5867,6 +5909,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -6035,13 +6078,16 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "user": undefined,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -6817,7 +6863,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
 }
 `;
 
-exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -6904,7 +6950,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
 }
 `;
 
-exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match application snapshot 1`] = `
+exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -7063,6 +7109,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -7221,13 +7268,16 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "user": undefined,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -8147,7 +8197,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
 }
 `;
 
-exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -8237,7 +8287,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
 }
 `;
 
-exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match application snapshot 1`] = `
+exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -8397,6 +8447,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": true,
   "generateUserRegistration": true,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -8547,13 +8598,16 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "userManagement": Any<Object>,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -9500,6 +9554,9 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
     "stateCleared": "modified",
   },
@@ -9731,6 +9788,9 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "src/main/webapp/robots.txt": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/sockjs-client.polyfill.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/swagger-ui/index.html": {
     "stateCleared": "modified",
   },
@@ -9749,7 +9809,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
 }
 `;
 
-exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -9814,6 +9874,15 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
       },
     },
     {
+      "dependencies": {
+        "@stomp/rx-stomp": "STOMP_RX_STOMP_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+      },
+      "devDependencies": {
+        "@types/sockjs-client": "TYPES_SOCKJS_CLIENT_VERSION",
+      },
+    },
+    {
       "devDependencies": {
         "eslint-config-prettier": "ESLINT_CONFIG_PRETTIER_VERSION",
         "eslint-plugin-prettier": "ESLINT_PLUGIN_PRETTIER_VERSION",
@@ -9837,7 +9906,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
 }
 `;
 
-exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match application snapshot 1`] = `
+exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -9996,6 +10065,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -10155,13 +10225,16 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "user": undefined,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -10916,7 +10989,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
 }
 `;
 
-exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -10999,7 +11072,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
 }
 `;
 
-exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match application snapshot 1`] = `
+exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -11159,6 +11232,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "generateInMemoryUserCredentials": true,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -11318,13 +11392,16 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "user": undefined,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -11429,6 +11506,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/auth-session.service.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/auth/csrf.service.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/index.ts": {
@@ -11896,6 +11976,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
     "stateCleared": "modified",
   },
@@ -12070,6 +12153,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "src/main/webapp/robots.txt": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/sockjs-client.polyfill.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/swagger-ui/index.html": {
     "stateCleared": "modified",
   },
@@ -12088,7 +12174,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
 }
 `;
 
-exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -12148,6 +12234,16 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
       },
     },
     {
+      "dependencies": {
+        "@stomp/rx-stomp": "STOMP_RX_STOMP_VERSION",
+        "ngx-cookie-service": "NGX_COOKIE_SERVICE_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+      },
+      "devDependencies": {
+        "@types/sockjs-client": "TYPES_SOCKJS_CLIENT_VERSION",
+      },
+    },
+    {
       "devDependencies": {
         "eslint-config-prettier": "ESLINT_CONFIG_PRETTIER_VERSION",
         "eslint-plugin-prettier": "ESLINT_PLUGIN_PRETTIER_VERSION",
@@ -12173,7 +12269,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
 
 exports[`generator - angular samples matrix should match snapshot 1`] = `
 {
-  "gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true)": {
+  "gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket": {
     "applicationType": "gateway",
     "authenticationType": "jwt",
     "clientFramework": "angular",
@@ -12186,10 +12282,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": false,
   },
-  "gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true)": {
+  "gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket": {
     "applicationType": "gateway",
     "authenticationType": "oauth2",
     "clientFramework": "angular",
@@ -12201,10 +12297,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": true,
   },
-  "microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false)": {
+  "microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no)": {
     "applicationType": "microservice",
     "authenticationType": "jwt",
     "clientFramework": "angular",
@@ -12217,10 +12313,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": false,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": false,
   },
-  "microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false)": {
+  "microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no)": {
     "applicationType": "microservice",
     "authenticationType": "oauth2",
     "clientFramework": "angular",
@@ -12232,10 +12328,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": true,
   },
-  "monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true)": {
+  "monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket": {
     "applicationType": "monolith",
     "authenticationType": "jwt",
     "clientFramework": "angular",
@@ -12248,10 +12344,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
     "skipUserManagement": false,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": true,
   },
-  "monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false)": {
+  "monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no)": {
     "applicationType": "monolith",
     "authenticationType": "oauth2",
     "clientFramework": "angular",
@@ -12263,10 +12359,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": false,
   },
-  "monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true)": {
+  "monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket": {
     "applicationType": "monolith",
     "authenticationType": "session",
     "clientFramework": "angular",
@@ -12279,7 +12375,7 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": false,
   },
 }
