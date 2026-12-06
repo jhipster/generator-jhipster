@@ -10,6 +10,29 @@ if (project.hasProperty("nodeInstall")) {
         version = "<%- nodeVersion %>"
         <%- nodePackageManager %>Version = "<%- nodeDependencies[nodePackageManager] %>"
         download = true
+        // The repository of Node.js is declared below.
+        distBaseUrl = null
+    }
+
+    // Node.js is resolved from its distribution site only, the other repositories are never asked for it.
+    repositories {
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = "Node.js"
+                    url = "https://nodejs.org/dist"
+                    patternLayout {
+                        artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]")
+                    }
+                    metadataSources {
+                        artifact()
+                    }
+                }
+            }
+            filter {
+                includeModule("org.nodejs", "node")
+            }
+        }
     }
 
     // Link local node and <%- nodePackageManager %> to a fixed location for <%- nodePackageManager %>w.
