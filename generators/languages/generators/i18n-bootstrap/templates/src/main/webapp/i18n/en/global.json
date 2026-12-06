@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "The mail settings are not available.",
+      "passwordundefined": "The password of the mail server is not defined.",
+      "authunsupported": "The mail server does not support the authentication method.",
+      "sendfailed": "The email could not be sent."
     }
   },
   "footer": "This is your footer"

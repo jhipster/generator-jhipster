@@ -129,6 +129,11 @@ public class ExceptionTranslatorTestController {
         throw new BadRequestAlertException("test bad request", "entity", "testkey");
     }
 
+    @GetMapping("/bad-request-alert-id-exists")
+    public void badRequestAlertIdExists() {
+        throw BadRequestAlertException.idexists("entity");
+    }
+
     @GetMapping("/response-status-exception")
     public void responseStatusException() {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND);

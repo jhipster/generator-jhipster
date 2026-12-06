@@ -188,7 +188,26 @@ class ExceptionTranslatorIT {
             .andExpect(status().isBadRequest())
             .andExpect(header().string("X-<%- (!locals.skipClient && locals.frontendAppName) || camelizedBaseName %>-error", "error.testkey"))
             .andExpect(jsonPath("$.message").value("error.testkey"))
-            .andExpect(jsonPath("$.detail").doesNotExist());
+            .andExpect(jsonPath("$.detail").doesNotExist())
+            .andExpect(jsonPath("$.localizedMessage").doesNotExist());
+    }
+
+    @Test
+    void testLocalizedMessage() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/missing-servlet-request-part").header("Accept-Language", "en"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.http.400"))
+            .andExpect(jsonPath("$.localizedMessage").value("Bad request."));
+    }
+
+    @Test
+    void testLocalizedMessageWithTheEntityName() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/bad-request-alert-id-exists").header("Accept-Language", "en"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.idexists"))
+            .andExpect(jsonPath("$.localizedMessage").value("A new entity cannot already have an ID"));
     }
 
     @Test

@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "메일 설정을 사용할 수 없습니다.",
+      "passwordundefined": "메일 서버의 비밀번호가 정의되지 않았습니다.",
+      "authunsupported": "메일 서버가 인증을 지원하지 않습니다.",
+      "sendfailed": "이메일을 보낼 수 없습니다."
     }
   },
   "footer": "하단영역"

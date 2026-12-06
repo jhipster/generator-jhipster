@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "మెయిల్ సెట్టింగ్‌లు అందుబాటులో లేవు.",
+      "passwordundefined": "మెయిల్ సర్వర్ పాస్‌వర్డ్ నిర్వచించబడలేదు.",
+      "authunsupported": "మెయిల్ సర్వర్ ప్రామాణీకరణకు మద్దతు ఇవ్వదు.",
+      "sendfailed": "ఇమెయిల్ పంపడం సాధ్యం కాలేదు."
     }
   },
   "footer": "ఇది మీ ఫుటరు"

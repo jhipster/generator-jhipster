@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "မေးလ် ဆက်တင်များ မရရှိနိုင်ပါ။",
+      "passwordundefined": "မေးလ်ဆာဗာ၏ စကားဝှက်ကို သတ်မှတ်ထားခြင်း မရှိပါ။",
+      "authunsupported": "မေးလ်ဆာဗာသည် အထောက်အထားစိစစ်ခြင်းကို မပံ့ပိုးပါ။",
+      "sendfailed": "အီးမေးလ်ကို ပို့၍ မရပါ။"
     }
   },
   "footer": "စာမျက်နှာ၏ အောက်ခြေဖြစ်ပါသည်။"

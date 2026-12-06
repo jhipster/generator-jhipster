@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Fayldı shıǵarıp bolmaydı",
       "not.image": "Fayl súwret bolıwı kerek edi, biraq \" {{ fileType }}\" tabıldı"
+    },
+    "mail": {
+      "settingsunavailable": "Pochta sazlawları qoljetimli emes.",
+      "passwordundefined": "Pochta serveriniń paroli belgilenbegen.",
+      "authunsupported": "Pochta serveri autentifikaciyanı qollap-quwatlamaydı.",
+      "sendfailed": "Elektron xattı jiberiw múmkin bolmadı."
     }
   },
   "footer": "Footer"

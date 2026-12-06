@@ -282,7 +282,41 @@ class ExceptionTranslatorIT {
             .jsonPath("$.message")
             .isEqualTo("error.testkey")
             .jsonPath("$.detail")
+            .doesNotExist()
+            .jsonPath("$.localizedMessage")
             .doesNotExist();
+    }
+
+    @Test
+    void testLocalizedMessage() {
+        webTestClient
+            .get()
+            .uri("/api/exception-translator-test/missing-servlet-request-part")
+            .header("Accept-Language", "en")
+            .exchange()
+            .expectStatus()
+            .isBadRequest()
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.http.400")
+            .jsonPath("$.localizedMessage")
+            .isEqualTo("Bad request.");
+    }
+
+    @Test
+    void testLocalizedMessageWithTheEntityName() {
+        webTestClient
+            .get()
+            .uri("/api/exception-translator-test/bad-request-alert-id-exists")
+            .header("Accept-Language", "en")
+            .exchange()
+            .expectStatus()
+            .isBadRequest()
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.idexists")
+            .jsonPath("$.localizedMessage")
+            .isEqualTo("A new entity cannot already have an ID");
     }
 
     @Test

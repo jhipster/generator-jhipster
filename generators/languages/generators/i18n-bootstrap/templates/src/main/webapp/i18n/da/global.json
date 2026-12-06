@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Mailindstillingerne er ikke tilgængelige.",
+      "passwordundefined": "Adgangskoden til mailserveren er ikke angivet.",
+      "authunsupported": "Mailserveren understøtter ikke godkendelsen.",
+      "sendfailed": "E-mailen kunne ikke sendes."
     }
   },
   "footer": "Det her er sidefoden"

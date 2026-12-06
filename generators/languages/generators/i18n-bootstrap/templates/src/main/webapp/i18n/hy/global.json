@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Փոստի կարգավորումները հասանելի չեն։",
+      "passwordundefined": "Փոստի սերվերի գաղտնաբառը սահմանված չէ։",
+      "authunsupported": "Փոստի սերվերը չի աջակցում նույնականացմանը։",
+      "sendfailed": "Նամակը հնարավոր չեղավ ուղարկել։"
     }
   },
   "footer": "Սա Ձեր footer է"

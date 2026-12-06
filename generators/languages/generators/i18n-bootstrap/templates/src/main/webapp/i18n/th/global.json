@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "ไม่มีการตั้งค่าอีเมล",
+      "passwordundefined": "ไม่ได้กำหนดรหัสผ่านของเซิร์ฟเวอร์อีเมล",
+      "authunsupported": "เซิร์ฟเวอร์อีเมลไม่รองรับการยืนยันตัวตน",
+      "sendfailed": "ไม่สามารถส่งอีเมลได้"
     }
   },
   "footer": "นี่คือส่วนท้าย"

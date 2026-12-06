@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Datei konnte nicht extrahiert werden",
       "not.image": "Es wird erwartet, dass die Datei ein Bild ist. Die Datei ist jedoch vom Typ \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Die E-Mail-Einstellungen sind nicht verfügbar.",
+      "passwordundefined": "Das Passwort des E-Mail-Servers ist nicht festgelegt.",
+      "authunsupported": "Der E-Mail-Server unterstützt die Authentifizierung nicht.",
+      "sendfailed": "Die E-Mail konnte nicht gesendet werden."
     }
   },
   "footer": "Dies ist Ihre Fußzeile"

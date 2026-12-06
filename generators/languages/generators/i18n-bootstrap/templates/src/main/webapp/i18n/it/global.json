@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Le impostazioni della posta non sono disponibili.",
+      "passwordundefined": "La password del server di posta non è definita.",
+      "authunsupported": "Il server di posta non supporta l'autenticazione.",
+      "sendfailed": "Impossibile inviare l'email."
     }
   },
   "footer": "Piè di pagina"

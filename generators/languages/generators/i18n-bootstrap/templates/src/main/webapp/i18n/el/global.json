@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Οι ρυθμίσεις αλληλογραφίας δεν είναι διαθέσιμες.",
+      "passwordundefined": "Ο κωδικός πρόσβασης του διακομιστή αλληλογραφίας δεν έχει οριστεί.",
+      "authunsupported": "Ο διακομιστής αλληλογραφίας δεν υποστηρίζει τον έλεγχο ταυτότητας.",
+      "sendfailed": "Δεν ήταν δυνατή η αποστολή του email."
     }
   },
   "footer": "Αυτό είναι το υποσέλιδο σας"

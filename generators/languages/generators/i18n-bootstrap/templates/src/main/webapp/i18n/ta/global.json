@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "அஞ்சல் அமைப்புகள் கிடைக்கவில்லை.",
+      "passwordundefined": "அஞ்சல் சேவையகத்தின் கடவுச்சொல் வரையறுக்கப்படவில்லை.",
+      "authunsupported": "அஞ்சல் சேவையகம் அங்கீகாரத்தை ஆதரிக்கவில்லை.",
+      "sendfailed": "மின்னஞ்சலை அனுப்ப முடியவில்லை."
     }
   },
   "footer": "இது உங்கள் முடிப்பு"

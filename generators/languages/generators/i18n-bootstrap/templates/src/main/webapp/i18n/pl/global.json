@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Nie można wypakować pliku.",
       "not.image": "Oczekiwany format pliku to zdjęcie, obecny format pliku to \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Ustawienia poczty nie są dostępne.",
+      "passwordundefined": "Hasło serwera poczty nie jest zdefiniowane.",
+      "authunsupported": "Serwer poczty nie obsługuje uwierzytelniania.",
+      "sendfailed": "Nie udało się wysłać wiadomości e-mail."
     }
   },
   "footer": "To jest stopka"

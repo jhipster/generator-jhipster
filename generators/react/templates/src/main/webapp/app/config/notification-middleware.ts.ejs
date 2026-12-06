@@ -154,7 +154,8 @@ export default () => next => action => {
 <%_ if (enableTranslation) { _%>
           } else if (problem?.message && (problem.type === PROBLEM_WITH_MESSAGE_TYPE || isConstraintViolation(problem))) {
             // A problem of the account, like a wrong password, tells its detail below: its message is the one of its status.
-            addErrorAlert({ message: problem.detail, key: problem.message });
+            // The text of a message key the client does not translate: the translation of the server, else the detail.
+            addErrorAlert({ message: problem.localizedMessage ?? problem.detail, key: problem.message });
 <%_ } _%>
           } else if (typeof data === 'string' && data !== '') {
             addErrorAlert({ message: data });
