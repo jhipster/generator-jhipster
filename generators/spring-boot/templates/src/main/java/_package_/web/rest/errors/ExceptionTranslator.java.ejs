@@ -134,7 +134,16 @@ _%>
     private static final Set<String> USER_OBJECT_NAMES = Set.of("adminUser<%- dtoSuffix %>", "managedUserVM", "userResource");
 <%_ } _%>
     private static final boolean CAUSAL_CHAIN_ENABLED = false;
-    private static final Pattern QUALIFIED_CLASS_NAME = Pattern.compile("\\b[a-z_][a-z0-9_]*+(?:\\.[a-z_][a-z0-9_]*+)*+\\.[A-Z]");
+    /**
+     * A package or a class name in a message: a name under a well-known root or the package of the application, like
+     * "org.jhipster.blog.service", that does not start inside a hostname, an email address or a path, so that
+     * "example.com.au" or "user@org.example" are kept; or a qualified class name, like "de.acme.myModule.Service".
+     */
+    private static final Pattern PACKAGE_NAME = Pattern.compile(
+        "(?<![\\w$.@/-])(?:(?:java|javax|jakarta|org|com|net|io)\\.[A-Za-z_$]|" +
+        Pattern.quote("<%- packageName %>") +
+        "\\b)|\\b[a-z_][\\w$]*+(?:\\.[a-z_][\\w$]*+)*+\\.[A-Z]"
+    );
 
     private static final Logger LOG = LoggerFactory.getLogger(ExceptionTranslator.class);
 
@@ -538,7 +547,7 @@ _%>
 
 <%_ } _%>
     private boolean containsPackageName(String message) {
-        return message != null && QUALIFIED_CLASS_NAME.matcher(message).find();
+        return message != null && PACKAGE_NAME.matcher(message).find();
     }
 
 }
