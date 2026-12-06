@@ -19,6 +19,8 @@
 import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
+import BaseApplicationGenerator from '../../../base-application/index.ts';
+
 import Generator from './index.ts';
 
 import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
@@ -45,6 +47,73 @@ describe(`generator - ${generator}`, () => {
 
     it('should compose with generators - snapshot', () => {
       expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
+    });
+  });
+
+  describe('without the name of a client application', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withJHipsterConfig({ baseName: 'sample' }, [{ name: 'Foo' }]);
+    });
+
+    it('should root the translations at the name the base name gives to a client application', () => {
+      expect(result.application!.i18nKeyRoot).toBe('sampleApp');
+      expect(result.entities!.Foo).toMatchObject({ i18nKeyPrefix: 'sampleApp.foo' });
+    });
+  });
+
+  describe('with the name of a client application a generator gives while preparing', () => {
+    const read: Record<string, string> = {};
+
+    /** A generator naming the client application while preparing, once the languages are prepared. */
+    class ClientNaming extends BaseApplicationGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, { ...features, queueCommandTasks: false });
+      }
+
+      get [BaseApplicationGenerator.PREPARING]() {
+        return {
+          nameClientApplication: ({ application }: any) => {
+            application.frontendAppName = 'otherApp';
+          },
+        };
+      }
+    }
+
+    /** A generator of the application reading the root of its translations. */
+    class I18nKeyRootReader extends BaseApplicationGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, { ...features, queueCommandTasks: false });
+      }
+
+      async beforeQueue() {
+        await this.dependsOnJHipster('jhipster:languages:bootstrap');
+        // Composed after the bootstrap of the languages: it prepares the application after it.
+        await this.composeWith('test:client-naming');
+      }
+
+      get [BaseApplicationGenerator.DEFAULT]() {
+        return {
+          readI18nKeyRoot: ({ application, entities }: any) => {
+            read.i18nKeyRoot = application.i18nKeyRoot;
+            read.i18nKeyPrefix = entities.find((entity: any) => entity.name === 'Foo').i18nKeyPrefix;
+          },
+        };
+      }
+    }
+
+    before(async () => {
+      await helpers
+        .run(I18nKeyRootReader)
+        .withJHipsterGenerators()
+        .withGenerators([[ClientNaming, { namespace: 'test:client-naming' }]])
+        .withJHipsterConfig({ baseName: 'sample', skipUserManagement: true }, [{ name: 'Foo' }]);
+    });
+
+    it('should root the translations at the name of the client application', () => {
+      expect(read).toEqual({ i18nKeyRoot: 'otherApp', i18nKeyPrefix: 'otherApp.foo' });
     });
   });
 });
