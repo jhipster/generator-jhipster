@@ -232,6 +232,9 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
     /** @deprecated Spring Boot 3 is no longer supported, always true. */
     springBoot4: boolean;
 
+    /** Whether an entity whose server is generated has a composite primary key, which the sort validator takes as a column. */
+    sortsCompositePrimaryKeys?: boolean;
+
     hibernateNamingPhysicalStrategy?: string;
     hibernateNamingImplicitStrategy?: string;
   };

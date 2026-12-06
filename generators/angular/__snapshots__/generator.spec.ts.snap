@@ -1115,7 +1115,7 @@ describe("UserManagement routing resolve service", () => {
   describe("resolve", () => {
     it("should return IUserManagement returned by find", async () => {
       // GIVEN
-      service.find = vi.fn((login) => of({ login }));
+      service.find = vi.fn(() => of({ login: "Ozella.Kertzmann" }));
       mockActivatedRouteSnapshot.params = { login: "Ozella.Kertzmann" };
 
       // WHEN
@@ -1288,6 +1288,13 @@ describe("UserManagement Service", () => {
       const req = httpMock.expectOne({ method: "GET" });
       req.flush(returnedFromService);
       expect(expectedResult).toMatchObject(expected);
+    });
+
+    it("should send the key of the userManagement as the segments of its url", () => {
+      service.find("Ozella.Kertzmann").subscribe();
+
+      const req = httpMock.expectOne({ method: "GET" });
+      expect(req.request.url).toContain("Ozella.Kertzmann");
     });
 
     it("should create a UserManagement", () => {
@@ -1504,7 +1511,11 @@ import { Observable } from "rxjs";
 import { serverApiUrl } from "app/config";
 import { createRequestOption } from "app/core/request";
 import { entityUrl } from "app/shared/jhipster/entity-url";
-import { IUserManagement, NewUserManagement } from "../user-management.model";
+import {
+  IUserManagement,
+  UserManagementKey,
+  NewUserManagement,
+} from "../user-management.model";
 
 @Service()
 export class UserManagementsService {
@@ -1568,15 +1579,13 @@ export class UserManagementService extends UserManagementsService {
     return this.http.delete<undefined>(entityUrl(this.resourceUrl, login));
   }
 
-  getUserManagementIdentifier(
-    userManagement: Pick<IUserManagement, "login">,
-  ): string {
+  getUserManagementIdentifier(userManagement: UserManagementKey): string {
     return userManagement.login;
   }
 
   compareUserManagement(
-    o1: Pick<IUserManagement, "login"> | null,
-    o2: Pick<IUserManagement, "login"> | null,
+    o1: UserManagementKey | null,
+    o2: UserManagementKey | null,
   ): boolean {
     return o1 && o2
       ? this.getUserManagementIdentifier(o1) ===
@@ -1584,9 +1593,7 @@ export class UserManagementService extends UserManagementsService {
       : o1 === o2;
   }
 
-  addUserManagementToCollectionIfMissing<
-    Type extends Pick<IUserManagement, "login">,
-  >(
+  addUserManagementToCollectionIfMissing<Type extends UserManagementKey>(
     userManagementCollection: Type[],
     ...userManagementsToCheck: (Type | null | undefined)[]
   ): Type[] {
@@ -2430,7 +2437,7 @@ import {
   ServerError,
   toSubmissionResult,
 } from "app/shared/form";
-import { IUserManagement, NewUserManagement } from "../user-management.model";
+import { IUserManagement } from "../user-management.model";
 import { UserManagementService } from "../service/user-management.service";
 
 import { UserManagementFormService } from "./user-management-form.service";
@@ -2507,7 +2514,7 @@ export class UserManagementUpdate implements OnInit {
     );
     if (userManagement.id === null) {
       return this.subscribeToSaveResponse(
-        this.userManagementService.create(userManagement as NewUserManagement),
+        this.userManagementService.create(userManagement),
       );
     } else {
       return this.subscribeToSaveResponse(
@@ -2980,8 +2987,12 @@ export interface IUserManagement {
   authorities?: string[] | null;
 }
 
+// The fields of the id of the userManagement, which identify it.
+export type UserManagementKey = Pick<IUserManagement, "login">;
+
+// The id of a new userManagement is given by the user.
 export type NewUserManagement = Omit<IUserManagement, "login"> & {
-  login: null;
+  login: IUserManagement["login"] | null;
 };
 ",
     "stateCleared": "modified",
