@@ -229,6 +229,9 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
 
     communicationSpringWebsocket: boolean;
 
+    /** Whether an entity whose server is generated has a composite primary key, which the sort validator takes as a column. */
+    sortsCompositePrimaryKeys?: boolean;
+
     hibernateNamingPhysicalStrategy?: string;
     hibernateNamingImplicitStrategy?: string;
   };

@@ -214,6 +214,28 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('with a composite primary key', () => {
+    it('should reject it', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withSharedApplication({ getWebappTranslation: () => 'translations' })
+          .withJHipsterConfig({ clientFramework }, [
+            {
+              name: 'OrderLine',
+              changelogDate: '20160926101210',
+              fields: [
+                { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+                { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+              ],
+            },
+          ]),
+      ).rejects.toThrow('Composite primary keys are not supported by the React client yet (entity OrderLine).');
+    });
+  });
+
   describe('migration', () => {
     describe('webpack application', () => {
       before(async () => {

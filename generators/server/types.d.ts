@@ -52,6 +52,8 @@ export type Application<E extends BaseApplicationEntity = Entity> = ExportApplic
     devDatabaseTypeH2Any?: boolean;
     /** The server authenticates the requests by a session cookie and protects them with a CSRF token. */
     serverUsesCsrf: boolean;
+    /** Whether the backend generates the entities with a composite primary key, set by a backend that supports them. */
+    backendSupportsCompositePrimaryKey?: boolean;
   } & ServerAddedApplicationProperties;
 
 export type { JavaSource as Source };
