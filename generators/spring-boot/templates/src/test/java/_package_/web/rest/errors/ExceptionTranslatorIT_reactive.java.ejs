@@ -22,6 +22,10 @@ import <%- packageName %>.IntegrationTest;
 import org.hamcrest.core.AnyOf;
 import org.hamcrest.core.IsEqual;
 import org.junit.jupiter.api.Test;
+<%_ if (databaseTypeSql) { _%>
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+<%_ } _%>
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 <%_ if (serverUsesCsrf) { _%>
@@ -87,14 +91,30 @@ class ExceptionTranslatorIT {
             .jsonPath("$.message")
             .isEqualTo(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION);
     }
+
+    @Test
+    void testDuplicateKey() {
+        webTestClient
+            .get()
+            .uri("/api/exception-translator-test/duplicate-key")
+            .exchange()
+            .expectStatus()
+            .isEqualTo(HttpStatus.CONFLICT)
+            .expectHeader()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION);
+    }
 <%_ } _%>
 <%_ if (databaseTypeSql) { _%>
 
-    @Test
-    void testDataException() {
+    @ParameterizedTest
+    @ValueSource(strings = { "23503", "23000" })
+    void testConstraintViolationOfTheRequest(String sqlState) {
         webTestClient
             .get()
-            .uri("/api/exception-translator-test/data-exception")
+            .uri("/api/exception-translator-test/constraint-violation?sqlState={sqlState}", sqlState)
             .exchange()
             .expectStatus()
             .isBadRequest()
@@ -103,6 +123,52 @@ class ExceptionTranslatorIT {
             .expectBody()
             .jsonPath("$.message")
             .isEqualTo(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "23502", "23513", "23514" })
+    void testConstraintViolationOfTheApplication(String sqlState) {
+        webTestClient
+            .get()
+            .uri("/api/exception-translator-test/constraint-violation?sqlState={sqlState}", sqlState)
+            .exchange()
+            .expectStatus()
+            .isEqualTo(500)
+            .expectHeader()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.http.500");
+    }
+
+    @Test
+    void testDataException() {
+        webTestClient
+            .get()
+            .uri("/api/exception-translator-test/data-exception?sqlState=22001")
+            .exchange()
+            .expectStatus()
+            .isBadRequest()
+            .expectHeader()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION);
+    }
+
+    @Test
+    void testDivisionByZero() {
+        webTestClient
+            .get()
+            .uri("/api/exception-translator-test/data-exception?sqlState=22012")
+            .exchange()
+            .expectStatus()
+            .isEqualTo(500)
+            .expectHeader()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.http.500");
     }
 <%_ } _%>
 

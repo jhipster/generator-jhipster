@@ -27,13 +27,20 @@ import org.springframework.dao.ConcurrencyFailureException;
 <%_ if (!databaseTypeNo) { _%>
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 <%_ } _%>
 <%_ if (databaseTypeSql && reactive) { _%>
+import io.r2dbc.spi.R2dbcDataIntegrityViolationException;
 import io.r2dbc.spi.R2dbcNonTransientResourceException;
 import org.springframework.r2dbc.UncategorizedR2dbcException;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
+import java.sql.SQLException;
+import org.hibernate.PropertyValueException;
 import org.hibernate.TransientObjectException;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
+import org.hibernate.exception.DataException;
 import org.hibernate.query.sqm.UnknownPathException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.orm.ObjectRetrievalFailureException;
@@ -67,19 +74,56 @@ public class ExceptionTranslatorTestController {
         throw new DataIntegrityViolationException("test data integrity violation");
     }
 
+    @GetMapping("/duplicate-key")
+    public void duplicateKey() {
+        throw new DuplicateKeyException("test duplicate key");
+    }
+
 <%_ } _%>
 <%_ if (databaseTypeSql && reactive) { _%>
+    @GetMapping("/constraint-violation")
+    public void constraintViolation(@RequestParam String sqlState) {
+        throw new DataIntegrityViolationException(
+            "test constraint violation",
+            new R2dbcDataIntegrityViolationException("test constraint violation", sqlState)
+        );
+    }
+
     @GetMapping("/data-exception")
-    public void dataException() {
+    public void dataException(@RequestParam String sqlState) {
         throw new UncategorizedR2dbcException(
             "test data exception",
             null,
-            new R2dbcNonTransientResourceException("test value too long", "22001")
+            new R2dbcNonTransientResourceException("test data exception", sqlState)
         );
     }
 
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
+    @GetMapping("/constraint-violation")
+    public void constraintViolation(@RequestParam ConstraintKind kind, @RequestParam String sql) {
+        throw new DataIntegrityViolationException(
+            "test constraint violation",
+            new ConstraintViolationException("test constraint violation", new SQLException("test"), sql, kind, "test_constraint")
+        );
+    }
+
+    @GetMapping("/missing-property")
+    public void missingProperty() {
+        throw new DataIntegrityViolationException(
+            "test missing property",
+            new PropertyValueException("test missing property", "Test", "name")
+        );
+    }
+
+    @GetMapping("/data-exception")
+    public void dataException(@RequestParam String sqlState) {
+        throw new DataIntegrityViolationException(
+            "test data exception",
+            new DataException("test data exception", new SQLException("test", sqlState), "update test")
+        );
+    }
+
     @GetMapping("/transient-reference")
     public void transientReference() {
         throw new InvalidDataAccessApiUsageException(

@@ -35,6 +35,7 @@ import org.springframework.dao.ConcurrencyFailureException;
 <%_ if (!databaseTypeNo) { _%>
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.core.PropertyReferenceException;
 <%_ } _%>
 import org.springframework.http.ResponseEntity;
@@ -44,7 +45,9 @@ import io.r2dbc.spi.R2dbcException;
 import org.springframework.stereotype.Component;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
+import org.hibernate.PropertyValueException;
 import org.hibernate.TransientObjectException;
+import org.hibernate.exception.DataException;
 import org.hibernate.query.sqm.UnknownPathException;
 import org.springframework.orm.ObjectRetrievalFailureException;
 <%_ } _%>
@@ -145,6 +148,14 @@ _%>
         Pattern.quote("<%- packageName %>") +
         "\\b)|\\b[a-z_][\\w$]*+(?:\\.[a-z_][\\w$]*+)*+\\.[A-Z]"
     );
+
+<%_ if (databaseTypeSql && !reactive) { _%>
+    /** A delete statement, after the comment Hibernate can start a statement with. */
+    private static final Pattern DELETE_STATEMENT = Pattern.compile(
+        "^\\s*(?:/\\*.*?\\*/\\s*)?delete\\b",
+        Pattern.CASE_INSENSITIVE | Pattern.DOTALL
+    );
+<%_ } _%>
 
     private static final Logger LOG = LoggerFactory.getLogger(ExceptionTranslator.class);
 
@@ -475,7 +486,8 @@ _%>
         if (err instanceof OpenApiResourceNotFoundException) return HttpStatus.NOT_FOUND;
 <%_ if (!databaseTypeNo) { _%>
         if (isInvalidSortProperty(err)) return HttpStatus.BAD_REQUEST;
-        if (isDataIntegrityViolation(err)) return HttpStatus.BAD_REQUEST;
+        HttpStatus dataIntegrityViolationStatus = getDataIntegrityViolationStatus(err);
+        if (dataIntegrityViolationStatus != null) return dataIntegrityViolationStatus;
 <%_ } _%>
         return null;
     }
@@ -533,27 +545,85 @@ _%>
         return err instanceof PropertyReferenceException;
     }
 
+    /**
+     * A data integrity violation caused by the request: one caused by the application itself is a server error like the
+     * others.
+     */
     private boolean isDataIntegrityViolation(Throwable err) {
+        HttpStatus status = getDataIntegrityViolationStatus(err);
+        return status != null && status.is4xxClientError();
+    }
+
+    /**
+     * The status of a data integrity violation, null for an exception that is not one: a conflict with the data of the
+     * database (409), data the request should not send (400), or a failure of the application itself (500).
+     */
+    @Nullable
+    private HttpStatus getDataIntegrityViolationStatus(Throwable err) {
   <%_ if (databaseTypeSql && !reactive) { _%>
-        // A reference to an entity without id fails before a statement is sent to the database.
         for (Throwable cause = err; cause != null; cause = cause.getCause()) {
-            if (cause instanceof TransientObjectException) return true;
+            // A reference to an entity without id fails before a statement is sent to the database.
+            if (cause instanceof TransientObjectException) return HttpStatus.BAD_REQUEST;
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
+                return getConstraintViolationStatus(violation);
+            }
+            // The validation of the request refuses a missing value: the application left this one empty.
+            if (cause instanceof PropertyValueException) return HttpStatus.INTERNAL_SERVER_ERROR;
+            // A data exception (class 22 of the SQL states) comes from a value of the request, like one too long, except a division by zero.
+            if (cause instanceof DataException dataException && "22012".equals(dataException.getSQLState())) {
+                return HttpStatus.INTERNAL_SERVER_ERROR;
+            }
         }
         // A reference to an unknown entity may fail when the referenced entity is loaded.
-        if (err instanceof ObjectRetrievalFailureException) return true;
+        if (err instanceof ObjectRetrievalFailureException) return HttpStatus.BAD_REQUEST;
   <%_ } _%>
   <%_ if (databaseTypeSql && reactive) { _%>
-        // A data exception (class 22 of the SQL states), like a value too long, has no exception of its own.
         for (Throwable cause = err; cause != null; cause = cause.getCause()) {
-            if (cause instanceof R2dbcException r2dbcException) {
-                String sqlState = r2dbcException.getSqlState();
-                if (sqlState != null && sqlState.startsWith("22")) return true;
+            if (cause instanceof R2dbcException r2dbcException && r2dbcException.getSqlState() != null) {
+                HttpStatus status = getSqlStateStatus(r2dbcException.getSqlState());
+                if (status != null) return status;
             }
         }
   <%_ } _%>
-        return err instanceof DataIntegrityViolationException;
+        if (err instanceof DuplicateKeyException) return HttpStatus.CONFLICT;
+        return err instanceof DataIntegrityViolationException ? HttpStatus.BAD_REQUEST : null;
     }
 
+  <%_ if (databaseTypeSql && !reactive) { _%>
+    private HttpStatus getConstraintViolationStatus(org.hibernate.exception.ConstraintViolationException violation) {
+        return switch (violation.getKind()) {
+            case UNIQUE -> HttpStatus.CONFLICT;
+            // An entity deleted while another one references it is a conflict, else the request references an unknown entity.
+            case FOREIGN_KEY -> isDelete(violation.getSQL()) ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+            // The validation of the request refuses a missing value or one out of its rules: the application sent this one.
+            case NOT_NULL, CHECK -> HttpStatus.INTERNAL_SERVER_ERROR;
+            // The database does not tell which constraint is violated.
+            case OTHER -> HttpStatus.BAD_REQUEST;
+        };
+    }
+
+    private boolean isDelete(@Nullable String sql) {
+        return sql != null && DELETE_STATEMENT.matcher(sql).find();
+    }
+
+  <%_ } _%>
+  <%_ if (databaseTypeSql && reactive) { _%>
+    /**
+     * The status of a SQL state, null when the state does not tell it: a driver that only reports a violated constraint
+     * (23000) leaves it to the exception.
+     */
+    @Nullable
+    private HttpStatus getSqlStateStatus(String sqlState) {
+        return switch (sqlState) {
+            // A missing value (23502) or one refused by a check (23514, 23513 for H2): the validation of the request refuses
+            // them, so the application sent this one. A division by zero (22012) is a failure of the application too.
+            case "23502", "23513", "23514", "22012" -> HttpStatus.INTERNAL_SERVER_ERROR;
+            // Another data exception (class 22), like a value too long, comes from a value of the request and has no exception of its own.
+            default -> sqlState.startsWith("22") ? HttpStatus.BAD_REQUEST : null;
+        };
+    }
+
+  <%_ } _%>
 <%_ } _%>
     /**
      * An authentication that failed for another reason than the credentials or the state of the user: the authentication
