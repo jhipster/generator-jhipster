@@ -50,6 +50,8 @@ export type DatabaseField = BaseApplicationField &
     fieldNameAsDatabaseColumn?: string;
     /** The name of the unique constraint of a unique field. */
     uniqueConstraintName?: string;
+    /** The max length of the field is the length of its column: the field declares none. */
+    defaultMaxlength?: boolean;
   };
 
 /** A column of a join table, one for each field of the primary key of the entity it references. */
