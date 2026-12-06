@@ -43,7 +43,7 @@ const withDefaultMaxlength = (fields: Record<string, any>[], relationships: Reco
 
 describe('generator - base-application:database-bootstrap - prepare-field', () => {
   describe('prepareEntityDefaultMaxlength', () => {
-    it('should give a string without a max length the length of its column, its other rules kept', () => {
+    it('should give a string without a max length the default one, its other rules kept', () => {
       const { title, code } = withDefaultMaxlength([
         { fieldName: 'title', fieldType: 'String' },
         { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['required', 'minlength'], fieldValidateRulesMinlength: 3 },
@@ -85,6 +85,7 @@ describe('generator - base-application:database-bootstrap - prepare-field', () =
       const fields = [
         { fieldName: 'id', fieldType: 'String' },
         { fieldName: 'createdBy', fieldType: 'String', autoGenerate: true },
+        { fieldName: 'reference', fieldType: 'String', readonly: true },
       ];
       expect(Object.values(withDefaultMaxlength(fields.map(field => ({ ...field }))))).toEqual(fields);
     });

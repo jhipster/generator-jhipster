@@ -80,7 +80,7 @@ export const withContentTypeFields = <F extends Field>(fields: F[]): (F | Conten
 /**
  * The content type field is required when its blob is, as the blob is once prepared: the required validation of a blob
  * is dropped where its type has no validation, like the ByteBuffer of Cassandra. The rules it already has are kept,
- * like the max length of its column.
+ * like its default max length.
  */
 export const requireContentTypeFieldWithBlob = (field: Field, fields: Field[]): void => {
   if (!isContentTypeField(field) || field.fieldValidateRules?.includes('required')) return;

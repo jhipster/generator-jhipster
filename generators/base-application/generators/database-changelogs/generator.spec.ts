@@ -303,7 +303,7 @@ describe(`generator - ${generator}`, () => {
       ]);
     });
 
-    it('records the max length a string declares only, not the length of its column', () => {
+    it('records the max length a string declares only, not the default one', () => {
       const { entity } = changelogObjects()._20200101000100_Order;
       expect(entity.fields[1]).toMatchObject({ fieldName: 'code', columnName: 'code' });
       expect(entity.fields[1]).not.toHaveProperty('maxlength');

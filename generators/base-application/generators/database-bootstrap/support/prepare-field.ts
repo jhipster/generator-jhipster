@@ -74,27 +74,31 @@ export function prepareFieldColumnForDatabase({
   }
 }
 
-/** The length of the column a relational database stores a string in, when the string declares no max length. */
-export const DEFAULT_STRING_COLUMN_LENGTH = 255;
+/**
+ * The max length of a string that declares none, whatever the database: the length of the column a relational database
+ * stores it in.
+ */
+export const DEFAULT_STRING_MAX_LENGTH = 255;
 
 /**
- * The strings of an entity without a max length take the length of their column as one, so a longer value is refused by
- * the validation of the field instead of by the database. A transient field has no column, a column type of its own
- * tells its length, and a value the application generates is not validated: an audit field, or the id of an entity
- * that declares none.
+ * The strings of an entity without a max length take the default one, so every string a request sends is validated by
+ * a length, and a longer value is refused by the validation of the field instead of by a relational database. A
+ * transient field is not stored, a column type of its own tells its length, and a value the application generates is
+ * not validated: an audit field, a read-only field like the id of the built-in user, or the id of an entity that
+ * declares none.
  */
 export function prepareEntityDefaultMaxlength({
   entity,
 }: {
-  entity: { fields?: (DatabaseField & { columnType?: string })[]; relationships?: { id?: boolean }[] };
+  entity: { fields?: (DatabaseField & { columnType?: string; readonly?: boolean })[]; relationships?: { id?: boolean }[] };
 }) {
   const declaresId = entity.fields?.some(field => field.id) || entity.relationships?.some(relationship => relationship.id);
   for (const field of entity.fields ?? []) {
-    const generated = field.autoGenerate ?? (!declaresId && field.fieldName === 'id');
+    const generated = field.readonly || (field.autoGenerate ?? (!declaresId && field.fieldName === 'id'));
     if (field.fieldType !== 'String' || field.transient || generated || field.columnType !== undefined) continue;
     if (field.fieldValidateRules?.includes('maxlength') || field.fieldValidateRulesMaxlength !== undefined) continue;
     field.fieldValidateRules = [...(field.fieldValidateRules ?? []), 'maxlength'];
-    field.fieldValidateRulesMaxlength = DEFAULT_STRING_COLUMN_LENGTH;
+    field.fieldValidateRulesMaxlength = DEFAULT_STRING_MAX_LENGTH;
     field.defaultMaxlength = true;
   }
 }
