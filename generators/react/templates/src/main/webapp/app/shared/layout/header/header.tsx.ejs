@@ -24,13 +24,14 @@ import {
   Nav,
   Navbar,
 } from 'react-bootstrap';
-import { <%- enableTranslation ? 'Storage, ' : '' %>Translate } from 'react-jhipster';
+import { Translate } from 'react-jhipster';
 
 import LoadingBar, { LoadingBarRef } from 'react-top-loading-bar';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 <%_ if (enableTranslation) { _%>
 import { setLocale } from 'app/shared/reducers/locale';
+import { storeLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
 import {
   AccountMenu,
@@ -60,7 +61,7 @@ const Header = (props: IHeaderProps) => {
   const dispatch = useAppDispatch();
 
   const handleLocaleChange = langKey => {
-    Storage.session.set('locale', langKey);
+    storeLocale(langKey);
     dispatch(setLocale(langKey));
   };
 <%_ } _%>

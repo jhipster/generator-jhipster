@@ -61,7 +61,12 @@ export const files = asWriteFilesSection({
     {
       condition: generator => generator.enableTranslation,
       ...clientApplicationTemplatesBlock(),
-      templates: ['config/translation.ts', 'config/translation.spec.ts'],
+      templates: [
+        'config/translation.ts',
+        'config/translation.spec.ts',
+        'shared/util/locale-storage.ts',
+        'shared/util/locale-storage.spec.ts',
+      ],
     },
     {
       condition: generator => generator.generateUserTracker,
