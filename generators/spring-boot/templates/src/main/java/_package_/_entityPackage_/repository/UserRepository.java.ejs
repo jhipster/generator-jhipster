@@ -26,6 +26,10 @@ import org.springframework.data.domain.*;
 <%_ if (databaseTypeSql) { _%>
 import org.springframework.data.jpa.repository.EntityGraph;
 <%_ } _%>
+<%_ if (generateUserManagement && databaseTypeSql && !reactive) { _%>
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+<%_ } _%>
 import <%- springBootBaseRepositoryImport %>;
 import org.springframework.stereotype.Repository;
 <%_ if (reactive) { _%>
@@ -94,4 +98,33 @@ public interface UserRepository extends <%- springBootBaseRepositoryClass %><<%-
 
 <%_ } _%>
     <%- pageOrFlux %><<%- user.persistClass %>> findAllByIdNotNullAndActivatedIsTrue(Pageable pageable);
+<%_ if (generateUserManagement && databaseTypeSql && !reactive) { _%>
+
+    /**
+     * The users of the filters of the user management list, a filter without value matching every user.
+     */
+    @Query(
+        value = """
+            select distinct u from <%- user.persistClass %> u left join u.authorities authority
+            where (:login is null or u.login like %:login%)
+            and (:email is null or lower(u.email) like %:email%)
+            and (:activated is null or u.activated = :activated)
+            and (:authority is null or authority.name = :authority)
+            """,
+        countQuery = """
+            select count(distinct u) from <%- user.persistClass %> u left join u.authorities authority
+            where (:login is null or u.login like %:login%)
+            and (:email is null or lower(u.email) like %:email%)
+            and (:activated is null or u.activated = :activated)
+            and (:authority is null or authority.name = :authority)
+            """
+    )
+    Page<<%- user.persistClass %>> findAllWithFilter(
+        Pageable pageable,
+        @Param("login") String login,
+        @Param("email") String email,
+        @Param("activated") Boolean activated,
+        @Param("authority") String authority
+    );
+<%_ } _%>
 }

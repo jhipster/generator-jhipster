@@ -28,8 +28,11 @@ import { ITEMS_PER_PAGE } from '@/utils/sorts';
 
 import { type RequestOptions, useControlledRequest } from './controlled-request';
 
-/** The query of a load of the list: with a pagination, its page (from 0), its size and its sort. */
-export type ListQuery = RequestOptions & { page?: number; size?: number; sort?: string[] };
+/**
+ * The query of a load of the list: with a pagination, its page (from 0), its size and its sort, and the criteria of the
+ * filters of its header by name, like `name.contains`.
+ */
+export type ListQuery = RequestOptions & { page?: number; size?: number; sort?: string[]; filters?: Record<string, string> };
 
 export type UseEntityListOptions<T> = {
   /** Loads the list. */
@@ -60,6 +63,9 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
   const itemsPerPage = ref(ITEMS_PER_PAGE);
   const totalItems = ref(0);
   const links = ref<Record<string, number>>({});
+  // The values of the inputs of the header, and the criteria of the filters they apply, which load.
+  const filterValues = ref<Record<string, string | number | null | undefined>>({});
+  const filters = ref<Record<string, string>>({});
 
   const sortState = computed(() => parseSortParam(route?.query[SORT_PARAM]?.toString() ?? 'id,asc'));
   const propOrder = computed(() => sortState.value.predicate ?? 'id');
@@ -81,6 +87,9 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
       const query: ListQuery = paged
         ? { page: params.page - 1, size: itemsPerPage.value, sort: params.sort, signal }
         : { sort: params.sort, signal };
+      if (Object.keys(params.filters).length > 0) {
+        query.filters = params.filters;
+      }
       const res = search && params.search ? await search(params.search, query) : await retrieve(query);
       if (paged) {
         totalItems.value = Number(res.headers['x-total-count']);
@@ -96,6 +105,7 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
       // A change of the search, of the page or of the order loads again.
       params: () => ({
         search: searchQuery.value,
+        filters: filters.value,
         page: page.value,
         // The order is sent as the other clients send it, but only a list in pages is sorted by the server: a list without
         // pagination, loaded or searched, comes in the order of the server.
@@ -135,6 +145,28 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
     page.value = 1;
     currentSearch.value = text;
     searchQuery.value = text;
+  };
+
+  /** Applies the values of the inputs of the header, from the first page; an empty value is no filter. */
+  const applyFilters = () => {
+    const newFilters = Object.fromEntries(
+      Object.entries(filterValues.value)
+        .filter(([, value]) => value !== '' && value !== null && value !== undefined)
+        .map(([name, value]) => [name, String(value)]),
+    );
+    if (JSON.stringify(newFilters) === JSON.stringify(filters.value)) {
+      return;
+    }
+    if (infiniteScroll) {
+      links.value = {};
+    }
+    page.value = 1;
+    filters.value = newFilters;
+  };
+
+  const clearFilters = () => {
+    filterValues.value = {};
+    applyFilters();
   };
 
   const changeOrder = (newOrder: string) => {
@@ -186,6 +218,10 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
     propOrder,
     reverse,
     changeOrder,
+    filterValues,
+    filters,
+    applyFilters,
+    clearFilters,
     infiniteScrollEl,
   };
 };

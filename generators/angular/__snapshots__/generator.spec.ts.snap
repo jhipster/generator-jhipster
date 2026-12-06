@@ -409,6 +409,15 @@ export class UserManagementDetail {
         />
         <span>Refresh list</span>
       </button>
+      <button
+        class="btn btn-secondary me-2"
+        (click)="filters.clear()"
+        [disabled]="!filters.hasAnyFilterSet()"
+        data-cy="entityClearFiltersButton"
+      >
+        <fa-icon icon="xmark" />
+        <span>Clear all filters</span>
+      </button>
 
       <button
         id="jh-create-entity"
@@ -426,11 +435,13 @@ export class UserManagementDetail {
 
   <jhi-alert />
 
+  <jhi-filter [filters]="filters" />
+
   @if (userManagements().length === 0) {
   <div class="alert alert-warning" id="no-result">
     <span>No user found</span>
   </div>
-  } @else {
+  } @if (userManagements().length > 0 || filters.hasAnyFilterSet()) {
   <div class="table-responsive table-entities" id="entities">
     <table class="table table-striped" aria-describedby="page-heading">
       <thead>
@@ -439,19 +450,68 @@ export class UserManagementDetail {
           [sortState]="sortState()"
           (sortStateChange)="sortState.set($event); navigateToWithComponentValues($event)"
         >
-          <th scope="col" jhiSortBy="login">
-            <div class="d-flex">
+          <th scope="col">
+            <div class="d-flex" jhiSortBy="login">
               <span>Login</span>
               <fa-icon class="p-1" icon="sort" />
             </div>
+            <div>
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                #loginFilter
+                id="filter_login"
+                data-cy="filter_login"
+                aria-label="login.contains"
+                [value]="filters.getFilterValue('login.contains')"
+                (change)="filters.setFilter('login.contains', loginFilter.value)"
+              />
+            </div>
           </th>
-          <th scope="col" jhiSortBy="email">
-            <div class="d-flex">
+          <th scope="col">
+            <div class="d-flex" jhiSortBy="email">
               <span>Email</span>
               <fa-icon class="p-1" icon="sort" />
             </div>
+            <div>
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                #emailFilter
+                id="filter_email"
+                data-cy="filter_email"
+                aria-label="email.contains"
+                [value]="filters.getFilterValue('email.contains')"
+                (change)="filters.setFilter('email.contains', emailFilter.value)"
+              />
+            </div>
           </th>
-          <th scope="col"></th>
+          <th scope="col">
+            <div>
+              <select
+                class="form-select form-select-sm"
+                #activatedFilter
+                id="filter_activated"
+                data-cy="filter_activated"
+                aria-label="activated.equals"
+                (change)="filters.setFilter('activated.equals', activatedFilter.value)"
+              >
+                <option value=""></option>
+                <option
+                  value="true"
+                  [selected]="filters.getFilterValue('activated.equals') === 'true'"
+                >
+                  true
+                </option>
+                <option
+                  value="false"
+                  [selected]="filters.getFilterValue('activated.equals') === 'false'"
+                >
+                  false
+                </option>
+              </select>
+            </div>
+          </th>
           <th scope="col" jhiSortBy="createdDate">
             <div class="d-flex">
               <span>Created date</span>
@@ -473,6 +533,30 @@ export class UserManagementDetail {
           <th scope="col">
             <div class="d-flex">
               <span>Profiles</span>
+            </div>
+            <div>
+              <select
+                class="form-select form-select-sm"
+                #authorityFilter
+                id="filter_authority"
+                data-cy="filter_authority"
+                aria-label="authority.equals"
+                (change)="filters.setFilter('authority.equals', authorityFilter.value)"
+              >
+                <option value=""></option>
+                <option
+                  value="ROLE_ADMIN"
+                  [selected]="filters.getFilterValue('authority.equals') === 'ROLE_ADMIN'"
+                >
+                  ROLE_ADMIN
+                </option>
+                <option
+                  value="ROLE_USER"
+                  [selected]="filters.getFilterValue('authority.equals') === 'ROLE_USER'"
+                >
+                  ROLE_USER
+                </option>
+              </select>
             </div>
           </th>
           <th scope="col"></th>
@@ -611,6 +695,7 @@ import {
   faSortDown,
   faSortUp,
   faTrash,
+  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap/modal";
 import { Subject, of } from "rxjs";
@@ -673,6 +758,7 @@ describe("UserManagement Management Component", () => {
       faSortDown,
       faSortUp,
       faTrash,
+      faXmark,
     );
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -820,6 +906,69 @@ describe("UserManagement Management Component", () => {
     });
   });
 
+  it("should filter by a filter of the header", async () => {
+    // GIVEN
+    TestBed.tick();
+    httpMock
+      .expectOne({ method: "GET" })
+      .flush([{ login: "Ozella.Kertzmann" }]);
+    await vi.runAllTimersAsync();
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector(
+      '[data-cy="filter_login"]',
+    );
+
+    // WHEN
+    input.value = "a";
+    input.dispatchEvent(new Event("change"));
+    // The effect of the filters navigates.
+    TestBed.tick();
+
+    // THEN
+    expect(routerNavigateSpy).toHaveBeenLastCalledWith(
+      ["./"],
+      expect.objectContaining({
+        queryParams: expect.objectContaining({
+          page: 1,
+          "filter[login.contains]": ["a"],
+        }),
+      }),
+    );
+  });
+
+  it("should clear the filters", async () => {
+    // GIVEN
+    TestBed.tick();
+    httpMock
+      .expectOne({ method: "GET" })
+      .flush([{ login: "Ozella.Kertzmann" }]);
+    await vi.runAllTimersAsync();
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector(
+      '[data-cy="filter_login"]',
+    );
+    input.value = "a";
+    input.dispatchEvent(new Event("change"));
+    TestBed.tick();
+    fixture.detectChanges();
+
+    // WHEN
+    fixture.nativeElement
+      .querySelector('[data-cy="entityClearFiltersButton"]')
+      .click();
+    TestBed.tick();
+
+    // THEN
+    expect(routerNavigateSpy).toHaveBeenLastCalledWith(
+      ["./"],
+      expect.objectContaining({
+        queryParams: expect.not.objectContaining({
+          "filter[login.contains]": expect.anything(),
+        }),
+      }),
+    );
+  });
+
   describe("delete", () => {
     let ngbModal: NgbModal;
     let deleteModalMock: any;
@@ -903,6 +1052,12 @@ import {
   FormatMediumDatePipe,
   FormatMediumDatetimePipe,
 } from "app/shared/date";
+import {
+  Filter,
+  FilterOptions,
+  IFilterOption,
+  IFilterOptions,
+} from "app/shared/filter";
 import { parsePageParam } from "app/shared/jhipster/pagination";
 import { ItemCount } from "app/shared/pagination";
 import {
@@ -927,6 +1082,7 @@ import { UserManagementService } from "../service/user-management.service";
     SortDirective,
     SortByDirective,
     FormatMediumDatetimePipe,
+    Filter,
     NgbPagination,
     ItemCount,
   ],
@@ -939,6 +1095,7 @@ export class UserManagement {
   );
 
   sortState = sortStateSignal({});
+  filters: IFilterOptions = new FilterOptions();
 
   readonly itemsPerPage = signal(ITEMS_PER_PAGE);
   readonly totalItems = signal(0);
@@ -964,6 +1121,7 @@ export class UserManagement {
     },
   );
   private readonly sortService = inject(SortService);
+  private readonly filterOptions = toSignal(this.filters.filterChanges);
   private readonly modalService = inject(NgbModal);
 
   constructor() {
@@ -984,6 +1142,16 @@ export class UserManagement {
         );
         this.load();
       });
+    });
+
+    effect(() => {
+      const filterOptions = this.filterOptions();
+      if (filterOptions) {
+        untracked(() => {
+          // Only watch for filter changes. Other signals should be ignored.
+          this.handleNavigation(1, this.sortState(), filterOptions);
+        });
+      }
     });
   }
 
@@ -1017,11 +1185,11 @@ export class UserManagement {
 
   navigateToWithComponentValues(event: SortState): void {
     // A new sort shows its first page.
-    this.handleNavigation(1, event);
+    this.handleNavigation(1, event, this.filters.filterOptions);
   }
 
   navigateToPage(page: number): void {
-    this.handleNavigation(page, this.sortState());
+    this.handleNavigation(page, this.sortState(), this.filters.filterOptions);
   }
 
   private fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
@@ -1031,6 +1199,7 @@ export class UserManagement {
         params.get(SORT) ?? data[DEFAULT_SORT_DATA],
       ),
     );
+    this.filters.initializeFromParams(params);
   }
 
   private fillComponentAttributesFromResponseBody(
@@ -1052,15 +1221,28 @@ export class UserManagement {
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(this.sortState()),
     };
+    for (const filterOption of this.filters.filterOptions) {
+      queryObject[filterOption.name] = filterOption.values;
+    }
     this.userManagementService.userManagementsParams.set(queryObject);
   }
 
-  private handleNavigation(page: number, sortState: SortState): void {
-    const queryParamsObj = {
+  private handleNavigation(
+    page: number,
+    sortState: SortState,
+    filterOptions?: IFilterOption[],
+  ): void {
+    const queryParamsObj: any = {
       page,
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(sortState),
     };
+
+    if (filterOptions) {
+      for (const filterOption of filterOptions) {
+        queryParamsObj[filterOption.nameAsQueryParam()] = filterOption.values;
+      }
+    }
 
     void this.router.navigate(["./"], {
       relativeTo: this.activatedRoute,

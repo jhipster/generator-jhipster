@@ -30,6 +30,7 @@ import {
   isClientField,
   mutateRestDomainField,
   mutateRestDomainRelationship,
+  prepareEntityHeaderFilters,
   preparePostEntityClientDerivedProperties,
 } from '../../support/index.ts';
 import type { Application as ClientApplication, Features as ClientFeatures, Options as ClientOptions } from '../../types.d.ts';
@@ -164,6 +165,10 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
             ),
           entityClientListFields: () => clientFields.filter(field => !field.id && !field.hideListView),
         });
+      },
+      prepareHeaderFilters({ application, entity }) {
+        // The other entities are prepared: the filter of a relationship reads their primary key.
+        prepareEntityHeaderFilters(entity, application);
       },
     });
   }

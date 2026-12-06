@@ -366,6 +366,13 @@ export default class AngularGenerator extends AngularApplicationGenerator {
           entityClientEnumImports: ({ fields }) => getClientEnumImportsFormat(fields, ANGULAR),
         });
       },
+      prepareListFilters({ entity }) {
+        // The filters of the list: the ones of the criteria of the entity, and the ones of its header.
+        mutateDefaults(entity, {
+          angularListFilters: ({ jpaMetamodelFiltering, paginationPagination, entityClientHeaderFilters }) =>
+            Boolean((jpaMetamodelFiltering && paginationPagination) || entityClientHeaderFilters),
+        });
+      },
       prepareTranslationPipeUsage({ application: { enableTranslation }, entity }) {
         mutateData(entity as AngularEntity & { searchEngineAny?: boolean }, {
           angularEntityDetailsRequiresTranslationPipe: ({ fields }) =>
@@ -373,9 +380,11 @@ export default class AngularGenerator extends AngularApplicationGenerator {
           angularEntityUpdateRequiresTranslationPipe: ({ angularEntityDetailsRequiresTranslationPipe, fields }) =>
             Boolean(angularEntityDetailsRequiresTranslationPipe) ||
             (enableTranslation && fields.some(field => !field.hidden && field.fieldIsEnum && !field.clientConstantsAsValues)),
-          angularEntityListRequiresTranslationPipe: ({ searchEngineAny, relationships }) =>
+          angularEntityListRequiresTranslationPipe: ({ searchEngineAny, fields, relationships }) =>
             enableTranslation &&
             (searchEngineAny ||
+              // The options of the filter of an enum in the header of the list.
+              fields.some(field => field.clientHeaderFilter?.options?.some(option => option.translationKey)) ||
               relationships.some(
                 relationship =>
                   !relationship.otherEntity.embedded &&

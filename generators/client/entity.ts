@@ -27,8 +27,26 @@ import type { Entity as LanguagesEntity, Field as LanguagesField, Relationship a
 
 import { getTypescriptType } from './support/types-utils.ts';
 
+/**
+ * A filter of the header of the list of an entity, sent to the backend as a criteria of its jpaMetamodelFiltering.
+ */
+export type ClientHeaderFilter = {
+  /** The name of the criteria, like `name.contains` or `ownerId.equals`. */
+  name: string;
+  /** The property the filter is named after in the page, the field or the id of the relationship, like `name` or `ownerId`. */
+  property: string;
+  /** The input of the header: a text, a number, or a select of the options. */
+  inputType: 'text' | 'number' | 'select';
+  /** The options of a select: true and false, or the values of an enum and their translation key. */
+  options?: { value: string; translationKey?: string }[];
+  /** A value of the filter, for the tests of the generated application. */
+  sampleValue: string;
+};
+
 // DerivedBooleanPropertiesOf<'fieldTsType', FieldTsType> &
 type ClientAddedFieldProperties = {
+  /** The filter of the field in the header of the list, for an entity with jpaMetamodelFiltering and pagination. */
+  clientHeaderFilter?: ClientHeaderFilter;
   tsType: string;
   htmlInputType: string;
   hidden?: boolean;
@@ -70,6 +88,8 @@ export type Field = CommonField & LanguagesField & ClientAddedFieldProperties;
 
 export interface Relationship extends CommonRelationship, LanguagesRelationship {
   propertyTsType?: string;
+  /** The filter of the relationship in the header of the list, by the id of the other entity. */
+  clientHeaderFilter?: ClientHeaderFilter;
   /** The TypeScript type of the JSON value of the relationship in the REST API, written by client:rest-domain. */
   restDomainType?: string;
 }
@@ -106,6 +126,10 @@ type ClientAddedEntityProperties = {
   entityClientFormFields?: Field[];
   /** The fields of the list, without the primary key, the hidden fields, the ones hidden from the list and the ones the clients skip. */
   entityClientListFields?: Field[];
+  /** Whether the header of the list filters the entity: a field or a relationship of the list has a header filter. */
+  entityClientHeaderFilters?: boolean;
+  /** The filters of the header of the list, of the fields then of the relationships. */
+  entityClientHeaderFilterList?: ClientHeaderFilter[];
   tsSampleWithPartialData?: string;
   tsSampleWithRequiredData?: string;
   tsSampleWithFullData?: string;

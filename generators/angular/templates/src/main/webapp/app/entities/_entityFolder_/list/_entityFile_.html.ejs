@@ -25,6 +25,12 @@
                 <fa-icon icon="arrows-rotate" [animation]="isLoading() ? 'spin' : undefined" />
                 <span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.refreshListLabel')</span>
             </button>
+<%_ if (entityClientHeaderFilters) { _%>
+            <button class="btn btn-secondary me-2" (click)="filters.clear()" [disabled]="!filters.hasAnyFilterSet()" data-cy="entityClearFiltersButton">
+                <fa-icon icon="xmark" />
+                <span>__jhiTranslateTag__('entity.filters.clearAll')</span>
+            </button>
+<%_ } _%>
 <%_ if (!readOnly) { _%>
 
             <button id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary" [routerLink]="['/<%- entityPage %>/new']">
@@ -60,7 +66,7 @@
     </form>
 <%_ } _%>
 
-<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+<%_ if (angularListFilters) { _%>
     <<%- jhiPrefixDashed %>-filter [filters]="filters" />
 <%_ } _%>
 
@@ -68,7 +74,9 @@
     <div class="alert alert-warning" id="no-result">
         <span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.notFound')</span>
     </div>
-} @else {
+}<% if (entityClientHeaderFilters) { %>
+  <%_ /* The header filters stay, to change a filter matching nothing. */ _%>
+@if (<%- entityInstancePlural %>().length > 0 || filters.hasAnyFilterSet()) {<% } else { %> @else {<% } %>
     <div class="table-responsive table-entities" id="entities">
         <table class="table table-striped" aria-describedby="page-heading">
             <thead>
@@ -76,10 +84,20 @@
 <%_ for (const field of fields.filter(field => !field.hidden && !field.hideListView)) { _%>
   <%_ const { fieldSupportsSortBy } = field; _%>
   <%_ if (builtInUserManagement && field.fieldName === 'activated') { _%>
+    <%_ if (field.clientHeaderFilter) { _%>
+                    <th scope="col">
+<%- include('header_filter', { filter: field.clientHeaderFilter }) -%>
+                    </th>
+    <%_ } else { _%>
                     <th scope="col"></th>
+    <%_ } _%>
   <%_ } else { _%>
-                    <th scope="col"<% if (fieldSupportsSortBy) { %> <%- jhiPrefix %>SortBy="<%- field.fieldName %>"<% } %>>
-                        <div class="d-flex">
+    <%_ const { clientHeaderFilter } = field;
+        // With a filter, the sort is the one of the title, a click in the filter doesn't sort.
+        const sortBy = fieldSupportsSortBy ? ` ${jhiPrefix}SortBy="${field.fieldName}"` : '';
+    _%>
+                    <th scope="col"<%- clientHeaderFilter ? '' : sortBy %>>
+                        <div class="d-flex"<%- clientHeaderFilter ? sortBy : '' %>>
                             <span>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</span>
     <%_ if (fieldSupportsSortBy) { _%>
       <%_ if (searchEngineAny && !field.fieldTypeBoolean && !field.fieldTypeNumeric && !field.fieldTypeTemporal) { _%>
@@ -91,6 +109,9 @@
       <%_ } _%>
     <%_ } _%>
                         </div>
+    <%_ if (clientHeaderFilter) { _%>
+<%- include('header_filter', { filter: clientHeaderFilter }) -%>
+    <%_ } _%>
                     </th>
   <%_ } _%>
 <%_ } _%>
@@ -99,13 +120,19 @@
     <%_ const fieldName = `.${relationship.otherEntityField}`;
         const { fieldSupportsSortBy: relatedFieldSupportsSortBy } = relationship.relatedField;
     _%>
-                    <th scope="col"<% if (relatedFieldSupportsSortBy && !relationship.collection) { %> <%- jhiPrefix %>SortBy="<%- relationship.relationshipName + fieldName %>"<% } %>>
-                        <div class="d-flex">
+    <%_ const { clientHeaderFilter } = relationship;
+        const sortBy = relatedFieldSupportsSortBy && !relationship.collection ? ` ${jhiPrefix}SortBy="${relationship.relationshipName + fieldName}"` : '';
+    _%>
+                    <th scope="col"<%- clientHeaderFilter ? '' : sortBy %>>
+                        <div class="d-flex"<%- clientHeaderFilter ? sortBy : '' %>>
                             <span>__jhiTranslateTag__('<%- relationship.propertyTranslationKey %>')</span>
     <%_ if (relatedFieldSupportsSortBy && !relationship.collection) { _%>
                             <fa-icon class="p-1" icon="sort" />
     <%_ } _%>
                         </div>
+    <%_ if (clientHeaderFilter) { _%>
+<%- include('header_filter', { filter: clientHeaderFilter }) -%>
+    <%_ } _%>
                     </th>
   <%_ } _%>
 <%_ } _%>

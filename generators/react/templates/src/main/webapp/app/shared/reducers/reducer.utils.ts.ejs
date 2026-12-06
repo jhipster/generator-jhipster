@@ -31,7 +31,10 @@ import { FieldErrorVM, getServerProblem, isConstraintViolation } from 'app/share
 /**
  * Model for redux actions with pagination
  */
-export type IQueryParams = { query?: string; page?: number; size?: number; sort?: string };
+/**
+ * The parameters of a query of a list, the criteria of the filters of its header by name, like `name.contains`.
+ */
+export type IQueryParams = { query?: string; page?: number; size?: number; sort?: string; filters?: Record<string, string> };
 
 /**
  * Check if the async action type is rejected

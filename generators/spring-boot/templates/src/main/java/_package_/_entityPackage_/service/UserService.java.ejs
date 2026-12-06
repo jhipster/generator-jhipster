@@ -641,6 +641,28 @@ public class UserService {
     public <%- reactive ? 'Flux' : 'Page' %><<%- user.adminUserDto %>> getAllManagedUsers(Pageable pageable) {
         return userRepository.findAll<% if (reactive) { %><% if (databaseTypeSql) { %>WithAuthorities<% } else { %>By<%- databaseTypeCouchbase ? '' : 'IdNotNull' %><% } %><% } %>(pageable).map(<%- user.adminUserDto %>::new);
     }
+    <%_ if (generateUserManagement && databaseTypeSql && !reactive) { _%>
+
+    /**
+     * The users of the filters of the user management list: a part of the login or of the email, ignoring the case, the
+     * activation and an authority. A blank or null filter matches every user.
+     */
+    @Transactional(readOnly = true)
+    public Page<<%- user.adminUserDto %>> getAllManagedUsers(Pageable pageable, String login, String email, Boolean activated, String authority) {
+        String loginFilter = normalizeFilter(login);
+        String emailFilter = normalizeFilter(email);
+        String authorityFilter = authority == null || authority.isBlank() ? null : authority.trim();
+        if (loginFilter == null && emailFilter == null && activated == null && authorityFilter == null) {
+            return getAllManagedUsers(pageable);
+        }
+        return userRepository.findAllWithFilter(pageable, loginFilter, emailFilter, activated, authorityFilter).map(<%- user.adminUserDto %>::new);
+    }
+
+    // The logins are kept in lower case, the emails are compared in lower case.
+    private static String normalizeFilter(String filter) {
+        return filter == null || filter.isBlank() ? null : filter.trim().toLowerCase(Locale.ENGLISH);
+    }
+    <%_ } _%>
 
     <%_ if (databaseTypeSql) { _%>
     @Transactional(readOnly = true)

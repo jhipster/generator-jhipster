@@ -6,6 +6,11 @@
         <button class="btn btn-info me-2" @click="reload" :disabled="isFetching">
           <font-awesome-icon icon="arrows-rotate" :spin="isFetching"></font-awesome-icon> <span>{{ t$('<%- i18nKeyPrefix %>.home.refreshListLabel') }}</span>
         </button>
+<%_ if (entityClientHeaderFilters) { _%>
+        <button class="btn btn-secondary me-2" @click="clearFilters()" :disabled="Object.keys(filters).length === 0" data-cy="entityClearFiltersButton">
+          <font-awesome-icon icon="ban"></font-awesome-icon> <span>{{ t$('entity.filters.clearAll') }}</span>
+        </button>
+<%_ } _%>
 <%_ if (!readOnly) { _%>
         <router-link :to="{name: '<%- entityAngularName %>Create'}" custom v-slot="{ navigate }">
           <button @click="navigate" id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary">
@@ -39,24 +44,43 @@
     <div class="alert alert-warning" v-if="!isFetching && <%- entityInstancePlural %>?.length === 0">
       <span>{{ t$('<%- i18nKeyPrefix %>.home.notFound') }}</span>
     </div>
-    <div class="table-responsive" v-if="<%- entityInstancePlural %>?.length > 0">
+    <div class="table-responsive" v-if="<%- entityInstancePlural %>?.length > 0<%- entityClientHeaderFilters ? ' || Object.keys(filters).length > 0' : '' %>">
       <table class="table table-striped" aria-describedby="page-heading">
         <thead>
         <tr>
 <%_ const columns = [
-      { sortField: primaryKey.name, translationKey: primaryKey.name === 'id' ? 'global.field.id' : `${i18nKeyPrefix}.${primaryKey.name}` },
-      ...entityClientListFields.map(field => ({ sortField: field.fieldName, translationKey: `${i18nKeyPrefix}.${field.fieldName}` })),
+      {
+        sortField: primaryKey.name,
+        translationKey: primaryKey.name === 'id' ? 'global.field.id' : `${i18nKeyPrefix}.${primaryKey.name}`,
+        filter: primaryKey.fields[0].clientHeaderFilter,
+      },
+      ...entityClientListFields.map(field => ({
+        sortField: field.fieldName,
+        translationKey: `${i18nKeyPrefix}.${field.fieldName}`,
+        filter: field.clientHeaderFilter,
+      })),
       ...relationships
         .filter(rel => !rel.otherEntity.embedded && (rel.relationshipSerializePrimaryKeyOnly || (rel.persistableRelationship && (paginationNo || !rel.collection))))
         .map(rel => ({
           sortField: rel.relationshipSerializePrimaryKeyOnly ? undefined : `${rel.relationshipName}.${rel.otherEntityField}`,
           translationKey: rel.propertyTranslationKey,
+          filter: rel.clientHeaderFilter,
         })),
     ];
 _%>
-<%_ for (const { sortField, translationKey } of columns) { _%>
-  <%_ if (paginationNo || !sortField) { _%>
+<%_ for (const { sortField, translationKey, filter } of columns) { _%>
+  <%_ if ((paginationNo || !sortField) && filter) { _%>
+          <th scope="col">
+            <span>{{ t$('<%- translationKey %>') }}</span>
+<%- include('vue_header_filter', { filter, slot: false }) -%>
+          </th>
+  <%_ } else if (paginationNo || !sortField) { _%>
           <th scope="col"><span>{{ t$('<%- translationKey %>') }}</span></th>
+  <%_ } else if (filter) { _%>
+          <jhi-sort-header field-name="<%- sortField %>" :current-order="propOrder" :reverse="reverse" @sort="changeOrder">
+            <span>{{ t$('<%- translationKey %>') }}</span>
+<%- include('vue_header_filter', { filter, slot: true }) -%>
+          </jhi-sort-header>
   <%_ } else { _%>
           <jhi-sort-header field-name="<%- sortField %>" :current-order="propOrder" :reverse="reverse" @sort="changeOrder"><span>{{ t$('<%- translationKey %>') }}</span></jhi-sort-header>
   <%_ } _%>
@@ -258,6 +282,7 @@ const { username } = useCurrentAccount();
       'reload',
       ...searchEngineAny ? ['currentSearch', 'search', 'clear'] : [],
       ...paginationNo ? [] : ['propOrder', 'reverse', 'changeOrder'],
+      ...entityClientHeaderFilters ? ['filterValues', 'filters', 'applyFilters', 'clearFilters'] : [],
       ...paginationPagination && !databaseTypeCassandra ? ['page', 'itemsPerPage', 'totalItems'] : [],
       ...paginationInfiniteScroll && !databaseTypeCassandra ? ['infiniteScrollEl'] : [],
     ];
