@@ -16,9 +16,13 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+<%_ const readonlyProperties = databaseTypeSql && !reactive ? restProperties.filter(property => property.fieldName && property.readonly && !property.id && !property.transient) : []; _%>
 package <%- entityAbsolutePackage %>.service.dto;
 
 import java.util.Objects;
+<%_ if (readonlyProperties.length > 0) { _%>
+import com.fasterxml.jackson.annotation.JsonProperty;
+<%_ } _%>
 <%_ if (entityApiDescription || importApiModelProperty) { _%>
 import io.swagger.v3.oas.annotations.media.Schema;
 <%_ } _%>
@@ -95,6 +99,9 @@ public class <%- dtoClass %> implements Serializable {
   <%_ } _%>
   <%_ if (property.fieldTypeBytes && databaseTypeSql) { _%>
     @Lob
+  <%_ } _%>
+  <%_ if (field?.readonly && !field.id && !field.transient && databaseTypeSql && !reactive) { _%>
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
   <%_ } _%>
     private <%- property.propertyDtoJavaType %> <%- property.propertyName %><%- property.collection && relationship ? ' = new HashSet<>()' : '' %>;
 <%_ } _%>
