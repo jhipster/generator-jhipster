@@ -126,10 +126,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files and content', () => {
@@ -291,7 +291,7 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match deployment snapshot', function () {
+    it('should match deployment snapshot', () => {
       expect(runResult.getSnapshot('**/msreactivepsql-deployment.yml')).toMatchSnapshot();
     });
     it('sets the r2dbc username and no jdbc datasource', () => {
@@ -333,7 +333,7 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match deployment snapshot', function () {
+    it('should match deployment snapshot', () => {
       expect(runResult.getSnapshot('**/msreactivemssql-deployment.yml')).toMatchSnapshot();
     });
   });
@@ -367,10 +367,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files and content', () => {
@@ -419,10 +419,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -468,10 +468,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -517,10 +517,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -567,10 +567,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -622,10 +622,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -677,10 +677,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -729,7 +729,7 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates a mongodb statefulset with three replicas', () => {
@@ -771,10 +771,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -867,10 +867,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it("doesn't creates registry files", () => {
@@ -914,10 +914,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it("doesn't creates registry files", () => {
@@ -960,10 +960,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -1178,10 +1178,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -1230,10 +1230,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {

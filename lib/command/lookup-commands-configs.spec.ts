@@ -155,7 +155,7 @@ describe('jdl options', () => {
       continue;
     }
 
-    describe(`jdl - ${optionName}`, function () {
+    describe(`jdl - ${optionName}`, () => {
       choices.forEach(optionValue => {
         if (isArray) {
           optionValue = `[${optionValue}]`;
