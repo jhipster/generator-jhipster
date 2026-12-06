@@ -18,7 +18,7 @@
 -%>
 import { useEffect, useState } from 'react';
 import { <%- builtInUserManagement ? 'Badge, ' : '' %>Button, <%- searchEngineAny ? 'Col, Form, FormControl, InputGroup, Row, ' : '' %>Table } from 'react-bootstrap';
-import { Translate<%- searchEngineAny ? ', translate' : '' %> } from 'react-jhipster';
+import { Translate<%- searchEngineAny ? ', translate' : '' %> } from 'app/shared/language/translate';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons';

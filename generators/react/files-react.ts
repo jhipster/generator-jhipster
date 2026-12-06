@@ -123,7 +123,7 @@ export const files = asWriteFilesSection({
     {
       condition: generator => generator.enableTranslation,
       ...clientApplicationTemplatesBlock(),
-      templates: ['shared/reducers/locale.ts'],
+      templates: ['shared/reducers/locale.ts', 'shared/language/translate.tsx'],
     },
     {
       condition: generator => generator.generateBuiltInUserEntity,
@@ -224,6 +224,7 @@ export const files = asWriteFilesSection({
         'shared/DurationFormat.tsx',
         'shared/form/validated-form.tsx',
         'shared/form/validators.ts',
+        'shared/language/translator-context.ts',
         'shared/pagination/item-count.tsx',
         'shared/pagination/pagination.tsx',
         // model
@@ -349,7 +350,7 @@ export const files = asWriteFilesSection({
     {
       condition: generator => generator.enableTranslation,
       ...clientApplicationTemplatesBlock(),
-      templates: ['shared/reducers/locale.spec.ts'],
+      templates: ['shared/reducers/locale.spec.ts', 'shared/language/translate.spec.tsx'],
     },
     {
       condition: generator => generator.generateBuiltInUserEntity,
