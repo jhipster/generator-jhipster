@@ -60,24 +60,10 @@ _%>
             </div>
     <%_ } _%>
     <%_ if (field.fieldTypeLocalDate) { _%>
-            <b-input-group class="mb-3">
-              <b-input-group-prepend>
-                <b-form-datepicker
-                  aria-controls="<%- entityFileName %>-<%- fieldName %>"
-                  v-model="v$.<%- fieldName %>.$model"
-                  name="<%- fieldName %>"
-                  class="<%- fieldInputClass %>"
-                  :locale="currentLanguage"
-                  button-only
-                  today-button
-                  reset-button
-                  close-button
-                >
-                </b-form-datepicker>
-              </b-input-group-prepend>
-              <b-form-input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>" type="text" class="<%- fieldInputClass %>" name="<%- fieldName %>"  :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
-              v-model="v$.<%- fieldName %>.$model" <%- field.fieldValidate && field.fieldValidationRequired ? ' required' : '' %> />
-            </b-input-group>
+            <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>" type="date" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
+              <%- field.fieldValidate && field.fieldValidationRequired ? ' required' : '' %>
+              :value="v$.<%- fieldName %>.$model ?? ''"
+              @input="v$.<%- fieldName %>.$model = ($event.target as HTMLInputElement).value || null"/>
     <%_ } else if (field.fieldTypeInstant) { _%>
             <div class="d-flex">
               <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>" type="datetime-local" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
@@ -171,7 +157,7 @@ _%>
     const clientConstantFields = entityClientFormFields.filter(field => field.clientConstantsAsValues);
     const usesGetSelected = relationships.some(rel => !rel.otherEntity.embedded && rel.collection && rel.persistableRelationship && !rel.relationshipSerializePrimaryKeyOnly);
 _%>
-import { <%- [...anyFieldIsLocalDate || userProvidedPrimaryKey ? ['computed'] : [], 'inject', 'ref', 'watch'].join(', ') %> } from 'vue';
+import { <%- [...userProvidedPrimaryKey ? ['computed'] : [], 'inject', 'ref', 'watch'].join(', ') %> } from 'vue';
 <%_ if (enableTranslation) { _%>
 import { useI18n } from 'vue-i18n';
 <%_ } _%>
@@ -184,9 +170,6 @@ import { type AxiosError } from 'axios';
 import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
 <%_ const composables = ['useControlledRequest', ...vueFormTimeFields ? ['useDateFormat'] : [], ...allRelationshipsThatNeedSelectOptions.length > 0 ? ['useEntityOptions'] : [], 'useEntityLoadError', 'useEntitySave', 'useEntityValidation']; _%>
 import { <%- composables.join(', ') %> } from '@/composables';
-<%_ if (anyFieldIsLocalDate) { _%>
-import { currentLanguageKey } from '@/config/injection-keys';
-<%_ } _%>
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import useDataUtils from '@/composables/data-utils';
 <%_ } _%>
@@ -246,9 +229,6 @@ const <%- enumField.enumInstance %>Values = ref<string[]>(Object.keys(<%- enumFi
 <%_ } _%>
 <%_ for (const field of clientConstantFields) { _%>
 const <%- field.fieldName %>Values: string[] = <%- field.vueFieldClientConstant.vueConstantValues %>;
-<%_ } _%>
-<%_ if (anyFieldIsLocalDate) { _%>
-const currentLanguage = inject(currentLanguageKey, () => computed(() => globalThis.navigator.language ?? '<%- nativeLanguage %>'), true);
 <%_ } _%>
 
 const route = useRoute();
@@ -372,9 +352,6 @@ defineExpose({
   save,
   previousState,
   v$,
-<%_ if (anyFieldIsLocalDate) { _%>
-  currentLanguage,
-<%_ } _%>
 <%_ if (vueFormTimeFields) { _%>
   dateFormat,
 <%_ } _%>
