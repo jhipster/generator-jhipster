@@ -290,6 +290,27 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the strings of a relational database', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ databaseType: 'sql', prodDatabaseType: 'postgresql' }, [
+        {
+          ...order,
+          fields: [
+            { fieldName: 'code', fieldType: 'String' },
+            { fieldName: 'title', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 50 },
+          ],
+        } as any,
+      ]);
+    });
+
+    it('records the max length a string declares only, not the length of its column', () => {
+      const { entity } = changelogObjects()._20200101000100_Order;
+      expect(entity.fields[1]).toMatchObject({ fieldName: 'code', columnName: 'code' });
+      expect(entity.fields[1]).not.toHaveProperty('maxlength');
+      expect(entity.fields[2]).toMatchObject({ fieldName: 'title', maxlength: 50 });
+    });
+  });
+
   describe('with an entity removed after a changelog recorded without the underscore', () => {
     let warn: ReturnType<typeof exnode.spyOn>;
 

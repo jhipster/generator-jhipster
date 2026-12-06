@@ -88,6 +88,8 @@ export type Field = ServerField &
     sbTestSmallerValue?: string;
     /** The sizes in bytes of a blob of a file the server rejects, one under its minbytes and one over its maxbytes, in the resource integration test. */
     sbTestRejectedBlobSizes?: number[];
+    /** The length of a text the server rejects, one over its max length, in the resource integration test. */
+    sbTestRejectedLength?: number;
   };
 
 export interface Relationship extends ServerRelationship, SpringBootAddedPropertyProperties, SpringBootProperty, JavaRelationship {

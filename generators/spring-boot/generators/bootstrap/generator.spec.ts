@@ -62,5 +62,34 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the texts of an entity', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedSource()
+        .withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'Book',
+            changelogDate: '20200101000000',
+            fields: [
+              { fieldName: 'title', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 50 },
+              { fieldName: 'label', fieldType: 'String' },
+              { fieldName: 'pages', fieldType: 'Integer' },
+            ],
+            relationships: [],
+          } as any,
+        ]);
+    });
+
+    const field = (fieldName: string): Record<string, any> =>
+      (result.entities!.Book as Record<string, any>).fields.find((field: Record<string, any>) => field.fieldName === fieldName);
+
+    it('should reject in the resource test a text one character over its max length', () => {
+      expect(field('title').sbTestRejectedLength).toBe(51);
+      expect(field('label').sbTestRejectedLength).toBe(256);
+      expect(field('pages').sbTestRejectedLength).toBeUndefined();
+    });
+  });
+
   testBootstrapEntities(generator, { skipClient: true });
 });

@@ -91,6 +91,44 @@ describe(`generator - ${generator}`, () => {
       expect(entity.fields.find((field: Record<string, any>) => field.fieldName === 'orderCode').columnName).toBe('order_code');
       expect(entity.relationships[0].joinTable.name).toBe('rel_customer_order__customers');
     });
+
+    it('should validate a string without a max length by the length of its column', () => {
+      const entity = result.entities!.CustomerOrder as Record<string, any>;
+      expect(entity.fields.find((field: Record<string, any>) => field.fieldName === 'orderCode')).toMatchObject({
+        fieldValidate: true,
+        fieldValidateRules: ['maxlength'],
+        fieldValidateRulesMaxlength: 255,
+        fieldValidationMaxLength: true,
+        maxlength: 255,
+        defaultMaxlength: true,
+      });
+    });
+  });
+
+  describe('with entities that are not of a relational database', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withJHipsterConfig({ databaseType: 'sql' }, [
+          {
+            name: 'Document',
+            changelogDate: '20200101000000',
+            databaseType: 'mongodb',
+            fields: [{ fieldName: 'title', fieldType: 'String' }],
+            relationships: [],
+          } as any,
+        ]);
+    });
+
+    it('should leave a string without a max length', () => {
+      const [title] = (result.entities!.Document as Record<string, any>).fields.filter(
+        (field: Record<string, any>) => field.fieldName === 'title',
+      );
+      expect(title.fieldValidate).toBe(false);
+      expect(title.fieldValidateRules).toBeUndefined();
+      expect(title.fieldValidateRulesMaxlength).toBeUndefined();
+    });
   });
 
   describe('with the blobs of an entity', () => {
@@ -124,6 +162,22 @@ describe(`generator - ${generator}`, () => {
     it('should keep the content type of a transient blob transient, stored in no column', () => {
       expect(field('previewContentType')).toMatchObject({ transient: true });
       expect(field('previewContentType').columnRequired).toBeUndefined();
+    });
+
+    it('should validate a content type by the length of its column, required with its blob', () => {
+      expect(field('binaryContentType')).toMatchObject({
+        fieldValidateRules: ['required', 'maxlength'],
+        fieldValidationRequired: true,
+        fieldValidationMaxLength: true,
+        maxlength: 255,
+      });
+      expect(field('scanContentType')).toMatchObject({ fieldValidateRules: ['maxlength'], maxlength: 255 });
+      expect(field('scanContentType').fieldValidationRequired).toBe(false);
+    });
+
+    it('should leave the content type of a transient blob without a max length', () => {
+      expect(field('previewContentType').fieldValidateRules).toBeUndefined();
+      expect(field('previewContentType').fieldValidationMaxLength).toBe(false);
     });
   });
 

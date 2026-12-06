@@ -152,7 +152,10 @@ const changelogProjection = (entity: EntityConfig): EntityConfig => ({
     .filter(field => !field.transient)
     .map(field => ({
       ...pickProperties(field, FIELD_CHANGELOG_PROPERTIES),
-      ...(field.fieldValidateRules?.includes('maxlength') ? { maxlength: field.fieldValidateRulesMaxlength } : {}),
+      // A max length the field does not declare is the length of its column, as without it.
+      ...(field.fieldValidateRules?.includes('maxlength') && !field.defaultMaxlength ?
+        { maxlength: field.fieldValidateRulesMaxlength }
+      : {}),
     })),
   relationships: (entity.relationships ?? []).map(relationship => ({
     ...pickProperties(relationship, RELATIONSHIP_CHANGELOG_PROPERTIES, property => relationshipProperty(relationship, property)),
