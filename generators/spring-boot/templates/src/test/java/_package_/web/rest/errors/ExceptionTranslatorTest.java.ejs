@@ -24,6 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import jakarta.servlet.ServletException;
 <%_ } _%>
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.env.MockEnvironment;
@@ -85,6 +87,47 @@ class ExceptionTranslatorTest {
     @Test
     void shouldReplaceInProductionADetailOfTheCauseWithAClassName() {
         assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION)).isEqualTo("Unexpected runtime exception");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            "Bean of type org.jhipster.blog.service not found",
+            "No qualifying bean of type org.acme.myModule.Service",
+            "Cannot cast java.lang.String",
+            "Unable to load de.acme.myModule.Service",
+            "Annotated with @org.acme.web.Foo",
+            "Cannot convert [Lorg.acme.Foo;",
+            "Failure in <%- packageName %>.service",
+        }
+    )
+    void shouldReplaceInProductionADetailWithAPackageName(String detail) {
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, causedBy(detail))).isEqualTo(
+            "Unexpected runtime exception"
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            "Invalid credentials",
+            "Use a value, e.g. foo",
+            "Requires version 1.2.3",
+            "Missing app.yml",
+            "Cannot reach www.example.com",
+            "Cannot reach example.com.au",
+            "Cannot reach my-org.example.com",
+            "Cannot send to user@example.org",
+            "Cannot reach https://api.example.com/v1/items",
+            "See example.org.",
+        }
+    )
+    void shouldKeepInProductionADetailWithoutAPackageName(String detail) {
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, causedBy(detail))).isEqualTo(detail);
+    }
+
+    private static Throwable causedBy(String detail) {
+        return new IllegalStateException("Failed", new IllegalArgumentException(detail));
     }
 
     @Test

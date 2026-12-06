@@ -55,7 +55,7 @@ exports[`generator - spring-boot:cucumber jwt-skipUserManagement(false) should m
   ".yo-rc.json": {
     "stateCleared": "modified",
   },
-  "src/test/java/com/mycompany/myapp/cucumber/CucumberTest.java": {
+  "src/test/java/com/mycompany/myapp/cucumber/CucumberIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/cucumber/CucumberTestContextConfiguration.java": {
@@ -140,7 +140,7 @@ exports[`generator - spring-boot:cucumber jwt-skipUserManagement(true) should ma
   ".yo-rc.json": {
     "stateCleared": "modified",
   },
-  "src/test/java/com/mycompany/myapp/cucumber/CucumberTest.java": {
+  "src/test/java/com/mycompany/myapp/cucumber/CucumberIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/cucumber/CucumberTestContextConfiguration.java": {
@@ -219,7 +219,7 @@ exports[`generator - spring-boot:cucumber oauth2-skipUserManagement(false) shoul
   ".yo-rc.json": {
     "stateCleared": "modified",
   },
-  "src/test/java/com/mycompany/myapp/cucumber/CucumberTest.java": {
+  "src/test/java/com/mycompany/myapp/cucumber/CucumberIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/cucumber/CucumberTestContextConfiguration.java": {
@@ -304,7 +304,7 @@ exports[`generator - spring-boot:cucumber oauth2-skipUserManagement(true) should
   ".yo-rc.json": {
     "stateCleared": "modified",
   },
-  "src/test/java/com/mycompany/myapp/cucumber/CucumberTest.java": {
+  "src/test/java/com/mycompany/myapp/cucumber/CucumberIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/cucumber/CucumberTestContextConfiguration.java": {

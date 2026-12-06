@@ -268,11 +268,11 @@ export const testBlueprintSupport = (
     });
     if (bootstrapGenerator) {
       it('should call every priority', () => {
-        expect(spy.prioritiesSpy.mock.calls.length).toBe(spy.prioritiesCount);
+        expect(spy.prioritiesSpy).toHaveBeenCalledTimes(spy.prioritiesCount);
       });
     } else {
       it('should not call any priority', () => {
-        expect(spy.prioritiesSpy.mock.calls.length).toBe(0);
+        expect(spy.prioritiesSpy).not.toHaveBeenCalled();
       });
     }
   });
@@ -332,10 +332,10 @@ export const testBlueprintSupport = (
       await context;
     });
     it(`should compose with jhipster-foo:${generatorName} blueprint once`, () => {
-      expect(runResult.assertGeneratorComposedOnce(`jhipster-foo-sbs:${generatorName}`));
+      runResult.assertGeneratorComposedOnce(`jhipster-foo-sbs:${generatorName}`);
     });
     it('should call every priority', () => {
-      expect(spy.prioritiesSpy.mock.calls.length).toBe(spy.prioritiesCount);
+      expect(spy.prioritiesSpy).toHaveBeenCalledTimes(spy.prioritiesCount);
     });
     [...PRIORITY_NAMES_LIST, ...workspacesPriorityList]
       .filter(priority => !Object.values(ENTITY_PRIORITY_NAMES).includes(priority as any))
@@ -344,7 +344,7 @@ export const testBlueprintSupport = (
           if (!spy.prioritiesTasks[priority]) {
             skip();
           }
-          expect(spy.prioritiesTasks[priority].mock.calls.length).toBe(1);
+          expect(spy.prioritiesTasks[priority]).toHaveBeenCalledTimes(1);
         });
       });
     if (entity) {
@@ -353,7 +353,7 @@ export const testBlueprintSupport = (
           if (!spy.prioritiesTasks[priority]) {
             skip();
           }
-          expect(spy.prioritiesTasks[priority].mock.calls.length).toBe(1);
+          expect(spy.prioritiesTasks[priority]).toHaveBeenCalledTimes(1);
         });
       });
       [CONFIGURING_EACH_ENTITY, PREPARING_EACH_ENTITY, POST_PREPARING_EACH_ENTITY].forEach(priority => {
@@ -361,20 +361,20 @@ export const testBlueprintSupport = (
           if (!spy.prioritiesTasks[priority]) {
             skip();
           }
-          expect(spy.prioritiesTasks[priority].mock.calls.length).toBe(2);
+          expect(spy.prioritiesTasks[priority]).toHaveBeenCalledTimes(2);
         });
       });
       it(`should call ${PREPARING_EACH_ENTITY_FIELD} tasks 3 times`, ({ skip }) => {
         if (!spy.prioritiesTasks[PREPARING_EACH_ENTITY_FIELD]) {
           skip();
         }
-        expect(spy.prioritiesTasks[PREPARING_EACH_ENTITY_FIELD].mock.calls.length).toBe(3);
+        expect(spy.prioritiesTasks[PREPARING_EACH_ENTITY_FIELD]).toHaveBeenCalledTimes(3);
       });
       it(`should call ${PREPARING_EACH_ENTITY_RELATIONSHIP} tasks 3 times`, ({ skip }) => {
         if (!spy.prioritiesTasks[PREPARING_EACH_ENTITY_RELATIONSHIP]) {
           skip();
         }
-        expect(spy.prioritiesTasks[PREPARING_EACH_ENTITY_RELATIONSHIP].mock.calls.length).toBe(3);
+        expect(spy.prioritiesTasks[PREPARING_EACH_ENTITY_RELATIONSHIP]).toHaveBeenCalledTimes(3);
       });
     }
   });

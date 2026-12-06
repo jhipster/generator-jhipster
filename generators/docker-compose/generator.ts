@@ -239,16 +239,6 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
             // Don't export database ports
             delete databaseYamlConfig.ports;
 
-            if (appConfig.databaseTypeCassandra && appConfig.databaseMigrationLoader) {
-              // migration service config
-              const cassandraMigrationConfig = composeServices('cassandra-migration')[`${databaseServiceName}-migration`];
-              cassandraMigrationConfig.build.context = relativePath;
-              const cqlFilesRelativePath = normalize(pathjs.relative(this.destinationRoot(), `${path}/src/main/resources/config/cql`));
-              cassandraMigrationConfig.volumes[0] = `${cqlFilesRelativePath}:/cql:ro`;
-
-              parentConfiguration[`${databaseServiceName}-migration`] = cassandraMigrationConfig;
-            }
-
             if (appConfig.databaseTypeCouchbase) {
               databaseYamlConfig.build.context = relativePath;
             }

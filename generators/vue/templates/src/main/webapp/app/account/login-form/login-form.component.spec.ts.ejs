@@ -118,8 +118,7 @@ describe('LoginForm Component', () => {
     axiosStub.post.mockRejectedValue(new Error());
 
     // WHEN
-    loginForm.doLogin();
-    await loginForm.$nextTick();
+    await loginForm.doLogin();
 
     // THEN
     expect(axiosStub.post).toHaveBeenCalledWith('api/authenticate', {
@@ -127,7 +126,6 @@ describe('LoginForm Component', () => {
       password: 'pwd',
       rememberMe: true,
     });
-    await loginForm.$nextTick();
     expect(loginForm.authenticationError).toBeTruthy();
   });
 
@@ -140,8 +138,7 @@ describe('LoginForm Component', () => {
     axiosStub.post.mockResolvedValue({ headers: { authorization: `Bearer ${jwtSecret}` } });
 
     // WHEN
-    loginForm.doLogin();
-    await loginForm.$nextTick();
+    await loginForm.doLogin();
 
     // THEN
     expect(axiosStub.post).toHaveBeenCalledWith('api/authenticate', {
@@ -163,8 +160,7 @@ describe('LoginForm Component', () => {
     axiosStub.post.mockResolvedValue({ headers: { authorization: `Bearer ${jwtSecret}` } });
 
     // WHEN
-    loginForm.doLogin();
-    await loginForm.$nextTick();
+    await loginForm.doLogin();
 
     // THEN
     expect(axiosStub.post).toHaveBeenCalledWith('api/authenticate', {
@@ -187,14 +183,12 @@ describe('LoginForm Component', () => {
     axiosStub.post.mockRejectedValue(new Error());
 
     // WHEN
-    loginForm.doLogin();
-    await loginForm.$nextTick();
+    await loginForm.doLogin();
 
     // THEN
     expect(axiosStub.post).toHaveBeenCalledWith('api/authentication', 'username=login&password=pwd<%- authenticationUsesRememberMe ? '&remember-me=true' : '' %>&submit=Login', {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     });
-    await loginForm.$nextTick();
     expect(loginForm.authenticationError).toBeTruthy();
   });
 
@@ -208,8 +202,7 @@ describe('LoginForm Component', () => {
     axiosStub.post.mockResolvedValue({});
 
     // WHEN
-    loginForm.doLogin();
-    await loginForm.$nextTick();
+    await loginForm.doLogin();
 
     // THEN
     expect(axiosStub.post).toHaveBeenCalledWith('api/authentication', 'username=login&password=pwd<%- authenticationUsesRememberMe ? '&remember-me=true' : '' %>&submit=Login', {

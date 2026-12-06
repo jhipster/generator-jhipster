@@ -57,7 +57,7 @@ describe('Activate Component', () => {
 
     const wrapper = shallowMount(Activate, mountOptions);
     activate = wrapper.vm;
-    await activate.$nextTick();
+    await flushPromises();
 
     expect(activate.error).toBeTruthy();
     expect(activate.success).toBeFalsy();
@@ -68,11 +68,10 @@ describe('Activate Component', () => {
 
     const wrapper = shallowMount(Activate, mountOptions);
     activate = wrapper.vm;
-    await activate.$nextTick();
+    await flushPromises();
 
     expect(activate.error).toBeFalsy();
     expect(activate.success).toBeTruthy();
-    await flushPromises();
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/login');
   });
 
@@ -80,8 +79,8 @@ describe('Activate Component', () => {
     axiosStub.get.mockResolvedValue({});
     route.query.key = ['first', 'second'];
 
-    const wrapper = shallowMount(Activate, mountOptions);
-    await wrapper.vm.$nextTick();
+    shallowMount(Activate, mountOptions);
+    await flushPromises();
 
     expect(axiosStub.get).toHaveBeenLastCalledWith(expect.stringContaining('key=first'));
     route.query.key = 'key';

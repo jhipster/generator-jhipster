@@ -30,7 +30,7 @@ import { result as runResult, skipPrettierHelpers as helpers } from '#testing';
 
 const writeJsonSync = (file: PathOrFileDescriptor, content: any) => writeFileSync(file, JSON.stringify(content, null, 2));
 
-describe('generator - upgrade', function () {
+describe('generator - upgrade', () => {
   describe('default application', () => {
     before(async () => {
       await helpers

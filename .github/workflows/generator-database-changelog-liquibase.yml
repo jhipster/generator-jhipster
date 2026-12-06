@@ -44,8 +44,14 @@ jobs:
       matrix:
         app-type:
           - liquibase-jdl-rename-field
+          - liquibase-objects-jdl-rename-field
         include:
           - app-type: liquibase-jdl-rename-field
+            entity: jdl
+            liquibase: jdl
+            environment: prod
+            war: 0
+          - app-type: liquibase-objects-jdl-rename-field
             entity: jdl
             liquibase: jdl
             environment: prod
@@ -57,11 +63,11 @@ jobs:
       # Install all tools and check configuration
       #----------------------------------------------------------------------
       - name: 'SETUP: Checkout generator-jhipster'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: generator-jhipster
       - uses: ./generator-jhipster/.github/actions/setup-default-node-java
-      - uses: jhipster/actions/setup-runner@v2
+      - uses: jhipster/actions/setup-runner@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           maven-cache: true
           binary-dir: ${{ github.workspace }}/generator-jhipster/bin
@@ -72,14 +78,14 @@ jobs:
       #----------------------------------------------------------------------
       - run: jhipster.cjs ci-utils --export-github-output
         id: jhipster-output
-      - uses: jhipster/actions/build-jhipster-bom@v2
+      - uses: jhipster/actions/build-jhipster-bom@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           jhipster-bom-ref: ${{ steps.jhipster-output.outputs.jhipster-bom-branch }}
-      - run: jhipster.cjs generate-sample liquibase-jdl-rename-field --skip-jhipster-dependencies
+      - run: jhipster.cjs generate-sample ${{ matrix.app-type }} --skip-jhipster-dependencies
         env:
           JHIPSTER_DEPENDENCIES_VERSION: ${{ steps.jhipster-output.outputs.jhipster-dependencies-version }}
       # The changed jdl over the application, as incremental changelogs: it overwrites the jdl of the first sample.
-      - run: jhipster.cjs generate-sample liquibase-jdl-rename-field-post --force
+      - run: jhipster.cjs generate-sample ${{ matrix.app-type }}-post --force
         env:
           JHIPSTER_DEPENDENCIES_VERSION: ${{ steps.jhipster-output.outputs.jhipster-dependencies-version }}
       - name: 'GENERATION: incremental changes'
@@ -109,7 +115,7 @@ jobs:
           PLAYWRIGHT_VIDEO: >-
             ${{ contains(github.event.pull_request.labels.*.name, 'ci: e2e-video') && 'true' || 'false' }}
       - name: 'E2E: Store failure screenshots'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.e2e.outcome == 'failure'
         with:
           name: screenshots-${{ matrix.app-type }}

@@ -149,7 +149,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files and content', () => {
@@ -192,7 +192,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -236,7 +236,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -281,7 +281,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -322,7 +322,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -373,7 +373,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match service snapshot', function () {
+      it('should match service snapshot', () => {
         expect(runResult.getSnapshot('**/msreactivepsql-service.yml')).toMatchSnapshot();
       });
       it('sets the r2dbc username and no jdbc datasource', () => {
@@ -409,7 +409,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -464,7 +464,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -511,7 +511,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -561,7 +561,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files and content', () => {
@@ -604,7 +604,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -650,7 +650,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -697,7 +697,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -745,7 +745,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -797,7 +797,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -856,7 +856,7 @@ describe('generator - Knative', () => {
             istio: false,
           });
       });
-      it('should match service snapshot', function () {
+      it('should match service snapshot', () => {
         expect(runResult.getSnapshot('**/msmssqldb-service.yml')).toMatchSnapshot();
       });
     });
@@ -887,7 +887,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -937,7 +937,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {

@@ -60,7 +60,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -84,7 +84,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -114,7 +114,7 @@ describe('generator - CI-CD', () => {
             sonarName: 'sonarName',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -147,7 +147,7 @@ describe('generator - CI-CD', () => {
             sonarName: 'sonarName',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -178,7 +178,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -201,7 +201,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -225,7 +225,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -252,7 +252,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://localhost:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -285,7 +285,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://localhost:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -307,7 +307,7 @@ describe('generator - CI-CD', () => {
           insideDocker: true,
         });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -336,7 +336,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -357,7 +357,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -403,7 +403,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://localhost:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -438,7 +438,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['cypressDashboard'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -461,7 +461,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -482,7 +482,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['snyk'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -502,7 +502,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['snyk'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -516,7 +516,7 @@ describe('generator - CI-CD', () => {
       before(async () => {
         await helpers.runJHipster('ci-cd').withJHipsterConfig(mavenSample).withArguments(['azure']);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -539,7 +539,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -556,7 +556,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -580,7 +580,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://sonar.com:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -614,7 +614,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://sonar.com:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -637,7 +637,7 @@ describe('generator - CI-CD', () => {
       before(async () => {
         await helpers.runJHipster('ci-cd').withJHipsterConfig(mavenSample).withArguments(['github']);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -672,7 +672,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['cypressDashboard'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -696,7 +696,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -735,7 +735,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['snyk'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -755,7 +755,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['snyk'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {

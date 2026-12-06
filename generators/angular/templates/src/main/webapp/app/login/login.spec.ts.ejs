@@ -161,7 +161,7 @@ describe('Login', () => {
       await submit(comp.loginForm);
 
       // THEN
-      expect(comp.authenticationError()).toEqual(false);
+      expect(comp.authenticationError()).toBe(false);
       expect(mockLoginService.login).toHaveBeenCalledWith(credentials);
       expect(mockRouter.navigate).toHaveBeenCalledWith(['']);
     });
@@ -175,7 +175,7 @@ describe('Login', () => {
       await submit(comp.loginForm);
 
       // THEN
-      expect(comp.authenticationError()).toEqual(false);
+      expect(comp.authenticationError()).toBe(false);
       expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
 
@@ -185,8 +185,8 @@ describe('Login', () => {
 
       // THEN
       expect(mockLoginService.login).not.toHaveBeenCalled();
-      expect(comp.loginForm.username().touched()).toEqual(true);
-      expect(comp.loginForm.password().touched()).toEqual(true);
+      expect(comp.loginForm.username().touched()).toBe(true);
+      expect(comp.loginForm.password().touched()).toBe(true);
     });
 
     it('should stay on login form and show error message on login error', async () => {
@@ -198,7 +198,7 @@ describe('Login', () => {
       await submit(comp.loginForm);
 
       // THEN
-      expect(comp.authenticationError()).toEqual(true);
+      expect(comp.authenticationError()).toBe(true);
       expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
   });

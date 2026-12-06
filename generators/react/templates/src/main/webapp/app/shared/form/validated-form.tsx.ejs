@@ -1,0 +1,236 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { type ChangeEvent, type ComponentProps, type ElementType, type FocusEvent, type ReactNode, useEffect } from 'react';
+import { Button, Col, Form, FormControl, type FormControlProps, Row } from 'react-bootstrap';
+import {
+  type DefaultValues,
+  type FieldError,
+  type FieldValues,
+  FormProvider,
+  type RegisterOptions,
+  type SubmitHandler,
+  type ValidationMode,
+  useForm,
+  useFormContext,
+  useWatch,
+} from 'react-hook-form';
+
+import { byteSize, openFile, toBase64 } from 'app/shared/jhipster/data-utils';
+
+export type ValidatedFormProps = Omit<ComponentProps<typeof Form>, 'onSubmit'> & {
+  onSubmit: SubmitHandler<FieldValues>;
+  defaultValues?: DefaultValues<FieldValues>;
+  /** When the fields are validated, on touch by default. */
+  mode?: keyof ValidationMode;
+};
+
+/** A react-bootstrap form whose ValidatedField and ValidatedBlobField, at any depth, are the fields of a react-hook-form form. */
+export const ValidatedForm = ({ defaultValues, children, onSubmit, mode = 'onTouched', ...attributes }: ValidatedFormProps) => {
+  const methods = useForm({ mode, defaultValues });
+  const { handleSubmit, reset } = methods;
+
+  useEffect(() => {
+    reset(defaultValues);
+  }, [reset, defaultValues]);
+
+  // The fields read the state of the form from its context, which renders them again when the state they read changes.
+  return (
+    <FormProvider {...methods}>
+      <Form onSubmit={handleSubmit(onSubmit)} {...attributes}>
+        {children}
+      </Form>
+    </FormProvider>
+  );
+};
+
+export type ValidatedFieldProps = Omit<FormControlProps, 'value'> & {
+  name: string;
+  label?: ReactNode;
+  /** The rules of the field. */
+  validate?: RegisterOptions;
+  /** The error told instead of the one of the form, like the one of the server. */
+  error?: FieldError;
+  /** The element of the input, like textarea. */
+  inputTag?: ElementType;
+  value?: any;
+  children?: ReactNode;
+};
+
+/** A react-bootstrap form group with the label, the input and the error of a field of a ValidatedForm, a checkbox before its label. */
+export const ValidatedField = ({
+  name,
+  id = name,
+  label,
+  validate,
+  error: givenError,
+  inputTag,
+  type,
+  className,
+  onChange,
+  onBlur,
+  children,
+  ...attributes
+}: ValidatedFieldProps) => {
+  const { register, getFieldState, formState } = useFormContext();
+  const { isTouched, error: formError } = getFieldState(name, formState);
+  const error = givenError ?? formError;
+  const registered = register(name, validate);
+  const check = type === 'checkbox';
+  const inputProps = {
+    ...attributes,
+    id,
+    ...registered,
+    isValid: isTouched && !error,
+    isInvalid: !!error,
+    onChange(event: ChangeEvent<any>) {
+      void registered.onChange(event);
+      onChange?.(event);
+    },
+    onBlur(event: FocusEvent<any>) {
+      void registered.onBlur(event);
+      onBlur?.(event);
+    },
+  };
+
+  let input: ReactNode;
+  if (type === 'select') {
+    input = <Form.Select {...(inputProps as any)}>{children}</Form.Select>;
+  } else if (check) {
+    input = <Form.Check.Input type="checkbox" {...(inputProps as any)} />;
+  } else {
+    input = (
+      <FormControl type={type} as={inputTag} {...inputProps}>
+        {children}
+      </FormControl>
+    );
+  }
+
+  return (
+    <Form.Group className={['mb-3', className, check && 'form-check'].filter(Boolean).join(' ')}>
+      {check && input}
+      {label ? (
+        <Form.Label id={`${name}Label`} htmlFor={id} className={check ? 'form-check-label' : undefined}>
+          {label}
+        </Form.Label>
+      ) : null}
+      {!check && input}
+      {error && <Form.Control.Feedback type="invalid">{error.message}</Form.Control.Feedback>}
+    </Form.Group>
+  );
+};
+
+export type ValidatedBlobFieldProps = Omit<FormControlProps, 'value' | 'type' | 'onChange'> & {
+  name: string;
+  label?: ReactNode;
+  validate?: RegisterOptions;
+  /** The error told instead of the one of the form, like the one of the server. */
+  error?: FieldError;
+  /** Only images are taken, and the image is shown. */
+  isImage?: boolean;
+  /** The label of the link opening a blob that is not an image. */
+  openActionLabel?: ReactNode;
+  /** Called when the blob changes: a file read, or the blob cleared. */
+  onChange?: () => void;
+};
+
+/**
+ * A react-bootstrap form group with the file input of a blob field of a ValidatedForm: the field holds the base64 of the
+ * file, and the field named after it with ContentType its content type.
+ */
+export const ValidatedBlobField = ({
+  name,
+  id = name,
+  label,
+  validate,
+  error: givenError,
+  isImage,
+  openActionLabel,
+  className,
+  onChange,
+  ...attributes
+}: ValidatedBlobFieldProps) => {
+  const { register, setValue, getFieldState, formState, control } = useFormContext();
+  const contentTypeName = `${name}ContentType`;
+  const [blob, contentType] = useWatch({ control, name: [name, contentTypeName] }) as [string | undefined, string | undefined];
+  const { isTouched, error: formError } = getFieldState(name, formState);
+  const error = givenError ?? formError;
+
+  // Registered at each render, like the input of a ValidatedField: the reset of the form drops the fields registered before it.
+  // The content type takes no rules: a file may have no type, and the rules of the blob tell whether one is chosen.
+  register(name, validate);
+  register(contentTypeName);
+
+  const setBlob = (data: string | undefined, dataContentType: string | undefined) => {
+    setValue(contentTypeName, dataContentType, { shouldValidate: true, shouldDirty: true });
+    setValue(name, data, { shouldValidate: true, shouldDirty: true });
+    onChange?.();
+  };
+
+  const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      setBlob('', '');
+    } else if (!isImage || file.type.startsWith('image/')) {
+      toBase64(file, data => setBlob(data, file.type));
+    }
+  };
+
+  return (
+    <Form.Group className={['mb-3', className].filter(Boolean).join(' ')}>
+      {label ? (
+        <Form.Label id={`${name}Label`} htmlFor={id}>
+          {label}
+        </Form.Label>
+      ) : null}
+      <br />
+      {blob ? (
+        <div className="mb-3 mt-2">
+          {contentType ? (
+            <a onClick={() => openFile(blob, contentType, isImage ? 'image' : 'any')}>
+              {isImage ? <img src={`data:${contentType};base64,${blob}`} style={{ maxHeight: '100px' }} /> : (openActionLabel ?? 'Open')}
+            </a>
+          ) : null}
+          <br />
+          <Row>
+            <Col md="11">
+              <span>
+                {contentType}, {byteSize(blob)}
+              </span>
+            </Col>
+            <Col md="1">
+              <Button variant="danger" size="sm" onClick={() => setBlob(undefined, undefined)}>
+                <strong>&nbsp;x&nbsp;</strong>
+              </Button>
+            </Col>
+          </Row>
+        </div>
+      ) : null}
+      <FormControl
+        {...attributes}
+        type="file"
+        id={id}
+        name={name}
+        isValid={isTouched && !error}
+        isInvalid={!!error}
+        onChange={onFileChange}
+      />
+      {error && <Form.Control.Feedback type="invalid">{error.message}</Form.Control.Feedback>}
+    </Form.Group>
+  );
+};

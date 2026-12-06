@@ -72,12 +72,7 @@ describe('<%- entityAngularName %> Management Detail Component', () => {
         ),
       ],
     });
-    const library = TestBed.inject(FaIconLibrary);
-    library.addIcons(faArrowLeft);
-    library.addIcons(faPencil);
-<% if (!readOnly) { %>
-    library.addIcons(faTrash);
-<% } %>
+    TestBed.inject(FaIconLibrary).addIcons(faArrowLeft, faPencil<%- readOnly ? '' : ', faTrash' %>);
 <%_ if (anyFieldIsBlobDerived) { _%>
     dataUtils = TestBed.inject(DataUtils);
     vi.spyOn(window, 'open').mockImplementation(() => null);

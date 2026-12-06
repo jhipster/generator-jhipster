@@ -43,9 +43,7 @@ describe('Creating account tests', () => {
 
 <%_ } _%>
   it('should return the initial state', () => {
-    expect(register(undefined, { type: '' })).toEqual({
-      ...initialState,
-    });
+    expect(register(undefined, { type: '' })).toEqual(initialState);
   });
 
   it('should detect a request', () => {
@@ -58,9 +56,7 @@ describe('Creating account tests', () => {
   it('should handle RESET', () => {
     expect(
       register({ loading: true, registrationSuccess: true, registrationFailure: true, errorMessage: '', successMessage: '' }, reset()),
-    ).toEqual({
-      ...initialState,
-    });
+    ).toEqual(initialState);
   });
 
   it('should handle CREATE_ACCOUNT success', () => {

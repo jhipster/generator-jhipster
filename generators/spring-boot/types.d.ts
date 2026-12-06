@@ -224,7 +224,7 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
 
     databaseMigration: string;
     databaseMigrationLiquibase: boolean;
-    /** Cassandra only: the legacy CQL scripts applied by `ResourceKeyspacePopulator`/the docker migration service. */
+    /** @deprecated The CQL loader of Cassandra was removed, always false. */
     databaseMigrationLoader: boolean;
 
     communicationSpringWebsocket: boolean;

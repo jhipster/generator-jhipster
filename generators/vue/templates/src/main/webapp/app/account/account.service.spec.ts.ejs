@@ -35,7 +35,6 @@ const resetStore = (store: AccountStore) => {
 
 const axiosStub = {
   get: vi.spyOn(axios, 'get'),
-  post: vi.spyOn(axios, 'post'),
 };
 
 createTestingPinia({ stubActions: false });

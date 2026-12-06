@@ -226,7 +226,7 @@ describe('generator - Heroku', () => {
           })
           .withSpawnMock(stub);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -277,7 +277,7 @@ describe('generator - Heroku', () => {
           })
           .withSpawnMock(stub);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected monolith files', () => {
@@ -302,7 +302,7 @@ describe('generator - Heroku', () => {
           })
           .withSpawnMock(stub);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected monolith files', () => {
@@ -328,7 +328,7 @@ describe('generator - Heroku', () => {
           })
           .withSpawnMock(stub);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected monolith files', () => {
@@ -356,7 +356,7 @@ describe('generator - Heroku', () => {
           })
           .withSpawnMock(stub);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected monolith files', () => {
@@ -381,7 +381,7 @@ describe('generator - Heroku', () => {
           })
           .withSpawnMock(stub);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected monolith files', () => {
@@ -407,7 +407,7 @@ describe('generator - Heroku', () => {
           .withOptions({ skipBuild: true })
           .withSpawnMock(stub);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected monolith files', () => {
@@ -494,7 +494,7 @@ describe('generator - Heroku', () => {
           })
           .withSpawnMock(stub);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected monolith files', () => {
