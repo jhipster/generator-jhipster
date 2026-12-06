@@ -116,7 +116,6 @@ export const createProgram = ({
   return (
     new JHipsterCommand()
       .name(executableName)
-      .storeOptionsAsProperties(false)
       .version(executableVersion ? `${executableVersion} (generator-jhipster ${JHIPSTER_VERSION})` : JHIPSTER_VERSION)
       .addHelpText('after', moreInfo)
       // JHipster common options
