@@ -48,6 +48,26 @@ const { BOOLEAN, BIG_DECIMAL, DOUBLE, DURATION, FLOAT, INSTANT, INTEGER, LOCAL_D
   CommonDBTypes;
 const { BYTES, BYTE_BUFFER } = RelationalOnlyDBTypes;
 
+/**
+ * The default pattern of a String id the caller gives: a segment of a path, not empty, not `.` nor `..`, without `/`, `\`, `%`,
+ * `;` nor control characters. Without lookaround and with the backslash as `\x5C`, for the regular expressions of every language.
+ */
+export const ID_PATH_SEGMENT_PATTERN = String.raw`^(?:\.*[^./\x5C%;\x00-\x1F\x7F-\x9F][^/\x5C%;\x00-\x1F\x7F-\x9F]*|\.{3,})$`;
+
+/** The validations of a field without the default pattern of its id, for a field that copies the id of another entity. */
+export const withoutDefaultIdPattern = (field: BaseApplicationField): Partial<BaseApplicationField> => {
+  if (!field.fieldValidateRulesPatternDefault) return {};
+  const fieldValidateRules = field.fieldValidateRules!.filter(rule => rule !== PATTERN);
+  return {
+    fieldValidateRules,
+    fieldValidateRulesPattern: undefined,
+    fieldValidateRulesPatternDefault: undefined,
+    fieldValidationPattern: false,
+    fieldValidationPatternControlCharacters: false,
+    fieldValidate: fieldValidateRules.some(rule => rule !== UNIQUE),
+  };
+};
+
 const fakeStringTemplateForFieldName = (columnName: string) => {
   let fakeTemplate;
   switch (columnName) {
@@ -297,6 +317,18 @@ export function prepareCommonFieldForTemplates(
   field: BaseApplicationField,
   generator: CoreGenerator,
 ): BaseApplicationField {
+  // The id of the built-in user comes from the authentication, not from a request creating it.
+  if (
+    field.id &&
+    !field.autoGenerate &&
+    !entityWithConfig.builtInUser &&
+    field.fieldType === STRING &&
+    !field.fieldValidateRules?.includes(PATTERN)
+  ) {
+    field.fieldValidateRules = [...(field.fieldValidateRules ?? []), PATTERN];
+    field.fieldValidateRulesPattern = ID_PATH_SEGMENT_PATTERN;
+    field.fieldValidateRulesPatternDefault = true;
+  }
   mutateData(field, mutateField);
 
   defaults(field, {

@@ -36,6 +36,9 @@
   <%_ } _%>
   <%_ if (field.fieldValidationPattern) { _%>
           pattern: {
+    <%_ if (field.fieldValidationPatternControlCharacters) { _%>
+            // eslint-disable-next-line no-control-regex
+    <%_ } _%>
             value: new RegExp('<%- field.fieldValidateRulesPatternReactString %>'), // NOSONAR
             message: translate('entity.validation.pattern', { pattern: '<%- field.fieldValidateRulesPatternReactString %>' }),
           },
