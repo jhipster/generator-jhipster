@@ -92,7 +92,7 @@ describe(`generator - ${generator}`, () => {
       expect(entity.relationships[0].joinTable.name).toBe('rel_customer_order__customers');
     });
 
-    it('should validate a string without a max length by the length of its column', () => {
+    it('should validate a string without a max length by the default one', () => {
       const entity = result.entities!.CustomerOrder as Record<string, any>;
       expect(entity.fields.find((field: Record<string, any>) => field.fieldName === 'orderCode')).toMatchObject({
         fieldValidate: true,
@@ -121,13 +121,18 @@ describe(`generator - ${generator}`, () => {
         ]);
     });
 
-    it('should leave a string without a max length', () => {
+    it('should validate a string without a max length by the default one too', () => {
       const [title] = (result.entities!.Document as Record<string, any>).fields.filter(
         (field: Record<string, any>) => field.fieldName === 'title',
       );
-      expect(title.fieldValidate).toBe(false);
-      expect(title.fieldValidateRules).toBeUndefined();
-      expect(title.fieldValidateRulesMaxlength).toBeUndefined();
+      expect(title).toMatchObject({
+        fieldValidate: true,
+        fieldValidateRules: ['maxlength'],
+        fieldValidateRulesMaxlength: 255,
+        fieldValidationMaxLength: true,
+        maxlength: 255,
+        defaultMaxlength: true,
+      });
     });
   });
 
@@ -164,7 +169,7 @@ describe(`generator - ${generator}`, () => {
       expect(field('previewContentType').columnRequired).toBeUndefined();
     });
 
-    it('should validate a content type by the length of its column, required with its blob', () => {
+    it('should validate a content type by the default max length, required with its blob', () => {
       expect(field('binaryContentType')).toMatchObject({
         fieldValidateRules: ['required', 'maxlength'],
         fieldValidationRequired: true,

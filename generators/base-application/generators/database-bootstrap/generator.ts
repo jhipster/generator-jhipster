@@ -78,13 +78,11 @@ export default class DatabaseGenerator extends BaseApplicationGenerator<
 
   get [BaseApplicationGenerator.POST_LOADING_ENTITIES]() {
     return this.asPostLoadingEntitiesTaskGroup({
-      defaultMaxlength({ application, entitiesToLoad }) {
+      defaultMaxlength({ entitiesToLoad }) {
         // Set before the fields are prepared, so the validation of the field and everything read from it follow.
+        // Whatever the database: a string a request sends has a max length, and a relational one has it as its column.
         for (const { entityBootstrap } of entitiesToLoad) {
-          const { databaseType = application.databaseType } = entityBootstrap as { databaseType?: string };
-          if (databaseType === databaseTypes.SQL) {
-            prepareEntityDefaultMaxlength({ entity: entityBootstrap });
-          }
+          prepareEntityDefaultMaxlength({ entity: entityBootstrap });
         }
       },
     });

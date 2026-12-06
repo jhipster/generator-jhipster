@@ -152,7 +152,7 @@ const changelogProjection = (entity: EntityConfig): EntityConfig => ({
     .filter(field => !field.transient)
     .map(field => ({
       ...pickProperties(field, FIELD_CHANGELOG_PROPERTIES),
-      // A max length the field does not declare is the length of its column, as without it.
+      // A max length the field does not declare is not recorded: its column keeps its length, as without it.
       ...(field.fieldValidateRules?.includes('maxlength') && !field.defaultMaxlength ?
         { maxlength: field.fieldValidateRulesMaxlength }
       : {}),
