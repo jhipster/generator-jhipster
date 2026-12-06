@@ -1154,7 +1154,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
         }
 
         if (existingTemplates.length > 1) {
-          const moreThanOneMessage = `Multiples templates were found for file ${sourceFile}, using the first
+          const moreThanOneMessage = `Multiple templates were found for file ${sourceFile}, using the first
 templates: ${JSON.stringify(existingTemplates, null, 2)}`;
           if (existingTemplates.length > 2) {
             this.log.warn(`Possible blueprint conflict detected: ${moreThanOneMessage}`);
@@ -1520,7 +1520,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
   /**
    * Load Java dependencies from a gradle catalog file.
    * @param javaDependencies
-   * @param gradleCatalog Gradle catalog file path, true for generator-jhipster's generator catalog of falsy for blueprint catalog
+   * @param gradleCatalog Gradle catalog file path, true for generator-jhipster's generator catalog or falsy for blueprint catalog
    */
   loadJavaDependenciesFromGradleCatalog(javaDependencies: Record<string, string>, gradleCatalogFile?: string): void;
   loadJavaDependenciesFromGradleCatalog(javaDependencies: Record<string, string>, mainGenerator: boolean): void;
