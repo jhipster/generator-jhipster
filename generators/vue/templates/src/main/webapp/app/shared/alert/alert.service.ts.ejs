@@ -140,7 +140,7 @@ export default class AlertService {
           errorMessage = message.errorMessage;
         } else if (problem?.message) {
 <%_ if (enableTranslation) { _%>
-          errorMessage = this.i18n.t(problem.message).toString();
+          errorMessage = this.getProblemMessage(problem.message, problem.localizedMessage);
 <%_ } else { _%>
           errorMessage = problem.message;
 <%_ } _%>
@@ -154,7 +154,7 @@ export default class AlertService {
 
       default:
 <%_ if (enableTranslation) { _%>
-        errorMessage = this.i18n.t(problem?.message ?? 'error.http.500').toString();
+        errorMessage = this.getProblemMessage(problem?.message ?? 'error.http.500', problem?.localizedMessage);
 <%_ } else { _%>
         errorMessage = problem?.message ?? 'Internal server error.';
 <%_ } _%>
@@ -162,6 +162,13 @@ export default class AlertService {
     this.showError(errorMessage!);
   }
 
+<%_ if (enableTranslation) { _%>
+  /** The translation of the message key of a problem, else the translation of the server, which knows more keys. */
+  getProblemMessage(messageKey: string, localizedMessage?: string): string {
+    return localizedMessage && this.i18n.te?.(messageKey) === false ? localizedMessage : this.i18n.t(messageKey).toString();
+  }
+
+<%_ } _%>
   /**
    * What is wrong with a field, named by its label<%- enableTranslation ? ': the translation of the code of its constraint when there is one, else' : ':' %> the
    * message of the server.
