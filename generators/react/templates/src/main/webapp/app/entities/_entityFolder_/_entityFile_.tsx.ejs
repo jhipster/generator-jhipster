@@ -16,9 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+<%_ const headerFilterEnumTranslate = enableTranslation && entityClientHeaderFilterList.some(filter => filter.options?.some(option => option.translationKey)); _%>
 import { useEffect, useState } from 'react';
-import { <%- builtInUserManagement ? 'Badge, ' : '' %>Button, <%- searchEngineAny ? 'Col, Form, FormControl, InputGroup, Row, ' : '' %>Table } from 'react-bootstrap';
-import { Translate<%- searchEngineAny ? ', translate' : '' %> } from 'react-jhipster';
+import { <%- builtInUserManagement ? 'Badge, ' : '' %>Button, <%- searchEngineAny ? 'Col, Form, FormControl, InputGroup, Row, ' : '' %><%- !searchEngineAny && entityClientHeaderFilters ? 'Form, ' : '' %>Table } from 'react-bootstrap';
+import { Translate<%- searchEngineAny || headerFilterEnumTranslate ? ', translate' : '' %> } from 'react-jhipster';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons';
@@ -93,6 +94,11 @@ export const <%- entityReactName %> = () => {
 <%_ } else { _%>
   const [paginationState, setPaginationState] = useState(() => getPaginationState(pageLocation, ITEMS_PER_PAGE, '<%- primaryKey.name %>'));
 <%_ } _%>
+<%_ if (entityClientHeaderFilters) { _%>
+  // The values of the inputs of the header, and the criteria of the filters they apply.
+  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
+  const [filters, setFilters] = useState<Record<string, string>>({});
+<%_ } _%>
 <%_ if (builtInUserManagement) { _%>
   const account = useAppSelector(state => state.authentication.account);
 <%_ } _%>
@@ -117,6 +123,9 @@ export const <%- entityReactName %> = () => {
           page: paginationState.activePage - 1,
           size: paginationState.itemsPerPage,
           sort: `${paginationState.sort},${paginationState.order}`,
+    <%_ if (entityClientHeaderFilters) { _%>
+          filters,
+    <%_ } _%>
   <%_ } _%>
         }),
       );
@@ -142,6 +151,9 @@ export const <%- entityReactName %> = () => {
         page: paginationState.activePage - 1,
         size: paginationState.itemsPerPage,
         sort: `${paginationState.sort},${paginationState.order}`,
+    <%_ if (entityClientHeaderFilters) { _%>
+        filters,
+    <%_ } _%>
   <%_ } _%>
       }),
     );
@@ -263,7 +275,7 @@ export const <%- entityReactName %> = () => {
 <%_ if (!paginationInfiniteScroll) { _%>
   useEffect(() => {
     sortEntities();
-  }, [<%- paginationPagination ? 'paginationState.activePage, paginationState.order, paginationState.sort' : 'sortState.order, sortState.sort' %><%- searchEngineAny ? ', search' : '' %>]);
+  }, [<%- paginationPagination ? 'paginationState.activePage, paginationState.order, paginationState.sort' : 'sortState.order, sortState.sort' %><%- searchEngineAny ? ', search' : '' %><%- entityClientHeaderFilters ? ', filters' : '' %>]);
 <%_ } _%>
 
 <%_ if (paginationPagination) { _%>
@@ -312,6 +324,25 @@ export const <%- entityReactName %> = () => {
     });
 <%_ } _%>
 
+<%_ if (entityClientHeaderFilters) { _%>
+  const changeFilter = (name: string, value: string) => setFilterValues({ ...filterValues, [name]: value });
+
+  // The filters show the first page of what they match, an empty value is no filter.
+  const applyFilters = (values: Record<string, string>) => {
+    setFilterValues(values);
+    const newFilters = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''));
+    if (JSON.stringify(newFilters) !== JSON.stringify(filters)) {
+      setFilters(newFilters);
+      setPaginationState({
+        ...paginationState,
+        activePage: 1,
+      });
+    }
+  };
+
+  const clearFilters = () => applyFilters({});
+
+<%_ } _%>
   const handleSyncList = () => {
 <%_ if (paginationNo || paginationPagination) { _%>
     sortEntities();
@@ -350,6 +381,11 @@ export const <%- entityReactName %> = () => {
           <Button className="me-2" variant="info" onClick={handleSyncList} disabled={loading}>
             <FontAwesomeIcon icon="arrows-rotate" spin={loading} /> <Translate contentKey="<%- i18nKeyPrefix %>.home.refreshListLabel">Refresh list</Translate>
           </Button>
+<%_ if (entityClientHeaderFilters) { _%>
+          <Button className="me-2" variant="secondary" onClick={clearFilters} disabled={Object.keys(filters).length === 0} data-cy="entityClearFiltersButton">
+            <FontAwesomeIcon icon="ban" /> <Translate contentKey="entity.filters.clearAll">Clear all filters</Translate>
+          </Button>
+<%_ } _%>
 <%_ if (!readOnly) { _%>
             <Link to="/<%- entityPage %>/new" className="btn btn-primary" id="jh-create-entity" data-cy="entityCreateButton">
               <FontAwesomeIcon icon="plus" />&nbsp;
@@ -386,16 +422,30 @@ export const <%- entityReactName %> = () => {
                         loader={<div className="loader">Loading ...</div>}>
 <%_ } _%>
         {
-          <%- entityInstance %>List?.length > 0 ? (
+          <%- entityInstance %>List?.length > 0<%- entityClientHeaderFilters ? ' || Object.keys(filters).length > 0' : '' %> ? (
             <Table striped>
               <thead>
                 <tr>
 <%_ for (field of [primaryKey.fields[0], ...entityClientListFields]) { _%>
+  <%_ if (field.clientHeaderFilter) { _%>
+                  <th className="hand" onClick={sort('<%- field.fieldName %>')}>
+                    <Translate contentKey="<%- `${i18nKeyPrefix}.${field.fieldName}` %>"><%- field.fieldNameHumanized %></Translate> <FontAwesomeIcon icon={getSortIconByFieldName('<%- field.fieldName %>')} />
+<%- include('react_header_filter', { filter: field.clientHeaderFilter }) -%>
+                  </th>
+  <%_ } else { _%>
                   <th className="hand" onClick={sort('<%- field.fieldName %>')}><Translate contentKey="<%- `${i18nKeyPrefix}.${field.fieldName}` %>"><%- field.fieldNameHumanized %></Translate> <FontAwesomeIcon icon={getSortIconByFieldName('<%- field.fieldName %>')} /></th>
+  <%_ } _%>
 <%_ } _%>
 <%_ for (relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly || (relationship.persistableRelationship && (paginationNo || !relationship.collection))) { _%>
+    <%_ if (relationship.clientHeaderFilter) { _%>
+                  <th>
+                    <Translate contentKey="<%- relationship.propertyTranslationKey %>"><%- relationship.relationshipNameHumanized %></Translate> <FontAwesomeIcon icon="sort" />
+<%- include('react_header_filter', { filter: relationship.clientHeaderFilter }) -%>
+                  </th>
+    <%_ } else { _%>
                   <th><Translate contentKey="<%- relationship.propertyTranslationKey %>"><%- relationship.relationshipNameHumanized %></Translate> <FontAwesomeIcon icon="sort" /></th>
+    <%_ } _%>
   <%_ } _%>
 <%_ } _%>
                   <th />

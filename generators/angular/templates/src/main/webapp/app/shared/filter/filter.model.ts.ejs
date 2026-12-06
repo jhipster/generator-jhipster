@@ -28,6 +28,8 @@ export interface IFilterOptions {
   initializeFromParams(params: ParamMap): boolean;
   addFilter(name: string, ...values: string[]): boolean;
   removeFilter(name: string, value: string): boolean;
+  getFilterValue(name: string): string;
+  setFilter(name: string, value?: string | null): boolean;
 }
 
 export interface IFilterOption {
@@ -144,6 +146,31 @@ export class FilterOptions implements IFilterOptions {
       return true;
     }
     return false;
+  }
+
+  /**
+   * The value of a filter, the first one, or an empty string.
+   */
+  getFilterValue(name: string): string {
+    return this.getFilterOptionByName(name)?.values[0] ?? '';
+  }
+
+  /**
+   * Replace the values of a filter by a value, an empty value removing the filter.
+   */
+  setFilter(name: string, value?: string | null): boolean {
+    const values = value ? [value] : [];
+    const filterOption = this.getFilterOptionByName(name);
+    if (filterOption ? filterOption.equals(new FilterOption(name, values)) : values.length === 0) {
+      return false;
+    }
+    if (filterOption) {
+      filterOption.values = values;
+    } else {
+      this.getFilterOptionByName(name, true).addValue(...values);
+    }
+    this.changed();
+    return true;
   }
 
   protected changed(): void {

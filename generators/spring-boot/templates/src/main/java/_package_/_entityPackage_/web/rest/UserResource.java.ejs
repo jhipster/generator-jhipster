@@ -256,6 +256,12 @@ public class UserResource {
      * @param request a {@link ServerHttpRequest} request.
   <%_ } _%>
      * @param pageable the pagination information.<% } %>
+<%_ if (generateUserManagement && databaseTypeSql && !reactive) { _%>
+     * @param login a part of the login of the users, the filter of the list.
+     * @param email a part of the email of the users.
+     * @param activated the activation of the users.
+     * @param authority an authority of the users.
+<%_ } _%>
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body all users.
      */
     @GetMapping("/users")
@@ -277,11 +283,25 @@ public class UserResource {
             )
             .map(headers -> ResponseEntity.ok().headers(headers).body(userService.getAllManagedUsers(pageable)));
   <%_ } else { _%>
+    <%_ if (generateUserManagement && databaseTypeSql) { _%>
+    public ResponseEntity<List<<%- user.adminUserDto %>>> getAllUsers(
+        @org.springdoc.core.annotations.ParameterObject Pageable pageable,
+        @RequestParam(name = "login.contains", required = false) String login,
+        @RequestParam(name = "email.contains", required = false) String email,
+        @RequestParam(name = "activated.equals", required = false) Boolean activated,
+        @RequestParam(name = "authority.equals", required = false) String authority
+    ) {
+        LOG.debug("REST request to get all User for an admin");
+        SortValidator.checkSortable(<%- user.persistClass %>.class, pageable.getSort(), "userManagement");
+
+        final Page<<%- user.adminUserDto %>> page = userService.getAllManagedUsers(pageable, login, email, activated, authority);
+    <%_ } else { _%>
     public ResponseEntity<List<<%- user.adminUserDto %>>> getAllUsers(@org.springdoc.core.annotations.ParameterObject Pageable pageable) {
         LOG.debug("REST request to get all User for an admin");
         SortValidator.checkSortable(<%- user.persistClass %>.class, pageable.getSort(), "userManagement");
 
         final Page<<%- user.adminUserDto %>> page = userService.getAllManagedUsers(pageable);
+    <%_ } _%>
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return new ResponseEntity<>(page.getContent(), headers, HttpStatus.OK);
   <%_ } _%>

@@ -1,0 +1,35 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+<%# The filter of a column in the header of the list, a criteria of the backend. A click in the filter doesn't sort the column. -%>
+                    <div onClick={e => e.stopPropagation()}>
+<%_ if (filter.options) { _%>
+                      <Form.Select size="sm" data-cy="filter_<%- filter.property %>" aria-label="<%- filter.name %>" value={filterValues['<%- filter.name %>'] ?? ''}
+                        onChange={e => applyFilters({ ...filterValues, '<%- filter.name %>': e.target.value })}>
+                        <option value="" />
+  <%_ for (const option of filter.options) { _%>
+                        <option value="<%- option.value %>"><%- option.translationKey && enableTranslation ? `{translate('${option.translationKey}')}` : option.value %></option>
+  <%_ } _%>
+                      </Form.Select>
+<%_ } else { _%>
+                      <Form.Control type="<%- filter.inputType %>" size="sm" data-cy="filter_<%- filter.property %>" aria-label="<%- filter.name %>" value={filterValues['<%- filter.name %>'] ?? ''}
+                        onChange={e => changeFilter('<%- filter.name %>', e.target.value)}
+                        onBlur={() => applyFilters(filterValues)}
+                        onKeyDown={e => e.key === 'Enter' && applyFilters(filterValues)} />
+<%_ } _%>
+                    </div>

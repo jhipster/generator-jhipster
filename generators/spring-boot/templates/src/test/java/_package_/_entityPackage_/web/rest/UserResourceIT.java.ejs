@@ -24,7 +24,7 @@ import <%- packageName %>.IntegrationTest;
 import <%- packageName %>.config.Constants;
 <%_ } _%>
 import <%- user.entityAbsoluteClass %>;
-<%_ if (databaseTypeSql && reactive) { _%>
+<%_ if (databaseTypeSql && (reactive || generateUserManagement)) { _%>
 import <%- packageName %>.repository.AuthorityRepository;
 <%_ } _%>
 import <%- packageName %>.repository.UserRepository;
@@ -89,6 +89,9 @@ import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.csrf;
 <%_ } else if (!reactive) { _%>
 import static org.hamcrest.Matchers.hasItem;
+  <%_ if (generateUserManagement && databaseTypeSql) { _%>
+import static org.hamcrest.Matchers.not;
+  <%_ } _%>
   <%_ if (serverUsesCsrf) { _%>
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
   <%_ } _%>
@@ -156,7 +159,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     @Autowired
     private UserService userService;
 <%_ } _%>
-<%_ if (databaseTypeSql && reactive) { _%>
+<%_ if (databaseTypeSql && (reactive || generateUserManagement)) { _%>
 
     @Autowired
     private AuthorityRepository authorityRepository;
@@ -566,6 +569,42 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
             .andExpect(jsonPath("$.[*].langKey").value(hasItem(DEFAULT_LANGKEY)));
   <%_ } _%>
     }
+  <%_ if (generateUserManagement && databaseTypeSql && !reactive) { _%>
+
+    @Test
+    @Transactional
+    void getAllUsersWithFilter() throws Exception {
+        // Initialize the database
+        user.setAuthorities(new HashSet<>(Set.of(authorityRepository.findById(AuthoritiesConstants.USER).orElseThrow())));
+        userRepository.saveAndFlush(user);
+        String login = user.getLogin();
+
+        // The filters match a part of the login and of the email ignoring the case, the activation and an authority
+        restUserMockMvc
+            .perform(
+                get("/api/admin/users?sort=id,desc")
+                    .param("login.contains", login.substring(0, 5).toUpperCase())
+                    .param("email.contains", DEFAULT_EMAIL.toUpperCase())
+                    .param("activated.equals", "true")
+                    .param("authority.equals", AuthoritiesConstants.USER)
+                    .accept(MediaType.APPLICATION_JSON)
+            )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.[*].login").value(hasItem(login)));
+
+        for (String[] filter : new String[][] {
+            { "login.contains", "no-such-login" },
+            { "email.contains", "no-such-email" },
+            { "activated.equals", "false" },
+            { "authority.equals", AuthoritiesConstants.ADMIN },
+        }) {
+            restUserMockMvc
+                .perform(get("/api/admin/users?sort=id,desc").param(filter[0], filter[1]).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.[*].login").value(not(hasItem(login))));
+        }
+    }
+  <%_ } _%>
   <%_ if (!databaseTypeCassandra) { _%>
 
     @Test

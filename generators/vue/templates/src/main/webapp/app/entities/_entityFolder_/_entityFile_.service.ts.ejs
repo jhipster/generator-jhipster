@@ -43,10 +43,18 @@ export default class <%- entityAngularName %>Service {
     return res.data;
   }
 
+<%_ if (entityClientHeaderFilters) { _%>
+  retrieve({ signal, filters, ...paginationQuery }: PaginationQuery & RequestOptions & { filters?: Record<string, string> } = {}) : Promise<AxiosResponse<I<%- entityAngularName %>[]>> {
+    // The criteria of the filters of the header of the list.
+    const query = [buildPaginationQueryOpts(paginationQuery), new URLSearchParams(filters).toString()].filter(Boolean).join('&');
+    return axios.get(query ? `${baseApiUrl}?${query}` : baseApiUrl, { signal });
+  }
+<%_ } else { _%>
   retrieve({ signal, ...paginationQuery }: PaginationQuery & RequestOptions = {}) : Promise<AxiosResponse<I<%- entityAngularName %>[]>> {
     const query = buildPaginationQueryOpts(paginationQuery);
     return axios.get(query ? `${baseApiUrl}?${query}` : baseApiUrl, { signal });
   }
+<%_ } _%>
 <%_ if (!readOnly) { _%>
 
   delete(<%- primaryKey.name %>: <%- primaryKey.tsType %>) : Promise<AxiosResponse<void>> {

@@ -4,6 +4,8 @@
       <slot></slot>
       <font-awesome-icon :icon="currentOrder === fieldName ? (reverse ? 'sort-down' : 'sort-up') : 'sort'"></font-awesome-icon>
     </button>
+    <!-- A filter of the column, under the button that sorts. -->
+    <slot name="filter"></slot>
   </th>
 </template>
 

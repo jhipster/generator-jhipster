@@ -82,9 +82,16 @@ export const getEntities = createAsyncThunk(
     size,
 <%_ } _%>
     sort,
+<%_ if (entityClientHeaderFilters) { _%>
+    filters,
+<%_ } _%>
   }: IQueryParams) => {
 <%_ if (paginationNo) { _%>
     const requestUrl = `${apiUrl}${sort ? `?sort=${sort}` : ''}`;
+<%_ } else if (entityClientHeaderFilters) { _%>
+    // The criteria of the filters of the header of the list.
+    const filterParams = new URLSearchParams(filters).toString();
+    const requestUrl = `${apiUrl}${sort ? `?page=${page}&size=${size}&sort=${sort}` : ''}${filterParams ? `${sort ? '&' : '?'}${filterParams}` : ''}`;
 <%_ } else { _%>
     const requestUrl = `${apiUrl}${sort ? `?page=${page}&size=${size}&sort=${sort}` : ''}`;
 <%_ } _%>

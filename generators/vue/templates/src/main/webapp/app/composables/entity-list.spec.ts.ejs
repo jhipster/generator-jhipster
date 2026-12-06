@@ -208,6 +208,38 @@ describe('useEntityList', () => {
     });
   });
 
+  describe('with filters', () => {
+    it('should filter from the first page, the empty values being no filter, and clear the filters', async () => {
+      const retrieve = vi.fn().mockResolvedValue(response([]));
+      const { list } = mountList({ retrieve, pagination: 'pagination' });
+      await flushPromises();
+      list.page.value = 2;
+      await flushPromises();
+
+      list.filterValues.value = { 'name.contains': 'a', 'count.equals': 1, 'active.equals': '', 'unit.equals': null };
+      list.applyFilters();
+      await flushPromises();
+
+      expect(router.currentRoute.value.query).toEqual({ page: '1' });
+      expect(retrieve).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 0, filters: { 'name.contains': 'a', 'count.equals': '1' } }),
+      );
+
+      const calls = retrieve.mock.calls.length;
+      list.applyFilters();
+      await flushPromises();
+
+      // The same filters don't load again.
+      expect(retrieve).toHaveBeenCalledTimes(calls);
+
+      list.clearFilters();
+      await flushPromises();
+
+      expect(list.filterValues.value).toEqual({});
+      expect(retrieve.mock.calls.at(-1)![0]).not.toHaveProperty('filters');
+    });
+  });
+
   describe('with infinite scroll', () => {
     const nextLink = { link: '<http://localhost/api?page=1&size=20>; rel="next"' };
 

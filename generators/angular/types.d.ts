@@ -68,6 +68,8 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
   entityAngularAuthorities?: string;
   entityAngularReadAuthorities?: string;
   angularEntityListRequiresTranslationPipe?: boolean;
+  /** Whether the list filters the entity: by the criteria of the route, and by its header. */
+  angularListFilters?: boolean;
   angularEntityDetailsRequiresTranslationPipe?: boolean;
   angularEntityUpdateRequiresTranslationPipe?: boolean;
   /** A field of the entity keeps its empty value in the form, see `angularFormKeepsEmptyValue`. */

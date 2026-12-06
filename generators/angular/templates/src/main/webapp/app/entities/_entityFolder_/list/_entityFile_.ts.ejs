@@ -86,7 +86,7 @@ import { <%- [anyFieldIsBlobDerived ? 'DataUtils' : undefined, paginationInfinit
 <%_ } _%>
 import { Alert, AlertError } from 'app/shared/alert';
 import { DurationPipe, FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
-<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+<%_ if (angularListFilters) { _%>
 import { Filter, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 <%_ } _%>
 <%_ if (anyFieldIsBlobDerived) { _%>
@@ -136,7 +136,7 @@ import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %
 <%_ if (anyFieldIsLocalDate) { _%>
       FormatMediumDatePipe,
 <%_ } _%>
-<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+<%_ if (angularListFilters) { _%>
       Filter,
 <%_ } _%>
 <%_ if (paginationPagination) { _%>
@@ -167,7 +167,7 @@ export class <%- componentName %> {
 <%_ if (searchEngineAny) { _%>
     readonly currentSearch = signal('');
 <%_ } _%>
-<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+<%_ if (angularListFilters) { _%>
     filters: IFilterOptions = new FilterOptions();
 <%_ } _%>
 
@@ -197,7 +197,7 @@ export class <%- componentName %> {
     { initialValue: { queryParamMap: this.activatedRoute.snapshot.queryParamMap, data: this.activatedRoute.snapshot.data } },
   );
   private readonly sortService = inject(SortService);
-<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+<%_ if (angularListFilters) { _%>
   private readonly filterOptions = toSignal(this.filters.filterChanges);
 <%_ } _%>
 <%_ if (paginationInfiniteScroll) { _%>
@@ -230,7 +230,7 @@ export class <%- componentName %> {
         this.load();
       });
     });
-<% if (jpaMetamodelFiltering && paginationPagination) { %>
+<% if (angularListFilters) { %>
 
     effect(() => {
       const filterOptions = this.filterOptions();
@@ -319,12 +319,12 @@ export class <%- componentName %> {
 
     navigateToWithComponentValues(event: SortState): void {
       // A new sort shows its first page.
-      this.handleNavigation(<%- paginationPagination ? '1, ' : '' %>event<%- jpaMetamodelFiltering && paginationPagination ? ', this.filters.filterOptions' : '' %><%- searchEngineAny ? ', this.currentSearch()' : '' %>);
+      this.handleNavigation(<%- paginationPagination ? '1, ' : '' %>event<%- angularListFilters ? ', this.filters.filterOptions' : '' %><%- searchEngineAny ? ', this.currentSearch()' : '' %>);
     }
 
 <%_ if (paginationPagination) { _%>
     navigateToPage(page: number): void {
-      this.handleNavigation(page, this.sortState()<%- jpaMetamodelFiltering ? ', this.filters.filterOptions' : '' %><%- searchEngineAny ? ', this.currentSearch()' : '' %>);
+      this.handleNavigation(page, this.sortState()<%- angularListFilters ? ', this.filters.filterOptions' : '' %><%- searchEngineAny ? ', this.currentSearch()' : '' %>);
     }
 
 <%_ } _%>
@@ -333,7 +333,7 @@ export class <%- componentName %> {
       this.page.set(parsePageParam(params.get(PAGE_HEADER)));
 <%_ } _%>
       this.sortState.set(this.sortService.parseSortParam(params.get(SORT) ?? data[DEFAULT_SORT_DATA]));
-<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+<%_ if (angularListFilters) { _%>
       this.filters.initializeFromParams(params);
 <%_ } _%>
 <%_ if (searchEngineAny) { _%>
@@ -395,7 +395,7 @@ export class <%- componentName %> {
 <%_ if (paginationPagination) { _%>
       const pageToLoad: number = this.page();
 <%_ } _%>
-      const queryObject<%- jpaMetamodelFiltering && paginationPagination || searchEngine ? ': any ' : '' %> = {
+      const queryObject<%- angularListFilters || searchEngine ? ': any ' : '' %> = {
 <%_ if (paginationPagination) { _%>
         page: pageToLoad - 1,
 <%_ } _%>
@@ -412,7 +412,7 @@ export class <%- componentName %> {
         sort: this.sortService.buildSortParam(this.sortState()),
 <%_ } _%>
       };
-<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+<%_ if (angularListFilters) { _%>
       for (const filterOption of this.filters.filterOptions) {
         queryObject[filterOption.name] = filterOption.values;
       }
@@ -428,12 +428,12 @@ export class <%- componentName %> {
       this.<%- entityInstance %>Service.<%- entityInstancePlural %>Params.set(queryObject);
     }
 
-    private handleNavigation(<%- paginationPagination ? 'page: number, ' : '' %>sortState: SortState<%- jpaMetamodelFiltering && paginationPagination ? ', filterOptions?: IFilterOption[]' : '' %><%- searchEngineAny ? ', currentSearch?: string' : '' %>): void {
+    private handleNavigation(<%- paginationPagination ? 'page: number, ' : '' %>sortState: SortState<%- angularListFilters ? ', filterOptions?: IFilterOption[]' : '' %><%- searchEngineAny ? ', currentSearch?: string' : '' %>): void {
 <%_ if (paginationInfiniteScroll) { _%>
       this.links.set({});
 
 <%_ } _%>
-      const queryParamsObj<%- jpaMetamodelFiltering && paginationPagination ? ': any' : '' %> = {
+      const queryParamsObj<%- angularListFilters ? ': any' : '' %> = {
 <%_ if (searchEngineAny) { _%>
         search: currentSearch,
 <%_ } _%>
@@ -444,7 +444,7 @@ export class <%- componentName %> {
         sort: this.sortService.buildSortParam(sortState),
       };
 
-<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+<%_ if (angularListFilters) { _%>
       if (filterOptions) {
         for (const filterOption of filterOptions) {
           queryParamsObj[filterOption.nameAsQueryParam()] = filterOption.values;

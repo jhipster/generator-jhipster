@@ -264,6 +264,36 @@ describe('Component Tests', () => {
     });
 
 <%_ } _%>
+<%_ if (entityClientHeaderFilters) { _%>
+  <%_ const [headerFilter] = entityClientHeaderFilterList; _%>
+    describe('Header filters', () => {
+      it('Should filter by the header, keep the header when nothing matches, and clear the filters', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        await flushPromises();
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [] });
+
+        // WHEN
+        await wrapper.find('[data-cy="filter_<%- headerFilter.property %>"]').setValue('<%- headerFilter.sampleValue %>');
+        await flushPromises();
+
+        // THEN
+        expect(<%- entityInstance %>ServiceStub.retrieve).toHaveBeenLastCalledWith(
+          expect.objectContaining({ page: 0, filters: { '<%- headerFilter.name %>': '<%- headerFilter.sampleValue %>' } }),
+        );
+        expect(wrapper.find('[data-cy="filter_<%- headerFilter.property %>"]').exists()).toBe(true);
+
+        // WHEN
+        await wrapper.find('[data-cy="entityClearFiltersButton"]').trigger('click');
+        await flushPromises();
+
+        // THEN
+        expect(<%- entityInstance %>ServiceStub.retrieve.mock.calls.at(-1)![0]).not.toHaveProperty('filters');
+      });
+    });
+
+<%_ } _%>
     describe('Actions', () => {
       it('Should handle the actions of the list', async () => {
         // GIVEN

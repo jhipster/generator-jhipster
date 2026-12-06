@@ -265,6 +265,31 @@ describe('<%- entityReactName %> screens', () => {
 
       await waitFor(() => expect(vi.mocked(axios.get).mock.calls.length).toBeGreaterThan(calls));
     });
+<%_ if (entityClientHeaderFilters) { _%>
+  <%_ const [headerFilter] = entityClientHeaderFilterList; _%>
+
+    it('should filter by the header, keep the header when nothing matches, and clear the filters', async () => {
+      const { container } = renderPage();
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
+      const filterInput = () => container.querySelector('[data-cy="filter_<%- headerFilter.property %>"]')!;
+      const lastUrl = () => vi.mocked(axios.get).mock.calls.at(-1)![0] as string;
+      entities = [];
+
+      fireEvent.change(filterInput(), { target: { value: '<%- headerFilter.sampleValue %>' } });
+  <%_ if (!headerFilter.options) { _%>
+      fireEvent.keyDown(filterInput(), { key: 'Enter' });
+  <%_ } _%>
+
+      await waitFor(() => expect(lastUrl()).toContain('<%- headerFilter.name %>=<%- headerFilter.sampleValue %>'));
+      expect(lastUrl()).toContain('page=0');
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(0));
+      expect(filterInput()).not.toBeNull();
+
+      fireEvent.click(container.querySelector('[data-cy="entityClearFiltersButton"]')!);
+
+      await waitFor(() => expect(lastUrl()).not.toContain('<%- headerFilter.name %>='));
+    });
+<%_ } _%>
 <%_ if (builtInUserManagement) { _%>
 
     it('should toggle the activation of a user', async () => {
