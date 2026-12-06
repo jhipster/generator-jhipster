@@ -222,6 +222,8 @@ export const files = asWriteFilesSection({
         'shared/error/error-boundary-routes.tsx',
         'shared/error/page-not-found.tsx',
         'shared/DurationFormat.tsx',
+        'shared/form/validated-form.tsx',
+        'shared/form/validators.ts',
         'shared/pagination/item-count.tsx',
         'shared/pagination/pagination.tsx',
         // model
@@ -289,6 +291,8 @@ export const files = asWriteFilesSection({
         'config/notification-middleware.spec.ts',
         'shared/reducers/reducer.utils.spec.ts',
         'shared/DurationFormat.spec.tsx',
+        'shared/form/validated-form.spec.tsx',
+        'shared/form/validators.spec.ts',
         'shared/util/date-utils.spec.ts',
         'shared/pagination/item-count.spec.tsx',
         'shared/pagination/pagination.spec.tsx',
