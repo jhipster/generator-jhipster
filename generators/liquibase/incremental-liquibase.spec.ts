@@ -561,6 +561,37 @@ relationship OneToMany {
     });
   });
 
+  describe('when renaming a TextBlob field while upgrading a 9.4.0 application on PostgreSQL', () => {
+    const application = jdlApplication.replace('incrementalChangelog true', 'incrementalChangelog true\n      prodDatabaseType postgresql');
+    before(async () => {
+      await helpers
+        .runJDL(`${application}\nentity Post {\n    content TextBlob\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await helpers
+        .runJDLInApplication(`${application}\nentity Post {\n    body TextBlob\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' })
+        .doInDir(cwd => {
+          const yoRcFile = join(cwd, '.yo-rc.json');
+          const yoRc = JSON.parse(readFileSync(yoRcFile).toString());
+          writeFileSync(
+            yoRcFile,
+            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.4.0' } }),
+          );
+        });
+    });
+
+    it('should move the large objects after the column is renamed', () => {
+      const masterXml = runResult.fs.read(`${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`);
+      const updated = masterXml.indexOf('_updated_entity_Post.xml');
+      const migrated = masterXml.indexOf('_migrated_text_blob_large_objects_Post.xml');
+      expect(updated).toBeGreaterThan(-1);
+      expect(migrated).toBeGreaterThan(updated);
+    });
+  });
+
   describe('when adding fields in two reproducible runs', () => {
     before(async () => {
       await helpers.runJDL(`
