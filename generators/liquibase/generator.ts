@@ -46,7 +46,14 @@ import { getFKConstraintName, getUXConstraintName, prepareField as prepareServer
 import type { Entity as ServerEntity } from '../server/types.ts';
 import type { Application as SpringDataRelationalApplication } from '../spring-boot/generators/data-relational/types.ts';
 
-import { addEntityFiles, fakeFiles, updateConstraintsFiles, updateEntityFiles, updateMigrateFiles } from './changelog-files.ts';
+import {
+  addEntityFiles,
+  fakeFiles,
+  migratedTextBlobLargeObjectsFiles,
+  updateConstraintsFiles,
+  updateEntityFiles,
+  updateMigrateFiles,
+} from './changelog-files.ts';
 import { liquibaseFiles } from './files.ts';
 import { CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY } from './internal/constants.ts';
 import {
@@ -173,6 +180,24 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         const incrementalSection = this.#masterXml.split('jhipster-needle-liquibase-add-constraints-changelog')[1] ?? '';
         if (incrementalSection.includes(`/${changelogDate}_added_entity_${entityName}.xml"`)) {
           entityConfig.annotations = { ...annotations, incrementalChangelogDate: changelogDate };
+        }
+      },
+      migrateTextBlobLargeObjects({ control, entityConfig }) {
+        // JHipster 8.0.0 to 9.4.0 saved a TextBlob field on PostgreSQL as a large object, its OID in the text column.
+        const annotations = entityConfig.annotations ?? {};
+        if (annotations.textBlobLargeObjectsChangelogDate || !control.isJhipsterVersionLessThan('10.0.0-beta.1')) return;
+        if (control.isJhipsterVersionLessThan('8.0.0')) return;
+        const { databaseType, prodDatabaseType, reactive } = this.jhipsterConfigWithDefaults as {
+          databaseType?: string;
+          prodDatabaseType?: string;
+          reactive?: boolean;
+        };
+        if (databaseType !== 'sql' || prodDatabaseType !== 'postgresql' || reactive) return;
+        const hasTextBlobField = (entityConfig.fields ?? []).some(
+          field => field.fieldType === 'TextBlob' || (field.fieldType === 'byte[]' && field.fieldTypeBlobContent === 'text'),
+        );
+        if (hasTextBlobField) {
+          entityConfig.annotations = { ...annotations, textBlobLargeObjectsChangelogDate: this.nextTimestamp() };
         }
       },
     });
@@ -349,6 +374,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     return this.asWritingEntitiesTaskGroup({
       writeChangelogs() {
         return Promise.all(this.databaseChangelogs.map(databaseChangelog => this.writeChangelog({ databaseChangelog })));
+      },
+      async writeTextBlobLargeObjectsChangelogs({ application, entities }) {
+        for (const entity of entities) {
+          const changelog = this.#textBlobLargeObjectsChangelog(application, entity);
+          if (!changelog) continue;
+          await this.writeFiles({
+            sections: migratedTextBlobLargeObjectsFiles,
+            context: { ...application, entity, ...changelog },
+          });
+        }
       },
     });
   }
@@ -586,6 +621,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
   get postWritingEntities() {
     return this.asPostWritingEntitiesTaskGroup({
+      postWriteTextBlobLargeObjectsChangelogs({ application, entities, source }) {
+        for (const entity of entities) {
+          const changelog = this.#textBlobLargeObjectsChangelog(application, entity);
+          if (changelog) {
+            source.addLiquibaseIncrementalChangelog!({
+              changelogName: `${changelog.changelogDate}_migrated_text_blob_large_objects_${entity.entityClass}`,
+            });
+          }
+        }
+      },
       postWriteChangelogs({ source }) {
         return Promise.all(
           this.databaseChangelogs.map(databaseChangelog => {
@@ -629,6 +674,17 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     if (!databaseChangelog) return;
     this.databaseChangelogs.push(databaseChangelog);
     entityChange.liquibaseFiles = [...(entityChange.liquibaseFiles ?? []), ...this.#changelogFiles(databaseChangelog)];
+  }
+
+  /** The changelog that moves the TextBlob fields of an entity out of PostgreSQL large objects, if it was planned for it. */
+  #textBlobLargeObjectsChangelog(
+    application: LiquibaseApplication<LiquibaseEntity>,
+    entity: LiquibaseEntity,
+  ): { changelogDate: string; textBlobFields: LiquibaseEntity['fields'] } | undefined {
+    const changelogDate = entity.annotations?.textBlobLargeObjectsChangelogDate as string | undefined;
+    if (!changelogDate || entity.skipServer || !application.prodDatabaseTypePostgresql || application.reactive) return undefined;
+    const textBlobFields = entity.fields.filter(field => !field.transient && field.fieldTypeBytes && field.blobContentTypeText);
+    return textBlobFields.length > 0 ? { changelogDate, textBlobFields } : undefined;
   }
 
   /** The files a changelog prepared for writing writes, by the section of master.xml they are added to. */

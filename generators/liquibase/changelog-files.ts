@@ -92,6 +92,21 @@ export const updateMigrateFiles = asWriteFilesSection<any>({
   ],
 });
 
+export const migratedTextBlobLargeObjectsFiles = asWriteFilesSection<any>({
+  dbChangelog: [
+    {
+      path: SERVER_MAIN_RES_DIR,
+      templates: [
+        {
+          file: 'config/liquibase/changelog/migrated_text_blob_large_objects.xml',
+          renameTo: generator =>
+            `config/liquibase/changelog/${generator.changelogDate}_migrated_text_blob_large_objects_${generator.entity.entityClass}.xml`,
+        },
+      ],
+    },
+  ],
+});
+
 export const fakeFiles = asWriteFilesSection<any>({
   fakeData: [
     {
