@@ -2,6 +2,14 @@
 
 exports[`mutation object test expects FAKE_DATA_NUMBER_RANGE to match snapshot 1`] = `{}`;
 
+exports[`mutation object test expects fieldRestAccesses to match snapshot 1`] = `
+{
+  "0": "readWrite",
+  "1": "readOnly",
+  "2": "writeOnly",
+}
+`;
+
 exports[`mutation object test expects mutateEntity to match snapshot 1`] = `
 {
   "clientRootFolder": "",

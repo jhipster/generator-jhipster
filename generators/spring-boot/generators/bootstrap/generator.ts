@@ -16,7 +16,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import assert from 'node:assert';
 
 import uniqBy from 'lodash-es/uniqBy.js';
 
@@ -250,17 +249,6 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get preparingEachEntityField() {
     return this.asPreparingEachEntityFieldTaskGroup({
-      prepareField({ entity, field }) {
-        if (field.mapstructExpression) {
-          assert.equal(
-            entity.dto,
-            'mapstruct',
-            `@MapstructExpression requires an Entity with mapstruct dto [${entity.name}.${field.fieldName}].`,
-          );
-          // Disable update form.
-          field.readonly = true;
-        }
-      },
       prepareFilters({ field }) {
         mutateDefaults(field, {
           fieldJavaBuildSpecification: getSpecificationBuildForType(field.fieldType as FieldType),
