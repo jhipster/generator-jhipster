@@ -18,6 +18,7 @@
  */
 import { fieldTypes } from '../../../lib/jhipster/index.ts';
 import type { Field } from '../../../lib/jhipster/types/field.ts';
+import { isReadonlyField } from '../support/field-utils.ts';
 
 import { getBlobContentType, isBlobType } from './types/field-types.ts';
 
@@ -44,9 +45,6 @@ const isTransient = (field: Field & { transient?: boolean }): boolean => Boolean
 
 /** Whether the clients skip a field, as its options not loaded yet declare it too. */
 const isSkipClient = (field: Field & { skipClient?: boolean }): boolean => Boolean(field.skipClient ?? field.options?.skipClient);
-
-/** Whether the API only reads a field, as its options not loaded yet declare it too. */
-const isReadonly = (field: Field & { readonly?: boolean }): boolean => Boolean(field.readonly ?? field.options?.readonly);
 
 export const isContentTypeField = (field: Field): field is ContentTypeField => 'contentTypeOf' in field;
 
@@ -77,7 +75,7 @@ export const withContentTypeFields = <F extends Field>(fields: F[]): (F | Conten
         // The clients have it with its blob.
         ...(isSkipClient(field) ? { skipClient: true } : {}),
         // A readonly blob keeps its content type readonly too.
-        ...(isReadonly(field) ? { readonly: true } : {}),
+        ...(isReadonlyField(field) ? { readonly: true } : {}),
         // The content type of the image the fake data has.
         fakerTemplate: 'image/png',
       };

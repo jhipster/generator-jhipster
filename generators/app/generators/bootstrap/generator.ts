@@ -21,7 +21,7 @@ import assert from 'node:assert';
 import { isOfficialApplicationType } from '../../../../lib/core/application-types.ts';
 import { databaseTypes, validations } from '../../../../lib/jhipster/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
-import { stringifyApplicationData } from '../../../base-application/support/index.ts';
+import { isReadonlyField, stringifyApplicationData } from '../../../base-application/support/index.ts';
 import type {
   Application as CommonApplication,
   Config as CommonConfig,
@@ -100,7 +100,7 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
           assert(fieldName, `fieldName is missing in .jhipster/${entityName}.json for field ${stringifyApplicationData(field)}`);
           assert(fieldType, `fieldType is missing in .jhipster/${entityName}.json for field ${stringifyApplicationData(field)}`);
 
-          const readonlyField = field.readonly || Boolean((field as { options?: { readonly?: boolean } }).options?.readonly);
+          const readonlyField = isReadonlyField(field);
           if (readonlyField && jpaDatabase) {
             if (fieldValidateRules?.includes(REQUIRED)) {
               throw new Error(`A readonly field can't be required in .jhipster/${entityName}.json for field ${fieldName}`);

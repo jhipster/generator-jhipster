@@ -38,6 +38,13 @@ describe('withContentTypeFields', () => {
     expect(contentTypeField).toMatchObject({ fieldName: 'imageContentType', readonly: true });
   });
 
+  it('should keep the content type of a blob readonly when only its options are', () => {
+    const [, contentTypeField] = withContentTypeFields([
+      { fieldName: 'image', fieldType: 'ImageBlob', readonly: false, options: { readonly: true } },
+    ]);
+    expect(contentTypeField).toMatchObject({ fieldName: 'imageContentType', readonly: true });
+  });
+
   it('should not make the content type of a writable blob readonly', () => {
     const [, contentTypeField] = withContentTypeFields([{ fieldName: 'image', fieldType: 'ImageBlob' }]);
     expect(contentTypeField).toEqual({
