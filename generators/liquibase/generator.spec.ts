@@ -105,6 +105,7 @@ describe(`generator - ${generator}`, () => {
       it('should plan the migration of the large objects in the entity', () => {
         const { annotations } = JSON.parse(runResult.fs.read(`${runResult.cwd}/.jhipster/Post.json`));
         expect(annotations.textBlobLargeObjectsChangelogDate).toMatch(/^\d{14}$/);
+        expect(annotations.textBlobLargeObjectsColumns).toBe('content,summary');
       });
 
       it('should write a PostgreSQL changeset for each TextBlob column', () => {
@@ -149,6 +150,28 @@ describe(`generator - ${generator}`, () => {
       it('should keep writing the changelog and adding it to master.xml', () => {
         runResult.assertFile(changelog('20261201000000'));
         runResult.assertFileContent(masterXml, '20261201000000_migrated_text_blob_large_objects_Post.xml');
+      });
+    });
+
+    describe('when a TextBlob field was renamed after the migration was planned', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true, prodDatabaseType: 'postgresql' }, [
+            {
+              ...postEntity,
+              fields: postEntity.fields.map(field => (field.fieldName === 'content' ? { ...field, fieldName: 'body' } : field)),
+              annotations: { textBlobLargeObjectsChangelogDate: '20261201000000', textBlobLargeObjectsColumns: 'content,summary' },
+            },
+          ])
+          .doInDir(cwd => generatedBy(cwd, '10.0.0-beta.1'));
+      });
+
+      it('should keep the columns of the run that planned the migration', () => {
+        const file = changelog('20261201000000');
+        runResult.assertFileContent(file, '<changeSet id="20261201000000-content" author="jhipster" dbms="postgresql">');
+        runResult.assertFileContent(file, '<columnExists tableName="post" columnName="content"/>');
+        runResult.assertNoFileContent(file, 'body');
       });
     });
 

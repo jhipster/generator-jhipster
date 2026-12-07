@@ -86,6 +86,10 @@ const {
   CommonDBTypes: { LONG: TYPE_LONG, INTEGER: TYPE_INTEGER },
 } = fieldTypes;
 
+/** The columns of the TextBlob fields of an entity. */
+const textBlobColumns = (entity: LiquibaseEntity): string[] =>
+  entity.fields.filter(field => !field.transient && field.fieldTypeBytes && field.blobContentTypeText).map(field => field.columnName!);
+
 export default class LiquibaseGenerator extends BaseApplicationGenerator<
   LiquibaseEntity,
   LiquibaseApplication<LiquibaseEntity>,
@@ -251,6 +255,17 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
       postPrepareEntity,
+      planTextBlobLargeObjectsColumns({ entity, entityName }) {
+        // Keep the columns of the run that planned the migration, so a later rename of a field leaves its changelog as it was written.
+        const annotations = entity.annotations ?? {};
+        if (!annotations.textBlobLargeObjectsChangelogDate || annotations.textBlobLargeObjectsColumns) return;
+        const columns = textBlobColumns(entity);
+        if (columns.length === 0) return;
+        const textBlobLargeObjectsColumns = columns.join(',');
+        const storage = this.getEntityConfig(entityName, true)!;
+        storage.set('annotations', { ...(storage.get('annotations') as object), textBlobLargeObjectsColumns });
+        entity.annotations = { ...annotations, textBlobLargeObjectsColumns };
+      },
     });
   }
 
@@ -704,11 +719,12 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   #textBlobLargeObjectsChangelog(
     application: LiquibaseApplication<LiquibaseEntity>,
     entity: LiquibaseEntity,
-  ): { changelogDate: string; textBlobFields: LiquibaseEntity['fields'] } | undefined {
+  ): { changelogDate: string; textBlobColumns: string[] } | undefined {
     const changelogDate = entity.annotations?.textBlobLargeObjectsChangelogDate as string | undefined;
     if (!changelogDate || entity.skipServer || !application.prodDatabaseTypePostgresql || application.reactive) return undefined;
-    const textBlobFields = entity.fields.filter(field => !field.transient && field.fieldTypeBytes && field.blobContentTypeText);
-    return textBlobFields.length > 0 ? { changelogDate, textBlobFields } : undefined;
+    const plannedColumns = entity.annotations?.textBlobLargeObjectsColumns as string | undefined;
+    const columns = plannedColumns ? plannedColumns.split(',').filter(Boolean) : textBlobColumns(entity);
+    return columns.length > 0 ? { changelogDate, textBlobColumns: columns } : undefined;
   }
 
   /** The files a changelog prepared for writing writes, by the section of master.xml they are added to. */
