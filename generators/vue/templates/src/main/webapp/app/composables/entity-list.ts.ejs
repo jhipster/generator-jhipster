@@ -23,7 +23,17 @@ import { useIntersectionObserver } from '@vueuse/core';
 import { type AxiosResponse } from 'axios';
 
 import useDataUtils from '@/composables/data-utils';
-import { ASC, DESC, PAGE_PARAM, SORT_PARAM, buildSortParam, parsePageParam, parseSortParam } from '@/shared/jhipster/pagination';
+import {
+  ASC,
+  DESC,
+  PAGE_PARAM,
+  SIZE_PARAM,
+  SORT_PARAM,
+  buildSortParam,
+  parsePageParam,
+  parseSizeParam,
+  parseSortParam,
+} from '@/shared/jhipster/pagination';
 import { ITEMS_PER_PAGE } from '@/utils/sorts';
 
 import { type RequestOptions, useControlledRequest } from './controlled-request';
@@ -37,8 +47,8 @@ export type UseEntityListOptions<T> = {
   /** Loads the results of a search. */
   search?: (text: string, query: ListQuery) => Promise<AxiosResponse<T[]>>;
   /**
-   * The list in pages, its page and its sort in the query parameters of the route, or loaded a page more when its end is
-   * visible, its sort in the route. Without it, the list is loaded whole.
+   * The list in pages, its page, the size of its pages and its sort in the query parameters of the route, or loaded a page
+   * more when its end is visible, its sort in the route. Without it, the list is loaded whole.
    */
   pagination?: 'pagination' | 'infinite-scroll';
   /** Called with the error of a failed load. */
@@ -57,7 +67,8 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
   // The text of the search field, and the search submitted, which loads.
   const currentSearch = ref('');
   const searchQuery = ref('');
-  const itemsPerPage = ref(ITEMS_PER_PAGE);
+  const itemsPerPage =
+    pagination === 'pagination' ? computed(() => parseSizeParam(route!.query[SIZE_PARAM]?.toString())) : ref(ITEMS_PER_PAGE);
   const totalItems = ref(0);
   const links = ref<Record<string, number>>({});
 
@@ -79,24 +90,25 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
   } = useControlledRequest(
     async (params, { signal }): Promise<T[]> => {
       const query: ListQuery = paged
-        ? { page: params.page - 1, size: itemsPerPage.value, sort: params.sort, signal }
+        ? { page: params.page - 1, size: params.size, sort: params.sort, signal }
         : { sort: params.sort, signal };
       const res = search && params.search ? await search(params.search, query) : await retrieve(query);
       if (paged) {
         totalItems.value = Number(res.headers['x-total-count']);
       }
       if (infiniteScroll) {
-        links.value = useDataUtils().parseLinks(res.headers?.['link']);
+        links.value = useDataUtils().parseLinks(res.headers?.link);
         // The first page starts the list, the next ones are added to it.
         return params.page === 1 ? (res.data ?? []) : [...items.value, ...(res.data ?? [])];
       }
       return res.data;
     },
     {
-      // A change of the search, of the page or of the order loads again.
+      // A change of the search, of the page, of the size of the pages or of the order loads again.
       params: () => ({
         search: searchQuery.value,
         page: page.value,
+        size: itemsPerPage.value,
         // The order is sent as the other clients send it, but only a list in pages is sorted by the server: a list without
         // pagination, loaded or searched, comes in the order of the server.
         sort: buildSortParam({ predicate: propOrder.value, order: reverse.value ? DESC : ASC }, 'id'),
