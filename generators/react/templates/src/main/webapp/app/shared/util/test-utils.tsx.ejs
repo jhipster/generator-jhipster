@@ -19,9 +19,10 @@
 import { ReactElement } from 'react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
+import { expect } from 'vitest';
 
 import { ReducersMapObject, <%- microfrontend || applicationTypeGateway ? 'combineReducers, ' : '' %>configureStore } from '@reduxjs/toolkit';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import dayjs from 'dayjs';
 
 import { APP_LOCAL_DATETIME_FORMAT } from 'app/config/constants';
@@ -63,13 +64,27 @@ const toInputValue = (input: HTMLInputElement, value: unknown) => {
 };
 
 /**
- * Fills the fields of a form with the values of the same name.
+ * Fills the fields of a form with the values of the same name, a file input with an image holding its value, and waits for
+ * the form to read the images.
  */
-export const fillForm = (container: HTMLElement, values: Record<string, unknown>) => {
+export const fillForm = async (container: HTMLElement, values: Record<string, unknown>) => {
+  const fileInputs: HTMLInputElement[] = [];
   for (const [name, value] of Object.entries(values)) {
     const input = container.querySelector<HTMLInputElement>(`[name="${name}"]`);
-    if (input && input.type !== 'file' && !(input as unknown as HTMLSelectElement).multiple) {
+    if (input?.type === 'file') {
+      if (typeof value === 'string' && value) {
+        // Any blob field takes an image.
+        fireEvent.change(input, { target: { files: [new File([value], name, { type: 'image/png' })] } });
+        fileInputs.push(input);
+      }
+    } else if (input && !(input as unknown as HTMLSelectElement).multiple) {
       fireEvent.change(input, { target: { value: toInputValue(input, value) } });
     }
   }
+  // A blob field shows the content type of its file once it has read it.
+  await waitFor(() => {
+    for (const input of fileInputs) {
+      expect(input.parentElement?.textContent).toContain('image/png');
+    }
+  });
 };

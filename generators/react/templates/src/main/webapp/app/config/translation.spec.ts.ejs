@@ -18,9 +18,8 @@
 -%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Storage } from 'react-jhipster';
-
 import { setLocale } from 'app/shared/reducers/locale';
+import { clearStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
 
 import { locales, registerLocale } from './translation';
 
@@ -33,7 +32,7 @@ describe('registerLocale', () => {
   /** The language the application starts with. */
   const initialLanguage = async ({ chosen, browser }: { chosen?: string; browser: string }): Promise<string> => {
     if (chosen) {
-      Storage.session.set('locale', chosen);
+      storeLocale(chosen);
     }
     vi.spyOn(navigator, 'language', 'get').mockReturnValue(browser);
     await registerLocale({ dispatch: vi.fn(() => Promise.resolve()) });
@@ -41,8 +40,7 @@ describe('registerLocale', () => {
   };
 
   beforeEach(() => {
-    vi.mocked(setLocale).mockClear();
-    Storage.session.remove('locale');
+    clearStoredLocale();
   });
 
   afterEach(() => {

@@ -16,14 +16,18 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-FROM <%- dockerContainers.cassandra %>
+/** The key of the language the user chose, in the session storage of the browser. */
+const LOCALE_KEY = 'locale';
 
-# script to orchestrate the automatic keyspace creation and apply all migration scripts
-ADD cassandra/scripts/autoMigrate.sh /usr/local/bin/autoMigrate
-RUN chmod 755 /usr/local/bin/autoMigrate
+/** The language the user chose in the session of the browser, if any. */
+export const getStoredLocale = (): string | null => sessionStorage.getItem(LOCALE_KEY);
 
-# script to run any cql script from src/main/resources/config/cql
-ADD cassandra/scripts/execute-cql.sh  /usr/local/bin/execute-cql
-RUN chmod 755 /usr/local/bin/execute-cql
+/** Keeps the language the user chose for the session of the browser. */
+export const storeLocale = (locale: string): void => {
+  sessionStorage.setItem(LOCALE_KEY, locale);
+};
 
-ENTRYPOINT ["autoMigrate"]
+/** Forgets the language the user chose, so that the one of the account applies. */
+export const clearStoredLocale = (): void => {
+  sessionStorage.removeItem(LOCALE_KEY);
+};

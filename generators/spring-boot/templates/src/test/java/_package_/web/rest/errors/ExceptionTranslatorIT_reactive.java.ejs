@@ -267,6 +267,46 @@ class ExceptionTranslatorIT {
             .jsonPath("$.detail")
             .value(AnyOf.anyOf(IsEqual.equalTo("test authentication failed!"), IsEqual.equalTo("Invalid credentials")));
     }
+<%_ if (generateUserManagement) { _%>
+
+    @Test
+    void testUnauthorizedNotActivated() {
+        webTestClient
+            .get()
+            .uri("/api/exception-translator-test/unauthorized-not-activated")
+            .exchange()
+            .expectStatus()
+            .isUnauthorized()
+            .expectHeader()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.http.401")
+            .jsonPath("$.detail")
+            .isEqualTo("Invalid credentials");
+    }
+<%_ } _%>
+<%_ if (!databaseTypeNo) { _%>
+
+    @Test
+    void testAuthenticationDataAccessFailure() {
+        webTestClient
+            .get()
+            .uri("/api/exception-translator-test/authentication-data-access-failure")
+            .exchange()
+            .expectStatus()
+            .isEqualTo(500)
+            .expectHeader()
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.http.500")
+            .jsonPath("$.title")
+            .isEqualTo("Internal Server Error")
+            .jsonPath("$.detail")
+            .isEqualTo("Authentication is unavailable");
+    }
+<%_ } _%>
 
     @Test
     void testBadRequestAlert() {

@@ -1,0 +1,216 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import type { ComponentProps } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import { ValidatedBlobField, ValidatedField, ValidatedForm } from './validated-form';
+
+const required = { required: { value: true, message: 'This field is required.' } };
+
+describe('ValidatedForm', () => {
+  it('should submit the values of its fields, the default ones and the ones typed', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <ValidatedForm defaultValues={{ name: 'Jane', bio: 'Hello' }} onSubmit={onSubmit}>
+        <div>
+          <ValidatedField name="name" label="Name" data-cy="name" />
+        </div>
+        <ValidatedField name="bio" label="Bio" inputTag="textarea" />
+        <ValidatedField name="role" label="Role" type="select">
+          <option value="admin">Admin</option>
+          <option value="user">User</option>
+        </ValidatedField>
+        <ValidatedField name="active" label="Active" type="checkbox" value={true} />
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+
+    expect(screen.getByLabelText('Bio').tagName).toBe('TEXTAREA');
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'John' } });
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'user' } });
+    fireEvent.click(screen.getByLabelText('Active'));
+    fireEvent.click(screen.getByText('Save'));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toEqual({ name: 'John', bio: 'Hello', role: 'user', active: true });
+  });
+
+  it('should take the default values given again', async () => {
+    const { rerender } = render(
+      <ValidatedForm defaultValues={{ name: 'Jane' }} onSubmit={vi.fn()}>
+        <ValidatedField name="name" label="Name" />
+      </ValidatedForm>,
+    );
+    rerender(
+      <ValidatedForm defaultValues={{ name: 'John' }} onSubmit={vi.fn()}>
+        <ValidatedField name="name" label="Name" />
+      </ValidatedForm>,
+    );
+
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('John'));
+  });
+
+  it('should tell the error of a field touched, and that it is valid once fixed', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <ValidatedForm onSubmit={onSubmit}>
+        <ValidatedField name="name" label="Name" validate={required} />
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+    const input = screen.getByLabelText('Name');
+
+    fireEvent.blur(input);
+    expect(await screen.findByText('This field is required.')).toBeTruthy();
+    expect(input.className).toContain('is-invalid');
+
+    fireEvent.change(input, { target: { value: 'John' } });
+    await waitFor(() => expect(input.className).toContain('is-valid'));
+    expect(screen.queryByText('This field is required.')).toBeNull();
+
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+  });
+
+  it('should tell the error given instead of the one of the form', () => {
+    render(
+      <ValidatedForm onSubmit={vi.fn()}>
+        <ValidatedField name="name" label="Name" error={{ type: 'server', message: 'Refused by the server.' }} />
+      </ValidatedForm>,
+    );
+
+    expect(screen.getByText('Refused by the server.')).toBeTruthy();
+    expect(screen.getByLabelText('Name').className).toContain('is-invalid');
+  });
+
+  it('should put the input of a checkbox before its label', () => {
+    const { container } = render(
+      <ValidatedForm onSubmit={vi.fn()}>
+        <ValidatedField name="active" label="Active" type="checkbox" />
+      </ValidatedForm>,
+    );
+
+    const group = container.querySelector('.form-check')!;
+    expect(group.firstElementChild!.className).toContain('form-check-input');
+    expect(group.lastElementChild!.className).toContain('form-check-label');
+  });
+});
+
+describe('ValidatedBlobField', () => {
+  const renderBlob = (props: Partial<ComponentProps<typeof ValidatedBlobField>> = {}, defaultValues = {}) => {
+    const onSubmit = vi.fn();
+    const result = render(
+      <ValidatedForm defaultValues={defaultValues} onSubmit={onSubmit}>
+        <ValidatedBlobField name="document" label="Document" openActionLabel="Open the document" {...props} />
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+    return { ...result, onSubmit };
+  };
+
+  const submittedValues = async (onSubmit: ReturnType<typeof vi.fn>) => {
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    return onSubmit.mock.calls[0][0];
+  };
+
+  it('should show the blob of the default values and clear it', async () => {
+    const { onSubmit } = renderBlob({}, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
+
+    expect(screen.getByText('Open the document')).toBeTruthy();
+    expect(screen.getByText('text/plain, 5 bytes')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('x', { exact: false, selector: 'strong' }));
+    await waitFor(() => expect(screen.queryByText('Open the document')).toBeNull());
+    expect(await submittedValues(onSubmit)).toEqual({ document: undefined, documentContentType: undefined });
+  });
+
+  it('should keep the blob when its input loses the focus', async () => {
+    renderBlob({}, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
+
+    fireEvent.blur(screen.getByLabelText('Document'));
+    // The file is read asynchronously, a blob cleared would be gone by then.
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(screen.getByText('Open the document')).toBeTruthy();
+  });
+
+  it('should take the base64 and the content type of the file chosen', async () => {
+    const { onSubmit } = renderBlob();
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [new File(['hello'], 'hello.txt', { type: 'text/plain' })] } });
+
+    expect(await screen.findByText('text/plain, 5 bytes')).toBeTruthy();
+    expect(await submittedValues(onSubmit)).toEqual({ document: 'aGVsbG8=', documentContentType: 'text/plain' });
+  });
+
+  it('should submit a required blob whose file has no content type', async () => {
+    const { onSubmit } = renderBlob({ validate: { required: { value: true, message: 'The document is required.' } } });
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [new File(['hello'], 'hello', { type: '' })] } });
+
+    expect(await screen.findByText(', 5 bytes')).toBeTruthy();
+    expect(await submittedValues(onSubmit)).toEqual({ document: 'aGVsbG8=', documentContentType: '' });
+  });
+
+  it('should tell its change once a file is read and once the blob is cleared', async () => {
+    const onChange = vi.fn();
+    renderBlob({ onChange }, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
+
+    fireEvent.click(screen.getByText('x', { exact: false, selector: 'strong' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [new File(['hello'], 'hello.txt', { type: 'text/plain' })] } });
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+  });
+
+  it('should tell the error given instead of the one of the form', () => {
+    renderBlob({ error: { type: 'server', message: 'Refused by the server.' } });
+
+    expect(screen.getByText('Refused by the server.')).toBeTruthy();
+    expect(screen.getByLabelText('Document').className).toContain('is-invalid');
+    expect(screen.getByLabelText('Document').hasAttribute('error')).toBe(false);
+  });
+
+  it('should tell the error of a required blob, and submit once a file is chosen', async () => {
+    const { onSubmit } = renderBlob({ validate: { required: { value: true, message: 'The document is required.' } } });
+
+    fireEvent.click(screen.getByText('Save'));
+    expect(await screen.findByText('The document is required.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [new File(['hello'], 'hello.txt', { type: 'text/plain' })] } });
+    await waitFor(() => expect(screen.queryByText('The document is required.')).toBeNull());
+    expect(await submittedValues(onSubmit)).toEqual({ document: 'aGVsbG8=', documentContentType: 'text/plain' });
+  });
+
+  it('should leave a file that is not an image out of an image field', async () => {
+    const { container } = renderBlob({ isImage: true });
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [new File(['png'], 'hello.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(container.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,cG5n'));
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [new File(['hello'], 'hello.txt', { type: 'text/plain' })] } });
+    // The file is read asynchronously, a text file taken would show by then.
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,cG5n');
+  });
+});

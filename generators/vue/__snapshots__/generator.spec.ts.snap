@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match application snapshot 1`] = `
+exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -83,7 +83,6 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -159,6 +158,7 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
   "generateInMemoryUserCredentials": true,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -224,6 +224,10 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -320,13 +324,16 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
   "vueBootstrapVariant": "dark",
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -664,6 +671,9 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
     "stateCleared": "modified",
   },
@@ -847,7 +857,7 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
 }
 `;
 
-exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -860,6 +870,10 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
     },
   ],
   "addExternalResourceToRoot": [
+    {
+      "comment": "sockjs-client requires the global object to be defined",
+      "resource": "<script>const global = globalThis;</script>",
+    },
     {
       "comment": "Load vue main",
       "resource": "<script type="module" src="./app/main.ts"></script>",
@@ -924,7 +938,7 @@ exports[`generator - vue gateway-jwt-skipUserManagement(true)-withAdminUi(false)
 }
 `;
 
-exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match application snapshot 1`] = `
+exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -1008,7 +1022,6 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -1083,6 +1096,7 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -1138,6 +1152,10 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
     "fr",
   ],
   "languagesToGenerateDefinition": Any<Array>,
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -1234,13 +1252,16 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
   "vueBootstrapVariant": "dark",
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -1674,6 +1695,9 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
     "stateCleared": "modified",
   },
@@ -1887,7 +1911,7 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
 }
 `;
 
-exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -1901,6 +1925,10 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
     },
   ],
   "addExternalResourceToRoot": [
+    {
+      "comment": "sockjs-client requires the global object to be defined",
+      "resource": "<script>const global = globalThis;</script>",
+    },
     {
       "comment": "Load vue main",
       "resource": "<script type="module" src="./app/main.ts"></script>",
@@ -1965,7 +1993,7 @@ exports[`generator - vue gateway-oauth2-withAdminUi(true)-skipJhipsterDependenci
 }
 `;
 
-exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match application snapshot 1`] = `
+exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -2048,7 +2076,6 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -2123,6 +2150,7 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -2188,6 +2216,10 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -2293,13 +2325,16 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
   "vueBootstrapVariant": "dark",
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -2826,7 +2861,7 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
 }
 `;
 
-exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -2908,7 +2943,7 @@ exports[`generator - vue microservice-jwt-skipUserManagement(false)-withAdminUi(
 }
 `;
 
-exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match application snapshot 1`] = `
+exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -2991,7 +3026,6 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -3066,6 +3100,7 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -3121,6 +3156,10 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
     "fr",
   ],
   "languagesToGenerateDefinition": Any<Array>,
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -3226,13 +3265,16 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
   "vueBootstrapVariant": "dark",
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -3849,7 +3891,7 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
 }
 `;
 
-exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -3931,7 +3973,7 @@ exports[`generator - vue microservice-oauth2-withAdminUi(true)-skipJhipsterDepen
 }
 `;
 
-exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match application snapshot 1`] = `
+exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -4015,7 +4057,6 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -4090,6 +4131,7 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": true,
   "generateUserRegistration": true,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -4145,6 +4187,10 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
     "fr",
   ],
   "languagesToGenerateDefinition": Any<Array>,
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -4242,13 +4288,16 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
   "vueBootstrapVariant": "dark",
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -4754,6 +4803,9 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
     "stateCleared": "modified",
   },
@@ -4964,7 +5016,7 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
 }
 `;
 
-exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -4979,6 +5031,10 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
     },
   ],
   "addExternalResourceToRoot": [
+    {
+      "comment": "sockjs-client requires the global object to be defined",
+      "resource": "<script>const global = globalThis;</script>",
+    },
     {
       "comment": "Load vue main",
       "resource": "<script type="module" src="./app/main.ts"></script>",
@@ -5043,7 +5099,7 @@ exports[`generator - vue monolith-jwt-skipUserManagement(false)-withAdminUi(true
 }
 `;
 
-exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match application snapshot 1`] = `
+exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -5126,7 +5182,6 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -5201,6 +5256,7 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -5266,6 +5322,10 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -5362,13 +5422,16 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
   "vueBootstrapVariant": "dark",
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -5868,7 +5931,7 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
 }
 `;
 
-exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -5945,7 +6008,7 @@ exports[`generator - vue monolith-oauth2-withAdminUi(false)-skipJhipsterDependen
 }
 `;
 
-exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match application snapshot 1`] = `
+exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -6028,7 +6091,6 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -6104,6 +6166,7 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
   "generateInMemoryUserCredentials": true,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -6169,6 +6232,10 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -6265,13 +6332,16 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
   "vueBootstrapVariant": "dark",
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -6600,6 +6670,9 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
     "stateCleared": "modified",
   },
@@ -6780,7 +6853,7 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
 }
 `;
 
-exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -6793,6 +6866,10 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
     },
   ],
   "addExternalResourceToRoot": [
+    {
+      "comment": "sockjs-client requires the global object to be defined",
+      "resource": "<script>const global = globalThis;</script>",
+    },
     {
       "comment": "Load vue main",
       "resource": "<script type="module" src="./app/main.ts"></script>",
@@ -6859,7 +6936,7 @@ exports[`generator - vue monolith-session-skipUserManagement(true)-withAdminUi(f
 
 exports[`generator - vue samples matrix should match snapshot 1`] = `
 {
-  "gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true)": {
+  "gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket": {
     "applicationType": "gateway",
     "authenticationType": "jwt",
     "clientFramework": "vue",
@@ -6872,10 +6949,10 @@ exports[`generator - vue samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": false,
   },
-  "gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true)": {
+  "gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket": {
     "applicationType": "gateway",
     "authenticationType": "oauth2",
     "clientFramework": "vue",
@@ -6887,10 +6964,10 @@ exports[`generator - vue samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": true,
   },
-  "microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false)": {
+  "microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no)": {
     "applicationType": "microservice",
     "authenticationType": "jwt",
     "clientFramework": "vue",
@@ -6903,10 +6980,10 @@ exports[`generator - vue samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": false,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": false,
   },
-  "microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false)": {
+  "microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no)": {
     "applicationType": "microservice",
     "authenticationType": "oauth2",
     "clientFramework": "vue",
@@ -6918,10 +6995,10 @@ exports[`generator - vue samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": true,
   },
-  "monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true)": {
+  "monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket": {
     "applicationType": "monolith",
     "authenticationType": "jwt",
     "clientFramework": "vue",
@@ -6934,10 +7011,10 @@ exports[`generator - vue samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
     "skipUserManagement": false,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": true,
   },
-  "monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false)": {
+  "monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no)": {
     "applicationType": "monolith",
     "authenticationType": "oauth2",
     "clientFramework": "vue",
@@ -6949,10 +7026,10 @@ exports[`generator - vue samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": false,
   },
-  "monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true)": {
+  "monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket": {
     "applicationType": "monolith",
     "authenticationType": "session",
     "clientFramework": "vue",
@@ -6965,7 +7042,7 @@ exports[`generator - vue samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": false,
   },
 }

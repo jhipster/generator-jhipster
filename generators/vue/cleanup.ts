@@ -114,7 +114,7 @@ export default asWritingTask<ClientEntity, ClientApplication>(async function cle
       [application.authenticationTypeJwt, `${application.clientSrcDir}app/account/login.service.ts`],
       [application.authenticationTypeJwt, `${application.clientSrcDir}app/account/login.service.spec.ts`],
     ],
-    '9.5.0': [
+    '9.5.1': [
       `${application.clientSrcDir}app/admin/configuration/configuration.component.ts`,
       `${application.clientSrcDir}app/admin/logs/logs.component.ts`,
       `${application.clientSrcDir}app/account/activate/activate.component.ts`,

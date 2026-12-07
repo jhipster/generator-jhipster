@@ -89,4 +89,24 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
+
+  for (const generateUserTracker of [true, false]) {
+    describe(`with a Spring websocket and generateUserTracker ${generateUserTracker}`, () => {
+      before(async () => {
+        await helpers
+          .runJHipster('angular')
+          .withSharedApplication({ communicationSpringWebsocket: true, generateUserTracker })
+          .withJHipsterConfig({ skipServer: true, websocket: 'spring-websocket' });
+      });
+
+      it(`should ${generateUserTracker ? '' : 'not '}write the translations of the user tracker`, () => {
+        result.assertFile('src/main/webapp/i18n/en/global.json');
+        if (generateUserTracker) {
+          result.assertFile('src/main/webapp/i18n/en/tracker.json');
+        } else {
+          result.assertNoFile('src/main/webapp/i18n/en/tracker.json');
+        }
+      });
+    });
+  }
 });

@@ -18,14 +18,13 @@
 -%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defineComponent, h } from 'vue';
-
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import axios from 'axios';
 
 import { loggersEndpoint, toLevelChange, toLogs } from '@/shared/jhipster/logs';
 import { type Log } from '@/shared/jhipster/logs.model';
 import JhiSortHeader from '@/components/jhi-sort-header.vue';
+import { bButtonStub, contentStub } from '@/testing/stubs';
 
 import Logs from './logs.vue';
 
@@ -111,19 +110,6 @@ describe('Logs Component', () => {
 });
 
 describe('Logs view', () => {
-  // eslint-disable-next-line vue/one-component-per-file
-  const buttonStub = defineComponent({
-    setup(_props, { slots }) {
-      return () => h('button', slots.default?.());
-    },
-  });
-  // eslint-disable-next-line vue/one-component-per-file
-  const contentStub = defineComponent({
-    setup(_props, { slots }) {
-      return () => h('div', slots.default?.());
-    },
-  });
-
   it('should list the loggers and change their level', async () => {
     // GIVEN
     const levels = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'OFF'];
@@ -135,7 +121,7 @@ describe('Logs view', () => {
       global: {
         stubs: {
           'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true,
-          BButton: buttonStub,
+          BButton: bButtonStub,
           BButtonGroup: contentStub,
         },
       },

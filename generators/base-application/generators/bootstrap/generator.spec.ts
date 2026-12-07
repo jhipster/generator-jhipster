@@ -65,7 +65,7 @@ describe(`generator - ${generator}`, () => {
           { name: 'Foo', annotations: { changelogDate: '20200101000100' }, incrementalChangelog: true, fields: [] } as any,
         ])
         // The older version of the application is read from the .yo-rc.json file of the disk.
-        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.4.0' } } })
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.5.0' } } })
         .commitFiles()
         .withSkipWritingPriorities();
     });
@@ -105,7 +105,7 @@ describe(`generator - ${generator}`, () => {
           { name: 'Member', annotations: { changelogDate: '20200101000200' }, fields: [] } as any,
         ])
         .doInDir(cwd => {
-          writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.4.0' } }));
+          writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.5.0' } }));
           mkdirSync(join(cwd, '.jhipster'), { recursive: true });
           writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: [publisher, owner] }));
         })
@@ -138,7 +138,7 @@ describe(`generator - ${generator}`, () => {
         ])
         .doInDir(cwd => {
           // A build of main writes a snapshot of the next version.
-          writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.4.1-snapshot' } }));
+          writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.5.1-snapshot' } }));
           mkdirSync(join(cwd, '.jhipster'), { recursive: true });
           writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: [publisher] }));
         })

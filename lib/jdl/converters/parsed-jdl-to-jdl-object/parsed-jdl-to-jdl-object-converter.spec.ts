@@ -543,7 +543,6 @@ JDLDeployment {
   "istio": undefined,
   "kubernetesServiceType": undefined,
   "monitoring": "no",
-  "serviceDiscoveryType": "consul",
   "storageType": undefined,
 }
 `);

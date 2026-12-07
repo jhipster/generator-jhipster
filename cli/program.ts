@@ -116,7 +116,6 @@ export const createProgram = ({
   return (
     new JHipsterCommand()
       .name(executableName)
-      .storeOptionsAsProperties(false)
       .version(executableVersion ? `${executableVersion} (generator-jhipster ${JHIPSTER_VERSION})` : JHIPSTER_VERSION)
       .addHelpText('after', moreInfo)
       // JHipster common options
@@ -290,10 +289,10 @@ export const buildCommands = ({
         const commandsConfigs = Object.freeze(command.commandsConfigs);
         const defaultJDLDefinitions = getDefaultJDLDefinitions();
         const customJDLDefinitions = await getJDLDefinitions({ defaults: defaultJDLDefinitions, commandsConfigs });
-        // `jdlDefinition`, deprecated, is the same object as the application definitions: a generator composed with another
-        // `jdlDefinition` is told apart from one that just got it forwarded.
-        const jdlDefinition = customJDLDefinitions.application ?? defaultJDLDefinitions.application;
-        const jdlDefinitions = { ...customJDLDefinitions, application: jdlDefinition };
+        const jdlDefinitions = {
+          ...customJDLDefinitions,
+          application: customJDLDefinitions.application ?? defaultJDLDefinitions.application,
+        };
         const options = {
           ...program.opts(),
           ...cmdOptions,
@@ -303,7 +302,6 @@ export const buildCommands = ({
           blueprints: envBuilder?.getBlueprintsOption(),
           positionalArguments: args,
           jdlDefinitions,
-          jdlDefinition,
           commandsConfigs,
         };
         if (options.installPath) {

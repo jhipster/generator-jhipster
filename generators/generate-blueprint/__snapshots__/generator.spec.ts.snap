@@ -89,7 +89,7 @@ exports[`generator - generate-blueprint with all option should match application
   "dockerImage": undefined,
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": false,
-  "ecmaVersion": 2024,
+  "ecmaVersion": 2025,
   "generators": Any<Object>,
   "gitDependency": undefined,
   "githubActions": {
@@ -1507,6 +1507,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/liquibase/generator.ts": {
     "stateCleared": "modified",
   },
+  "generators/liquibase/generators/changelog-objects/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/templates/template-file-liquibase:changelog-objects.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/liquibase/generators/entity-changes/command.ts": {
     "stateCleared": "modified",
   },
@@ -2074,7 +2089,7 @@ exports[`generator - generate-blueprint with default config should match applica
   "dockerImage": undefined,
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": false,
-  "ecmaVersion": 2024,
+  "ecmaVersion": 2025,
   "gitDependency": undefined,
   "githubActions": {
     "actions/checkout": "actions/checkout@VERSION",

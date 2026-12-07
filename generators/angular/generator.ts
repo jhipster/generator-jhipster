@@ -28,7 +28,6 @@ import BaseApplicationGenerator from '../base-application/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
 import { generateEntityClientEnumImports as getClientEnumImportsFormat } from '../client/support/index.ts';
 import { defaultLanguage } from '../languages/support/index.ts';
-import type { Config as SpringBootConfig } from '../spring-boot/types.d.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntitiesFiles, writeEntitiesFiles } from './entity-files-angular.ts';
@@ -122,7 +121,9 @@ export default class AngularGenerator extends AngularApplicationGenerator {
           // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
           await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
         }
-        if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {
+        // The client of a websocket of the backend, whichever it is.
+        const { websocket } = this.jhipsterConfigWithDefaults as { websocket?: string };
+        if (websocket && websocket !== 'no') {
           await this.composeWithJHipster('jhipster:client:encode-csrf-token');
         }
       },
@@ -365,6 +366,12 @@ export default class AngularGenerator extends AngularApplicationGenerator {
           entityClientEnumImports: ({ fields }) => getClientEnumImportsFormat(fields, ANGULAR),
         });
       },
+      preparePrimaryKeyNames({ entity }) {
+        mutateDefaults(entity, {
+          angularPrimaryKeyNames: ({ primaryKey }) => primaryKey?.fields.map(field => `'${field.fieldName}'`).join(' | '),
+          angularInterfaceName: ({ entityAngularName }) => `I${entityAngularName}`,
+        });
+      },
       prepareTranslationPipeUsage({ application: { enableTranslation }, entity }) {
         mutateData(entity as AngularEntity & { searchEngineAny?: boolean }, {
           angularEntityDetailsRequiresTranslationPipe: ({ fields }) =>
@@ -542,7 +549,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
             `${application.clientRootDir}webpack/logo-jhipster.png`,
             [application.microfrontend, `${application.clientRootDir}webpack/webpack.microfrontend.js`],
           ],
-          '9.5.0': [
+          '9.5.1': [
             `${application.clientSrcDir}app/admin/configuration/configuration.model.ts`,
             `${application.clientSrcDir}app/admin/health/health.model.ts`,
             `${application.clientSrcDir}app/admin/logs/log.model.ts`,
@@ -619,9 +626,9 @@ export default class AngularGenerator extends AngularApplicationGenerator {
         });
       },
       addWebsocketDependencies({ application, source }) {
-        const { authenticationUsesCsrf, communicationSpringWebsocket, nodeDependencies } = application;
+        const { authenticationUsesCsrf, websocketAny, nodeDependencies } = application;
         const dependencies: Record<string, string> = {};
-        if (communicationSpringWebsocket) {
+        if (websocketAny) {
           if (authenticationUsesCsrf) {
             dependencies['ngx-cookie-service'] = nodeDependencies['ngx-cookie-service'];
           }

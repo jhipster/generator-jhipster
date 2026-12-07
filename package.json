@@ -1,6 +1,6 @@
 {
   "name": "generator-jhipster",
-  "version": "9.4.1-snapshot",
+  "version": "10.0.0-beta.0",
   "description": "Spring Boot + Angular/React/Vue in one handy generator",
   "keywords": [
     "yeoman-generator",
@@ -160,7 +160,7 @@
     "lodash-es": "4.18.1",
     "mem-fs": "6.0.0",
     "mem-fs-editor": "12.1.0",
-    "minimatch": "11.0.9",
+    "minimatch": "11.0.10",
     "os-locale": "8.0.0",
     "p-transform": "5.0.1",
     "parse-gitignore": "2.0.0",
@@ -188,7 +188,7 @@
     "@stylistic/eslint-plugin": "6.0.1",
     "@types/debug": "4.1.13",
     "@types/didyoumean": "1.2.3",
-    "@types/node": "22.20.7",
+    "@types/node": "24.19.4",
     "@types/pluralize": "0.0.33",
     "@types/semver": "7.8.0",
     "cpy-cli": "7.0.0",
@@ -199,7 +199,7 @@
     "eslint-plugin-n": "18.6.0",
     "eslint-plugin-prettier": "5.5.7",
     "expect-node": "0.6.0",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "jiti": "2.7.0",
     "jsdoc": "4.0.5",
     "rimraf": "6.1.4",
@@ -223,8 +223,8 @@
     }
   },
   "engines": {
-    "node": "^22.18.0 || >=24.11.0",
-    "npm": ">=10.0.0"
+    "node": "^24.15.0 || >=26.13.0",
+    "npm": ">=11.0.0"
   },
   "collective": {
     "type": "opencollective",

@@ -33,7 +33,6 @@ import {
   isClientField,
 } from '../client/support/index.ts';
 import type { Field as ClientField } from '../client/types.ts';
-import type { Config as SpringBootConfig } from '../spring-boot/types.d.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntityFiles, writeEntityFiles } from './entity-files-vue.ts';
@@ -84,20 +83,6 @@ export class VueApplicationGenerator extends BaseApplicationGenerator<
   VueSource,
   VueFeatures
 > {}
-
-/** Whether the client validates the field with a rule some value fails: the blob sizes are not validated, a minimum length of one or less fails no value. */
-const hasClientValidation = (field: Field): boolean =>
-  Boolean(
-    field.fieldValidate &&
-    (field.fieldValidationRequired ||
-      (field.fieldValidationMinLength && Number(field.fieldValidateRulesMinlength) > 1) ||
-      field.fieldValidationMaxLength ||
-      field.fieldTypeInteger ||
-      field.fieldTypeLong ||
-      field.fieldValidationMin ||
-      field.fieldValidationMax ||
-      field.fieldValidationPattern),
-  );
 
 /** The rules of the field for useEntityValidation, as a TypeScript object literal. */
 const validationRules = (field: VueField, login: boolean): string => {
@@ -187,7 +172,9 @@ export default class VueGenerator extends VueApplicationGenerator {
           // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
           await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
         }
-        if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {
+        // The client of a websocket of the backend, whichever it is.
+        const { websocket } = this.jhipsterConfigWithDefaults as { websocket?: string };
+        if (websocket && websocket !== 'no') {
           await this.composeWithJHipster('jhipster:client:encode-csrf-token');
         }
       },
@@ -410,10 +397,15 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ entity, entityName }) {
+        // The Vue client addresses an entity by a single id.
+        if (entity.primaryKey?.composite && !entity.embedded && !entity.skipClient) {
+          throw new Error(`Composite primary keys are not supported by the Vue client yet (entity ${entityName}).`);
+        }
+      },
       prepareFieldValidation({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            vueClientValidation: () => hasClientValidation(field),
             vueInvalidValue: () => (field.fieldValidate ? invalidValue(field) : undefined),
             vueValidationRules: () => validationRules(field, Boolean(entity.builtInUserManagement && field.fieldName === 'login')),
           });
@@ -520,7 +512,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
     return this.asWritingTaskGroup({
       async cleanup({ control, application }) {
         await control.cleanupFiles({
-          '9.5.0': [
+          '9.5.1': [
             // The login modal was replaced with a login page
             `${application.clientSrcDir}app/account/login-modal.ts`,
             `${application.clientSrcDir}app/account/login-modal.spec.ts`,
@@ -670,7 +662,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
       },
       addIndexAsset({ source, application }) {
         if (!application.clientBundlerVite) return;
-        if (application.communicationSpringWebsocket) {
+        if (application.websocketAny) {
           source.addExternalResourceToRoot!({
             resource: '<script>const global = globalThis;</script>',
             comment: 'sockjs-client requires the global object to be defined',

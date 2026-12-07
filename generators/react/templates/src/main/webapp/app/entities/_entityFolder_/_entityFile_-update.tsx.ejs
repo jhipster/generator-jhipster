@@ -35,19 +35,9 @@ import {
   Tooltip,
 <%_ } _%>
 } from 'react-bootstrap';
-import {
-  Translate,
-<%_ if (anyFieldHasFileBasedContentType) { _%>
-  ValidatedBlobField,
-<%_ } _%>
-  ValidatedField,
-  ValidatedForm,
-<%_ if (builtInUserManagement) { _%>
-  isEmail,
-<%_ } _%>
-  isNumber,
-  translate,
-} from 'react-jhipster';
+import { Translate, translate } from 'react-jhipster';
+import { <%- anyFieldHasFileBasedContentType ? 'ValidatedBlobField, ' : '' %>ValidatedField, ValidatedForm } from 'app/shared/form/validated-form';
+import { <%- builtInUserManagement ? 'isEmail, ' : '' %>isNumber } from 'app/shared/form/validators';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -286,7 +276,6 @@ export const <%- entityReactName %>Update = () => {
             ))}
           </ValidatedField>
   <%_ } else if (field.fieldTypeBoolean) { _%>
-            check
             type="checkbox"
           />
   <%_ } else if (field.fieldTypeTimed) { _%>

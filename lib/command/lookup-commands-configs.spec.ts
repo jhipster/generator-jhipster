@@ -60,6 +60,7 @@ describe('jdl options', () => {
   "restDomainPrefix",
   "skipClient",
   "skipServer",
+  "websocket",
   "authenticationType",
   "skipUserManagement",
   "skipUserRegistration",
@@ -76,10 +77,10 @@ describe('jdl options', () => {
   "enableTranslation",
   "nativeLanguage",
   "incrementalChangelog",
+  "liquibaseChangelogs",
   "baseName",
   "enableSwaggerCodegen",
   "searchEngine",
-  "websocket",
   "databaseType",
   "devDatabaseType",
   "prodDatabaseType",
@@ -105,7 +106,6 @@ describe('jdl options', () => {
     'nativeLanguage',
     'packageName',
     'creationTimestamp',
-    'websocket',
     'rememberMeKey',
     'gradleDevelocityHost',
     'jhiPrefix',
@@ -155,7 +155,7 @@ describe('jdl options', () => {
       continue;
     }
 
-    describe(`jdl - ${optionName}`, function () {
+    describe(`jdl - ${optionName}`, () => {
       choices.forEach(optionValue => {
         if (isArray) {
           optionValue = `[${optionValue}]`;

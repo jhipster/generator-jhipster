@@ -129,9 +129,7 @@ describe('Entities reducer tests', () => {
 <%_ } _%>
 
     it('should reset the state', () => {
-      expect(reducer({ ...initialState, loading: true }, reset())).toEqual({
-        ...initialState,
-      });
+      expect(reducer({ ...initialState, loading: true }, reset())).toEqual(initialState);
     });
   });
 
@@ -378,8 +376,6 @@ describe('Entities reducer tests', () => {
     });
 
     it('does not fetch the list again after saving', async () => {
-      dispatch.mockClear();
-
       await createEntity(<%- tsPrimaryKeySamples[1] %>)(dispatch, getState, extra);
       await updateEntity(<%- tsPrimaryKeySamples[1] %>)(dispatch, getState, extra);
       await partialUpdateEntity({ <%- primaryKey.name %>: <%- primaryKey.tsSampleValues[0] %> })(dispatch, getState, extra);

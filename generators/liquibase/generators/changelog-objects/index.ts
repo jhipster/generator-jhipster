@@ -16,15 +16,4 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/**
- * @deprecated moved to `jhipster:base-application:database-bootstrap`; import it from
- * `generators/base-application/generators/database-bootstrap/support`.
- */
-export {
-  type DatabaseData,
-  type DatabaseDataSpec,
-  default,
-  getDBCExtraOption,
-  type getData,
-  getDatabaseData,
-} from '../../../../base-application/generators/database-bootstrap/support/database-data.ts';
+export { default } from './generator.ts';

@@ -18,10 +18,14 @@
 -%>
 package <%- packageName %>.web.rest.errors;
 
+<%_ if (generateUserManagement) { _%>
+import <%- packageName %>.security.UserNotActivatedException;
+<%_ } _%>
 <%_ if (!databaseTypeNo && !databaseTypeCassandra) { _%>
 import org.springframework.dao.ConcurrencyFailureException;
 <%_ } _%>
 <%_ if (!databaseTypeNo) { _%>
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 <%_ } _%>
 <%_ if (databaseTypeSql && reactive) { _%>
@@ -38,6 +42,7 @@ import org.springdoc.api.OpenApiResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -123,6 +128,28 @@ public class ExceptionTranslatorTestController {
     public void unauthorized() {
         throw new BadCredentialsException("test authentication failed!");
     }
+<%_ if (generateUserManagement) { _%>
+
+    @GetMapping("/unauthorized-not-activated")
+    public void unauthorizedNotActivated() {
+        // The authentication provider wraps an exception of the user details service, like a user not activated.
+        throw new InternalAuthenticationServiceException(
+            "test user not activated",
+            new UserNotActivatedException("test user not activated")
+        );
+    }
+<%_ } _%>
+<%_ if (!databaseTypeNo) { _%>
+
+    @GetMapping("/authentication-data-access-failure")
+    public void authenticationDataAccessFailure() {
+        // The authentication provider wraps an exception of the user details service, like the database being unavailable.
+        throw new InternalAuthenticationServiceException(
+            "test database unavailable",
+            new DataAccessResourceFailureException("test database unavailable")
+        );
+    }
+<%_ } _%>
 
     @GetMapping("/bad-request-alert")
     public void badRequestAlert() {

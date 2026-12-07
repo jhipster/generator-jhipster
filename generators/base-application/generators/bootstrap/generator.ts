@@ -161,7 +161,7 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           delete entityConfig.changelogDate;
         }
         // Older versions stored the creation of an entity in incremental mode as a flag.
-        if (control.isJhipsterVersionLessThan('9.4.1') && 'incrementalChangelog' in entityConfig) {
+        if (control.isJhipsterVersionLessThan('9.5.1') && 'incrementalChangelog' in entityConfig) {
           const { incrementalChangelog } = entityConfig as { incrementalChangelog?: boolean };
           delete (entityConfig as { incrementalChangelog?: boolean }).incrementalChangelog;
           const { changelogDate, ...otherAnnotations } = entityConfig.annotations!;
