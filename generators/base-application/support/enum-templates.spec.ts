@@ -59,7 +59,7 @@ describe('enum template escaping', () => {
   } satisfies Record<string, EnumValues>)) {
     const expectedValues = getEnumInfo({ fieldType: 'CustomEnum', fieldValues }).enumValues;
 
-    it(`should escape Java custom values from ${format} storage`, () => {
+    it(`should escape Java custom values from ${format} storage - snapshot`, () => {
       const source = render(javaTemplate, fieldValues);
 
       expect(source).toMatchSnapshot();
@@ -72,7 +72,7 @@ describe('enum template escaping', () => {
       );
     });
 
-    it(`should generate executable TypeScript enums from ${format} storage`, () => {
+    it(`should generate executable TypeScript enums from ${format} storage - snapshot`, () => {
       const source = render(tsTemplate, fieldValues);
 
       expect(source).toMatchSnapshot();

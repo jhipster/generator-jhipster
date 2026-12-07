@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`enum template escaping should escape Java custom values from legacy storage 1`] = `
+exports[`enum template escaping should escape Java custom values from legacy storage - snapshot 1`] = `
 "package com.example.domain.enumeration;
 
 /**
@@ -28,7 +28,7 @@ public enum CustomEnum {
 "
 `;
 
-exports[`enum template escaping should escape Java custom values from structured storage 1`] = `
+exports[`enum template escaping should escape Java custom values from structured storage - snapshot 1`] = `
 "package com.example.domain.enumeration;
 
 /**
@@ -63,7 +63,7 @@ public enum CustomEnum {
 "
 `;
 
-exports[`enum template escaping should generate executable TypeScript enums from legacy storage 1`] = `
+exports[`enum template escaping should generate executable TypeScript enums from legacy storage - snapshot 1`] = `
 "export enum CustomEnum {
 
   UNICODE = "Ü",
@@ -82,7 +82,7 @@ exports[`enum template escaping should generate executable TypeScript enums from
 "
 `;
 
-exports[`enum template escaping should generate executable TypeScript enums from structured storage 1`] = `
+exports[`enum template escaping should generate executable TypeScript enums from structured storage - snapshot 1`] = `
 "export enum CustomEnum {
 
   UNICODE = "Ü",

@@ -118,7 +118,7 @@ describe('jdl - JSONToJDLEntityConverter enum export', () => {
       expect(parsed.enums).toHaveLength(1);
       expect(parsed.enums[0].values).toEqual([{ key: 'VALUE', value }, { key: 'OTHER' }]);
       const storedValues = astToFiles(parsed, runtime).files['.jhipster/Example.json'].fields[0].fieldValues;
-      expect(parseFromContent(exportEnum(storedValues!), runtime).enums[0].values).toEqual(parsed.enums[0].values);
+      expect(parseFromContent(exportEnum(storedValues), runtime).enums[0].values).toEqual(parsed.enums[0].values);
     });
   }
 
