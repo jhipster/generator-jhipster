@@ -137,12 +137,14 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
       loadEntityTranslations({ application, entity }) {
         // Read once the entity is prepared, before any file is written: the files of an application not translated read them.
         // Every field of every entity is read, whichever generator uses it: the client writes the fields it keeps.
-        if (entity.builtInUser || entity.builtInUserManagement) return;
+        if (entity.builtInUser) return;
         const { i18nKeyRoot, nativeLanguage } = application;
         for (const { languageTag } of application.translationLanguages) {
           for (const { file, translation } of getEntityEnumTranslations(entity, i18nKeyRoot)) {
             application.loadTranslation({ languageTag, file, translation });
           }
+          // The user management is translated by a file of the webapp: only the enums of the fields added to it are loaded.
+          if (entity.builtInUserManagement) continue;
           // Loaded without a file, a translation is read for the native language and English, its fallback, only.
           if (languageTag !== nativeLanguage && languageTag !== FALLBACK_LANGUAGE) continue;
           application.loadTranslation({
