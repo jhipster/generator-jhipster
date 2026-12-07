@@ -18,20 +18,13 @@
 -%>
 package <%- packageName %>.aop.logging;
 
-import tech.jhipster.config.JHipsterConstants;
-
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.ProceedingJoinPoint;
-<%_ if (!reactive) { _%>
-import org.aspectj.lang.annotation.AfterThrowing;
-<%_ } _%>
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 <%_ if (reactive) { _%>
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -51,12 +44,6 @@ import java.util.Arrays;
  */
 @Aspect
 public class LoggingAspect {
-
-    private final Environment env;
-
-    public LoggingAspect(Environment env) {
-        this.env = env;
-    }
 
     /**
      * Pointcut that matches all repositories, services and Web REST endpoints.
@@ -96,26 +83,13 @@ public class LoggingAspect {
         return LoggerFactory.getLogger(joinPoint.getSignature().getDeclaringTypeName());
     }
 
-<%_ if (!reactive) { _%>
     /**
-     * Advice that logs methods throwing exceptions.
+     * Advice that logs when a method is entered and exited, and an illegal argument it throws.
      *
-     * @param joinPoint join point for advice.
-     * @param e exception.
-     */
-    @AfterThrowing(pointcut = "applicationPackagePointcut() && springBeanPointcut()", throwing = "e")
-    public void logAfterThrowing(JoinPoint joinPoint, Throwable e) {
-        logException(joinPoint, e);
-    }
-
-<%_ } _%>
-    /**
-     * Advice that logs when a method is entered and exited<%- reactive ? ', and methods throwing exceptions' : '' %>.
+     * The other exceptions are not logged here: the exception translator logs the ones answered with a server error.
 <%_ if (reactive) { _%>
      *
-     * For reactive return types, the exit or the error is logged when the returned publisher terminates.
-     * Errors are handled here instead of an after throwing advice, which cannot access its join point when the
-     * method is invoked lazily by the reactive transaction interceptor, outside the AOP invocation frame.
+     * For reactive return types, the exit or the illegal argument is logged when the returned publisher terminates.
 <%_ } _%>
      *
      * @param joinPoint join point for advice.
@@ -132,25 +106,22 @@ public class LoggingAspect {
             Object result = joinPoint.proceed();
 <%_ if (reactive) { _%>
             if (result instanceof Mono<?> mono) {
-                return mono.doOnSuccess(value -> logExit(log, joinPoint, value)).doOnError(e -> logError(log, joinPoint, e));
+                return mono
+                    .doOnSuccess(value -> logExit(log, joinPoint, value))
+                    .doOnError(IllegalArgumentException.class, e -> logIllegalArgument(log, joinPoint));
             }
             if (result instanceof Flux<?> flux) {
-                return flux.doOnComplete(() -> logExit(log, joinPoint, "completed")).doOnError(e -> logError(log, joinPoint, e));
+                return flux
+                    .doOnComplete(() -> logExit(log, joinPoint, "completed"))
+                    .doOnError(IllegalArgumentException.class, e -> logIllegalArgument(log, joinPoint));
             }
 <%_ } _%>
             logExit(log, joinPoint, result);
             return result;
-<%_ if (reactive) { _%>
-        } catch (Throwable e) {
-            logError(log, joinPoint, e);
-            throw e;
-        }
-<%_ } else { _%>
         } catch (IllegalArgumentException e) {
             logIllegalArgument(log, joinPoint);
             throw e;
         }
-<%_ } _%>
     }
 
     private void logExit(Logger log, JoinPoint joinPoint, Object result) {
@@ -158,38 +129,10 @@ public class LoggingAspect {
             log.debug("Exit: {}() with result = {}", joinPoint.getSignature().getName(), result);
         }
     }
-<%_ if (reactive) { _%>
-
-    private void logError(Logger log, JoinPoint joinPoint, Throwable e) {
-        if (e instanceof IllegalArgumentException) {
-            logIllegalArgument(log, joinPoint);
-        } else {
-            logException(joinPoint, e);
-        }
-    }
-<%_ } _%>
 
     private void logIllegalArgument(Logger log, JoinPoint joinPoint) {
         if (log.isErrorEnabled()) {
             log.error("Illegal argument: {} in {}()", Arrays.toString(joinPoint.getArgs()), joinPoint.getSignature().getName());
-        }
-    }
-
-    private void logException(JoinPoint joinPoint, Throwable e) {
-        if (env.acceptsProfiles(Profiles.of(JHipsterConstants.SPRING_PROFILE_DEVELOPMENT))) {
-            logger(joinPoint).error(
-                "Exception in {}() with cause = '{}' and exception = '{}'",
-                joinPoint.getSignature().getName(),
-                e.getCause() != null ? e.getCause() : "NULL",
-                e.getMessage(),
-                e
-            );
-        } else {
-            logger(joinPoint).error(
-                "Exception in {}() with cause = {}",
-                joinPoint.getSignature().getName(),
-                e.getCause() != null ? String.valueOf(e.getCause()) : "NULL"
-            );
         }
     }
 }
