@@ -91,14 +91,13 @@ export const getEnumInfo = (
   const entries = parseEnumValues(field.fieldValues, { clientConstants: field.clientConstantsAsValues });
   const customValuesState = getCustomValuesState(entries);
   const enumInstance = field.enumInstance ?? extractEnumInstance(field);
+  const legacyEntries = typeof field.fieldValues === 'string' ? field.fieldValues.split(',') : [];
+  const enums = legacyEntries.length > 0 ? legacyEntries.map(value => value.trim()) : entries.map(({ name }) => name);
   return {
     enumName: field.fieldType,
     enumJavadoc: field.fieldTypeDocumentation && formatDocAsJavaDoc(field.fieldTypeDocumentation),
     enumInstance,
-    enums:
-      typeof field.fieldValues === 'string' ?
-        field.fieldValues.split(',').map(value => value.trim())
-      : entries.map(({ name }) => name),
+    enums,
     ...customValuesState,
     enumValues: getEnums(entries, field.fieldValuesJavadocs),
     clientRootFolder: clientRootFolder ? `${clientRootFolder}-` : '',
