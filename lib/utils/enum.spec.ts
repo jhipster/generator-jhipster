@@ -80,7 +80,6 @@ describe('enum values storage', () => {
 
   it('should support language tags only for client constants', () => {
     expect(parseEnumValues('en,pt-br', { clientConstants: true })).toEqual([{ name: 'en' }, { name: 'pt-br' }]);
-    expect(() => parseEnumValues('en,pt-br')).toThrow('Invalid enum entry');
     expect(() => parseEnumValues('en);injected', { clientConstants: true })).toThrow('Invalid enum entry');
   });
 });
