@@ -204,7 +204,7 @@ function generateFakeDataForField(
   if (templateDataOfFieldType) {
     originalData = toFakeDataOfFieldType(field, templateData);
     data = originalData;
-  } else if (field.fieldValidate && field.fieldValidateRules?.includes('pattern')) {
+  } else if (field.fieldValidateRules?.includes('pattern')) {
     originalData = field.generateFakeDataFromPattern!();
     if (!originalData) {
       return {};
@@ -350,8 +350,11 @@ export function prepareCommonFieldForTemplates(
     field.contentTypeFieldName = `${field.fieldName}ContentType`;
   }
 
-  // unique is a constraint of the database, not a validation of the value.
-  field.fieldValidate = Array.isArray(field.fieldValidateRules) && field.fieldValidateRules.some(rule => rule !== UNIQUE);
+  // unique is a constraint of the database, not a validation of the value, and the default pattern of an id is for the
+  // clients: the backend checks that the id it is given is a segment of its url.
+  field.fieldValidate =
+    Array.isArray(field.fieldValidateRules) &&
+    field.fieldValidateRules.some(rule => rule !== UNIQUE && !(rule === PATTERN && field.fieldValidateRulesPatternDefault));
   defaults(field, {
     nullable: !(field.fieldValidate && field.fieldValidateRules!.includes(REQUIRED)),
   });

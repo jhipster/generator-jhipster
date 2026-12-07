@@ -75,13 +75,29 @@ describe('generator - base-application - support - prepareField', () => {
   describe('the default pattern of a String id', () => {
     const prepare = (field: any) => prepareCommonFieldForTemplates(defaultEntity, field, defaultGenerator as any) as any;
 
-    it('is given to a String id the caller gives', () => {
+    it('is given to a String id the caller gives, without being a validation of the backend', () => {
       const field = prepare({ fieldName: 'code', fieldType: 'String', id: true, autoGenerate: false });
       expect(field).toMatchObject({
-        fieldValidate: true,
+        fieldValidate: false,
         fieldValidationPattern: true,
         fieldValidateRules: ['pattern'],
         fieldValidateRulesPattern: ID_PATH_SEGMENT_PATTERN,
+        fieldValidateRulesPatternDefault: true,
+      });
+    });
+
+    it('leaves an id with another rule validated by the backend', () => {
+      const field = prepare({
+        fieldName: 'code',
+        fieldType: 'String',
+        id: true,
+        autoGenerate: false,
+        fieldValidateRules: ['maxlength'],
+        fieldValidateRulesMaxlength: 10,
+      });
+      expect(field).toMatchObject({
+        fieldValidate: true,
+        fieldValidateRules: ['maxlength', 'pattern'],
         fieldValidateRulesPatternDefault: true,
       });
     });
