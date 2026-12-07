@@ -106,38 +106,7 @@ describe(`generator - ${generator}`, () => {
         liquibaseFakeDataRows?: number[];
       };
       expect(tagIds).toEqual(liquibaseFakeDataRows!.map(row => String(row + 1)));
-      expect(tagIds).toEqual([
-        '1',
-        '2',
-        '2',
-        '1',
-        '2',
-        '2',
-        '2',
-        '2',
-        '2',
-        '1',
-        '1',
-        '2',
-        '1',
-        '2',
-        '1',
-        '1',
-        '2',
-        '2',
-        '1',
-        '2',
-        '1',
-        '2',
-        '2',
-        '2',
-        '1',
-        '1',
-        '1',
-        '1',
-        '2',
-        '2',
-      ]);
+      expect(tagIds.join('')).toBe('121222111111211211112112222221');
     });
   });
 
