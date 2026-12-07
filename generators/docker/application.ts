@@ -38,8 +38,16 @@ export type DockerAddedApplicationLoadingProperties = {
   keycloakSecrets?: string[];
 } & Partial<KeycloakRealm>;
 
-export type DockerAddedApplicationPreparingProperties = {
+/**
+ * What an application integrating with docker prepares, without depending on the docker generator: a generator keeping
+ * the docker files in another folder adds this type to its own and prepares it.
+ */
+export type DockerIntegrationApplicationProperties = {
+  /** The folder of the docker files of the application: `docker/` by default, in its sources for a Java application. */
   dockerServicesDir: string;
+};
+
+export type DockerAddedApplicationPreparingProperties = DockerIntegrationApplicationProperties & {
   /** The prefix of the names a deployment gives the docker compose services of the application. */
   dockerDeploymentServicePrefix: string;
   /**

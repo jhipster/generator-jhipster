@@ -37,7 +37,7 @@ export default class JibGenerator extends JavaSimpleApplicationGenerator {
   get writing() {
     return this.asWritingTaskGroup({
       async write({ application }) {
-        const { dockerServicesDir } = application as unknown as DockerApplication;
+        const { dockerServicesDir } = application;
         await this.writeFiles({
           blocks: [
             { path: `${dockerServicesDir}jib/`, templates: ['entrypoint.sh'] },
@@ -61,7 +61,8 @@ export default class JibGenerator extends JavaSimpleApplicationGenerator {
       addMavenJibPlugin({ application, source }) {
         if (!application.buildToolMaven) return;
         const { baseName, serverPort, javaDependencies } = application;
-        const { dockerContainers, dockerServicesDir } = application as unknown as DockerApplication;
+        const { dockerServicesDir } = application;
+        const { dockerContainers } = application as unknown as DockerApplication;
         const { cacheProviderHazelcast, cacheProviderInfinispan } = application as SpringBootApplication;
         source.addMavenDefinition?.({
           properties: [

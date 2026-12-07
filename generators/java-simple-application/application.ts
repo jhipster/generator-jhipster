@@ -22,6 +22,7 @@ import {
   overrideMutateDataProperty,
 } from '../../lib/utils/object.ts';
 import { normalizePathEnd } from '../../lib/utils/path.ts';
+import type { DockerIntegrationApplicationProperties } from '../docker/application.ts';
 import {
   GRAALVM_RECOMMENDED_JAVA_VERSION,
   JAVA_COMPATIBLE_VERSIONS,
@@ -52,7 +53,7 @@ export type JavaSimpleApplicationLoadingAddedApplicationProperties = {
   javaIntegrationTestExclude: string[];
 };
 
-export type JavaSimpleApplicationPreparingAddedApplicationProperties = {
+export type JavaSimpleApplicationPreparingAddedApplicationProperties = DockerIntegrationApplicationProperties & {
   buildTool: string;
   javaVersion: string;
   graalvmVersion: string;
@@ -70,8 +71,6 @@ export type JavaSimpleApplicationPreparingAddedApplicationProperties = {
   srcTestJava: string;
   srcTestResources: string;
   srcTestJavascript: string;
-  /** The folder of the docker files of a Java application, in its sources. */
-  dockerServicesDir: string;
   /** The folder of the messages of the server, and of their test copies. */
   serverI18nDir: string;
   serverI18nTestDir: string;
