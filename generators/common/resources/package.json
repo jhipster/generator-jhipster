@@ -1,6 +1,6 @@
 {
   "devDependencies": {
-    "concurrently": "10.0.7",
+    "concurrently": "10.1.0",
     "npm": "12.2.3",
     "pnpm": "12.25.1",
     "wait-on": "9.5.1"
