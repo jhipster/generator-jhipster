@@ -5,6 +5,7 @@ exports[`application mutation test expects mutateApplication to match snapshot 1
   "addLanguageCallbacks": [],
   "enableI18nRTL": false,
   "enableTranslation": false,
+  "i18nKeyRoot": "frontendAppName",
   "languages": [
     "en",
   ],
