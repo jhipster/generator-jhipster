@@ -153,7 +153,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           'reset',
           ...(application.generateUserRegistration ? ['activate'] : []),
           ...(application.withAdminUi ? ['configuration', 'logs', 'metrics', 'health'] : []),
-          ...((application as any).communicationSpringWebsocket ? ['tracker'] : []),
+          ...((application as any).generateUserTracker ? ['tracker'] : []),
           ...(application.applicationTypeGateway ? ['gateway'] : []),
         ];
         application.writeTranslationFiles({

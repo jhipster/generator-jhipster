@@ -61,10 +61,15 @@ export const files = asWriteFilesSection({
     {
       condition: generator => generator.enableTranslation,
       ...clientApplicationTemplatesBlock(),
-      templates: ['config/translation.ts', 'config/translation.spec.ts'],
+      templates: [
+        'config/translation.ts',
+        'config/translation.spec.ts',
+        'shared/util/locale-storage.ts',
+        'shared/util/locale-storage.spec.ts',
+      ],
     },
     {
-      condition: generator => generator.communicationSpringWebsocket,
+      condition: generator => generator.generateUserTracker,
       ...clientApplicationTemplatesBlock(),
       templates: ['config/websocket-middleware.ts', 'config/websocket-middleware.spec.ts'],
     },
@@ -181,7 +186,7 @@ export const files = asWriteFilesSection({
       ],
     },
     {
-      condition: generator => generator.communicationSpringWebsocket,
+      condition: generator => generator.generateUserTracker,
       ...clientApplicationTemplatesBlock(),
       templates: ['modules/administration/tracker/tracker.tsx', 'modules/administration/tracker/tracker.spec.tsx'],
     },
@@ -217,6 +222,8 @@ export const files = asWriteFilesSection({
         'shared/error/error-boundary-routes.tsx',
         'shared/error/page-not-found.tsx',
         'shared/DurationFormat.tsx',
+        'shared/form/validated-form.tsx',
+        'shared/form/validators.ts',
         'shared/pagination/item-count.tsx',
         'shared/pagination/pagination.tsx',
         // model
@@ -234,7 +241,7 @@ export const files = asWriteFilesSection({
       templates: ['shared/util/url-utils.ts'],
     },
     {
-      condition: generator => generator.authenticationUsesCsrf && generator.communicationSpringWebsocket,
+      condition: generator => generator.authenticationUsesCsrf && generator.websocketAny,
       ...clientApplicationTemplatesBlock(),
       templates: ['shared/util/cookie-utils.ts'],
     },
@@ -284,6 +291,8 @@ export const files = asWriteFilesSection({
         'config/notification-middleware.spec.ts',
         'shared/reducers/reducer.utils.spec.ts',
         'shared/DurationFormat.spec.tsx',
+        'shared/form/validated-form.spec.tsx',
+        'shared/form/validators.spec.ts',
         'shared/util/date-utils.spec.ts',
         'shared/pagination/item-count.spec.tsx',
         'shared/pagination/pagination.spec.tsx',

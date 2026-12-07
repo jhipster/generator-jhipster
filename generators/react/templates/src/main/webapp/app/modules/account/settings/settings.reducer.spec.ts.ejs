@@ -18,11 +18,15 @@
 -%>
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (enableTranslation) { _%>
-import { Storage, TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'react-jhipster';
 <%_ } _%>
 
 import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
+
+<%_ if (enableTranslation) { _%>
+import { getStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
+<%_ } _%>
 
 import account, { reset, <%- enableTranslation ? 'saveAccountSettings, ' : '' %>updateAccount } from './settings.reducer';
 
@@ -118,12 +122,12 @@ describe('Settings reducer tests', () => {
     });
 <%_ if (enableTranslation) { _%>
     it('forgets the locale of the session on saveAccountSettings', async () => {
-      Storage.session.set('locale', '<%- nativeLanguage %>');
+      storeLocale('<%- nativeLanguage %>');
       saveAccountSettings({ langKey: '<%- nativeLanguage %>' })(dispatch, getState, extra);
-      await vi.waitFor(() => expect(Storage.session.get('locale')).toBeUndefined());
+      await vi.waitFor(() => expect(getStoredLocale()).toBeNull());
 
       saveAccountSettings({ langKey: '<%- nativeLanguage %>' })(dispatch, getState, extra);
-      await vi.waitFor(() => expect(Storage.session.get('locale')).toBeUndefined());
+      await vi.waitFor(() => expect(getStoredLocale()).toBeNull());
     });
 <%_ } _%>
   });

@@ -18,8 +18,8 @@
  */
 
 import { clientFrameworkTypes, fieldTypes } from '../../../lib/jhipster/index.ts';
+import type { DatabaseProperty } from '../../base-application/generators/database-bootstrap/types.d.ts';
 import type { PrimaryKey, RelationshipWithEntity } from '../../base-application/types.ts';
-import type { DatabaseProperty } from '../../liquibase/types.d.ts';
 import type { Entity as ClientEntity, Field as ClientField, Relationship as ClientRelationship } from '../types.d.ts';
 
 import { isClientField } from './filter-entities.ts';

@@ -46,12 +46,12 @@ jobs:
       # Install all tools and check configuration
       #----------------------------------------------------------------------
       - name: 'SETUP: Checkout generator-jhipster'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: generator-jhipster
           fetch-depth: 2
       - uses: ./generator-jhipster/.github/actions/setup-default-node-java
-      - uses: jhipster/actions/setup-runner@v2
+      - uses: jhipster/actions/setup-runner@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           maven-cache: true
           binary-dir: ${{ github.workspace }}/generator-jhipster/bin
@@ -62,7 +62,7 @@ jobs:
       #----------------------------------------------------------------------
       - run: jhipster.cjs ci-utils --export-github-output
         id: jhipster-output
-      - uses: jhipster/actions/build-jhipster-bom@v2
+      - uses: jhipster/actions/build-jhipster-bom@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           jhipster-bom-ref: ${{ steps.jhipster-output.outputs.jhipster-bom-branch }}
       - run: mkdir generator-jhipster-foo
@@ -75,7 +75,7 @@ jobs:
         working-directory: ${{ github.workspace }}/generator-jhipster-foo
         env:
           JHI_FOLDER_APP: ${{ github.workspace }}/generator-jhipster-foo
-      - uses: jhipster/actions/compare-sample@v2
+      - uses: jhipster/actions/compare-sample@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         id: compare
         if: >-
           github.event.pull_request &&
@@ -112,7 +112,7 @@ jobs:
         if: steps.compare.outputs.equals != 'true' && matrix.skip-backend-tests != 'true'
         run: npm run ci:backend:test
       - name: 'BACKEND: Store failure logs'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.backend.outcome == 'failure'
         with:
           name: log-${{ matrix.app-sample }}

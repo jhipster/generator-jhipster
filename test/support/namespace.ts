@@ -21,5 +21,5 @@ import { relative } from 'node:path';
 
 import { getSourceRoot } from '../../lib/index.ts';
 
-export const getGeneratorNamespace = (diname: string) =>
-  relative(getSourceRoot(), diname).replaceAll('generators/', '').replaceAll('/', ':');
+export const getGeneratorNamespace = (dirname: string) =>
+  relative(getSourceRoot(), dirname).replaceAll('generators/', '').replaceAll('/', ':');

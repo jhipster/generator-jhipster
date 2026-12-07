@@ -30,8 +30,6 @@ import type { Config as GitConfig, GeneratorProperties as GitGeneratorProperties
 
 export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
   gitInitialized!: boolean;
-  /** @deprecated the repository is inspected internally */
-  existingRepository!: boolean;
   #repository?: { insideRepository: boolean; repositoryRoot: boolean };
   skipGit!: GitGeneratorProperties['skipGit'];
   readonly forceGit!: GitGeneratorProperties['forceGit'];
@@ -217,7 +215,6 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
       const git = this.createSimpleGit();
       const insideRepository = await git.checkIsRepo();
       this.#repository = { insideRepository, repositoryRoot: insideRepository && (await git.checkIsRepo(CheckRepoActions.IS_REPO_ROOT)) };
-      this.existingRepository = insideRepository;
     }
 
     return this.#repository;

@@ -23,7 +23,7 @@ import { getConfigWithDefaults } from '../../../lib/jhipster/default-application
 import BaseGenerator from '../../base/index.ts';
 import { formatDateForChangelog } from '../../base/support/index.ts';
 
-import prepareEntityForTemplates, { loadRequiredConfigIntoEntity } from './prepare-entity.ts';
+import prepareEntityForTemplates from './prepare-entity.ts';
 import { getEnumValuesWithCustomValues, prepareCommonFieldForTemplates } from './prepare-field.ts';
 
 const defaultConfig = getConfigWithDefaults();
@@ -33,7 +33,7 @@ describe('generator - base-application - support - prepareField', () => {
   Object.setPrototypeOf(defaultGenerator, BaseGenerator.prototype);
 
   const defaultEntity = prepareEntityForTemplates(
-    loadRequiredConfigIntoEntity({ changelogDate: formatDateForChangelog(new Date()), name: 'Entity' } as any, defaultConfig as any),
+    { changelogDate: formatDateForChangelog(new Date()), name: 'Entity' } as any,
     defaultGenerator as BaseGenerator,
   );
 

@@ -327,8 +327,6 @@ describe('cli', () => {
         const [, options] = runArgs;
         expect(Object.keys(options.jdlDefinitions)).toEqual(['application']);
         expect(options.jdlDefinitions.application.validatorConfig).toBeDefined();
-        // The deprecated option, still read by generators, is the same object.
-        expect(options.jdlDefinition).toBe(options.jdlDefinitions.application);
       });
 
       it('should pass the jdl definitions of getJDLDefinitions', async () => {
@@ -340,9 +338,8 @@ describe('cli', () => {
         const [[{ defaults, commandsConfigs }]] = getJDLDefinitions.mock.calls;
         expect(Object.keys(defaults)).toEqual(expect.arrayContaining(['application', 'deployment', 'entity', 'fieldTypes']));
         expect(commandsConfigs).toBe(options.commandsConfigs);
-        // The application definitions the cli passes are the JHipster ones, the deprecated option too.
+        // The application definitions the cli passes are the JHipster ones.
         expect(options.jdlDefinitions).toEqual({ entity: defaults.entity, application: defaults.application });
-        expect(options.jdlDefinition).toBe(options.jdlDefinitions.application);
       });
     });
 

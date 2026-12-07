@@ -20,14 +20,13 @@
 import { asWriteFilesSection } from '../base-application/support/task-type-inference.ts';
 import { clientRootTemplatesBlock } from '../client/support/files.ts';
 import { TEMPLATES_DOCKER_DIR } from '../generator-constants.ts';
-import type { Application as SpringBootApplication } from '../spring-boot/types.ts';
 
 import type { Application as DockerApplication } from './types.ts';
 
 const renameTo = (ctx: DockerApplication, filepath: string) =>
   `${ctx.dockerServicesDir}${filepath}`.replace('/_eureka_', '').replace('/_consul_', '');
 
-export const dockerFiles = asWriteFilesSection<DockerApplication & Partial<Pick<SpringBootApplication, 'databaseMigrationLoader'>>>({
+export const dockerFiles = asWriteFilesSection<DockerApplication>({
   commonFiles: [
     clientRootTemplatesBlock({
       templates: ['eslint.config.ts.jhi.docker'],
@@ -80,21 +79,6 @@ export const dockerFiles = asWriteFilesSection<DockerApplication & Partial<Pick<
       path: TEMPLATES_DOCKER_DIR,
       renameTo,
       templates: ['cassandra.yml', 'cassandra-cluster.yml'],
-    },
-    {
-      // The cql loader migration creates the keyspace and applies the cql scripts, liquibase applications do it at startup
-      condition: ctx => ctx.dockerServices.includes('cassandra') && ctx.databaseMigrationLoader,
-      path: TEMPLATES_DOCKER_DIR,
-      renameTo,
-      templates: [
-        // docker-compose files
-        'cassandra-migration.yml',
-        // dockerfiles
-        'cassandra/Cassandra-Migration.Dockerfile',
-        // scripts
-        'cassandra/scripts/autoMigrate.sh',
-        'cassandra/scripts/execute-cql.sh',
-      ],
     },
   ],
   neo4jFiles: [
