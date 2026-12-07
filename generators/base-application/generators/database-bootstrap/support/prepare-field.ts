@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import { reservedKeywords } from '../../../../../lib/jhipster/index.ts';
-import { mutateDefaults, overrideMutateDataProperty } from '../../../../../lib/utils/index.ts';
+import { mutateDefaults } from '../../../../../lib/utils/index.ts';
 import { snakeCase } from '../../../../../lib/utils/string-utils.ts';
 import { isContentTypeField } from '../../../internal/content-type-fields.ts';
 import type { DatabaseEntity, DatabaseField } from '../types.d.ts';
@@ -71,38 +71,6 @@ export function prepareFieldColumnForDatabase({
       prodDatabaseType: application.prodDatabaseType,
       skipCheckLengthOfIdentifier: application.skipCheckLengthOfIdentifier,
     }).value;
-  }
-}
-
-/**
- * The max length of a string that declares none, whatever the database: the length of the column a relational database
- * stores it in.
- */
-export const DEFAULT_STRING_MAX_LENGTH = 255;
-
-/**
- * The strings of an entity without a max length take the default one, so every string a request sends is validated by
- * a length, and a longer value is refused by the validation of the field instead of by a relational database. A
- * transient field is not stored, a column type of its own tells its length, and a value the application generates is
- * not validated: an audit field, a read-only field like the id of the built-in user, or the id of an entity that
- * declares none.
- */
-export function prepareEntityDefaultMaxlength({
-  entity,
-}: {
-  entity: { fields?: (DatabaseField & { columnType?: string; readonly?: boolean })[]; relationships?: { id?: boolean }[] };
-}) {
-  const declaresId = entity.fields?.some(field => field.id) || entity.relationships?.some(relationship => relationship.id);
-  for (const field of entity.fields ?? []) {
-    const generated = field.readonly || (field.autoGenerate ?? (!declaresId && field.fieldName === 'id'));
-    if (field.fieldType !== 'String' || field.transient || generated || field.columnType !== undefined) continue;
-    if (field.fieldValidateRules?.includes('maxlength') || field.fieldValidateRulesMaxlength !== undefined) continue;
-    mutateDefaults(field, {
-      // The rule is added to the ones the field declares.
-      fieldValidateRules: overrideMutateDataProperty(({ fieldValidateRules }) => [...(fieldValidateRules ?? []), 'maxlength']),
-      fieldValidateRulesMaxlength: DEFAULT_STRING_MAX_LENGTH,
-      defaultMaxlength: true,
-    });
   }
 }
 

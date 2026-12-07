@@ -20,7 +20,7 @@ import defaults from 'lodash-es/defaults.js';
 
 import { fieldTypesValues } from '../../../lib/jhipster/field-types.ts';
 import { fieldTypes, validations } from '../../../lib/jhipster/index.ts';
-import { mutateData, mutateDefaults } from '../../../lib/utils/index.ts';
+import { type MutateDataParam, mutateData, mutateDefaults, overrideMutateDataProperty } from '../../../lib/utils/index.ts';
 import { kebabCase, lowerFirst } from '../../../lib/utils/string-utils.ts';
 import type CoreGenerator from '../../base-core/generator.ts';
 import { type FakeDataOptions, mutateField } from '../entity.ts';
@@ -292,12 +292,42 @@ function generateFakeDataForField(
   return { data, uniqueData };
 }
 
+/** The max length of a string that declares none: the length of the column a relational database stores it in. */
+const DEFAULT_STRING_MAX_LENGTH = 255;
+
+/**
+ * A string that declares no max length takes the default one, whatever the database: every string a request sends is
+ * validated by a length, and a longer value is refused by the validation instead of by a relational database. A transient
+ * field is not stored, a column type of its own tells its length, and a value the application writes is not validated: a
+ * read-only field, like the id of the built-in user, or a generated one, like the id of an entity that declares none.
+ * Applied before `mutateField`, which derives the validation of the field from its rules, and apart from it: the rule is
+ * added to the ones the field declares, while `mutateField` overrides nothing.
+ */
+const mutateFieldDefaultMaxlength = {
+  __override__: false,
+  defaultMaxlength: field =>
+    field.fieldType === 'String' &&
+    !field.transient &&
+    !field.readonly &&
+    !field.autoGenerate &&
+    (field as { columnType?: string }).columnType === undefined &&
+    field.fieldValidateRulesMaxlength === undefined &&
+    !field.fieldValidateRules?.includes('maxlength'),
+  fieldValidateRulesMaxlength: ({ defaultMaxlength }) => (defaultMaxlength === true ? DEFAULT_STRING_MAX_LENGTH : undefined),
+  // The rule is added to the ones the field declares.
+  fieldValidateRules: overrideMutateDataProperty(({ defaultMaxlength, fieldValidateRules }) =>
+    defaultMaxlength === true && !fieldValidateRules?.includes('maxlength') ?
+      [...(fieldValidateRules ?? []), 'maxlength']
+    : fieldValidateRules,
+  ),
+} as const satisfies MutateDataParam<BaseApplicationField>;
+
 export function prepareCommonFieldForTemplates(
   entityWithConfig: BaseApplicationEntity,
   field: BaseApplicationField,
   generator: CoreGenerator,
 ): BaseApplicationField {
-  mutateData(field, mutateField);
+  mutateData(field, mutateFieldDefaultMaxlength, mutateField);
 
   defaults(field, {
     entity: entityWithConfig,

@@ -25,7 +25,6 @@ import {
   databaseData,
   getDatabaseTypeData,
   hibernateSnakeCase,
-  prepareEntityDefaultMaxlength,
   prepareFieldColumnForDatabase,
   prepareFieldForDatabase,
   prepareRelationshipForDatabase,
@@ -72,18 +71,6 @@ export default class DatabaseGenerator extends BaseApplicationGenerator<
         });
         // The connection properties of a database Liquibase or Spring Data reads: a relational one, Neo4j and Cassandra.
         prepareSqlApplicationProperties({ application: application as any });
-      },
-    });
-  }
-
-  get [BaseApplicationGenerator.POST_LOADING_ENTITIES]() {
-    return this.asPostLoadingEntitiesTaskGroup({
-      defaultMaxlength({ entitiesToLoad }) {
-        // Set before the fields are prepared, so the validation of the field and everything read from it follow.
-        // Whatever the database: a string a request sends has a max length, and a relational one has it as its column.
-        for (const { entityBootstrap } of entitiesToLoad) {
-          prepareEntityDefaultMaxlength({ entity: entityBootstrap });
-        }
       },
     });
   }

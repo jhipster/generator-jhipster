@@ -21,7 +21,7 @@ import { describe, expect, it } from 'expect-node';
 
 import type { DatabaseEntity, DatabaseField } from '../types.d.ts';
 
-import { prepareEntityDefaultMaxlength, prepareFieldColumnForDatabase } from './prepare-field.ts';
+import { prepareFieldColumnForDatabase } from './prepare-field.ts';
 
 const prepareColumn = (field: Partial<DatabaseField>, { jhiTablePrefix = 'jhi', prodDatabaseType = 'postgresql' } = {}) => {
   const warnings: string[] = [];
@@ -35,77 +35,7 @@ const prepareColumn = (field: Partial<DatabaseField>, { jhiTablePrefix = 'jhi', 
   return { field: field as DatabaseField, warnings };
 };
 
-/** The fields of an entity once its strings got their default max length, by name. */
-const withDefaultMaxlength = (fields: Record<string, any>[], relationships: Record<string, any>[] = []) => {
-  prepareEntityDefaultMaxlength({ entity: { fields: fields as DatabaseField[], relationships } });
-  return Object.fromEntries(fields.map(field => [field.fieldName, field]));
-};
-
 describe('generator - base-application:database-bootstrap - prepare-field', () => {
-  describe('prepareEntityDefaultMaxlength', () => {
-    it('should give a string without a max length the default one, its other rules kept', () => {
-      const { title, code } = withDefaultMaxlength([
-        { fieldName: 'title', fieldType: 'String' },
-        { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['required', 'minlength'], fieldValidateRulesMinlength: 3 },
-      ]);
-      expect(title).toEqual({
-        fieldName: 'title',
-        fieldType: 'String',
-        fieldValidateRules: ['maxlength'],
-        fieldValidateRulesMaxlength: 255,
-        defaultMaxlength: true,
-      });
-      expect(code).toMatchObject({
-        fieldValidateRules: ['required', 'minlength', 'maxlength'],
-        fieldValidateRulesMinlength: 3,
-        fieldValidateRulesMaxlength: 255,
-        defaultMaxlength: true,
-      });
-    });
-
-    it('should keep the max length a string declares', () => {
-      const declared = { fieldName: 'title', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 50 };
-      const withoutRule = { fieldName: 'code', fieldType: 'String', fieldValidateRulesMaxlength: 100 };
-      const { title, code } = withDefaultMaxlength([{ ...declared }, { ...withoutRule }]);
-      expect(title).toEqual(declared);
-      expect(code).toEqual(withoutRule);
-    });
-
-    it('should leave a field that is not a string, has no column or has a column type of its own', () => {
-      const fields = [
-        { fieldName: 'pages', fieldType: 'Integer' },
-        { fieldName: 'summary', fieldType: 'byte[]', fieldTypeBlobContent: 'text' },
-        { fieldName: 'label', fieldType: 'String', transient: true },
-        { fieldName: 'notes', fieldType: 'String', columnType: 'varchar(1000)' },
-      ];
-      expect(Object.values(withDefaultMaxlength(fields.map(field => ({ ...field }))))).toEqual(fields);
-    });
-
-    it('should leave a value the application generates', () => {
-      const fields = [
-        { fieldName: 'id', fieldType: 'String' },
-        { fieldName: 'createdBy', fieldType: 'String', autoGenerate: true },
-        { fieldName: 'reference', fieldType: 'String', readonly: true },
-      ];
-      expect(Object.values(withDefaultMaxlength(fields.map(field => ({ ...field }))))).toEqual(fields);
-    });
-
-    it('should give the default max length to an id the request sends', () => {
-      const declared = withDefaultMaxlength([
-        { fieldName: 'code', fieldType: 'String', id: true },
-        { fieldName: 'id', fieldType: 'String' },
-      ]);
-      expect(declared.code.fieldValidateRulesMaxlength).toBe(255);
-      expect(declared.id.fieldValidateRulesMaxlength).toBe(255);
-
-      const notGenerated = withDefaultMaxlength([{ fieldName: 'id', fieldType: 'String', autoGenerate: false }]);
-      expect(notGenerated.id.fieldValidateRulesMaxlength).toBe(255);
-
-      const idRelationship = withDefaultMaxlength([{ fieldName: 'id', fieldType: 'String' }], [{ relationshipName: 'owner', id: true }]);
-      expect(idRelationship.id.fieldValidateRulesMaxlength).toBe(255);
-    });
-  });
-
   describe('prepareFieldColumnForDatabase', () => {
     it('should name the column of a field in snake case', () => {
       const { field } = prepareColumn({ fieldName: 'publishedAt' });
