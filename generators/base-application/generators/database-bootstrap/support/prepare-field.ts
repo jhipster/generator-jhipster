@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import { reservedKeywords } from '../../../../../lib/jhipster/index.ts';
-import { mutateDefaults } from '../../../../../lib/utils/index.ts';
+import { mutateDefaults, overrideMutateDataProperty } from '../../../../../lib/utils/index.ts';
 import { snakeCase } from '../../../../../lib/utils/string-utils.ts';
 import { isContentTypeField } from '../../../internal/content-type-fields.ts';
 import type { DatabaseEntity, DatabaseField } from '../types.d.ts';
@@ -97,9 +97,12 @@ export function prepareEntityDefaultMaxlength({
     const generated = field.readonly || (field.autoGenerate ?? (!declaresId && field.fieldName === 'id'));
     if (field.fieldType !== 'String' || field.transient || generated || field.columnType !== undefined) continue;
     if (field.fieldValidateRules?.includes('maxlength') || field.fieldValidateRulesMaxlength !== undefined) continue;
-    field.fieldValidateRules = [...(field.fieldValidateRules ?? []), 'maxlength'];
-    field.fieldValidateRulesMaxlength = DEFAULT_STRING_MAX_LENGTH;
-    field.defaultMaxlength = true;
+    mutateDefaults(field, {
+      // The rule is added to the ones the field declares.
+      fieldValidateRules: overrideMutateDataProperty(({ fieldValidateRules }) => [...(fieldValidateRules ?? []), 'maxlength']),
+      fieldValidateRulesMaxlength: DEFAULT_STRING_MAX_LENGTH,
+      defaultMaxlength: true,
+    });
   }
 }
 
