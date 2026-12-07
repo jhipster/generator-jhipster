@@ -26,7 +26,9 @@ import {
   GRAALVM_RECOMMENDED_JAVA_VERSION,
   JAVA_COMPATIBLE_VERSIONS,
   JHIPSTER_DEPENDENCIES_VERSION,
+  MAIN_DIR,
   RECOMMENDED_JAVA_VERSION,
+  TEST_DIR,
 } from '../generator-constants.ts';
 import { getMainClassName } from '../java/support/util.ts';
 
@@ -58,12 +60,18 @@ export type JavaSimpleApplicationPreparingAddedApplicationProperties = {
 
   packageFolder: string;
 
+  /** The folder of the sources of the application: the folders of its Java, resources, webapp and docker files are in it. */
+  srcMain: string;
+  /** The folder of the tests of the application: the folders of its Java, resources and javascript tests are in it. */
+  srcTest: string;
   srcMainJava: string;
   srcMainResources: string;
   srcMainWebapp: string;
   srcTestJava: string;
   srcTestResources: string;
   srcTestJavascript: string;
+  /** The folder of the docker files of a Java application, in its sources. */
+  dockerServicesDir: string;
   /** The folder of the messages of the server, and of their test copies. */
   serverI18nDir: string;
   serverI18nTestDir: string;
@@ -130,12 +138,15 @@ export const mutateApplicationPreparing = {
   packageName: 'com.mycompany.myapp',
   packageFolder: ({ packageName }) => `${packageName!.replace(/\./g, '/')}/`,
 
+  srcMain: MAIN_DIR,
+  srcTest: TEST_DIR,
   srcMainJava: ({ srcMain }) => `${srcMain}java/`,
   srcMainResources: ({ srcMain }) => `${srcMain}resources/`,
   srcMainWebapp: ({ srcMain }) => `${srcMain}webapp/`,
   srcTestJava: ({ srcTest }) => `${srcTest}java/`,
   srcTestResources: ({ srcTest }) => `${srcTest}resources/`,
   srcTestJavascript: ({ srcTest }) => `${srcTest}javascript/`,
+  dockerServicesDir: ({ srcMain }) => `${srcMain}docker/`,
   serverI18nDir: ({ srcMainResources }) => `${srcMainResources}i18n/`,
   serverI18nTestDir: ({ srcTestResources }) => `${srcTestResources}i18n/`,
 

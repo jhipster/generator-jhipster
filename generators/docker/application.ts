@@ -63,7 +63,8 @@ export const mutateApplicationLoading = {
 
 export const mutateApplicationPreparing = {
   __override__: false,
-  dockerServicesDir: ({ srcMain }) => `${srcMain}docker/`,
+  // Delayed, so a Java application keeps its docker files in its sources.
+  dockerServicesDir: finalizeDefault(() => 'docker/'),
   dockerDeploymentServicePrefix: ({ lowercaseBaseName }) => `${lowercaseBaseName}-`,
   // Delayed, so an application preparing its own command keeps it; the server port is prepared by then.
   dockerApplicationHealthcheckCommand: finalizeDefault(
