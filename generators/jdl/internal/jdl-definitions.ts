@@ -18,25 +18,11 @@
  */
 
 import { resolveCommand } from '../../../lib/command/resolve-command.ts';
-import type { JDLApplicationConfig, JDLDefinitions } from '../../../lib/jdl/core/parsing/index.ts';
+import type { JDLDefinitions } from '../../../lib/jdl/core/parsing/index.ts';
 import { buildJDLApplicationConfig } from '../../../lib/jdl-config/jhipster-jdl-config.ts';
 import type { ResolveGeneratorDependenciesOptions } from '../../../lib/resolver/generator-dependencies.ts';
 import { packageNameToNamespace } from '../../../lib/utils/namespace.ts';
 import { parseBlueprints } from '../../base/internal/blueprint.ts';
-
-/**
- * The definitions of the jdl, from `jdlDefinitions`, and from the deprecated `jdlDefinition`, the application definitions
- * only; undefined for the JHipster ones. The cli passes both, `jdlDefinition` being the application definitions of
- * `jdlDefinitions`: another `jdlDefinition` was set by a generator composing this one, and replaces them.
- */
-export const resolveJDLDefinitions = ({
-  jdlDefinitions,
-  jdlDefinition,
-}: {
-  jdlDefinitions?: Partial<JDLDefinitions>;
-  jdlDefinition?: JDLApplicationConfig;
-}): Partial<JDLDefinitions> | undefined =>
-  !jdlDefinition || jdlDefinition === jdlDefinitions?.application ? jdlDefinitions : { ...jdlDefinitions, application: jdlDefinition };
 
 /**
  * The definitions of the jdl of a run with blueprints, as the cli builds them: the application options of the configs of

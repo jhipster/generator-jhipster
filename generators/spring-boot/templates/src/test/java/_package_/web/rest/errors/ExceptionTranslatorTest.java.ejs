@@ -20,22 +20,33 @@ package <%- packageName %>.web.rest.errors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 <%_ if (!reactive) { _%>
 import jakarta.servlet.ServletException;
 <%_ } _%>
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.env.MockEnvironment;
 <%_ if (reactive) { _%>
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.security.access.AccessDeniedException;
 import reactor.core.publisher.Mono;
 <%_ } else { _%>
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.context.request.ServletWebRequest;
+<%_ } _%>
+<%_ if (!databaseTypeNo) { _%>
+import org.springframework.transaction.CannotCreateTransactionException;
 <%_ } _%>
 import tech.jhipster.config.JHipsterConstants;
 import tech.jhipster.web.rest.errors.ProblemDetailWithCause;
@@ -130,6 +141,17 @@ class ExceptionTranslatorTest {
         return new IllegalStateException("Failed", new IllegalArgumentException(detail));
     }
 
+<%_ if (!databaseTypeNo) { _%>
+    @Test
+    void shouldReplaceInProductionTheDetailOfATransactionThatCantStart() {
+        Throwable exception = new CannotCreateTransactionException(
+            "Could not open JPA EntityManager for transaction",
+            new IllegalStateException("HikariPool-1 - Connection is not available, request timed out after 30000ms")
+        );
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, exception)).isEqualTo("Failure during data access");
+    }
+
+<%_ } _%>
     @Test
     void shouldKeepTheDetailOfTheCauseOutOfProduction() {
         assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_DEVELOPMENT)).isEqualTo(CLASS_NAME_DETAIL);
@@ -168,6 +190,45 @@ class ExceptionTranslatorTest {
         assertThat(response).isNotNull();
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(response.getBody()).isInstanceOf(ProblemDetailWithCause.class);
+    }
+
+    @Test
+    void shouldLogAServerError() {
+        List<ILoggingEvent> errors = loggedErrors(new IllegalStateException("test server error"));
+
+        assertThat(errors).hasSize(1);
+        assertThat(errors.get(0).getFormattedMessage()).isEqualTo("Answering with the server error 500");
+        assertThat(errors.get(0).getThrowableProxy().getMessage()).isEqualTo("test server error");
+    }
+
+    @Test
+    void shouldNotLogAClientError() {
+        assertThat(loggedErrors(new AccessDeniedException("test access denied"))).isEmpty();
+    }
+
+    private static List<ILoggingEvent> loggedErrors(Throwable exception) {
+        Logger logger = (Logger) LoggerFactory.getLogger(ExceptionTranslator.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+<%_ if (reactive) { _%>
+            new ExceptionTranslator(new MockEnvironment())
+                .handleAnyException(exception, MockServerWebExchange.from(MockServerHttpRequest.get("/test")))
+                .block();
+<%_ } else { _%>
+            new ExceptionTranslator(new MockEnvironment()).handleAnyException(
+                exception,
+                new ServletWebRequest(new MockHttpServletRequest())
+            );
+<%_ } _%>
+        } finally {
+            logger.detachAppender(appender);
+        }
+        return appender.list
+            .stream()
+            .filter(event -> event.getLevel() == Level.ERROR)
+            .toList();
     }
 <%_ if (reactive) { _%>
 

@@ -29,7 +29,6 @@ export {
   dryRunHelpers,
   resetDefaults,
   result,
-  resultWithGenerator,
   runResult,
   skipPrettierHelpers,
   typedResult,

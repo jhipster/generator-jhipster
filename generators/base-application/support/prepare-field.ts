@@ -23,8 +23,8 @@ import { fieldTypes, validations } from '../../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../../lib/utils/index.ts';
 import { kebabCase, lowerFirst } from '../../../lib/utils/string-utils.ts';
 import type CoreGenerator from '../../base-core/generator.ts';
-import type { DatabaseProperty } from '../../liquibase/types.ts';
 import { type FakeDataOptions, mutateField } from '../entity.ts';
+import type { DatabaseProperty } from '../generators/database-bootstrap/types.d.ts';
 import {
   type FieldDomainValue,
   checkFakerTemplate,

@@ -84,20 +84,6 @@ export class VueApplicationGenerator extends BaseApplicationGenerator<
   VueFeatures
 > {}
 
-/** Whether the client validates the field with a rule some value fails: the blob sizes are not validated, a minimum length of one or less fails no value. */
-const hasClientValidation = (field: Field): boolean =>
-  Boolean(
-    field.fieldValidate &&
-    (field.fieldValidationRequired ||
-      (field.fieldValidationMinLength && Number(field.fieldValidateRulesMinlength) > 1) ||
-      field.fieldValidationMaxLength ||
-      field.fieldTypeInteger ||
-      field.fieldTypeLong ||
-      field.fieldValidationMin ||
-      field.fieldValidationMax ||
-      field.fieldValidationPattern),
-  );
-
 /** The rules of the field for useEntityValidation, as a TypeScript object literal. */
 const validationRules = (field: VueField, login: boolean): string => {
   if (!field.fieldValidate) return '{}';
@@ -411,10 +397,15 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ entity, entityName }) {
+        // The Vue client addresses an entity by a single id.
+        if (entity.primaryKey?.composite && !entity.embedded && !entity.skipClient) {
+          throw new Error(`Composite primary keys are not supported by the Vue client yet (entity ${entityName}).`);
+        }
+      },
       prepareFieldValidation({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            vueClientValidation: () => hasClientValidation(field),
             vueInvalidValue: () => (field.fieldValidate ? invalidValue(field) : undefined),
             vueValidationRules: () => validationRules(field, Boolean(entity.builtInUserManagement && field.fieldName === 'login')),
           });

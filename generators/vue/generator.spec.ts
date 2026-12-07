@@ -90,6 +90,28 @@ describe(`generator - ${clientFramework}`, () => {
   });
   checkEnforcements({ client: true }, generator);
 
+  describe('with a composite primary key', () => {
+    it('should reject it', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withSharedApplication({ getWebappTranslation: () => 'translations' })
+          .withJHipsterConfig({ clientFramework }, [
+            {
+              name: 'OrderLine',
+              changelogDate: '20160926101210',
+              fields: [
+                { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+                { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+              ],
+            },
+          ]),
+      ).rejects.toThrow('Composite primary keys are not supported by the Vue client yet (entity OrderLine).');
+    });
+  });
+
   describe('migration', () => {
     describe('clientBundler option', () => {
       describe('webpack application', () => {

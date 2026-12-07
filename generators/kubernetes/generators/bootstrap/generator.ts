@@ -208,7 +208,6 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
           }
         });
         deployment.keycloakWebAppRedirectUris = keycloakWebAppRedirectUris;
-        deployment.keycloakRedirectUris = keycloakWebAppRedirectUris.map(redirectUri => `"${redirectUri}", `).join('');
         Object.assign(
           deployment,
           getDeploymentKeycloakRealm({

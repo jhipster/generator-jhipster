@@ -99,8 +99,7 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
     return this.asPreparingEachEntityFieldTaskGroup({
       prepareField({ entity, fieldDefaults }) {
         fieldDefaults({
-          propertyTranslationKey: ({ fieldTranslationKey, fieldName }) => fieldTranslationKey ?? `${entity.i18nKeyPrefix}.${fieldName}`,
-          fieldTranslationKey: ({ propertyTranslationKey }) => propertyTranslationKey,
+          propertyTranslationKey: ({ fieldName }) => `${entity.i18nKeyPrefix}.${fieldName}`,
         });
       },
     });

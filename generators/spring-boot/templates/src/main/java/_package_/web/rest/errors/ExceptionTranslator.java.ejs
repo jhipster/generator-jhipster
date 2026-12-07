@@ -36,6 +36,7 @@ import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.transaction.TransactionException;
 <%_ } _%>
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConversionException;
@@ -196,6 +197,12 @@ _%>
         if (request.getResponse().isCommitted()) {
             return Mono.error(ex);
         }
+<%_ } _%>
+        if (statusCode.is5xxServerError()) {
+            // Spring does not log an exception handled here: a server error would not show in the logs above debug
+            LOG.error("Answering with the server error {}", statusCode.value(), ex);
+        }
+<%_ if (reactive) { _%>
         return Mono.just(
             new ResponseEntity<>(body, updateContentType(headers), HttpStatusCode.valueOf(((ProblemDetailWithCause) body).getStatus()))
         );
@@ -459,6 +466,8 @@ _%>
         if (isInvalidSortProperty(err)) return "Invalid sort property";
         if (isDataIntegrityViolation(err)) return "Data integrity violation";
         if (err instanceof DataAccessException) return "Failure during data access";
+        // A transaction that can't start, for example with the database down, has a cause whose message comes from the JDBC driver or connection pool.
+        if (err instanceof TransactionException) return "Failure during data access";
 <%_ } _%>
         return null;
     }

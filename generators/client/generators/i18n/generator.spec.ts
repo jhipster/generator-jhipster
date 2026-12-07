@@ -188,6 +188,59 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  for (const enableTranslation of [true, false]) {
+    describe(`with an enum field added to the user management and enableTranslation ${enableTranslation}`, () => {
+      const translations: Record<string, string> = {};
+
+      /** A generator of the application reading the translations once the files of the entities are written. */
+      class TranslatedApplication extends BaseApplicationGenerator {
+        constructor(args: any, options: any, features: any) {
+          super(args, options, { ...features, queueCommandTasks: false });
+        }
+
+        async beforeQueue() {
+          await this.dependsOnJHipster('jhipster:client:i18n');
+        }
+
+        get [BaseApplicationGenerator.POST_WRITING_ENTITIES]() {
+          return {
+            readTranslations: ({ application }: any) => {
+              translations.enumValue = application.getWebappTranslation('sampleApp.Kind.A');
+              translations.title = application.getWebappTranslation('userManagement.home.title');
+              translations.entityTitle = application.getWebappTranslation('sampleApp.userManagement.home.title');
+            },
+          };
+        }
+      }
+
+      before(async () => {
+        await helpers
+          .run(TranslatedApplication)
+          .withJHipsterGenerators()
+          .withJHipsterConfig({ baseName: 'sample', enableTranslation, nativeLanguage: 'en', languages: ['en'] })
+          .withFiles({ '.jhipster/UserManagement.json': { fields: [{ fieldName: 'kind', fieldType: 'Kind', fieldValues: 'A,B' }] } });
+      });
+
+      it('should read the translation of the enum, and the one of the user management of the webapp only', () => {
+        expect(translations).toEqual({
+          enumValue: 'A',
+          title: 'Users',
+          entityTitle: 'Translation missing for sampleApp.userManagement.home.title',
+        });
+      });
+
+      if (enableTranslation) {
+        it('should write the translation file of the enum', () => {
+          result.assertJsonFileContent('src/main/webapp/i18n/en/admin-kind.json', { sampleApp: { Kind: { null: '', A: 'A', B: 'B' } } });
+        });
+      } else {
+        it('should write no translation file', () => {
+          result.assertNoFile('src/main/webapp/i18n/en/admin-kind.json');
+        });
+      }
+    });
+  }
+
   for (const generateUserTracker of [true, false]) {
     describe(`with a Spring websocket and generateUserTracker ${generateUserTracker}`, () => {
       before(async () => {

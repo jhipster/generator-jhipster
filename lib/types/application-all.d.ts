@@ -78,8 +78,6 @@ export interface EntityAll<F extends FieldAll = FieldAll, R extends Relationship
   otherEntitiesWithPersistableRelationship?: this[];
 
   eagerRelations?: RelationshipWithEntity<R, this>[];
-  /** @deprecated use `eagerRelations` */
-  regularEagerRelations?: RelationshipWithEntity<R, this>[];
   /** @deprecated use `eagerRelations`, reactive repositories load the relationships according to `relationshipEagerLoad` */
   reactiveRegularEagerRelations?: RelationshipWithEntity<R, this>[];
   persistableRelationships?: RelationshipWithEntity<R, this>[];

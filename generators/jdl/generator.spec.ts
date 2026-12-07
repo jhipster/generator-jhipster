@@ -319,35 +319,26 @@ describe(`generator - ${generator}`, () => {
   });
 
   describe('for application jdl with custom definitions', () => {
-    // The application definitions of a generator with one more option; `jdlDefinition`, application only, is deprecated.
+    // The application definitions of a generator with one more option.
     const application = buildJDLApplicationConfig({
       baseName: { description: 'Application name', jdl: { type: 'string', tokenType: 'NAME' }, scope: 'storage' },
       myOption: { description: 'My option', jdl: { type: 'boolean', tokenType: 'BOOLEAN' }, scope: 'storage' },
     });
-    const cliDefinitions = { application: getDefaultJDLDefinitions().application };
-    for (const [name, definitionsOptions] of Object.entries({
-      jdlDefinitions: { jdlDefinitions: { application } },
-      jdlDefinition: { jdlDefinition: application },
-      // A generator composing the jdl one with `jdlDefinition`, what the cli passes forwarded.
-      'jdlDefinition replacing the cli ones': { jdlDefinitions: cliDefinitions, jdlDefinition: application },
-    })) {
-      describe(`passed as ${name}`, () => {
-        before(async () => {
-          await helpers.runJHipster(generator).withOptions({
-            jsonOnly: true,
-            inline: 'application { config { baseName foo myOption true } }',
-            ...definitionsOptions,
-          });
-        });
 
-        it('should accept the option of the definitions', () => {
-          runResult.assertJsonFileContent('.yo-rc.json', { 'generator-jhipster': { baseName: 'foo', myOption: true } });
-        });
+    before(async () => {
+      await helpers.runJHipster(generator).withOptions({
+        jsonOnly: true,
+        inline: 'application { config { baseName foo myOption true } }',
+        jdlDefinitions: { application },
       });
-    }
+    });
+
+    it('should accept the option of the definitions', () => {
+      runResult.assertJsonFileContent('.yo-rc.json', { 'generator-jhipster': { baseName: 'foo', myOption: true } });
+    });
   });
 
-  describe('composed by a generator passing the deprecated jdlDefinition', () => {
+  describe('composed by a generator passing its jdlDefinitions', () => {
     // A blueprint composing the jdl generator with its application definitions; the cli ones are forwarded.
     const application = buildJDLApplicationConfig({
       baseName: { description: 'Application name', jdl: { type: 'string', tokenType: 'NAME' }, scope: 'storage' },
@@ -357,7 +348,7 @@ describe(`generator - ${generator}`, () => {
       get [BaseGenerator.COMPOSING]() {
         return this.asComposingTaskGroup({
           async composeJdl() {
-            await this.composeWithJHipster('jdl', { generatorOptions: { jdlDefinition: application } });
+            await this.composeWithJHipster('jdl', { generatorOptions: { jdlDefinitions: { application } } });
           },
         });
       }
@@ -372,7 +363,6 @@ describe(`generator - ${generator}`, () => {
           jsonOnly: true,
           inline: 'application { config { baseName foo myOption true } }',
           jdlDefinitions: { application: cliApplication },
-          jdlDefinition: cliApplication,
         });
     });
 

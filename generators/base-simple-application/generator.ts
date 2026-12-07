@@ -16,14 +16,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { ComposeOptions } from 'yeoman-generator';
-
 import { getConfigWithDefaults } from '../../lib/jhipster/default-application-options.ts';
 import { mutateDefaults } from '../../lib/utils/index.ts';
 import BaseGenerator from '../base/index.ts';
 import { POST_WRITING_OBJECTS, PRIORITY_NAMES, QUEUES, WRITING_OBJECTS, priorityMatches } from '../base-core/priorities.ts';
 import type { GenericTask, TaskGroup } from '../base-core/types.ts';
-import type GeneratorsByNamespace from '../types.ts';
 
 import { sanitizeConfigForNodeApplications } from './support/config-hardening.ts';
 import { CONTEXT_DATA_APPLICATION_KEY, CONTEXT_DATA_SANITIZATION_KEY, CONTEXT_DATA_SOURCE_KEY } from './support/index.ts';
@@ -133,15 +130,6 @@ export default class BaseSimpleApplicationGenerator<
    */
   override get jhipsterConfigWithDefaults(): Readonly<Config> {
     return getConfigWithDefaults(super.jhipsterConfigWithDefaults) as Config;
-  }
-
-  /**
-   * @deprecated use dependsOnBootstrap('common'), dependsOnBootstrap('base-application') or dependsOnBootstrap('base-simple-application')
-   */
-  dependsOnBootstrapApplicationBase(
-    options?: ComposeOptions<GeneratorsByNamespace['jhipster:base-application:bootstrap']>,
-  ): Promise<GeneratorsByNamespace['jhipster:base-application:bootstrap']> {
-    return this.dependsOnJHipster('jhipster:base-application:bootstrap', options);
   }
 
   getArgsForPriority(priorityName: (typeof PRIORITY_NAMES)[keyof typeof PRIORITY_NAMES]): any {
