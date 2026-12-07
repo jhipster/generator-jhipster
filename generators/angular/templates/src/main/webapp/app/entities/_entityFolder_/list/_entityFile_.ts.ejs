@@ -93,7 +93,7 @@ import { Filter, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared
 import { type BlobType } from 'app/shared/jhipster/data-utils';
 <%_ } _%>
 <%_ if (paginationPagination) { _%>
-import { parsePageParam } from 'app/shared/jhipster/pagination';
+import { SIZE_PARAM, parsePageParam, parseSizeParam } from 'app/shared/jhipster/pagination';
 <%_ } _%>
 <%_ if (enableTranslation) { _%>
 import { TranslateDirective } from 'app/shared/language';
@@ -331,6 +331,7 @@ export class <%- componentName %> {
     private fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
 <%_ if (paginationPagination) { _%>
       this.page.set(parsePageParam(params.get(PAGE_HEADER)));
+      this.itemsPerPage.set(parseSizeParam(params.get(SIZE_PARAM)));
 <%_ } _%>
       this.sortState.set(this.sortService.parseSortParam(params.get(SORT) ?? data[DEFAULT_SORT_DATA]));
 <%_ if (jpaMetamodelFiltering && paginationPagination) { _%>

@@ -252,7 +252,9 @@ export const <%- entityReactName %> = () => {
   <%_ if (paginationNo) { _%>
     const endURL = `?sort=${sortState.sort},${sortState.order}`;
   <%_ } else { _%>
-    const endURL = `?page=${paginationState.activePage}&sort=${paginationState.sort},${paginationState.order}`;
+    // The size of the pages stays in the address when it is not the default one.
+    const size = paginationState.itemsPerPage === ITEMS_PER_PAGE ? '' : `&size=${paginationState.itemsPerPage}`;
+    const endURL = `?page=${paginationState.activePage}&sort=${paginationState.sort},${paginationState.order}${size}`;
   <%_ } _%>
     if (pageLocation.search !== endURL) {
       navigate(`${pageLocation.pathname}${endURL}`);
@@ -263,14 +265,14 @@ export const <%- entityReactName %> = () => {
 <%_ if (!paginationInfiniteScroll) { _%>
   useEffect(() => {
     sortEntities();
-  }, [<%- paginationPagination ? 'paginationState.activePage, paginationState.order, paginationState.sort' : 'sortState.order, sortState.sort' %><%- searchEngineAny ? ', search' : '' %>]);
+  }, [<%- paginationPagination ? 'paginationState.activePage, paginationState.itemsPerPage, paginationState.order, paginationState.sort' : 'sortState.order, sortState.sort' %><%- searchEngineAny ? ', search' : '' %>]);
 <%_ } _%>
 
 <%_ if (paginationPagination) { _%>
   useEffect(() => {
     const params = new URLSearchParams(pageLocation.search);
     if (params.get('page') && params.get(SORT)) {
-      setPaginationState({ ...paginationState, ...getPaginationState(pageLocation, paginationState.itemsPerPage) });
+      setPaginationState({ ...paginationState, ...getPaginationState(pageLocation, ITEMS_PER_PAGE) });
     }
   }, [pageLocation.search]);
 <%_ } _%>

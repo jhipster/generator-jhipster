@@ -18,7 +18,7 @@
 -%>
 import { type NavigateFunction } from 'react-router';
 
-import { PAGE_PARAM, SORT_PARAM, parsePageParam, parseSortParam } from 'app/shared/jhipster/pagination';
+import { PAGE_PARAM, SIZE_PARAM, SORT_PARAM, parsePageParam, parseSizeParam, parseSortParam } from 'app/shared/jhipster/pagination';
 
 export interface ISortBaseState {
   sort: string;
@@ -46,11 +46,14 @@ export const getPaginationState = (
   itemsPerPage: number,
   sortField = 'id',
   sortOrder = 'asc',
-): IPaginationBaseState => ({
-  itemsPerPage,
-  ...getSortState(location, sortField, sortOrder),
-  activePage: parsePageParam(new URLSearchParams(location.search).get(PAGE_PARAM)),
-});
+): IPaginationBaseState => {
+  const params = new URLSearchParams(location.search);
+  return {
+    itemsPerPage: parseSizeParam(params.get(SIZE_PARAM), itemsPerPage),
+    ...getSortState(location, sortField, sortOrder),
+    activePage: parsePageParam(params.get(PAGE_PARAM)),
+  };
+};
 
 /**
  * The items of a list scrolled to its next page: the items of the page alone for the first page, the items loaded and
