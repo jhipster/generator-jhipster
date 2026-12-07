@@ -114,6 +114,12 @@ describe('jdl - escaped string literals', () => {
     expect(parseFromContent(relationship.toString(), runtime)).toEqual(original);
   });
 
+  it('should parse a pattern validation followed by a trailing comment', () => {
+    const parsed = parseFromContent('entity A {\n  name String pattern(/abc/) // trailing comment\n}', runtime);
+
+    expect(parsed.entities[0].body?.[0].name).toBe('name');
+  });
+
   it('should ignore comments and directives only outside string literals', () => {
     const parsed = parseFromContent(
       `# a directive

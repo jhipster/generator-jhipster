@@ -61,6 +61,10 @@ describe('enum values storage', () => {
     }
   });
 
+  it('should accept lowercase names of existing entity JSON', () => {
+    expect(parseEnumValues('active,inactive (off)')).toEqual([{ name: 'active' }, { name: 'inactive', value: 'off' }]);
+  });
+
   it('should support language tags only for client constants', () => {
     expect(parseEnumValues('en,pt-br', { clientConstants: true })).toEqual([{ name: 'en' }, { name: 'pt-br' }]);
     expect(() => parseEnumValues('en,pt-br')).toThrow('Invalid enum entry');

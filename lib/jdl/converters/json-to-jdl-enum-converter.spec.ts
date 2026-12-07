@@ -147,7 +147,6 @@ describe('jdl - JSONToJDLEntityConverter enum export', () => {
     [null],
     [{}],
     [{ name: '' }],
-    [{ name: 'lowercase' }],
     [{ name: '1VALUE' }],
     [{ name: 'VALUE,INJECTED' }],
     [{ name: 'VALUE\n' }],
