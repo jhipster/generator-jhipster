@@ -1,0 +1,97 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+type Translations = Record<string, unknown>;
+
+type TranslatorState = {
+  previousLocale: string | null;
+  defaultLocale: string | null;
+  locale: string | null;
+  /** Changes at each change of the context, for the state of the application to render the translations again. */
+  lastChange: number;
+  translations: Record<string, Translations>;
+  /** Whether a missing key renders the children of its Translate instead of the missing translation message. */
+  renderInnerTextForMissingKeys: boolean;
+  missingTranslationMsg: string;
+};
+
+const isTranslations = (value: unknown): value is Translations => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Merges the translations of the source into the target, the nested ones too, without sharing the objects of the source. */
+const mergeTranslations = (target: Translations, source: Translations): Translations => {
+  for (const [key, value] of Object.entries(source)) {
+    if (key === '__proto__') {
+      continue;
+    }
+    const current = target[key];
+    if (isTranslations(current) && isTranslations(value)) {
+      mergeTranslations(current, value);
+    } else {
+      target[key] = isTranslations(value) ? mergeTranslations({}, value) : value;
+    }
+  }
+  return target;
+};
+
+/** The translations of each locale and the current locale, which translate and Translate read. */
+export const TranslatorContext = {
+  context: {
+    previousLocale: null,
+    defaultLocale: null,
+    locale: null,
+    lastChange: Date.now(),
+    translations: {},
+    renderInnerTextForMissingKeys: true,
+    missingTranslationMsg: 'translation-not-found',
+  } as TranslatorState,
+
+  change() {
+    TranslatorContext.context.lastChange = Date.now();
+  },
+
+  registerTranslations(locale: string, translations: Translations) {
+    const registered = TranslatorContext.context.translations[locale];
+    if (registered) {
+      mergeTranslations(registered, translations);
+    } else {
+      TranslatorContext.context.translations[locale] = translations;
+    }
+    TranslatorContext.change();
+  },
+
+  setDefaultLocale(locale: string) {
+    TranslatorContext.context.defaultLocale = locale;
+    TranslatorContext.change();
+  },
+
+  setMissingTranslationMsg(message: string) {
+    TranslatorContext.context.missingTranslationMsg = message;
+    TranslatorContext.change();
+  },
+
+  setRenderInnerTextForMissingKeys(renderInnerText: boolean) {
+    TranslatorContext.context.renderInnerTextForMissingKeys = renderInnerText;
+    TranslatorContext.change();
+  },
+
+  setLocale(locale: string) {
+    TranslatorContext.context.previousLocale = TranslatorContext.context.locale;
+    TranslatorContext.context.locale = locale || TranslatorContext.context.defaultLocale;
+    TranslatorContext.change();
+  },
+};

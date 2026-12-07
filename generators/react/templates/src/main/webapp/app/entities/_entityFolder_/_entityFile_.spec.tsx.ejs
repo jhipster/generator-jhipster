@@ -48,7 +48,10 @@
 _%>
 import { afterEach, <%- validatedForm ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (translatorContext) { _%>
-import { TranslatorContext<%- enableTranslation && refusedField?.fieldValidationRequired ? ', translate' : '' %> } from 'react-jhipster';
+  <%_ if (enableTranslation && refusedField?.fieldValidationRequired) { _%>
+import { translate } from 'app/shared/language/translate';
+  <%_ } _%>
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 import { Route, Routes } from 'react-router';
 
@@ -329,6 +332,14 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('page=1')));
     });
 
+    it('should load pages of the default size, whatever the size of the location', async () => {
+      observeIntersection();
+      const { container } = renderPage('?size=5');
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).not.toHaveLength(0));
+
+      expect(vi.mocked(axios.get).mock.calls.map(([url]) => url.includes('size=20'))).not.toContain(false);
+    });
+
     it('should not load more entities without scrolling', async () => {
       const intersect = observeIntersection();
       const { container } = renderPage();
@@ -401,6 +412,26 @@ describe('<%- entityReactName %> screens', () => {
 <%_ } _%>
 <%_ if (paginationPagination) { _%>
 
+    it('should load the pages of the size of the location, and keep it when the page changes', async () => {
+      const { container } = renderPage('?size=5');
+      await waitFor(() => expect(container.querySelector('.pagination')).not.toBeNull());
+      expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('size=5'));
+      // 40 items in pages of 5.
+      expect(screen.queryByText('8')).not.toBeNull();
+
+      fireEvent.click(screen.getByText('2'));
+
+      await waitFor(() => expect(vi.mocked(axios.get).mock.calls.at(-1)![0]).toContain('page=1'));
+      expect(vi.mocked(axios.get).mock.calls.at(-1)![0]).toContain('size=5');
+    });
+
+    it('should load pages of the default size without a size in the location', async () => {
+      const { container } = renderPage('?page=1&sort=id,asc');
+
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
+      expect(vi.mocked(axios.get).mock.calls.every(([url]) => url.includes('size=20'))).toBe(true);
+    });
+
     it('should change the page', async () => {
       const { container } = renderPage();
       await waitFor(() => expect(container.querySelector('.pagination')).not.toBeNull());
@@ -459,7 +490,9 @@ describe('<%- entityReactName %> screens', () => {
     });
 
     it('should leave for the page not found when the entity does not exist', async () => {
-      vi.mocked(axios.get).mockRejectedValue(Object.assign(new Error('Not Found'), { isAxiosError: true, response: { status: 404, data: {} } }));
+      vi.mocked(axios.get).mockRejectedValue(
+        Object.assign(new Error('Not Found'), { isAxiosError: true, response: { status: 404, data: {} } }),
+      );
       renderPage(`/${sample.<%- primaryKeyName %>}`);
 
       await waitFor(() => expect(document.querySelector('[data-cy="notFound"]')).not.toBeNull());
@@ -516,7 +549,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
       await waitForForm();
 
-      fillForm(container, formValues);
+      await fillForm(container, formValues);
       fireEvent.click(container.querySelector('#save-entity')!);
 
       await waitFor(() => expect(axios.put).toHaveBeenCalledWith(`${apiUrl}/${sample.<%- primaryKeyName %>}`, expect.anything()));
@@ -529,7 +562,7 @@ describe('<%- entityReactName %> screens', () => {
       await waitForForm();
       vi.mocked(axios.get).mockClear();
 
-      fillForm(container, formValues);
+      await fillForm(container, formValues);
       fireEvent.click(container.querySelector('#save-entity')!);
 
       await waitFor(() => expect(container.querySelectorAll('tbody tr')).not.toHaveLength(0));
@@ -543,7 +576,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
       await waitForForm();
 
-      fillForm(container, { ...formValues, <%- emptyNumbers %> });
+      await fillForm(container, { ...formValues, <%- emptyNumbers %> });
       fireEvent.click(container.querySelector('#save-entity')!);
 
       // Sent without a value, the number of the record is cleared by the update.
@@ -566,7 +599,7 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(container.querySelector<HTMLInputElement>('[name="<%- primaryKeyName %>"]')?.value).toBe(`${sample.<%- primaryKeyName %>}`));
 
       const untouchedNumbers = [<%- optionalNumberFields.map(field => `'${field.fieldName}'`).join(', ') %>];
-      fillForm(container, Object.fromEntries(Object.entries(formValues).filter(([name]) => !untouchedNumbers.includes(name))));
+      await fillForm(container, Object.fromEntries(Object.entries(formValues).filter(([name]) => !untouchedNumbers.includes(name))));
       fireEvent.click(container.querySelector('#save-entity')!);
 
       await waitFor(() =>
@@ -578,7 +611,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, { ...formValues, <%- emptyNumbers %> });
+      await fillForm(container, { ...formValues, <%- emptyNumbers %> });
     <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
     <%_ } _%>
@@ -597,7 +630,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, { ...formValues, <%- numericFormFields.map(field => `${field.fieldName}: 'invalid'`).join(', ') %> });
+      await fillForm(container, { ...formValues, <%- numericFormFields.map(field => `${field.fieldName}: 'invalid'`).join(', ') %> });
       fireEvent.click(container.querySelector('#save-entity')!);
 
       await waitFor(() => expect(container.querySelector('.invalid-feedback')).not.toBeNull());
@@ -610,7 +643,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, { ...formValues, email: 'invalid' });
+      await fillForm(container, { ...formValues, email: 'invalid' });
       fireEvent.click(container.querySelector('#save-entity')!);
 
       await waitFor(() => expect(container.querySelector('.invalid-feedback')).not.toBeNull());
@@ -623,7 +656,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, formValues);
+      await fillForm(container, formValues);
       fireEvent.submit(container.querySelector('form')!);
 
       await waitFor(() => expect(container.querySelector('.invalid-feedback')).not.toBeNull());
@@ -636,7 +669,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, { ...formValues, <%- blankFields.map(field => `${field.fieldName}: ''`).join(', ') %> });
+      await fillForm(container, { ...formValues, <%- blankFields.map(field => `${field.fieldName}: ''`).join(', ') %> });
     <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
     <%_ } _%>
@@ -655,7 +688,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, { ...formValues, <%- optionalTimedFields.map(field => `${field.fieldName}: ''`).join(', ') %> });
+      await fillForm(container, { ...formValues, <%- optionalTimedFields.map(field => `${field.fieldName}: ''`).join(', ') %> });
     <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
     <%_ } _%>
@@ -703,7 +736,7 @@ describe('<%- entityReactName %> screens', () => {
       await waitForForm();
 
       const untouched = [<%- untouchedEnums.map(field => `'${field.fieldName}'`).join(', ') %>];
-      fillForm(container, Object.fromEntries(Object.entries(formValues).filter(([name]) => !untouched.includes(name))));
+      await fillForm(container, Object.fromEntries(Object.entries(formValues).filter(([name]) => !untouched.includes(name))));
     <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
     <%_ } _%>
@@ -722,7 +755,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, formValues);
+      await fillForm(container, formValues);
     <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
     <%_ } _%>
@@ -757,7 +790,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, formValues);
+      await fillForm(container, formValues);
     <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
     <%_ } _%>
@@ -830,7 +863,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, formValues);
+      await fillForm(container, formValues);
     <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
     <%_ } _%>
@@ -847,7 +880,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      fillForm(container, formValues);
+      await fillForm(container, formValues);
   <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
   <%_ } _%>
@@ -863,7 +896,7 @@ describe('<%- entityReactName %> screens', () => {
       await waitForForm();
       vi.mocked(axios.get).mockClear();
 
-      fillForm(container, formValues);
+      await fillForm(container, formValues);
     <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
     <%_ } _%>

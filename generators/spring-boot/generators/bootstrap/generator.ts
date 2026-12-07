@@ -26,12 +26,13 @@ import { fieldTypes } from '../../../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../../../lib/utils/object.ts';
 import { stringHashCode } from '../../../../lib/utils/string.ts';
 import databaseData from '../../../base-application/generators/database-bootstrap/support/database-data.ts';
+import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
 import { createFaker, generateEntitySamples } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
 import { javaValue } from '../../../java/support/index.ts';
-import { getJavaValueGeneratorForType, getSpecificationBuildForType } from '../../../server/support/index.ts';
+import { compositeIdFieldTypes, getJavaValueGeneratorForType, getSpecificationBuildForType } from '../../../server/support/index.ts';
 import {
   mutateApplicationLoading,
   mutateApplicationPreparing,
@@ -40,7 +41,6 @@ import {
 } from '../../application.ts';
 import command from '../../command.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
-import { getJdbcUrl, getR2dbcUrl } from '../data-relational/support/database-url.ts';
 
 const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
 
@@ -80,8 +80,8 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
       },
       defaults({ applicationDefaults }) {
         applicationDefaults(mutateApplicationPreparing, {
-          // Deprecated: Spring Boot 3 is no longer supported, springBoot4 is always true.
-          springBoot4: true,
+          // Deprecated: the CQL loader of Cassandra was removed, databaseMigrationLoader is always false.
+          databaseMigrationLoader: false,
         });
       },
       hibernate({ application, applicationDefaults }) {
@@ -328,14 +328,19 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
     return this.asPostPreparingEachEntityTaskGroup({
       prepareEntity({ entity }) {
         const { primaryKey } = entity;
+        // The Spring Boot generator rejects a composite key with a part of another type, which has no value generator.
+        if (primaryKey?.composite && primaryKey.fields.some(field => !compositeIdFieldTypes.includes(field.javaFieldType))) return;
         if (primaryKey) {
-          mutateDefaults(primaryKey, {
-            javaBuildSpecification: getSpecificationBuildForType(primaryKey.type),
-            javaValueGenerator: getJavaValueGeneratorForType(primaryKey.type),
-          });
           for (const field of primaryKey.fields) {
             mutateDefaults(field, { fieldJavaValueGenerator: getJavaValueGeneratorForType(field.fieldType) });
           }
+          mutateDefaults(primaryKey, {
+            javaBuildSpecification: getSpecificationBuildForType(primaryKey.type),
+            javaValueGenerator:
+              primaryKey.composite ?
+                `new ${primaryKey.type}(${primaryKey.fields.map(field => field.fieldJavaValueGenerator).join(', ')})`
+              : getJavaValueGeneratorForType(primaryKey.type),
+          });
         }
       },
       async preparePartialPatchTestFields({ application, entity }) {

@@ -21,6 +21,7 @@ import assert from 'node:assert';
 
 import { databaseTypes } from '../../../../lib/jhipster/index.ts';
 import { isReservedTableName } from '../../../../lib/jhipster/reserved-keywords.ts';
+import { getDBCExtraOption } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 
 import cleanupTask from './cleanup.ts';
@@ -32,7 +33,7 @@ import {
   getTestcontainerSupport,
   javaSqlDatabaseArtifacts,
 } from './internal/dependencies.ts';
-import { getDBCExtraOption, getJdbcUrl, getR2dbcUrl } from './support/index.ts';
+import { getJdbcUrl, getR2dbcUrl } from './support/index.ts';
 import type {
   Application as SpringDataRelationalApplication,
   Config as SpringDataRelationalConfig,
@@ -70,7 +71,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -87,8 +88,8 @@ export default class SqlGenerator extends BaseApplicationGenerator<
         application.devDatabaseExtraOptions = getDBCExtraOption(application.devDatabaseType);
         application.prodDatabaseExtraOptions = getDBCExtraOption(application.prodDatabaseType);
 
-        const { prodDatabaseType, dockerContainers } = application;
-        applicationDefaults(getTestcontainerSupport({ databaseType: prodDatabaseType, dockerContainers }));
+        const { baseName, prodDatabaseType, dockerContainers } = application;
+        applicationDefaults(getTestcontainerSupport({ baseName, databaseType: prodDatabaseType, dockerContainers }));
 
         applicationDefaults({
           implementsDynamicSourceTestcontainersSupport: data => Boolean(!application.devDatabaseTypeH2Any && data.testcontainerClass),
@@ -99,7 +100,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get preparingEachEntity() {
@@ -116,7 +117,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityRelationship() {
@@ -131,7 +132,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get writing() {
@@ -171,7 +172,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -182,7 +183,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -420,7 +421,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -445,7 +446,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   /**

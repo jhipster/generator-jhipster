@@ -25,7 +25,7 @@ plugins {
 }
 
 jacoco {
-    toolVersion = "${libs.versions.jacoco.get()}"
+    toolVersion = libs.versions.jacoco.get()
 }
 
 jacocoTestReport {
@@ -64,18 +64,11 @@ modernizer {
 }
 
 checkstyle {
-    toolVersion = "${libs.versions.checkstyle.get()}"
+    toolVersion = libs.versions.checkstyle.get()
     configFile = file("checkstyle.xml")
     checkstyleTest.enabled = false
 }
 
 nohttp {
     source.include("build.gradle", "README.md")
-}
-
-// workaround for https://github.com/checkstyle/checkstyle/issues/14123
-configurations.checkstyle {
-    resolutionStrategy.capabilitiesResolution.withCapability("com.google.collections:google-collections") {
-      select("com.google.guava:guava:0")
-    }
 }

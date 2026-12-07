@@ -76,7 +76,7 @@ describe('Directive: SortByDirective', () => {
     await fixture.whenStable();
 
     // THEN
-    expect(sortByDirective.<%- jhiPrefix %>SortBy()).toEqual('name');
+    expect(sortByDirective.<%- jhiPrefix %>SortBy()).toBe('name');
     expect(sortByDirective.iconComponent()?.icon()).toEqual(faSort.iconName);
   });
 
@@ -89,7 +89,7 @@ describe('Directive: SortByDirective', () => {
     await fixture.whenStable();
 
     // THEN
-    expect(sortByDirective.<%- jhiPrefix %>SortBy()).toEqual('name');
+    expect(sortByDirective.<%- jhiPrefix %>SortBy()).toBe('name');
     expect(sortByDirective.iconComponent()?.icon()).toEqual(faSortUp.iconName);
   });
 
@@ -102,7 +102,7 @@ describe('Directive: SortByDirective', () => {
     await fixture.whenStable();
 
     // THEN
-    expect(sortByDirective.<%- jhiPrefix %>SortBy()).toEqual('name');
+    expect(sortByDirective.<%- jhiPrefix %>SortBy()).toBe('name');
     expect(sortByDirective.iconComponent()?.icon()).toEqual(faSortDown.iconName);
   });
 
@@ -115,7 +115,7 @@ describe('Directive: SortByDirective', () => {
     await fixture.whenStable();
 
     // THEN
-    expect(sortByDirective.<%- jhiPrefix %>SortBy()).toEqual('name');
+    expect(sortByDirective.<%- jhiPrefix %>SortBy()).toBe('name');
     expect(sortByDirective.iconComponent()?.icon()).toEqual(faSort.iconName);
   });
 

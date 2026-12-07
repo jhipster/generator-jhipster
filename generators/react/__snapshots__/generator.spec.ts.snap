@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match application snapshot 1`] = `
+exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -83,7 +83,6 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -159,6 +158,7 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "generateInMemoryUserCredentials": true,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -178,6 +178,7 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -224,7 +225,12 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -319,13 +325,16 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "user": undefined,
   "webappEnumerationsDir": "clientRoot/src/app/shared/model/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -600,6 +609,18 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/shared/error/page-not-found.tsx": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/form/validated-form.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/validated-form.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/validators.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/validators.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/constants.ts": {
     "stateCleared": "modified",
   },
@@ -607,6 +628,15 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
@@ -637,6 +667,9 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/rest.model.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/footer/footer.tsx": {
@@ -699,6 +732,18 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -721,6 +766,9 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/reducer.utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/util/date-utils.ts": {
@@ -843,7 +891,7 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
 }
 `;
 
-exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -857,11 +905,27 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   ],
   "addExternalResourceToRoot": [
     {
+      "comment": "sockjs-client requires the global object to be defined",
+      "resource": "<script>const global = globalThis;</script>",
+    },
+    {
       "comment": "Load react main",
       "resource": "<script type="module" src="./app/index.tsx"></script>",
     },
   ],
   "addSonarProperties": [
+    [
+      {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
     [
       {
         "key": "sonar.test.inclusions",
@@ -871,10 +935,12 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -884,6 +950,13 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
     ],
   ],
   "mergeClientPackageJson": [
+    {
+      "dependencies": {
+        "rxjs": "RXJS_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+        "webstomp-client": "WEBSTOMP_CLIENT_VERSION",
+      },
+    },
     {
       "devDependencies": {
         "eslint-config-prettier": "ESLINT_CONFIG_PRETTIER_VERSION",
@@ -896,7 +969,7 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
 }
 `;
 
-exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match application snapshot 1`] = `
+exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -980,7 +1053,6 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -1055,6 +1127,7 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -1074,6 +1147,7 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -1110,7 +1184,12 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "fr",
   ],
   "languagesToGenerateDefinition": Any<Array>,
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -1205,13 +1284,16 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "user": Any<Object>,
   "webappEnumerationsDir": "clientRoot/src/app/shared/model/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -1555,6 +1637,18 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/shared/error/page-not-found.tsx": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/form/validated-form.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/validated-form.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/validators.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/validators.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/admin.samples.ts": {
     "stateCleared": "modified",
   },
@@ -1574,6 +1668,15 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
@@ -1634,6 +1737,15 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/rest.model.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/language/translate.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/language/translate.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/footer/footer.tsx": {
@@ -1702,6 +1814,18 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -1738,6 +1862,12 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/shared/reducers/user-management.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/util/cookie-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/util/date-utils.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/util/date-utils.ts": {
     "stateCleared": "modified",
   },
@@ -1748,6 +1878,12 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/util/label-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/util/locale-storage.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/util/locale-storage.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/util/pagination.constants.ts": {
@@ -1864,7 +2000,7 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
 }
 `;
 
-exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -1879,11 +2015,27 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   ],
   "addExternalResourceToRoot": [
     {
+      "comment": "sockjs-client requires the global object to be defined",
+      "resource": "<script>const global = globalThis;</script>",
+    },
+    {
       "comment": "Load react main",
       "resource": "<script type="module" src="./app/index.tsx"></script>",
     },
   ],
   "addSonarProperties": [
+    [
+      {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
     [
       {
         "key": "sonar.test.inclusions",
@@ -1893,10 +2045,12 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -1906,6 +2060,13 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     ],
   ],
   "mergeClientPackageJson": [
+    {
+      "dependencies": {
+        "rxjs": "RXJS_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+        "webstomp-client": "WEBSTOMP_CLIENT_VERSION",
+      },
+    },
     {
       "devDependencies": {
         "eslint-config-prettier": "ESLINT_CONFIG_PRETTIER_VERSION",
@@ -1922,7 +2083,7 @@ exports[`generator - react microfrontend translations should keep the translatio
 {
   "src/main/webapp/app/shared/reducers/locale.spec.ts": {
     "contents": "import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import locale, { addTranslationSourcePrefix, loaded, registerTranslations, setLocale, updateLocale } from 'app/shared/reducers/locale';
 
@@ -2071,7 +2232,7 @@ describe('Locale reducer tests', () => {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/locale.ts": {
-    "contents": "import { TranslatorContext } from 'react-jhipster';
+    "contents": "import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import dayjs from 'dayjs';
@@ -2178,7 +2339,7 @@ export default LocaleSlice.reducer;
 }
 `;
 
-exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match application snapshot 1`] = `
+exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -2261,7 +2422,6 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -2336,6 +2496,7 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -2355,6 +2516,7 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -2401,7 +2563,12 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -2496,13 +2663,16 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "user": undefined,
   "webappEnumerationsDir": "clientRoot/src/app/shared/model/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -2780,6 +2950,18 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/shared/error/page-not-found.tsx": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/form/validated-form.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/validated-form.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/validators.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/form/validators.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/constants.ts": {
     "stateCleared": "modified",
   },
@@ -2787,6 +2969,12 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
@@ -2817,6 +3005,9 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/jhipster/rest.model.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/footer/footer.tsx": {
@@ -2879,6 +3070,18 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -2901,6 +3104,9 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/reducer.utils.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/util/date-utils.ts": {
@@ -3023,7 +3229,7 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
 }
 `;
 
-exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -3044,6 +3250,18 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts, clientRoot/src/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -3051,10 +3269,12 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -3084,7 +3304,7 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
 }
 `;
 
-exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should share application modules in the dev server and the build - snapshot 1`] = `
+exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should share application modules in the dev server and the build - snapshot 1`] = `
 {
   "clientRoot/module-federation.config.ts": {
     "contents": "import { fileURLToPath } from 'node:url';
@@ -3136,6 +3356,8 @@ export default {
       'app/config/constants',
       'app/config/store',
       'app/shared/error/error-boundary-routes',
+      // The translations and the locale of the gateway and of every microfrontend.
+      'app/shared/language/translator-context',
       'app/shared/layout/menus/menu-components',
       'app/shared/layout/menus/menu-item',
       'app/shared/reducers',
@@ -3155,7 +3377,7 @@ export default {
 }
 `;
 
-exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match application snapshot 1`] = `
+exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -3238,7 +3460,6 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -3313,6 +3534,7 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -3332,6 +3554,7 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -3368,7 +3591,12 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "fr",
   ],
   "languagesToGenerateDefinition": Any<Array>,
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -3463,13 +3691,16 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "user": undefined,
   "webappEnumerationsDir": "src/main/webapp/app/shared/model/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -3780,6 +4011,18 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/shared/error/page-not-found.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/form/validated-form.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validated-form.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validators.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validators.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/admin.samples.ts": {
     "stateCleared": "modified",
   },
@@ -3799,6 +4042,12 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
@@ -3859,6 +4108,15 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translate.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translate.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
@@ -3924,6 +4182,18 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -3954,6 +4224,9 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/shared/reducers/reducer.utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/util/date-utils.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/util/date-utils.ts": {
     "stateCleared": "modified",
   },
@@ -3964,6 +4237,12 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/label-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/locale-storage.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/locale-storage.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/pagination.constants.ts": {
@@ -4077,7 +4356,7 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
 }
 `;
 
-exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -4098,6 +4377,18 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -4105,10 +4396,12 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -4138,7 +4431,7 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
 }
 `;
 
-exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should share application modules in the dev server and the build - snapshot 1`] = `
+exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should share application modules in the dev server and the build - snapshot 1`] = `
 {
   "module-federation.config.ts": {
     "contents": "import { fileURLToPath } from 'node:url';
@@ -4190,6 +4483,8 @@ export default {
       'app/config/constants',
       'app/config/store',
       'app/shared/error/error-boundary-routes',
+      // The translations and the locale of the gateway and of every microfrontend.
+      'app/shared/language/translator-context',
       'app/shared/layout/menus/menu-components',
       'app/shared/layout/menus/menu-item',
       'app/shared/reducers',
@@ -4209,7 +4504,7 @@ export default {
 }
 `;
 
-exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match application snapshot 1`] = `
+exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -4293,7 +4588,6 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -4368,6 +4662,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": true,
   "generateUserRegistration": true,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -4387,6 +4682,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -4423,7 +4719,12 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "fr",
   ],
   "languagesToGenerateDefinition": Any<Array>,
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -4519,13 +4820,16 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "userManagement": Any<Object>,
   "webappEnumerationsDir": "src/main/webapp/app/shared/model/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -4947,6 +5251,18 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/shared/error/page-not-found.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/form/validated-form.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validated-form.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validators.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validators.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/admin.samples.ts": {
     "stateCleared": "modified",
   },
@@ -4966,6 +5282,15 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
@@ -5026,6 +5351,15 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translate.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translate.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
@@ -5097,6 +5431,18 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -5133,6 +5479,9 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/shared/reducers/user-management.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/util/date-utils.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/util/date-utils.ts": {
     "stateCleared": "modified",
   },
@@ -5143,6 +5492,12 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/label-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/locale-storage.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/locale-storage.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/pagination.constants.ts": {
@@ -5253,7 +5608,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
 }
 `;
 
-exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -5269,11 +5624,27 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   ],
   "addExternalResourceToRoot": [
     {
+      "comment": "sockjs-client requires the global object to be defined",
+      "resource": "<script>const global = globalThis;</script>",
+    },
+    {
       "comment": "Load react main",
       "resource": "<script type="module" src="./app/index.tsx"></script>",
     },
   ],
   "addSonarProperties": [
+    [
+      {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
     [
       {
         "key": "sonar.test.inclusions",
@@ -5283,10 +5654,12 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -5296,6 +5669,13 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     ],
   ],
   "mergeClientPackageJson": [
+    {
+      "dependencies": {
+        "rxjs": "RXJS_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+        "webstomp-client": "WEBSTOMP_CLIENT_VERSION",
+      },
+    },
     {
       "devDependencies": {
         "eslint-config-prettier": "ESLINT_CONFIG_PRETTIER_VERSION",
@@ -5308,7 +5688,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
 }
 `;
 
-exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match application snapshot 1`] = `
+exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -5391,7 +5771,6 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -5466,6 +5845,7 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -5485,6 +5865,7 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -5531,7 +5912,12 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -5626,13 +6012,16 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "user": undefined,
   "webappEnumerationsDir": "src/main/webapp/app/shared/model/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -5886,6 +6275,18 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/shared/error/page-not-found.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/form/validated-form.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validated-form.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validators.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validators.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/constants.ts": {
     "stateCleared": "modified",
   },
@@ -5893,6 +6294,12 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
@@ -5923,6 +6330,9 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
@@ -5985,6 +6395,18 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -6007,6 +6429,9 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/reducer.utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/date-utils.ts": {
@@ -6129,7 +6554,7 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
 }
 `;
 
-exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -6150,6 +6575,18 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts, src/main/webapp/app/**/*.spec.tsx",
         "valueSep": ", ",
@@ -6157,10 +6594,12 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -6182,7 +6621,7 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
 }
 `;
 
-exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match application snapshot 1`] = `
+exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
@@ -6265,7 +6704,6 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -6341,6 +6779,7 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "generateInMemoryUserCredentials": true,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -6360,6 +6799,7 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -6406,7 +6846,12 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -6501,13 +6946,16 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "user": undefined,
   "webappEnumerationsDir": "src/main/webapp/app/shared/model/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -6764,6 +7212,18 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/app/shared/error/page-not-found.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/form/validated-form.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validated-form.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validators.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/form/validators.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/constants.ts": {
     "stateCleared": "modified",
   },
@@ -6771,6 +7231,15 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
@@ -6801,6 +7270,9 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
@@ -6863,6 +7335,18 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/app/shared/model/user.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/pagination/item-count.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/item-count.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/pagination/pagination.tsx": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/reducers/application-profile.spec.ts": {
     "stateCleared": "modified",
   },
@@ -6885,6 +7369,12 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/reducer.utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/cookie-utils.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/util/date-utils.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/util/date-utils.ts": {
@@ -7004,7 +7494,7 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
 }
 `;
 
-exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -7018,11 +7508,27 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   ],
   "addExternalResourceToRoot": [
     {
+      "comment": "sockjs-client requires the global object to be defined",
+      "resource": "<script>const global = globalThis;</script>",
+    },
+    {
       "comment": "Load react main",
       "resource": "<script type="module" src="./app/index.tsx"></script>",
     },
   ],
   "addSonarProperties": [
+    [
+      {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
     [
       {
         "key": "sonar.test.inclusions",
@@ -7032,10 +7538,12 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -7045,6 +7553,13 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     ],
   ],
   "mergeClientPackageJson": [
+    {
+      "dependencies": {
+        "rxjs": "RXJS_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+        "webstomp-client": "WEBSTOMP_CLIENT_VERSION",
+      },
+    },
     {
       "devDependencies": {
         "eslint-config-prettier": "ESLINT_CONFIG_PRETTIER_VERSION",
@@ -7059,7 +7574,7 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
 
 exports[`generator - react samples matrix should match snapshot 1`] = `
 {
-  "gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true)": {
+  "gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket": {
     "applicationType": "gateway",
     "authenticationType": "jwt",
     "clientFramework": "react",
@@ -7072,10 +7587,10 @@ exports[`generator - react samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": false,
   },
-  "gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true)": {
+  "gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket": {
     "applicationType": "gateway",
     "authenticationType": "oauth2",
     "clientFramework": "react",
@@ -7087,10 +7602,10 @@ exports[`generator - react samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": true,
   },
-  "microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false)": {
+  "microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no)": {
     "applicationType": "microservice",
     "authenticationType": "jwt",
     "clientFramework": "react",
@@ -7103,10 +7618,10 @@ exports[`generator - react samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": false,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": false,
   },
-  "microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false)": {
+  "microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no)": {
     "applicationType": "microservice",
     "authenticationType": "oauth2",
     "clientFramework": "react",
@@ -7118,10 +7633,10 @@ exports[`generator - react samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": true,
   },
-  "monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true)": {
+  "monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket": {
     "applicationType": "monolith",
     "authenticationType": "jwt",
     "clientFramework": "react",
@@ -7134,10 +7649,10 @@ exports[`generator - react samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
     "skipUserManagement": false,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": true,
   },
-  "monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false)": {
+  "monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no)": {
     "applicationType": "monolith",
     "authenticationType": "oauth2",
     "clientFramework": "react",
@@ -7149,10 +7664,10 @@ exports[`generator - react samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": false,
   },
-  "monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true)": {
+  "monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket": {
     "applicationType": "monolith",
     "authenticationType": "session",
     "clientFramework": "react",
@@ -7165,7 +7680,7 @@ exports[`generator - react samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": false,
   },
 }

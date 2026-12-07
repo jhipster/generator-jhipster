@@ -9,7 +9,6 @@
     "clientTheme": "none",
     "clientThemeVariant": "primary",
     "creationTimestamp": 1594452153587,
-    "databaseMigration": "loader",
     "databaseType": "cassandra",
     "dtoSuffix": "DTO",
     "enableTranslation": true,

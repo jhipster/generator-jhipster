@@ -156,7 +156,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
   }
 
   get [BaseGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get default() {
@@ -189,7 +189,8 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
           }
           // Regenerate sources
           this.log.info(`Regenerating sources using ${this.executable} executable`);
-          await this.spawn('npx', ['--no', this.executable, ...customCliOptions, ...DEFAULT_CLI_OPTIONS.split(' ')], {
+          // `--` stops npx from parsing the options that follow, like --force, as its own
+          await this.spawn('npx', ['--no', '--', this.executable, ...customCliOptions, ...DEFAULT_CLI_OPTIONS.split(' ')], {
             stdio: this.spawnStdio,
           });
         }
@@ -268,7 +269,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
   }
 
   get [BaseGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get end() {
@@ -284,7 +285,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
   }
 
   get [BaseGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   async rmRf(file: string) {

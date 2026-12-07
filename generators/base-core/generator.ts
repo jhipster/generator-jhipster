@@ -27,7 +27,10 @@ import latestVersion from 'latest-version';
 import get from 'lodash-es/get.js';
 import merge from 'lodash-es/merge.js';
 import set from 'lodash-es/set.js';
+import { isFileStateDeleted } from 'mem-fs-editor/state';
+import { minimatch } from 'minimatch';
 import semver, { lt as semverLessThan } from 'semver';
+import { globSync } from 'tinyglobby';
 import type { PackageJson, SetRequired } from 'type-fest';
 import { stringify as stringifyYaml } from 'yaml';
 import type Environment from 'yeoman-environment';
@@ -1151,7 +1154,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
         }
 
         if (existingTemplates.length > 1) {
-          const moreThanOneMessage = `Multiples templates were found for file ${sourceFile}, using the first
+          const moreThanOneMessage = `Multiple templates were found for file ${sourceFile}, using the first
 templates: ${JSON.stringify(existingTemplates, null, 2)}`;
           if (existingTemplates.length > 2) {
             this.log.warn(`Possible blueprint conflict detected: ${moreThanOneMessage}`);
@@ -1467,6 +1470,27 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
   }
 
   /**
+   * @experimental
+   * The files of the destination matching the patterns, relative to the destination root and sorted: the ones on the disk
+   * and the ones in memory, written by this generation, without the ones deleted in memory.
+   */
+  globDestinationFiles(patterns: string | string[]): string[] {
+    const cwd = this.destinationPath();
+    const patternList = [patterns].flat();
+    const files = new Set(globSync(patternList, { cwd, dot: true, onlyFiles: true }));
+    this.env.sharedFs.each(file => {
+      const relativePath = posixRelative(cwd.replaceAll('\\', '/'), file.path.replaceAll('\\', '/'));
+      if (relativePath.startsWith('..') || !patternList.some(pattern => minimatch(relativePath, pattern, { dot: true }))) return;
+      if (isFileStateDeleted(file)) {
+        files.delete(relativePath);
+      } else if (file.contents) {
+        files.add(relativePath);
+      }
+    });
+    return [...files].sort();
+  }
+
+  /**
    * Shallow clone or convert dependencies to placeholder if needed.
    */
   prepareDependencies<Dependencies extends Record<string, string>>(
@@ -1496,7 +1520,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
   /**
    * Load Java dependencies from a gradle catalog file.
    * @param javaDependencies
-   * @param gradleCatalog Gradle catalog file path, true for generator-jhipster's generator catalog of falsy for blueprint catalog
+   * @param gradleCatalog Gradle catalog file path, true for generator-jhipster's generator catalog or falsy for blueprint catalog
    */
   loadJavaDependenciesFromGradleCatalog(javaDependencies: Record<string, string>, gradleCatalogFile?: string): void;
   loadJavaDependenciesFromGradleCatalog(javaDependencies: Record<string, string>, mainGenerator: boolean): void;

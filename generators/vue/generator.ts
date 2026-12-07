@@ -33,7 +33,6 @@ import {
   isClientField,
 } from '../client/support/index.ts';
 import type { Field as ClientField } from '../client/types.ts';
-import type { Config as SpringBootConfig } from '../spring-boot/types.d.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntityFiles, writeEntityFiles } from './entity-files-vue.ts';
@@ -84,20 +83,6 @@ export class VueApplicationGenerator extends BaseApplicationGenerator<
   VueSource,
   VueFeatures
 > {}
-
-/** Whether the client validates the field with a rule some value fails: the blob sizes are not validated, a minimum length of one or less fails no value. */
-const hasClientValidation = (field: Field): boolean =>
-  Boolean(
-    field.fieldValidate &&
-    (field.fieldValidationRequired ||
-      (field.fieldValidationMinLength && Number(field.fieldValidateRulesMinlength) > 1) ||
-      field.fieldValidationMaxLength ||
-      field.fieldTypeInteger ||
-      field.fieldTypeLong ||
-      field.fieldValidationMin ||
-      field.fieldValidationMax ||
-      field.fieldValidationPattern),
-  );
 
 /** The rules of the field for useEntityValidation, as a TypeScript object literal. */
 const validationRules = (field: VueField, login: boolean): string => {
@@ -175,7 +160,7 @@ export default class VueGenerator extends VueApplicationGenerator {
   }
 
   get [VueApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -183,7 +168,13 @@ export default class VueGenerator extends VueApplicationGenerator {
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:eslint');
         await this.composeWithJHipster('jhipster:client:common');
-        if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {
+        if (this.jhipsterConfigWithDefaults.skipServer) {
+          // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
+          await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
+        }
+        // The client of a websocket of the backend, whichever it is.
+        const { websocket } = this.jhipsterConfigWithDefaults as { websocket?: string };
+        if (websocket && websocket !== 'no') {
           await this.composeWithJHipster('jhipster:client:encode-csrf-token');
         }
       },
@@ -191,7 +182,7 @@ export default class VueGenerator extends VueApplicationGenerator {
   }
 
   get [VueApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -364,7 +355,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get postPreparing() {
@@ -378,7 +369,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [BaseApplicationGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   get preparingEachEntityField() {
@@ -401,15 +392,20 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ entity, entityName }) {
+        // The Vue client addresses an entity by a single id.
+        if (entity.primaryKey?.composite && !entity.embedded && !entity.skipClient) {
+          throw new Error(`Composite primary keys are not supported by the Vue client yet (entity ${entityName}).`);
+        }
+      },
       prepareFieldValidation({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            vueClientValidation: () => hasClientValidation(field),
             vueInvalidValue: () => (field.fieldValidate ? invalidValue(field) : undefined),
             vueValidationRules: () => validationRules(field, Boolean(entity.builtInUserManagement && field.fieldName === 'login')),
           });
@@ -466,7 +462,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparingEachEntity);
+    return this.postPreparingEachEntity;
   }
 
   get default() {
@@ -509,14 +505,14 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
     return this.asWritingTaskGroup({
       async cleanup({ control, application }) {
         await control.cleanupFiles({
-          '9.5.0': [
+          '9.5.1': [
             // The login modal was replaced with a login page
             `${application.clientSrcDir}app/account/login-modal.ts`,
             `${application.clientSrcDir}app/account/login-modal.spec.ts`,
@@ -593,7 +589,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -605,7 +601,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -666,7 +662,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
       },
       addIndexAsset({ source, application }) {
         if (!application.clientBundlerVite) return;
-        if (application.communicationSpringWebsocket) {
+        if (application.websocketAny) {
           source.addExternalResourceToRoot!({
             resource: '<script>const global = globalThis;</script>',
             comment: 'sockjs-client requires the global object to be defined',
@@ -681,8 +677,8 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
         const { clientI18nDir, clientDistDir, clientSrcDir, temporaryDir } = application;
         source.addSonarProperties?.([
           { key: 'sonar.test.inclusions', value: `${clientSrcDir}app/**/*.spec.ts`, valueSep: ', ' },
-          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/TESTS-results-vitest.xml` },
-          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info` },
+          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/TESTS-results-vitest.xml`, valueSep: ', ' },
+          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info`, valueSep: ', ' },
           {
             key: 'sonar.exclusions',
             value: `${clientSrcDir}content/**/*.*, ${clientI18nDir}*.ts, ${clientDistDir}**/*.*`,
@@ -694,7 +690,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -704,7 +700,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   get end() {
@@ -721,7 +717,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

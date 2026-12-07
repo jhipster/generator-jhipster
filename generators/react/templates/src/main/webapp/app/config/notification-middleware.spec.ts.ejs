@@ -19,7 +19,7 @@
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (enableTranslation) { _%>
-import { TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 
 import { configureStore } from '@reduxjs/toolkit';
@@ -310,7 +310,7 @@ describe('Notification Middleware', () => {
   });
 
   it('should trigger an error toast message and return error for unknown error', () => {
-    expect(store.dispatch(UNKNOWN_ERROR).error.isAxiosError).toEqual(true);
+    expect(store.dispatch(UNKNOWN_ERROR).error.isAxiosError).toBe(true);
     expect(toast.error).toHaveBeenCalledWith('Unknown error!');
   });
 

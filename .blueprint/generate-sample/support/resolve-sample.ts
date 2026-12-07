@@ -104,7 +104,8 @@ export const resolveSample = (
 
   let jdlEntityNames: string[] = [];
   if (jdlEntity && jdlEntity !== 'none') {
-    jdlEntityNames = jdlEntity === '*' ? globSync('*', { cwd: jdlEntitiesSamplesFolder }) : jdlEntity.split(',');
+    // `*` takes the jdl entity samples but the optional ones, which are taken by name, like `*,composite-id`.
+    jdlEntityNames = jdlEntity.split(',').flatMap(name => (name === '*' ? globSync('*', { cwd: jdlEntitiesSamplesFolder }) : [name]));
   }
 
   const jdlSampleNames = jdlSamples?.split(',') ?? [];

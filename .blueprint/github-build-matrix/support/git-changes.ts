@@ -39,6 +39,7 @@ const patterns = {
   common: ['generators/{app,common,docker,languages}/**'],
   databaseChangelogWorkflow: [
     'generators/base-entity-changes/**',
+    'generators/base-application/generators/database-changelogs/**',
     '.github/workflows/generator-database-changelog-liquibase.yml',
     '.blueprint/github-build-matrix/samples/database-changelog.ts',
     '.blueprint/generate-sample/templates/samples/incremental-changelog-samples/**',

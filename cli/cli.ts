@@ -16,21 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import semver from 'semver';
-
-import { packageJson } from '../lib/index.ts';
-
 import { runJHipster } from './program.ts';
 import { done, logger } from './utils.ts';
-
-const currentNodeVersion = process.versions.node;
-const minimumNodeVersion = packageJson.engines.node;
-
-if (!process.argv.includes('--skip-checks') && !semver.satisfies(currentNodeVersion, minimumNodeVersion)) {
-  logger.fatal(
-    `You are running Node version ${currentNodeVersion}.\nJHipster requires Node version ${minimumNodeVersion}.\nPlease update your version of Node.`,
-  );
-}
 
 export default runJHipster().catch(done);
 

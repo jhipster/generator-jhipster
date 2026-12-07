@@ -164,7 +164,7 @@ const command = {
       prompt: ({ jhipsterConfigWithDefaults: config }) => ({
         when: answers => [ANGULAR, REACT, VUE].includes(answers.clientFramework ?? config.clientFramework),
         type: 'checkbox',
-        message: 'Besides Jest/Vitest, which testing frameworks would you like to use?',
+        message: 'Besides Vitest, which testing frameworks would you like to use?',
         default: () => [CYPRESS, PLAYWRIGHT].filter(framework => config.testFrameworks?.includes(framework)),
       }),
       choices: [

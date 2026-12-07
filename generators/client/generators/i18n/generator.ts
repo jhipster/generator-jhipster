@@ -17,12 +17,15 @@
  * limitations under the License.
  */
 
-import { startCase } from '../../../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../../../base-application/generator.ts';
-import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
-import { getEnumInfo } from '../../../base-application/support/enum.ts';
 import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
+import {
+  getEntityEnumTranslations,
+  getEntityMenuTranslationValue,
+  getEntityTranslationContext,
+} from '../../../languages/generators/i18n-bootstrap/internal/entity-translations.ts';
+import { PROJECT_TRANSLATIONS_FOLDER } from '../../../languages/support/constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 
 export default class I18NGenerator extends ClientApplicationGenerator {
@@ -47,7 +50,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -67,7 +70,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -92,7 +95,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -131,7 +134,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -152,13 +155,27 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           'reset',
           ...(application.generateUserRegistration ? ['activate'] : []),
           ...(application.withAdminUi ? ['configuration', 'logs', 'metrics', 'health'] : []),
-          ...((application as any).communicationSpringWebsocket ? ['tracker'] : []),
+          ...((application as any).generateUserTracker ? ['tracker'] : []),
           ...(application.applicationTypeGateway ? ['gateway'] : []),
         ];
         application.writeTranslationFiles({
           files,
           destinationFile: (languageTag, file) => `${application.clientI18nDir}${languageTag}/${file}.json`,
         });
+        // The output templates of the translation files of the project, rendered for the client only: the generators read the
+        // `.json` files beside them, merged into the translations.
+        if (application.enableTranslation) {
+          for (const { languageTag } of application.translationLanguages) {
+            const folder = `${PROJECT_TRANSLATIONS_FOLDER}/${languageTag}/`;
+            for (const path of this.globDestinationFiles(`${folder}*.json.ejs`)) {
+              const file = path.slice(folder.length, -'.json.ejs'.length);
+              this.fs.copyTpl(this.destinationPath(path), this.destinationPath(`${application.clientI18nDir}${languageTag}/${file}.json`), {
+                ...application,
+                lang: languageTag,
+              });
+            }
+          }
+        }
       },
       async writeEntityFiles({ application, entities }) {
         // The fields the clients skip have no translation.
@@ -169,58 +186,42 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           entitiesToWriteTranslationFor.push(application.userManagement);
         }
 
-        // Copy each
-        const { clientI18nDir, baseName, clientSrcDir, frontendAppName } = application;
-        for (const entity of entitiesToWriteTranslationFor) {
-          if (entity.builtInUserManagement) {
-            application.writeTranslationFiles({
-              files: ['user-management'],
-              destinationFile: (languageTag, file) => `${clientI18nDir}${languageTag}/${file}.json`,
-            });
-            continue;
-          }
+        // The translation of each entity, without the fields the clients skip, is built when it is written.
+        const { i18nKeyRoot, clientI18nDir } = application;
+        const destinationFile = (languageTag: string, file: string) => `${clientI18nDir}${languageTag}/${file}.json`;
+        for (const entity of entitiesToWriteTranslationFor.filter(entity => !entity.builtInUserManagement)) {
           for (const { languageTag } of application.translationLanguages) {
-            // The content type field of a blob is shown with its blob, under the translation of the blob.
-            const context = {
-              ...entity,
-              fields: entity.fields.filter(field => !isContentTypeField(field)),
-              baseName,
-              clientSrcDir,
-              clientI18nDir,
-              frontendAppName,
-              lang: languageTag,
-            };
-            application.addTranslation({
+            application.loadTranslation({
               languageTag,
-              destinationFile: `${clientI18nDir}${languageTag}/${entity.entityTranslationKey}.json`,
-              translation: application.getEntityTranslation(languageTag, context),
+              file: entity.entityTranslationKey,
+              translation: application.getEntityTranslation(languageTag, getEntityTranslationContext(application, entity, languageTag)),
             });
           }
         }
-
-        for (const entity of entities.filter(entity => !entity.skipClient && !entity.builtInUser)) {
-          for (const field of entity.fields) {
-            if (!field.fieldIsEnum || field.clientConstantsAsValues) continue;
-            const { clientRootFolder, enumInstance, enumName, enumValues } = getEnumInfo(field, entity.clientRootFolder);
-            for (const { languageTag } of application.translationLanguages) {
-              application.addTranslation({
-                languageTag,
-                destinationFile: `${clientI18nDir}${languageTag}/${clientRootFolder}${enumInstance}.json`,
-                translation: {
-                  [frontendAppName]: {
-                    [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
-                  },
-                },
-              });
-            }
-          }
-        }
+        application.writeTranslationFiles({
+          files: entitiesToWriteTranslationFor.map(entity =>
+            entity.builtInUserManagement ? 'user-management' : entity.entityTranslationKey,
+          ),
+          destinationFile,
+        });
+        // The translations of the enums loaded once each entity is prepared.
+        application.writeTranslationFiles({
+          // Once each: the entities sharing an enum share its file.
+          files: [
+            ...new Set(
+              entities
+                .filter(entity => !entity.skipClient && !entity.builtInUser)
+                .flatMap(entity => getEntityEnumTranslations(entity, i18nKeyRoot).map(({ file }) => file)),
+            ),
+          ],
+          destinationFile,
+        });
       },
     });
   }
 
   get [BaseApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -238,7 +239,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -250,7 +251,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
             application.translationLanguages.map(({ languageTag }) => ({
               language: languageTag,
               translationKey: entity.entityTranslationKeyMenu,
-              translationValue: entity.entityNameHumanized ?? startCase(entity.entityNameCapitalized),
+              translationValue: getEntityMenuTranslationValue(entity),
             })),
           );
         if (translationKeys.length > 0) {
@@ -261,7 +262,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   migrateLanguages(languagesToMigrate: Record<string, string>) {

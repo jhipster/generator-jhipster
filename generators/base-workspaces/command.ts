@@ -82,7 +82,6 @@ const command = {
         alias: 'serviceDiscovery',
         type: String,
       },
-      default: 'consul',
       scope: 'storage',
     },
   },

@@ -40,7 +40,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "name": "ng-default-additional",
       "entity": "none",
       "app-sample": "ng-default",
-      "jdl-entity": "*",
+      "jdl-entity": "*,composite-id",
       "generatorOptions": {
         "removeNeedles": true,
         "e2eTls": true
@@ -66,7 +66,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "name": "ng-default-additional-playwright",
       "entity": "none",
       "app-sample": "ng-default-playwright",
-      "jdl-entity": "*",
+      "jdl-entity": "*,composite-id",
       "generatorOptions": {
         "removeNeedles": true,
         "testFrameworks": [
@@ -94,7 +94,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "name": "ng-default-playwright-tls",
       "entity": "none",
       "app-sample": "ng-default-playwright",
-      "jdl-entity": "*",
+      "jdl-entity": "*,composite-id",
       "generatorOptions": {
         "testFrameworks": [
           "playwright"
@@ -369,7 +369,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "skip-backend-tests": "false",
       "skip-frontend-tests": "false",
       "name": "ng-webflux-psql-additional",
-      "jdl-samples": "webflux-psql,custom-domain",
+      "jdl-samples": "webflux-psql,custom-domain,custom-id",
       "workspaces": "false",
       "disabled": false,
       "build-jhipster-bom": true,

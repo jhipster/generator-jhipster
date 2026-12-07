@@ -23,14 +23,14 @@ import { testBootstrapEntities } from '../../../../test/support/bootstrap-tests.
 
 import Generator from './generator.ts';
 
-import { shouldSupportFeatures } from '#test-support';
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, result } from '#testing';
 
 const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basename(import.meta.dirname)}`;
 
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
-  // describe('blueprint support', () => testBlueprintSupport(generator, { bootstrapGenerator: true }));
+  describe('blueprint support', () => testBlueprintSupport(generator, { bootstrapGenerator: true }));
 
   describe('with defaults options', () => {
     before(async () => {

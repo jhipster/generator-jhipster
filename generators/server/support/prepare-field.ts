@@ -16,9 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import assert from 'node:assert';
-
-import { databaseTypes, entityOptions } from '../../../lib/jhipster/index.ts';
+import { databaseTypes } from '../../../lib/jhipster/index.ts';
 import { snakeCase } from '../../../lib/utils/string-utils.ts';
 import { prepareFieldColumnForDatabase } from '../../base-application/generators/database-bootstrap/support/index.ts';
 import type CoreGenerator from '../../base-core/generator.ts';
@@ -28,21 +26,6 @@ import type { Field as SpringBootField } from '../../spring-boot/types.d.ts';
 import type { Application as ServerApplication, Entity as ServerEntity, Field as ServerField } from '../types.d.ts';
 
 const { MYSQL, SQL } = databaseTypes;
-const { MapperTypes } = entityOptions;
-
-const { MAPSTRUCT } = MapperTypes;
-
-/** @deprecated */
-export const prepareMapstructField = (entity: ServerEntity, field: SpringBootField): SpringBootField => {
-  if (field.mapstructExpression) {
-    assert.equal(entity.dto, MAPSTRUCT, `@MapstructExpression requires an Entity with mapstruct dto [${entity.name}.${field.fieldName}].`);
-    // Remove from Entity.java and liquibase.
-    field.transient = true;
-    // Disable update form.
-    field.readonly = true;
-  }
-  return field;
-};
 
 /** @deprecated
  * TODO move to mutations

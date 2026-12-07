@@ -16,11 +16,12 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { Alert, Button, Form } from 'react-bootstrap';
-import { Translate, ValidatedField, translate } from 'react-jhipster';
+import { Alert, Button } from 'react-bootstrap';
+import { ValidatedField, ValidatedForm } from 'app/shared/form/validated-form';
+import { Translate, translate } from 'app/shared/language/translate';
 import { Link, Navigate, useLocation } from 'react-router';
 
-import { type FieldError, type FieldValues, useForm } from 'react-hook-form';
+import { type FieldValues } from 'react-hook-form';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import PageTitle from 'app/shared/layout/page-title';
@@ -32,12 +33,6 @@ export const Login = () => {
   const loginError = useAppSelector(state => state.authentication.loginError);
   const redirectMessage = useAppSelector(state => state.authentication.redirectMessage);
   const pageLocation = useLocation();
-
-  const {
-    handleSubmit,
-    register,
-    formState: { errors, touchedFields },
-  } = useForm({ mode: 'onTouched' });
 
   const handleLogin = (credentials: FieldValues) => dispatch(login(credentials as IAuthParams));
 
@@ -69,7 +64,7 @@ export const Login = () => {
             </Translate>
           </Alert>
         )}
-        <Form onSubmit={handleSubmit(handleLogin)} noValidate>
+        <ValidatedForm onSubmit={handleLogin} noValidate>
           <ValidatedField
             name="username"
             label={translate('global.form.username.label')}
@@ -78,9 +73,6 @@ export const Login = () => {
             autoFocus
             data-cy="username"
             validate={{ required: { value: true, message: translate('entity.validation.required') } }}
-            register={register}
-            error={errors.username as FieldError}
-            isTouched={touchedFields.username}
           />
           <ValidatedField
             name="password"
@@ -90,24 +82,19 @@ export const Login = () => {
             required
             data-cy="password"
             validate={{ required: { value: true, message: translate('entity.validation.required') } }}
-            register={register}
-            error={errors.password as FieldError}
-            isTouched={touchedFields.password}
           />
 <%_ if (authenticationUsesRememberMe) { _%>
           <ValidatedField
             name="rememberMe"
             type="checkbox"
-            check
             label={translate('login.form.rememberme')}
             value={true}
-            register={register}
           />
 <%_ } _%>
           <Button variant="primary" type="submit" data-cy="submit">
             <Translate contentKey="login.form.button">Sign in</Translate>
           </Button>
-        </Form>
+        </ValidatedForm>
 <%_ if (generateUserManagement) { _%>
       <Alert variant="warning" className="mt-3">
         <Link to="/account/reset/request" data-cy="forgetYourPasswordSelector">

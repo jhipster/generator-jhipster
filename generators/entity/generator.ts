@@ -27,9 +27,10 @@ import { APPLICATION_TYPE_GATEWAY, APPLICATION_TYPE_MICROSERVICE } from '../../l
 import { reservedKeywords } from '../../lib/jhipster/index.ts';
 import { upperFirst } from '../../lib/utils/string-utils.ts';
 import type { Features } from '../base/types.ts';
+import { hibernateSnakeCase } from '../base-application/generators/database-bootstrap/support/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { JHIPSTER_CONFIG_DIR } from '../generator-constants.ts';
-import { getDBTypeFromDBValue, hibernateSnakeCase } from '../server/support/index.ts';
+import { getDBTypeFromDBValue } from '../server/support/index.ts';
 
 import {
   askForDTO,
@@ -144,7 +145,7 @@ export default class EntityGenerator extends BaseApplicationGenerator<EntityEnti
   }
 
   get [BaseApplicationGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get prompting() {
@@ -155,7 +156,7 @@ export default class EntityGenerator extends BaseApplicationGenerator<EntityEnti
   }
 
   get [BaseApplicationGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
+    return this.prompting;
   }
 
   get postPreparing() {
@@ -266,7 +267,7 @@ The entity ${entityName} is being created.
   }
 
   get [BaseApplicationGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -279,7 +280,7 @@ The entity ${entityName} is being created.
   }
 
   get [BaseApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

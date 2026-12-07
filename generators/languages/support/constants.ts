@@ -17,3 +17,9 @@
  * limitations under the License.
  */
 export const CONTEXT_DATA_SUPPORTED_LANGUAGES = 'jhipster:supportedLanguages';
+
+/**
+ * The folder of the translation files of a project, `<folder>/<language>/<file>.json`, merged into the translations of the
+ * application, and of their output templates for the client, `<file>.json.ejs`.
+ */
+export const PROJECT_TRANSLATIONS_FOLDER = '.blueprint/i18n';

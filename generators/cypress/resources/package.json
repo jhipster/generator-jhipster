@@ -4,12 +4,12 @@
   },
   "devDependencies": {
     "@cypress/schematic": "6.0.0",
-    "cypress": "16.4.0",
+    "cypress": "16.5.0",
     "cypress-audit": "1.1.0",
     "cypress-terminal-report": "7.5.0",
     "eslint-plugin-cypress": "7.2.0",
-    "lighthouse": "13.6.0",
-    "monocart-coverage-reports": "3.3.0"
+    "lighthouse": "13.7.0",
+    "monocart-coverage-reports": "3.3.1"
   },
   "packageManager": "npm@12"
 }

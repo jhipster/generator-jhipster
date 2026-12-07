@@ -30,7 +30,7 @@ import type { Source as CommonSource } from '../common/types.ts';
 import { ADD_SPRING_MILESTONE_REPOSITORY } from '../generator-constants.ts';
 import { addJavaImport, createKeyStore, javaBeanCase } from '../java/support/index.ts';
 import type { JavaArtifactType } from '../java-simple-application/types.ts';
-import { insertContentIntoApplicationProperties } from '../server/support/index.ts';
+import { compositeIdFieldTypes, insertContentIntoApplicationProperties } from '../server/support/index.ts';
 
 import cleanupTask from './cleanup.ts';
 import { writeFiles as writeEntityFiles } from './entity-files.ts';
@@ -48,7 +48,7 @@ import type {
 } from './types.ts';
 
 const { CAFFEINE, EHCACHE, HAZELCAST, INFINISPAN, MEMCACHED, REDIS } = cacheTypes;
-const { NO: NO_WEBSOCKET, SPRING_WEBSOCKET } = websocketTypes;
+const { SPRING_WEBSOCKET } = websocketTypes;
 const { CASSANDRA, COUCHBASE, MONGODB, NEO4J, SQL } = databaseTypes;
 const { ELASTICSEARCH } = searchEngineTypes;
 
@@ -125,7 +125,7 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -214,7 +214,7 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get composingComponent() {
@@ -235,11 +235,17 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
   }
 
   get [BaseApplicationGenerator.COMPOSING_COMPONENT]() {
-    return this.delegateTasksToBlueprint(() => this.composingComponent);
+    return this.composingComponent;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
+      backendSupportsCompositePrimaryKey({ application }) {
+        // The imperative SQL applications support composite primary keys.
+        if (!application.reactive && application.databaseTypeSql) {
+          mutateDefaults(application, { backendSupportsCompositePrimaryKey: true });
+        }
+      },
       loading({ applicationDefaults }) {
         applicationDefaults({
           communicationSpringWebsocket: ({ websocket }) => websocket === SPRING_WEBSOCKET,
@@ -258,17 +264,6 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
             }),
           );
         });
-      },
-      checksWebsocket({ application }) {
-        const { websocket } = application;
-        if (websocket && websocket !== NO_WEBSOCKET) {
-          if (application.reactive) {
-            throw new Error('Spring Websocket is not supported with reactive applications.');
-          }
-          if (application.applicationType === APPLICATION_TYPE_MICROSERVICE) {
-            throw new Error('Spring Websocket is not supported with microservice applications.');
-          }
-        }
       },
       loadSpringBootBom({ application }) {
         if (this.useVersionPlaceholders) {
@@ -455,7 +450,7 @@ ${classProperties
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get postPreparing() {
@@ -473,7 +468,7 @@ ${classProperties
   }
 
   get [BaseApplicationGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   get preparingEachEntityRelationship() {
@@ -500,7 +495,68 @@ ${classProperties
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
+  }
+
+  get postPreparingEachEntity() {
+    return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ application, entity, entityName }) {
+        const { primaryKey } = entity;
+        if (!primaryKey?.composite || entity.embedded) return;
+
+        // The server of an entity of another application, like a microservice entity in a gateway, is not generated here.
+        if (!entity.skipServer) {
+          const unsupported = (reason: string): never => {
+            throw new Error(`Composite primary keys are not supported ${reason} yet (entity ${entityName}).`);
+          };
+          if (application.reactive) unsupported('by reactive applications');
+          if (!application.databaseTypeSql) unsupported(`with the "${application.databaseType}" database`);
+          if (entity.dtoMapstruct) unsupported('with MapStruct DTOs');
+          if (entity.jpaMetamodelFiltering) unsupported('with JPA metamodel filtering');
+          if (entity.searchEngineAny) unsupported('with a search engine');
+          if (entity.relationships.some(relationship => relationship.id)) unsupported('with @Id relationships');
+          const unsupportedFields = primaryKey.ownFields!.filter(field => !compositeIdFieldTypes.includes(field.javaFieldType));
+          if (unsupportedFields.length > 0) {
+            throw new Error(
+              `Composite primary key field type(s) ${unsupportedFields
+                .map(field => `"${field.fieldType}" (${field.fieldName})`)
+                .join(', ')} of entity ${entityName} are not supported yet. Supported types are: ${compositeIdFieldTypes.join(', ')}.`,
+            );
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
+    return this.postPreparingEachEntity;
+  }
+
+  get default() {
+    return this.asDefaultTaskGroup({
+      prepareSortsCompositePrimaryKeys({ application, entities }) {
+        mutateDefaults(application, {
+          sortsCompositePrimaryKeys: entities.some(entity => entity.primaryKey?.composite && !entity.embedded && !entity.skipServer),
+        });
+      },
+      checkCompositeKeyRelationships({ entities }) {
+        // A relationship to a composite key entity is not supported: the related entity's id is a synthetic key class
+        // that neither the REST layer nor the client knows how to serialize or look up.
+        for (const entity of entities) {
+          for (const relationship of entity.relationships) {
+            if (relationship.otherEntity.primaryKey?.composite) {
+              throw new Error(
+                `Relationships to entities with a composite primary key are not supported yet (${entity.name} -> ${relationship.otherEntity.name}).`,
+              );
+            }
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.DEFAULT]() {
+    return this.default;
   }
 
   get writing() {
@@ -513,7 +569,7 @@ ${classProperties
             `${application.javaPackageSrcDir}config/JacksonConfiguration.java`,
           ],
         });
-        if (control.isJhipsterVersionLessThan('9.4.1')) {
+        if (control.isJhipsterVersionLessThan('9.5.1')) {
           // The sample KeyStore was renamed: the one of the project is kept, under its new name.
           const oldKeyStoreFile = this.destinationPath(`${application.srcMainResources}config/tls/keystore.p12`);
           const keyStoreFile = this.destinationPath(`${application.srcMainResources}config/tls/keystore-samples.p12`);
@@ -552,7 +608,7 @@ ${classProperties
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -562,7 +618,7 @@ ${classProperties
   }
 
   get [BaseApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -894,7 +950,7 @@ if (os.isMacOsX() && !arch.isAmd64()) {
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get end() {
@@ -930,6 +986,6 @@ in your ${chalk.yellow.bold(`${application.srcMainResources}config/application.y
   }
 
   get [BaseApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 }

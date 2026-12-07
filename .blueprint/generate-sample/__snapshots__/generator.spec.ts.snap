@@ -285,6 +285,9 @@ exports[`generator - generate-sample with ng-default-additional (star jdl-entity
   "02-authority-relationship.jdl": {
     "stateCleared": "modified",
   },
+  "composite-id.jdl": {
+    "stateCleared": "modified",
+  },
   "custom-domain.jdl": {
     "stateCleared": "modified",
   },
@@ -317,6 +320,9 @@ exports[`generator - generate-sample with ng-default-additional-playwright (star
   "02-authority-relationship.jdl": {
     "stateCleared": "modified",
   },
+  "composite-id.jdl": {
+    "stateCleared": "modified",
+  },
   "custom-domain.jdl": {
     "stateCleared": "modified",
   },
@@ -341,6 +347,9 @@ exports[`generator - generate-sample with ng-default-additional-playwright (star
 exports[`generator - generate-sample with ng-webflux-psql-additional (specific jdl-samples) should match matrix value snapshot 1`] = `
 {
   "custom-domain.jdl": {
+    "stateCleared": "modified",
+  },
+  "custom-id.jdl": {
     "stateCleared": "modified",
   },
   "webflux-psql.jdl": {

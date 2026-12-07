@@ -16,15 +16,18 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, <%- enableTranslation ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 
 import axios from 'axios';
 <%_ if (enableTranslation) { _%>
-import { TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 
 <%_ if (authenticationTypeJwt) { _%>
 import { AUTHENTICATION_TOKEN_KEY } from 'app/shared/jhipster/constants';
+<%_ } _%>
+<%_ if (enableTranslation) { _%>
+import { clearStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
 
 import setupAxiosInterceptors from './axios-interceptor';
@@ -54,7 +57,6 @@ describe('Axios Interceptor', () => {
       expect(onUnauthenticated).toHaveBeenCalledTimes(1);
     });
     it('onResponseError does not call onUnauthenticated for other errors', async () => {
-      onUnauthenticated.mockClear();
       const serverError = { status: 500 };
       await expect((axios.interceptors.response as any).handlers[0].rejected(serverError)).rejects.toBe(serverError);
       const networkError = {};
@@ -64,9 +66,9 @@ describe('Axios Interceptor', () => {
     it('onRequestSuccess sends the language of the application', () => {
       expect((axios.interceptors.request as any).handlers[0].fulfilled({ headers: {} }).headers['Accept-Language']).toEqual('<%- nativeLanguage %>');
 <%_ if (enableTranslation) { _%>
-      sessionStorage.setItem('locale', JSON.stringify('xx'));
+      onTestFinished(clearStoredLocale);
+      storeLocale('xx');
       expect((axios.interceptors.request as any).handlers[0].fulfilled({ headers: {} }).headers['Accept-Language']).toEqual('xx');
-      sessionStorage.removeItem('locale');
       TranslatorContext.setLocale('yy');
       expect((axios.interceptors.request as any).handlers[0].fulfilled({ headers: {} }).headers['Accept-Language']).toEqual('yy');
 <%_ } _%>

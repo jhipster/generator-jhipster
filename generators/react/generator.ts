@@ -29,7 +29,6 @@ import {
   generateEntityClientImports as formatEntityClientImports,
   isClientField,
 } from '../client/support/index.ts';
-import type { Config as SpringBootConfig } from '../spring-boot/types.d.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntitiesFiles, writeEntitiesFiles } from './entity-files-react.ts';
@@ -117,7 +116,7 @@ export default class ReactGenerator extends ReactApplicationGenerator {
   }
 
   get [ReactApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -125,9 +124,15 @@ export default class ReactGenerator extends ReactApplicationGenerator {
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:eslint');
         await this.composeWithJHipster('jhipster:client:common');
+        if (this.jhipsterConfigWithDefaults.skipServer) {
+          // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
+          await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
+        }
         // The models of the entities are the types of the REST API.
         await this.composeWithJHipster('jhipster:client:rest-domain');
-        if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {
+        // The client of a websocket of the backend, whichever it is.
+        const { websocket } = this.jhipsterConfigWithDefaults as { websocket?: string };
+        if (websocket && websocket !== 'no') {
           await this.composeWithJHipster('jhipster:client:encode-csrf-token');
         }
       },
@@ -135,7 +140,7 @@ export default class ReactGenerator extends ReactApplicationGenerator {
   }
 
   get [ReactApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -268,7 +273,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get postPreparing() {
@@ -282,7 +287,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   get preparingEachEntity() {
@@ -297,7 +302,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
@@ -321,11 +326,17 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ entity, entityName }) {
+        // The React client addresses an entity by a single id.
+        if (entity.primaryKey?.composite && !entity.embedded && !entity.skipClient) {
+          throw new Error(`Composite primary keys are not supported by the React client yet (entity ${entityName}).`);
+        }
+      },
       prepareEntityModel({ entity }) {
         // The fields the clients skip are left out of the model.
         const fieldsWithoutId = entity.fields.filter(field => !field.id && isClientField(field));
@@ -349,7 +360,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparingEachEntity);
+    return this.postPreparingEachEntity;
   }
 
   get default() {
@@ -370,7 +381,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
@@ -394,7 +405,7 @@ ${comment}
             'webpack/logo-jhipster.png',
             [application.microfrontend, 'webpack/webpack.microfrontend.js'],
           ],
-          '9.5.0': [`${application.clientSrcDir}app/modules/login/login-modal.tsx`],
+          '9.5.1': [`${application.clientSrcDir}app/modules/login/login-modal.tsx`],
         });
       },
       cleanupOldFilesTask,
@@ -403,7 +414,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -414,7 +425,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -427,7 +438,7 @@ ${comment}
         });
       },
       addIndexAsset({ application, source }) {
-        if (application.communicationSpringWebsocket) {
+        if (application.websocketAny) {
           source.addExternalResourceToRoot!({
             resource: '<script>const global = globalThis;</script>',
             comment: 'sockjs-client requires the global object to be defined',
@@ -439,8 +450,8 @@ ${comment}
         });
       },
       addWebsocketDependencies({ application, source }) {
-        const { communicationSpringWebsocket, nodeDependencies } = application;
-        if (communicationSpringWebsocket) {
+        const { websocketAny, nodeDependencies } = application;
+        if (websocketAny) {
           source.mergeClientPackageJson!({
             dependencies: {
               rxjs: nodeDependencies.rxjs,
@@ -454,8 +465,8 @@ ${comment}
         const { clientI18nDir, clientDistDir, clientSrcDir, temporaryDir } = application;
         source.addSonarProperties?.([
           { key: 'sonar.test.inclusions', value: `${clientSrcDir}app/**/*.spec.ts, ${clientSrcDir}app/**/*.spec.tsx`, valueSep: ', ' },
-          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/TESTS-results-vitest.xml` },
-          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info` },
+          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/TESTS-results-vitest.xml`, valueSep: ', ' },
+          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info`, valueSep: ', ' },
           {
             key: 'sonar.exclusions',
             value: `${clientSrcDir}content/**/*.*, ${clientI18nDir}*.ts, ${clientDistDir}**/*.*`,
@@ -467,7 +478,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -477,7 +488,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   get end() {
@@ -494,7 +505,7 @@ ${comment}
   }
 
   get [ReactApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

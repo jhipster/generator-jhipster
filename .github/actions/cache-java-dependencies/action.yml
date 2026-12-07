@@ -29,7 +29,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: jhipster/actions/setup-runner@v2
+    - uses: jhipster/actions/setup-runner@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
       with:
         binary-dir: ${{ github.workspace }}/generator-jhipster/bin
         npm-cache: false

@@ -256,7 +256,7 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -288,7 +288,7 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -320,7 +320,7 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -347,7 +347,7 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -398,7 +398,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -432,7 +432,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -467,7 +467,7 @@ describe('generator - Docker Compose', () => {
         monitoring: PROMETHEUS,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -501,7 +501,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -535,7 +535,7 @@ describe('generator - Docker Compose', () => {
           clusteredDbApps: ['04-mongo'],
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -566,7 +566,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -597,7 +597,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -669,7 +669,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot({
         'docker-compose/realm-config/jhipster-realm.json': {
           contents: expect.any(String),
@@ -705,7 +705,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -736,7 +736,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: ['10-couchbase'],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -768,7 +768,7 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {

@@ -27,9 +27,11 @@ type DatabaseTypeDependencies = {
 };
 
 export const getTestcontainerSupport = ({
+  baseName,
   databaseType,
   dockerContainers,
 }: {
+  baseName: string;
   databaseType: string;
   dockerContainers: Record<string, string>;
 }): TestcontainerSupport => {
@@ -38,7 +40,7 @@ export const getTestcontainerSupport = ({
       mariadb: {
         testcontainerClass: 'MariaDBContainer',
         testcontainerClassPackage: 'org.testcontainers.mariadb',
-        testcontainerClassInitialization: '',
+        testcontainerClassInitialization: `.withDatabaseName("${baseName}")`,
         testcontainerDockerImageName: dockerContainers.mariadb,
       },
       mssql: {
@@ -52,13 +54,14 @@ export const getTestcontainerSupport = ({
       mysql: {
         testcontainerClass: 'MySQLContainer',
         testcontainerClassPackage: 'org.testcontainers.mysql',
-        testcontainerClassInitialization: '.withConfigurationOverride("conf/mysql")',
+        testcontainerClassInitialization: `.withDatabaseName("${baseName}")
+                .withConfigurationOverride("conf/mysql")`,
         testcontainerDockerImageName: dockerContainers.mysql,
       },
       postgresql: {
         testcontainerClass: 'PostgreSQLContainer',
         testcontainerClassPackage: 'org.testcontainers.postgresql',
-        testcontainerClassInitialization: '',
+        testcontainerClassInitialization: `.withDatabaseName("${baseName}")`,
         testcontainerDockerImageName: dockerContainers.postgresql,
       },
     }[databaseType] ?? {

@@ -22,6 +22,7 @@ import axios, { type AxiosResponse } from 'axios';
 
 import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
 import { type RequestOptions } from '@/composables';
+import { entityUrl } from '@/shared/jhipster/entity-url';
 import buildPaginationQueryOpts, { type PaginationQuery } from '@/utils/sorts';
 
 const baseApiUrl = '<%- entityApi %>api/<%- entityApiUrl %>';
@@ -38,7 +39,7 @@ export default class <%- entityAngularName %>Service {
 <%_ } _%>
 
   async find(<%- primaryKey.name %>: string | number, { signal }: RequestOptions = {}) : Promise<I<%- entityAngularName %>> {
-    const res = await axios.get(`${baseApiUrl}/${<%- primaryKey.name %>}`, { signal });
+    const res = await axios.get(entityUrl(baseApiUrl, <%- primaryKey.name %>), { signal });
     return res.data;
   }
 
@@ -49,7 +50,7 @@ export default class <%- entityAngularName %>Service {
 <%_ if (!readOnly) { _%>
 
   delete(<%- primaryKey.name %>: <%- primaryKey.tsType %>) : Promise<AxiosResponse<void>> {
-    return axios.delete(`${baseApiUrl}/${<%- primaryKey.name %>}`);
+    return axios.delete(entityUrl(baseApiUrl, <%- primaryKey.name %>));
   }
 
   async create(entity: I<%- entityAngularName %>) : Promise<I<%- entityAngularName %>> {
@@ -58,12 +59,12 @@ export default class <%- entityAngularName %>Service {
   }
 
   async update(entity: I<%- entityAngularName %>) : Promise<I<%- entityAngularName %>> {
-    const res = await axios.put(`${baseApiUrl}/${entity.<%- primaryKey.name %>}`, entity);
+    const res = await axios.put(entityUrl(baseApiUrl, entity.<%- primaryKey.name %>!), entity);
     return res.data;
   }
 
   async partialUpdate(entity: I<%- entityAngularName %>) : Promise<I<%- entityAngularName %>> {
-    const res = await axios.patch(`${baseApiUrl}/${entity.<%- primaryKey.name %>}`, entity);
+    const res = await axios.patch(entityUrl(baseApiUrl, entity.<%- primaryKey.name %>!), entity);
     return res.data;
   }
 <%_ } _%>

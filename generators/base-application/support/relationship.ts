@@ -34,11 +34,11 @@ const { NO: NO_DATABASE, SQL, NEO4J } = databaseTypes;
 
 /**
  * The version from which a back reference without a name is named after its relationship, see `backReferenceName`.
- * A build of main records `9.4.1-snapshot`, which sorts below `9.4.1`, so its applications are not taken for older ones.
+ * A build of main records `9.5.1-snapshot`, which sorts below `9.5.1`, so its applications are not taken for older ones.
  */
-export const DERIVED_BACK_REFERENCE_NAME_VERSION = '9.4.1-snapshot';
+export const DERIVED_BACK_REFERENCE_NAME_VERSION = '9.5.1-snapshot';
 
-/** Whether the application on the disk names the back references after the entity: written by a version older than 9.4.1. */
+/** Whether the application on the disk names the back references after the entity: written by a version older than 9.5.1. */
 export const hasLegacyBackReferenceNames = (control: { isJhipsterVersionLessThan(version: string): boolean }): boolean =>
   control.isJhipsterVersionLessThan(DERIVED_BACK_REFERENCE_NAME_VERSION);
 

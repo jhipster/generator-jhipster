@@ -60,6 +60,9 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
   });
 
   beforeEach(() => {
+    cy.intercept('GET', '/<%- baseApi + entityApiUrl %>+(?*|)').as('entitiesRequest');
+    cy.intercept('POST', '/<%- baseApi + entityApiUrl %>').as('postEntityRequest');
+    cy.intercept('DELETE', '/<%- baseApi + entityApiUrl %><%- primaryKey.fields.map(() => '/*').join('') %>').as('deleteEntityRequest');
     cy.login(username, password);
   });
 
@@ -84,12 +87,6 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
   <%_ } _%>
 
 <%_ } _%>
-  beforeEach(() => {
-    cy.intercept('GET', '/<%- baseApi + entityApiUrl %>+(?*|)').as('entitiesRequest');
-    cy.intercept('POST', '/<%- baseApi + entityApiUrl %>').as('postEntityRequest');
-    cy.intercept('DELETE', '/<%- baseApi + entityApiUrl %>/*').as('deleteEntityRequest');
-  });
-
 <%_ if (e2eRequiredOtherEntities.length > 0) { _%>
   <%_ if (skipCreateTest) { _%>
   /* Disabled due to incompatibility
@@ -113,7 +110,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
     if (<%- entityInstance %>) {
       cy.authenticatedRequest({
         method: 'DELETE',
-        url: `/<%- baseApi + entityApiUrl %>/${<%- entityInstance %>.<%- primaryKey.name %>}`,
+        url: `/<%- baseApi + entityApiUrl %>/<%- primaryKey.fields.map(field => `\${encodeURIComponent(${entityInstance}.${field.fieldName})}`).join('/') %>`,
       }).then(() => {
         <%- entityInstance %> = undefined;
       });

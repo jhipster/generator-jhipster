@@ -71,10 +71,10 @@ describe("UserManagement Management Delete Component", () => {
       vi.spyOn(mockActiveModal, "close");
 
       // WHEN
-      comp.confirmDelete("ABC");
+      comp.confirmDelete("Ozella.Kertzmann");
 
       // THEN
-      expect(service.delete).toHaveBeenCalledWith("ABC");
+      expect(service.delete).toHaveBeenCalledWith("Ozella.Kertzmann");
       expect(mockActiveModal.close).toHaveBeenCalledWith("deleted");
     });
   });
@@ -282,11 +282,7 @@ describe("UserManagement Management Detail Component", () => {
         ),
       ],
     });
-    const library = TestBed.inject(FaIconLibrary);
-    library.addIcons(faArrowLeft);
-    library.addIcons(faPencil);
-
-    library.addIcons(faTrash);
+    TestBed.inject(FaIconLibrary).addIcons(faArrowLeft, faPencil, faTrash);
   });
 
   beforeEach(() => {
@@ -699,9 +695,27 @@ describe("UserManagement Management Component", () => {
     await vi.runAllTimersAsync();
 
     // THEN
-    expect(comp.isLoading()).toEqual(false);
+    expect(comp.isLoading()).toBe(false);
     expect(comp.userManagements()[0]).toEqual(
       expect.objectContaining({ login: "Ozella.Kertzmann" }),
+    );
+  });
+
+  it("should load the pages of the size of the route, and keep it in the route", () => {
+    // WHEN
+    TestBed.tick();
+    const req = httpMock.expectOne({ method: "GET" });
+    req.flush([{ login: "Ozella.Kertzmann" }]);
+    comp.navigateToPage(2);
+
+    // THEN
+    expect(req.request.params.get("size")).toBe("1");
+    expect(comp.itemsPerPage()).toBe(1);
+    expect(routerNavigateSpy).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ page: 2, size: 1 }),
+      }),
     );
   });
 
@@ -724,7 +738,7 @@ describe("UserManagement Management Component", () => {
 
     // THEN
     expect(req.cancelled).toBeTruthy();
-    expect(comp.isLoading()).toEqual(false);
+    expect(comp.isLoading()).toBe(false);
     expect(comp.userManagements()[0]).toEqual(
       expect.objectContaining({ login: "Ozella.Kertzmann" }),
     );
@@ -907,7 +921,11 @@ import {
   FormatMediumDatePipe,
   FormatMediumDatetimePipe,
 } from "app/shared/date";
-import { parsePageParam } from "app/shared/jhipster/pagination";
+import {
+  SIZE_PARAM,
+  parsePageParam,
+  parseSizeParam,
+} from "app/shared/jhipster/pagination";
 import { ItemCount } from "app/shared/pagination";
 import {
   SortByDirective,
@@ -1030,6 +1048,7 @@ export class UserManagement {
 
   private fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
     this.page.set(parsePageParam(params.get(PAGE_HEADER)));
+    this.itemsPerPage.set(parseSizeParam(params.get(SIZE_PARAM)));
     this.sortState.set(
       this.sortService.parseSortParam(
         params.get(SORT) ?? data[DEFAULT_SORT_DATA],
@@ -1119,8 +1138,8 @@ describe("UserManagement routing resolve service", () => {
   describe("resolve", () => {
     it("should return IUserManagement returned by find", async () => {
       // GIVEN
-      service.find = vi.fn((login) => of({ login }));
-      mockActivatedRouteSnapshot.params = { login: "ABC" };
+      service.find = vi.fn(() => of({ login: "Ozella.Kertzmann" }));
+      mockActivatedRouteSnapshot.params = { login: "Ozella.Kertzmann" };
 
       // WHEN
       await new Promise<void>((resolve) => {
@@ -1128,8 +1147,8 @@ describe("UserManagement routing resolve service", () => {
           userManagementResolve(mockActivatedRouteSnapshot).subscribe({
             next(result) {
               // THEN
-              expect(service.find).toHaveBeenCalledWith("ABC");
-              expect(result).toEqual({ login: "ABC" });
+              expect(service.find).toHaveBeenCalledWith("Ozella.Kertzmann");
+              expect(result).toEqual({ login: "Ozella.Kertzmann" });
               resolve();
             },
           });
@@ -1164,7 +1183,7 @@ describe("UserManagement routing resolve service", () => {
           () => new HttpErrorResponse({ status: 404, statusText: "Not Found" }),
         ),
       );
-      mockActivatedRouteSnapshot.params = { login: "ABC" };
+      mockActivatedRouteSnapshot.params = { login: "Ozella.Kertzmann" };
 
       // WHEN
       await TestBed.runInInjectionContext(async () => {
@@ -1172,7 +1191,7 @@ describe("UserManagement routing resolve service", () => {
           lastValueFrom(userManagementResolve(mockActivatedRouteSnapshot)),
         ).rejects.toThrow("no elements in sequence");
         // THEN
-        expect(service.find).toHaveBeenCalledWith("ABC");
+        expect(service.find).toHaveBeenCalledWith("Ozella.Kertzmann");
         expect(mockRouter.navigate).toHaveBeenCalledWith(["404"]);
       });
     });
@@ -1188,7 +1207,7 @@ describe("UserManagement routing resolve service", () => {
             }),
         ),
       );
-      mockActivatedRouteSnapshot.params = { login: "ABC" };
+      mockActivatedRouteSnapshot.params = { login: "Ozella.Kertzmann" };
 
       // WHEN
       await TestBed.runInInjectionContext(async () => {
@@ -1196,7 +1215,7 @@ describe("UserManagement routing resolve service", () => {
           lastValueFrom(userManagementResolve(mockActivatedRouteSnapshot)),
         ).rejects.toThrow("no elements in sequence");
         // THEN
-        expect(service.find).toHaveBeenCalledWith("ABC");
+        expect(service.find).toHaveBeenCalledWith("Ozella.Kertzmann");
         expect(mockRouter.navigate).toHaveBeenCalledWith(["error"]);
       });
     });
@@ -1285,11 +1304,20 @@ describe("UserManagement Service", () => {
       const returnedFromService = { ...requireRestSample };
       const expected = { ...sampleWithRequiredData };
 
-      service.find("ABC").subscribe((resp) => (expectedResult = resp));
+      service
+        .find("Ozella.Kertzmann")
+        .subscribe((resp) => (expectedResult = resp));
 
       const req = httpMock.expectOne({ method: "GET" });
       req.flush(returnedFromService);
       expect(expectedResult).toMatchObject(expected);
+    });
+
+    it("should send the key of the userManagement as the segments of its url", () => {
+      service.find("Ozella.Kertzmann").subscribe();
+
+      const req = httpMock.expectOne({ method: "GET" });
+      expect(req.request.url).toContain("Ozella.Kertzmann");
     });
 
     it("should create a UserManagement", () => {
@@ -1333,7 +1361,7 @@ describe("UserManagement Service", () => {
     });
 
     it("should delete a UserManagement", () => {
-      service.delete("ABC").subscribe();
+      service.delete("Ozella.Kertzmann").subscribe();
 
       const requests = httpMock.match({ method: "DELETE" });
       expect(requests).toHaveLength(1);
@@ -1435,7 +1463,7 @@ describe("UserManagement Service", () => {
 
         const compareResult = service.compareUserManagement(entity1, entity2);
 
-        expect(compareResult).toEqual(true);
+        expect(compareResult).toBe(true);
       });
 
       it("should return false if one entity is null", () => {
@@ -1445,8 +1473,8 @@ describe("UserManagement Service", () => {
         const compareResult1 = service.compareUserManagement(entity1, entity2);
         const compareResult2 = service.compareUserManagement(entity2, entity1);
 
-        expect(compareResult1).toEqual(false);
-        expect(compareResult2).toEqual(false);
+        expect(compareResult1).toBe(false);
+        expect(compareResult2).toBe(false);
       });
 
       it("should return false if primaryKey differs", () => {
@@ -1456,8 +1484,8 @@ describe("UserManagement Service", () => {
         const compareResult1 = service.compareUserManagement(entity1, entity2);
         const compareResult2 = service.compareUserManagement(entity2, entity1);
 
-        expect(compareResult1).toEqual(false);
-        expect(compareResult2).toEqual(false);
+        expect(compareResult1).toBe(false);
+        expect(compareResult2).toBe(false);
       });
 
       it("should return true if primaryKey matches", () => {
@@ -1467,8 +1495,8 @@ describe("UserManagement Service", () => {
         const compareResult1 = service.compareUserManagement(entity1, entity2);
         const compareResult2 = service.compareUserManagement(entity2, entity1);
 
-        expect(compareResult1).toEqual(true);
-        expect(compareResult2).toEqual(true);
+        expect(compareResult1).toBe(true);
+        expect(compareResult2).toBe(true);
       });
     });
   });
@@ -1505,7 +1533,12 @@ import { Observable } from "rxjs";
 
 import { serverApiUrl } from "app/config";
 import { createRequestOption } from "app/core/request";
-import { IUserManagement, NewUserManagement } from "../user-management.model";
+import { entityUrl } from "app/shared/jhipster/entity-url";
+import {
+  IUserManagement,
+  UserManagementKey,
+  NewUserManagement,
+} from "../user-management.model";
 
 @Service()
 export class UserManagementsService {
@@ -1545,15 +1578,16 @@ export class UserManagementService extends UserManagementsService {
 
   update(userManagement: IUserManagement): Observable<IUserManagement> {
     return this.http.put<IUserManagement>(
-      \`\${this.resourceUrl}/\${encodeURIComponent(this.getUserManagementIdentifier(userManagement))}\`,
+      entityUrl(
+        this.resourceUrl,
+        this.getUserManagementIdentifier(userManagement),
+      ),
       userManagement,
     );
   }
 
   find(login: string): Observable<IUserManagement> {
-    return this.http.get<IUserManagement>(
-      \`\${this.resourceUrl}/\${encodeURIComponent(login)}\`,
-    );
+    return this.http.get<IUserManagement>(entityUrl(this.resourceUrl, login));
   }
 
   query(req?: any): Observable<HttpResponse<IUserManagement[]>> {
@@ -1565,20 +1599,16 @@ export class UserManagementService extends UserManagementsService {
   }
 
   delete(login: string): Observable<undefined> {
-    return this.http.delete<undefined>(
-      \`\${this.resourceUrl}/\${encodeURIComponent(login)}\`,
-    );
+    return this.http.delete<undefined>(entityUrl(this.resourceUrl, login));
   }
 
-  getUserManagementIdentifier(
-    userManagement: Pick<IUserManagement, "login">,
-  ): string {
+  getUserManagementIdentifier(userManagement: UserManagementKey): string {
     return userManagement.login;
   }
 
   compareUserManagement(
-    o1: Pick<IUserManagement, "login"> | null,
-    o2: Pick<IUserManagement, "login"> | null,
+    o1: UserManagementKey | null,
+    o2: UserManagementKey | null,
   ): boolean {
     return o1 && o2
       ? this.getUserManagementIdentifier(o1) ===
@@ -1586,9 +1616,7 @@ export class UserManagementService extends UserManagementsService {
       : o1 === o2;
   }
 
-  addUserManagementToCollectionIfMissing<
-    Type extends Pick<IUserManagement, "login">,
-  >(
+  addUserManagementToCollectionIfMissing<Type extends UserManagementKey>(
     userManagementCollection: Type[],
     ...userManagementsToCheck: (Type | null | undefined)[]
   ): Type[] {
@@ -2432,7 +2460,7 @@ import {
   ServerError,
   toSubmissionResult,
 } from "app/shared/form";
-import { IUserManagement, NewUserManagement } from "../user-management.model";
+import { IUserManagement } from "../user-management.model";
 import { UserManagementService } from "../service/user-management.service";
 
 import { UserManagementFormService } from "./user-management-form.service";
@@ -2509,7 +2537,7 @@ export class UserManagementUpdate implements OnInit {
     );
     if (userManagement.id === null) {
       return this.subscribeToSaveResponse(
-        this.userManagementService.create(userManagement as NewUserManagement),
+        this.userManagementService.create(userManagement),
       );
     } else {
       return this.subscribeToSaveResponse(
@@ -2581,14 +2609,14 @@ import { sampleWithFullData } from "./user-management.test-samples";
 import { UserManagement } from "./list/user-management";
 import { UserManagementUpdate } from "./update/user-management-update";
 
-const related = { name: "ABC" };
+const related = { name: "572a7ecc-bf76-43f4-8026-46b42fba586d" };
 const sample: any = {
   ...sampleWithFullData,
-  login: "ABC",
+  login: "Ozella.Kertzmann",
   activated: true,
   authorities: [related.name],
 };
-const sampleWithoutData = { login: "CBA" };
+const sampleWithoutData = { login: "Anya.Schiller33" };
 
 describe("UserManagement screens", () => {
   let httpMock: HttpTestingController;
@@ -2982,8 +3010,12 @@ export interface IUserManagement {
   authorities?: string[] | null;
 }
 
+// The fields of the id of the userManagement, which identify it.
+export type UserManagementKey = Pick<IUserManagement, "login">;
+
+// The id of a new userManagement is given by the user.
 export type NewUserManagement = Omit<IUserManagement, "login"> & {
-  login: null;
+  login: IUserManagement["login"] | null;
 };
 ",
     "stateCleared": "modified",
@@ -3102,7 +3134,7 @@ Object.freeze(sampleWithFullData);
 }
 `;
 
-exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match application snapshot 1`] = `
+exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -3186,7 +3218,6 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -3262,6 +3293,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "generateInMemoryUserCredentials": true,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -3281,6 +3313,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -3327,7 +3360,12 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -3420,13 +3458,16 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "user": undefined,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -4019,6 +4060,15 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -4187,6 +4237,9 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "clientRoot/src/robots.txt": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/sockjs-client.polyfill.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/swagger-ui/index.html": {
     "stateCleared": "modified",
   },
@@ -4208,7 +4261,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
 }
 `;
 
-exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -4225,6 +4278,18 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts",
         "valueSep": ", ",
@@ -4232,10 +4297,12 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-sonar-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -4251,6 +4318,15 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
         "@angular-builders/custom-esbuild": null,
         "@angular/build": null,
         "tinyglobby": null,
+      },
+    },
+    {
+      "dependencies": {
+        "@stomp/rx-stomp": "STOMP_RX_STOMP_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+      },
+      "devDependencies": {
+        "@types/sockjs-client": "TYPES_SOCKJS_CLIENT_VERSION",
       },
     },
     {
@@ -4277,7 +4353,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
 }
 `;
 
-exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match application snapshot 1`] = `
+exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -4362,7 +4438,6 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -4437,6 +4512,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -4456,6 +4532,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -4492,7 +4569,12 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
     "fr",
   ],
   "languagesToGenerateDefinition": Any<Array>,
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -4585,13 +4667,16 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "user": Any<Object>,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -4798,6 +4883,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/auth-session.service.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/auth/csrf.service.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/index.ts": {
@@ -5349,6 +5437,15 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -5574,6 +5671,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "clientRoot/src/robots.txt": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/sockjs-client.polyfill.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/swagger-ui/index.html": {
     "stateCleared": "modified",
   },
@@ -5595,7 +5695,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
 }
 `;
 
-exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -5613,6 +5713,18 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts",
         "valueSep": ", ",
@@ -5620,10 +5732,12 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-sonar-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -5642,6 +5756,16 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
         "deepmerge": null,
         "folder-hash": null,
         "tinyglobby": null,
+      },
+    },
+    {
+      "dependencies": {
+        "@stomp/rx-stomp": "STOMP_RX_STOMP_VERSION",
+        "ngx-cookie-service": "NGX_COOKIE_SERVICE_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+      },
+      "devDependencies": {
+        "@types/sockjs-client": "TYPES_SOCKJS_CLIENT_VERSION",
       },
     },
     {
@@ -5668,7 +5792,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
 }
 `;
 
-exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match application snapshot 1`] = `
+exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -5752,7 +5876,6 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -5827,6 +5950,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -5846,6 +5970,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -5892,7 +6017,12 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -5994,13 +6124,16 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "user": undefined,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -6578,6 +6711,12 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "clientRoot/src/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -6770,7 +6909,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
 }
 `;
 
-exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -6787,6 +6926,18 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "clientRoot/src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "clientRoot/src/app/**/*.spec.ts",
         "valueSep": ", ",
@@ -6794,10 +6945,12 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-sonar-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -6843,7 +6996,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
 }
 `;
 
-exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match application snapshot 1`] = `
+exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -6927,7 +7080,6 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -7002,6 +7154,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -7021,6 +7174,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -7057,7 +7211,12 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
     "fr",
   ],
   "languagesToGenerateDefinition": Any<Array>,
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -7159,13 +7318,16 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "user": undefined,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -7833,6 +7995,12 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -8079,7 +8247,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
 }
 `;
 
-exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -8096,6 +8264,18 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts",
         "valueSep": ", ",
@@ -8103,10 +8283,12 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-sonar-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -8155,7 +8337,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
 }
 `;
 
-exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match application snapshot 1`] = `
+exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -8240,7 +8422,6 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -8315,6 +8496,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": true,
   "generateUserRegistration": true,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -8334,6 +8516,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -8370,7 +8553,12 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
     "fr",
   ],
   "languagesToGenerateDefinition": Any<Array>,
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -8464,13 +8652,16 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "userManagement": Any<Object>,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": true,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -9417,6 +9608,15 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -9642,6 +9842,9 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "src/main/webapp/robots.txt": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/sockjs-client.polyfill.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/swagger-ui/index.html": {
     "stateCleared": "modified",
   },
@@ -9660,7 +9863,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
 }
 `;
 
-exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -9679,6 +9882,18 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts",
         "valueSep": ", ",
@@ -9686,10 +9901,12 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-sonar-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -9708,6 +9925,15 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
         "deepmerge": null,
         "folder-hash": null,
         "tinyglobby": null,
+      },
+    },
+    {
+      "dependencies": {
+        "@stomp/rx-stomp": "STOMP_RX_STOMP_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+      },
+      "devDependencies": {
+        "@types/sockjs-client": "TYPES_SOCKJS_CLIENT_VERSION",
       },
     },
     {
@@ -9734,7 +9960,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
 }
 `;
 
-exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match application snapshot 1`] = `
+exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -9818,7 +10044,6 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -9893,6 +10118,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "generateInMemoryUserCredentials": false,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -9912,6 +10138,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -9958,7 +10185,12 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -10051,13 +10283,16 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "user": undefined,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": false,
+  "websocket": "no",
+  "websocketAny": false,
+  "websocketNo": true,
+  "websocketSpringWebsocket": false,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match generated files snapshot 1`] = `
+exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -10620,6 +10855,12 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -10806,7 +11047,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
 }
 `;
 
-exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false) should match source calls snapshot 1`] = `
+exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no) should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -10823,6 +11064,18 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts",
         "valueSep": ", ",
@@ -10830,10 +11083,12 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-sonar-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -10875,7 +11130,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
 }
 `;
 
-exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match application snapshot 1`] = `
+exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match application snapshot 1`] = `
 {
   "addLanguageCallbacks": Any<Array>,
   "angularLocaleId": "en",
@@ -10959,7 +11214,6 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "databaseMigration": "liquibase",
   "databaseMigrationAny": true,
   "databaseMigrationLiquibase": true,
-  "databaseMigrationLoader": false,
   "databaseMigrationNo": false,
   "databaseType": "sql",
   "databaseTypeAny": true,
@@ -11035,6 +11289,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "generateInMemoryUserCredentials": true,
   "generateUserManagement": false,
   "generateUserRegistration": false,
+  "generateUserTracker": false,
   "getWebappTranslation": [Function],
   "graalvmSupport": undefined,
   "gradleDevelocityHost": undefined,
@@ -11054,6 +11309,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -11100,7 +11356,12 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
       "rtl": false,
     },
   ],
+  "liquibaseChangelogs": "entities",
+  "liquibaseChangelogsAny": true,
+  "liquibaseChangelogsEntities": true,
+  "liquibaseChangelogsObjects": false,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
+  "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
   "messageBroker": "no",
   "messageBrokerAny": false,
@@ -11193,13 +11454,16 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "user": undefined,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
-  "websocket": true,
+  "websocket": "spring-websocket",
+  "websocketAny": true,
+  "websocketNo": false,
+  "websocketSpringWebsocket": true,
   "withAdminUi": false,
   "withGeneratedFlag": undefined,
 }
 `;
 
-exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match generated files snapshot 1`] = `
+exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match generated files snapshot 1`] = `
 {
   ".jhipster/EntityWithCustomId.json": {
     "stateCleared": "modified",
@@ -11304,6 +11568,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/auth-session.service.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/auth/csrf.service.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/index.ts": {
@@ -11771,6 +12038,15 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "src/main/webapp/app/shared/jhipster/data-utils.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/jhipster/encode-csrf-token.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/jhipster/entity-url.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/jhipster/error.constants.ts": {
     "stateCleared": "modified",
   },
@@ -11939,6 +12215,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "src/main/webapp/robots.txt": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/sockjs-client.polyfill.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/swagger-ui/index.html": {
     "stateCleared": "modified",
   },
@@ -11957,7 +12236,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
 }
 `;
 
-exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true) should match source calls snapshot 1`] = `
+exports[`generator - angular monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket should match source calls snapshot 1`] = `
 {
   "addEntitiesToClient": [
     {
@@ -11974,6 +12253,18 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.test.inclusions",
         "value": "src/main/webapp/app/**/*.spec.ts",
         "valueSep": ", ",
@@ -11981,10 +12272,12 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
       {
         "key": "sonar.testExecutionReportPaths",
         "value": "temp/test-results/TESTS-results-sonar-vitest.xml",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.javascript.lcov.reportPaths",
         "value": "temp/test-results/lcov-report/lcov.info",
+        "valueSep": ", ",
       },
       {
         "key": "sonar.exclusions",
@@ -12000,6 +12293,16 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
         "@angular-builders/custom-esbuild": null,
         "@angular/build": null,
         "tinyglobby": null,
+      },
+    },
+    {
+      "dependencies": {
+        "@stomp/rx-stomp": "STOMP_RX_STOMP_VERSION",
+        "ngx-cookie-service": "NGX_COOKIE_SERVICE_VERSION",
+        "sockjs-client": "SOCKJS_CLIENT_VERSION",
+      },
+      "devDependencies": {
+        "@types/sockjs-client": "TYPES_SOCKJS_CLIENT_VERSION",
       },
     },
     {
@@ -12028,7 +12331,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
 
 exports[`generator - angular samples matrix should match snapshot 1`] = `
 {
-  "gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(true)": {
+  "gateway-jwt-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-spring-websocket": {
     "applicationType": "gateway",
     "authenticationType": "jwt",
     "clientFramework": "angular",
@@ -12041,10 +12344,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": false,
   },
-  "gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-websocket(true)": {
+  "gateway-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)-clientRoot/-spring-websocket": {
     "applicationType": "gateway",
     "authenticationType": "oauth2",
     "clientFramework": "angular",
@@ -12056,10 +12359,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": true,
   },
-  "microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(false)": {
+  "microservice-jwt-skipUserManagement(false)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-clientRoot/-websocket(no)": {
     "applicationType": "microservice",
     "authenticationType": "jwt",
     "clientFramework": "angular",
@@ -12072,10 +12375,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": false,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": false,
   },
-  "microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(false)": {
+  "microservice-oauth2-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(no)": {
     "applicationType": "microservice",
     "authenticationType": "oauth2",
     "clientFramework": "angular",
@@ -12087,10 +12390,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": true,
   },
-  "monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--websocket(true)": {
+  "monolith-jwt-skipUserManagement(false)-withAdminUi(true)-skipJhipsterDependencies(true)-enableTranslation(true)--spring-websocket": {
     "applicationType": "monolith",
     "authenticationType": "jwt",
     "clientFramework": "angular",
@@ -12103,10 +12406,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": true,
     "skipUserManagement": false,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": true,
   },
-  "monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(false)": {
+  "monolith-oauth2-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(no)": {
     "applicationType": "monolith",
     "authenticationType": "oauth2",
     "clientFramework": "angular",
@@ -12118,10 +12421,10 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     ],
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
-    "websocket": false,
+    "websocket": "no",
     "withAdminUi": false,
   },
-  "monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-websocket(true)": {
+  "monolith-session-skipUserManagement(true)-withAdminUi(false)-skipJhipsterDependencies(false)-enableTranslation(false)-spring-websocket": {
     "applicationType": "monolith",
     "authenticationType": "session",
     "clientFramework": "angular",
@@ -12134,7 +12437,7 @@ exports[`generator - angular samples matrix should match snapshot 1`] = `
     "nativeLanguage": "en",
     "skipJhipsterDependencies": false,
     "skipUserManagement": true,
-    "websocket": true,
+    "websocket": "spring-websocket",
     "withAdminUi": false,
   },
 }

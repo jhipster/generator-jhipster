@@ -28,6 +28,7 @@ import {
   mutateRelationshipWithEntity as mutateBaseApplicationRelationshipWithEntity,
 } from '../base-application/entity.ts';
 import { getJdbcUrl } from '../base-application/generators/database-bootstrap/support/database-url.ts';
+import { getFKConstraintName, getUXConstraintName } from '../base-application/generators/database-bootstrap/support/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import {
   createFaker,
@@ -39,16 +40,24 @@ import {
   prepareRelationship,
 } from '../base-application/support/index.ts';
 import type { DerivedField } from '../base-application/types.ts';
-import type { BaseChangelog, BaseChangelogData } from '../base-entity-changes/types.ts';
+import type { BaseChangelogData } from '../base-entity-changes/types.ts';
 import { mutateField as commonMutateField } from '../common/entity.ts';
 import type { Field as CommonField } from '../common/types.ts';
 import { prepareEntity as prepareEntityForServer } from '../java/support/index.ts';
 import type { MavenProperty } from '../java-simple-application/generators/maven/types.ts';
-import { getFKConstraintName, getUXConstraintName, prepareField as prepareServerFieldForTemplates } from '../server/support/index.ts';
+import { prepareField as prepareServerFieldForTemplates } from '../server/support/index.ts';
 import type { Entity as ServerEntity } from '../server/types.ts';
 import type { Application as SpringDataRelationalApplication } from '../spring-boot/generators/data-relational/types.ts';
 
-import { addEntityFiles, fakeFiles, updateConstraintsFiles, updateEntityFiles, updateMigrateFiles } from './changelog-files.ts';
+import {
+  addEntityFiles,
+  fakeFiles,
+  migratedTextBlobLargeObjectsFiles,
+  removeEntityFiles,
+  updateConstraintsFiles,
+  updateEntityFiles,
+  updateMigrateFiles,
+} from './changelog-files.ts';
 import { liquibaseFiles } from './files.ts';
 import { CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY } from './internal/constants.ts';
 import {
@@ -57,7 +66,7 @@ import {
   addLiquibaseIncrementalChangelogCallback,
 } from './internal/needles.ts';
 import { checkAndReturnRelationshipOnValue } from './internal/relationship-on-handler-options.ts';
-import type { LiquibaseEntityChange, LiquibaseEntityChanges } from './internal/types.ts';
+import type { LiquibaseDatabaseChangelog, LiquibaseEntityChange, LiquibaseEntityChanges } from './internal/types.ts';
 import {
   liquibaseComment,
   postPrepareEntity,
@@ -80,6 +89,10 @@ const {
   CommonDBTypes: { LONG: TYPE_LONG, INTEGER: TYPE_INTEGER },
 } = fieldTypes;
 
+/** The columns of the TextBlob fields of an entity. */
+const textBlobColumns = (entity: LiquibaseEntity): string[] =>
+  entity.fields.filter(field => !field.transient && field.fieldTypeBytes && field.blobContentTypeText).map(field => field.columnName!);
+
 export default class LiquibaseGenerator extends BaseApplicationGenerator<
   LiquibaseEntity,
   LiquibaseApplication<LiquibaseEntity>,
@@ -89,7 +102,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 > {
   #masterXml?: string;
   numberOfRows!: number;
-  databaseChangelogs: BaseChangelog<LiquibaseEntity>[] = [];
+  databaseChangelogs: LiquibaseDatabaseChangelog[] = [];
   injectBuildTool = true;
   injectLogs = true;
 
@@ -100,8 +113,12 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
     await this.dependsOnBootstrap('java');
     await this.dependsOnBootstrap('server');
-    // The changes of the entities, whose changelogs this generator writes.
-    await this.dependsOnJHipster('jhipster:liquibase:entity-changes');
+    // The changes of the entities, whose changelogs this generator writes, from the entity files or the changelog objects.
+    await this.dependsOnJHipster(
+      this.jhipsterConfigWithDefaults.liquibaseChangelogs === 'objects' ?
+        'jhipster:liquibase:changelog-objects'
+      : 'jhipster:liquibase:entity-changes',
+    );
   }
 
   get preparing() {
@@ -162,7 +179,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get configuringEachEntity() {
@@ -170,18 +187,36 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       migrateIncrementalChangelogDate({ control, entityName, entityConfig }) {
         // An entity created in incremental mode by JHipster 7, without the flag: its changelog is in the incremental section.
         const { changelogDate, ...annotations } = entityConfig.annotations ?? {};
-        if (!changelogDate || !control.isJhipsterVersionLessThan('9.4.1')) return;
+        if (!changelogDate || !control.isJhipsterVersionLessThan('9.5.1')) return;
         this.#masterXml ??= this.readDestination('src/main/resources/config/liquibase/master.xml', { defaults: '' });
         const incrementalSection = this.#masterXml.split('jhipster-needle-liquibase-add-constraints-changelog')[1] ?? '';
         if (incrementalSection.includes(`/${changelogDate}_added_entity_${entityName}.xml"`)) {
           entityConfig.annotations = { ...annotations, incrementalChangelogDate: changelogDate };
         }
       },
+      migrateTextBlobLargeObjects({ control, entityConfig }) {
+        // JHipster 8.0.0 to 9.4.0 saved a TextBlob field on PostgreSQL as a large object, its OID in the text column.
+        const annotations = entityConfig.annotations ?? {};
+        if (annotations.textBlobLargeObjectsChangelogDate || !control.isJhipsterVersionLessThan('10.0.0-beta.1')) return;
+        if (control.isJhipsterVersionLessThan('8.0.0')) return;
+        const { databaseType, prodDatabaseType, reactive } = this.jhipsterConfigWithDefaults as {
+          databaseType?: string;
+          prodDatabaseType?: string;
+          reactive?: boolean;
+        };
+        if (databaseType !== 'sql' || prodDatabaseType !== 'postgresql' || reactive) return;
+        const hasTextBlobField = (entityConfig.fields ?? []).some(
+          field => field.fieldType === 'TextBlob' || (field.fieldType === 'byte[]' && field.fieldTypeBlobContent === 'text'),
+        );
+        if (hasTextBlobField) {
+          entityConfig.annotations = { ...annotations, textBlobLargeObjectsChangelogDate: this.nextTimestamp() };
+        }
+      },
     });
   }
 
   get [BaseApplicationGenerator.CONFIGURING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.configuringEachEntity);
+    return this.configuringEachEntity;
   }
 
   get preparingEachEntityField() {
@@ -202,7 +237,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get preparingEachEntityRelationship() {
@@ -217,17 +252,28 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
       postPrepareEntity,
+      planTextBlobLargeObjectsColumns({ entity, entityName }) {
+        // Keep the columns of the run that planned the migration, so a later rename of a field leaves its changelog as it was written.
+        const annotations = entity.annotations ?? {};
+        if (!annotations.textBlobLargeObjectsChangelogDate || annotations.textBlobLargeObjectsColumns) return;
+        const columns = textBlobColumns(entity);
+        if (columns.length === 0) return;
+        const textBlobLargeObjectsColumns = columns.join(',');
+        const storage = this.getEntityConfig(entityName, true)!;
+        storage.set('annotations', { ...(storage.get('annotations') as object), textBlobLargeObjectsColumns });
+        entity.annotations = { ...annotations, textBlobLargeObjectsColumns };
+      },
     });
   }
 
   get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparingEachEntity);
+    return this.postPreparingEachEntity;
   }
 
   get default() {
@@ -276,6 +322,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         }
 
         for (const databaseChangelog of entityChanges) {
+          // A removal is written last, see below.
+          if (databaseChangelog.removedEntity) continue;
           if (databaseChangelog.newEntity) {
             this.#addChangelogOf(databaseChangelog, {
               databaseChangelog: {
@@ -321,6 +369,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             });
           }
         }
+        // The removals come last, master.xml following this order: the changelogs of the other entities drop their
+        // relationships to a removed entity before its table is dropped.
+        for (const databaseChangelog of entityChanges) {
+          if (!databaseChangelog.removedEntity) continue;
+          const removal = this.#prepareRemoval({ databaseChangelog, application });
+          if (removal) {
+            this.databaseChangelogs.push(removal);
+            databaseChangelog.liquibaseFiles = this.#changelogFiles(removal);
+          }
+        }
       },
       async prepareFakeDataRelationshipRows({ application }) {
         // The row of the related entity each fake data row references: the same row, or a random one when the related entity has
@@ -343,7 +401,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
@@ -361,7 +419,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -369,11 +427,21 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       writeChangelogs() {
         return Promise.all(this.databaseChangelogs.map(databaseChangelog => this.writeChangelog({ databaseChangelog })));
       },
+      async writeTextBlobLargeObjectsChangelogs({ application, entities }) {
+        for (const entity of entities) {
+          const changelog = this.#textBlobLargeObjectsChangelog(application, entity);
+          if (!changelog) continue;
+          await this.writeFiles({
+            sections: migratedTextBlobLargeObjectsFiles,
+            context: { ...application, entity, ...changelog },
+          });
+        }
+      },
     });
   }
 
   get [BaseApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -600,7 +668,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -615,6 +683,12 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
               return undefined;
             }
 
+            if (databaseChangelog.removedEntity) {
+              for (const { changelogName } of this.#changelogFiles(databaseChangelog)) {
+                source.addLiquibaseIncrementalChangelog!({ changelogName });
+              }
+              return undefined;
+            }
             if (databaseChangelog.newEntity) {
               return this._addLiquibaseFilesReferences({ entity, databaseChangelog, source });
             }
@@ -625,11 +699,22 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
           }),
         );
       },
+      // After the changelogs of this run, which can rename a TextBlob column.
+      postWriteTextBlobLargeObjectsChangelogs({ application, entities, source }) {
+        for (const entity of entities) {
+          const changelog = this.#textBlobLargeObjectsChangelog(application, entity);
+          if (changelog) {
+            source.addLiquibaseIncrementalChangelog!({
+              changelogName: `${changelog.changelogDate}_migrated_text_blob_large_objects_${entity.entityClass}`,
+            });
+          }
+        }
+      },
     });
   }
 
   get [BaseApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   /** The changes of the entities the generator of the mode of the changelogs gives, none without it. */
@@ -642,7 +727,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   /** Prepares a changelog of a change of an entity to write, the files it writes recorded in the change. */
   #addChangelogOf(
     entityChange: LiquibaseEntityChange,
-    prepare: { databaseChangelog: BaseChangelog<LiquibaseEntity>; application: LiquibaseApplication<LiquibaseEntity> },
+    prepare: { databaseChangelog: LiquibaseDatabaseChangelog; application: LiquibaseApplication<LiquibaseEntity> },
   ): void {
     const databaseChangelog = this.#prepareChangelog(prepare);
     if (!databaseChangelog) return;
@@ -650,11 +735,26 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     entityChange.liquibaseFiles = [...(entityChange.liquibaseFiles ?? []), ...this.#changelogFiles(databaseChangelog)];
   }
 
+  /** The changelog that moves the TextBlob fields of an entity out of PostgreSQL large objects, if it was planned for it. */
+  #textBlobLargeObjectsChangelog(
+    application: LiquibaseApplication<LiquibaseEntity>,
+    entity: LiquibaseEntity,
+  ): { changelogDate: string; textBlobColumns: string[] } | undefined {
+    const changelogDate = entity.annotations?.textBlobLargeObjectsChangelogDate as string | undefined;
+    if (!changelogDate || entity.skipServer || !application.prodDatabaseTypePostgresql || application.reactive) return undefined;
+    const plannedColumns = entity.annotations?.textBlobLargeObjectsColumns as string | undefined;
+    const columns = plannedColumns ? plannedColumns.split(',').filter(Boolean) : textBlobColumns(entity);
+    return columns.length > 0 ? { changelogDate, textBlobColumns: columns } : undefined;
+  }
+
   /** The files a changelog prepared for writing writes, by the section of master.xml they are added to. */
-  #changelogFiles(databaseChangelog: BaseChangelog<LiquibaseEntity>): LiquibaseChangelogSection[] {
+  #changelogFiles(databaseChangelog: LiquibaseDatabaseChangelog): LiquibaseChangelogSection[] {
     const { entity } = databaseChangelog;
     const changelogData = databaseChangelog.changelogData!;
     if (entity.skipServer) return [];
+    if (databaseChangelog.removedEntity) {
+      return [{ changelogName: `${databaseChangelog.changelogDate}_removed_entity_${entity.entityClass}`, section: 'incremental' }];
+    }
     if (databaseChangelog.newEntity) return this.#addedEntityFiles(entity, databaseChangelog);
     if (changelogData.requiresUpdateChangelogs) return this.#updatedEntityFiles(entity, databaseChangelog, changelogData);
     return [];
@@ -690,7 +790,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     source,
   }: {
     entity: LiquibaseEntity;
-    databaseChangelog: BaseChangelog<LiquibaseEntity>;
+    databaseChangelog: LiquibaseDatabaseChangelog;
     source: LiquibaseSource;
   }) {
     for (const changelogFile of this.#addedEntityFiles(entity, databaseChangelog)) {
@@ -699,7 +799,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   }
 
   /** The files the changelogs of a new entity write, by the section of master.xml they are added to. */
-  #addedEntityFiles(entity: LiquibaseEntity, databaseChangelog: BaseChangelog<LiquibaseEntity>): LiquibaseChangelogSection[] {
+  #addedEntityFiles(entity: LiquibaseEntity, databaseChangelog: LiquibaseDatabaseChangelog): LiquibaseChangelogSection[] {
     const { changelogDate, incremental } = databaseChangelog;
     return [
       { changelogName: `${changelogDate}_added_entity_${entity.entityClass}`, section: incremental ? 'incremental' : 'base' },
@@ -791,7 +891,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     source,
   }: {
     entity: LiquibaseEntity;
-    databaseChangelog: BaseChangelog<LiquibaseEntity>;
+    databaseChangelog: LiquibaseDatabaseChangelog;
     changelogData: BaseChangelogData<LiquibaseEntity>;
     source: LiquibaseSource;
   }) {
@@ -803,7 +903,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   /** The files the changelogs of an updated entity write, all in the incremental section of master.xml. */
   #updatedEntityFiles(
     entity: LiquibaseEntity,
-    databaseChangelog: BaseChangelog<LiquibaseEntity>,
+    databaseChangelog: LiquibaseDatabaseChangelog,
     changelogData: BaseChangelogData<LiquibaseEntity>,
   ): LiquibaseChangelogSection[] {
     const prefix = `${databaseChangelog.changelogDate}_updated_entity`;
@@ -880,7 +980,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     databaseChangelog,
     application,
   }: {
-    databaseChangelog: BaseChangelog<LiquibaseEntity>;
+    databaseChangelog: LiquibaseDatabaseChangelog;
     application: LiquibaseApplication<LiquibaseEntity>;
   }) {
     if (!databaseChangelog.changelogDate) {
@@ -964,20 +1064,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       entityChanges.addedDefaultValueFields = databaseChangelog.addedDefaultValueFields;
     }
 
-    const { authenticationType, jhiPrefix } = entity as any;
-    const { prodDatabaseType, databaseType } = application as unknown as { prodDatabaseType: string; databaseType: string };
-    /* Required by the templates */
-    databaseChangelog.writeContext = {
-      entity,
-      databaseChangelog,
-      changelogDate: databaseChangelog.changelogDate,
-      databaseType,
-      prodDatabaseType,
-      authenticationType,
-      jhiPrefix,
-      reactive: application.reactive,
-      incrementalChangelog: this.#entityChanges.incremental,
-    };
+    this.#prepareWriteContext({ databaseChangelog, application });
 
     if (databaseChangelog.newEntity) {
       return databaseChangelog;
@@ -1018,8 +1105,52 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     return databaseChangelog;
   }
 
-  writeChangelog({ databaseChangelog }: { databaseChangelog: BaseChangelog<LiquibaseEntity> }): Promise<any[]> | undefined {
+  /** A changelog removing its entity, the entity at its previous state, which drops its table: no fake data. */
+  #prepareRemoval({
+    databaseChangelog,
+    application,
+  }: {
+    databaseChangelog: LiquibaseDatabaseChangelog;
+    application: LiquibaseApplication<LiquibaseEntity>;
+  }) {
+    if (databaseChangelog.entity.skipServer) {
+      return undefined;
+    }
+    const prepared = { ...databaseChangelog, changelogData: { ...databaseChangelog.changelogData! } };
+    this.#prepareWriteContext({ databaseChangelog: prepared, application });
+    return prepared;
+  }
+
+  /** The context the templates of a changelog are written with. */
+  #prepareWriteContext({
+    databaseChangelog,
+    application,
+  }: {
+    databaseChangelog: LiquibaseDatabaseChangelog;
+    application: LiquibaseApplication<LiquibaseEntity>;
+  }) {
+    const { entity } = databaseChangelog;
+    const { authenticationType, jhiPrefix } = entity as any;
+    const { prodDatabaseType, databaseType } = application as unknown as { prodDatabaseType: string; databaseType: string };
+    databaseChangelog.writeContext = {
+      entity,
+      databaseChangelog,
+      changelogDate: databaseChangelog.changelogDate!,
+      databaseType,
+      prodDatabaseType,
+      authenticationType,
+      jhiPrefix,
+      reactive: application.reactive,
+      incrementalChangelog: this.#entityChanges.incremental,
+      writeOnceChangelogs: Boolean(this.#entityChanges.writeOnce),
+    };
+  }
+
+  writeChangelog({ databaseChangelog }: { databaseChangelog: LiquibaseDatabaseChangelog }): Promise<any[]> | undefined {
     const { writeContext: context } = databaseChangelog;
+    if (databaseChangelog.removedEntity) {
+      return this.writeFiles({ sections: removeEntityFiles, context });
+    }
     // A changelog prepared for writing has its data.
     const changelogData = databaseChangelog.changelogData!;
     if (databaseChangelog.newEntity) {

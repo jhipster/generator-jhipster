@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import locale, { <%- microfrontend ? 'addTranslationSourcePrefix, ' : '' %>loaded, <%- microfrontend ? 'registerTranslations, ' : '' %>setLocale, updateLocale } from 'app/shared/reducers/locale';
 

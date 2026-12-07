@@ -19,7 +19,7 @@
 import { <%- enableTranslation ? 'beforeAll, ' : '' %>describe, expect, it, vi } from 'vitest';
 import type { JSX } from 'react';
 <%_ if (enableTranslation) { _%>
-import { TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
@@ -138,7 +138,6 @@ describe('private-route component', () => {
         },
       },
     );
-    expect(container.innerHTML).not.toEqual('<div>Test</div>');
     expect(container.innerHTML).toEqual('<div>Login</div>');
   });
 
@@ -164,27 +163,27 @@ describe('private-route component', () => {
 
 describe('hasAnyAuthority', () => {
   it('should return false when authorities is invalid', () => {
-    expect(hasAnyAuthority(undefined, [])).toEqual(false);
-    expect(hasAnyAuthority(null, [])).toEqual(false);
-    expect(hasAnyAuthority([], [])).toEqual(false);
-    expect(hasAnyAuthority([], [Authority.USER])).toEqual(false);
+    expect(hasAnyAuthority(undefined, [])).toBe(false);
+    expect(hasAnyAuthority(null, [])).toBe(false);
+    expect(hasAnyAuthority([], [])).toBe(false);
+    expect(hasAnyAuthority([], [Authority.USER])).toBe(false);
   });
 
   it('should return true when authorities is valid and hasAnyAuthorities is empty', () => {
-    expect(hasAnyAuthority([Authority.USER], [])).toEqual(true);
+    expect(hasAnyAuthority([Authority.USER], [])).toBe(true);
   });
 
   it('should return true when authorities is valid and hasAnyAuthorities contains an authority', () => {
-    expect(hasAnyAuthority([Authority.USER], [Authority.USER])).toEqual(true);
-    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], [Authority.USER])).toEqual(true);
-    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], [Authority.USER, Authority.ADMIN])).toEqual(true);
-    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], [Authority.USER, 'ROLEADMIN'])).toEqual(true);
-    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], [Authority.ADMIN])).toEqual(true);
+    expect(hasAnyAuthority([Authority.USER], [Authority.USER])).toBe(true);
+    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], [Authority.USER])).toBe(true);
+    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], [Authority.USER, Authority.ADMIN])).toBe(true);
+    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], [Authority.USER, 'ROLEADMIN'])).toBe(true);
+    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], [Authority.ADMIN])).toBe(true);
   });
 
   it('should return false when authorities is valid and hasAnyAuthorities does not contain an authority', () => {
-    expect(hasAnyAuthority([Authority.USER], [Authority.ADMIN])).toEqual(false);
-    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], ['ROLE_USERSS'])).toEqual(false);
-    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], ['ROLEUSER', 'ROLEADMIN'])).toEqual(false);
+    expect(hasAnyAuthority([Authority.USER], [Authority.ADMIN])).toBe(false);
+    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], ['ROLE_USERSS'])).toBe(false);
+    expect(hasAnyAuthority([Authority.USER, Authority.ADMIN], ['ROLEUSER', 'ROLEADMIN'])).toBe(false);
   });
 });

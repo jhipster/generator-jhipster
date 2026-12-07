@@ -231,13 +231,6 @@ export default class BaseGenerator<
   }
 
   /**
-   * Filter generator's tasks in case the blueprint should be responsible on queueing those tasks.
-   */
-  delegateTasksToBlueprint<TaskGroupType extends TaskGroup<PropertyKey>>(tasksGetter: () => TaskGroupType): TaskGroupType {
-    return this.delegateToBlueprint ? ({} as TaskGroupType) : tasksGetter();
-  }
-
-  /**
    * Adds the `removeNeedles` project configuration to the written files metadata.
    */
   get editorMetadata(): EditorMetadata | undefined {

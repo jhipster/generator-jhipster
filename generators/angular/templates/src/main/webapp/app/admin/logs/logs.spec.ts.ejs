@@ -54,17 +54,11 @@ describe('Logs', () => {
     await deferBlock.render(DeferBlockState.Complete);
   };
 
-  beforeEach(
-    async () => {
-      await TestBed.configureTestingModule({
-        imports: [Logs],
-        deferBlockBehavior: DeferBlockBehavior.Manual,
-        providers: [provideHttpClientTesting()<%- enableTranslation ? ', provideTranslateService()' : '' %>, LogsService<%- applicationTypeGateway && gatewayServicesApiAvailable ? ', GatewayRoutesService' : '' %>],
-      }).compileComponents();
-    }
-  );
-
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+      providers: [provideHttpClientTesting()<%- enableTranslation ? ', provideTranslateService()' : '' %>, LogsService<%- applicationTypeGateway && gatewayServicesApiAvailable ? ', GatewayRoutesService' : '' %>],
+    });
     TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
     fixture = TestBed.createComponent(Logs);
     comp = fixture.componentInstance;

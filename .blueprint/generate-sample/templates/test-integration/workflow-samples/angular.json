@@ -11,7 +11,7 @@
       "job-name": "ng-default-additional",
       "entity": "none",
       "app-sample": "ng-default",
-      "jdl-entity": "*",
+      "jdl-entity": "*,composite-id",
       "generatorOptions": {
         "removeNeedles": true,
         "e2eTls": true
@@ -22,7 +22,7 @@
       "job-name": "ng-default-additional-playwright",
       "entity": "none",
       "app-sample": "ng-default-playwright",
-      "jdl-entity": "*",
+      "jdl-entity": "*,composite-id",
       "generatorOptions": {
         "removeNeedles": true,
         "testFrameworks": ["playwright"]
@@ -33,7 +33,7 @@
       "job-name": "ng-default-playwright-tls",
       "entity": "none",
       "app-sample": "ng-default-playwright",
-      "jdl-entity": "*",
+      "jdl-entity": "*,composite-id",
       "generatorOptions": {
         "testFrameworks": ["playwright"],
         "e2eTls": true
@@ -112,7 +112,7 @@
     },
     {
       "name": "ng-webflux-psql-additional",
-      "jdl-samples": "webflux-psql,custom-domain"
+      "jdl-samples": "webflux-psql,custom-domain,custom-id"
     },
     {
       "name": "ng-webflux-gradle-session-h2mem-es",

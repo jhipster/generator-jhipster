@@ -43,7 +43,6 @@ describe('jdl - applyCompatibilityDefaults', () => {
       "directoryPath": "../",
       "gatewayType": "SpringCloudGateway",
       "monitoring": "prometheus",
-      "serviceDiscoveryType": "consul",
     },
   },
 }

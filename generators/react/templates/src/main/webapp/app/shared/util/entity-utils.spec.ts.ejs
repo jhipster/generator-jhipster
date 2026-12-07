@@ -18,7 +18,14 @@
 -%>
 import { describe, expect, it, vi } from 'vitest';
 
-import { cleanEntity, leaveWhenNotFound, mapIdList, overridePaginationStateWithQueryParams } from './entity-utils';
+import {
+  cleanEntity,
+  getPaginationState,
+  getSortState,
+  leaveWhenNotFound,
+  loadMoreDataWhenScrolled,
+  mapIdList,
+} from './entity-utils';
 
 describe('Entity utils', () => {
   describe('cleanEntity', () => {
@@ -89,23 +96,64 @@ describe('Entity utils', () => {
     });
   });
 
-  describe('overridePaginationStateWithQueryParams', () => {
-    it('should take the page and the sort of the query', () => {
-      expect(overridePaginationStateWithQueryParams({ itemsPerPage: 20, activePage: 1, sort: 'id', order: 'asc' }, '?page=3&sort=name,desc')).toEqual({
-        itemsPerPage: 20,
-        activePage: 3,
+  describe('getSortState', () => {
+    it('should give the default field and order without a sort parameter', () => {
+      expect(getSortState({ search: '' })).toEqual({ sort: 'id', order: 'asc' });
+      expect(getSortState({ search: '?page=2' }, 'name', 'desc')).toEqual({ sort: 'name', order: 'desc' });
+    });
+
+    it('should give the field and the order of the sort parameter', () => {
+      expect(getSortState({ search: '?sort=name,desc' })).toEqual({ sort: 'name', order: 'desc' });
+    });
+
+    it('should give the default order to a field without one', () => {
+      expect(getSortState({ search: '?sort=name' }, 'id', 'desc')).toEqual({ sort: 'name', order: 'desc' });
+    });
+  });
+
+  describe('getPaginationState', () => {
+    it('should give the first page and the default sort without parameters', () => {
+      expect(getPaginationState({ search: '' }, 25)).toEqual({ itemsPerPage: 25, sort: 'id', order: 'asc', activePage: 1 });
+    });
+
+    it('should give the page and the sort of the parameters', () => {
+      expect(getPaginationState({ search: '?sort=name,desc&page=42' }, 25)).toEqual({
+        itemsPerPage: 25,
         sort: 'name',
         order: 'desc',
+        activePage: 42,
       });
     });
 
-    it('should keep the state without a query', () => {
-      expect(overridePaginationStateWithQueryParams({ itemsPerPage: 20, activePage: 1, sort: 'id', order: 'asc' }, '')).toEqual({
-        itemsPerPage: 20,
-        activePage: 1,
-        sort: 'id',
-        order: 'asc',
-      });
+    it('should give the size of the parameters, the default one for a size that is not a positive integer', () => {
+      expect(
+        ['?size=5', '?size=invalid', '?size=0', '?size=-2', '?size=5abc'].map(search => getPaginationState({ search }, 25).itemsPerPage),
+      ).toEqual([5, 25, 25, 25, 25]);
+    });
+
+    it('should give the first page for a page that is not a positive integer', () => {
+      expect(['?page=invalid', '?page=0', '?page=-2', '?page=3abc'].map(search => getPaginationState({ search }, 25).activePage)).toEqual([
+        1, 1, 1, 1,
+      ]);
+    });
+  });
+
+  describe('loadMoreDataWhenScrolled', () => {
+    it('should give the items of the page alone for a single page or without items loaded', () => {
+      expect(loadMoreDataWhenScrolled([{ id: 1 }], [{ id: 2 }], { first: 0, last: 0 })).toEqual([{ id: 2 }]);
+      expect(loadMoreDataWhenScrolled([], [{ id: 2 }], { first: 0, last: 3 })).toEqual([{ id: 2 }]);
+    });
+
+    it('should add the items of the page after the ones loaded', () => {
+      expect(loadMoreDataWhenScrolled([{ id: 1 }, { id: 2 }], [{ id: 3 }], { first: 0, last: 3 })).toEqual([
+        { id: 1 },
+        { id: 2 },
+        { id: 3 },
+      ]);
+    });
+
+    it('should give null for a page with more items than the ones loaded', () => {
+      expect(loadMoreDataWhenScrolled([{ id: 1 }], [{ id: 2 }, { id: 3 }], { first: 0, last: 3 })).toBeNull();
     });
   });
 });

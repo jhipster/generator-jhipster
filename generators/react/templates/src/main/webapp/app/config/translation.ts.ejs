@@ -16,9 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { Storage, TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import { setLocale } from 'app/shared/reducers/locale';
+import { getStoredLocale } from 'app/shared/util/locale-storage';
 
 TranslatorContext.setDefaultLocale('<%- nativeLanguage %>');
 TranslatorContext.setRenderInnerTextForMissingKeys(false);
@@ -46,5 +47,5 @@ export const setTextDirection = (lang: string) => {
  */
 export const registerLocale = (store): Promise<unknown> =>
   store.dispatch(
-    setLocale([Storage.session.get('locale'), navigator.language].find(locale => locale && Object.hasOwn(languages, locale)) ?? '<%- nativeLanguage %>'),
+    setLocale([getStoredLocale(), navigator.language].find(locale => locale && Object.hasOwn(languages, locale)) ?? '<%- nativeLanguage %>'),
   );

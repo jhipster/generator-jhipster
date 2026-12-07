@@ -22,7 +22,7 @@ import { type EntitySamplesBatch, formatEntitySample, generateEntitySamples } fr
 import type { Entity as ClientEntity, Field as ClientField } from '../types.ts';
 
 import { isClientField } from './filter-entities.ts';
-import { generateTestEntityId, stringifyTsEntity } from './template-utils.ts';
+import { stringifyTsEntity } from './template-utils.ts';
 import getTypescriptKeyType from './types-utils.ts';
 
 const SEED = 'post-prepare-client';
@@ -61,12 +61,29 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
       4,
       clientFields.filter(field => !field.id && field.fieldValidationRequired),
     );
-    entity.tsSampleWithNewData = stringifyTsEntity({ ...newSample, [entity.primaryKey.name]: null }, options);
+    // A new entity has no primary key yet, none of its fields.
+    entity.tsSampleWithNewData = stringifyTsEntity(
+      { ...newSample, ...Object.fromEntries(entity.primaryKey.fields.map(field => [field.fieldName, null])) },
+      options,
+    );
 
     mutateData(entity, {
       tsKeyType: getTypescriptKeyType(entity.primaryKey.type),
     });
-    entity.primaryKey.tsSampleValues = [generateTestEntityId(entity.primaryKey, 0), generateTestEntityId(entity.primaryKey, 1)];
-    entity.tsPrimaryKeySamples = generateTsSamples(5, entity.primaryKey.fields, 2).map(sample => stringifyTsEntity(sample));
+    // The samples of the key are drawn by field, following their rules, like a pattern, which a form checks.
+    const keyFields = entity.primaryKey.fields;
+    const [keySamples] = generateEntitySamples(entity, { seed: `${SEED}-5`, batches: [{ fields: keyFields, count: 2 }] });
+    const primaryKeySamples = keySamples.map(sample => formatEntitySample(keyFields, sample, 'ts'));
+    entity.primaryKey.tsSampleValues = primaryKeySamples.map(sample => Object.values(sample)[0]);
+    // The fields of the key of a sample, as the properties of a TypeScript object literal.
+    entity.primaryKey.tsSampleProperties = primaryKeySamples.map(sample =>
+      keyFields.map(field => `${field.fieldName}: ${sample[field.fieldName]}`).join(', '),
+    );
+    entity.primaryKey.tsSampleParams = entity.primaryKey.tsSampleProperties.map(properties => `{ ${properties} }`);
+    // The identifier of a sample in the client: the fields of its key, each one encoded, joined by slashes, as its url has them.
+    entity.primaryKey.tsSampleIdentifiers = keySamples.map(sample =>
+      JSON.stringify(keyFields.map(field => encodeURIComponent(String(sample[field.fieldName]))).join('/')),
+    );
+    entity.tsPrimaryKeySamples = primaryKeySamples.map(sample => stringifyTsEntity(sample));
   }
 }

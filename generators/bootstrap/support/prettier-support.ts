@@ -28,7 +28,6 @@ import { Piscina } from 'piscina';
 
 import { isDistFolder } from '../../../lib/index.ts';
 import type CoreGenerator from '../../base-core/index.ts';
-import { esmWorkerPoolOptions } from '../internal/worker-pool.ts';
 
 import type prettierWorker from './prettier-worker.ts';
 import type { PrettierFormatTask } from './prettier-worker.ts';
@@ -111,7 +110,7 @@ export const createPrettierTransform = async function (
       }
       pool ??= prettierPool ??= new Piscina({
         maxThreads: 1,
-        ...esmWorkerPoolOptions(new URL(`./prettier-worker.${useTsFile ? 'ts' : 'js'}`, import.meta.url)),
+        filename: new URL(`./prettier-worker.${useTsFile ? 'ts' : 'js'}`, import.meta.url).href,
       });
       const result = await pool.run({
         relativeFilePath: file.relative,

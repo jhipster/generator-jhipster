@@ -18,37 +18,26 @@
  */
 import { Faker, type LocaleDefinition, type Randomizer, base, en, generateMersenne53Randomizer } from '@faker-js/faker';
 import Randexp from 'randexp';
-import { types as TokenType } from 'ret';
+import { type Group, type Root, type Tokens, types as TokenType } from 'ret';
 
 import { languageToFakerLanguage } from '../../languages/support/languages.ts';
 
 /** The tokens of `ret`, the parser of randexp, used to draw a value within a length. */
-type Token = {
-  type: number;
-  stack?: Token[];
-  options?: Token[][];
-  remember?: boolean;
-  groupNumber?: number;
-  followedBy?: boolean;
-  notFollowedBy?: boolean;
-  min?: number;
-  max?: number;
-  value?: Token | number;
-};
+type Token = Tokens;
+/** A group, with the number randexp gives it to store the value of a back reference. */
+type GroupToken = Group & { groupNumber?: number };
 
 type LengthRange = [min: number, max: number];
 
 class RandexpWithFaker extends Randexp {
   faker: Faker;
-  declare tokens: Token;
-  declare _gen: (token: Token, groups: (string | null)[]) => string;
   declare _randSelect: <T>(array: T[]) => T;
   /** Range of lengths each token can generate. */
   private readonly ranges = new WeakMap<Token, LengthRange>();
   /** The groups being measured, a back reference inside its own group not measured. */
   private readonly measuring = new Set<Token>();
   /** The groups a back reference refers to, by their number less one: in the order of their opening parenthesis. */
-  private groupsByNumber?: Token[];
+  private groupsByNumber?: GroupToken[];
 
   constructor(regexp: string | RegExp, flags: string | undefined, faker: Faker) {
     super(regexp, flags);
@@ -59,6 +48,11 @@ class RandexpWithFaker extends Randexp {
     }
     // In order to have consistent results with RandExp, the RNG is seeded.
     this.randInt = (from: number, to?: number): number => faker.number.int({ min: from, max: to });
+  }
+
+  /** The tokens of the pattern, which randexp keeps private. */
+  private get root(): Root {
+    return (this as unknown as { tokens: Root }).tokens;
   }
 
   /**
@@ -74,10 +68,10 @@ class RandexpWithFaker extends Randexp {
     if (!length) {
       return super.gen();
     }
-    const [tokensMin, tokensMax] = this.lengthRange(this.tokens);
+    const [tokensMin, tokensMax] = this.lengthRange(this.root);
     const lo = Math.max(length.min ?? 0, tokensMin);
     const hi = Math.min(length.max ?? Infinity, tokensMax);
-    return lo > hi ? super.gen() : this.genWithin(this.tokens, [], lo, hi);
+    return lo > hi ? super.gen() : this.genWithin(this.root, [], lo, hi);
   }
 
   private lengthRange(token: Token): LengthRange {
@@ -91,21 +85,22 @@ class RandexpWithFaker extends Randexp {
     return range;
   }
 
-  private rememberedGroups(): Token[] {
+  private rememberedGroups(): GroupToken[] {
     if (!this.groupsByNumber) {
-      const groups: Token[] = [];
+      const groups: GroupToken[] = [];
       const visit = (token: Token) => {
-        if (token.type === TokenType.GROUP && token.remember) {
-          groups.push(token);
-        }
-        for (const stack of token.options ?? (token.stack ? [token.stack] : [])) {
-          stack.forEach(visit);
-        }
-        if (token.type === TokenType.REPETITION) {
-          visit(token.value as Token);
+        if (token.type === TokenType.ROOT || token.type === TokenType.GROUP) {
+          if (token.type === TokenType.GROUP && token.remember) {
+            groups.push(token);
+          }
+          for (const stack of token.options ?? (token.stack ? [token.stack] : [])) {
+            stack.forEach(visit);
+          }
+        } else if (token.type === TokenType.REPETITION) {
+          visit(token.value);
         }
       };
-      visit(this.tokens);
+      visit(this.root);
       this.groupsByNumber = groups;
     }
     return this.groupsByNumber;
@@ -115,7 +110,7 @@ class RandexpWithFaker extends Randexp {
     switch (token.type) {
       case TokenType.ROOT:
       case TokenType.GROUP: {
-        if (token.followedBy || token.notFollowedBy) {
+        if (token.type === TokenType.GROUP && (token.followedBy || token.notFollowedBy)) {
           return [0, 0];
         }
         const ranges = (token.options ?? [token.stack!]).map(stack => this.stackLengthRange(stack));
@@ -127,12 +122,12 @@ class RandexpWithFaker extends Randexp {
       case TokenType.CHAR:
         return [1, 1];
       case TokenType.REPETITION: {
-        const [min, max] = this.lengthRange(token.value as Token);
+        const [min, max] = this.lengthRange(token.value);
         // An item that is always empty, like `(?:)*`, has no length however many times it is repeated.
-        return [token.min! * min, token.max === 0 || max === 0 ? 0 : token.max! * max];
+        return [token.min * min, token.max === 0 || max === 0 ? 0 : token.max * max];
       }
       case TokenType.REFERENCE: {
-        const group = this.rememberedGroups()[(token.value as number) - 1];
+        const group = this.rememberedGroups()[token.value - 1];
         return group && !this.measuring.has(group) ? this.lengthRange(group) : [0, Infinity];
       }
       default:
@@ -154,11 +149,11 @@ class RandexpWithFaker extends Randexp {
   /** Average length of a token generated without a length, a repetition without a bound having up to `max` more items. */
   private averageLength(token: Token): number {
     if (token.type === TokenType.REPETITION) {
-      const maxCount = token.max === Infinity ? token.min! + this.max : token.max!;
-      return ((token.min! + maxCount) / 2) * this.averageLength(token.value as Token);
+      const maxCount = token.max === Infinity ? token.min + this.max : token.max;
+      return ((token.min + maxCount) / 2) * this.averageLength(token.value);
     }
     if (token.type === TokenType.ROOT || token.type === TokenType.GROUP) {
-      if (token.followedBy || token.notFollowedBy) {
+      if (token.type === TokenType.GROUP && (token.followedBy || token.notFollowedBy)) {
         return 0;
       }
       const stacks = token.options ?? [token.stack!];
@@ -171,11 +166,12 @@ class RandexpWithFaker extends Randexp {
 
   private genWithin(token: Token, groups: (string | null)[], lo: number, hi: number): string {
     if (token.type === TokenType.ROOT || token.type === TokenType.GROUP) {
-      if (token.followedBy || token.notFollowedBy) {
+      if (token.type === TokenType.GROUP && (token.followedBy || token.notFollowedBy)) {
         return '';
       }
-      if (token.remember && token.groupNumber === undefined) {
-        token.groupNumber = this.rememberedGroups().indexOf(token);
+      const group: GroupToken | undefined = token.type === TokenType.GROUP && token.remember ? token : undefined;
+      if (group && group.groupNumber === undefined) {
+        group.groupNumber = this.rememberedGroups().indexOf(group);
       }
       let stack = token.stack!;
       if (token.options) {
@@ -186,17 +182,17 @@ class RandexpWithFaker extends Randexp {
         stack = this._randSelect(fitting.length > 0 ? fitting : token.options);
       }
       const str = this.genStackWithin(stack, groups, lo, hi);
-      if (token.remember) {
-        groups[token.groupNumber!] = str;
+      if (group) {
+        groups[group.groupNumber!] = str;
       }
       return str;
     }
     if (token.type === TokenType.REPETITION) {
-      const item = token.value as Token;
+      const item = token.value;
       const [itemMin, itemMax] = this.lengthRange(item);
       // Counts whose items can fit within the length.
-      const from = Math.max(token.min!, itemMax === Infinity ? 0 : Math.ceil(lo / itemMax));
-      let to = Math.min(token.max!, itemMin === 0 ? Infinity : Math.floor(hi / itemMin));
+      const from = Math.max(token.min, itemMax === Infinity ? 0 : Math.ceil(lo / itemMax));
+      let to = Math.min(token.max, itemMin === 0 ? Infinity : Math.floor(hi / itemMin));
       // Without a bound, up to `max` items more than the items of an average length reaching the minimum.
       const needed = Math.max(from, Math.ceil(lo / Math.max(1, this.averageLength(item))));
       if (token.max === Infinity) {
@@ -222,7 +218,7 @@ class RandexpWithFaker extends Randexp {
     // A back reference has the length of the value its group has when it is generated: the one of a previous repetition
     // until the group is generated again.
     const partRange = (token: Token): LengthRange => {
-      const length = token.type === TokenType.REFERENCE ? groups[(token.value as number) - 1]?.length : undefined;
+      const length = token.type === TokenType.REFERENCE ? groups[token.value - 1]?.length : undefined;
       return length === undefined ? this.lengthRange(token) : [length, length];
     };
     /** Minimum and maximum lengths of the parts after each part. */

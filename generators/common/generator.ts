@@ -17,10 +17,10 @@
  * limitations under the License.
  */
 
+import { mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
-import { type PropertiesFileLines, editPropertiesFileCallback } from '../base-core/support/index.ts';
 
-import { SONAR_PROPERTIES_METADATA, writeFiles } from './files.ts';
+import { writeFiles } from './files.ts';
 import type {
   Application as CommonApplication,
   Config as CommonConfig,
@@ -60,7 +60,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -75,7 +75,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -99,67 +99,16 @@ export default class CommonGenerator extends BaseApplicationGenerator<
         const client = !application.skipClient && application.clientFrameworkAny;
         const clientScript = (script: string) => `'npm run ${clientRootDir ? `-w ${clientRootDir} ` : ''}${script}'`;
         const server = skipServer ? [] : ['npm:backend:start'];
-        Object.assign(application.packageJsonScripts, {
+        mutateDefaults(application.packageJsonScripts, {
           watch: ['concurrently', ...(client ? [clientRootDir ? clientScript('start') : 'npm:start'] : []), ...server].join(' '),
           'build-watch': ['concurrently', ...(client ? [clientScript('webapp:build:dev -- --watch')] : []), ...server].join(' '),
         });
-      },
-      sonarSourceApi({ source }) {
-        source.ignoreSonarRule = ({ ruleId, ruleKey, resourceKey, comment }) => {
-          this.editFile(
-            'sonar-project.properties',
-            { metadata: SONAR_PROPERTIES_METADATA },
-            editPropertiesFileCallback([
-              {
-                key: 'sonar.issue.ignore.multicriteria',
-                value: ruleId,
-                valueSep: ', ',
-              },
-              {
-                key: `sonar.issue.ignore.multicriteria.${ruleId}.resourceKey`,
-                value: resourceKey,
-                comment,
-              },
-              {
-                key: `sonar.issue.ignore.multicriteria.${ruleId}.ruleKey`,
-                value: ruleKey,
-              },
-            ]),
-          );
-        };
-        source.addSonarProperties = properties => {
-          // Adds new properties before the sonar.issue.ignore.multicriteria key
-          this.editFile(
-            'sonar-project.properties',
-            { metadata: SONAR_PROPERTIES_METADATA },
-            editPropertiesFileCallback((lines, newValueCallback) => {
-              let multicriteriaIndex = lines.findIndex(line => Array.isArray(line) && line[0] === 'sonar.issue.ignore.multicriteria');
-              if (lines[multicriteriaIndex - 1] === '') {
-                multicriteriaIndex--;
-              }
-              const indexToInsert = multicriteriaIndex === -1 ? lines.length : multicriteriaIndex;
-              for (const { key, value, valueSep, comment } of properties) {
-                const existingLine = lines.find(line => Array.isArray(line) && line[0] === key) as [string, string] | undefined;
-                if (existingLine) {
-                  existingLine[1] = newValueCallback(value, existingLine[1], valueSep);
-                } else {
-                  const itemsToAdd: PropertiesFileLines = [[key, newValueCallback(value)]];
-                  if (comment) {
-                    itemsToAdd.unshift(comment);
-                  }
-                  lines.splice(indexToInsert, 0, ...itemsToAdd);
-                }
-              }
-              return lines;
-            }),
-          );
-        };
       },
     });
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get configuringEachEntity() {
@@ -192,7 +141,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.CONFIGURING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.configuringEachEntity);
+    return this.configuringEachEntity;
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -210,7 +159,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -244,6 +193,6 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

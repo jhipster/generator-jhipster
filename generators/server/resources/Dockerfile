@@ -18,7 +18,7 @@ LABEL ALIAS=keycloak
 
 FROM mysql:26.10.0
 
-FROM mariadb:13.0.2
+FROM mariadb:13.1.2
 
 FROM mongo:9.0.8
 LABEL ALIAS=mongodb
@@ -43,13 +43,13 @@ FROM redis:8.12.0
 FROM apache/kafka-native:4.3.1
 LABEL ALIAS=kafka
 
-FROM apachepulsar/pulsar:4.2.4
+FROM apachepulsar/pulsar:5.0.1
 LABEL ALIAS=pulsar
 
 FROM sonarqube:26.11.0.134175-community
 LABEL ALIAS=sonar
 
-FROM hashicorp/consul:2.1.0
+FROM hashicorp/consul:2.1.1
 LABEL ALIAS=consul
 
 FROM prom/prometheus:v3.16.0

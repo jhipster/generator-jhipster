@@ -24,7 +24,7 @@
       if (!relatedValues.has(otherEntityField)) relatedValues.set(otherEntityField, '\'related\'');
     }
     const primaryKeyName = primaryKey.name;
-    const [firstKey, secondKey] = primaryKey.tsSampleValues;
+    const [firstKey, secondKey] = primaryKey.tsSampleProperties;
     const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.hidden);
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
     // The properties of the update form whose messages of validation the screen shows.
@@ -81,7 +81,7 @@ const related = { <%- [...relatedValues].map(([key, value]) => `${key}: ${value}
 <%_ } _%>
 const sample: any = {
   ...sampleWithFullData,
-  <%- primaryKeyName %>: <%- firstKey %>,
+  <%- firstKey %>,
 <%_ for (const field of booleanFields) { _%>
   <%- field.fieldName %>: true,
 <%_ } _%>
@@ -96,7 +96,7 @@ const sample: any = {
   <%_ } _%>
 <%_ } _%>
 };
-const sampleWithoutData = { <%- primaryKeyName %>: <%- secondKey %> };
+const sampleWithoutData = { <%- secondKey %> };
 
 <%_ if (anyFieldIsDuration) { _%>
 dayjs.extend(duration);

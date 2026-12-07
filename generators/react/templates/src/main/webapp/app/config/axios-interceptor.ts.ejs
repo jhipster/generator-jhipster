@@ -18,11 +18,14 @@
 -%>
 import axios, { type AxiosError } from 'axios';
 <%_ if (enableTranslation) { _%>
-import { Storage, TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 
 <%_ if (authenticationTypeJwt) { _%>
 import { getAuthenticationToken } from 'app/shared/auth/authentication-token';
+<%_ } _%>
+<%_ if (enableTranslation) { _%>
+import { getStoredLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
 
 const TIMEOUT = 1 * 60 * 1000;
@@ -33,7 +36,7 @@ const setupAxiosInterceptors = onUnauthenticated => {
   const onRequestSuccess = config => {
     if (config.headers) {
       // The server answers in the language of the application.
-      config.headers['Accept-Language'] = <%- enableTranslation ? `TranslatorContext.context.locale || Storage.session.get('locale', '${nativeLanguage}')` : `'${nativeLanguage}'` %>;
+      config.headers['Accept-Language'] = <%- enableTranslation ? `TranslatorContext.context.locale || getStoredLocale() || '${nativeLanguage}'` : `'${nativeLanguage}'` %>;
     }
 <%_ if (authenticationTypeJwt) { _%>
     const token = getAuthenticationToken();

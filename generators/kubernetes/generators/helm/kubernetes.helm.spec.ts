@@ -124,7 +124,7 @@ describe('generator - Kubernetes Helm', () => {
           clusteredDbApps: [],
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected registry files and content', () => {
@@ -174,7 +174,7 @@ describe('generator - Kubernetes Helm', () => {
           clusteredDbApps: [],
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -219,7 +219,7 @@ describe('generator - Kubernetes Helm', () => {
           clusteredDbApps: [],
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -266,7 +266,7 @@ describe('generator - Kubernetes Helm', () => {
           clusteredDbApps: [],
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -314,7 +314,7 @@ describe('generator - Kubernetes Helm', () => {
           clusteredDbApps: [],
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -365,7 +365,7 @@ describe('generator - Kubernetes Helm', () => {
           istio: false,
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -424,7 +424,7 @@ describe('generator - Kubernetes Helm', () => {
           istio: false,
         });
     });
-    it('should match deployment snapshot', function () {
+    it('should match deployment snapshot', () => {
       expect(runResult.getSnapshot('**/msmssqldb-deployment.yml')).toMatchSnapshot();
     });
   });
@@ -455,7 +455,7 @@ describe('generator - Kubernetes Helm', () => {
           clusteredDbApps: [],
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it("doesn't creates registry files", () => {
@@ -496,7 +496,7 @@ describe('generator - Kubernetes Helm', () => {
           clusteredDbApps: [],
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -535,7 +535,7 @@ describe('generator - Kubernetes Helm', () => {
           kubernetesServiceType: 'LoadBalancer',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -584,7 +584,7 @@ describe('generator - Kubernetes Helm', () => {
           istio: true,
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {

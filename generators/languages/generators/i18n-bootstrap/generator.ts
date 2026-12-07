@@ -16,20 +16,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { existsSync } from 'node:fs';
-import { readdir } from 'node:fs/promises';
-import { join } from 'node:path';
 
 import ejs from 'ejs';
+import merge from 'lodash-es/merge.js';
 
 import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
+import { PROJECT_TRANSLATIONS_FOLDER } from '../../support/constants.ts';
 import { findLanguageForTag } from '../../support/languages.ts';
 import TranslationData from '../../translation-data.ts';
 import type { Application as LanguagesApplication, Entity as LanguagesEntity, Source as LanguagesSource } from '../../types.ts';
 
-import { type EntityTranslationTexts, buildEntityTranslation } from './internal/entity-translations.ts';
+import {
+  type EntityTranslationTexts,
+  buildEntityTranslation,
+  getEntityEnumTranslations,
+  getEntityMenuTranslationValue,
+  getEntityTranslationContext,
+} from './internal/entity-translations.ts';
 import { getWebappTranslationPreparation } from './internal/webapp-translations.ts';
 import { findTranslationSource, findTranslationSources, prepareTranslation } from './support/translation-file.ts';
 import type { Application as I18nApplication, TranslationFiles } from './types.d.ts';
@@ -38,10 +43,16 @@ const FALLBACK_LANGUAGE = 'en';
 
 /**
  * Prepares the translations of the application, whichever generator writes them: `translationLanguages` are the languages
- * translated, `loadTranslationFiles` loads all the files of each of them, `writeTranslationFiles` writes the ones the application uses, and a translation file is added by
- * `application.addTranslation`, written when the application is translated, else read without a file for the native language
- * and English, its fallback; `getWebappTranslation` gives the
- * translation of a key.
+ * translated, `loadTranslationFiles` loads all the files of each of them, `loadTranslation` loads a translation a generator gives,
+ * like the translation of an entity, `writeTranslationFiles` writes the loaded files the application uses when it is translated, and
+ * `getWebappTranslation` gives the translation of a key: the native language and English, its fallback, are read without a file.
+ * Once each entity is prepared, the translations of the entity, of its enums and of its menu entry are loaded, rooted at
+ * `i18nKeyRoot`, with every field: the generator writing them keeps the fields it uses. The entity commands read the translation
+ * files the application has, and the translations the generators load take over them.
+ * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, read while preparing, are merged into the
+ * translations, before any generator reads them, of the server and of the client: into the loaded file of the same name, the
+ * translation of an entity of the same name, and the keys of a translation a generator loads or merges. Their
+ * `<file>.json.ejs` output templates are the client's, which renders them.
  */
 export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   LanguagesEntity,
@@ -53,6 +64,10 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   translationData!: TranslationData;
   /** The translation files loaded, by language and by the name of the file. */
   loadedTranslations: Record<string, Record<string, Record<string, any>>> = {};
+  /** The translation files of the project, by language and by the name of the file. */
+  projectTranslations: Record<string, Record<string, Record<string, any>>> = {};
+  /** The translations the generators loaded, newer than the translation files the entity commands read. */
+  generatorTranslations: { languageTag: string; translation: Record<string, any> }[] = [];
 
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -78,17 +93,20 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
           writeTranslationFiles: () => (arg: Parameters<I18nApplication['writeTranslationFiles']>[0]) =>
             this.writeTranslationFiles(application, arg),
           getWebappTranslation: () => (key: string, data?: Record<string, any>) => this.translationData.getClientTranslation(key, data),
-          addTranslation:
+          loadTranslation:
             () =>
-            ({ languageTag, destinationFile, translation }: Parameters<I18nApplication['addTranslation']>[0]) => {
-              this.mergeLoadedTranslation(application, languageTag, translation);
-              if (application.enableTranslation) {
-                this.writeDestination(destinationFile, `${JSON.stringify(translation, null, 2)}\n`);
+            ({ languageTag, file, translation }: Parameters<I18nApplication['loadTranslation']>[0]) => {
+              translation = this.withProjectKeys(languageTag, translation);
+              if (file) {
+                (this.loadedTranslations[languageTag] ??= {})[file] = translation;
               }
+              this.generatorTranslations.push({ languageTag, translation });
+              this.mergeLoadedTranslation(application, languageTag, translation);
             },
           mergeTranslation:
             () =>
             ({ languageTag, destinationFile, translation }: Parameters<I18nApplication['mergeTranslation']>[0]) => {
+              translation = this.withProjectKeys(languageTag, translation);
               this.mergeLoadedTranslation(application, languageTag, translation);
               if (application.enableTranslation) {
                 this.mergeDestinationJson(destinationFile, translation);
@@ -96,11 +114,57 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
             },
         });
       },
+      readProjectTranslations() {
+        // Read while preparing: the translations a generator loads once an entity is prepared take the keys of the project.
+        const folder = `${PROJECT_TRANSLATIONS_FOLDER}/`;
+        for (const path of this.globDestinationFiles(`${folder}*/*.json`)) {
+          const [languageTag, fileName] = path.slice(folder.length).split('/');
+          (this.projectTranslations[languageTag] ??= {})[fileName.slice(0, -'.json'.length)] = this.readDestinationJSON(path) as Record<
+            string,
+            any
+          >;
+        }
+      },
     });
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
+  }
+
+  get postPreparingEachEntity() {
+    return this.asPostPreparingEachEntityTaskGroup({
+      loadEntityTranslations({ application, entity }) {
+        // Read once the entity is prepared, before any file is written: the files of an application not translated read them.
+        // Every field of every entity is read, whichever generator uses it: the client writes the fields it keeps.
+        if (entity.builtInUser) return;
+        const { i18nKeyRoot, nativeLanguage } = application;
+        for (const { languageTag } of application.translationLanguages) {
+          for (const { file, translation } of getEntityEnumTranslations(entity, i18nKeyRoot)) {
+            application.loadTranslation({ languageTag, file, translation });
+          }
+          // The user management is translated by a file of the webapp: only the enums of the fields added to it are loaded.
+          if (entity.builtInUserManagement) continue;
+          // Loaded without a file, a translation is read for the native language and English, its fallback, only.
+          if (languageTag !== nativeLanguage && languageTag !== FALLBACK_LANGUAGE) continue;
+          application.loadTranslation({
+            languageTag,
+            translation: application.getEntityTranslation(languageTag, getEntityTranslationContext(application, entity, languageTag)),
+          });
+          if (entity.entityTranslationKeyMenuPath.startsWith('global')) {
+            // Read only: merged into the global file by the needle of the menu, once the entities are written.
+            application.loadTranslation({
+              languageTag,
+              translation: { global: { menu: { entities: { [entity.entityTranslationKeyMenu]: getEntityMenuTranslationValue(entity) } } } },
+            });
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
+    return this.postPreparingEachEntity;
   }
 
   get default() {
@@ -115,15 +179,29 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
           context: application,
         });
       },
-      async loadExistingTranslations({ application }) {
+      loadExistingTranslations({ application }) {
         // The entity commands write the translations of their entities only: the files the application has are read.
         const { clientI18nDir, commandName, enableTranslation, nativeLanguage } = application as any;
         if (!clientI18nDir || !enableTranslation || (commandName !== 'entity' && commandName !== 'entities')) return;
         for (const languageTag of new Set([nativeLanguage, FALLBACK_LANGUAGE])) {
-          const folder = this.destinationPath(`${clientI18nDir}${languageTag}`);
-          if (!existsSync(folder)) continue;
-          for (const file of (await readdir(folder)).filter(file => file.endsWith('.json')).sort()) {
-            this.mergeLoadedTranslation(application, languageTag, this.fs.readJSON(join(folder, file)) as Record<string, any>);
+          for (const file of this.globDestinationFiles(`${clientI18nDir}${languageTag}/*.json`)) {
+            this.mergeLoadedTranslation(application, languageTag, this.readDestinationJSON(file) as Record<string, any>);
+          }
+        }
+        // The translations the generators loaded, like the ones of the entities, are newer than the files: they take over.
+        for (const { languageTag, translation } of this.generatorTranslations) {
+          this.mergeLoadedTranslation(application, languageTag, translation);
+        }
+      },
+      loadProjectTranslations({ application }) {
+        // Read after the translations of the application, the existing files of the entity commands included, which they change.
+        for (const { languageTag } of application.translationLanguages) {
+          const loaded = (this.loadedTranslations[languageTag] ??= {});
+          for (const [file, translation] of Object.entries(this.projectTranslations[languageTag] ?? {})) {
+            if (loaded[file]) {
+              loaded[file] = merge({}, loaded[file], translation);
+            }
+            this.mergeLoadedTranslation(application, languageTag, translation);
           }
         }
       },
@@ -131,7 +209,33 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
+  }
+
+  /**
+   * A translation a generator adds, with the values the translation files of the project give to its keys: the project
+   * changes the keys a generator adds, wherever it writes them.
+   */
+  withProjectKeys(languageTag: string, translation: Record<string, any>): Record<string, any> {
+    const project = Object.values(this.projectTranslations[languageTag] ?? {});
+    if (project.length === 0) return translation;
+    const projectKeys = (value: Record<string, any>, projectValues: Record<string, any>[]): Record<string, any> =>
+      Object.fromEntries(
+        Object.entries(value).map(([key, keyValue]) => {
+          const values = projectValues.filter(projectValue => projectValue && key in projectValue).map(projectValue => projectValue[key]);
+          if (keyValue && typeof keyValue === 'object') {
+            return [
+              key,
+              projectKeys(
+                keyValue,
+                values.filter(projectValue => projectValue && typeof projectValue === 'object'),
+              ),
+            ];
+          }
+          return [key, values.length > 0 ? values.at(-1) : keyValue];
+        }),
+      );
+    return projectKeys(translation, project);
   }
 
   /** Merges a translation of a language into the translations of the native language, English as its fallback. */
@@ -141,8 +245,18 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
     }
   }
 
-  /** The translation file of an entity in a language, from the template or the texts of the language. */
+  /**
+   * The translation file of an entity in a language, from the template or the texts of the language, the translation file of
+   * the project of its name merged.
+   */
   getEntityTranslation(languageTag: string, entity: Record<string, any>): Record<string, any> {
+    const translation = this.#entityTranslation(languageTag, entity);
+    const project = this.projectTranslations[languageTag]?.[entity.entityTranslationKey];
+    return project ? merge({}, translation, project) : translation;
+  }
+
+  /** The translation file of an entity in a language, from the template or the texts of the language. */
+  #entityTranslation(languageTag: string, entity: Record<string, any>): Record<string, any> {
     const template = findTranslationSource(this.jhipsterTemplatesFolders, `entity/i18n/entity_${languageTag}.json`);
     if (template?.template) {
       return JSON.parse(ejs.render(this.fs.read(template.path), { ...entity, lang: languageTag }, { filename: template.path }));

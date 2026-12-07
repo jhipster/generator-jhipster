@@ -60,4 +60,27 @@ describe(`generator - ${generator}`, () => {
       result.assertJsonFileContent('package.json', { scripts: { 'e2e:headless': 'npm run -w client/ e2e:headless' } });
     });
   });
+
+  describe('with e2e scripts already set', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({ except: ['jhipster:common', 'jhipster:javascript-simple-application'] })
+        .withSharedApplication({
+          clientRootDir: 'client/',
+          packageJsonScripts: { 'e2e:dev': 'custom e2e:dev', 'e2e:headless': 'custom e2e:headless' },
+        })
+        .withJHipsterConfig();
+    });
+
+    it('should keep the scripts already set', () => {
+      result.assertJsonFileContent('package.json', {
+        scripts: {
+          'e2e:dev': 'custom e2e:dev',
+          'e2e:headless': 'custom e2e:headless',
+          'ci:e2e:dev': 'concurrently -k -s first -n application,e2e -c red,blue npm:app:start npm:e2e:headless',
+        },
+      });
+    });
+  });
 });

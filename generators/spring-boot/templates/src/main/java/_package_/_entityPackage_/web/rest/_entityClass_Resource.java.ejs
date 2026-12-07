@@ -39,6 +39,9 @@ import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
 <%_ if (!paginationNo && entityAbsolutePackage !== packageName) { _%>
 import <%- packageName %>.web.rest.SortValidator;
 <%_ } _%>
+<%_ if (primaryKey.composite) { _%>
+import <%- entityAbsolutePackage %>.domain.<%- primaryKey.type %>;
+<%_ } _%>
 import <%- entityAbsolutePackage %>.repository.<%- entityClass %>Repository;
 <%_ if (serviceNo) { _%>
   <%_ if (isUsingMapsId) { _%>
@@ -120,7 +123,7 @@ import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 <%_ } _%>
-<%_ if (!readOnly && primaryKey.typeString && !primaryKey.autoGenerate) { _%>
+<%_ if (!readOnly && (primaryKey.composite || (primaryKey.typeString && !primaryKey.autoGenerate))) { _%>
 import org.springframework.web.util.UriComponentsBuilder;
 <%_ } _%>
 
@@ -171,7 +174,11 @@ public class <%- entityClass %>Resource {
     const instanceName = restInstance;
     const mapper = `${entityInstance}Mapper`;
     const entityToDtoReference = `${mapper}::toDto`;
-    const idToString = primaryKey.typeString ? '' : '.toString()';
+    let idToString = primaryKey.typeString ? '' : '.toString()';
+    if (primaryKey.composite) {
+      // A composite key is shown to the user as its path, its parts joined by "/".
+      idToString = '.toPath()';
+    }
 _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService, constructorName: `${entityClass}Resource`, queryService: jpaMetamodelFiltering, isUsingMapsId, mapsIdAssoc, isController: true, reactive, injectVariables }) -%>
 <%_ if (!readOnly) { _%>
 
@@ -193,11 +200,19 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
             throw BadRequestAlertException.idexists(ENTITY_NAME);
         }
   <%_ } else { _%>
+    <%_ if (primaryKey.composite) { _%>
+        if (<%- [`${instanceName}.${primaryKey.propertySupplierName}()`, ...primaryKey.fields.map(field => `${instanceName}.${primaryKey.propertySupplierName}().${field.propertySupplierName}()`)].map(value => `${value} == null`).join(' || ') %>) {
+    <%_ } else { _%>
         if (<%- instanceName %>.<%- primaryKey.propertySupplierName %>() == null) {
+    <%_ } _%>
             throw BadRequestAlertException.idnull(ENTITY_NAME);
         }
     <%_ if (primaryKey.typeString) { _%>
         if (!isPathSegment(<%- instanceName %>.<%- primaryKey.propertySupplierName %>())) {
+            throw BadRequestAlertException.idinvalid(ENTITY_NAME);
+        }
+    <%_ } else if (primaryKey.composite && primaryKey.fields.some(field => field.fieldTypeString)) { _%>
+        if (<%- primaryKey.fields.filter(field => field.fieldTypeString).map(field => `!isPathSegment(${instanceName}.${primaryKey.propertySupplierName}().${field.propertySupplierName}())`).join(' || ') %>) {
             throw BadRequestAlertException.idinvalid(ENTITY_NAME);
         }
     <%_ } _%>
@@ -260,7 +275,9 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
     <%_ if (!serviceNo) { _%>
         <%- restInstance %> = <%- entityInstance %>Service.save(<%- instanceName %>);
     <%_ } _%>
-    <%_ if (primaryKey.typeString && !primaryKey.autoGenerate) { _%>
+    <%_ if (primaryKey.composite) { _%>
+        return ResponseEntity.created(UriComponentsBuilder.fromPath("/api/<%- entityApiUrl %><%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>").build(<%- primaryKey.fields.map(field => `${restInstance}.${primaryKey.propertySupplierName}().${field.propertySupplierName}()`).join(', ') %>))
+    <%_ } else if (primaryKey.typeString && !primaryKey.autoGenerate) { _%>
         return ResponseEntity.created(UriComponentsBuilder.fromPath("/api/<%- entityApiUrl %>/{<%- primaryKey.name %>}").build(<%- restInstance %>.<%- primaryKey.propertySupplierName %>()))
     <%_ } else { _%>
         return ResponseEntity.created(new URI("/api/<%- entityApiUrl %>/" + <%- restInstance %>.<%- primaryKey.propertySupplierName %>()))
@@ -273,23 +290,30 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
 <%_ if (!readOnly && updatableEntity) { _%>
 
     /**
-     * {@code PUT  /<%- entityApiUrl %>/:<%- primaryKey.name %>} : Updates an existing <%- entityInstance %>.
+     * {@code PUT  /<%- entityApiUrl %>/:<%- primaryKey.fields.map(field => field.fieldName).join('/:') %>} : Updates an existing <%- entityInstance %>.
      *
-     * @param <%- primaryKey.name %> the id of the <%- instanceName %> to save.
+  <%_ for (const field of primaryKey.fields) { _%>
+     * @param <%- field.fieldName %> the <%- field.fieldName %> of the <%- instanceName %> to save.
+  <%_ } _%>
      * @param <%- instanceName %> the <%- instanceName %> to update.
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated <%- instanceName %>,
      * or with status {@code 400 (Bad Request)} if the <%- instanceName %> is not valid,
      * or with status {@code 500 (Internal Server Error)} if the <%- instanceName %> couldn't be updated.
      * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
-    @PutMapping("/{<%- primaryKey.name %>}")
+    @PutMapping("<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>")
   <%_ if (entitySpringPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringPreAuthorize %>")
   <%_ } _%>
     public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> update<%- entityClass %>(
-        @PathVariable(value = "<%- primaryKey.name %>", required = false) final <%- primaryKey.type %> <%- primaryKey.name %>,
+  <%_ for (const field of primaryKey.fields) { _%>
+        @PathVariable(value = "<%- field.fieldName %>", required = false) final <%- field.javaFieldType %> <%- field.fieldName %>,
+  <%_ } _%>
         <%- anyPropertyHasValidation ? '@Valid ' : '' %>@RequestBody <%- restClass %> <%- restInstance %>
     ) throws URISyntaxException {
+  <%_ if (primaryKey.composite) { _%>
+        final <%- primaryKey.type %> <%- primaryKey.name %> = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
+  <%_ } _%>
         LOG.debug("REST request to update <%- entityClass %> : {}, {}", <%- primaryKey.name %>, <%- instanceName %>);
 <%- include('../../_partials_entity_/validate_id_template') -%>
 
@@ -334,9 +358,11 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
     }
 
     /**
-     * {@code PATCH  /<%- entityApiUrl %>/:<%- primaryKey.name %>} : Partial updates given fields of an existing <%- entityInstance %>, field will ignore if it is null
+     * {@code PATCH  /<%- entityApiUrl %>/:<%- primaryKey.fields.map(field => field.fieldName).join('/:') %>} : Partial updates given fields of an existing <%- entityInstance %>, field will ignore if it is null
      *
-     * @param <%- primaryKey.name %> the id of the <%- instanceName %> to save.
+  <%_ for (const field of primaryKey.fields) { _%>
+     * @param <%- field.fieldName %> the <%- field.fieldName %> of the <%- instanceName %> to save.
+  <%_ } _%>
      * @param <%- instanceName %> the <%- instanceName %> to update.
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated <%- instanceName %>,
      * or with status {@code 400 (Bad Request)} if the <%- instanceName %> is not valid,
@@ -344,16 +370,36 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
      * or with status {@code 500 (Internal Server Error)} if the <%- instanceName %> couldn't be updated.
      * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
-    @PatchMapping(value = "/{<%- primaryKey.name %>}", consumes = {"application/json", "application/merge-patch+json"})
+    @PatchMapping(value = "<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>", consumes = {"application/json", "application/merge-patch+json"})
   <%_ if (entitySpringPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringPreAuthorize %>")
   <%_ } _%>
     public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> partialUpdate<%- entityClass %>(
-        @PathVariable(value = "<%- primaryKey.name %>", required = false) final <%- primaryKey.type %> <%- primaryKey.name %>,
+  <%_ for (const field of primaryKey.fields) { _%>
+        @PathVariable(value = "<%- field.fieldName %>", required = false) final <%- field.javaFieldType %> <%- field.fieldName %>,
+  <%_ } _%>
         @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = <%- instanceType %>.class)))
         @RequestBody ObjectNode <%- instanceName %>
     ) throws URISyntaxException {
+  <%_ if (primaryKey.composite) { _%>
+        final <%- primaryKey.type %> <%- primaryKey.name %> = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
+  <%_ } _%>
         LOG.debug("REST request to partially update <%- entityClass %> : {}, {}", <%- primaryKey.name %>, <%- instanceName %>);
+  <%_ if (primaryKey.composite) { _%>
+        // The parts of the id stay in the body, equal to the path: the unwrapped id of the entity is read from them.
+    <%_ for (const field of primaryKey.fields) { _%>
+        var <%- field.fieldName %>Node = <%- instanceName %>.get("<%- field.fieldName %>");
+    <%_ } _%>
+        if (<%- primaryKey.fields.map(field => `${field.fieldName}Node == null || ${field.fieldName}Node.isNull()`).join(' || ') %>) {
+            throw BadRequestAlertException.idnull(ENTITY_NAME);
+        }
+        if (<%- primaryKey.fields.map(field => `!${field.fieldName}Node.${field.fieldTypeLong || field.fieldTypeInteger ? 'isIntegralNumber' : 'isString'}()${{ Integer: ` || !${field.fieldName}Node.canConvertToInt()`, Long: ` || !${field.fieldName}Node.canConvertToLong()` }[field.javaFieldType] ?? ''}`).join(' || ') %>) {
+            throw BadRequestAlertException.idinvalid(ENTITY_NAME);
+        }
+        if (<%- primaryKey.fields.map(field => field.fieldTypeUUID ? `!${field.fieldName}.toString().equalsIgnoreCase(${field.fieldName}Node.stringValue())` : `!Objects.equals(${field.fieldName}, ${field.fieldName}Node.${{ Long: 'longValue', Integer: 'intValue' }[field.javaFieldType] ?? 'stringValue'}())`).join(' || ') %>) {
+            throw BadRequestAlertException.idinvalid(ENTITY_NAME);
+        }
+  <%_ } else { _%>
         var idNode = <%- instanceName %>.remove("<%- primaryKey.name %>");
         if (idNode == null || idNode.isNull()) {
             throw BadRequestAlertException.idnull(ENTITY_NAME);
@@ -361,10 +407,11 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
         if (!idNode.<%- primaryKey.typeLong || primaryKey.typeInteger ? 'isIntegralNumber' : 'isString' %>()<%- ({ Integer: ' || !idNode.canConvertToInt()', Long: ' || !idNode.canConvertToLong()' })[primaryKey.type] ?? '' %>) {
             throw BadRequestAlertException.idinvalid(ENTITY_NAME);
         }
-  <%_ const idNodeValue = { Long: 'longValue', Integer: 'intValue' }[primaryKey.type] ?? 'stringValue'; _%>
+    <%_ const idNodeValue = { Long: 'longValue', Integer: 'intValue' }[primaryKey.type] ?? 'stringValue'; _%>
         if (<%- primaryKey.typeUUID ? `!${primaryKey.name}.toString().equalsIgnoreCase(idNode.stringValue())` : `!Objects.equals(${primaryKey.name}, idNode.${idNodeValue}())` %>) {
             throw BadRequestAlertException.idinvalid(ENTITY_NAME);
         }
+  <%_ } _%>
 
   <%_ const mapOrFlatMap = reactive ? 'flatMap' : 'map'; _%>
         return <%- entityInstance %><%- serviceNo ? 'Repository.findById' : 'Service.findOne' %>(<%- primaryKey.name %>)
@@ -403,6 +450,10 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
             })
   <%_ if (serviceNo && dtoMapstruct) { _%>
             .map(<%- mapper %>::toEntity)
+    <%_ if (requiresPersistableImplementation) { _%>
+            // The entity mapped from the DTO is an update of an existing one, as save_template marks it
+            .map(<%- persistClass %>::setIsPersisted)
+    <%_ } _%>
   <%_ } _%>
             .<%- mapOrFlatMap %>(<%- entityInstance %><%- serviceNo ? 'Repository::save' : 'Service::update' %>)
   <%_ if (serviceNo && searchEngineElasticsearch) { _%>
@@ -492,49 +543,59 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
 
 <%_ } _%>
     /**
-     * {@code GET  /<%- entityApiUrl %>/:id} : get the "id" <%- entityInstance %>.
+     * {@code GET  /<%- entityApiUrl %><%- primaryKey.fields.map(field => `/:${field.fieldName}`).join('') %>} : get the <%- entityInstance %> of the id.
      *
-     * @param id the id of the <%- instanceName %> to retrieve.
+<%_ for (const field of primaryKey.fields) { _%>
+     * @param <%- field.fieldName %> the <%- field.fieldName %> of the <%- instanceName %> to retrieve.
+<%_ } _%>
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the <%- instanceName %>, or with status {@code 404 (Not Found)}.
      */
-    @GetMapping("/{id}")
+    @GetMapping("<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>")
 <%_ if (databaseTypeSql && isUsingMapsId && !viaService) { _%>
     @Transactional(readOnly = true)
 <%_ } _%>
 <%_ if (entitySpringReadPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringReadPreAuthorize %>")
 <%_ } _%>
-    public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> get<%- entityClass %>(@PathVariable("id") <%- primaryKey.type %> id) {
-        LOG.debug("REST request to get <%- entityClass %> : {}", id);<%- include('../../_partials_entity_/get_template', { viaService, returnDirectly: false, implementsEagerLoadApis }) -%>
+    public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> get<%- entityClass %>(<%- primaryKey.fields.map(field => `@PathVariable("${field.fieldName}") ${field.javaFieldType} ${field.fieldName}`).join(', ') %>) {
+<%_ if (primaryKey.composite) { _%>
+        final <%- primaryKey.type %> <%- primaryKey.name %> = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
+<%_ } _%>
+        LOG.debug("REST request to get <%- entityClass %> : {}", <%- primaryKey.name %>);<%- include('../../_partials_entity_/get_template', { viaService, returnDirectly: false, implementsEagerLoadApis, idVariable: primaryKey.name }) -%>
         return ResponseUtil.wrapOrNotFound(<%- instanceName %>);
     }
 <%_ if (!readOnly) { _%>
 
     /**
-     * {@code DELETE  /<%- entityApiUrl %>/:id} : delete the "id" <%- entityInstance %>.
+     * {@code DELETE  /<%- entityApiUrl %><%- primaryKey.fields.map(field => `/:${field.fieldName}`).join('') %>} : delete the <%- entityInstance %> of the id.
      *
-     * @param id the id of the <%- instanceName %> to delete.
+  <%_ for (const field of primaryKey.fields) { _%>
+     * @param <%- field.fieldName %> the <%- field.fieldName %> of the <%- instanceName %> to delete.
+  <%_ } _%>
      * @return the {@link ResponseEntity} with status {@code 204 (NO_CONTENT)}.
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping("<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>")
   <%_ if (entitySpringPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringPreAuthorize %>")
   <%_ } _%>
-    public <%- reactive ? 'Mono<' : '' %>ResponseEntity<Void><%- reactive ? '>' : '' %> delete<%- entityClass %>(@PathVariable("id") <%- primaryKey.type %> id) {
-        LOG.debug("REST request to delete <%- entityClass %> : {}", id);
-<%- include('../../_partials_entity_/delete_template', { viaService, fromResource: true }) -%>
+    public <%- reactive ? 'Mono<' : '' %>ResponseEntity<Void><%- reactive ? '>' : '' %> delete<%- entityClass %>(<%- primaryKey.fields.map(field => `@PathVariable("${field.fieldName}") ${field.javaFieldType} ${field.fieldName}`).join(', ') %>) {
+  <%_ if (primaryKey.composite) { _%>
+        final <%- primaryKey.type %> <%- primaryKey.name %> = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
+  <%_ } _%>
+        LOG.debug("REST request to delete <%- entityClass %> : {}", <%- primaryKey.name %>);
+<%- include('../../_partials_entity_/delete_template', { viaService, fromResource: true, idVariable: primaryKey.name }) -%>
   <%_ if (reactive) { _%>
     <%_ if (databaseTypeCouchbase) { _%>
             .then(Mono.just(ResponseEntity.noContent()
-                .headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, id<%- idToString %>)).build())
+                .headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, <%- primaryKey.name %><%- idToString %>)).build())
             );
     <%_ } else { _%>
             .then(Mono.just(ResponseEntity.noContent()
-                .headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, id<%- idToString %>)).build())
+                .headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, <%- primaryKey.name %><%- idToString %>)).build())
         );
     <%_ } _%>
   <%_ } else { _%>
-        return ResponseEntity.noContent().headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, id<%- primaryKey.fields[0].fieldTypeString ? '' : '.toString()' %>)).build();
+        return ResponseEntity.noContent().headers(HeaderUtil.createEntityDeletionAlert(applicationName, <%- enableTranslation %>, ENTITY_NAME, <%- primaryKey.name %><%- idToString %>)).build();
   <%_ } _%>
     }
 <%_ } _%>
@@ -559,14 +620,22 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
   <%_ } _%>
 <%- include('../../_partials_entity_/search_template', { viaService }) -%>
 <%_ } _%>
-<%_ if (!readOnly && primaryKey.typeString && !primaryKey.autoGenerate) { _%>
+<%_ if (!readOnly && (primaryKey.composite ? primaryKey.fields.some(field => field.fieldTypeString) : primaryKey.typeString && !primaryKey.autoGenerate)) { _%>
 
     /**
+  <%_ if (primaryKey.composite) { _%>
+     * Whether a part of a composite id can be a segment of the url of the entity: the server rejects an url with an encoded
+     * slash, backslash, percent sign, semicolon or control character, and an empty, {@code .} or {@code ..} segment.
+     *
+     * @param value the part of the id.
+     * @return {@code true} if the part can be a segment of the url.
+  <%_ } else { _%>
      * Whether an id can be the segment of the url of the entity: the server rejects an url with an encoded slash,
      * backslash, percent sign, semicolon or control character, and an empty, {@code .} or {@code ..} segment.
      *
      * @param value the id.
      * @return {@code true} if the id can be a segment of the url.
+  <%_ } _%>
      */
     private static boolean isPathSegment(String value) {
         return (

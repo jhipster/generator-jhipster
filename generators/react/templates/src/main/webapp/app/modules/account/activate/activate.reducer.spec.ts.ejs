@@ -64,9 +64,7 @@ describe('Activate reducer tests', () => {
       activationSuccess: false,
       activationFailure: false,
     };
-    expect(activate({ activationSuccess: true, activationFailure: true }, reset())).toEqual({
-      ...initialState,
-    });
+    expect(activate({ activationSuccess: true, activationFailure: true }, reset())).toEqual(initialState);
   });
 
   describe('Actions', () => {

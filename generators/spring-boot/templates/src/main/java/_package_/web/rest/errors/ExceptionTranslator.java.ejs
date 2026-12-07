@@ -36,6 +36,7 @@ import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.transaction.TransactionException;
 <%_ } _%>
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConversionException;
@@ -72,6 +73,7 @@ import org.springframework.http.ProblemDetail;
 import tech.jhipster.web.rest.errors.ProblemDetailWithCause;
 import tech.jhipster.web.rest.errors.ProblemDetailWithCause.ProblemDetailWithCauseBuilder;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -134,7 +136,16 @@ _%>
     private static final Set<String> USER_OBJECT_NAMES = Set.of("adminUser<%- dtoSuffix %>", "managedUserVM", "userResource");
 <%_ } _%>
     private static final boolean CAUSAL_CHAIN_ENABLED = false;
-    private static final Pattern QUALIFIED_CLASS_NAME = Pattern.compile("\\b[a-z_][a-z0-9_]*+(?:\\.[a-z_][a-z0-9_]*+)*+\\.[A-Z]");
+    /**
+     * A package or a class name in a message: a name under a well-known root or the package of the application, like
+     * "org.jhipster.blog.service", that does not start inside a hostname, an email address or a path, so that
+     * "example.com.au" or "user@org.example" are kept; or a qualified class name, like "de.acme.myModule.Service".
+     */
+    private static final Pattern PACKAGE_NAME = Pattern.compile(
+        "(?<![\\w$.@/-])(?:(?:java|javax|jakarta|org|com|net|io)\\.[A-Za-z_$]|" +
+        Pattern.quote("<%- packageName %>") +
+        "\\b)|\\b[a-z_][\\w$]*+(?:\\.[a-z_][\\w$]*+)*+\\.[A-Z]"
+    );
 
     private static final Logger LOG = LoggerFactory.getLogger(ExceptionTranslator.class);
 
@@ -186,6 +197,12 @@ _%>
         if (request.getResponse().isCommitted()) {
             return Mono.error(ex);
         }
+<%_ } _%>
+        if (statusCode.is5xxServerError()) {
+            // Spring does not log an exception handled here: a server error would not show in the logs above debug
+            LOG.error("Answering with the server error {}", statusCode.value(), ex);
+        }
+<%_ if (reactive) { _%>
         return Mono.just(
             new ResponseEntity<>(body, updateContentType(headers), HttpStatusCode.valueOf(((ProblemDetailWithCause) body).getStatus()))
         );
@@ -199,6 +216,13 @@ _%>
     }
 
     private ProblemDetailWithCause getProblemDetailWithCause(Throwable ex) {
+        if (isAuthenticationServiceFailure(ex)) {
+            // The cause, like a failure of the database, is not told to the client
+            return ProblemDetailWithCauseBuilder.instance()
+                .withStatus(HttpStatus.INTERNAL_SERVER_ERROR.value())
+                .withDetail("Authentication is unavailable")
+                .build();
+        }
 <%_ if (!skipUserManagement) { _%>
         if (ex instanceof <%- packageName %>.service.UsernameAlreadyUsedException)
             return (ProblemDetailWithCause) new LoginAlreadyUsedException().getBody();
@@ -442,6 +466,8 @@ _%>
         if (isInvalidSortProperty(err)) return "Invalid sort property";
         if (isDataIntegrityViolation(err)) return "Data integrity violation";
         if (err instanceof DataAccessException) return "Failure during data access";
+        // A transaction that can't start, for example with the database down, has a cause whose message comes from the JDBC driver or connection pool.
+        if (err instanceof TransactionException) return "Failure during data access";
 <%_ } _%>
         return null;
     }
@@ -452,6 +478,7 @@ _%>
 <%_ if (!databaseTypeNo && !databaseTypeCassandra) { _%>
         if (err instanceof ConcurrencyFailureException) return HttpStatus.CONFLICT;
 <%_ } _%>
+        if (isAuthenticationServiceFailure(err)) return HttpStatus.INTERNAL_SERVER_ERROR;
         if (err instanceof AuthenticationException) return HttpStatus.UNAUTHORIZED;
         if (err instanceof ConstraintViolationException) return HttpStatus.BAD_REQUEST;
         if (err instanceof OpenApiResourceNotFoundException) return HttpStatus.NOT_FOUND;
@@ -537,8 +564,17 @@ _%>
     }
 
 <%_ } _%>
+    /**
+     * An authentication that failed for another reason than the credentials or the state of the user: the authentication
+     * provider wraps the exceptions of the user details service, the ones of an outage of the database as well as a user
+     * not activated.
+     */
+    private boolean isAuthenticationServiceFailure(Throwable err) {
+        return err instanceof InternalAuthenticationServiceException && !(err.getCause() instanceof AuthenticationException);
+    }
+
     private boolean containsPackageName(String message) {
-        return message != null && QUALIFIED_CLASS_NAME.matcher(message).find();
+        return message != null && PACKAGE_NAME.matcher(message).find();
     }
 
 }

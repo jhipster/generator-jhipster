@@ -59,6 +59,7 @@ describe(`generator - ${generator}`, () => {
     it('should compose with generators - snapshot', () => {
       expect(result.getComposedGenerators()).toMatchInlineSnapshot(`
 [
+  "jhipster:base-simple-application:sonar",
   "jhipster:java-simple-application:maven",
 ]
 `);
@@ -100,6 +101,7 @@ describe(`generator - ${generator}`, () => {
     it('should compose with generators - snapshot', () => {
       expect(result.getComposedGenerators()).toMatchInlineSnapshot(`
 [
+  "jhipster:base-simple-application:sonar",
   "jhipster:java-simple-application:gradle",
 ]
 `);

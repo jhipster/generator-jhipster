@@ -180,6 +180,29 @@ class ExceptionTranslatorIT {
             .andExpect(jsonPath("$.path").value("/api/exception-translator-test/unauthorized"))
             .andExpect(jsonPath("$.detail").value("<%- skipUserManagement ? 'test authentication failed!' : 'Invalid credentials' %>"));
     }
+<%_ if (generateUserManagement) { _%>
+
+    @Test
+    void testUnauthorizedNotActivated() throws Exception {
+        mockMvc.perform(get("/api/exception-translator-test/unauthorized-not-activated")<%- serverUsesCsrf ? '.with(csrf())' : '' %>)
+            .andExpect(status().isUnauthorized())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.message").value("error.http.401"))
+            .andExpect(jsonPath("$.detail").value("Invalid credentials"));
+    }
+<%_ } _%>
+<%_ if (!databaseTypeNo) { _%>
+
+    @Test
+    void testAuthenticationDataAccessFailure() throws Exception {
+        mockMvc.perform(get("/api/exception-translator-test/authentication-data-access-failure")<%- serverUsesCsrf ? '.with(csrf())' : '' %>)
+            .andExpect(status().isInternalServerError())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.message").value("error.http.500"))
+            .andExpect(jsonPath("$.title").value("Internal Server Error"))
+            .andExpect(jsonPath("$.detail").value("Authentication is unavailable"));
+    }
+<%_ } _%>
 
     @Test
     void testBadRequestAlert() throws Exception {

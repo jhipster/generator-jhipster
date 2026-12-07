@@ -18,18 +18,7 @@
 -%>
 import { useEffect, useState } from 'react';
 import { <%- builtInUserManagement ? 'Badge, ' : '' %>Button, <%- searchEngineAny ? 'Col, Form, FormControl, InputGroup, Row, ' : '' %>Table } from 'react-bootstrap';
-import {
-  Translate<%- searchEngineAny ? ', translate' : '' %>
-  <%- anyFieldIsDateDerived ? ', TextFormat' : '' %>
-<%_ if (paginationNo) { _%>
-  , getSortState
-<%_ } else { _%>
-  , getPaginationState
-  <%_ if (paginationPagination) { _%>
-  , JhiPagination, JhiItemCount
-  <%_ } _%>
-<%_ } _%>
-} from 'react-jhipster';
+import { Translate<%- searchEngineAny ? ', translate' : '' %> } from 'app/shared/language/translate';
 import { Link, useLocation, useNavigate } from 'react-router';
 
 import { faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons';
@@ -48,10 +37,17 @@ import { DurationFormat } from 'app/shared/DurationFormat';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import { byteSize, openFile } from 'app/shared/jhipster/data-utils';
 <%_ } _%>
+<%_ if (paginationPagination) { _%>
+import { JhiItemCount } from 'app/shared/pagination/item-count';
+import { JhiPagination } from 'app/shared/pagination/pagination';
+<%_ } _%>
+<%_ if (anyFieldIsDateDerived) { _%>
+import { formatDate } from 'app/shared/util/date-utils';
+<%_ } _%>
 <%_ if (paginationNo) { _%>
-import { overrideSortStateWithQueryParams } from 'app/shared/util/entity-utils';
+import { getSortState } from 'app/shared/util/entity-utils';
 <%_ } else { _%>
-import { overridePaginationStateWithQueryParams } from 'app/shared/util/entity-utils';
+import { getPaginationState } from 'app/shared/util/entity-utils';
 <%_ } _%>
 import {
   ASC,
@@ -93,9 +89,15 @@ export const <%- entityReactName %> = () => {
   const [deleteId, setDeleteId] = useState<string | number | undefined>();
 <%_ } _%>
 <%_ if (paginationNo) { _%>
-  const [sortState, setSortState] = useState(() => overrideSortStateWithQueryParams(getSortState(pageLocation, '<%- primaryKey.name %>'), pageLocation.search));
+  const [sortState, setSortState] = useState(() => getSortState(pageLocation, '<%- primaryKey.name %>'));
+<%_ } else if (paginationInfiniteScroll) { _%>
+  // A list with infinite scroll loads pages of the default size: the size of the location is the one of a list in pages.
+  const [paginationState, setPaginationState] = useState(() => ({
+    ...getPaginationState(pageLocation, ITEMS_PER_PAGE, '<%- primaryKey.name %>'),
+    itemsPerPage: ITEMS_PER_PAGE,
+  }));
 <%_ } else { _%>
-  const [paginationState, setPaginationState] = useState(() => overridePaginationStateWithQueryParams(getPaginationState(pageLocation, ITEMS_PER_PAGE, '<%- primaryKey.name %>'), pageLocation.search));
+  const [paginationState, setPaginationState] = useState(() => getPaginationState(pageLocation, ITEMS_PER_PAGE, '<%- primaryKey.name %>'));
 <%_ } _%>
 <%_ if (builtInUserManagement) { _%>
   const account = useAppSelector(state => state.authentication.account);
@@ -256,7 +258,9 @@ export const <%- entityReactName %> = () => {
   <%_ if (paginationNo) { _%>
     const endURL = `?sort=${sortState.sort},${sortState.order}`;
   <%_ } else { _%>
-    const endURL = `?page=${paginationState.activePage}&sort=${paginationState.sort},${paginationState.order}`;
+    // The size of the pages stays in the address when it is not the default one.
+    const size = paginationState.itemsPerPage === ITEMS_PER_PAGE ? '' : `&size=${paginationState.itemsPerPage}`;
+    const endURL = `?page=${paginationState.activePage}&sort=${paginationState.sort},${paginationState.order}${size}`;
   <%_ } _%>
     if (pageLocation.search !== endURL) {
       navigate(`${pageLocation.pathname}${endURL}`);
@@ -267,22 +271,14 @@ export const <%- entityReactName %> = () => {
 <%_ if (!paginationInfiniteScroll) { _%>
   useEffect(() => {
     sortEntities();
-  }, [<%- paginationPagination ? 'paginationState.activePage, paginationState.order, paginationState.sort' : 'sortState.order, sortState.sort' %><%- searchEngineAny ? ', search' : '' %>]);
+  }, [<%- paginationPagination ? 'paginationState.activePage, paginationState.itemsPerPage, paginationState.order, paginationState.sort' : 'sortState.order, sortState.sort' %><%- searchEngineAny ? ', search' : '' %>]);
 <%_ } _%>
 
 <%_ if (paginationPagination) { _%>
   useEffect(() => {
     const params = new URLSearchParams(pageLocation.search);
-    const page = params.get('page');
-    const sort = params.get(SORT);
-    if (page && sort) {
-      const sortSplit = sort.split(',');
-      setPaginationState({
-        ...paginationState,
-        activePage: +page,
-        sort: sortSplit[0],
-        order: sortSplit[1],
-      });
+    if (params.get('page') && params.get(SORT)) {
+      setPaginationState({ ...paginationState, ...getPaginationState(pageLocation, ITEMS_PER_PAGE) });
     }
   }, [pageLocation.search]);
 <%_ } _%>
@@ -441,11 +437,11 @@ export const <%- entityReactName %> = () => {
     <%_ } else if (field.fieldTypeBoolean) { _%>
                       {<%- entityInstance %>.<%- field.fieldName %> ? 'true' : 'false'}
     <%_ } else if (field.fieldTypeTimed) { _%>
-                      {<%- entityInstance %>.<%- fieldName %> ? <TextFormat type="date" value={<%- entityInstance %>.<%- fieldName %>} format={APP_DATE_FORMAT} /> : null}
+                      {formatDate(<%- entityInstance %>.<%- fieldName %>, APP_DATE_FORMAT)}
     <%_ } else if (field.fieldTypeDuration) { _%>
                       {<%- entityInstance %>.<%- fieldName %> ? <DurationFormat value={<%- entityInstance %>.<%- fieldName %>} /> : null}
     <%_ } else if (field.fieldTypeLocalDate) { _%>
-                      {<%- entityInstance %>.<%- fieldName %> ? <TextFormat type="date" value={<%- entityInstance %>.<%- fieldName %>} format={APP_LOCAL_DATE_FORMAT} /> : null}
+                      {formatDate(<%- entityInstance %>.<%- fieldName %>, APP_LOCAL_DATE_FORMAT)}
     <%_ } else if (fieldIsEnum && !field.clientConstantsAsValues && enableTranslation) { _%>
                       <Translate contentKey={`<%- frontendAppName %>.<%- fieldType %>.${<%- entityInstance %>.<%- fieldName %>}`} />
     <%_ } else if (field.fieldTypeBinary) { _%>
@@ -570,7 +566,6 @@ export const <%- entityReactName %> = () => {
               page={paginationState.activePage}
               total={totalItems}
               itemsPerPage={paginationState.itemsPerPage}
-              <%- enableTranslation ? 'i18nEnabled' : '' %>
             />
           </div>
           <div className="justify-content-center d-flex">

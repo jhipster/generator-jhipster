@@ -72,7 +72,7 @@ export default class LiquibaseEntityChangesGenerator extends BaseEntityChangesGe
   }
 
   get [BaseEntityChangesGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   override isChangelogNew({ entityName, changelogDate }: { entityName: string; changelogDate: string }): boolean {

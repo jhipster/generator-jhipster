@@ -19,7 +19,7 @@
 import {
   DropdownItem
 } from 'react-bootstrap';
-import { Translate, translate } from 'react-jhipster';
+import { Translate, translate } from 'app/shared/language/translate';
 
 import { faDatabase } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -35,7 +35,7 @@ const adminMenuItems = () => (
       <Translate contentKey="global.menu.admin.gateway">Gateway</Translate>
     </MenuItem>
 <%_ } _%>
-<%_ if (communicationSpringWebsocket) { _%>
+<%_ if (generateUserTracker) { _%>
     <MenuItem icon="eye" to="/admin/tracker"><Translate contentKey="global.menu.admin.tracker">User tracker</Translate></MenuItem>
 <%_ } _%>
 <%_ if (withAdminUi) { _%>

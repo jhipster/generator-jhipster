@@ -197,6 +197,16 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
               `${application.dockerServicesDir}cassandra/scripts/execute-cql.sh`,
             ],
           ],
+          '9.5.1': [
+            // The cql loader was removed, the applications that used it moved to liquibase
+            [
+              application.databaseTypeCassandra,
+              `${application.dockerServicesDir}cassandra-migration.yml`,
+              `${application.dockerServicesDir}cassandra/Cassandra-Migration.Dockerfile`,
+              `${application.dockerServicesDir}cassandra/scripts/autoMigrate.sh`,
+              `${application.dockerServicesDir}cassandra/scripts/execute-cql.sh`,
+            ],
+          ],
         });
       },
       async writeDockerFiles({ application }) {
@@ -225,14 +235,7 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
       dockerServices({ application, source }) {
         if (application.dockerServices.includes('cassandra')) {
           const serviceName = application.databaseType!;
-          if (application.databaseMigrationLoader) {
-            source.addDockerExtendedServiceToApplicationAndServices!(
-              { serviceName },
-              { serviceFile: './cassandra.yml', serviceName: 'cassandra-migration' },
-            );
-          } else {
-            source.addDockerExtendedServiceToApplicationAndServices!({ serviceName });
-          }
+          source.addDockerExtendedServiceToApplicationAndServices!({ serviceName });
         }
 
         for (const serviceName of intersection(['postgresql', 'mysql', 'mariadb', 'mssql'], application.dockerServices)) {
@@ -301,7 +304,7 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.asPostWritingTaskGroup(this.delegateToBlueprint ? {} : this.postWriting);
+    return this.postWriting;
   }
 
   get end() {
@@ -318,7 +321,7 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
   }
 
   get [BaseApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

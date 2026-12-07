@@ -154,7 +154,18 @@ describe(`generator - ${generator}`, () => {
       expect(result.spawnStub).toHaveBeenLastCalledWith(
         'spawn',
         'npx',
-        expect.arrayContaining(['--no', 'customProgramName']),
+        [
+          '--no',
+          '--',
+          'customProgramName',
+          '--with-entities',
+          '--force',
+          '--skip-install',
+          '--skip-git',
+          '--ignore-errors',
+          '--no-insight',
+          '--skip-checks',
+        ],
         expect.any(Object),
       );
     });
@@ -183,7 +194,18 @@ describe(`generator - ${generator}`, () => {
       expect(result.spawnStub).toHaveBeenLastCalledWith(
         'spawn',
         'npx',
-        expect.arrayContaining(['--no', 'customExecutable']),
+        [
+          '--no',
+          '--',
+          'customExecutable',
+          '--with-entities',
+          '--force',
+          '--skip-install',
+          '--skip-git',
+          '--ignore-errors',
+          '--no-insight',
+          '--skip-checks',
+        ],
         expect.any(Object),
       );
     });

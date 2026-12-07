@@ -16,9 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, <%- enableTranslation ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 
-import { configureStore, createReducer } from '@reduxjs/toolkit';
+import { configureStore } from '@reduxjs/toolkit';
 import axios from 'axios';
 
 <%_ if (authenticationTypeJwt) { _%>
@@ -41,6 +41,7 @@ import authentication, {
 } from 'app/shared/reducers/authentication';
 <%_ if (enableTranslation) { _%>
 import locale from 'app/shared/reducers/locale';
+import { clearStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
 
 describe('Authentication reducer tests', () => {
@@ -261,6 +262,20 @@ describe('Authentication reducer tests', () => {
       await vi.waitFor(() => expect(sessionStore.getState().locale.currentLocale).toBe('<%- nativeLanguage %>'));
     });
 
+    it('sets the language of the account on getSession when the one the user chose is not supported', async () => {
+      onTestFinished(clearStoredLocale);
+      storeLocale('zz');
+      axios.get = vi.fn().mockResolvedValue({ data: { activated: true, langKey: '<%- nativeLanguage %>' } });
+      const sessionStore = configureStore({
+        reducer: { authentication, locale },
+        preloadedState: { locale: { ...locale(undefined, { type: '' }), loadedKeys: ['<%- nativeLanguage %>'] } },
+      });
+
+      sessionStore.dispatch(getSession());
+
+      await vi.waitFor(() => expect(sessionStore.getState().locale.currentLocale).toBe('<%- nativeLanguage %>'));
+    });
+
 <%_ } _%>
     it('dispatches CLEAR_AUTH actions', async () => {
       await store.dispatch(clearAuthentication('message'));
@@ -309,13 +324,9 @@ describe('Authentication reducer tests', () => {
 <%_ if (authenticationTypeJwt) { _%>
   describe('logout', () => {
     let store;
-    const reducer = createReducer({ authentication: { account: { langKey: 'en' } } }, builder => {
-      builder.addDefaultCase(() => {});
-    });
+    const state = { authentication: { account: { langKey: 'en' } } };
     beforeEach(() => {
-      store = configureStore({
-        reducer,
-      });
+      store = configureStore({ reducer: () => state });
     });
     it('clears the session token on logout', async () => {
       const loginResponse = { headers: { authorization: 'Bearer TestToken' } };
@@ -340,11 +351,8 @@ describe('Authentication reducer tests', () => {
       expect(localStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBeNull();
     });
     it('keeps no token when the login does not give one', async () => {
-      store = configureStore({
-        reducer: createReducer({ authentication: { account: {} } }, builder => {
-          builder.addDefaultCase(() => {});
-        }),
-      });
+      const withoutLanguage = { authentication: { account: {} } };
+      store = configureStore({ reducer: () => withoutLanguage });
       axios.post = vi.fn().mockResolvedValue({ headers: {} });
 
       await store.dispatch(login({ username: 'test', password: 'test' }));

@@ -21,6 +21,7 @@ import { extname } from 'node:path';
 import { passthrough } from '@yeoman/transform';
 import { isFileStateDeleted, isFileStateModified } from 'mem-fs-editor/state';
 
+import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import { JavaApplicationGenerator } from '../../../java/generator.ts';
 import { addJavaAnnotation } from '../../../java/support/add-java-annotation.ts';
 import type { Application as LanguagesApplication } from '../../../languages/index.ts';
@@ -65,7 +66,7 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
               'native-package-dev': './mvnw package -B -ntp -Pnative,dev,webapp -DskipTests',
               'native-start': './target/native-executable --spring.profiles.active=e2e,secret-samples,prod',
             };
-        Object.assign(packageJsonScripts, {
+        mutateDefaults(packageJsonScripts, {
           'native-e2e': 'concurrently -k -s first -n application,e2e -c red,blue npm:native-start npm:e2e:headless',
           ...scripts,
         });
@@ -74,7 +75,7 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get default() {
@@ -105,7 +106,7 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
@@ -128,7 +129,7 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -168,6 +169,6 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

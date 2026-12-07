@@ -18,7 +18,7 @@
 -%>
 import { useEffect, useState } from 'react';
 import { Badge, Col, FormControl, Row, Table } from 'react-bootstrap';
-import { Translate<%- enableTranslation ? ', translate' : '' %> } from 'react-jhipster';
+import { Translate<%- enableTranslation ? ', translate' : '' %> } from 'app/shared/language/translate';
 
 import { faSort } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -58,7 +58,7 @@ export const ConfigurationPage = () => {
       {sections.map(section => (
         <div key={section.label.text}>
           <h3>{labelText(section.label)}</h3>
-          <Table className="table table-striped table-bordered table-responsive d-table">
+          <Table striped bordered>
             <thead>
               <tr>
                 <th className="w-40 hand" onClick={() => setReverse(!reverse)}>

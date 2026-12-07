@@ -62,7 +62,7 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.LOADING]() {
-    return this.delegateTasksToBlueprint(() => this.loading);
+    return this.loading;
   }
 
   get preparing() {
@@ -74,14 +74,14 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
       prepareEntity({ application, entity }) {
         mutateData(entity, languagesMutateEntity, {
-          i18nKeyPrefix: data => data.i18nKeyPrefix ?? `${application.frontendAppName}.${data.entityTranslationKey}`,
+          i18nKeyPrefix: data => data.i18nKeyPrefix ?? `${application.i18nKeyRoot}.${data.entityTranslationKey}`,
           i18nAlertHeaderPrefix: data =>
             (data.i18nAlertHeaderPrefix ?? data.microserviceAppName) ?
               `${data.microserviceAppName}.${data.entityTranslationKey}`
@@ -92,22 +92,21 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
     return this.asPreparingEachEntityFieldTaskGroup({
       prepareField({ entity, fieldDefaults }) {
         fieldDefaults({
-          propertyTranslationKey: ({ fieldTranslationKey, fieldName }) => fieldTranslationKey ?? `${entity.i18nKeyPrefix}.${fieldName}`,
-          fieldTranslationKey: ({ propertyTranslationKey }) => propertyTranslationKey,
+          propertyTranslationKey: ({ fieldName }) => `${entity.i18nKeyPrefix}.${fieldName}`,
         });
       },
     });
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get preparingEachEntityRelationship() {
@@ -121,7 +120,7 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get supportedLanguages(): Map<string, Language> {

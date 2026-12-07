@@ -26,11 +26,10 @@ import { setModifiedFileState } from 'mem-fs-editor/state';
 import { Minimatch } from 'minimatch';
 
 import { getJDLObjectFromSingleApplication } from '../../../lib/jdl/converters/json-to-jdl-converter.ts';
-import type { JDLApplicationConfig, JDLDefinitions } from '../../../lib/jdl/core/parsing/index.ts';
+import type { JDLDefinitions } from '../../../lib/jdl/core/parsing/index.ts';
 import { createJDLRuntime, getDefaultRuntime } from '../../../lib/jdl-config/jdl-runtime.ts';
 import type { Entity } from '../../../lib/jhipster/types/entity.ts';
 import { GENERATOR_JHIPSTER } from '../../generator-constants.ts';
-import { resolveJDLDefinitions } from '../internal/jdl-definitions.ts';
 
 export const exportJDLTransform = ({
   destinationPath,
@@ -38,7 +37,6 @@ export const exportJDLTransform = ({
   throwOnMissingConfig = true,
   keepEntitiesConfig,
   jdlDefinitions,
-  jdlDefinition,
 }: {
   destinationPath: string;
   jdlStorePath: string;
@@ -46,11 +44,8 @@ export const exportJDLTransform = ({
   keepEntitiesConfig?: boolean;
   /** The definitions of the jdl, the JHipster ones completing those not passed. */
   jdlDefinitions?: Partial<JDLDefinitions>;
-  /** @deprecated use `jdlDefinitions`, `{ application: jdlDefinition }` */
-  jdlDefinition?: JDLApplicationConfig;
 }) =>
   Duplex.from(async function* (files: AsyncGenerator<ConflicterFile>) {
-    const definitions = resolveJDLDefinitions({ jdlDefinitions, jdlDefinition });
     const yoRcFilePath = join(destinationPath, '.yo-rc.json');
     const entitiesMatcher = new Minimatch(`${destinationPath}/.jhipster/*.json`);
     const entitiesFiles: ConflicterFile[] = [];
@@ -81,7 +76,7 @@ export const exportJDLTransform = ({
 
         const jdlObject = getJDLObjectFromSingleApplication(
           { ...contents, [GENERATOR_JHIPSTER]: { ...rest, incrementalChangelog } },
-          definitions ? createJDLRuntime(definitions) : getDefaultRuntime(),
+          jdlDefinitions ? createJDLRuntime(jdlDefinitions) : getDefaultRuntime(),
           entitiesMap,
         );
 

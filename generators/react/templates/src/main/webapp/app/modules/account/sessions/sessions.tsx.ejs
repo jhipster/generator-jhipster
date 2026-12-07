@@ -18,7 +18,7 @@
 -%>
 import { useEffect } from 'react';
 import { Alert, Button, Table } from 'react-bootstrap';
-import { Translate, translate } from 'react-jhipster';
+import { Translate, translate } from 'app/shared/language/translate';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import PageTitle from 'app/shared/layout/page-title';
@@ -34,8 +34,9 @@ export const SessionsPage = () => {
     dispatch(findAll());
   }, []);
 
-  const doSessionInvalidation = series => () => {
-    dispatch(invalidateSession(series));
+  const doSessionInvalidation = series => async () => {
+    // The list is read again once the session is invalidated.
+    await dispatch(invalidateSession(series));
     dispatch(findAll());
   };
 

@@ -120,8 +120,6 @@ const config = defineConfig({
     // If you use an API server, in `prod` mode, you will need to enable CORS
     // (see the `jhipster.cors` common JHipster property in the `application-*.yml` configurations)
     SERVER_API_URL: '""',
-    // react-jhipster requires LOG_LEVEL config.
-    'process.env.LOG_LEVEL': JSON.stringify(development ? 'info' : 'error'),
   },
   server: {
     host: true,
@@ -144,14 +142,14 @@ const config = defineConfig({
 <%_ if (authenticationTypeSession) { _%>
         '/login',
 <%_ } _%>
-<%_ if (communicationSpringWebsocket) { _%>
+<%_ if (websocketAny) { _%>
         '/websocket',
 <%_ } _%>
       ].map(res => [
         res,
         {
-          target: 'http://localhost:<%- applicationTypeMicroservice ? gatewayServerPort : serverPort %>',
-<%_ if (communicationSpringWebsocket) { _%>
+          target: 'http://<%- loopbackAddress %>:<%- applicationTypeMicroservice ? gatewayServerPort : serverPort %>',
+<%_ if (websocketAny) { _%>
           ws: res === '/websocket',
 <%_ } _%>
         },
