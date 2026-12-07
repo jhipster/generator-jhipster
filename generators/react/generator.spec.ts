@@ -345,6 +345,48 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('entity authorities', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedSource()
+        .withJHipsterConfig({ clientFramework, skipServer: true }, [
+          { name: 'Plain', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'Guarded',
+            annotations: { entityAuthority: 'ROLE_EDITOR', entityReadAuthority: 'ROLE_VIEWER' },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+        ]);
+    });
+
+    it('should require the authorities of the entity in its routes, the ones reading it in the list and the detail', () => {
+      const routesFile = `${CLIENT_MAIN_SRC_DIR}app/entities/guarded/index.tsx`;
+      runResult.assertFileContent(routesFile, "const readAuthorities = ['ROLE_EDITOR', 'ROLE_VIEWER'];");
+      runResult.assertFileContent(routesFile, "const authorities = ['ROLE_EDITOR'];");
+      runResult.assertFileContent(routesFile, /hasAnyAuthorities=\{readAuthorities\}>\s*<Guarded \/>/);
+      runResult.assertFileContent(routesFile, /hasAnyAuthorities=\{readAuthorities\}>\s*<GuardedDetail \/>/);
+      runResult.assertFileContent(
+        routesFile,
+        /path="new"\s*element=\{\s*<PrivateRoute hasAnyAuthorities=\{authorities\}>\s*<GuardedUpdate \/>/,
+      );
+      runResult.assertFileContent(
+        routesFile,
+        /path="edit"\s*element=\{\s*<PrivateRoute hasAnyAuthorities=\{authorities\}>\s*<GuardedUpdate \/>/,
+      );
+    });
+
+    it('should require ROLE_USER in the routes of an entity without authorities', () => {
+      const routesFile = `${CLIENT_MAIN_SRC_DIR}app/entities/plain/index.tsx`;
+      runResult.assertFileContent(routesFile, "const readAuthorities = ['ROLE_USER'];");
+      runResult.assertFileContent(routesFile, "const authorities = ['ROLE_USER'];");
+    });
+
+    it('should leave the authorities of the entities to their routes', () => {
+      runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/routes.tsx`, /<PrivateRoute>\s*<EntitiesRoutes \/>/);
+    });
+  });
+
   describe('oauth2 login url', () => {
     before(async () => {
       await helpers

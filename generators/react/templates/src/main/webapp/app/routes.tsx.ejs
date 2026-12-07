@@ -116,7 +116,7 @@ const AppRoutes = () => {
           <Route
             path="<%- remote.moduleFederationName %>/*"
             element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+              <PrivateRoute>
                 <<%- remote.capitalizedBaseName %>Routes />
               </PrivateRoute>
             }
@@ -126,7 +126,7 @@ const AppRoutes = () => {
           <Route
             path="<%- microfrontend && applicationTypeMicroservice ? `${lowercaseBaseName}/` : '' %>*"
             element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+              <PrivateRoute>
                 <EntitiesRoutes />
               </PrivateRoute>
             }

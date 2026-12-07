@@ -100,16 +100,15 @@ const sampleWithoutContentType = {
 };
 <%_ } _%>
 
-const renderPage = (path = '') =>
+// A user with the authority of every route of the entity, unless other ones are given.
+const renderPage = (path = '', authorities = [<%- entityReactAuthorities %>]) =>
   renderWithStore(
     <Routes>
       <Route path={`${page}/*`} element={<<%- entityReactName %>Routes />} />
       <Route path="/404" element={<div data-cy="notFound" />} />
     </Routes>,
     `${page}${path}`,
-<%_ if (builtInUserManagement) { _%>
-    { authentication: { account: { login: 'current' } } },
-<%_ } _%>
+    { authentication: { isAuthenticated: true, sessionHasBeenFetched: true, account: { <%- builtInUserManagement ? "login: 'current', " : '' %>authorities } } },
   );
 
 const heading = () => document.querySelector('#<%- entityFileName %>-heading');
@@ -199,6 +198,24 @@ describe('<%- entityReactName %> screens', () => {
   });
 
 <%_ } _%>
+  describe('authorities', () => {
+    it('should refuse the list to a user without the authorities of the entity', () => {
+      const { container } = renderPage('', ['ROLE_NONE']);
+
+      expect(container.querySelector('.insufficient-authority')).not.toBeNull();
+      expect(heading()).toBeNull();
+    });
+<%_ if (!readOnly) { _%>
+
+    it('should refuse the form to a user without the authorities changing the entity', () => {
+      const { container } = renderPage('/new', ['ROLE_NONE']);
+
+      expect(container.querySelector('.insufficient-authority')).not.toBeNull();
+      expect(document.querySelector('#save-entity')).toBeNull();
+    });
+<%_ } _%>
+  });
+
   describe('list', () => {
     it('should show the entities', async () => {
       const { container } = renderPage();
