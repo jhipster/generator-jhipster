@@ -1,11 +1,11 @@
-const backendHost = '127.0.0.1';
+const backendHost = '<%- loopbackAddress %>';
 const backendPort = <%- applicationTypeMicroservice ? gatewayServerPort : serverPort %>;
 
 /**
  * @type {import('vite').CommonServerOptions['proxy']}
  */
 export default {
-<%_ if (communicationSpringWebsocket) { _%>
+<%_ if (websocketAny) { _%>
   '/websocket': {
     target: `ws://${backendHost}:${backendPort}`,
     ws: true,

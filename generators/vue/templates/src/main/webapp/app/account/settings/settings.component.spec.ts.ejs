@@ -17,19 +17,19 @@
  limitations under the License.
 -%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { shallowMount } from '@vue/test-utils';
-import axios from 'axios';
-import { createTestingPinia } from '@pinia/testing';
+import { computed, ref } from 'vue';
 
-import { useStore } from '@/store';
-import Settings from './settings.vue';
+import { type VueWrapper, flushPromises, shallowMount } from '@vue/test-utils';
+import axios from 'axios';
+
+import { currentAccountKey } from '@/config/injection-keys';
+import { type IUser } from '@/entities/user/user.model';
 import { EMAIL_ALREADY_USED_TYPE } from '@/shared/jhipster/error.constants';
+import { formValues, setAllValues } from '@/testing/stubs';
+
+import Settings from './settings.vue';
 
 type SettingsComponentType = InstanceType<typeof Settings>;
-
-const pinia = createTestingPinia({ stubActions: false });
-
-const store = useStore();
 
 const axiosStub = {
   get: vi.spyOn(axios, 'get'),
@@ -38,20 +38,24 @@ const axiosStub = {
 
 describe('Settings Component', () => {
   let settings: SettingsComponentType;
+  let wrapper: VueWrapper<SettingsComponentType>;
   const account = {
     firstName: 'John',
     lastName: 'Doe',
     email: 'john.doe@jhipster.org',
   };
+  const currentAccount = ref<IUser | null>(null);
 
   beforeEach(() => {
     axiosStub.get.mockResolvedValue({});
     axiosStub.post.mockReset();
 
-    store.setAuthentication(account);
-    const wrapper = shallowMount(Settings, {
+    currentAccount.value = account;
+    wrapper = shallowMount(Settings, {
       global: {
-        plugins: [pinia],
+        provide: {
+          [currentAccountKey as symbol]: { account: currentAccount, username: computed(() => currentAccount.value?.login) },
+        },
       },
     });
     settings = wrapper.vm;
@@ -125,5 +129,22 @@ describe('Settings Component', () => {
     expect(settings.errorEmailExists).toEqual('ERROR');
     expect(settings.error).toBeNull();
     expect(settings.success).toBeNull();
+  });
+
+  it('should show the errors of the form and save it', async () => {
+    // GIVEN
+    axiosStub.post.mockResolvedValue({});
+    currentAccount.value = { ...account, login: 'jhi' };
+    await settings.$nextTick();
+
+    // WHEN
+    await setAllValues(wrapper, 'input', formValues);
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    // THEN
+    expect(wrapper.find('#settings-title').exists()).toBe(true);
+    expect(axiosStub.post).toHaveBeenCalledWith('api/account', expect.objectContaining({ firstName: 'jhi@pster.net', email: 'jhi@pster.net' }));
+    expect(settings.success).toBe('OK');
   });
 });

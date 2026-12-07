@@ -30,7 +30,7 @@ export type AngularFieldClientConstant = {
   angularConstantName: string;
   /** Import path of the constant. */
   angularConstantImportPath: string;
-  /** Typescript type of a single value. */
+  /** TypeScript type of a single value. */
   angularConstantTsType: string;
   /** Expression that evaluates to the list of values. */
   angularConstantValues: string;
@@ -46,32 +46,50 @@ export type Field = ClientField & {
   angularFieldClientConstant?: AngularFieldClientConstant;
   /** Singular form of the field name, used to name items of collection fields. */
   angularFieldNameSingular?: string;
+  /**
+   * The form shows two values of the field as a single empty one, an unchecked box for null and false, an empty text for null and '':
+   * the form service keeps the one of the edited entity.
+   */
+  angularFormKeepsEmptyValue?: boolean;
+  /**
+   * The update form shows the error the server gives for the field: a field neither hidden nor read-only, but an
+   * auto-generated id. Angular skips the errors of a read-only field, so a server error marks only these ones.
+   */
+  angularShowsServerError?: boolean;
 };
 
 export type Relationship = ClientRelationship & {
   relationshipShouldUsePick?: boolean;
+  /** The update form shows the error the server gives for the relationship, see `angularShowsServerError` of a field. */
+  angularShowsServerError?: boolean;
 };
 
 export interface Entity<F extends Field = Field, R extends Relationship = Relationship> extends ClientEntity<F, R> {
-  /**
-   * @experimental to be replaced with a calculated property
-   * Returns the typescript import section of enums referenced by all fields of the entity.
-   * @param fields returns the import of enums that are referenced by the fields
-   * @returns {typeImports:Map} the fields that potentially contains some enum types
-   */
-  generateEntityClientEnumImports?: (fields: any) => Map<any, any>;
   entityAngularAuthorities?: string;
   entityAngularReadAuthorities?: string;
   angularEntityListRequiresTranslationPipe?: boolean;
   angularEntityDetailsRequiresTranslationPipe?: boolean;
   angularEntityUpdateRequiresTranslationPipe?: boolean;
+  /** A field of the entity keeps its empty value in the form, see `angularFormKeepsEmptyValue`. */
+  angularFormKeepsEmptyValues?: boolean;
+  /** The properties whose server error the update form shows, the fields and relationships with `angularShowsServerError`. */
+  angularServerErrorProperties?: string[];
+  /** The sample with the data of every field, its dates written as the strings of the REST API like the model types them. */
+  angularTsSampleWithFullData?: string;
+  /** The sample with the data of the required fields, its dates written as the strings of the REST API. */
+  angularTsSampleWithRequiredData?: string;
+  /** The sample with the data of some fields, its dates written as the strings of the REST API. */
+  angularTsSampleWithPartialData?: string;
+  /** The sample of a new entity, its dates written as the strings of the REST API. */
+  angularTsSampleWithNewData?: string;
+  /** The names of the properties of the primary key, as a union of string literal types, like `'orderId' | 'lineCode'`. */
+  angularPrimaryKeyNames?: string;
+  /** The name of the interface of the model of the entity, like `IOrder`. */
+  angularInterfaceName?: string;
 }
 
 export type Application<E extends Entity = Entity> = {
   /** @experimental to be replaced with needles */
   angularEntities?: E[];
   angularLocaleId?: string;
-
-  // Common properties
-  communicationSpringWebsocket?: boolean;
 } & ClientApplication<E>;

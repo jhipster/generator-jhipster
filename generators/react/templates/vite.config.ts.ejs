@@ -16,27 +16,32 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { fileURLToPath, URL } from 'node:url';
 import path from 'node:path';
-import { defineConfig, normalizePath } from 'vite';
+import { URL, fileURLToPath } from 'node:url';
+
+<%_ if (microfrontend) { _%>
+import { federation } from '@module-federation/vite';
+<%_ } _%>
 import react from '@vitejs/plugin-react';
+import { defineConfig, normalizePath } from 'vite';
 <%_ if (applicationTypeGateway || applicationTypeMonolith) { _%>
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 <%_ } _%>
-<%_ if (microfrontend) { _%>
-import { federation } from '@module-federation/vite';
 
+<%_ if (enableTranslation) { _%>
+import { i18nVitePlugin } from './build-plugins/i18n.ts';
+<%_ } _%>
+<%_ if (microfrontend) { _%>
 import federationConfig from './module-federation.config.ts';
 <%_ } _%>
 <%_ if (buildToolUnknown) { _%>
-
 import packageJson from './package.json' with { type: 'json' };
 <%_ } _%>
 
 <%_ if (applicationTypeGateway || applicationTypeMonolith) { _%>
 const { getAbsoluteFSPath } = await import('swagger-ui-dist');
 const swaggerUiPath = getAbsoluteFSPath();
-const webappDir = fileURLToPath(new URL('./<%- this.relativeDir(clientRootDir, clientSrcDir) %>', import.meta.url));
+const webappDir = fileURLToPath(new URL('./<%- relativeDir(clientRootDir, clientSrcDir) %>', import.meta.url));
 
 <%_ } _%>
 const development = process.env.NODE_ENV !== 'production';
@@ -44,6 +49,9 @@ const development = process.env.NODE_ENV !== 'production';
 const config = defineConfig({
   plugins: [
     react(),
+<%_ if (enableTranslation) { _%>
+    i18nVitePlugin(),
+<%_ } _%>
 <%_ if (applicationTypeGateway || applicationTypeMonolith) { _%>
     viteStaticCopy({
       targets: [
@@ -52,7 +60,7 @@ const config = defineConfig({
             `${normalizePath(swaggerUiPath)}/*.{js,css,html,png}`,
             `!${normalizePath(swaggerUiPath)}/**/index.html`,
             normalizePath(fileURLToPath(new URL('./dist/axios.min.js', import.meta.resolve('axios/package.json')))),
-            normalizePath(fileURLToPath(new URL('./<%- this.relativeDir(clientRootDir, clientSrcDir) %>swagger-ui/index.html', import.meta.url))),
+            normalizePath(fileURLToPath(new URL('./<%- relativeDir(clientRootDir, clientSrcDir) %>swagger-ui/index.html', import.meta.url))),
           ],
           dest: 'swagger-ui',
           rename: (name, ext, srcPath) => {
@@ -67,12 +75,12 @@ const config = defineConfig({
     federation(federationConfig),
 <%_ } _%>
   ],
-  root: fileURLToPath(new URL('./<%- this.relativeDir(clientRootDir, clientSrcDir) %>', import.meta.url)),
-  publicDir: fileURLToPath(new URL('./<%- this.relativeDir(clientRootDir, clientDistDir) %>public', import.meta.url)),
-  cacheDir: fileURLToPath(new URL('./<%- this.relativeDir(clientRootDir, temporaryDir) %>.vite-cache', import.meta.url)),
+  root: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, clientSrcDir) %>', import.meta.url)),
+  publicDir: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, clientDistDir) %>public', import.meta.url)),
+  cacheDir: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, temporaryDir) %>.vite-cache', import.meta.url)),
   build: {
     emptyOutDir: true,
-    outDir: fileURLToPath(new URL('./<%- this.relativeDir(clientRootDir, clientDistDir) %>', import.meta.url)),
+    outDir: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, clientDistDir) %>', import.meta.url)),
 <%_ if (microfrontend) { _%>
     modulePreload: false,
     // Allow topLevelAwait by default, Use 'vite-plugin-top-level-await' plugin for lower target
@@ -81,7 +89,7 @@ const config = defineConfig({
 <%_ } _%>
     rolldownOptions: {
       input: {
-        app: fileURLToPath(new URL('./<%- this.relativeDir(clientRootDir, clientSrcDir) %>index.html', import.meta.url)),
+        app: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, clientSrcDir) %>index.html', import.meta.url)),
       },
       output: {
         // Split the vendor code into cacheable chunks instead of one oversized bundle.
@@ -121,7 +129,9 @@ const config = defineConfig({
     proxy: Object.fromEntries(
       [
         '/api',
+<%_ if (applicationTypeGateway || applicationTypeMicroservice) { _%>
         '/services',
+<%_ } _%>
         '/management',
         '/v3/api-docs',
 <%_ if (databaseTypeSql && devDatabaseTypeH2Any) { _%>
@@ -134,14 +144,14 @@ const config = defineConfig({
 <%_ if (authenticationTypeSession) { _%>
         '/login',
 <%_ } _%>
-<%_ if (communicationSpringWebsocket) { _%>
+<%_ if (websocketAny) { _%>
         '/websocket',
 <%_ } _%>
       ].map(res => [
         res,
         {
-          target: 'http://localhost:<%- applicationTypeMicroservice ? gatewayServerPort : serverPort %>',
-<%_ if (communicationSpringWebsocket) { _%>
+          target: 'http://<%- loopbackAddress %>:<%- applicationTypeMicroservice ? gatewayServerPort : serverPort %>',
+<%_ if (websocketAny) { _%>
           ws: res === '/websocket',
 <%_ } _%>
         },

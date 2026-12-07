@@ -62,7 +62,7 @@ export default class JavascriptGenerator extends JavascriptSimpleApplicationGene
   }
 
   get [JavascriptSimpleApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get writing() {
@@ -77,7 +77,7 @@ export default class JavascriptGenerator extends JavascriptSimpleApplicationGene
   }
 
   get [JavascriptSimpleApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -107,10 +107,16 @@ export default class JavascriptGenerator extends JavascriptSimpleApplicationGene
           source.mergeClientPackageJson!({ scripts: clientPackageJsonScripts });
         }
       },
+      pnpmWorkspace({ application }) {
+        // The settings of pnpm, at the root of the repository: a monorepository writes its own.
+        if (!application.nodePackageManagerPnpm || application.monorepository) return;
+        // Like npm, skip the build scripts of the dependencies not approved in allowBuilds instead of failing.
+        this.writeDestinationYaml('pnpm-workspace.yaml', { strictDepBuilds: false });
+      },
     });
   }
 
   get [JavascriptSimpleApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

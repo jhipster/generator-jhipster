@@ -16,13 +16,14 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { serverApiUrl } from 'app/config';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 
-import { RegisterService } from './register.service';
+import { serverApiUrl } from 'app/config';
+
 import { Registration } from './register.model';
+import { RegisterService } from './register.service';
 
 describe('RegisterService Service', () => {
   let service: RegisterService;
@@ -48,7 +49,7 @@ describe('RegisterService Service', () => {
       const email = 'test@test.com';
       const password = 'pass';
       const langKey = 'FR';
-      const registration = new Registration(login, email, password, langKey);
+      const registration: Registration = { login, email, password, langKey };
 
       // WHEN
       service.save(registration).subscribe();

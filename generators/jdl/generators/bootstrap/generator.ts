@@ -38,14 +38,15 @@ export default class JdlBootstrapGenerator extends BaseGenerator<JdlBootstrapCon
 
           const destinationPath = this.destinationPath();
           const jdlStorePath = this.destinationPath(this.jhipsterConfig.jdlStore);
-          const { jdlDefinition } = this.options;
+          // Without a definition the runtime only knows the built in options and silently drops the others from the jdl.
+          const { jdlDefinitions } = this.options;
 
           this.setFeatures({
-            commitTransformFactory: () => exportJDLTransform({ destinationPath, jdlStorePath, jdlDefinition: jdlDefinition! }),
+            commitTransformFactory: () => exportJDLTransform({ destinationPath, jdlStorePath, jdlDefinitions }),
           });
           await this.pipeline(
             { refresh: true, pendingFiles: false },
-            importJDLTransform({ destinationPath, jdlStorePath, jdlDefinition: jdlDefinition! }),
+            importJDLTransform({ destinationPath, jdlStorePath, jdlDefinitions }),
           );
         }
       },

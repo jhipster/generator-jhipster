@@ -26,11 +26,11 @@ type SpringBootLoadingAddedApplicationProperties = {
 };
 
 type SpringBootPreparingAddedApplicationProperties = {
-  springDataDescription?: string | undefined;
+  springDataDescription?: string;
   // Used in docker generator in migration container, can be moved to cassandra generator once loader data migration is removed.
   cassandraKeyspaceName: string | undefined;
-  springBootBaseRepositoryClass?: string | undefined;
-  springBootBaseRepositoryImport?: string | undefined;
+  springBootBaseRepositoryClass?: string;
+  springBootBaseRepositoryImport?: string;
 };
 
 export type SpringBootAddedApplicationProperties = SpringBootLoadingAddedApplicationProperties &
@@ -51,6 +51,11 @@ export const mutateApplicationPreparing = {
   cassandraKeyspaceName({ baseName, databaseTypeCassandra }) {
     return databaseTypeCassandra ? baseName.toLowerCase().replace(/[^a-z0-9_]/g, '') : undefined;
   },
+  // Spring WebFlux has no remember-me; else the default of the common application.
+  authenticationUsesRememberMe: ({ reactive, authenticationTypeSession }, { undefinedMarker }) =>
+    reactive && authenticationTypeSession ? false : undefinedMarker,
+  // The user tracker is a service of Spring Websocket.
+  generateUserTracker: ({ websocket }) => websocket === 'spring-websocket',
   // Populated by the data generators
   springDataDescription: undefined,
   springBootBaseRepositoryClass: undefined,

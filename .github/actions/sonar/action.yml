@@ -55,7 +55,7 @@ runs:
 
     - name: 'Store cache (main branch)'
       if: github.ref == 'refs/heads/main'
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ./${{ inputs.sonar-project-key }}
         key: application-${{ inputs.sonar-project-key }}-${{ github.sha }}
@@ -64,7 +64,7 @@ runs:
     - name: 'Restore project cache for PR analysis'
       if: github.event_name == 'pull_request'
       id: restore_cache
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ./${{ inputs.sonar-project-key }}
         key: application-${{ inputs.sonar-project-key }}-${{ github.event.pull_request.base.sha }}
@@ -266,7 +266,7 @@ runs:
     - name: 'Find existing PR comment with SonarQube results'
       if: github.event_name == 'pull_request' && inputs.comment-token && steps.sonar_metrics.outcome == 'success'
       id: find_comment
-      uses: peter-evans/find-comment@v4
+      uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
       with:
         issue-number: ${{ github.event.pull_request.number }}
         body-includes: '## :bar_chart: SonarQube Analysis for ${{ inputs.sonar-project-key }}'
@@ -275,7 +275,7 @@ runs:
     # Create or update PR comment with SonarQube results
     - name: 'Post SonarQube results as PR comment'
       if: github.event_name == 'pull_request' && inputs.comment-token && steps.sonar_metrics.outcome == 'success'
-      uses: peter-evans/create-or-update-comment@v5
+      uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
       with:
         issue-number: ${{ github.event.pull_request.number }}
         body: ${{ env.COMMENT_BODY }}

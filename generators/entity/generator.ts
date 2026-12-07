@@ -21,15 +21,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import chalk from 'chalk';
-import { upperFirst } from 'lodash-es';
 import type { Storage } from 'yeoman-generator';
 
 import { APPLICATION_TYPE_GATEWAY, APPLICATION_TYPE_MICROSERVICE } from '../../lib/core/application-types.ts';
 import { reservedKeywords } from '../../lib/jhipster/index.ts';
+import { upperFirst } from '../../lib/utils/string-utils.ts';
 import type { Features } from '../base/types.ts';
+import { hibernateSnakeCase } from '../base-application/generators/database-bootstrap/support/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { JHIPSTER_CONFIG_DIR } from '../generator-constants.ts';
-import { getDBTypeFromDBValue, hibernateSnakeCase } from '../server/support/index.ts';
+import { getDBTypeFromDBValue } from '../server/support/index.ts';
 
 import {
   askForDTO,
@@ -56,7 +57,6 @@ const { isReservedClassName } = reservedKeywords;
 export default class EntityGenerator extends BaseApplicationGenerator<EntityEntity, EntityApplication, EntityConfig, EntityOptions> {
   name!: string;
   application: any = {};
-  microserviceConfig?: any;
   entityStorage!: Storage;
   entityConfig!: EntityEntity;
   entityData!: {
@@ -145,18 +145,18 @@ export default class EntityGenerator extends BaseApplicationGenerator<EntityEnti
   }
 
   get [BaseApplicationGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get prompting() {
     return this.asPromptingTaskGroup({
-      /* Use need microservice path to load the entity file */
+      /* Ask for the microservice path, needed to load the entity file */
       askForMicroserviceJson,
     });
   }
 
   get [BaseApplicationGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
+    return this.prompting;
   }
 
   get postPreparing() {
@@ -191,9 +191,9 @@ The entity ${context.name} is being updated.
             try {
               // We are generating an entity from a microservice.
               // Load it directly into our entity configuration.
-              this.microserviceConfig = this.fs.readJSON(context.microserviceFileName);
-              if (this.microserviceConfig) {
-                this.entityStorage.set(this.microserviceConfig);
+              const microserviceConfig = this.fs.readJSON(context.microserviceFileName);
+              if (microserviceConfig) {
+                this.entityStorage.set(microserviceConfig);
               }
             } catch (err) {
               this.log.debug('Error:', err);
@@ -243,7 +243,7 @@ The entity ${entityName} is being created.
 `);
         }
       },
-      /* ask question to user if s/he wants to update entity */
+      /* Ask the user whether they want to update the entity */
       askForUpdate,
       askForFields,
       askForFieldsToRemove,
@@ -255,9 +255,7 @@ The entity ${entityName} is being created.
       askForReadOnly,
       askForPagination,
       async composeEntities() {
-        if (!this.jhipsterConfig.entities) {
-          this.jhipsterConfig.entities = [];
-        }
+        this.jhipsterConfig.entities ??= [];
         this.jhipsterConfig.entities = [...this.jhipsterConfig.entities, this.entityData.name];
 
         // We need to compose with others entities to update relationships.
@@ -269,7 +267,7 @@ The entity ${entityName} is being created.
   }
 
   get [BaseApplicationGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -282,7 +280,7 @@ The entity ${entityName} is being created.
   }
 
   get [BaseApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

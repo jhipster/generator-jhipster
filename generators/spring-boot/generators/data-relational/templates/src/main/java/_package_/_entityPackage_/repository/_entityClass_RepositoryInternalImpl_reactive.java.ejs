@@ -1,4 +1,3 @@
-<%# eslint-disable ejs-templates/no-global-function-call -%>
 <%#
  Copyright 2013-2026 the original author or authors from the JHipster project.
 
@@ -18,6 +17,7 @@
  limitations under the License.
 -%>
 <%_ const toOneRelationships = relationships.filter(rel => rel.ownerSide && !rel.collection);
+    const savedToOneRelationships = toOneRelationships.filter(rel => !rel.id);
     const eagerToOneRelationships = toOneRelationships.filter(rel => rel.relationshipEagerLoad);
     const referencedRelationships = toOneRelationships.filter(rel => !rel.relationshipEagerLoad);
     const joinTableRelationships = relationships.filter(rel => rel.shouldWriteJoinTable);
@@ -96,7 +96,7 @@ class <%- entityClass %>RepositoryInternalImpl extends AbstractR2dbcRepository<<
 <%_ if (joinTableRelationships.length > 0) { _%>
 
   <%_ for (const rel of joinTableRelationships) { _%>
-    private static final JoinTable<<%- persistClass %>> <%- joinTableConstant(rel) %> = new JoinTable<>("<%- rel.joinTable.name %>", "<%- entityTableName %>_<%- primaryKey.hibernateSnakeCaseName %>", "<%- rel.joinColumnNames[0] %>", <%- entityInstance %> -> <%- entityInstance %>.<%- rel.propertySupplierName %>().stream().map(<%- rel.otherEntity.persistClass %>::<%- rel.otherEntity.primaryKey.propertySupplierName %>).toList());
+    private static final JoinTable<<%- persistClass %>> <%- joinTableConstant(rel) %> = new JoinTable<>("<%- rel.joinTable.name %>", "<%- rel.joinTable.joinColumns[0].name %>", "<%- rel.joinColumnNames[0] %>", <%- entityInstance %> -> <%- entityInstance %>.<%- rel.propertySupplierName %>().stream().map(<%- rel.otherEntity.persistClass %>::<%- rel.otherEntity.primaryKey.propertySupplierName %>).toList());
   <%_ } _%>
 
     private static final List<JoinTable<<%- persistClass %>>> JOIN_TABLES = List.of(<%- joinTableRelationships.map(joinTableConstant).join(', ') %>);
@@ -141,6 +141,16 @@ class <%- entityClass %>RepositoryInternalImpl extends AbstractR2dbcRepository<<
     @Override
     protected List<JoinTable<<%- persistClass %>>> joinTables() {
         return JOIN_TABLES;
+    }
+<%_ } _%>
+<%_ if (savedToOneRelationships.length > 0) { _%>
+
+    @Override
+    protected boolean hasReferenceWithoutId(<%- persistClass %> entity) {
+        return (
+            super.hasReferenceWithoutId(entity)<% for (const rel of savedToOneRelationships) { %> ||
+            (entity.<%- rel.propertySupplierName %>() != null && entity.<%- rel.propertySupplierName %>().<%- rel.otherEntity.primaryKey.propertySupplierName %>() == null)<% } %>
+        );
     }
 <%_ } _%>
 <%_ if (isUsingMapsId) { _%>

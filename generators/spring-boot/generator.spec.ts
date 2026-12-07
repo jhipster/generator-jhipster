@@ -17,15 +17,19 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
-import { basename } from 'node:path';
+import { before, describe, expect, it } from 'expect-node';
+import { basename, join } from 'node:path';
+import { createSecureContext } from 'node:tls';
 
+import { createReproducibleBase64Secret, createReproducibleSecret } from '../../lib/utils/secret.ts';
 import { PRIORITY_NAMES } from '../base-application/priorities.ts';
 import { asPostWritingTask } from '../base-application/support/task-type-inference.ts';
-import { SERVER_MAIN_SRC_DIR } from '../generator-constants.ts';
+import { SERVER_MAIN_SRC_DIR, SERVER_TEST_SRC_DIR } from '../generator-constants.ts';
+import { createKeyStore } from '../java/support/key-store-node-crypto.ts';
 import { filterBasicServerGenerators } from '../server/__test-support/index.ts';
 
 import Generator from './generator.ts';
+import type { Entity as SpringBootEntity } from './types.d.ts';
 
 import { checkEnforcements, shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { createTestHelpers, typedResult } from '#testing';
@@ -41,6 +45,297 @@ describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
   checkEnforcements({}, generator);
+
+  describe('with gradle and the libraries of JHipster built locally', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipClient: true, buildTool: 'gradle' })
+        .withOptions({ jhipsterDependenciesVersion: '0.0.0-CICD' });
+    });
+
+    it('should resolve the libraries of JHipster from the local maven repository alone', () => {
+      runResult.assertFileContent(
+        'build.gradle',
+        /exclusiveContent \{\s+forRepository \{\s+mavenLocal\(\)\s+\}\s+filter \{\s+includeGroup "tech\.jhipster"\s+\}\s+\}/,
+      );
+    });
+  });
+
+  describe('with gradle and the published libraries of JHipster', () => {
+    before(async () => {
+      // A published version given, as JHIPSTER_DEPENDENCIES_VERSION in the shell would give the option its value.
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipClient: true, buildTool: 'gradle' })
+        .withOptions({ jhipsterDependenciesVersion: '9.4.0' });
+    });
+
+    it('should leave the local maven repository commented out', () => {
+      runResult.assertFileContent('build.gradle', '// mavenLocal()');
+      runResult.assertNoFileContent('build.gradle', 'exclusiveContent');
+    });
+  });
+
+  describe('with a field and a relationship annotated @NotSortable', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        { name: 'Author', changelogDate: '20220129025419', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          fields: [
+            { fieldName: 'title', fieldType: 'String' },
+            { fieldName: 'secret', fieldType: 'String', options: { notSortable: true } },
+          ],
+          relationships: [
+            {
+              relationshipName: 'author',
+              otherEntityName: 'author',
+              relationshipType: 'many-to-one',
+              relationshipSide: 'left',
+              options: { notSortable: true },
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should mark them @NotSortable in the entity', () => {
+      const book = `${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/domain/Book.java`;
+      runResult.assertFileContent(book, /@NotSortable\s+(?:@[\w.]+(?:\([^)]*\))?\s+)*private String secret;/);
+      runResult.assertFileContent(book, /@NotSortable\s+(?:@[\w.]+(?:\([^)]*\))?\s+)*private Author author;/);
+      runResult.assertNoFileContent(book, /@NotSortable\s+(?:@[\w.]+(?:\([^)]*\))?\s+)*private String title;/);
+    });
+
+    it('should leave an entity without them unchanged', () => {
+      runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/domain/Author.java`, 'NotSortable');
+    });
+
+    it('should not sort by a composite primary key, which no entity has', () => {
+      runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
+    });
+  });
+
+  describe('with a field of a pattern of two values', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Flag',
+          changelogDate: '20220129025419',
+          fields: [{ fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[01]$' }],
+        },
+      ]);
+    });
+
+    it('should test the resource with the two values of the pattern', () => {
+      const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/FlagResourceIT.java`;
+      runResult.assertFileContent(resourceIT, /DEFAULT_CODE = "[01]";/);
+      runResult.assertFileContent(resourceIT, /UPDATED_CODE = "[01]";/);
+      const content = runResult.getSnapshot()[resourceIT].contents as string;
+      expect(content.match(/DEFAULT_CODE = "(\d)"/)![1]).not.toBe(content.match(/UPDATED_CODE = "(\d)"/)![1]);
+    });
+  });
+
+  describe('with decimal fields of a faker template', () => {
+    const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/DoseResourceIT.java`;
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Dose',
+          changelogDate: '20220129025419',
+          fields: [
+            {
+              fieldName: 'amount',
+              fieldType: 'Double',
+              options: { fakerTemplate: '{{number.float({"min":0.0001,"max":0.001,"fractionDigits":6})}}' },
+            },
+            {
+              fieldName: 'fee',
+              fieldType: 'BigDecimal',
+              options: { fakerTemplate: '{{number.float({"min":0.5,"max":0.99,"fractionDigits":3})}}' },
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should keep the decimals of a Double and the two of the column of a BigDecimal', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_AMOUNT = 0.000679D;');
+      runResult.assertFileContent(resourceIT, 'UPDATED_AMOUNT = 0.000831D;');
+      runResult.assertFileContent(resourceIT, 'DEFAULT_FEE = new BigDecimal("0.75");');
+      runResult.assertFileContent(resourceIT, 'UPDATED_FEE = new BigDecimal("0.76");');
+    });
+  });
+
+  describe('with text and number fields', () => {
+    const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/MeasureResourceIT.java`;
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Measure',
+          changelogDate: '20220129025419',
+          service: 'serviceClass',
+          jpaMetamodelFiltering: true,
+          fields: [
+            { fieldName: 'label', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 8 },
+            {
+              fieldName: 'count',
+              fieldType: 'Integer',
+              fieldValidateRules: ['min', 'max'],
+              fieldValidateRulesMin: 10,
+              fieldValidateRulesMax: 20,
+            },
+            { fieldName: 'total', fieldType: 'Long' },
+            { fieldName: 'ratio', fieldType: 'Float' },
+            { fieldName: 'weight', fieldType: 'Double' },
+            { fieldName: 'price', fieldType: 'BigDecimal' },
+            {
+              fieldName: 'level',
+              fieldType: 'Integer',
+              fieldValidateRules: ['min', 'max'],
+              fieldValidateRulesMin: 5,
+              fieldValidateRulesMax: 5,
+            },
+            { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^a{1,2}$' },
+            { fieldName: 'reference', fieldType: 'UUID' },
+            { fieldName: 'active', fieldType: 'Boolean' },
+            { fieldName: 'unit', fieldType: 'Unit', fieldValues: 'GRAM,KILO,TON' },
+            { fieldName: 'kind', fieldType: 'Kind', fieldValues: 'ONLY' },
+            { fieldName: 'day', fieldType: 'LocalDate' },
+            { fieldName: 'moment', fieldType: 'Instant' },
+            { fieldName: 'zoned', fieldType: 'ZonedDateTime' },
+            { fieldName: 'hour', fieldType: 'LocalTime' },
+            { fieldName: 'lasting', fieldType: 'Duration' },
+          ],
+        },
+      ]);
+    });
+
+    it('should test the resource with two values of each field from the entity samples', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_LABEL = "conseque";');
+      runResult.assertFileContent(resourceIT, 'UPDATED_LABEL = "glaring ";');
+      runResult.assertFileContent(resourceIT, 'DEFAULT_TOTAL = 12735L;');
+      runResult.assertFileContent(resourceIT, 'UPDATED_TOTAL = 13727L;');
+      runResult.assertFileContent(resourceIT, 'DEFAULT_WEIGHT = 17519.57D;');
+      runResult.assertFileContent(resourceIT, 'UPDATED_WEIGHT = 20333.16D;');
+    });
+
+    it('should keep the values of a number field within its limits, the smaller one, the default one, then the updated one', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_COUNT = 18;');
+      runResult.assertFileContent(resourceIT, 'UPDATED_COUNT = 20;');
+      runResult.assertFileContent(resourceIT, 'SMALLER_COUNT = 15;');
+    });
+
+    it('should write a big decimal from its decimal text', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_PRICE = new BigDecimal("21452.59");');
+      runResult.assertFileContent(resourceIT, 'UPDATED_PRICE = new BigDecimal("25746.85");');
+      runResult.assertFileContent(resourceIT, 'SMALLER_PRICE = new BigDecimal("16714.89");');
+    });
+
+    it('should repeat the single valid value of a number field, its smaller value below it', () => {
+      runResult.assertFileContent(resourceIT, 'SMALLER_LEVEL = 4;');
+      runResult.assertFileContent(resourceIT, 'DEFAULT_LEVEL = 5;');
+      runResult.assertFileContent(resourceIT, 'UPDATED_LEVEL = 5;');
+    });
+
+    it('should filter a number field of a single valid value only by the filters that leave its entity out below it', () => {
+      runResult.assertNoFileContent(resourceIT, '"level.equals"');
+      runResult.assertNoFileContent(resourceIT, '"level.greaterThanOrEqual"');
+      runResult.assertNoFileContent(resourceIT, '"level.lessThan"');
+      runResult.assertFileContent(resourceIT, '.add(Arguments.of("level.lessThanOrEqual", values(DEFAULT_LEVEL), values(SMALLER_LEVEL)))');
+      runResult.assertFileContent(resourceIT, '.add(Arguments.of("level.greaterThan", values(SMALLER_LEVEL), values(DEFAULT_LEVEL)))');
+    });
+
+    it('should test a pattern without two texts the filters tell apart with its samples', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_CODE = "a";');
+      runResult.assertFileContent(resourceIT, 'UPDATED_CODE = "aa";');
+    });
+
+    it('should test a UUID with two fixed values from the entity samples', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_REFERENCE = UUID.fromString("19463147-0da6-40aa-b757-a798c177658c");');
+      runResult.assertFileContent(resourceIT, 'UPDATED_REFERENCE = UUID.fromString("d32b999f-e17a-4181-a1a9-2c6fb171a155");');
+    });
+
+    it('should test a boolean and an enum with two values from the entity samples', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_ACTIVE = false;');
+      runResult.assertFileContent(resourceIT, 'UPDATED_ACTIVE = true;');
+      runResult.assertFileContent(resourceIT, 'DEFAULT_UNIT = Unit.KILO;');
+      runResult.assertFileContent(resourceIT, 'UPDATED_UNIT = Unit.GRAM;');
+    });
+
+    it('should test an enum of a single value with its repeated samples', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_KIND = Kind.ONLY;');
+      runResult.assertFileContent(resourceIT, 'UPDATED_KIND = Kind.ONLY;');
+    });
+
+    it('should filter an enum of a single value only by being specified', () => {
+      runResult.assertNoFileContent(resourceIT, '"kind.equals"');
+      runResult.assertNoFileContent(resourceIT, '"kind.in"');
+      runResult.assertFileContent(resourceIT, '.add(Arguments.of("kind.specified", values(true), values(false)))');
+      runResult.assertFileContent(resourceIT, '.add(Arguments.of("unit.equals", values(DEFAULT_UNIT), values(UPDATED_UNIT)))');
+    });
+
+    it('should test the dates, times and durations with two values from the entity samples, the default one the earlier', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_DAY = LocalDate.parse("2022-01-28");');
+      runResult.assertFileContent(resourceIT, 'UPDATED_DAY = LocalDate.parse("2022-01-29");');
+      runResult.assertFileContent(resourceIT, 'DEFAULT_MOMENT = Instant.parse("2022-01-28T20:37:00.000Z");');
+      runResult.assertFileContent(resourceIT, 'UPDATED_MOMENT = Instant.parse("2022-01-29T01:45:00.000Z");');
+      runResult.assertFileContent(
+        resourceIT,
+        'DEFAULT_ZONED = ZonedDateTime.ofInstant(Instant.parse("2022-01-29T01:21:00.000Z"), ZoneOffset.UTC);',
+      );
+      runResult.assertFileContent(
+        resourceIT,
+        'UPDATED_ZONED = ZonedDateTime.ofInstant(Instant.parse("2022-01-29T02:41:00.000Z"), ZoneOffset.UTC);',
+      );
+      runResult.assertFileContent(resourceIT, 'DEFAULT_HOUR = LocalTime.parse("23:18:00");');
+      runResult.assertFileContent(resourceIT, 'UPDATED_HOUR = LocalTime.parse("23:39:00");');
+      runResult.assertFileContent(resourceIT, 'DEFAULT_LASTING = Duration.parse("PT18M");');
+      runResult.assertFileContent(resourceIT, 'UPDATED_LASTING = Duration.parse("PT34M");');
+    });
+
+    it('should test the range filters of a date and a duration with a third value, before the default one', () => {
+      runResult.assertFileContent(resourceIT, 'SMALLER_DAY = LocalDate.parse("2022-01-27");');
+      runResult.assertFileContent(
+        resourceIT,
+        'SMALLER_ZONED = ZonedDateTime.ofInstant(Instant.parse("2022-01-28T20:55:00.000Z"), ZoneOffset.UTC);',
+      );
+      runResult.assertFileContent(resourceIT, 'SMALLER_LASTING = Duration.parse("PT17M");');
+      runResult.assertFileContent(resourceIT, '.add(Arguments.of("day.greaterThanOrEqual", values(DEFAULT_DAY), values(UPDATED_DAY)))');
+    });
+
+    it('should compare a number field above its default value with its updated value', () => {
+      runResult.assertFileContent(
+        resourceIT,
+        '.add(Arguments.of("count.greaterThanOrEqual", values(DEFAULT_COUNT), values(UPDATED_COUNT)))',
+      );
+    });
+  });
+
+  describe('with graalvm support and an existing cache provider', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ graalvmSupport: true, cacheProvider: 'ehcache' })
+        .withMockedJHipsterGenerators()
+        .withSkipWritingPriorities();
+    });
+
+    it('should compose with the cache generator', () => {
+      expect(runResult.composedMockedGenerators).toContain('jhipster:spring-boot:cache');
+    });
+  });
+
+  describe('user email validation', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true });
+    });
+
+    it('should require the email in the admin user DTO', () => {
+      runResult.assertFileContent('src/main/java/com/mycompany/myapp/service/dto/AdminUserDTO.java', /@NotNull\r?\n\s+@Email/);
+    });
+  });
 
   describe('addTestSpringFactory', () => {
     before(async () => {
@@ -60,10 +355,83 @@ describe(`generator - ${generator}`, () => {
         );
     });
 
-    it('should add a test spring factory', () => {
+    it('should add a test spring factory - snapshot', () => {
       expect(runResult.getSnapshot('**/spring.factories')).toMatchSnapshot();
     });
   });
+  describe('KeyStore', () => {
+    const keyStoreFile = 'src/main/resources/config/tls/keystore-samples.p12';
+
+    describe('without an existing KeyStore', () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }).withOptions({ fakeKeytool: false });
+      });
+
+      it('should write a PKCS#12 KeyStore that loads with the password', () => {
+        const pfx = runResult.fs.read(join(runResult.cwd, keyStoreFile), { raw: true });
+        expect(() => createSecureContext({ pfx, passphrase: 'password' })).not.toThrow();
+        expect(() => createSecureContext({ pfx, passphrase: 'wrong' })).toThrow('mac verify failure');
+      });
+
+      it('should write it once', () => {
+        expect(runResult.memFs.get(join(runResult.cwd, keyStoreFile)).editorMetadata).toMatchObject({ writeOnce: true });
+      });
+    });
+
+    describe('with reproducibleSecrets', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true })
+          .withOptions({ fakeKeytool: false, reproducibleSecrets: true });
+      });
+
+      it('should derive the KeyStore from the creation timestamp', () => {
+        const { packageName, creationTimestamp } = runResult.application!;
+        const pfx = runResult.fs.read(join(runResult.cwd, keyStoreFile), { raw: true });
+        expect(pfx.equals(createKeyStore({ packageName: packageName!, creationTimestamp }))).toBe(true);
+      });
+    });
+
+    describe('with an existing KeyStore', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true })
+          // On the disk, as in a project: an identical write to a file already modified in memory keeps its metadata.
+          .withFiles({ [keyStoreFile]: 'existing' })
+          .commitFiles()
+          .withOptions({ fakeKeytool: false });
+      });
+
+      it('should leave it unchanged', () => {
+        runResult.assertFileContent(keyStoreFile, /^existing$/);
+      });
+
+      it('should write it back as a write once file', () => {
+        expect(runResult.memFs.get(join(runResult.cwd, keyStoreFile)).editorMetadata).toMatchObject({ writeOnce: true });
+      });
+    });
+
+    describe('with the KeyStore of a project generated before 9.5.1', () => {
+      const oldKeyStoreFile = 'src/main/resources/config/tls/keystore.p12';
+
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true, jhipsterVersion: '9.5.0' })
+          .withFiles({ [oldKeyStoreFile]: 'existing' })
+          .commitFiles()
+          .withOptions({ fakeKeytool: false });
+      });
+
+      it('should move it to the new name', () => {
+        runResult.assertFileContent(keyStoreFile, /^existing$/);
+        runResult.assertNoFile(oldKeyStoreFile);
+      });
+    });
+  });
+
   describe('with jwt', () => {
     before(async () => {
       await helpers
@@ -104,10 +472,34 @@ describe(`generator - ${generator}`, () => {
         jhipsterPackageJson: expect.any(Object),
         jwtSecretKey: expect.any(String),
         springBootDependencies: expect.any(Object),
+        dockerComposeFiles: expect.any(Object),
         addLanguageCallbacks: expect.any(Array),
         supportedLanguages: expect.any(Array),
       });
     });
+  });
+
+  describe('with reproducibleSecrets', () => {
+    for (const [authenticationType, key, createKey] of [
+      ['jwt', 'jwtSecretKey', (seed: number) => createReproducibleBase64Secret(seed, 'jwtSecretKey', 64)],
+      ['session', 'rememberMeKey', (seed: number) => createReproducibleSecret(seed, 'rememberMeKey')],
+    ] as const) {
+      describe(`with ${authenticationType} authentication`, () => {
+        before(async () => {
+          await helpers
+            .runJHipster(generator)
+            .withJHipsterConfig({ authenticationType })
+            .withOptions({ reproducibleSecrets: true })
+            .withMockedSource({ except: ['addTestSpringFactory'] })
+            .withMockedJHipsterGenerators({ filter: filterBasicServerGenerators });
+        });
+
+        it(`derives the ${key} from the creation timestamp`, () => {
+          const { creationTimestamp } = runResult.application!;
+          expect(runResult.application![key]).toBe(createKey(creationTimestamp));
+        });
+      });
+    }
   });
 
   describe('with oauth2', () => {
@@ -127,9 +519,86 @@ describe(`generator - ${generator}`, () => {
       expect(runResult.application).toMatchSnapshot({
         jhipsterPackageJson: expect.any(Object),
         springBootDependencies: expect.any(Object),
+        dockerComposeFiles: expect.any(Object),
         addLanguageCallbacks: expect.any(Array),
         supportedLanguages: expect.any(Array),
       });
+    });
+  });
+
+  describe('with a mapstruct expression containing escaped quotes (#24910)', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'StreamRights',
+          changelogDate: '20160926101213',
+          dto: 'mapstruct',
+          fields: [
+            { fieldName: 'name', fieldType: 'String' },
+            {
+              fieldName: 'details',
+              fieldType: 'String',
+              // The expression is written as a java string literal, like the JDL `@MapstructExpression("java(\\" | \\")")`.
+              options: { mapstructExpression: 'java(s.getId() + \\" | \\" + s.getName())' },
+            },
+            // Bare quotes and doubly escaped quotes (a `jhipster info` copy) are escaped once.
+            { fieldName: 'bare', fieldType: 'String', options: { mapstructExpression: 'java(s.getId() + " | " + s.getName())' } },
+            {
+              fieldName: 'doubled',
+              fieldType: 'String',
+              options: { mapstructExpression: 'java(s.getId() + \\\\" | \\\\" + s.getName())' },
+            },
+            // A backslash, as a JDL gives it, and as the entity file of a JDL imported before the JDL unescaped its strings.
+            { fieldName: 'split', fieldType: 'String', options: { mapstructExpression: 'java(s.getName().split("\\\\.")[0])' } },
+            {
+              fieldName: 'splitEscaped',
+              fieldType: 'String',
+              options: { mapstructExpression: 'java(s.getName().split(\\"\\\\\\\\.\\")[0])' },
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should escape every quote and backslash of the expressions exactly once', () => {
+      const mapper = `${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/service/mapper/StreamRightsMapper.java`;
+      runResult.assertFileContent(mapper, 'target = "details", expression = "java(s.getId() + \\" | \\" + s.getName())"');
+      runResult.assertFileContent(mapper, 'target = "bare", expression = "java(s.getId() + \\" | \\" + s.getName())"');
+      runResult.assertFileContent(mapper, 'target = "doubled", expression = "java(s.getId() + \\" | \\" + s.getName())"');
+      runResult.assertFileContent(mapper, 'target = "split", expression = "java(s.getName().split(\\"\\\\\\\\.\\")[0])"');
+      runResult.assertFileContent(mapper, 'target = "splitEscaped", expression = "java(s.getName().split(\\"\\\\\\\\.\\")[0])"');
+    });
+  });
+
+  describe('with relationships to an entity with a derived primary key', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        { name: 'Owner', changelogDate: '20160926101214', dto: 'mapstruct', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        {
+          name: 'Profile',
+          changelogDate: '20160926101215',
+          dto: 'mapstruct',
+          fields: [{ fieldName: 'bio', fieldType: 'String' }],
+          relationships: [{ relationshipName: 'owner', otherEntityName: 'Owner', relationshipType: 'one-to-one', options: { id: true } }],
+        },
+        {
+          name: 'Post',
+          changelogDate: '20160926101216',
+          dto: 'mapstruct',
+          fields: [{ fieldName: 'title', fieldType: 'String' }],
+          relationships: [
+            { relationshipName: 'author', otherEntityName: 'Profile', relationshipType: 'many-to-one' },
+            { relationshipName: 'reviewer', otherEntityName: 'Profile', relationshipType: 'many-to-many' },
+          ],
+        },
+      ]);
+    });
+
+    it('should map the derived primary key of the related entity once', () => {
+      // Each relationship gets its own copy of a derived primary key field.
+      const mapper = runResult.fs.read(`${runResult.cwd}/${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/service/mapper/PostMapper.java`);
+      expect(mapper.match(/ProfileDTO toDtoProfileId\(/g)).toHaveLength(1);
+      expect(mapper.match(/Set<ProfileDTO> toDtoProfileIdSet\(/g)).toHaveLength(1);
     });
   });
 
@@ -247,6 +716,61 @@ describe(`generator - ${generator}`, () => {
     });
   }
 
+  for (const reactive of [false, true]) {
+    describe(`with ${reactive ? 'reactive ' : ''}filtering and a relationship to the same entity`, () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, reactive }, [
+          {
+            name: 'Node',
+            changelogDate: '20160926101210',
+            jpaMetamodelFiltering: true,
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+            relationships: [{ relationshipName: 'parent', otherEntityName: 'Node', relationshipType: 'many-to-one' }],
+          },
+        ]);
+      });
+
+      it('should import the entity only once in the integration test', () => {
+        const nodeResourceIT = 'src/test/java/com/mycompany/myapp/web/rest/NodeResourceIT.java';
+        runResult.assertFileContent(nodeResourceIT, 'import com.mycompany.myapp.domain.Node;');
+        runResult.assertNoFileContent(
+          nodeResourceIT,
+          /import com\.mycompany\.myapp\.domain\.Node;[\s\S]*import com\.mycompany\.myapp\.domain\.Node;/,
+        );
+      });
+    });
+  }
+
+  for (const reactive of [false, true]) {
+    describe(`with ${reactive ? 'reactive ' : ''}filtering and non-adjacent fields sharing a custom filter`, () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedSource({ except: ['addTestSpringFactory'] })
+          .withMockedJHipsterGenerators({ filter: filterBasicServerGenerators })
+          .withJHipsterConfig({ skipClient: true, reactive }, [
+            {
+              name: 'Shop',
+              changelogDate: '20160926101210',
+              jpaMetamodelFiltering: true,
+              fields: [
+                { fieldName: 'status', fieldType: 'ShopStatus', fieldValues: 'OPEN,CLOSED' },
+                { fieldName: 'opensAt', fieldType: 'LocalTime' },
+                { fieldName: 'kind', fieldType: 'ShopKind', fieldValues: 'RETAIL,ONLINE' },
+                { fieldName: 'previousStatus', fieldType: 'ShopStatus', fieldValues: 'OPEN,CLOSED' },
+                { fieldName: 'closesAt', fieldType: 'LocalTime' },
+              ],
+            },
+          ]);
+      });
+
+      it('should prepare one custom filter per type', () => {
+        const types = (runResult.entities!.Shop as SpringBootEntity).entityJavaCustomFilters.map(({ type }) => type);
+        expect(types).toEqual([...new Set(types)]);
+      });
+    });
+  }
+
   describe('source api', () => {
     describe('editJavaFile with springBeans', () => {
       before(async () => {
@@ -311,4 +835,260 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
+
+  describe('with a composite primary key', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'OrderLine',
+          changelogDate: '20160926101210',
+          fields: [
+            { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+            { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            { fieldName: 'productCode', fieldType: 'String' },
+          ],
+        },
+      ]);
+    });
+
+    it('should match generated files snapshot', () => {
+      expect(runResult.getStateSnapshot()).toMatchSnapshot();
+    });
+
+    it('should sort by the columns of the composite primary key', () => {
+      runResult.assertFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
+    });
+  });
+
+  describe('with a gateway and a microservice entity with a composite primary key', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ applicationType: 'gateway', reactive: true, skipClient: true }, [
+        {
+          name: 'OrderLine',
+          changelogDate: '20160926101210',
+          microserviceName: 'sales',
+          fields: [
+            { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+            { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should not generate the server of the entity', () => {
+      runResult.assertNoFile('src/main/java/com/mycompany/myapp/domain/OrderLineId.java');
+    });
+
+    it('should not sort by the composite primary key of the entity', () => {
+      runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
+    });
+  });
+
+  describe('with an unsupported composite primary key', () => {
+    it('should reject a MapStruct dto', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            dto: 'mapstruct',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with MapStruct DTOs yet (entity OrderLine).');
+    });
+
+    it('should reject an unsupported id field type', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'BigDecimal', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow(
+        'Composite primary key field type(s) "BigDecimal" (lineNumber) of entity OrderLine are not supported yet. Supported types are: String, Integer, Long, UUID.',
+      );
+    });
+
+    it('should reject a relationship to an entity with a composite primary key', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+          {
+            name: 'Shipment',
+            changelogDate: '20160926101211',
+            relationships: [{ relationshipName: 'orderLine', otherEntityName: 'OrderLine', relationshipType: 'many-to-one' }],
+          },
+        ]),
+      ).rejects.toThrow('Relationships to entities with a composite primary key are not supported yet (Shipment -> OrderLine).');
+    });
+
+    it('should reject a database other than sql', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, databaseType: 'mongodb' }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with the "mongodb" database yet (entity OrderLine).');
+    });
+
+    it('should reject JPA metamodel filtering', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            service: 'serviceClass',
+            jpaMetamodelFiltering: true,
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with JPA metamodel filtering yet (entity OrderLine).');
+    });
+
+    it('should reject a search engine', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, searchEngine: 'elasticsearch' }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with a search engine yet (entity OrderLine).');
+    });
+
+    it('should reject an @Id relationship', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          { name: 'Order', changelogDate: '20160926101209' },
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+            relationships: [{ relationshipName: 'order', otherEntityName: 'Order', relationshipType: 'one-to-one', options: { id: true } }],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported with @Id relationships yet (entity OrderLine).');
+    });
+
+    it('should reject a relationship between microservice entities to one with a composite primary key in a gateway', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ applicationType: 'gateway', reactive: true, skipClient: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            microserviceName: 'sales',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+          {
+            name: 'Shipment',
+            changelogDate: '20160926101211',
+            microserviceName: 'sales',
+            relationships: [{ relationshipName: 'orderLine', otherEntityName: 'OrderLine', relationshipType: 'many-to-one' }],
+          },
+        ]),
+      ).rejects.toThrow('Relationships to entities with a composite primary key are not supported yet (Shipment -> OrderLine).');
+    });
+
+    it('should reject a reactive application', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, reactive: true }, [
+          {
+            name: 'OrderLine',
+            changelogDate: '20160926101210',
+            fields: [
+              { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+              { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+            ],
+          },
+        ]),
+      ).rejects.toThrow('Composite primary keys are not supported by reactive applications yet (entity OrderLine).');
+    });
+  });
+
+  describe('with filtering entities', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedSource({ except: ['addTestSpringFactory'] })
+        .withMockedJHipsterGenerators({ filter: filterBasicServerGenerators })
+        .withJHipsterConfig({ skipClient: true }, [
+          { name: 'Foo', changelogDate: '20160926101210', jpaMetamodelFiltering: true, fields: [] },
+          { name: 'Bar', changelogDate: '20160926101211', dto: 'mapstruct', fields: [] },
+        ]);
+    });
+
+    it('should give an entity filtering without service a service class, without writing it to its config', () => {
+      runResult.assertFile(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/service/FooService.java`);
+      runResult.assertFile(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/service/FooQueryService.java`);
+      runResult.assertNoJsonFileContent('.jhipster/Foo.json', { service: 'serviceClass' });
+    });
+
+    it('should not give an entity with a dto a service', () => {
+      runResult.assertNoFile(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/service/BarService.java`);
+    });
+  });
+
+  for (const [buildTool, command] of [
+    ['maven', './mvnw -Pprod clean verify sonar:sonar'],
+    ['gradle', './gradlew -Pprod clean check jacocoTestReport sonar'],
+  ] as const) {
+    describe(`README with ${buildTool}`, () => {
+      before(async () => {
+        await helpers.runJHipster('app').withJHipsterConfig({ buildTool, skipClient: true });
+      });
+
+      it('should run the Sonar analysis with a token', () => {
+        runResult.assertFileContent('README.md', 'export SONAR_TOKEN=<your-token>');
+        runResult.assertFileContent('README.md', `${command}\n`);
+        runResult.assertNoFileContent('README.md', 'sonar.password');
+      });
+    });
+  }
+
+  for (const serviceDiscoveryType of ['no', 'consul'] as const) {
+    describe(`gradle with ${serviceDiscoveryType} service discovery`, () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({ buildTool: 'gradle', serviceDiscoveryType, skipClient: true });
+      });
+
+      it('should replace the placeholders in every configuration file - snapshot', () => {
+        expect(runResult.getSnapshot('**/gradle/profile_*.gradle')).toMatchSnapshot();
+      });
+    });
+  }
 });

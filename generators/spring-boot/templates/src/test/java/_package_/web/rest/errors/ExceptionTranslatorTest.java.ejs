@@ -1,0 +1,203 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.web.rest.errors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+<%_ if (!reactive) { _%>
+import jakarta.servlet.ServletException;
+<%_ } _%>
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.env.MockEnvironment;
+<%_ if (reactive) { _%>
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
+import reactor.core.publisher.Mono;
+<%_ } else { _%>
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.ServletWebRequest;
+<%_ } _%>
+<%_ if (!databaseTypeNo) { _%>
+import org.springframework.transaction.CannotCreateTransactionException;
+<%_ } _%>
+import tech.jhipster.config.JHipsterConstants;
+import tech.jhipster.web.rest.errors.ProblemDetailWithCause;
+
+class ExceptionTranslatorTest {
+
+    private static final String CLASS_NAME_DETAIL = "Failed to map to java.lang.String";
+
+    private String detailWithProfile(String profile) {
+        return detailWithProfile(profile, new IllegalStateException("Failed", new IllegalArgumentException(CLASS_NAME_DETAIL)));
+    }
+
+    private String detailWithProfile(String profile, Throwable exception) {
+        MockEnvironment environment = new MockEnvironment();
+        environment.setActiveProfiles(profile);
+<%_ if (reactive) { _%>
+        return new ExceptionTranslator(environment)
+            .wrapAndCustomizeProblem(exception, MockServerWebExchange.from(MockServerHttpRequest.get("/test")))
+            .getDetail();
+<%_ } else { _%>
+        return new ExceptionTranslator(environment)
+            .wrapAndCustomizeProblem(exception, new ServletWebRequest(new MockHttpServletRequest()))
+            .getDetail();
+<%_ } _%>
+    }
+
+    @Test
+    void shouldNameTheObjectOfAFieldErrorWithoutTheSuffixOfItsDto() {
+        assertThat(ExceptionTranslator.objectName("Author<%- dtoSuffix %>")).isEqualTo("author");
+        assertThat(ExceptionTranslator.objectName("author")).isEqualTo("author");
+    }
+<%_ if (generateBuiltInUserEntity) { _%>
+
+    @Test
+    void shouldNameTheObjectsOfAUserByTheTranslationKeysOfItsFields() {
+        assertThat(ExceptionTranslator.objectName("<%- user.adminUserDto %>")).isEqualTo("userManagement");
+        assertThat(ExceptionTranslator.objectName("managedUserVM")).isEqualTo("userManagement");
+        assertThat(ExceptionTranslator.objectName("UserResource")).isEqualTo("userManagement");
+    }
+  <%_ if (dtoSuffix) { _%>
+
+    @Test
+    void shouldNameAnEntityNamedAdminUserByItsName() {
+        assertThat(ExceptionTranslator.objectName("adminUser")).isEqualTo("adminUser");
+    }
+  <%_ } _%>
+<%_ } _%>
+
+    @Test
+    void shouldReplaceInProductionADetailOfTheCauseWithAClassName() {
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION)).isEqualTo("Unexpected runtime exception");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            "Bean of type org.jhipster.blog.service not found",
+            "No qualifying bean of type org.acme.myModule.Service",
+            "Cannot cast java.lang.String",
+            "Unable to load de.acme.myModule.Service",
+            "Annotated with @org.acme.web.Foo",
+            "Cannot convert [Lorg.acme.Foo;",
+            "Failure in <%- packageName %>.service",
+        }
+    )
+    void shouldReplaceInProductionADetailWithAPackageName(String detail) {
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, causedBy(detail))).isEqualTo(
+            "Unexpected runtime exception"
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            "Invalid credentials",
+            "Use a value, e.g. foo",
+            "Requires version 1.2.3",
+            "Missing app.yml",
+            "Cannot reach www.example.com",
+            "Cannot reach example.com.au",
+            "Cannot reach my-org.example.com",
+            "Cannot send to user@example.org",
+            "Cannot reach https://api.example.com/v1/items",
+            "See example.org.",
+        }
+    )
+    void shouldKeepInProductionADetailWithoutAPackageName(String detail) {
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, causedBy(detail))).isEqualTo(detail);
+    }
+
+    private static Throwable causedBy(String detail) {
+        return new IllegalStateException("Failed", new IllegalArgumentException(detail));
+    }
+
+<%_ if (!databaseTypeNo) { _%>
+    @Test
+    void shouldReplaceInProductionTheDetailOfATransactionThatCantStart() {
+        Throwable exception = new CannotCreateTransactionException(
+            "Could not open JPA EntityManager for transaction",
+            new IllegalStateException("HikariPool-1 - Connection is not available, request timed out after 30000ms")
+        );
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, exception)).isEqualTo("Failure during data access");
+    }
+
+<%_ } _%>
+    @Test
+    void shouldKeepTheDetailOfTheCauseOutOfProduction() {
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_DEVELOPMENT)).isEqualTo(CLASS_NAME_DETAIL);
+    }
+
+    @Test
+    void shouldReplaceInProductionTheDetailOfAnError() {
+        assertThat(
+            detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, new NoClassDefFoundError("com/mycompany/internal/Foo"))
+        ).isEqualTo("Unexpected runtime exception");
+    }
+<%_ if (!reactive) { _%>
+
+    @Test
+    void shouldReplaceInProductionTheDetailOfAnErrorWrappedByTheDispatcherServlet() {
+        Error error = new NoClassDefFoundError("com/mycompany/internal/Foo");
+        assertThat(
+            detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, new ServletException("Handler dispatch failed: " + error, error))
+        ).isEqualTo("Unexpected runtime exception");
+    }
+<%_ } _%>
+
+    @Test
+    void shouldAnswerAnErrorWithAProblemDetail() {
+        ExceptionTranslator exceptionTranslator = new ExceptionTranslator(new MockEnvironment());
+<%_ if (reactive) { _%>
+        ResponseEntity<Object> response = exceptionTranslator
+            .handleAnyException(new AssertionError("test error"), MockServerWebExchange.from(MockServerHttpRequest.get("/test")))
+            .block();
+<%_ } else { _%>
+        ResponseEntity<Object> response = exceptionTranslator.handleAnyException(
+            new AssertionError("test error"),
+            new ServletWebRequest(new MockHttpServletRequest())
+        );
+<%_ } _%>
+        assertThat(response).isNotNull();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isInstanceOf(ProblemDetailWithCause.class);
+    }
+<%_ if (reactive) { _%>
+
+    @Test
+    void shouldEndACommittedResponseWithTheErrorItself() {
+        MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/test"));
+        exchange.getResponse().setComplete().block();
+        AssertionError error = new AssertionError("test error");
+
+        Throwable ending = new ExceptionTranslator(new MockEnvironment())
+            .handleAnyException(error, exchange)
+            .then(Mono.<Throwable>empty())
+            .onErrorResume(Mono::just)
+            .block();
+
+        assertThat(ending).isSameAs(error);
+    }
+<%_ } _%>
+}

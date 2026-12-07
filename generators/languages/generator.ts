@@ -18,9 +18,8 @@
  */
 
 import chalk from 'chalk';
-import { padEnd } from 'lodash-es';
 
-import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
+import { padEnd } from '../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { PRIORITY_NAMES } from '../base-application/priorities.ts';
 import type { Config as ClientConfig } from '../client/types.ts';
@@ -35,8 +34,6 @@ import type {
   Options as LanguagesOptions,
 } from './types.ts';
 
-const { NO: NO_CLIENT_FRAMEWORK, ANGULAR } = clientFrameworkTypes;
-
 /**
  * This is the base class for a generator that generates entities.
  */
@@ -47,7 +44,6 @@ export default class LanguagesGenerator extends BaseApplicationGenerator<
   LanguagesOptions
 > {
   askForMoreLanguages!: boolean;
-  askForNativeLanguage!: boolean;
   languages?: string[];
   /**
    * Languages to be generated.
@@ -67,18 +63,6 @@ export default class LanguagesGenerator extends BaseApplicationGenerator<
       await this.dependsOnBootstrap('languages');
       await this.dependsOnBootstrap('common');
     }
-
-    const { skipClient, clientFramework } = this.jhipsterConfigWithDefaults as ClientConfig;
-    if (!skipClient && clientFramework !== NO_CLIENT_FRAMEWORK && (!this.jhipsterConfig.enableTranslation || clientFramework === ANGULAR)) {
-      // We must write languages files for translation process for entities only generation.
-      // Angular frontend uses translation files even if enableTranslation is enabled.
-      // As side effect, with angular frontends, translation files will be written for nativeLanguage for entity only generation.
-      this.setFeatures({ disableSkipPriorities: true });
-    }
-  }
-
-  get supportedLanguages(): Map<string, Language> {
-    return this.getContextData<Map<string, Language>>(CONTEXT_DATA_SUPPORTED_LANGUAGES);
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -115,7 +99,7 @@ export default class LanguagesGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -124,7 +108,6 @@ export default class LanguagesGenerator extends BaseApplicationGenerator<
       checkPrompts({ control }) {
         const { enableTranslation, languages } = this.jhipsterConfig;
         const showPrompts = this.options.askAnswered || (this.languageCommand && !this.regenerateLanguages);
-        this.askForNativeLanguage = showPrompts || (!control.existingProject && !this.jhipsterConfig.nativeLanguage);
         this.askForMoreLanguages =
           enableTranslation !== false && (showPrompts || (!control.existingProject && (languages?.length ?? 0) < 1));
       },
@@ -134,7 +117,7 @@ export default class LanguagesGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
+    return this.prompting;
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -166,7 +149,7 @@ export default class LanguagesGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -186,26 +169,51 @@ export default class LanguagesGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get loading() {
     return this.asLoadingTaskGroup({
       prepareForTemplates({ application }) {
-        if (application.enableTranslation) {
+        // The defaults of the configuration reach the application at preparing, after loading.
+        if (application.enableTranslation ?? this.jhipsterConfigWithDefaults.enableTranslation) {
           if (!this.languageCommand || this.regenerateLanguages) {
             this.languagesToApply = application.languages;
           } else {
             this.languagesToApply = [...new Set(this.languagesToApply || [])];
           }
         }
-        application.languagesToGenerate.push(...this.languagesToApply);
+        for (const language of this.languagesToApply ?? []) {
+          if (!application.languagesToGenerate.includes(language)) {
+            application.languagesToGenerate.push(language);
+          }
+        }
       },
     });
   }
 
   get [BaseApplicationGenerator.LOADING]() {
-    return this.delegateTasksToBlueprint(() => this.loading);
+    return this.loading;
+  }
+
+  get preparing() {
+    return this.asPreparingTaskGroup({
+      languagesToGenerateDefinition({ application }) {
+        // `jhipster entity` composes this generator after the bootstrap prepared the application with the native language only.
+        for (const languageTag of application.languagesToGenerate) {
+          if (application.languagesToGenerateDefinition.some(def => def.languageTag === languageTag)) continue;
+          const languageDefinition = findLanguageForTag(languageTag, application.supportedLanguages);
+          if (!languageDefinition) {
+            throw new Error(`Unsupported language to generate: ${languageTag}`);
+          }
+          application.languagesToGenerateDefinition.push(languageDefinition);
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.PREPARING]() {
+    return this.preparing;
   }
 
   get postWriting() {
@@ -221,6 +229,10 @@ export default class LanguagesGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
+  }
+
+  get supportedLanguages(): Map<string, Language> {
+    return this.getContextData<Map<string, Language>>(CONTEXT_DATA_SUPPORTED_LANGUAGES);
   }
 }

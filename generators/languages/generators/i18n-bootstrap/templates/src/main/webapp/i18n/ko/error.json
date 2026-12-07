@@ -1,0 +1,15 @@
+{
+  "error": {
+    "title": "에러 페이지!",
+    "http": {
+      "400": "Bad request.",
+      "403": "이 페이지에 접근할 권한이 없습니다.",
+      "404": "페이지가 존재하지 않습니다.",
+      "405": "The HTTP verb you used is not supported for this URL.",
+      "500": "Internal server error."
+    },
+    "concurrencyFailure": "Another user modified this data at the same time as you. Your changes were rejected.",
+    "dataIntegrityViolation": "데이터가 기존 데이터와 충돌하거나 유효하지 않습니다. 변경 사항이 거부되었습니다.",
+    "validation": "Validation error on the server."
+  }
+}

@@ -20,6 +20,8 @@ export type TaskTypes<S extends BaseSource = BaseSource> = {
   PreparingTaskParam: TaskParamWithSource<S>;
   PostPreparingTaskParam: TaskParamWithSource<S>;
   DefaultTaskParam: TaskParamWithControl;
+  /** The phases of a custom object (`loadingService`, `preparingService`, `postPreparingService`), its objects aside. */
+  CustomObjectTaskParam: TaskParamWithControl;
   WritingTaskParam: TaskParamWithControl & { configChanges?: Record<string, { newValue: any; oldValue: any }> };
   PostWritingTaskParam: TaskParamWithSource<S>;
   PreConflictsTaskParam: TaskParamWithControl;

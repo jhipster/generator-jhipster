@@ -17,11 +17,9 @@
  * limitations under the License.
  */
 
-import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
-import { mutateData, stringHashCode } from '../../lib/utils/index.ts';
+import { mutateData, mutateDefaults, stringHashCode } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { createFaker } from '../base-application/support/index.ts';
-import { generateTestEntity } from '../client/support/index.ts';
 import type { Source as ClientSource } from '../client/types.ts';
 import type { Source as JavaSource } from '../java/types.d.ts';
 
@@ -31,13 +29,8 @@ import type {
   Config as CypressConfig,
   Entity as CypressEntity,
   Features as CypressFeatures,
-  Field as CypressField,
   Options as CypressOptions,
 } from './types.ts';
-
-const { ANGULAR } = clientFrameworkTypes;
-
-const WAIT_TIMEOUT = 3 * 60000;
 
 export default class CypressGenerator extends BaseApplicationGenerator<CypressEntity, CypressApplication, CypressConfig> {
   angularSchematic = false;
@@ -52,37 +45,10 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
     }
 
     if (!this.delegateToBlueprint) {
-      await this.dependsOnBootstrap('client');
+      await this.dependsOnBootstrap('e2e');
       await this.dependsOnJHipster('javascript-simple-application');
+      await this.dependsOnJHipster('jhipster:e2e:common');
     }
-  }
-
-  get prompting() {
-    return this.asPromptingTaskGroup({
-      async askForCypressOptions({ control }) {
-        if (control.existingProject && !this.options.askAnswered) return;
-        await this.prompt(
-          [
-            {
-              when: (this.jhipsterConfig as any).clientFramework === ANGULAR,
-              type: 'confirm',
-              name: 'cypressCoverage',
-              message: 'Would you like to generate code coverage for Cypress tests? [Experimental]',
-            },
-            {
-              type: 'confirm',
-              name: 'cypressAudit',
-              message: 'Would you like to audit Cypress tests?',
-            },
-          ],
-          this.config,
-        );
-      },
-    });
-  }
-
-  get [BaseApplicationGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
   }
 
   get configuring() {
@@ -97,7 +63,7 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get preparing() {
@@ -117,17 +83,31 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
           cypressBootstrapEntities: true,
         });
       },
+    });
+  }
+
+  get [BaseApplicationGenerator.PREPARING]() {
+    return this.preparing;
+  }
+
+  get postPreparing() {
+    return this.asPostPreparingTaskGroup({
+      // The e2e properties of the application are final once it is prepared.
       npmScripts({ application }) {
-        const { devServerPort, devServerPortProxy: devServerPortE2e = devServerPort } = application;
         this.angularSchematic = Boolean(application.clientFrameworkAngular);
-        // The native federation dev server never reports its url to `ng e2e` (the builder only yields on rebuilds),
-        // so microfrontend applications start the dev server concurrently and wait for its port instead.
-        const ngE2e = this.angularSchematic && !application.microfrontend;
-        // The Angular dev server listens on localhost only (which may resolve to ::1), Vite listens on every address.
-        const devServerHost = this.angularSchematic ? 'localhost' : '127.0.0.1';
+        const {
+          clientRootDir,
+          clientNpmRun,
+          clientNgCommand: ng,
+          e2eNgBuilder,
+          e2eDevServerHost,
+          e2eDevServerPort,
+          e2eWaitTimeout,
+        } = application;
+        const clientStart = clientRootDir ? `"${clientNpmRun} start"` : 'npm:start';
         const coverageEnv = application.cypressCoverage ? ' --env CYPRESS_COVERAGE=true' : '';
 
-        Object.assign(application.clientPackageJsonScripts, {
+        mutateDefaults(application.clientPackageJsonScripts, {
           cypress: 'cypress open --e2e',
           e2e: 'npm run e2e:cypress:headed --',
           'e2e:cypress': 'cypress run --e2e --browser chrome',
@@ -136,37 +116,29 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
           'e2e:headless': 'npm run e2e:cypress --',
         });
 
+        // With e2eTls the packaged server is started with its tls and tls-samples profiles: wait for it and test it over https, at the port
+        // of the package.json config, like the other scripts.
+        const e2eTlsEnv =
+          application.e2eTls ? 'E2E_SERVER_PROTOCOL=https CYPRESS_BASE_URL=https://localhost:$npm_package_config_backend_port/ ' : '';
+
         // Scripts that handle server and client concurrently should be added to the root package.json
-        Object.assign(application.packageJsonScripts, {
-          'ci:e2e:run': 'concurrently -k -s first -n application,e2e -c red,blue npm:ci:e2e:server:start npm:e2e:headless',
-          'ci:e2e:dev': `concurrently -k -s first -n application,e2e -c red,blue npm:app:start npm:e2e:headless`,
-          'e2e:dev': `concurrently -k -s first -n application,e2e -c red,blue npm:app:start npm:e2e`,
+        mutateDefaults(application.packageJsonScripts, {
+          'ci:e2e:run': `${e2eTlsEnv}concurrently -k -s first -n application,e2e -c red,blue npm:ci:e2e:server:start npm:e2e:headless`,
           'e2e:devserver':
-            ngE2e ?
-              `concurrently -k -s first -n backend,e2e -c red,blue npm:backend:start "npm run ci:server:await --if-present && ng e2e --configuration ${application.cypressCoverage ? 'coverage' : 'run'}"`
-            : `concurrently -k -s first -n backend,frontend,e2e -c red,yellow,blue npm:backend:start npm:start "wait-on -t ${WAIT_TIMEOUT} http-get://${devServerHost}:${devServerPortE2e} && npm run e2e:headless -- -c baseUrl=http://localhost:${devServerPortE2e}${coverageEnv}"`,
+            e2eNgBuilder ?
+              `concurrently -k -s first -n backend,e2e -c red,blue npm:backend:start "npm run ci:server:await --if-present && ${ng} e2e --configuration ${application.cypressCoverage ? 'coverage' : 'run'}"`
+            : `concurrently -k -s first -n backend,frontend,e2e -c red,yellow,blue npm:backend:start ${clientStart} "wait-on -t ${e2eWaitTimeout} http-get://${e2eDevServerHost}:${e2eDevServerPort} && npm run e2e:headless -- -c baseUrl=http://localhost:${e2eDevServerPort}${coverageEnv}"`,
         });
-
-        Object.assign(application.packageJsonScripts, {
-          'pree2e:headless': 'npm run ci:server:await --if-present',
-        });
-
-        if (application.clientRootDir) {
-          // Add scripts forwarding to client package.json
-          for (const script of ['e2e:headless'].filter(script => application.clientPackageJsonScripts[script])) {
-            application.packageJsonScripts[script] = `npm run -w ${application.clientRootDir} ${script}`;
-          }
-        }
       },
     });
   }
 
-  get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+  get [BaseApplicationGenerator.POST_PREPARING]() {
+    return this.postPreparing;
   }
 
   get postPreparingEachEntity() {
-    return this.asPreparingEachEntityTaskGroup({
+    return this.asPostPreparingEachEntityTaskGroup({
       prepareForTemplates({ entity }) {
         mutateData(entity, {
           generateEntityCypress: ({ builtInUserManagement, skipClient }) => !skipClient || builtInUserManagement,
@@ -176,7 +148,7 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
   }
 
   get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparingEachEntity);
+    return this.postPreparingEachEntity;
   }
 
   get writing() {
@@ -218,7 +190,7 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -232,7 +204,9 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
       },
 
       async writeCypressEntityFiles({ application, entities }) {
-        for (const entity of entities.filter(
+        // The fields the clients skip are left out, like the client entity files.
+        const clientEntities = application.filterEntitiesAndPropertiesForClient?.(entities) ?? entities;
+        for (const entity of clientEntities.filter(
           entity => entity.generateEntityCypress && !entity.embedded && !entity.builtInUser && !entity.entityClientModelOnly,
         )) {
           const context = { ...application, ...entity };
@@ -246,7 +220,7 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
   }
 
   get [BaseApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -279,6 +253,9 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
             cypress: true,
           },
         });
+        if (application.nodePackageManagerPnpm && !application.monorepository) {
+          this.mergeDestinationYaml('pnpm-workspace.yaml', { allowBuilds: { cypress: true } });
+        }
       },
       configureAudits({ application }) {
         if (!application.cypressAudit) return;
@@ -383,10 +360,6 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
-  }
-
-  generateTestEntity(fields: CypressField[]) {
-    return generateTestEntity(fields);
+    return this.postWriting;
   }
 }

@@ -20,24 +20,25 @@
 import { join } from 'node:path';
 import { Duplex } from 'node:stream';
 
-import { upperFirst } from 'lodash-es';
 import { loadFile } from 'mem-fs';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 import { Minimatch } from 'minimatch';
 
-import type { JDLApplicationConfig } from '../../../lib/jdl/core/types/parsing.ts';
+import type { JDLDefinitions } from '../../../lib/jdl/core/parsing/index.ts';
 import { createImporterFromContent } from '../../../lib/jdl/jdl-importer.ts';
+import { upperFirst } from '../../../lib/utils/string-utils.ts';
 import { mergeYoRcContent } from '../../../lib/utils/yo-rc.ts';
 import { GENERATOR_JHIPSTER } from '../../generator-constants.ts';
 
 export const importJDLTransform = ({
   destinationPath,
   jdlStorePath,
-  jdlDefinition,
+  jdlDefinitions,
 }: {
   destinationPath: string;
   jdlStorePath: string;
-  jdlDefinition: JDLApplicationConfig;
+  /** The definitions of the jdl, the JHipster ones completing those not passed. */
+  jdlDefinitions?: Partial<JDLDefinitions>;
 }) =>
   Duplex.from(async function* (files: AsyncGenerator<MemFsEditorFile>) {
     const yoRcFilePath = join(destinationPath, '.yo-rc.json');
@@ -61,7 +62,7 @@ export const importJDLTransform = ({
       }
     }
 
-    const jdlStoreContents = jdlStoreFileInMemory?.contents ?? (loadFile(jdlStorePath) as any).contents;
+    const jdlStoreContents = jdlStoreFileInMemory?.contents ?? loadFile(jdlStorePath).contents;
     if (!jdlStoreContents) {
       if (yoRcFileInMemory) {
         yield yoRcFileInMemory;
@@ -74,7 +75,7 @@ export const importJDLTransform = ({
     if (entityFields.length > 0) {
       throw new Error('Entities configuration files are not supported by jdlStore');
     }
-    const importer = createImporterFromContent(jdlStoreContents.toString(), undefined, jdlDefinition);
+    const importer = createImporterFromContent(jdlStoreContents.toString(), undefined, jdlDefinitions);
     const importState = importer.import();
     const applicationWithEntities = Object.values(importState.exportedApplicationsWithEntities);
     if (applicationWithEntities.length !== 1) {

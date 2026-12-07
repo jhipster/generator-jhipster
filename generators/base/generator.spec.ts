@@ -16,14 +16,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, esmocha, expect, it } from 'esmocha';
+import { before, describe, exnode, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
+import { passthrough } from '@yeoman/transform';
+
 import EnvironmentBuilder from '../../cli/environment-builder.ts';
-import { getCommandHelpOutput, shouldSupportFeatures } from '../../test/support/tests.ts';
 
 import BaseGenerator from './index.ts';
 
+import { getCommandHelpOutput, shouldSupportFeatures } from '#test-support';
 import { defaultHelpers as helpers, result } from '#testing';
 
 const generator = basename(import.meta.dirname);
@@ -31,7 +33,7 @@ const generator = basename(import.meta.dirname);
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(BaseGenerator);
   describe('help', () => {
-    it('should print expected information', async () => {
+    it('should print expected information - snapshot', async () => {
       expect(await getCommandHelpOutput()).toMatchSnapshot();
     });
   });
@@ -47,30 +49,26 @@ describe(`generator - ${generator}`, () => {
   });
 
   describe('skipPriorities', () => {
-    const initializing = esmocha.fn();
-    const prompting = esmocha.fn();
-    const writing = esmocha.fn();
-    const postWriting = esmocha.fn();
+    const initializing = exnode.fn();
+    const prompting = exnode.fn();
+    const writing = exnode.fn();
+    const postWriting = exnode.fn();
 
     class CustomGenerator extends BaseGenerator {
       get [BaseGenerator.INITIALIZING]() {
-        initializing();
-        return {};
+        return { initializing };
       }
 
       get [BaseGenerator.PROMPTING]() {
-        prompting();
-        return {};
+        return { prompting };
       }
 
       get [BaseGenerator.WRITING]() {
-        writing();
-        return {};
+        return { writing };
       }
 
       get [BaseGenerator.POST_WRITING]() {
-        postWriting();
-        return {};
+        return { postWriting };
       }
     }
 
@@ -83,11 +81,84 @@ describe(`generator - ${generator}`, () => {
         });
     });
 
-    it('should skip priorities', async () => {
+    it('should not run the tasks of skipped priorities', () => {
       expect(initializing).toHaveBeenCalled();
       expect(prompting).not.toHaveBeenCalled();
       expect(writing).not.toHaveBeenCalled();
       expect(postWriting).not.toHaveBeenCalled();
+    });
+
+    describe('a priority registered outside base-core', () => {
+      const custom = exnode.fn();
+
+      class CustomPriorityGenerator extends BaseGenerator {
+        constructor(args: any, options: any, features: any) {
+          super(args, options, features);
+          this.registerPriorities([{ priorityName: 'customPriority', queueName: 'jhipster:customPriority', before: 'writing' }]);
+        }
+
+        get '>customPriority'() {
+          return { custom };
+        }
+      }
+
+      it('should skip it by its priority name', async () => {
+        await helpers
+          .run(CustomPriorityGenerator)
+          .withJHipsterGenerators({ useDefaultMocks: true })
+          .withOptions({ skipPriorities: ['customPriority'] });
+        expect(custom).not.toHaveBeenCalled();
+      });
+
+      it('should run it when another priority is skipped', async () => {
+        custom.mockClear();
+        await helpers
+          .run(CustomPriorityGenerator)
+          .withJHipsterGenerators({ useDefaultMocks: true })
+          .withOptions({ skipPriorities: ['writing'] });
+        expect(custom).toHaveBeenCalled();
+      });
+    });
+
+    describe('transform queue', () => {
+      const transformed = exnode.fn();
+
+      class TransformGenerator extends BaseGenerator {
+        get [BaseGenerator.DEFAULT]() {
+          return this.asDefaultTaskGroup({
+            queueTransform() {
+              this.queueTransformStream(
+                { name: 'test transform' },
+                passthrough(() => {
+                  transformed();
+                }),
+              );
+            },
+          });
+        }
+
+        get [BaseGenerator.WRITING]() {
+          return this.asWritingTaskGroup({
+            writing() {
+              this.writeDestination('foo.txt', 'foo');
+            },
+          });
+        }
+      }
+
+      it('should run the transform by default', async () => {
+        await helpers.run(TransformGenerator).withJHipsterGenerators({ useDefaultMocks: true });
+        expect(transformed).toHaveBeenCalled();
+      });
+
+      it('should skip the transform when the transform queue is skipped', async () => {
+        transformed.mockClear();
+        await helpers
+          .run(TransformGenerator)
+          .withJHipsterGenerators({ useDefaultMocks: true })
+          .withOptions({ skipPriorities: ['transform'] });
+        expect(transformed).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -118,10 +189,10 @@ describe(`generator - ${generator}`, () => {
     });
 
     describe('.cleanupFiles', () => {
-      let removeFiles: ReturnType<typeof esmocha.fn>;
+      let removeFiles: ReturnType<typeof exnode.fn>;
 
       before(async () => {
-        removeFiles = esmocha.fn();
+        removeFiles = exnode.fn();
 
         await helpers
           .run(CustomGenerator)
@@ -140,7 +211,7 @@ describe(`generator - ${generator}`, () => {
           });
       });
 
-      it('should call removeFiles', async () => {
+      it('should call removeFiles - snapshot', async () => {
         expect(removeFiles.mock.lastCall).toMatchInlineSnapshot(`
 [
   {
@@ -152,6 +223,110 @@ describe(`generator - ${generator}`, () => {
   "1.0.1-conditional-truthy-file2.txt",
 ]
 `);
+      });
+    });
+
+    describe('.cleanupBlueprintFiles of a blueprint, the control created by a jhipster generator', () => {
+      let removeFiles: ReturnType<typeof exnode.fn>;
+
+      class BlueprintGenerator extends BaseGenerator {
+        rootGeneratorName() {
+          return 'generator-jhipster-foo';
+        }
+
+        get [BaseGenerator.POST_WRITING]() {
+          return this.asPostWritingTaskGroup({
+            async cleanup({ control }) {
+              control.removeFiles = removeFiles;
+              await control.cleanupBlueprintFiles({ '1.0.1': ['1.0.1-file.txt'] });
+            },
+          });
+        }
+      }
+
+      before(async () => {
+        removeFiles = exnode.fn();
+
+        await helpers
+          .run(
+            class extends CustomGenerator {
+              rootGeneratorName() {
+                return 'generator-jhipster';
+              }
+
+              async beforeQueue() {
+                await super.beforeQueue();
+                // The version of the blueprint that generated the project, as storeBlueprintVersion records it.
+                this.getContextData('oldVersion:generator-jhipster-foo', { replacement: '1.0.0' });
+                // Composed like a side by side blueprint: its tasks are queued after the ones of this generator.
+                await this.composeWithJHipster('jhipster-foo:blueprint');
+              }
+            },
+          )
+          .withJHipsterConfig({ jhipsterVersion: '1.0.0' })
+          .commitFiles()
+          .withJHipsterGenerators({ useDefaultMocks: true })
+          .withGenerators([[BlueprintGenerator, { namespace: 'jhipster-foo:blueprint' }]])
+          .withTask('initializing', () => {});
+      });
+
+      it('should remove the files with the old version of the blueprint', () => {
+        expect(removeFiles).toHaveBeenCalledWith({ oldVersion: '1.0.0', removedInVersion: '1.0.1' }, '1.0.1-file.txt');
+      });
+    });
+
+    describe('.cleanupBlueprintFiles of two blueprints', () => {
+      let removeFiles: ReturnType<typeof exnode.fn>;
+
+      const createBlueprintGenerator = (rootGeneratorName: string, cleanup: Record<string, string[]>) =>
+        class extends BaseGenerator {
+          rootGeneratorName() {
+            return rootGeneratorName;
+          }
+
+          get [BaseGenerator.POST_WRITING]() {
+            return this.asPostWritingTaskGroup({
+              async cleanup({ control }) {
+                control.removeFiles = removeFiles;
+                await control.cleanupBlueprintFiles(cleanup);
+              },
+            });
+          }
+        };
+
+      before(async () => {
+        removeFiles = exnode.fn();
+
+        await helpers
+          .run(
+            class extends CustomGenerator {
+              rootGeneratorName() {
+                return 'generator-jhipster';
+              }
+
+              async beforeQueue() {
+                await super.beforeQueue();
+                this.getContextData('oldVersion:generator-jhipster-foo', { replacement: '1.0.0' });
+                this.getContextData('oldVersion:generator-jhipster-bar', { replacement: '2.0.0' });
+                await this.composeWithJHipster('jhipster-foo:blueprint');
+                await this.composeWithJHipster('jhipster-bar:blueprint');
+              }
+            },
+          )
+          .withJHipsterConfig({ jhipsterVersion: '1.0.0' })
+          .commitFiles()
+          .withJHipsterGenerators({ useDefaultMocks: true })
+          .withGenerators([
+            [createBlueprintGenerator('generator-jhipster-foo', { '1.0.1': ['foo-file.txt'] }), { namespace: 'jhipster-foo:blueprint' }],
+            [createBlueprintGenerator('generator-jhipster-bar', { '2.0.1': ['bar-file.txt'] }), { namespace: 'jhipster-bar:blueprint' }],
+          ])
+          .withTask('initializing', () => {});
+      });
+
+      it('should remove the files of each blueprint with its own old version', () => {
+        expect(removeFiles).toHaveBeenCalledTimes(2);
+        expect(removeFiles).toHaveBeenCalledWith({ oldVersion: '1.0.0', removedInVersion: '1.0.1' }, 'foo-file.txt');
+        expect(removeFiles).toHaveBeenCalledWith({ oldVersion: '2.0.0', removedInVersion: '2.0.1' }, 'bar-file.txt');
       });
     });
 
@@ -239,6 +414,29 @@ describe(`generator - ${generator}`, () => {
         expect(editorMetadataOf('written.txt')).toEqual({ removeNeedles: true });
         expect(editorMetadataOf('edited.txt')).toEqual({ removeNeedles: true });
       });
+    });
+  });
+  describe('nextTimestamp', () => {
+    // A future timestamp, the next one is a second after it.
+    const last = Math.floor((Date.now() + 86_400_000) / 1000) * 1000;
+
+    it('should store the timestamp as lastChangelogTimestamp', async () => {
+      const generator = await helpers.instantiateDummyGenerator(BaseGenerator);
+      generator.jhipsterConfig.lastChangelogTimestamp = last;
+
+      generator.nextTimestamp();
+
+      expect(generator.config.get('lastChangelogTimestamp')).toBe(last + 1000);
+    });
+
+    it('should continue after the lastLiquibaseTimestamp of a project and replace it', async () => {
+      const generator = await helpers.instantiateDummyGenerator(BaseGenerator);
+      generator.config.set('lastLiquibaseTimestamp', last);
+
+      generator.nextTimestamp();
+
+      expect(generator.config.get('lastChangelogTimestamp')).toBe(last + 1000);
+      expect(generator.config.get('lastLiquibaseTimestamp')).toBeUndefined();
     });
   });
 });

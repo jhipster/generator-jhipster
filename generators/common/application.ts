@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from '../../lib/utils/object.ts';
+import { type MutateDataParam, type MutateDataPropertiesWithRequiredProperties, finalizeDefault } from '../../lib/utils/object.ts';
 import { LOGIN_REGEX, MAIN_DIR, TEST_DIR } from '../generator-constants.ts';
 
 import type { Application as CommonApplication } from './types.ts';
@@ -29,8 +29,18 @@ export type CommonAddedApplicationProperties = {
 
   endpointPrefix?: string;
   authenticationUsesCsrf: boolean;
+  /**
+   * True if the login keeps the user logged in across sessions on request: the jwt token validity, the session remember-me cookie.
+   */
+  authenticationUsesRememberMe: boolean;
 
   devServerPort: number;
+  /**
+   * The address the development tools of the application reach the local server at, like the proxy of the dev server.
+   * An IPv4 address or a host name: written as the host of the urls (`http://<loopbackAddress>:<port>`) and as the address
+   * of the local services, like Hazelcast and Cassandra, an IPv6 address fits neither.
+   */
+  loopbackAddress: string;
   serverPort: number;
   gatewayServerPort: number | undefined;
 
@@ -38,6 +48,14 @@ export type CommonAddedApplicationProperties = {
 
   skipClient?: boolean;
   skipServer?: boolean;
+
+  /** The backend provides a websocket, whichever it is. */
+  websocketAny: boolean;
+  /**
+   * The user tracker: the activity of the users sent by the clients through the websocket of a Spring Boot backend, and its admin page.
+   * False unless the backend sets it.
+   */
+  generateUserTracker: boolean;
 
   generateInMemoryUserCredentials: boolean;
   defaultUserUsername: string;
@@ -64,10 +82,18 @@ export const mutateApplication = {
   authenticationTypeJwt: data => data.authenticationType === 'jwt',
   authenticationTypeOauth2: data => data.authenticationType === 'oauth2',
 
+  websocketAny: ({ websocket }) => typeof websocket === 'string' && websocket !== 'no',
+  generateUserTracker: finalizeDefault(() => false),
+
   authenticationUsesCsrf: ({ authenticationType }) => ['oauth2', 'session'].includes(authenticationType!),
+  // The session remember-me tokens are stored with the users.
+  authenticationUsesRememberMe: finalizeDefault(
+    (data: CommonApplication) => data.authenticationTypeJwt || (data.authenticationTypeSession && data.generateUserManagement),
+  ),
   endpointPrefix: ({ applicationType, lowercaseBaseName }) => (applicationType === 'microservice' ? `services/${lowercaseBaseName}` : ''),
 
-  devServerPort: (_, { delayMarker }) => delayMarker ?? 9060,
+  devServerPort: finalizeDefault(() => 9060),
+  loopbackAddress: '127.0.0.1',
   serverPort: ({ applicationTypeMicroservice }) => (applicationTypeMicroservice ? 8081 : 8080),
   gatewayServerPort: (ctx, { undefinedMarker }) => (ctx.microfrontend && ctx.applicationTypeMicroservice ? 8080 : undefinedMarker),
 

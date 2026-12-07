@@ -49,7 +49,9 @@ import org.hibernate.type.SqlTypes;
   <%_ if (field.fieldIsEnum) { _%>
     @Enumerated(EnumType.STRING)
   <%_ } _%>
-  <%_ if (field.fieldTypeBytes) { _%>
+  <%_ if (field.fieldTypeBytes && field.blobContentTypeText && prodDatabaseTypePostgresql) { _%>
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+  <%_ } else if (field.fieldTypeBytes) { _%>
     @Lob
   <%_ } _%>
   <%_ if (field.fieldTypeUUID && (prodDatabaseTypeMysql || prodDatabaseTypeMariadb)) { _%>
@@ -64,25 +66,14 @@ import org.hibernate.type.SqlTypes;
     <%_ if (field.fieldTypeBigDecimal) { _%>
       , precision = 21, scale = 2
     <%_ } _%>
-    <%_ if (field.fieldValidationRequired) { %>
+    <%_ if (field.fieldValidationRequired) { _%>
       , nullable = false
     <%_ } _%>
-    <%_ if (field.fieldValidationUnique) { %>
+    <%_ if (field.fieldValidationUnique) { _%>
       , unique = true
     <%_ } _%>
   )
   <%_ } _%>
-<&_ } -&>
-<%_ } -%>
-
-<%_ for (const field of fields.filter(field => field.fieldWithContentType)) { -%>
-<&_ if (fragment.field<%- field.fieldNameCapitalized %>ContentTypeAnnotationSection) { -&>
-    @Column(
-        name = "<%- field.fieldNameAsDatabaseColumn %>_content_type"
-  <%_ if (field.fieldValidationRequired) { _%>
-        , nullable = false
-  <%_ } _%>
-    )
 <&_ } -&>
 <%_ } -%>
 
@@ -95,23 +86,34 @@ import org.hibernate.type.SqlTypes;
     <%_ if (relationship.relationshipValidate && relationship.relationshipRequired) { _%>
     @NotNull
     <%_ } _%>
+    <%_ if (relationship.columnNameTruncated) { _%>
+      <%_ if (relationship.joinColumnNames.length === 1) { _%>
+    @JoinColumn(name = "<%- relationship.joinColumnNames[0] %>")
+      <%_ } else { _%>
+    @JoinColumns({
+        <%_ for (const [idx, field] of relationship.otherEntity.primaryKey.fields.entries()) { _%>
+        <%- idx === 0 ? '' : ',' %>@JoinColumn(name = "<%- relationship.joinColumnNames[idx] %>", referencedColumnName = "<%- field.columnName %>")
+        <%_ } _%>
+    })
+      <%_ } _%>
+    <%_ } _%>
   <%_ } else if (relationship.relationshipManyToMany) { -%>
     @ManyToMany(fetch = FetchType.LAZY<% if (!relationship.ownerSide) { %>, mappedBy = "<%- relationship.otherRelationship.propertyName %>"<% } %>)
     <%_ if (relationship.ownerSide) { _%>
       <%_ if (relationship.relationshipValidate && relationship.relationshipRequired) { _%>
-    @NotNull
+    @NotEmpty
       <%_ } _%>
     @JoinTable(name = "<%- relationship.joinTable.name %>",
-               joinColumns = <%- primaryKey.fields.length > 1 ? '{' : '' %>
-      <%_ for (const [idx, field] of primaryKey.fields.entries()) { _%>
-                   <%- idx === 0 ? '' : ',' %>@JoinColumn(name = "<%- `${entityTableName}_${field.columnName}` %>")
+               joinColumns = <%- relationship.joinTable.joinColumns.length > 1 ? '{' : '' %>
+      <%_ for (const [idx, column] of relationship.joinTable.joinColumns.entries()) { _%>
+                   <%- idx === 0 ? '' : ',' %>@JoinColumn(name = "<%- column.name %>")
       <%_ } _%>
-               <%- primaryKey.fields.length > 1 ? '}' : '' %>,
-               inverseJoinColumns = <%- relationship.otherEntity.primaryKey.fields.length > 1 ? '{' : '' %>
-      <%_ for (const [idx, field] of relationship.otherEntity.primaryKey.fields.entries()) { _%>
-                   <%- idx === 0 ? '' : ',' %>@JoinColumn(name = "<%- `${relationship.columnName}_${field.columnName}` %>"))
+               <%- relationship.joinTable.joinColumns.length > 1 ? '}' : '' %>,
+               inverseJoinColumns = <%- relationship.joinTable.inverseJoinColumns.length > 1 ? '{' : '' %>
+      <%_ for (const [idx, column] of relationship.joinTable.inverseJoinColumns.entries()) { _%>
+                   <%- idx === 0 ? '' : ',' %>@JoinColumn(name = "<%- column.name %>"))
       <%_ } _%>
-               <%- relationship.otherEntity.primaryKey.fields.length > 1 ? '}' : '' %>
+               <%- relationship.joinTable.inverseJoinColumns.length > 1 ? '}' : '' %>
     <%_ } _%>
   <%_ } else { -%>
     <%_ if (relationship.ignoreOtherSideProperty) { -%>
@@ -126,7 +128,7 @@ import org.hibernate.type.SqlTypes;
       <%_ if (relationship.relationshipValidate && relationship.relationshipRequired) { _%>
     @NotNull
       <%_ } _%>
-      <%_ if (relationship.id) { %>
+      <%_ if (relationship.id) { _%>
     @MapsId
     @JoinColumn(name = "<%- relationship.otherEntity.primaryKey.fields[0].columnName %>")
       <%_ } else { _%>

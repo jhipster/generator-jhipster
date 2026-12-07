@@ -17,9 +17,9 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import path, { basename, join } from 'node:path';
+import { before, describe, expect, it } from 'expect-node';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import { SERVER_MAIN_RES_DIR } from '../generator-constants.ts';
 import type GeneratorsByNamespace from '../types.ts';
@@ -78,6 +78,16 @@ ${jdlApplicationWithEntities}
 relationship ManyToOne {
     One{user(login)} to User with builtInEntity
 }
+`;
+
+const jdlApplicationWithMapstructExpression = `
+${jdlApplication}
+entity MapstructExpressionTest {
+  name String
+  @MapstructExpression("java(s.getName())")
+  value String
+}
+dto MapstructExpressionTest with mapstruct
 `;
 
 const jdlApplicationEntityWithByteTypes = `
@@ -199,10 +209,10 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:spring-boot:data-relational',
   'jhipster:spring-boot:liquibase',
   'liquibase',
+  'jhipster:liquibase:entity-changes',
 ];
 
-describe('generator - app - --incremental-changelog', function () {
-  this.timeout(45000);
+describe('generator - app - --incremental-changelog', () => {
   describe('when creating a new application', () => {
     before(async () => {
       await helpers
@@ -228,16 +238,7 @@ describe('generator - app - --incremental-changelog', function () {
           .withJHipsterConfig({ incrementalChangelog: true })
           .withMockedSource({ except: exceptSourceMethods })
           .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
-          .doInDir(cwd => {
-            incrementalFiles.forEach(filePath => {
-              filePath = join(cwd, filePath);
-              const dirname = path.dirname(filePath);
-              if (!existsSync(dirname)) {
-                mkdirSync(dirname, { recursive: true });
-              }
-              writeFileSync(filePath, basename(filePath));
-            });
-          });
+          .withFiles(Object.fromEntries(incrementalFiles.map(filePath => [filePath, basename(filePath)])));
       });
 
       it('should create application', () => {
@@ -263,16 +264,7 @@ describe('generator - app - --incremental-changelog', function () {
           .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
           .withJHipsterConfig({ incrementalChangelog: true })
           .withOptions({ recreateInitialChangelog: true })
-          .doInDir(cwd => {
-            incrementalFiles.forEach(filePath => {
-              filePath = join(cwd, filePath);
-              const dirname = path.dirname(filePath);
-              if (!existsSync(dirname)) {
-                mkdirSync(dirname, { recursive: true });
-              }
-              writeFileSync(filePath, basename(filePath));
-            });
-          });
+          .withFiles(Object.fromEntries(incrementalFiles.map(filePath => [filePath, basename(filePath)])));
       });
 
       it('should create application', () => {
@@ -391,8 +383,259 @@ entity Customer {
     it('should not create the entity constraint update changelog', () => {
       runResult.assertNoFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_Customer.xml`]);
     });
+    it('should not warn about the primary key', () => {
+      const warnings = (runResult.env.adapter.log as any).warn.mock.calls
+        .map(({ arguments: [message] }: { arguments: [string] }) => message)
+        .filter((message: string) => message.includes('primary key'));
+      expect(warnings).toEqual([]);
+    });
     it('should match snapshot', () => {
       expect(runResult.getSnapshot('**/src/main/resources/config/liquibase/**')).toMatchSnapshot();
+    });
+  });
+
+  describe('when changing the primary key', () => {
+    before(async () => {
+      await helpers.runJDL(`
+${jdlApplication}
+entity Customer {
+    original String
+}
+`);
+
+      await helpers
+        .runJDLInApplication(
+          `
+${jdlApplication}
+entity Customer {
+    @id code String
+    original String
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should warn that the incremental changelog does not migrate it, once', () => {
+      const warnings = (runResult.env.adapter.log as any).warn.mock.calls
+        .map(({ arguments: [message] }: { arguments: [string] }) => message)
+        .filter((message: string) => message.includes('primary key'));
+      expect(warnings).toEqual([
+        'The primary key of the entity Customer changed: the incremental changelog does not migrate it, the database has to be changed by hand.',
+      ]);
+    });
+  });
+
+  describe('when regenerating without incremental changelog the entities created incrementally', () => {
+    const entities = `
+entity Customer {
+    original String
+}
+entity Purchase {
+    total Integer
+}
+relationship ManyToOne {
+    Purchase to Customer
+}
+`;
+    before(async () => {
+      await helpers.runJDL(`${jdlApplication}${entities}`);
+      await helpers
+        .runJDLInApplication(`${jdlApplication.replace('incrementalChangelog true', 'incrementalChangelog false')}${entities}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+    });
+
+    it('should keep their incrementalChangelogDate', () => {
+      runResult.assertJsonFileContent('.jhipster/Customer.json', { annotations: { incrementalChangelogDate: '20200101000100' } });
+      runResult.assertNoFileContent('.jhipster/Customer.json', '"changelogDate"');
+    });
+    it('should keep their changelogs in the incremental section', () => {
+      const masterXml = runResult.fs.read(`${runResult.cwd}/${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`);
+      const incrementalSection = masterXml.split('jhipster-needle-liquibase-add-constraints-changelog')[1];
+      expect(incrementalSection).toContain('_added_entity_Customer.xml');
+      expect(incrementalSection).toContain('_added_entity_constraints_Purchase.xml');
+    });
+    it('should load the fake data file it writes', () => {
+      runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/fake-data/customer.csv`]);
+      runResult.assertFileContent(
+        `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200101000100_added_entity_Customer.xml`,
+        'file="../fake-data/customer.csv"',
+      );
+    });
+  });
+
+  describe('when an entity created incrementally has a changelogDate', () => {
+    const entities = `
+entity Customer {
+    original String
+}
+`;
+    before(async () => {
+      await helpers.runJDL(`${jdlApplication}${entities}`);
+      await helpers
+        .runJDLInApplication(`${jdlApplication}${entities}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .doInDir(cwd => {
+          // Generated by a version without incrementalChangelogDate.
+          const entityFile = join(cwd, '.jhipster/Customer.json');
+          writeFileSync(entityFile, readFileSync(entityFile).toString().replace('incrementalChangelogDate', 'changelogDate'));
+          const yoRcFile = join(cwd, '.yo-rc.json');
+          const yoRc = JSON.parse(readFileSync(yoRcFile).toString());
+          writeFileSync(
+            yoRcFile,
+            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.5.0' } }),
+          );
+        });
+    });
+
+    it('should take its incrementalChangelogDate from the incremental section of master.xml', () => {
+      runResult.assertJsonFileContent('.jhipster/Customer.json', { annotations: { incrementalChangelogDate: '20200101000100' } });
+      runResult.assertNoFileContent('.jhipster/Customer.json', '"changelogDate"');
+    });
+  });
+
+  describe('when adding a field to an entity of a 9.5.0 application with a back reference named after the entity', () => {
+    const entities = (relationship: string, invoiceFields = '') => `
+entity Member {
+    name String
+}
+entity Invoice {
+    total Integer${invoiceFields}
+}
+relationship OneToMany {
+    ${relationship}
+}
+`;
+    before(async () => {
+      // The relationship named as 9.5.0 named it, `member`, which a relationship without name gets in this version only for an older application.
+      await helpers
+        .runJDL(`${jdlApplication}${entities('Member{publishedInvoices} to Invoice{member}')}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await helpers
+        .runJDLInApplication(`${jdlApplication}${entities('Member{publishedInvoices} to Invoice', '\n    note String')}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' })
+        .doInDir(cwd => {
+          // The entity files as 9.5.0 wrote them for the unidirectional relationship: no name on the relationship, no back reference.
+          const memberFile = join(cwd, '.jhipster/Member.json');
+          const member = JSON.parse(readFileSync(memberFile).toString());
+          for (const relationship of member.relationships) {
+            delete relationship.otherEntityRelationshipName;
+          }
+          writeFileSync(memberFile, JSON.stringify(member));
+          const invoiceFile = join(cwd, '.jhipster/Invoice.json');
+          writeFileSync(invoiceFile, JSON.stringify({ ...JSON.parse(readFileSync(invoiceFile).toString()), relationships: [] }));
+          const yoRcFile = join(cwd, '.yo-rc.json');
+          const yoRc = JSON.parse(readFileSync(yoRcFile).toString());
+          writeFileSync(
+            yoRcFile,
+            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.5.0' } }),
+          );
+        });
+    });
+
+    it('should save the name of the back reference', () => {
+      runResult.assertJsonFileContent('.jhipster/Member.json', {
+        relationships: [{ relationshipName: 'publishedInvoices', options: { backReferenceName: 'member' } }],
+      });
+    });
+    it('should only add the column of the field', () => {
+      const changelogs = Object.keys(runResult.getSnapshot('**/config/liquibase/changelog/20200102*_Invoice.xml'));
+      // No changelog of constraints: the foreign key of the back reference stays.
+      expect(changelogs.map(file => basename(file))).toEqual([
+        '20200102000100_updated_entity_Invoice.xml',
+        '20200102000100_updated_entity_migrate_Invoice.xml',
+      ]);
+      const changelog = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_Invoice.xml`;
+      runResult.assertFileContent(changelog, 'column name="note"');
+      runResult.assertNoFileContent(changelog, 'dropColumn');
+      runResult.assertNoFileContent(changelog, 'member_as_published_invoices_id');
+    });
+  });
+
+  describe('when adding fields in two reproducible runs', () => {
+    before(async () => {
+      await helpers.runJDL(`
+${jdlApplication}
+entity Customer {
+    original String
+}
+`);
+
+      await helpers
+        .runJDLInApplication(
+          `
+${jdlApplication}
+entity Customer {
+    original String
+    foo String
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(
+          `
+${jdlApplication}
+entity Customer {
+    original String
+    foo String
+    bar String
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+    });
+
+    it('should keep the changelog of the first run', () => {
+      runResult.assertFileContent(
+        `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200101000200_updated_entity_Customer.xml`,
+        'column name="foo" type="varchar(255)"',
+      );
+    });
+    it('should create the changelog of the second run after the last one', () => {
+      runResult.assertFileContent(
+        `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200101000300_updated_entity_Customer.xml`,
+        'column name="bar" type="varchar(255)"',
+      );
+    });
+  });
+
+  describe('when regenerating an entity with a MapStruct expression', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlApplicationWithMapstructExpression)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(jdlApplicationWithMapstructExpression)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should not create an entity update changelog', () => {
+      runResult.assertNoFile([
+        `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_MapstructExpressionTest.xml`,
+      ]);
+    });
+
+    it('should not persist the derived transient property', () => {
+      runResult.assertNoFileContent(join('.jhipster', 'MapstructExpressionTest.json'), '"transient"');
     });
   });
 
@@ -515,6 +758,81 @@ entity Customer {
     });
     it('should match snapshot', () => {
       expect(runResult.getSnapshot('**/src/main/resources/config/liquibase/**')).toMatchSnapshot();
+    });
+  });
+
+  describe('when removing a blob field of a file', () => {
+    before(async () => {
+      await helpers.runJDL(`
+${jdlApplication}
+entity Customer {
+    original String
+    contract AnyBlob
+    binary AnyBlob
+    @transient temp AnyBlob
+}
+`);
+
+      await helpers
+        .runJDLInApplication(
+          `
+${jdlApplication}
+entity Customer {
+    original String
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should drop the column of the blob and of its content type', () => {
+      const updatedChangelog = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_Customer.xml`;
+      runResult.assertFileContent(updatedChangelog, 'column name="contract"');
+      runResult.assertFileContent(updatedChangelog, 'column name="contract_content_type"');
+      runResult.assertNoFileContent(updatedChangelog, 'addColumn');
+    });
+
+    it('should drop the column of the content type named after the column of its blob, a reserved keyword', () => {
+      const updatedChangelog = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_Customer.xml`;
+      runResult.assertFileContent(updatedChangelog, 'column name="jhi_binary"');
+      runResult.assertFileContent(updatedChangelog, 'column name="jhi_binary_content_type"');
+    });
+
+    it('should drop no column of a transient blob, nor of its content type', () => {
+      const updatedChangelog = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_Customer.xml`;
+      runResult.assertNoFileContent(updatedChangelog, 'column name="temp');
+    });
+  });
+
+  describe('when regenerating an entity with a blob field of a file', () => {
+    before(async () => {
+      const jdl = `
+${jdlApplication}
+entity Customer {
+    original String
+    contract AnyBlob
+}
+`;
+      await helpers.runJDL(jdl);
+
+      await helpers
+        .runJDLInApplication(jdl)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should not write an update changelog for the content type', () => {
+      runResult.assertNoFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_Customer.xml`]);
+    });
+    it('should not write the content type field to the entity file', () => {
+      runResult.assertNoFileContent(join('.jhipster', 'Customer.json'), 'contractContentType');
     });
   });
 
@@ -1196,7 +1514,7 @@ entity Customer {
       );
       runResult.assertFileContent(
         `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200101000200_added_entity_Two.xml`,
-        /* eslint-disable no-template-curly-in-string */
+        // eslint-disable-next-line no-template-curly-in-string
         'column name="computed_date" type="${datetimeType}" defaultValueComputed="NOW(6)"',
       );
     });
@@ -1249,7 +1567,7 @@ entity Customer {
       );
       runResult.assertFileContent(
         `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200101000200_added_entity_Two.xml`,
-        /* eslint-disable no-template-curly-in-string */
+        // eslint-disable-next-line no-template-curly-in-string
         'column name="computed_date" type="${datetimeType}" defaultValueComputed="NOW(6)"',
       );
     });
@@ -1284,7 +1602,7 @@ entity Customer {
         it('should create entity initial fake data file', () => {
           runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/fake-data/20200101000100_entity_smarty.csv`]);
         });
-        it('should create fake data file with required content', () => {
+        it('should create fake data file with required content - snapshot', () => {
           expect(
             runResult.getSnapshot(`**/${SERVER_MAIN_RES_DIR}config/liquibase/fake-data/20200101000100_entity_smarty.csv`),
           ).toMatchSnapshot();

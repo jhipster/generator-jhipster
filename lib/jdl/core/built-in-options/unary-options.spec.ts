@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { unaryOptions } from './index.ts';
 
@@ -49,7 +49,7 @@ describe('jdl - UnaryOptions', () => {
         unaryOptions.forEach(option => result.push(option));
       });
 
-      it('should loop over the unary options', () => {
+      it('should loop over the unary options - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 [
   "skipClient",

@@ -4,7 +4,7 @@
 
 - Feature Name: Unambiguous priorities API.
 - Start Date: 2021-11-20
-- Issue: [jhipster/generator-jhipster#0000](https://github.com/jhipster/generator-jhipster/0000)
+- Issue: [jhipster/generator-jhipster#0000](https://github.com/jhipster/generator-jhipster/issues/0000)
 
 ## Summary
 
@@ -46,7 +46,7 @@ JHipster uses Yeoman's traditional priorities:
   }
 
   aTaskQueuedAtDefaultPriority() {
-    console.log('I am been executed, why? I am a default priority task.');
+    console.log('I am being executed, why? I am a default priority task.');
   }
 ```
 
@@ -68,7 +68,7 @@ While this works, an unambiguous notation would improve understanding of the wor
   }
 
   anOrdinaryClassMember() {
-    console.log('I am not been executed, why? I am just an ordinary function.');
+    console.log('I am not being executed, why? I am just an ordinary function.');
   }
 ```
 

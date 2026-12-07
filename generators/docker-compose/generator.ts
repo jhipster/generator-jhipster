@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import { existsSync } from 'node:fs';
 import pathjs from 'node:path';
 
 import chalk from 'chalk';
@@ -28,7 +27,7 @@ import { createBase64Secret, stringHashCode } from '../../lib/utils/index.ts';
 import { normalizePath as normalize } from '../../lib/utils/path.ts';
 import { createFaker } from '../base-application/support/index.ts';
 import BaseWorkspacesGenerator, { type Deployment as BaseDeployment, type WorkspacesApplication } from '../base-workspaces/index.ts';
-import { checkDocker } from '../base-workspaces/internal/docker-base.ts';
+import { checkImages } from '../base-workspaces/internal/docker-base.ts';
 import {
   askForClustersModeWorkspace,
   askForMonitoring,
@@ -36,6 +35,8 @@ import {
 } from '../base-workspaces/internal/docker-prompts.ts';
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../base-workspaces/internal/index.ts';
 import { askForDirectoryPath } from '../base-workspaces/prompts.ts';
+import type { Features as BaseWorkspacesFeatures, Options as BaseWorkspacesOptions } from '../base-workspaces/types.ts';
+import { createDockerDeploymentServices, getDeploymentKeycloakRealm } from '../docker/support/index.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { writeFiles } from './files.ts';
@@ -44,6 +45,10 @@ const { PROMETHEUS } = monitoringTypes;
 const { EUREKA, NO: NO_SERVICE_DISCOVERY } = serviceDiscoveryTypes;
 
 export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
+  constructor(args?: string[], options?: BaseWorkspacesOptions, features?: BaseWorkspacesFeatures) {
+    super(args, options, { officialApplicationTypesOnly: true, ...features });
+  }
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       this.jhipsterConfig.deploymentType ??= 'docker-compose';
@@ -61,8 +66,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
         this.log.log(chalk.white(`${chalk.bold('🐳')}  Welcome to the JHipster Docker Compose Sub-Generator ${chalk.bold('🐳')}`));
         this.log.log(chalk.white(`Files will be generated in folder: ${chalk.yellow(this.destinationRoot())}`));
       },
-      checkDocker,
-      async checkDockerCompose({ control }) {
+      checkDockerCompose({ control }) {
         if (this.skipChecks) return;
 
         if (!control.environmentHasDockerCompose) {
@@ -75,7 +79,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get prompting() {
@@ -85,19 +89,19 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
+    return this.prompting;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
       setWorkspacesRoot() {
-        this.setWorkspacesRoot(this.destinationPath(this.jhipsterConfig.directoryPath));
+        this.setWorkspacesRoot(this.destinationPath(this.jhipsterConfigWithDefaults.directoryPath, { allowOutsideRoot: true }));
       },
     });
   }
 
   get [BaseWorkspacesGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get promptingWorkspaces() {
@@ -109,12 +113,18 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PROMPTING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.promptingWorkspaces);
+    return this.promptingWorkspaces;
   }
 
   get configuringWorkspaces() {
     return this.asConfiguringWorkspacesTaskGroup({
       configureBaseDeployment({ applications }) {
+        const clientOnlyApplications = applications.filter(app => app.skipServer);
+        if (clientOnlyApplications.length > 0) {
+          throw new Error(
+            `Applications generated with skipServer have no docker image to compose: ${clientOnlyApplications.map(app => app.appFolder).join(', ')}`,
+          );
+        }
         this.jhipsterConfig.jwtSecretKey ??= createBase64Secret(this.options.reproducibleTests);
         if (applications.some(app => app.serviceDiscoveryTypeEureka)) {
           this.jhipsterConfig.adminPassword ??= 'admin';
@@ -124,7 +134,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.CONFIGURING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.configuringWorkspaces);
+    return this.configuringWorkspaces;
   }
 
   get loadingWorkspaces() {
@@ -141,7 +151,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.LOADING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.loadingWorkspaces);
+    return this.loadingWorkspaces;
   }
 
   get preparingWorkspaces() {
@@ -153,43 +163,50 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PREPARING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.preparingWorkspaces);
+    return this.preparingWorkspaces;
   }
 
-  get default() {
-    return this.asDefaultTaskGroup({
+  get writing() {
+    return this.asWritingTaskGroup({
+      // At writing: the docker bootstraps of the applications add their docker compose files at the default priority.
       async setAppsYaml({ deployment, applications }) {
         const faker = await createFaker();
 
-        deployment.keycloakRedirectUris = '';
+        const keycloakWebAppRedirectUris: string[] = [];
+        deployment.keycloakAppSchemes = [...new Set(applications.flatMap(appConfig => appConfig.oauth2AppSchemes ?? []))];
         deployment.appsYaml = applications.map(appConfig => {
           const lowercaseBaseName = appConfig.baseName.toLowerCase();
           const parentConfiguration: Record<string, any> = {};
           const path = this.workspacePath(appConfig.appFolder!);
+          // The docker files of the application, in the folder it declares: a blueprint may keep them elsewhere.
+          const dockerServicesDir = pathjs.join(path, appConfig.dockerServicesDir);
+          // The name the deployment gives a service of the application.
+          const serviceName = (service: string) => `${appConfig.dockerDeploymentServicePrefix}${service}`;
+          // The services of a docker compose file of the application as the deployment uses them, by their name in it:
+          // prepared by the application, or from the file it wrote.
+          const composeServices = (fileName: string): Record<string, any> => {
+            const deploymentServices = appConfig.dockerComposeFiles?.[fileName]?.deploymentServices;
+            return deploymentServices ?
+                structuredClone(deploymentServices)
+              : createDockerDeploymentServices(parseYaml(this.fs.read(`${dockerServicesDir}/${fileName}.yml`)).services, {
+                  applicationServiceName: lowercaseBaseName,
+                  servicePrefix: appConfig.dockerDeploymentServicePrefix,
+                  isApplicationService: service => !['keycloak', 'jhipster-registry', 'consul'].includes(service),
+                });
+          };
           // Add application configuration
-          const yaml = parseYaml(this.fs.read(`${path}/src/main/docker/app.yml`));
-          const yamlConfig = yaml.services.app;
-          if (yamlConfig.depends_on) {
-            yamlConfig.depends_on = Object.fromEntries(
-              Object.entries(yamlConfig.depends_on).map(([serviceName, config]) => {
-                if (['keycloak', 'jhipster-registry', 'consul'].includes(serviceName)) {
-                  return [serviceName, config];
-                }
-                return [`${lowercaseBaseName}-${serviceName}`, config];
-              }),
-            );
-          }
+          const yamlConfig = composeServices('app')[lowercaseBaseName];
           if (appConfig.applicationTypeGateway || appConfig.applicationTypeMonolith) {
             if (deployment.keycloakSecrets === undefined && appConfig.authenticationTypeOauth2) {
               faker.seed(stringHashCode(appConfig.baseName));
               deployment.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
             }
-            deployment.keycloakRedirectUris += `"http://localhost:${appConfig.composePort}/*", "https://localhost:${appConfig.composePort}/*", `;
+            keycloakWebAppRedirectUris.push(`http://localhost:${appConfig.composePort}/*`, `https://localhost:${appConfig.composePort}/*`);
             if (appConfig.devServerPort !== undefined) {
-              deployment.keycloakRedirectUris += `"http://localhost:${appConfig.devServerPort}/*", `;
+              keycloakWebAppRedirectUris.push(`http://localhost:${appConfig.devServerPort}/*`);
             }
             if (appConfig.devServerPortProxy !== undefined) {
-              deployment.keycloakRedirectUris += `"http://localhost:${appConfig.devServerPortProxy}/*", `;
+              keycloakWebAppRedirectUris.push(`http://localhost:${appConfig.devServerPortProxy}/*`);
             }
             // Split ports by ":" and take last 2 elements to skip the hostname/IP if present
             const ports = yamlConfig.ports[0].split(':').slice(-2);
@@ -197,39 +214,8 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
             yamlConfig.ports[0] = ports.join(':');
           }
 
-          if (yamlConfig.environment) {
-            yamlConfig.environment = yamlConfig.environment.map((envOption: string) => {
-              // Doesn't apply to keycloak, jhipster-registry and consul.
-              // docker-compose changes the container name to `${lowercaseBaseName}-${databaseType}`.
-              // we need to update the environment urls to the new container host.
-              [
-                'SPRING_R2DBC_URL',
-                'SPRING_DATASOURCE_URL',
-                'SPRING_LIQUIBASE_URL',
-                'SPRING_NEO4J_URI',
-                'SPRING_MONGODB_URI',
-                'JHIPSTER_CACHE_REDIS_SERVER',
-                'SPRING_ELASTICSEARCH_URIS',
-              ].forEach(varName => {
-                if (envOption.startsWith(varName)) {
-                  envOption = envOption
-                    .replace('://', `://${lowercaseBaseName}-`)
-                    .replace('oracle:thin:@', `oracle:thin:@${lowercaseBaseName}-`);
-                }
-              });
-              ['JHIPSTER_CACHE_MEMCACHED_SERVERS', 'SPRING_COUCHBASE_CONNECTION_STRING', 'SPRING_CASSANDRA_CONTACTPOINTS'].forEach(
-                varName => {
-                  if (envOption.startsWith(varName)) {
-                    envOption = envOption.replace(`${varName}=`, `${varName}=${lowercaseBaseName}-`);
-                  }
-                },
-              );
-              return envOption;
-            });
-          }
-
           if (appConfig.applicationTypeMonolith && deployment.monitoring === PROMETHEUS) {
-            yamlConfig.environment.push('JHIPSTER_LOGGING_LOGSTASH_ENABLED=false', 'MANAGEMENT_METRICS_EXPORT_PROMETHEUS_ENABLED=true');
+            yamlConfig.environment.push('JHIPSTER_LOGGING_LOGSTASH_ENABLED=false');
           }
 
           if (deployment.serviceDiscoveryType === EUREKA) {
@@ -247,40 +233,28 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
           // Add database configuration
           if (appConfig.databaseTypeAny && !appConfig.prodDatabaseTypeOracle) {
             const database = appConfig.databaseTypeSql ? appConfig.prodDatabaseType : appConfig.databaseType;
-            const relativePath = normalize(pathjs.relative(this.destinationRoot(), `${path}/src/main/docker`));
-            const databaseYaml = parseYaml(this.fs.read(`${path}/src/main/docker/${database}.yml`));
-            const databaseServiceName = `${lowercaseBaseName}-${database}`;
-            let databaseYamlConfig = databaseYaml.services[database!];
+            const relativePath = normalize(pathjs.relative(this.destinationRoot(), dockerServicesDir));
+            const databaseServiceName = serviceName(database!);
+            let databaseYamlConfig = composeServices(database!)[databaseServiceName];
             // Don't export database ports
             delete databaseYamlConfig.ports;
-
-            if (appConfig.databaseTypeCassandra && appConfig.databaseMigrationLoader) {
-              // migration service config
-              const cassandraMigrationYaml = parseYaml(this.fs.read(`${path}/src/main/docker/cassandra-migration.yml`));
-              const cassandraMigrationConfig = cassandraMigrationYaml.services[`${database}-migration`];
-              cassandraMigrationConfig.build.context = relativePath;
-              const cqlFilesRelativePath = normalize(pathjs.relative(this.destinationRoot(), `${path}/src/main/resources/config/cql`));
-              cassandraMigrationConfig.volumes[0] = `${cqlFilesRelativePath}:/cql:ro`;
-
-              parentConfiguration[`${databaseServiceName}-migration`] = cassandraMigrationConfig;
-            }
 
             if (appConfig.databaseTypeCouchbase) {
               databaseYamlConfig.build.context = relativePath;
             }
 
             if (deployment.clusteredDbApps?.includes(appConfig.appFolder!)) {
-              const clusterDbYaml = parseYaml(this.fs.read(`${path}/src/main/docker/${database}-cluster.yml`));
-              const dbNodeConfig = clusterDbYaml.services[`${database}-node`];
+              const clusterServices = composeServices(`${database}-cluster`);
+              const dbNodeConfig = clusterServices[`${databaseServiceName}-node`];
               dbNodeConfig.build.context = relativePath;
-              databaseYamlConfig = clusterDbYaml.services[database!];
+              databaseYamlConfig = clusterServices[databaseServiceName];
               delete databaseYamlConfig.ports;
               if (appConfig.databaseTypeCouchbase) {
                 databaseYamlConfig.build.context = relativePath;
               }
               parentConfiguration[`${databaseServiceName}-node`] = dbNodeConfig;
               if (appConfig.databaseTypeMongodb) {
-                parentConfiguration[`${databaseServiceName}-config`] = clusterDbYaml.services[`${database}-config`];
+                parentConfiguration[`${databaseServiceName}-config`] = clusterServices[`${databaseServiceName}-config`];
               }
             }
 
@@ -289,25 +263,22 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
           if (appConfig.searchEngineElasticsearch) {
             // Add search engine configuration
             const { searchEngine } = appConfig;
-            const searchEngineYaml = parseYaml(this.fs.read(`${path}/src/main/docker/${searchEngine}.yml`));
-            const searchEngineConfig = searchEngineYaml.services[searchEngine];
+            const searchEngineConfig = composeServices(searchEngine)[serviceName(searchEngine)];
             delete searchEngineConfig.ports;
-            parentConfiguration[`${lowercaseBaseName}-${searchEngine}`] = searchEngineConfig;
+            parentConfiguration[serviceName(searchEngine)] = searchEngineConfig;
           }
           // Add Memcached support
           if (appConfig.cacheProviderMemcached) {
-            const memcachedYaml = parseYaml(this.readDestination(`${path}/src/main/docker/memcached.yml`));
-            const memcachedConfig = memcachedYaml.services.memcached;
+            const memcachedConfig = composeServices('memcached')[serviceName('memcached')];
             delete memcachedConfig.ports;
-            parentConfiguration[`${lowercaseBaseName}-memcached`] = memcachedConfig;
+            parentConfiguration[serviceName('memcached')] = memcachedConfig;
           }
 
           // Add Redis support
           if (appConfig.cacheProviderRedis) {
-            const redisYaml = parseYaml(this.readDestination(`${path}/src/main/docker/redis.yml`));
-            const redisConfig = redisYaml.services.redis;
+            const redisConfig = composeServices('redis')[serviceName('redis')];
             delete redisConfig.ports;
-            parentConfiguration[`${lowercaseBaseName}-redis`] = redisConfig;
+            parentConfiguration[serviceName('redis')] = redisConfig;
           }
           // Expose authenticationType
           deployment.authenticationType = appConfig.authenticationType;
@@ -323,23 +294,24 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
           yamlString = yamlArray.join('\n');
           return yamlString;
         });
+        deployment.keycloakWebAppRedirectUris = keycloakWebAppRedirectUris;
+        Object.assign(
+          deployment,
+          getDeploymentKeycloakRealm({
+            includesApplicationTypeGateway: Boolean(deployment.includesApplicationTypeGateway),
+            entryPort: deployment.entryPort!,
+            keycloakWebAppRedirectUris,
+            keycloakAppSchemes: deployment.keycloakAppSchemes,
+          }),
+        );
       },
-    });
-  }
-
-  get [BaseWorkspacesGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
-  }
-
-  get writing() {
-    return this.asWritingTaskGroup({
       cleanupOldFilesTask,
       writeFiles,
     });
   }
 
   get [BaseWorkspacesGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get end() {
@@ -347,7 +319,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
       end({ applications }) {
         this.checkApplicationsDockerImages({ applications });
 
-        this.log.verboseInfo(`You can launch all your infrastructure by running : ${chalk.cyan('docker compose up -d')}`);
+        this.log.verboseInfo(`You can launch all your infrastructure by running: ${chalk.cyan('docker compose up -d')}`);
         const uiApplications = applications.filter(
           app => (app.applicationTypeGateway || app.applicationTypeMonolith) && app.clientFrameworkAny,
         );
@@ -363,33 +335,15 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
   }
 
   get [BaseWorkspacesGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   checkApplicationsDockerImages({ applications }: { applications: WorkspacesApplication[] }) {
-    this.log.log('\nChecking Docker images in applications directories...');
-
-    let imagePath = '';
-    let runCommand = '';
-    let hasWarning = false;
-    let warningMessage = 'To generate the missing Docker image(s), please run:\n';
-    applications.forEach(application => {
-      if (application.buildToolGradle) {
-        imagePath = this.workspacePath(application.appFolder!, 'build/jib-cache');
-        runCommand = `./gradlew bootJar -Pprod jibDockerBuild${process.arch === 'arm64' ? ' -PjibArchitecture=arm64' : ''}`;
-      } else if (application.buildToolMaven) {
-        imagePath = this.workspacePath(application.appFolder!, '/target/jib-cache');
-        runCommand = `./mvnw -ntp -Pprod verify jib:dockerBuild${process.arch === 'arm64' ? ' -Djib-maven-plugin.architecture=arm64' : ''}`;
-      }
-      if (!existsSync(imagePath)) {
-        hasWarning = true;
-        warningMessage += `  ${chalk.cyan(runCommand)} in ${this.workspacePath(application.appFolder!)}\n`;
-      }
-    });
-    if (hasWarning) {
-      this.log.warn('Docker Compose configuration generated, but no Jib cache found');
-      this.log.warn('If you forgot to generate the Docker image for this application, please run:');
-      this.log.log(chalk.red(warningMessage));
+    const check = checkImages.call(this, { applications });
+    if (check.hasWarning) {
+      this.log.warn('Docker Compose configuration generated, but the Docker images may be missing');
+      this.log.warn('If you forgot to generate the Docker image for these applications, please run:');
+      this.log.log(chalk.red(check.warningMessage));
     } else {
       this.log.verboseInfo(chalk.bold.green('Docker Compose configuration successfully generated!'));
     }

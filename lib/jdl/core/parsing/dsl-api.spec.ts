@@ -17,14 +17,14 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
-import { createRuntime } from '../runtime.ts';
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 
 import { parse } from './api.ts';
 
 describe('jdl - JDL DSL API', () => {
-  const jdlRuntime = createRuntime();
+  const jdlRuntime = getDefaultRuntime();
 
   describe('when wanting an AST', () => {
     describe('with a valid input', () => {

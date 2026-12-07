@@ -17,14 +17,14 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { APPLICATION_TYPE_GATEWAY, APPLICATION_TYPE_MICROSERVICE, APPLICATION_TYPE_MONOLITH } from '../../../core/application-types.ts';
-import { createRuntime } from '../runtime.ts';
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 
 import { createJDLApplication } from './jdl-application-factory.ts';
 
-const runtime = createRuntime();
+const runtime = getDefaultRuntime();
 
 describe('jdl - JDLApplicationFactory', () => {
   describe('createJDLApplication', () => {

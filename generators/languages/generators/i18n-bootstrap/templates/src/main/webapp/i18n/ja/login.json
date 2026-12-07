@@ -1,0 +1,20 @@
+{
+  "login": {
+    "title": "ログイン",
+    "form": {
+      "password": "パスワード",
+      "password.placeholder": "パスワード",
+      "rememberme": "自動ログイン",
+      "button": "ログイン"
+    },
+    "messages": {
+      "error": {
+        "authentication": "<strong>ログイン失敗!</strong> パスワードをチェックして再度入力してください。",
+        "sessionExpired": "セッションの有効期限が切れました。もう一度サインインしてください。"
+      }
+    },
+    "password": {
+      "forgot": "パスワードを忘れてしまいましたか?"
+    }
+  }
+}

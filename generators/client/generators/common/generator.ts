@@ -39,10 +39,33 @@ export default class CommonGenerator extends BaseApplicationGenerator {
               templates: [
                 'shared/jhipster/constants.ts',
                 'shared/jhipster/data-utils.ts',
+                'shared/jhipster/entity-url.ts',
                 'shared/jhipster/error.constants.ts',
                 'shared/jhipster/headers.ts',
                 'shared/jhipster/link-header.ts',
+                'shared/jhipster/pagination.ts',
                 'shared/jhipster/problem-details.ts',
+              ],
+            }),
+            clientApplicationTemplatesBlock({
+              condition: ctx => ctx.clientTestFrameworkVitest,
+              templates: [
+                'shared/jhipster/data-utils.spec.ts',
+                'shared/jhipster/entity-url.spec.ts',
+                'shared/jhipster/headers.spec.ts',
+                'shared/jhipster/link-header.spec.ts',
+                'shared/jhipster/pagination.spec.ts',
+                'shared/jhipster/problem-details.spec.ts',
+              ],
+            }),
+            clientApplicationTemplatesBlock({
+              condition: ctx => ctx.withAdminUi,
+              templates: [
+                'shared/jhipster/configuration.model.ts',
+                'shared/jhipster/health.model.ts',
+                'shared/jhipster/label.ts',
+                'shared/jhipster/logs.model.ts',
+                'shared/jhipster/metrics.model.ts',
               ],
             }),
           ],
@@ -53,6 +76,6 @@ export default class CommonGenerator extends BaseApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 }

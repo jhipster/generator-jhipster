@@ -17,14 +17,15 @@
  * limitations under the License.
  */
 import chalk from 'chalk';
-import { intersection } from 'lodash-es';
 
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
-import { ALPHANUMERIC_PATTERN } from '../../lib/constants/jdl.ts';
+import { ALPHANUMERIC_PATTERN, ALPHANUMERIC_UNDERSCORE_PATTERN } from '../../lib/constants/jdl.ts';
 import { APPLICATION_TYPE_GATEWAY, APPLICATION_TYPE_MICROSERVICE } from '../../lib/core/application-types.ts';
 import { clientFrameworkTypes, testFrameworkTypes } from '../../lib/jhipster/index.ts';
 
-const { CYPRESS } = testFrameworkTypes;
+import { retrieveBootswatchThemes } from './internal/bootswatch.ts';
+
+const { CYPRESS, PLAYWRIGHT } = testFrameworkTypes;
 const { ANGULAR, REACT, VUE, NO: CLIENT_FRAMEWORK_NO } = clientFrameworkTypes;
 
 const microfrontendsToPromptValue = (answer: string | { baseName: string }[]) =>
@@ -45,6 +46,11 @@ const command = {
       cli: {
         type: String,
       },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
       prompt: generator => ({
         type: 'select',
         message: () =>
@@ -57,25 +63,6 @@ const command = {
         { value: REACT, name: 'React' },
         { value: VUE, name: 'Vue' },
         { value: CLIENT_FRAMEWORK_NO, name: 'No client' },
-      ],
-      scope: 'storage',
-    },
-    clientTheme: {
-      cli: {
-        type: String,
-        hide: true,
-      },
-      scope: 'storage',
-    },
-    clientThemeVariant: {
-      cli: {
-        type: String,
-        hide: true,
-      },
-      choices: [
-        { value: 'primary', name: 'Primary' },
-        { value: 'dark', name: 'Dark' },
-        { value: 'light', name: 'Light' },
       ],
       scope: 'storage',
     },
@@ -111,6 +98,10 @@ const command = {
       cli: {
         type: Boolean,
       },
+      jdl: {
+        type: 'boolean',
+        tokenType: 'BOOLEAN',
+      },
       prompt: ({ jhipsterConfigWithDefaults: config }) => ({
         type: 'confirm',
         when: answers =>
@@ -125,6 +116,11 @@ const command = {
       description: 'Microfrontends to load',
       cli: {
         type: (val: string) => promptValueToMicrofrontends(val),
+      },
+      jdl: {
+        type: 'list',
+        tokenType: 'list',
+        tokenValuePattern: ALPHANUMERIC_UNDERSCORE_PATTERN,
       },
       prompt: ({ jhipsterConfigWithDefaults: config }) => ({
         when: answers => {
@@ -168,10 +164,22 @@ const command = {
       prompt: ({ jhipsterConfigWithDefaults: config }) => ({
         when: answers => [ANGULAR, REACT, VUE].includes(answers.clientFramework ?? config.clientFramework),
         type: 'checkbox',
-        message: 'Besides Jest/Vitest, which testing frameworks would you like to use?',
-        default: () => intersection([CYPRESS], config.testFrameworks),
+        message: 'Besides Vitest, which testing frameworks would you like to use?',
+        default: () => [CYPRESS, PLAYWRIGHT].filter(framework => config.testFrameworks?.includes(framework)),
       }),
-      choices: [{ name: 'Cypress', value: CYPRESS }],
+      choices: [
+        { name: 'Cypress', value: CYPRESS },
+        { name: 'Playwright', value: PLAYWRIGHT },
+      ],
+      scope: 'storage',
+    },
+    e2eTls: {
+      description:
+        'Run the end-to-end tests of the packaged application over TLS, the server started with its tls and tls-samples profiles',
+      cli: {
+        type: Boolean,
+        hide: true,
+      },
       scope: 'storage',
     },
     withAdminUi: {
@@ -179,11 +187,55 @@ const command = {
       cli: {
         type: Boolean,
       },
+      jdl: {
+        type: 'boolean',
+        tokenType: 'BOOLEAN',
+      },
       prompt: ({ jhipsterConfigWithDefaults: config }) => ({
         type: 'confirm',
         when: answers => [ANGULAR, REACT, VUE].includes(answers.clientFramework ?? config.clientFramework),
         message: 'Do you want to generate the admin UI?',
       }),
+      scope: 'storage',
+    },
+    clientTheme: {
+      cli: {
+        type: String,
+        hide: true,
+      },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
+      prompt: generator => ({
+        type: 'select',
+        when: answers => [ANGULAR, REACT, VUE].includes(answers.clientFramework ?? generator.jhipsterConfigWithDefaults.clientFramework),
+        message: 'Would you like to use a Bootswatch theme (https://bootswatch.com/)?',
+        choices: async () => [{ value: 'none', name: 'Default JHipster' }, ...(await retrieveBootswatchThemes(generator))],
+      }),
+      scope: 'storage',
+    },
+    clientThemeVariant: {
+      cli: {
+        type: String,
+        hide: true,
+      },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
+      prompt: ({ jhipsterConfigWithDefaults: config }) => ({
+        type: 'select',
+        when: answers => (answers.clientTheme ?? config.clientTheme ?? 'none') !== 'none' && !config.skipClient,
+        message: 'Choose a Bootswatch variant navbar theme (https://bootswatch.com/)?',
+      }),
+      choices: [
+        { value: 'primary', name: 'Primary' },
+        { value: 'dark', name: 'Dark' },
+        { value: 'light', name: 'Light' },
+      ],
       scope: 'storage',
     },
     clientRootDir: {
@@ -193,8 +245,24 @@ const command = {
       },
       scope: 'storage',
     },
+    restDomainPrefix: {
+      description: 'Add prefix before the names of the types of the REST API in the client',
+      cli: {
+        type: String,
+      },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
+      default: 'Rest',
+      scope: 'storage',
+    },
   },
-  import: ['common'],
+  entity: {
+    clientRootFolder: { description: 'Client folder of the entities', jdl: { type: 'binary' } },
+  },
+  import: ['common', 'angular', 'react', 'vue', 'cypress', 'playwright'],
 } as const satisfies JHipsterCommandDefinition<any>;
 
 export default command;

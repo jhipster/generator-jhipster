@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { convertEnums } from './enum-converter.ts';
 
@@ -45,7 +45,7 @@ describe('jdl - EnumConverter', () => {
         ]);
       });
 
-      it('should convert them', () => {
+      it('should convert them - snapshot', () => {
         expect(convertedEnums).toMatchInlineSnapshot(`
 [
   JDLEnum {

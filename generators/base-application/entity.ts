@@ -17,9 +17,7 @@
  * limitations under the License.
  */
 
-import { kebabCase, lowerFirst, snakeCase, startCase, upperFirst } from 'lodash-es';
-
-import type { DerivedBooleanPropertiesOf } from '../../lib/command/types.ts';
+import type { DerivedBooleanPropertiesOf, DerivedProperty } from '../../lib/command/types.ts';
 import { BlobTypes, type FieldType, fieldTypesValues } from '../../lib/jhipster/field-types.ts';
 import { type ValidationType, validationTypes } from '../../lib/jhipster/index.ts';
 import type { Entity as BaseEntity } from '../../lib/jhipster/types/entity.ts';
@@ -27,9 +25,10 @@ import type { Field as BaseField } from '../../lib/jhipster/types/field.ts';
 import type { Relationship as BaseRelationship } from '../../lib/jhipster/types/relationship.ts';
 import { buildMutateDataForProperty } from '../../lib/utils/derived-property.ts';
 import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from '../../lib/utils/object.ts';
-import { pluralize } from '../../lib/utils/string-utils.ts';
+import { camelCase, kebabCase, lowerFirst, pluralize, snakeCase, startCase, upperFirst } from '../../lib/utils/string-utils.ts';
 import { formatDocAsApiDescription } from '../java/support/doc.ts';
 
+import { restNumberLimit, ruleNumber } from './internal/number-limits.ts';
 import { isFieldEnumType } from './internal/types/field-types.ts';
 import type { FakerWithRandexp } from './support/faker.ts';
 
@@ -56,8 +55,6 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     fieldNameCapitalized: string;
     fieldNameHumanized: string;
     fieldNameUnderscored: string;
-    /** @deprecated use propertyTranslationKey */
-    fieldTranslationKey?: string;
     propertyTranslationKey?: string;
 
     fieldApiDescription: string | undefined;
@@ -81,7 +78,7 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
 
     generateFakeDataFromPattern?: () => string | undefined;
 
-    generateFakeData?: (type?: 'csv' | 'cypress' | 'json-serializable' | 'ts') => any;
+    generateFakeData?: (type?: 'csv' | 'cypress' | 'json-serializable' | 'ts', options?: FakeDataOptions) => any;
 
     transient?: boolean;
     id?: boolean;
@@ -104,6 +101,12 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     blobContentTypeAny?: boolean;
 
     fieldTypeBytes?: boolean;
+    /** The field holds an integral number: an Integer or a Long. */
+    fieldTypeIntegral?: boolean;
+    /** The smallest value of the fake data of a number field: its min, else 0 without a max, else the smallest of its type. */
+    fieldFakeDataMin?: number;
+    /** The largest value of the fake data of a number field: its max, else 32767 without a min, else the largest of its type. */
+    fieldFakeDataMax?: number;
     // Derived properties
     fieldTypeBinary?: boolean;
 
@@ -138,11 +141,39 @@ export type Field = Property &
       }
   );
 
+/** How a field generates a value that must not repeat. */
+export type FakeDataOptions = {
+  /** The values already used, the generated one is added: `field.uniqueValue` by default. */
+  uniqueValues?: unknown[];
+  /** The value must not repeat, even if the field is not unique. */
+  unique?: boolean;
+};
+
+/** The range of the fake data of a number field without a min nor a max. */
+const FAKE_DATA_MIN = 0;
+const FAKE_DATA_MAX = 32767;
+
 export const mutateField = {
   __override__: false,
   fieldIsEnum: data => isFieldEnumType(data),
   ...buildMutateDataForProperty('fieldType', Object.values(fieldTypesValues), { anyData: true }),
   fieldTypeBytes: ({ fieldTypeByte }) => fieldTypeByte,
+  fieldTypeIntegral: ({ fieldTypeInteger, fieldTypeLong }) => fieldTypeInteger || fieldTypeLong,
+  // A number field without a min nor a max takes a small range; with one of them, the other is the limit of its type.
+  fieldFakeDataMin: field => {
+    const limit = restNumberLimit(field);
+    if (limit === undefined) return undefined;
+    const min = ruleNumber(field.fieldValidateRulesMin);
+    if (min !== undefined) return min;
+    return field.fieldValidateRulesMax === undefined ? FAKE_DATA_MIN : -limit;
+  },
+  fieldFakeDataMax: field => {
+    const limit = restNumberLimit(field);
+    if (limit === undefined) return undefined;
+    const max = ruleNumber(field.fieldValidateRulesMax);
+    if (max !== undefined) return max;
+    return field.fieldValidateRulesMin === undefined ? FAKE_DATA_MAX : limit;
+  },
   ...buildMutateDataForProperty('fieldTypeBlobContent', Object.values(BlobTypes), { prefix: 'blobContentType' }),
 
   path: ({ fieldName }) => [fieldName],
@@ -197,6 +228,8 @@ type BaseApplicationAddedRelationshipProperties = DerivedBooleanPropertiesOf<
     relationshipNameHumanized: string;
 
     relationshipIgnoreBackReference?: boolean;
+    /** A back reference named after its entity and the relationship it is the other side of, not by the user. */
+    backReferenceNameDerived?: boolean;
     /** The relationship is serialized as the other entity primary key (or a list of them) instead of the entity object. */
     relationshipSerializePrimaryKeyOnly?: boolean;
 
@@ -260,6 +293,15 @@ export const mutateRelationshipWithEntity = {
   otherEntityUser: ({ otherEntityName }) => otherEntityName.toLowerCase() === 'user',
 } satisfies MutateDataParam<RelationshipWithEntity<Relationship, Entity>>;
 
+/**
+ * The JSON values a request body takes for a field type: a number, a number or its text (Long and BigDecimal, which a
+ * double cannot always hold, as RFC 7493 tells), a boolean, a UUID text or any other text. A value of another JSON type is refused.
+ */
+export type JsonType = 'number' | 'number-or-text' | 'boolean' | 'uuid' | 'text';
+
+/** A flag for each JSON type, `jsonTypeNumberOrText`. */
+export type JsonTypeProperties = { [K in JsonType as DerivedProperty<'jsonType', K>]: boolean };
+
 export type PrimaryKey<F extends Field = Field> = {
   name: string;
   nameCapitalized: string;
@@ -281,7 +323,14 @@ export type PrimaryKey<F extends Field = Field> = {
   javaValueGenerator?: string;
   javaBuildSpecification?: string;
 
+  /** The value of the first field of the primary key of each sample value, the key itself when it has a single field. */
   tsSampleValues?: (string | number)[];
+  /** The properties of the primary key of the first two sample values, as a TypeScript object literal like `{ orderId: 123, lineCode: 'ABC' }`. */
+  tsSampleParams?: string[];
+  /** The properties of the primary key of the first two sample values, as the properties of a TypeScript object literal like `orderId: 123, lineCode: 'ABC'`. */
+  tsSampleProperties?: string[];
+  /** The identifier of the first two sample values in the client, as a TypeScript string literal like `'123/ABC'`. */
+  tsSampleIdentifiers?: string[];
   javaSampleValues?: string[];
 
   hasUUID?: boolean;
@@ -293,27 +342,38 @@ export type PrimaryKey<F extends Field = Field> = {
   typeInteger?: boolean;
   /** @deprecated replace with technology-specific implementation */
   typeNumeric?: boolean;
+  /** The JSON values a request body takes for the id, of the entity and of a relationship to it, set by the common generator; none for a composite id. */
+  jsonType?: JsonType;
+} & Partial<JsonTypeProperties> & {
+    derivedFields?: (F & {
+      originalField: F;
+      derived: boolean;
+    })[];
+    ownFields?: F[];
 
-  derivedFields?: (F & {
-    originalField: F;
-    derived: boolean;
-  })[];
-  ownFields?: F[];
-
-  tsType?: string;
-  autoGenerate?: boolean;
-  /** @deprecated */
-  ids: any[];
-};
+    tsType?: string;
+    autoGenerate?: boolean;
+    /** @deprecated */
+    ids: any[];
+  };
 
 type BaseApplicationAddedEntityProperties = {
   clientRootFolder: string;
+  /**
+   * The name of the entity in the alerts of its REST resource, which the client translates as
+   * `<frontendAppName>.<entityAlertName>.created`: the same for every backend.
+   */
+  entityAlertName: string;
   entityAuthority?: string;
   entityReadAuthority?: string;
 
   /** @experimental */
   auditableEntity?: boolean;
   builtIn?: boolean;
+  /** The server properties of the entity are fixed by its templates: the fields and relationships added to it are ignored at the backend. */
+  fixedServerProperties?: boolean;
+  /** The entity has no database changelog. */
+  skipDbChangelog?: boolean;
   builtInUser?: boolean;
   builtInUserManagement?: boolean;
   builtInAuthority?: boolean;
@@ -321,6 +381,8 @@ type BaseApplicationAddedEntityProperties = {
   hasCyclicRequiredRelationship?: boolean;
 
   entityNameCapitalized: string;
+  /** The name of the entity class, as the generators of every backend and client name it. */
+  entityClass: string;
   entityNameKebabCase: string;
   entityNamePlural: string;
   entityNamePluralizedAndSpinalCased: string;
@@ -362,6 +424,8 @@ type BaseApplicationAddedEntityProperties = {
    */
   anyFieldHasFileBasedContentType?: boolean;
 
+  /** The relationships required to create the entity: required, or part of its id. */
+  requiredRelationships?: RelationshipWithEntity<Relationship, Entity>[];
   /**
    * Any relationship is required or id
    */
@@ -394,12 +458,15 @@ export const mutateEntity = {
   __override__: false,
   clientRootFolder: '',
   entityNameCapitalized: ({ name }) => upperFirst(name),
+  entityClass: ({ entityNameCapitalized }) => upperFirst(entityNameCapitalized),
   entityNameKebabCase: ({ name }) => kebabCase(name),
   entityNamePlural: ({ name }) => pluralize(name, { force: true }),
   entityNamePluralizedAndSpinalCased: ({ name }) => kebabCase(pluralize(name, { force: false })),
   entityInstance: ({ name }) => lowerFirst(name),
   entityInstancePlural: ({ entityNamePlural }) => lowerFirst(entityNamePlural),
   entityAuthority: ({ adminEntity }) => (adminEntity ? 'ROLE_ADMIN' : undefined),
+  entityAlertName: ({ clientRootFolder, skipUiGrouping, entityClass, entityInstance }) =>
+    clientRootFolder && !skipUiGrouping ? camelCase(`${clientRootFolder}${entityClass}`) : entityInstance,
 
   entityNameHumanized: ({ entityNameCapitalized }) => startCase(entityNameCapitalized),
   entityNamePluralHumanized: ({ entityNameHumanized }) => pluralize(entityNameHumanized, { force: false }),

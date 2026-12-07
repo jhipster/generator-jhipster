@@ -1,0 +1,20 @@
+{
+  "login": {
+    "title": "Prijava",
+    "form": {
+      "password": "Lozinka",
+      "password.placeholder": "Lozinka",
+      "rememberme": "Zapamti me",
+      "button": "Prijavi me"
+    },
+    "messages": {
+      "error": {
+        "authentication": "<strong>Prijava je neuspešna!</strong> Korisničko ime i/ili lozinka nisu ispavni.",
+        "sessionExpired": "Ваша сесија је истекла. Молимо, пријавите се поново."
+      }
+    },
+    "password": {
+      "forgot": "Da li ste zaboravili lozinku?"
+    }
+  }
+}

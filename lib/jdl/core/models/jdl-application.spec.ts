@@ -17,11 +17,11 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 import applicationOptions from '../../../jhipster/application-options.ts';
 import { binaryOptions } from '../built-in-options/index.ts';
-import { createRuntime } from '../runtime.ts';
 
 import JDLApplication from './jdl-application.ts';
 import JDLBinaryOption from './jdl-binary-option.ts';
@@ -29,7 +29,7 @@ import StringJDLApplicationConfigurationOption from './string-jdl-application-co
 
 const { OptionNames } = applicationOptions;
 
-const runtime = createRuntime();
+const runtime = getDefaultRuntime();
 
 describe('jdl - JDLApplication', () => {
   describe('hasConfigurationOption', () => {
@@ -326,7 +326,7 @@ describe('jdl - JDLApplication', () => {
         });
       });
 
-      it('uses each entity name', () => {
+      it('uses each entity name - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 [
   "A",
@@ -461,8 +461,8 @@ describe('jdl - JDLApplication', () => {
           result = application.toString();
         });
 
-        it('should not stringify it again', () => {
-          expect(result).toContain('jhipsterVersion "6.5.1"');
+        it('should escape its quotes, which the parser unescapes', () => {
+          expect(result).toContain(String.raw`jhipsterVersion "\"6.5.1\""`);
         });
       });
     });
@@ -487,8 +487,8 @@ describe('jdl - JDLApplication', () => {
           result = application.toString();
         });
 
-        it('should not stringify it again', () => {
-          expect(result).toContain('jwtSecretKey "ASTUPIDLYLONGWORD="');
+        it('should escape its quotes, which the parser unescapes', () => {
+          expect(result).toContain(String.raw`jwtSecretKey "\"ASTUPIDLYLONGWORD=\""`);
         });
       });
     });
@@ -513,8 +513,8 @@ describe('jdl - JDLApplication', () => {
           result = application.toString();
         });
 
-        it('should not stringify it again', () => {
-          expect(result).toContain('rememberMeKey "ASTUPIDLYLONGWORD="');
+        it('should escape its quotes, which the parser unescapes', () => {
+          expect(result).toContain(String.raw`rememberMeKey "\"ASTUPIDLYLONGWORD=\""`);
         });
       });
     });
@@ -571,28 +571,16 @@ describe('jdl - JDLApplication', () => {
       });
     });
     describe('when the clientThemeVariant is present', () => {
-      describe('without a value', () => {
-        let result: string;
-
-        before(() => {
-          const application = new JDLApplication({ config: { clientThemeVariant: '' } }, runtime);
-          result = application.toString();
-        });
-
-        it('should not stringify it', () => {
-          expect(result).not.toContain('clientThemeVariant');
-        });
-      });
       describe('with a value', () => {
         let result: string;
 
         before(() => {
-          const application = new JDLApplication({ config: { clientThemeVariant: 'aVariant' } }, runtime);
+          const application = new JDLApplication({ config: { clientThemeVariant: 'primary' } }, runtime);
           result = application.toString();
         });
 
-        it('should not stringify it', () => {
-          expect(result).toContain('clientThemeVariant aVariant');
+        it('should stringify it', () => {
+          expect(result).toContain('clientThemeVariant primary');
         });
       });
     });

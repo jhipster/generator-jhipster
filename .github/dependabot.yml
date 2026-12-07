@@ -34,7 +34,7 @@ updates:
     ignore:
       # Should match supported node major version.
       - dependency-name: '@types/node'
-        versions: ['>=23']
+        versions: ['>=25']
     groups:
       eslint:
         patterns:
@@ -69,11 +69,12 @@ updates:
     ignore:
       # Should match generated project node major version.
       - dependency-name: '@types/node'
-        versions: ['>=23']
+        versions: ['>=25']
     groups:
       angular:
         patterns:
           - '@angular/*'
+          - '@angular-architects/native-federation'
           - '@angular-builders/*'
           - '@angular-devkit/*'
           - '@fortawesome/angular-fontawesome'
@@ -82,7 +83,6 @@ updates:
           - 'ngx-cookie-service'
           - 'ngx-infinite-scroll'
           - 'typescript'
-          - 'zone.js'
       fortawesome:
         patterns:
           - '@fortawesome/fontawesome-svg-core'
@@ -134,6 +134,19 @@ updates:
       - 'skip-changelog'
 
   - package-ecosystem: 'npm'
+    directory: '/generators/playwright/resources/'
+    rebase-strategy: 'auto'
+    schedule:
+      interval: 'daily'
+      time: '07:00'
+    open-pull-requests-limit: 10
+    versioning-strategy: increase
+    labels:
+      - 'theme: front'
+      - 'theme: dependencies'
+      - 'skip-changelog'
+
+  - package-ecosystem: 'npm'
     directory: '/generators/javascript-simple-application/resources/'
     rebase-strategy: 'auto'
     schedule:
@@ -160,7 +173,7 @@ updates:
     ignore:
       # Should match generated project node major version.
       - dependency-name: '@types/node'
-        versions: ['>=23']
+        versions: ['>=25']
       # https://github.com/jhipster/generator-jhipster/issues/27464#issuecomment-2400505558, https://github.com/twbs/bootstrap/issues/40849
       - dependency-name: 'sass'
         versions: ['*']
@@ -198,15 +211,12 @@ updates:
       - 'theme: dependencies'
       - 'skip-changelog'
     ignore:
-      # https://github.com/bootstrap-vue/bootstrap-vue/issues/5507
-      - dependency-name: 'bootstrap'
-        versions: ['>=5']
       # Bootstrap v4 issue https://github.com/jhipster/generator-jhipster/issues/23770, https://github.com/twbs/bootstrap/issues/39028, https://github.com/jhipster/generator-jhipster/issues/27464#issuecomment-2400505558, https://github.com/twbs/bootstrap/issues/40849
       - dependency-name: 'sass'
         versions: ['*']
       # Should match generated project node major version.
       - dependency-name: '@types/node'
-        versions: ['>=23']
+        versions: ['>=25']
     groups:
       eslint:
         patterns:

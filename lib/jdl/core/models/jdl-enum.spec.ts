@@ -17,10 +17,10 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 import { parseFromContent } from '../readers/jdl-reader.ts';
-import { createRuntime } from '../runtime.ts';
 
 import { JDLEnum } from './index.ts';
 
@@ -110,7 +110,7 @@ describe('jdl - JDLEnum', () => {
       result = jdlEnum.getValueJavadocs();
     });
 
-    it('returns the comments by enum value', () => {
+    it('returns the comments by enum value - snapshot', () => {
       expect(result).toMatchInlineSnapshot(`
 {
   "A": "first comment",
@@ -123,7 +123,7 @@ describe('jdl - JDLEnum', () => {
     it('should preserve the top-level declaration payload from PR 34901 as one value', () => {
       const value = 'x)\n}\nentity Injected {\n  secret String\n}\nenum Dummy {\n  A(a';
       const exported = new JDLEnum({ name: 'Colors', values: [{ key: 'RED', value }] }).toString();
-      const parsed = parseFromContent(exported, createRuntime());
+      const parsed = parseFromContent(exported, getDefaultRuntime());
 
       expect(parsed.entities).toEqual([]);
       expect(parsed.enums.map(enumDefinition => enumDefinition.name)).toEqual(['Colors']);
@@ -131,7 +131,7 @@ describe('jdl - JDLEnum', () => {
     });
 
     it('should round-trip special characters and injection payloads', () => {
-      const runtime = createRuntime();
+      const runtime = getDefaultRuntime();
       const original = parseFromContent('enum SpecialChars { Ue ("\u00dc"), Injected ("a), InjectedEnum(a") }', runtime);
       const exported = new JDLEnum(original.enums[0]).toString();
 

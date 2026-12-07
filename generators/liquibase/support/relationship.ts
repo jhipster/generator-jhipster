@@ -16,8 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { mutateData } from '../../../lib/utils/index.ts';
-import { getFKConstraintName, prepareRelationshipForDatabase } from '../../server/support/index.ts';
+import { mutateData, mutateDefaults } from '../../../lib/utils/index.ts';
+import { getFKConstraintName, prepareRelationshipForDatabase } from '../../base-application/generators/database-bootstrap/support/index.ts';
 import type { Application as LiquibaseApplication, Entity as LiquibaseEntity, Relationship as LiquibaseRelationship } from '../types.ts';
 
 function relationshipBaseDataEquals(relationshipA: LiquibaseRelationship, relationshipB: LiquibaseRelationship) {
@@ -65,10 +65,10 @@ export function prepareRelationshipForLiquibase({
   entity: LiquibaseEntity;
   relationship: LiquibaseRelationship;
 }) {
-  prepareRelationshipForDatabase({ application: application as any, entity, relationship });
+  // The relationships of a previous entity never go through the priorities, so the database prepares them here too.
+  prepareRelationshipForDatabase({ application, entity, relationship });
   mutateData(relationship, {
     unique: ({ id, ownerSide, relationshipOneToOne }) => id || (ownerSide && relationshipOneToOne),
-    nullable: ({ relationshipValidate, relationshipRequired }) => !(relationshipValidate && relationshipRequired),
   });
 
   relationship.shouldWriteRelationship =
@@ -76,17 +76,15 @@ export function prepareRelationshipForLiquibase({
 
   if (relationship.shouldWriteJoinTable) {
     const joinTableName = relationship.joinTable!.name;
-    const { prodDatabaseType } = entity;
+    const { prodDatabaseType } = application;
     mutateData(relationship.joinTable!, {
       constraintName: getFKConstraintName(joinTableName, entity.entityTableName, { prodDatabaseType }).value,
       otherConstraintName: getFKConstraintName(joinTableName, relationship.columnName!, { prodDatabaseType }).value,
     });
   }
 
-  mutateData(relationship, {
-    __override__: false,
+  mutateDefaults(relationship, {
     columnDataType: (data: any) => data.otherEntity.columnType,
-    columnRequired: data => data.nullable === false || data.relationshipRequired,
     liquibaseGenerateFakeData: data => data.columnRequired && data.persistableRelationship && !data.collection,
   });
 

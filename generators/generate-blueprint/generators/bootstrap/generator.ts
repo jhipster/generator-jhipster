@@ -32,19 +32,19 @@ export default class BootstrapGenerator extends BlueprintGenerator {
 
   get loading() {
     return this.asLoadingTaskGroup({
-      async loading({ applicationDefaults }) {
+      loading({ applicationDefaults }) {
         applicationDefaults({ commands: () => [] });
       },
     });
   }
 
   get [BlueprintGenerator.LOADING]() {
-    return this.delegateTasksToBlueprint(() => this.loading);
+    return this.loading;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
-      async preparing({ applicationDefaults }) {
+      preparing({ applicationDefaults }) {
         applicationDefaults(defaultConfig(), {
           blueprintsPath: data => (data.localBlueprint ? '.blueprint/' : 'generators/'),
           blueprintMjsExtension: data => (data.js ? 'js' : 'mjs'),
@@ -66,6 +66,6 @@ export default class BootstrapGenerator extends BlueprintGenerator {
   }
 
   get [BlueprintGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 }

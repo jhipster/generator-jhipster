@@ -16,27 +16,49 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { Component, <%- anyFieldIsBlobDerived ? 'inject, ' : '' %>input } from '@angular/core';
-<%_ if (entityFileName !== 'authority' && updatableEntity) { _%>
-import { RouterLink } from '@angular/router';
+<%_ // The edit button and the links to the related entities use the router link.
+    const usesRouterLink = (entityFileName !== 'authority' && updatableEntity)
+      || relationships.some(rel => !rel.otherEntity.embedded && !rel.relationshipSerializePrimaryKeyOnly && rel.persistableRelationship && !rel.otherEntityUser);
+_%>
+import { Component, <%- anyFieldIsBlobDerived || !readOnly || builtInUserManagement ? 'inject, ' : '' %>input } from '@angular/core';
+<%_ if (!readOnly || usesRouterLink) { _%>
+import { <%- [readOnly ? undefined : 'Router', usesRouterLink ? 'RouterLink' : undefined].filter(Boolean).join(', ') %> } from '@angular/router';
 <%_ } _%>
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { Alert, AlertError } from 'app/shared/alert';
+<%_ if (!readOnly) { _%>
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
+<%_ } _%>
 <%_ if (anyFieldHasDocumentation) { _%>
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap/tooltip';
-<%_ } _%>
-<%_ if (enableTranslation) { _%>
-import { TranslateDirective } from 'app/shared/language';
 <%_ } _%>
 <%_ if (angularEntityDetailsRequiresTranslationPipe) { _%>
 import { TranslatePipe } from '@ngx-translate/core';
 <%_ } _%>
-import { DurationPipe, FormatMediumDatetimePipe, FormatMediumDatePipe } from 'app/shared/date';
-import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
+<%_ if (!readOnly) { _%>
+import { filter, tap } from 'rxjs';
+<%_ } _%>
+
+<%_ if (!readOnly) { _%>
+import { ITEM_DELETED_EVENT } from 'app/config';
+<%_ } _%>
+<%_ if (builtInUserManagement) { _%>
+import { AccountService } from 'app/core/auth';
+<%_ } _%>
 <%_ if (anyFieldIsBlobDerived) { _%>
 import { DataUtils } from 'app/core/util';
+<%_ } _%>
+import { Alert, AlertError } from 'app/shared/alert';
+import { DurationPipe, FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
+<%_ if (anyFieldIsBlobDerived) { _%>
 import { type BlobType } from 'app/shared/jhipster/data-utils';
+<%_ } _%>
+<%_ if (enableTranslation) { _%>
+import { TranslateDirective } from 'app/shared/language';
+<%_ } _%>
+import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
+<%_ if (!readOnly) { _%>
+import { <%- entityAngularName %>DeleteDialog } from '../delete/<%- entityFileName %>-delete-dialog';
 <%_ } _%>
 
 @Component({
@@ -55,7 +77,7 @@ import { type BlobType } from 'app/shared/jhipster/data-utils';
 <%_ if (angularEntityDetailsRequiresTranslationPipe) { _%>
       TranslatePipe,
 <%_ } _%>
-<%_ if (entityFileName !== 'authority' && updatableEntity) { _%>
+<%_ if (usesRouterLink) { _%>
       RouterLink,
 <%_ } _%>
 <%_ if (anyFieldIsDuration) { _%>
@@ -71,9 +93,16 @@ import { type BlobType } from 'app/shared/jhipster/data-utils';
 })
 export class <%- entityAngularName %>Detail {
     readonly <%- entityInstance %> = input<I<%- entityAngularName %> | null>(null);
+<%_ if (builtInUserManagement) { _%>
+    readonly currentAccount = inject(AccountService).account;
+<%_ } _%>
+<%_ if (!readOnly) { _%>
+    private readonly modalService = inject(NgbModal);
+    private readonly router = inject(Router);
+<%_ } _%>
 
 <%_ if (anyFieldIsBlobDerived) { _%>
-    protected dataUtils = inject(DataUtils);
+    private readonly dataUtils = inject(DataUtils);
 
     byteSize(base64String: string): string {
         return this.dataUtils.byteSize(base64String);
@@ -87,5 +116,18 @@ export class <%- entityAngularName %>Detail {
     previousState(): void {
         globalThis.history.back();
     }
+
+<%_ if (!readOnly) { _%>
+    delete(<%- entityInstance %>: I<%- entityAngularName %>): void {
+      const modalRef = this.modalService.open(<%- entityAngularName %>DeleteDialog, { size: 'lg', backdrop: 'static' });
+      modalRef.componentInstance.<%- entityInstance %> = <%- entityInstance %>;
+      modalRef.closed
+        .pipe(
+          filter(reason => reason === ITEM_DELETED_EVENT),
+          tap(() => void this.router.navigate(['/<%- entityPage %>'])),
+        )
+        .subscribe();
+    }
+<%_ } _%>
 
 }

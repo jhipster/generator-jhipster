@@ -26,8 +26,8 @@ import { setModifiedFileState } from 'mem-fs-editor/state';
 import { Minimatch } from 'minimatch';
 
 import { getJDLObjectFromSingleApplication } from '../../../lib/jdl/converters/json-to-jdl-converter.ts';
-import { createRuntime } from '../../../lib/jdl/core/runtime.ts';
-import type { JDLApplicationConfig } from '../../../lib/jdl/core/types/parsing.ts';
+import type { JDLDefinitions } from '../../../lib/jdl/core/parsing/index.ts';
+import { createJDLRuntime, getDefaultRuntime } from '../../../lib/jdl-config/jdl-runtime.ts';
 import type { Entity } from '../../../lib/jhipster/types/entity.ts';
 import { GENERATOR_JHIPSTER } from '../../generator-constants.ts';
 
@@ -36,13 +36,14 @@ export const exportJDLTransform = ({
   jdlStorePath,
   throwOnMissingConfig = true,
   keepEntitiesConfig,
-  jdlDefinition,
+  jdlDefinitions,
 }: {
   destinationPath: string;
   jdlStorePath: string;
   throwOnMissingConfig?: boolean;
   keepEntitiesConfig?: boolean;
-  jdlDefinition: JDLApplicationConfig;
+  /** The definitions of the jdl, the JHipster ones completing those not passed. */
+  jdlDefinitions?: Partial<JDLDefinitions>;
 }) =>
   Duplex.from(async function* (files: AsyncGenerator<ConflicterFile>) {
     const yoRcFilePath = join(destinationPath, '.yo-rc.json');
@@ -58,7 +59,7 @@ export const exportJDLTransform = ({
       } else if (file.path === jdlStorePath) {
         jdlStoreFileInMemory = file;
       } else if (file.contents && entitiesMatcher.match(file.path)) {
-        entitiesMap.set(basename(file.path).replace('.json', ''), JSON.parse(file.contents.toString()));
+        entitiesMap.set(basename(file.path, '.json'), JSON.parse(file.contents.toString()));
         entitiesFiles.push(file);
       } else {
         yield file;
@@ -70,12 +71,12 @@ export const exportJDLTransform = ({
     if (yoRcContents) {
       const contents = JSON.parse(yoRcContents.toString());
       if (contents[GENERATOR_JHIPSTER]?.jdlStore) {
-        const { jdlStore, jwtSecretKey, rememberMeKey, jhipsterVersion, creationTimestamp, incrementalChangelog, ...rest } =
-          contents[GENERATOR_JHIPSTER];
+        const { [GENERATOR_JHIPSTER]: jhipsterConfig, ...namespaces } = contents;
+        const { jdlStore, jwtSecretKey, rememberMeKey, jhipsterVersion, creationTimestamp, incrementalChangelog, ...rest } = jhipsterConfig;
 
         const jdlObject = getJDLObjectFromSingleApplication(
           { ...contents, [GENERATOR_JHIPSTER]: { ...rest, incrementalChangelog } },
-          createRuntime(jdlDefinition),
+          jdlDefinitions ? createJDLRuntime(jdlDefinitions) : getDefaultRuntime(),
           entitiesMap,
         );
 
@@ -87,8 +88,13 @@ export const exportJDLTransform = ({
         jdlStoreFile.conflicter = 'force';
         yield jdlStoreFile;
 
+        // The jdl has the config of generator-jhipster, the configs of the other namespaces, like the ones of the blueprints, stay.
         yoRcFile.contents = Buffer.from(
-          JSON.stringify({ [GENERATOR_JHIPSTER]: { jdlStore, jwtSecretKey, rememberMeKey, jhipsterVersion, creationTimestamp } }, null, 2),
+          JSON.stringify(
+            { ...namespaces, [GENERATOR_JHIPSTER]: { jdlStore, jwtSecretKey, rememberMeKey, jhipsterVersion, creationTimestamp } },
+            null,
+            2,
+          ),
         );
         setModifiedFileState(yoRcFile);
         yoRcFile.conflicter = 'force';

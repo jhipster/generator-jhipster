@@ -16,12 +16,12 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+@use 'sass:color';
+
 @import 'bootstrap-variables';
-@import 'bootstrap/scss/functions';
 <%_ if (!clientThemeNone) { _%>
 @import 'bootswatch/dist/<%- clientTheme %>/variables';
 <%_ } _%>
-@import 'bootstrap/scss/variables';
 // Import Bootstrap source files from node_modules
 @import 'bootstrap/scss/bootstrap';
 <%_ if (!clientThemeNone) { _%>
@@ -102,7 +102,7 @@ a:not([href]):not([tabindex]):hover.dropdown-item {
 
 /* override .dropdown-item.active background-color on hover */
 .dropdown-item.active:hover {
-  background-color: mix($dropdown-link-hover-bg, $dropdown-link-active-bg, 50%);
+  background-color: color.mix($dropdown-link-hover-bg, $dropdown-link-active-bg, 50%);
 }
 <%_ } _%>
 
@@ -112,20 +112,6 @@ a:hover {
 <%_ } _%>
   /* make sure browsers use the pointer cursor for anchors, even with no href */
   cursor: pointer;
-}
-
-.dropdown-item:hover {
-  color: $dropdown-link-hover-color;
-}
-
-/* ==========================================================================
-Browser Upgrade Prompt
-========================================================================== */
-.browserupgrade {
-  margin: 0.2em 0;
-  background: #ccc;
-  color: #000;
-  padding: 0.2em 0;
 }
 
 /* ==========================================================================
@@ -199,8 +185,7 @@ Generic styles
   border-top: 1px solid rgba(0, 0, 0, 0.125);
 }
 
-.hand,
-[<%- jhiPrefix.toLowerCase() %>sortby] {
+.hand {
   cursor: pointer;
 }
 
@@ -288,16 +273,8 @@ ui bootstrap tweaks
 ========================================================================== */
 .nav,
 .pagination,
-.carousel,
-.panel-title a {
+.carousel {
   cursor: pointer;
-}
-
-.thread-dump-modal-lock {
-  max-width: 450px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .dropdown-menu {

@@ -23,12 +23,12 @@ permissions:
   contents: read
 env:
   FORCE_COLOR: 2
+  # Days. A version published minutes ago may depend on a version that is not published yet.
+  NPM_CONFIG_MIN_RELEASE_AGE: 0.05
 jobs:
   build-matrix:
     runs-on: ubuntu-latest
     if: >-
-      !contains(github.event.head_commit.message, '[ci skip]') &&
-      !contains(github.event.head_commit.message, '[skip ci]') &&
       !contains(github.event.pull_request.title, '[skip ci]') &&
       !contains(github.event.pull_request.title, '[ci skip]') &&
       github.event.action != 'closed' &&
@@ -36,12 +36,12 @@ jobs:
     outputs:
       matrix: ${{ steps.build.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
       - run: echo "node-version=$(cat ${{ github.workspace }}/generators/init/resources/.node-version)" >> $GITHUB_OUTPUT
         id: node-version
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.node-version.outputs.node-version }}
       - run: npm ci --production --engine-strict --ignore-scripts
@@ -64,11 +64,11 @@ jobs:
       # Install all tools and check configuration
       #----------------------------------------------------------------------
       - name: 'SETUP: Checkout generator-jhipster'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: generator-jhipster
           fetch-depth: 2
-      - uses: jhipster/actions/setup-runner@v2
+      - uses: jhipster/actions/setup-runner@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           node-version: ${{ matrix.node-version }}
           java-version: ${{ matrix.java-version }}
@@ -82,35 +82,31 @@ jobs:
       - run: npm ci --production --engine-strict --ignore-scripts
         working-directory: ${{ github.workspace }}/generator-jhipster
       - name: 'GENERATION: project'
-        run: jhipster.cjs jdl --skip-jhipster-dependencies --skip-install
+        run: jhipster.cjs generate-sample '${{ matrix.sample }}' --skip-jhipster-dependencies --skip-checks --skip-install --no-insight
         env:
           JHI_FOLDER_APP: ${{ github.workspace }}/app
           JHIPSTER_DEPENDENCIES_VERSION: ${{ matrix.jhipster-bom-cicd-version }}
-          JHI_JWT_SECRET_KEY: ${{ matrix.jwt-secret-key }}
-          JHI_JDL: ${{ matrix.jdl }}
       - run: jhipster.cjs info
       #----------------------------------------------------------------------
       # Detect changes against base commit
       #----------------------------------------------------------------------
-      - uses: jhipster/actions/compare-sample@v2
+      - uses: jhipster/actions/compare-sample@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         id: compare
         if: >-
           github.event.pull_request &&
           !contains(github.event.pull_request.labels.*.name, 'pr: disable-compare')
         with:
           generator-path: generator-jhipster
-          cmd: jhipster.cjs jdl --skip-jhipster-dependencies --skip-install
+          cmd: jhipster.cjs generate-sample '${{ matrix.sample }}' --skip-jhipster-dependencies --skip-checks --skip-install --no-insight
         env:
           # generate-sample uses JHI_FOLDER_APP to generate the application.
           JHI_FOLDER_APP: ${{ github.workspace }}/base/app
           JHIPSTER_DEPENDENCIES_VERSION: ${{ matrix.jhipster-bom-cicd-version }}
-          JHI_JWT_SECRET_KEY: ${{ matrix.jwt-secret-key }}
-          JHI_JDL: ${{ matrix.jdl-base || matrix.jdl }}
       #----------------------------------------------------------------------
       # Launch tests
       #----------------------------------------------------------------------
       - name: 'SETUP: setup graalvm'
-        uses: graalvm/setup-graalvm@v1
+        uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
         if: steps.compare.outputs.has-backend-changes == 'true'
         with:
           version: '25.2'
@@ -118,7 +114,7 @@ jobs:
           distribution: 'graalvm-community'
           github-token: ${{ secrets.GITHUB_TOKEN }}
           native-image-job-reports: 'true'
-      - uses: jhipster/actions/build-jhipster-bom@v2
+      - uses: jhipster/actions/build-jhipster-bom@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         if: matrix.build-jhipster-bom && steps.compare.outputs.has-backend-changes == 'true'
         with:
           jhipster-bom-ref: ${{ matrix.jhipster-bom-branch }}
@@ -134,9 +130,11 @@ jobs:
         continue-on-error: ${{ matrix.ignore-e2e-failures == 'true' }}
         env:
           CYPRESS_video: >-
-            ${{ contains(github.event.pull_request.labels.*.name, 'ci: cypress-video') && 'true' || 'false' }}
+            ${{ contains(github.event.pull_request.labels.*.name, 'ci: e2e-video') && 'true' || 'false' }}
+          PLAYWRIGHT_VIDEO: >-
+            ${{ contains(github.event.pull_request.labels.*.name, 'ci: e2e-video') && 'true' || 'false' }}
       - name: Store the application
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.compare.outputs.has-backend-changes == 'true' && always() && (steps.e2e.outcome == 'failure' || steps.packaging.outcome == 'failure')
         with:
           name: app-${{ matrix.sample }}
@@ -150,17 +148,19 @@ jobs:
             !**/app/target/**
             !**/app/*/target/**
             !**/node_modules/**
-      - name: 'E2E: Store failure cypress assets'
-        uses: actions/upload-artifact@v7
+      - name: 'E2E: Store failure e2e assets'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.e2e.outcome == 'failure'
         with:
-          name: cypress-${{ matrix.sample }}
+          name: e2e-${{ matrix.sample }}
           path: |
             ${{ github.workspace }}/app/**/cypress/screenshots
             ${{ github.workspace }}/app/**/cypress/videos
+            ${{ github.workspace }}/app/**/playwright/results
+            ${{ github.workspace }}/app/**/playwright/report
       - name: Dump docker logs
         if: steps.compare.outputs.has-backend-changes == 'true' && always() && contains(matrix.os, 'ubuntu')
-        uses: jwalton/gh-docker-logs@v2
+        uses: jwalton/gh-docker-logs@2741064ab9d7af54b0b1ffb6076cf64c16f0220e # v2.2.2
 
   check-graalvm:
     permissions:

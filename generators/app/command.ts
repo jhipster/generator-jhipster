@@ -17,13 +17,30 @@
  * limitations under the License.
  */
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
+import { ALPHANUMERIC_PATTERN, JHI_PREFIX_NAME_PATTERN } from '../../lib/constants/jdl.ts';
 
 const command = {
   configs: {
+    jhipsterVersion: {
+      description: 'JHipster version the application was generated with',
+      // Stamped by the generator, not an option: declared for the jdl to keep reading it until it is dropped.
+      jdl: {
+        type: 'string',
+        tokenType: 'STRING',
+        quoted: true,
+        deprecated: 'it is stamped by the generator, do not set it in JDL; it will be removed in JHipster v10',
+      },
+      scope: 'none',
+    },
     jhiPrefix: {
       cli: {
         description: 'Add prefix before services, controllers and states name',
         type: String,
+      },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: JHI_PREFIX_NAME_PATTERN,
       },
       scope: 'storage',
     },
@@ -32,12 +49,22 @@ const command = {
         description: 'Add suffix after entities name',
         type: String,
       },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
       scope: 'storage',
     },
     dtoSuffix: {
       cli: {
         description: 'Add suffix after dtos name',
         type: String,
+      },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
       },
       scope: 'storage',
     },
@@ -53,9 +80,14 @@ const command = {
       cli: {
         type: Array,
       },
+      jdl: {
+        type: 'list',
+        tokenType: 'list',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
       configure(gen, value) {
         if (value) {
-          gen.jhipsterConfig.testFrameworks = [...new Set([...(gen.jhipsterConfig.testFrameworks || []), ...value])];
+          gen.jhipsterConfig.testFrameworks = [...new Set([...(gen.jhipsterConfig.testFrameworks ?? []), ...value])];
         }
       },
       scope: 'none',
@@ -71,6 +103,7 @@ const command = {
     'client',
     'git',
     'cypress',
+    'playwright',
     'languages',
   ],
 } as const satisfies JHipsterCommandDefinition<any>;

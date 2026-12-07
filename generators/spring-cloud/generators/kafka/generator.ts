@@ -48,7 +48,7 @@ export default class KafkaGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -101,7 +101,7 @@ export default class KafkaGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -109,9 +109,8 @@ export default class KafkaGenerator extends SpringBootApplicationGenerator {
       customizeLog({ source }) {
         source.addMainLog?.({ name: 'org.apache.kafka', level: 'WARN' });
         source.addTestLog?.({ name: 'kafka', level: 'WARN' });
-        source.addTestLog?.({ name: 'org.I0Itec', level: 'WARN' });
       },
-      addDependencies({ source }) {
+      addDependencies({ application, source }) {
         source.addJavaDependencies?.([
           {
             groupId: 'org.springframework.cloud',
@@ -142,11 +141,14 @@ export default class KafkaGenerator extends SpringBootApplicationGenerator {
             scope: 'test',
           },
         ]);
+        if (!application.reactive) {
+          source.addJavaDependencies?.([{ scope: 'test', groupId: 'org.awaitility', artifactId: 'awaitility' }]);
+        }
       },
     });
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

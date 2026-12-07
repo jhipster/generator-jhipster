@@ -16,10 +16,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { isEqual } from 'lodash-es';
+import isEqual from 'lodash-es/isEqual.js';
 
-import deploymentOptions from '../../../jhipster/deployment-options.ts';
-import type { ParsedJDLDeployment } from '../types/parsed.ts';
+import { getDefaultJDLDeploymentDefaults } from '../../../jdl-config/jhipster-jdl-config.ts';
+import type { ParsedJDLDeployment } from '../parsing/index.ts';
 import { merge } from '../utils/object-utils.ts';
 import { join } from '../utils/set-utils.ts';
 
@@ -82,5 +82,5 @@ function stringifyOptionValue(name: string, value: any): string {
 }
 
 function defaults(deploymentType: string) {
-  return deploymentOptions.Options.defaults(deploymentType);
+  return getDefaultJDLDeploymentDefaults(deploymentType);
 }

@@ -20,29 +20,30 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { BaseEnvironmentOptions, GeneratorMeta, LookupOptions } from '@yeoman/types';
+import { requireNamespace } from '@yeoman/namespace';
+import type { BaseEnvironmentOptions, LookupOptions } from '@yeoman/types';
 import chalk from 'chalk';
 import didYouMean from 'didyoumean';
 import type Environment from 'yeoman-environment';
 
 import baseCommand from '../generators/base/command.ts';
-import { type JHipsterCommandDefinition, extractArgumentsFromConfigs } from '../lib/command/index.ts';
+import { type JHipsterConfigs, extractArgumentsFromConfigs } from '../lib/command/index.ts';
+import { type ResolvedCommand, resolveCommand } from '../lib/command/resolve-command.ts';
 import { packageJson } from '../lib/index.ts';
+import type { JDLDefinitions } from '../lib/jdl/core/parsing/index.ts';
+import { getDefaultJDLDefinitions } from '../lib/jdl-config/jdl-runtime.ts';
 import { buildJDLApplicationConfig } from '../lib/jdl-config/jhipster-jdl-config.ts';
 import { resolveDefaultCommand } from '../lib/resolver/default-command.ts';
-import { resolveGeneratorDependencies } from '../lib/resolver/generator-dependencies.ts';
 import { packageNameToNamespace } from '../lib/utils/index.ts';
 
 import SUB_GENERATORS from './commands.ts';
-import EnvironmentBuilder from './environment-builder.ts';
+import EnvironmentBuilder, { type PrepareOptions } from './environment-builder.ts';
 import JHipsterCommand from './jhipster-command.ts';
 import logo from './logo.ts';
 import type { CliCommand } from './types.ts';
 import { CLI_NAME, done, getCommand, logger } from './utils.ts';
 
 const GENERATOR_APP = 'app';
-const GENERATOR_JDL = 'jdl';
-const GENERATOR_BOOTSTRAP = 'bootstrap';
 
 const { version: JHIPSTER_VERSION } = packageJson;
 const JHIPSTER_NS = CLI_NAME;
@@ -60,7 +61,16 @@ type BuildCommands = {
   silent?: boolean;
   printLogo?: () => void | Promise<void>;
   printBlueprintLogo?: () => void | Promise<void>;
-  createEnvBuilder: (options?: BaseEnvironmentOptions) => Promise<EnvironmentBuilder>;
+  createEnvBuilder: (options?: BaseEnvironmentOptions, prepareOptions?: PrepareOptions) => Promise<EnvironmentBuilder>;
+  /**
+   * The definitions of the jdl, for a cli that customizes it, a blueprint's own cli. It receives the JHipster definitions and
+   * the configs of the command, blueprint ones included; the JHipster definitions complete the ones it does not return.
+   * Without it, the jdl takes the JHipster definitions and the application options of the configs of the command.
+   */
+  getJDLDefinitions?: (context: {
+    defaults: JDLDefinitions;
+    commandsConfigs: JHipsterConfigs;
+  }) => Partial<JDLDefinitions> | Promise<Partial<JDLDefinitions>>;
 };
 
 type BuildJHipsterOptions = Partial<BuildCommands> & {
@@ -71,41 +81,32 @@ type BuildJHipsterOptions = Partial<BuildCommands> & {
   devBlueprintPath?: string;
 };
 
-type JHipsterModule = {
-  command?: JHipsterCommandDefinition;
-  default: any;
-};
-
 export const printJHipsterLogo = () => {
   // eslint-disable-next-line no-console
   console.log(`\n${logo}`);
 };
 
-const addCommandGeneratorOptions = async (
+/** Add the arguments, the usage and the options of a resolved command, and keep the configs of its generators. */
+const addResolvedCommandOptions = (
   command: JHipsterCommand,
-  generatorMeta: GeneratorMeta,
-  { blueprintOptionDescription }: { blueprintOptionDescription?: string } = {},
+  { meta, command: rootCommand, dependencies, configs }: ResolvedCommand,
+  { usage = true } = {},
 ) => {
-  const generatorModule = (await generatorMeta.importModule!()) as JHipsterModule;
-  if (generatorModule.command) {
-    const { configs } = generatorModule.command;
-    if (configs) {
-      command.addJHipsterConfigs(configs, blueprintOptionDescription);
-    }
-  }
-};
-
-const addCommandRootGeneratorOptions = async (command: JHipsterCommand, generatorMeta: GeneratorMeta, { usage = true } = {}) => {
-  const generatorModule = (await generatorMeta.importModule!()) as JHipsterModule;
-  if (generatorModule.command) {
-    command.addJHipsterArguments(generatorModule.command.arguments ?? extractArgumentsFromConfigs(generatorModule.command.configs));
+  if (rootCommand) {
+    command.addJHipsterArguments(rootCommand.arguments ?? extractArgumentsFromConfigs(rootCommand.configs));
   }
   if (usage) {
-    const usagePath = path.resolve(path.dirname(generatorMeta.resolved!), 'USAGE');
+    const usagePath = path.resolve(path.dirname(meta.resolved!), 'USAGE');
     if (fs.existsSync(usagePath)) {
       command.addHelpText('after', `\n${fs.readFileSync(usagePath, 'utf8')}`);
     }
   }
+  for (const { command: dependencyCommand, blueprintNamespace } of dependencies) {
+    const blueprintOptionDescription =
+      blueprintNamespace ? chalk.yellow(` (blueprint option: ${blueprintNamespace.replace(/^jhipster-/, '')})`) : undefined;
+    command.addJHipsterConfigs(dependencyCommand?.configs, blueprintOptionDescription);
+  }
+  command.commandsConfigs = { ...command.commandsConfigs, ...configs };
 };
 
 export const createProgram = ({
@@ -115,7 +116,6 @@ export const createProgram = ({
   return (
     new JHipsterCommand()
       .name(executableName)
-      .storeOptionsAsProperties(false)
       .version(executableVersion ? `${executableVersion} (generator-jhipster ${JHIPSTER_VERSION})` : JHIPSTER_VERSION)
       .addHelpText('after', moreInfo)
       // JHipster common options
@@ -187,6 +187,7 @@ export const buildCommands = ({
   printBlueprintLogo = () => {},
   createEnvBuilder,
   silent,
+  getJDLDefinitions = ({ commandsConfigs }) => ({ application: buildJDLApplicationConfig(commandsConfigs) }),
 }: BuildCommands) => {
   defaultCommand ??= resolveDefaultCommand();
   /* create commands */
@@ -220,7 +221,8 @@ export const buildCommands = ({
           return;
         }
 
-        if (!silent && !silentLogo) {
+        // --install-path prints the path alone, read by scripts.
+        if (!silent && !silentLogo && !program.opts().installPath) {
           await printLogo();
           await printBlueprintLogo();
         }
@@ -228,56 +230,53 @@ export const buildCommands = ({
         const command = this;
 
         if (cmdName === 'run') {
+          // The first operand is the generator, the following ones are its arguments.
+          operands = (Array.isArray(operands) ? operands : [operands]).slice(0, 1);
           command.usage(`${operands} [options]`);
-          operands = Array.isArray(operands) ? operands : [operands];
-          command.generatorNamespaces = operands.map(
-            namespace => `${namespace.startsWith(JHIPSTER_NS) ? '' : `${JHIPSTER_NS}-`}${namespace}`,
-          );
-          await envBuilder?.lookupGenerators(command.generatorNamespaces.map(namespace => `generator-${namespace.split(':')[0]}`));
-          await Promise.all(
-            command.generatorNamespaces.map(async namespace => {
-              const generatorMeta = env.getGeneratorMeta(namespace.includes(':') ? namespace : `${JHIPSTER_NS}:${namespace}`);
-              if (!generatorMeta) {
-                logger.fatal(chalk.red(`\nGenerator ${namespace} not found.\n`));
-              }
-
-              await addCommandRootGeneratorOptions(command, generatorMeta!, { usage: command.generatorNamespaces.length === 1 });
-              await addCommandGeneratorOptions(command, generatorMeta!);
-            }),
-          );
+          // A scoped namespace (`@scope/jhipster-foo:bar`) is used as it is.
+          command.generatorNamespaces = operands.map(operand => {
+            const namespace = requireNamespace(operand);
+            return namespace.scope || namespace.unscoped.startsWith(JHIPSTER_NS) ?
+                namespace.toString()
+              : namespace.with({ unscoped: `${JHIPSTER_NS}-${namespace.unscoped}` }).toString();
+          });
+          // The registered generators, like the ones of the dev blueprint, are not looked up.
+          const packagesToLookup = command.generatorNamespaces
+            .filter(namespace => !namespace.includes(':') || !env.getGeneratorMeta(namespace))
+            .map(namespace => requireNamespace(namespace).generatorHint);
+          if (packagesToLookup.length > 0) {
+            envBuilder?.lookupGenerators(packagesToLookup);
+          }
+          for (const namespace of command.generatorNamespaces) {
+            const resolved = resolveCommand(
+              { command: namespace },
+              {
+                getGeneratorMeta: namespace => env.getGeneratorMeta(namespace),
+                blueprintNamespaces: envBuilder?.getBlueprintsNamespaces(),
+              },
+            );
+            if (!resolved) {
+              logger.fatal(chalk.red(`\nGenerator ${namespace} not found.\n`));
+            }
+            addResolvedCommandOptions(command, resolved!, { usage: command.generatorNamespaces.length === 1 });
+          }
           return;
         }
 
         if (!cliOnly) {
-          const generator = blueprint ? `${packageNameToNamespace(blueprint)}:${cmdName}` : cmdName;
-          const generatorMeta = env.getGeneratorMeta(generator.includes(':') ? generator : `${JHIPSTER_NS}:${generator}`);
-
-          if (!generatorMeta) {
+          const resolved = resolveCommand(
+            { command: cmdName, blueprint, entrypointGenerator },
+            {
+              getGeneratorMeta: namespace => env.getGeneratorMeta(namespace),
+              blueprintNamespaces: envBuilder?.getBlueprintsNamespaces(),
+              onMissing: namespace => logger.warn(`Generator ${namespace} not found.`),
+            },
+          );
+          if (!resolved) {
             return;
           }
 
-          await addCommandRootGeneratorOptions(command, generatorMeta);
-
-          // Add bootstrap options, may be dropped if every generator is migrated to new structure and correctly depends on bootstrap.
-          const bootstrapGen = [GENERATOR_BOOTSTRAP, generator];
-          if (cmdName === GENERATOR_JDL) {
-            bootstrapGen.push(entrypointGenerator ?? GENERATOR_APP);
-          }
-          const allDependencies = await resolveGeneratorDependencies(bootstrapGen, {
-            getGeneratorMeta: namespace => env.getGeneratorMeta(namespace),
-            blueprintNamespaces: envBuilder?.getBlueprintsNamespaces(),
-            onMissing: namespace => logger.warn(`Generator ${namespace} not found.`),
-          });
-          for (const { meta: generatorMeta, blueprintNamespace } of allDependencies) {
-            if (blueprintNamespace) {
-              const blueprintOptionDescription = chalk.yellow(` (blueprint option: ${blueprintNamespace.replace(/^jhipster-/, '')})`);
-              await addCommandGeneratorOptions(command, generatorMeta, {
-                blueprintOptionDescription,
-              });
-            } else {
-              await addCommandGeneratorOptions(command, generatorMeta);
-            }
-          }
+          addResolvedCommandOptions(command, resolved);
         }
         command.addHelpText('after', moreInfo);
       })
@@ -287,8 +286,13 @@ export const buildCommands = ({
         const command = everything.pop() as JHipsterCommand;
         const cmdOptions = everything.pop();
         const args = everything;
-        const commandsConfigs = Object.freeze({ ...command.configs, ...command.blueprintConfigs });
-        const jdlDefinition = buildJDLApplicationConfig(commandsConfigs);
+        const commandsConfigs = Object.freeze(command.commandsConfigs);
+        const defaultJDLDefinitions = getDefaultJDLDefinitions();
+        const customJDLDefinitions = await getJDLDefinitions({ defaults: defaultJDLDefinitions, commandsConfigs });
+        const jdlDefinitions = {
+          ...customJDLDefinitions,
+          application: customJDLDefinitions.application ?? defaultJDLDefinitions.application,
+        };
         const options = {
           ...program.opts(),
           ...cmdOptions,
@@ -297,7 +301,7 @@ export const buildCommands = ({
           entrypointGenerator,
           blueprints: envBuilder?.getBlueprintsOption(),
           positionalArguments: args,
-          jdlDefinition,
+          jdlDefinitions,
           commandsConfigs,
         };
         if (options.installPath) {
@@ -327,6 +331,9 @@ export const buildCommands = ({
         }
         if (cmdName === 'upgrade') {
           options.programName = program.name();
+        }
+        if (cmdName === 'upgrade' || cmdName === 'jdl') {
+          // These generators run generators in environments of their own, built like the one of the cli.
           options.createEnvBuilder = createEnvBuilder;
         }
         const namespace = blueprint ? `${packageNameToNamespace(blueprint)}:${cmdName}` : `${JHIPSTER_NS}:${cmdName}`;
@@ -338,6 +345,24 @@ export const buildCommands = ({
         return promise.then(() => done(), done);
       });
   });
+};
+
+/**
+ * Whether blueprints should be disabled for the current invocation, resolved from argv before commander parses.
+ *
+ * Blueprints are disabled when the `--disable-blueprints` flag is passed, or when the invoked command opts out
+ * of blueprint composition (its `disableBlueprints` definition, e.g. `info`). Both are decided here so the
+ * environment — prepared once, up front, to register blueprint-provided commands — never has to peek at argv
+ * itself. Only statically-defined commands are considered: a blueprint-provided command cannot disable the
+ * blueprint loading it relies on.
+ */
+export const shouldDisableBlueprints = (argv: string[] = process.argv): boolean => {
+  if (argv.includes('--disable-blueprints')) {
+    return true;
+  }
+  const invokedCommand = argv.slice(2).find(argument => !argument.startsWith('-')) ?? resolveDefaultCommand();
+  const command: CliCommand | undefined = SUB_GENERATORS[invokedCommand as keyof typeof SUB_GENERATORS];
+  return Boolean(command?.disableBlueprints);
 };
 
 export const buildJHipster = async ({
@@ -353,11 +378,12 @@ export const buildJHipster = async ({
   env,
   ...buildOptions
 }: BuildJHipsterOptions = {}) => {
-  createEnvBuilder ??= async options => EnvironmentBuilder.create(options).prepare({ blueprints, lookups, devBlueprintPath });
+  createEnvBuilder ??= async (options, prepareOptions) =>
+    EnvironmentBuilder.create(options).prepare({ blueprints, lookups, devBlueprintPath, ...prepareOptions });
   if (env) {
     commands = { ...SUB_GENERATORS, ...commands };
   } else {
-    envBuilder ??= await createEnvBuilder();
+    envBuilder ??= await createEnvBuilder(undefined, { disableBlueprints: shouldDisableBlueprints() });
     env ??= envBuilder.getEnvironment();
     commands = { ...SUB_GENERATORS, ...(await envBuilder.getBlueprintCommands()), ...commands };
   }

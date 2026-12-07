@@ -19,13 +19,15 @@
 
 import { join } from 'node:path';
 
-import { defaults } from 'lodash-es';
+import defaults from 'lodash-es/defaults.js';
 
 import type { ExportGeneratorOptionsFromCommand, ExportStoragePropertiesFromCommand, ParsableCommand } from '../../lib/command/types.ts';
-import { deploymentOptions } from '../../lib/jhipster/index.ts';
-import { removeFieldsWithNullishValues } from '../../lib/utils/object.ts';
+import { isOfficialApplicationType } from '../../lib/core/application-types.ts';
+import { getDefaultJDLDeploymentDefaults } from '../../lib/jdl-config/jhipster-jdl-config.ts';
+import { finalizeMutations, removeFieldsWithNullishValues } from '../../lib/utils/object.ts';
 import BaseGenerator from '../base/index.ts';
-import type { GenericTask } from '../base-core/types.ts';
+import { POST_WRITING_OBJECTS, WRITING_OBJECTS, priorityMatches } from '../base-core/priorities.ts';
+import type { GenericTask, TaskGroup } from '../base-core/types.ts';
 import { CONTEXT_DATA_APPLICATION_KEY } from '../base-simple-application/support/index.ts';
 import type { Application as SimpleApplication } from '../base-simple-application/types.d.ts';
 
@@ -34,6 +36,7 @@ import {
   CONTEXT_DATA_DEPLOYMENT_KEY,
   CONTEXT_DATA_WORKSPACES_APPLICATIONS_KEY,
   CONTEXT_DATA_WORKSPACES_ROOT_KEY,
+  CONTEXT_DATA_WORKSPACES_SKIPPED_APPLICATIONS_KEY,
 } from './support/index.ts';
 import type { Tasks as WorkspacesTasks } from './tasks.ts';
 import type {
@@ -44,8 +47,6 @@ import type {
   Source as BaseWorkspacesSource,
   WorkspacesApplication,
 } from './types.ts';
-
-const { Options: DeploymentOptions } = deploymentOptions;
 
 const {
   PROMPTING_WORKSPACES,
@@ -58,7 +59,21 @@ const {
   PRE_CONFLICTS,
   INSTALL,
   END,
+  LOADING,
+  PREPARING,
+  POST_PREPARING,
 } = PRIORITY_NAMES;
+
+/** The priorities preparing the deployment: the delayed defaults of the deployment are applied after them. */
+const DEPLOYMENT_PREPARING_PRIORITIES = new Set<string>([
+  LOADING,
+  PREPARING,
+  POST_PREPARING,
+  PROMPTING_WORKSPACES,
+  CONFIGURING_WORKSPACES,
+  LOADING_WORKSPACES,
+  PREPARING_WORKSPACES,
+]);
 
 /**
  * This is the base class for a generator that generates entities.
@@ -84,25 +99,26 @@ export default abstract class BaseWorkspacesGenerator<
     super(args, options, {
       skipLoadCommand: false,
       ...features,
+      customPriorities: [...CUSTOM_PRIORITIES, ...(features?.customPriorities ?? [])],
+      // The phases of the custom objects run once the deployment and its applications are prepared.
+      customObjects: features?.customObjects?.map(customObject => ({ before: DEFAULT, ...customObject })),
     } as Features);
-
-    if (this.options.help) {
-      return;
-    }
-
-    this.registerPriorities(CUSTOM_PRIORITIES);
   }
 
   override get jhipsterConfigWithDefaults() {
     return defaults(
       {},
       removeFieldsWithNullishValues(this.config.getAll()),
-      DeploymentOptions.defaults(this.jhipsterConfig.deploymentType),
+      getDefaultJDLDeploymentDefaults(this.jhipsterConfig.deploymentType),
     );
   }
 
   get context() {
-    return this.getContextData(CONTEXT_DATA_DEPLOYMENT_KEY, { factory: () => ({}) });
+    // Delayed mutation context so command defaults and derived properties are applied only after the configuration is
+    // loaded, like the application context.
+    return this.getContextData(CONTEXT_DATA_DEPLOYMENT_KEY, {
+      factory: () => this.enableDelayedMutations({}, { autoDelay: true }),
+    });
   }
 
   get appsFolders(): string[] {
@@ -115,18 +131,43 @@ export default abstract class BaseWorkspacesGenerator<
 
   get #applications() {
     return this.getContextData(CONTEXT_DATA_WORKSPACES_APPLICATIONS_KEY, {
-      factory: () =>
-        Object.entries(this.resolveApplicationFolders()).map(([appFolder, resolvedFolder], index) => {
+      factory: () => {
+        // The ports of the applications a deployment of JHipster deploys.
+        let composePort = 8080;
+        return Object.entries(this.resolveApplicationFolders()).map(([appFolder, resolvedFolder]) => {
           const contextMap = this.env.getContextMap(resolvedFolder) as Map<string, WorkspacesApplication>;
-          const application = contextMap.get(CONTEXT_DATA_APPLICATION_KEY);
+          let application = contextMap.get(CONTEXT_DATA_APPLICATION_KEY);
           if (!application) {
-            throw new Error(`No application found in ${resolvedFolder}`);
+            // JHipster does not bootstrap an application of a blueprint: without the blueprint, only its type is known.
+            const { applicationType } = (this.fs.readJSON(join(resolvedFolder, '.yo-rc.json')) as any)?.['generator-jhipster'] ?? {};
+            if (isOfficialApplicationType(applicationType)) {
+              throw new Error(`No application found in ${resolvedFolder}`);
+            }
+            application = { applicationType } as WorkspacesApplication;
           }
           application.appFolder = appFolder;
-          application.composePort = 8080 + index;
+          if (isOfficialApplicationType(application.applicationType)) {
+            application.composePort = composePort++;
+          }
           return application;
-        }),
+        });
+      },
     });
+  }
+
+  get #officialApplications() {
+    const applications = this.#applications.filter(application => isOfficialApplicationType(application.applicationType));
+    if (applications.length < this.#applications.length) {
+      this.getContextData(CONTEXT_DATA_WORKSPACES_SKIPPED_APPLICATIONS_KEY, {
+        factory: () => {
+          for (const { appFolder, applicationType } of this.#applications.filter(app => !applications.includes(app))) {
+            this.log.warn(`Skipping ${appFolder}: ${applicationType} is not an official application type.`);
+          }
+          return true;
+        },
+      });
+    }
+    return applications;
   }
 
   get workspacesRoot(): string {
@@ -176,8 +217,14 @@ export default abstract class BaseWorkspacesGenerator<
   getArgsForPriority(priorityName: string): any {
     const args = super.getArgsForPriority(priorityName);
     if (
-      !(
+      !priorityMatches(
         [
+          // The priorities of the custom objects (`loadingService`), which run after the workspaces priorities.
+          'loading*',
+          'preparing*',
+          'postPreparing*',
+          WRITING_OBJECTS,
+          POST_WRITING_OBJECTS,
           PROMPTING_WORKSPACES,
           CONFIGURING_WORKSPACES,
           LOADING_WORKSPACES,
@@ -188,17 +235,27 @@ export default abstract class BaseWorkspacesGenerator<
           PRE_CONFLICTS,
           INSTALL,
           END,
-        ] as string[]
-      ).includes(priorityName)
+        ],
+        priorityName,
+      )
     ) {
       return args;
     }
+    if (!DEPLOYMENT_PREPARING_PRIORITIES.has(priorityName)) {
+      // Every generator prepared the deployment: its delayed defaults are applied before the first priority after
+      // preparingWorkspaces reads it, the ones of the custom objects included.
+      finalizeMutations(this.context);
+    }
     const [first, ...others] = args ?? [];
+    // The deployment context is loaded from the configuration in the loading workspaces priority, earlier tasks
+    // read the configuration.
+    const deployment =
+      ([PROMPTING_WORKSPACES, CONFIGURING_WORKSPACES] as string[]).includes(priorityName) ? {} : { deployment: this.context };
     return [
       {
         ...first,
-        deployment: this.context,
-        applications: this.#applications,
+        ...deployment,
+        applications: this.features.officialApplicationTypesOnly ? this.#officialApplications : this.#applications,
       },
       ...others,
     ];
@@ -209,7 +266,7 @@ export default abstract class BaseWorkspacesGenerator<
    */
   asPromptingWorkspacesTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PromptingWorkspacesTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PromptingWorkspacesTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -218,7 +275,7 @@ export default abstract class BaseWorkspacesGenerator<
    */
   asConfiguringWorkspacesTaskGroup<const T extends Record<string, GenericTask<this, Tasks['ConfiguringWorkspacesTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['ConfiguringWorkspacesTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -227,7 +284,7 @@ export default abstract class BaseWorkspacesGenerator<
    */
   asLoadingWorkspacesTaskGroup<const T extends Record<string, GenericTask<this, Tasks['LoadingWorkspacesTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['LoadingWorkspacesTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -236,7 +293,7 @@ export default abstract class BaseWorkspacesGenerator<
    */
   asPreparingWorkspacesTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PreparingWorkspacesTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PreparingWorkspacesTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 }

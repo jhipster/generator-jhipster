@@ -22,8 +22,12 @@ import type { ValueOf } from 'type-fest';
 
 import { fieldTypesValues } from '../../../lib/jhipster/field-types.ts';
 import { databaseTypes, fieldTypes } from '../../../lib/jhipster/index.ts';
-import { mutateData } from '../../../lib/utils/index.ts';
+import { mutateDefaults } from '../../../lib/utils/index.ts';
+import { escape } from '../../../lib/utils/string-utils.ts';
+import { prepareFieldForDatabase } from '../../base-application/generators/database-bootstrap/support/index.ts';
 import type { Application as LiquibaseApplication, Entity as LiquibaseEntity, Field as LiquibaseField } from '../types.d.ts';
+
+import formatAsLiquibaseRemarks from './formatting.ts';
 
 const { MYSQL, MARIADB } = databaseTypes;
 const { CommonDBTypes, RelationalOnlyDBTypes, BlobTypes } = fieldTypes;
@@ -103,8 +107,9 @@ function parseLiquibaseLoadColumnType(application: LiquibaseApplication<Liquibas
 }
 
 export default function prepareField(application: LiquibaseApplication<LiquibaseEntity>, field: LiquibaseField): LiquibaseField {
-  mutateData(field, {
-    __override__: false,
+  // The fields of a previous entity never go through the priorities, so the database prepares them here too.
+  prepareFieldForDatabase({ field });
+  mutateDefaults(field, {
     columnType: data => parseLiquibaseColumnType(data),
     loadColumnType: data => parseLiquibaseLoadColumnType(application, data),
     liquibaseDefaultValueAttributeValue: ({ defaultValue, defaultValueComputed }) => defaultValueComputed ?? defaultValue?.toString(),
@@ -115,11 +120,15 @@ export default function prepareField(application: LiquibaseApplication<Liquibase
       if (field.fieldTypeBoolean) return 'defaultValueBoolean';
       return 'defaultValue';
     },
+    liquibaseDefaultValueAttribute: ({ liquibaseDefaultValueAttributeName, liquibaseDefaultValueAttributeValue }) =>
+      liquibaseDefaultValueAttributeValue === undefined ? '' : (
+        `${liquibaseDefaultValueAttributeName}="${escape(liquibaseDefaultValueAttributeValue)}"`
+      ),
+    liquibaseColumnAttributes: ({ liquibaseDefaultValueAttribute, documentation }) =>
+      `${liquibaseDefaultValueAttribute ? ` ${liquibaseDefaultValueAttribute}` : ''}${formatAsLiquibaseRemarks(documentation!, true)}`,
     shouldDropDefaultValue: data =>
       !data.liquibaseDefaultValueAttributeValue && (data.fieldType === ZONED_DATE_TIME || data.fieldType === INSTANT),
     shouldCreateContentType: data => data.fieldType === BYTES && data.fieldTypeBlobContent !== TEXT,
-    columnRequired: data => data.nullable === false || (data.fieldValidate && data.fieldValidateRules?.includes('required')),
-    nullable: data => !data.columnRequired,
     liquibaseGenerateFakeData: true,
   });
 

@@ -29,7 +29,8 @@ import org.springframework.security.oauth2.server.resource.authentication.Reacti
 import org.springframework.beans.factory.annotation.Value;
 import reactor.core.publisher.Flux;
 <%_ } _%>
-<%_ if (authenticationUsesCsrf) { _%>
+<%_ if (serverUsesCsrf) { _%>
+import org.springframework.web.server.WebFilter;
 import tech.jhipster.web.filter.reactive.CookieCsrfFilter;
 <%_ } _%>
 import tech.jhipster.config.JHipsterProperties;
@@ -46,9 +47,6 @@ import org.springframework.core.convert.converter.Converter;
   <%_ if (generateAuthenticationApi) { _%>
 import org.springframework.core.ParameterizedTypeReference;
   <%_ } _%>
-<%_ } _%>
-<%_ if (authenticationTypeJwt) { _%>
-import org.springframework.security.config.Customizer;
 <%_ } _%>
 import org.springframework.security.config.annotation.method.configuration.EnableReactiveMethodSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
@@ -102,7 +100,7 @@ import org.springframework.security.web.server.WebFilterExchange;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
 import org.springframework.security.web.server.authentication.logout.HttpStatusReturningServerLogoutSuccessHandler;
 <%_ } _%>
-<%_ if (authenticationUsesCsrf) { _%>
+<%_ if (serverUsesCsrf) { _%>
 import org.springframework.security.web.server.csrf.CookieServerCsrfTokenRepository;
 import org.springframework.security.web.server.csrf.ServerCsrfTokenRequestAttributeHandler;
 <%_ } _%>
@@ -111,7 +109,14 @@ import org.springframework.security.web.server.header.ReferrerPolicyServerHttpHe
 <%_ if (applicationTypeMicroservice) { _%>
 import org.springframework.security.web.server.savedrequest.NoOpServerRequestCache;
 <%_ } _%>
-<%_ if (authenticationUsesCsrf) { _%>
+<%_ if (authenticationTypeJwt || authenticationTypeOauth2) { _%>
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.security.oauth2.server.resource.web.server.BearerTokenServerAuthenticationEntryPoint;
+import org.springframework.security.web.server.ServerAuthenticationEntryPoint;
+<%_ } _%>
+<%_ if (authenticationTypeOauth2 || authenticationTypeSession) { _%>
 import reactor.core.publisher.Mono;
 <%_ } _%>
 <%_ if (authenticationTypeOauth2) { _%>
@@ -129,7 +134,6 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
-import java.net.URI;
   <%_ } _%>
 
 import java.util.HashSet;
@@ -219,12 +223,12 @@ public class SecurityConfiguration {
             .cors(withDefaults())
 <%_ } _%>
             .csrf(csrf -> csrf
-<%_ if (authenticationUsesCsrf && generateAuthenticationApi) { _%>
+<%_ if (serverUsesCsrf) { _%>
                 .csrfTokenRepository(CookieServerCsrfTokenRepository.withHttpOnlyFalse())
                 // See https://stackoverflow.com/q/74447118/65681
                 .csrfTokenRequestHandler(new ServerCsrfTokenRequestAttributeHandler()))
             // See https://github.com/spring-projects/spring-security/issues/5766
-            .addFilterAt(new CookieCsrfFilter(), SecurityWebFiltersOrder.REACTOR_CONTEXT)
+            .addFilterAt(cookieCsrfFilter(), SecurityWebFiltersOrder.REACTOR_CONTEXT)
 <%_ } else { _%>
                 .disable())
 <%_ } _%>
@@ -242,14 +246,21 @@ public class SecurityConfiguration {
                 .logoutUrl("/api/logout")
                 .logoutSuccessHandler(new HttpStatusReturningServerLogoutSuccessHandler()))
 <%_ } _%>
-            .headers(headers -> headers
-                .contentSecurityPolicy(csp -> csp.policyDirectives(jHipsterProperties.getSecurity().getContentSecurityPolicy()))
-                .frameOptions(frameOptions -> frameOptions.mode(Mode.DENY))
-                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyServerHttpHeadersWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-                .permissionsPolicy(permissions ->
-                    permissions.policy("camera=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), sync-xhr=()")))
+            .headers(headers ->
+                headers
+                    .contentSecurityPolicy(csp -> csp.policyDirectives(jHipsterProperties.getSecurity().getContentSecurityPolicy()))
+                    .frameOptions(frameOptions -> frameOptions.mode(Mode.SAMEORIGIN))
+                    .referrerPolicy(referrer ->
+                        referrer.policy(ReferrerPolicyServerHttpHeadersWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)
+                    )
+                    .permissionsPolicy(permissions ->
+                        permissions.policy(
+                            "camera=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), sync-xhr=()"
+                        )
+                    )
+            )
 <%_ if (applicationTypeMicroservice) { _%>
-                .requestCache(cache -> cache.requestCache(NoOpServerRequestCache.getInstance()))
+            .requestCache(cache -> cache.requestCache(NoOpServerRequestCache.getInstance()))
 <%_ } _%>
             .authorizeExchange(authz ->
                 // prettier-ignore
@@ -270,10 +281,14 @@ public class SecurityConfiguration {
                         "/swagger-ui/**"
                     ).permitAll()
 <%_ } _%>
+<%_ if (generateAuthenticationApi) { _%>
                     .pathMatchers("/api/authenticate").permitAll()
+<%_ } _%>
 <%_ if (generateUserManagement) { _%>
+  <%_ if (generateUserRegistration) { _%>
                     .pathMatchers("/api/register").permitAll()
                     .pathMatchers("/api/activate").permitAll()
+  <%_ } _%>
                     .pathMatchers("/api/account/reset-password/init").permitAll()
                     .pathMatchers("/api/account/reset-password/finish").permitAll()
 <%_ } _%>
@@ -302,20 +317,22 @@ public class SecurityConfiguration {
                     .pathMatchers("/management/health/**").permitAll()
                     .pathMatchers("/management/info").permitAll()
                     .pathMatchers("/management/prometheus").permitAll()
-                    .pathMatchers("/management/**").hasAuthority(AuthoritiesConstants.ADMIN))
+                    .pathMatchers("/management/**").hasAuthority(AuthoritiesConstants.ADMIN)
+            )
 <%_ if (authenticationTypeOauth2) { _%>
   <%_ if (generateAuthenticationApi) { _%>
             .oauth2Login(oauth2 -> oauth2.authorizationRequestResolver(authorizationRequestResolver(this.clientRegistrationRepository)))
             .exceptionHandling(exceptionHandling -> exceptionHandling.authenticationEntryPoint(authenticationEntryPoint()))
-  <%_ } _%>
             .oauth2Client(withDefaults())
-            .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt
-                    .jwtAuthenticationConverter(jwtAuthenticationConverter())));
+  <%_ } _%>
+            .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
 <%_ } else if (authenticationTypeJwt) { _%>
             .httpBasic(basic -> basic.disable())
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()));
 <%_ } else { _%>;
+<%_ } _%>
+<%_ if (authenticationTypeJwt || authenticationTypeOauth2) { _%>
+        http.oauth2ResourceServer(oauth2 -> oauth2.authenticationEntryPoint(bearerTokenAuthenticationEntryPoint()));
 <%_ } _%>
         return http.build();
     }
@@ -494,6 +511,40 @@ public class SecurityConfiguration {
     private Mono<Void> onAuthenticationSuccess(WebFilterExchange exchange, Authentication authentication) {
         exchange.getExchange().getResponse().setStatusCode(HttpStatus.OK);
         return Mono.empty();
+    }
+<%_ } _%>
+<%_ if (authenticationTypeJwt || authenticationTypeOauth2) { _%>
+
+    /**
+     * Answers an invalid bearer token with a description that does not depend on the library that decodes the token.
+     */
+    private ServerAuthenticationEntryPoint bearerTokenAuthenticationEntryPoint() {
+        BearerTokenServerAuthenticationEntryPoint entryPoint = new BearerTokenServerAuthenticationEntryPoint();
+        return (exchange, exception) -> entryPoint.commence(exchange, describeInvalidBearerToken(exception));
+    }
+
+    private AuthenticationException describeInvalidBearerToken(AuthenticationException exception) {
+        if (!(exception instanceof InvalidBearerTokenException)) return exception;
+        boolean expired =
+            exception.getCause() instanceof JwtValidationException validation &&
+            validation.getErrors().stream().anyMatch(error -> error.getDescription() != null && error.getDescription().startsWith("Jwt expired"));
+        return new InvalidBearerTokenException(expired ? "The access token expired" : "The access token is invalid", exception.getCause());
+    }
+<%_ } _%>
+<%_ if (serverUsesCsrf) { _%>
+
+    /**
+     * Renders the CSRF token to its cookie, except in file responses, which a shared cache may keep: a request whose path contains
+     * a period, the rule of the SpaWebFilter, other than the index.html of the client, which is not cached and which the
+     * SpaWebFilter gives to the pages. It also takes in API paths that contain a period, on purpose: the client gets the cookie
+     * from its pages and from /api/account.
+     */
+    private static WebFilter cookieCsrfFilter() {
+        WebFilter cookieCsrfFilter = new CookieCsrfFilter();
+        return (exchange, chain) -> {
+            String path = exchange.getRequest().getPath().pathWithinApplication().value();
+            return path.contains(".") && !"/index.html".equals(path) ? chain.filter(exchange) : cookieCsrfFilter.filter(exchange, chain);
+        };
     }
 <%_ } _%>
 }

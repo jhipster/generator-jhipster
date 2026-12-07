@@ -17,20 +17,20 @@
  * limitations under the License.
  */
 
-import { describe, expect, it } from 'esmocha';
+import { describe, expect, it } from 'expect-node';
 import { fileURLToPath } from 'node:url';
 
+import { getDefaultRuntime } from '../../jdl-config/jdl-runtime.ts';
 import type { EnumValues } from '../../utils/enum.ts';
 import { parseFromContent } from '../core/readers/jdl-reader.ts';
-import { createRuntime } from '../core/runtime.ts';
 import type { JSONEntity } from '../core/types/json-config.ts';
 
-import { convert as convertFields } from './jdl-to-json/jdl-to-json-field-converter.ts';
+import { astToFiles } from './ast-to-files/ast-to-files.ts';
 import { convertSingleContentToJDL, convertToJDL } from './json-to-jdl-converter.ts';
 import { convertEntitiesToJDL } from './json-to-jdl-entity-converter.ts';
 
 describe('jdl - JSONToJDLEntityConverter enum export', () => {
-  const runtime = createRuntime();
+  const runtime = getDefaultRuntime();
   const convertEnum = (fieldValues: EnumValues) =>
     convertEntitiesToJDL(
       new Map<string, JSONEntity>([
@@ -113,12 +113,11 @@ describe('jdl - JSONToJDLEntityConverter enum export', () => {
   for (const value of ['\u00dc', '"', '\\', ', ', 'a), InjectedEnum(a', '()', '', 'a\nb', 'a\rb', 'a\u2028b', 'a\u2029b', '\t\b\f\0']) {
     it(`should roundtrip structured custom values ${JSON.stringify(value)}`, () => {
       const fieldValues = [{ name: 'VALUE', value }, { name: 'OTHER' }];
-      const jdlObject = convertEnum(fieldValues);
-      const parsed = parseFromContent(jdlObject.toString(), runtime);
+      const parsed = parseFromContent(exportEnum(fieldValues), runtime);
 
       expect(parsed.enums).toHaveLength(1);
       expect(parsed.enums[0].values).toEqual([{ key: 'VALUE', value }, { key: 'OTHER' }]);
-      const storedValues = convertFields(jdlObject).get('Example')?.[0].fieldValues;
+      const storedValues = astToFiles(parsed, runtime).files['.jhipster/Example.json'].fields[0].fieldValues;
       expect(parseFromContent(exportEnum(storedValues!), runtime).enums[0].values).toEqual(parsed.enums[0].values);
     });
   }

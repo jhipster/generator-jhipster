@@ -1,0 +1,13 @@
+{
+  "configuration": {
+    "title": "תצורה",
+    "filter": "סינון (לפי קידומת)",
+    "table": {
+      "title": "מאפייני תצורה",
+      "prefix": "קידומת",
+      "properties": "מאפיינים",
+      "property": "מאפיין",
+      "value": "ערך"
+    }
+  }
+}

@@ -62,7 +62,7 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get preparing() {
@@ -81,7 +81,7 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -124,7 +124,7 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -150,37 +150,35 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
     return this.asPostWritingEntitiesTaskGroup({
       packageJsonE2eScripts({ application, entities }) {
-        if (application.applicationTypeGateway) {
-          const { serverPort, lowercaseBaseName } = application;
-          const microservices = [...new Set(entities.map(entity => entity.microserviceName))].filter(Boolean).map(ms => ms.toLowerCase());
-          const scriptsStorage = this.packageJson.createStorage('scripts');
-          const waitServices = microservices
-            .concat(lowercaseBaseName)
-            .map(ms => `npm run ci:server:await:${ms}`)
-            .join(' && ');
+        const { serverPort, lowercaseBaseName, loopbackAddress } = application;
+        const microservices = [...new Set(entities.map(entity => entity.microserviceName))].filter(Boolean).map(ms => ms.toLowerCase());
+        const scriptsStorage = this.packageJson.createStorage('scripts');
+        const waitServices = microservices
+          .concat(lowercaseBaseName)
+          .map(ms => `npm run ci:server:await:${ms}`)
+          .join(' && ');
 
-          scriptsStorage.set({
-            [`ci:server:await:${lowercaseBaseName}`]: `wait-on -t ${WAIT_TIMEOUT} http-get://127.0.0.1:$npm_package_config_backend_port/management/health`,
-            ...Object.fromEntries(
-              microservices.map(ms => [
-                `ci:server:await:${ms}`,
-                `wait-on -t ${WAIT_TIMEOUT} http-get://127.0.0.1:${serverPort}/services/${ms}/management/health/readiness`,
-              ]),
-            ),
-            'ci:server:await': `echo "Waiting for services to start" && ${waitServices} && echo "Services started"`,
-          });
-        }
+        scriptsStorage.set({
+          [`ci:server:await:${lowercaseBaseName}`]: `wait-on -t ${WAIT_TIMEOUT} http-get://${loopbackAddress}:$npm_package_config_backend_port/management/health`,
+          ...Object.fromEntries(
+            microservices.map(ms => [
+              `ci:server:await:${ms}`,
+              `wait-on -t ${WAIT_TIMEOUT} http-get://${loopbackAddress}:${serverPort}/services/${ms}/management/health/readiness`,
+            ]),
+          ),
+          'ci:server:await': `echo "Waiting for services to start" && ${waitServices} && echo "Services started"`,
+        });
       },
     });
   }
 
   get [BaseApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 }

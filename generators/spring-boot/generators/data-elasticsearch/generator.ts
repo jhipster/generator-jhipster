@@ -40,13 +40,30 @@ export default class ElasticsearchGenerator extends SpringBootApplicationGenerat
       prepareEntity({ entity }) {
         mutateData(entity, {
           entitySearchLayer: true,
+          // Keeps an existing index reachable when the entity is renamed, since the index name is otherwise derived.
+          elasticsearchIndexName: ({ entityInstance, elasticsearchIndexName }) => elasticsearchIndexName ?? entityInstance.toLowerCase(),
         });
       },
     });
   }
 
   get [SpringBootApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
+  }
+
+  get preparingEachEntityRelationship() {
+    return this.asPreparingEachEntityRelationshipTaskGroup({
+      prepareRelationship({ relationship }) {
+        mutateData(relationship, {
+          // The name reaches the index mapping, so it must survive a rename of the java property.
+          elasticsearchFieldName: ({ propertyName, elasticsearchFieldName }) => elasticsearchFieldName ?? propertyName,
+        });
+      },
+    });
+  }
+
+  get [SpringBootApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
+    return this.preparingEachEntityRelationship;
   }
 
   get writing() {
@@ -66,7 +83,7 @@ export default class ElasticsearchGenerator extends SpringBootApplicationGenerat
   }
 
   get [SpringBootApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -77,22 +94,11 @@ export default class ElasticsearchGenerator extends SpringBootApplicationGenerat
   }
 
   get [SpringBootApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
-      addAnnotations({ application, source }) {
-        source.editJavaFile!(`${application.javaPackageSrcDir}${application.mainClass}.java`, {
-          annotations: [
-            {
-              annotation: `Enable${application.emptyOrReactive}ElasticsearchRepositories`,
-              package: 'org.springframework.data.elasticsearch.repository.config',
-              parameters: () => `"${application.packageName}.repository.search"`,
-            },
-          ],
-        });
-      },
       integrationTest({ application, source }) {
         source.editJavaFile!(`${application.javaPackageTestDir}IntegrationTest.java`, {
           imports: [
@@ -131,6 +137,6 @@ export default class ElasticsearchGenerator extends SpringBootApplicationGenerat
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

@@ -1,9 +1,10 @@
 import type { CommandTypeMap } from '../../lib/command/types.ts';
 import type {
-  Entity as BaseApplicationEntity,
-  Field as BaseApplicationField,
-  Relationship as BaseApplicationRelationship,
-} from '../base-application/types.d.ts';
+  DatabaseEntity,
+  DatabaseField,
+  DatabaseProperty,
+  DatabaseRelationship,
+} from '../base-application/generators/database-bootstrap/types.d.ts';
 import type {
   Config as BaseEntityChangesConfig,
   Entity as BaseEntityChangesEntity,
@@ -37,32 +38,6 @@ export type LiquibaseSourceType = BaseEntityChangesSource & {
 
 export type Source = LiquibaseSourceType & JavaSource;
 
-export type DatabaseProperty = {
-  columnName?: string;
-  columnRequired?: boolean;
-  nullable?: boolean;
-};
-
-export type DatabaseField = BaseApplicationField & DatabaseProperty;
-
-export interface DatabaseRelationship extends BaseApplicationRelationship, DatabaseProperty {
-  shouldWriteJoinTable?: boolean;
-
-  joinTable?: {
-    name: string;
-    constraintName?: string;
-    otherConstraintName?: string;
-  };
-
-  joinColumnNames?: string[];
-}
-
-export interface DatabaseEntity<
-  F extends DatabaseField = DatabaseField,
-  R extends DatabaseRelationship = DatabaseRelationship,
-> extends BaseApplicationEntity<F, R> {
-  entityTableName: string;
-}
 type Property = {
   liquibaseGenerateFakeData?: boolean;
 } & DatabaseProperty;
@@ -76,6 +51,11 @@ export interface Relationship extends BaseEntityChangesRelationship, DatabaseRel
   shouldWriteRelationship?: boolean;
 
   unique?: boolean;
+
+  /** The name of the foreign key constraint of a relationship written in the table of the entity. */
+  liquibaseForeignKeyName?: string;
+  /** The names of the unique constraints of a one-to-one relationship, by the column name of the id field it references. */
+  liquibaseUniqueConstraintNames?: Record<string, string>;
 }
 
 export type Field = BaseEntityChangesField &
@@ -94,6 +74,10 @@ export type Field = BaseEntityChangesField &
 
     liquibaseDefaultValueAttributeValue?: string;
     liquibaseDefaultValueAttributeName?: string;
+    /** The default value attribute of the column, like `defaultValue="value"`, empty without a default value. */
+    liquibaseDefaultValueAttribute?: string;
+    /** The attributes of the column after its type: the default value and the remarks, each with a leading space. */
+    liquibaseColumnAttributes?: string;
 
     uniqueConstraintName?: string;
   };
@@ -101,9 +85,10 @@ export type Field = BaseEntityChangesField &
 export interface Entity<F extends Field = Field, R extends Relationship = Relationship>
   extends BaseEntityChangesEntity<F, R>, JavaEntity<F, R>, DatabaseEntity<F, R> {
   anyRelationshipIsOwnerSide: boolean;
+  /** The remarks attribute of the table, with a leading space, empty without documentation. */
+  liquibaseRemarksAttribute?: string;
   liquibaseFakeData: Record<string, any>[];
   fakeDataCount: number;
-  incremental: boolean;
 }
 
 export type Application<E extends Entity> = JavaApplication<E> & {

@@ -17,13 +17,13 @@
  * limitations under the License.
  */
 
-import { afterEach, before, describe, expect, it } from 'esmocha';
+import { afterEach, before, describe, expect, it } from 'expect-node';
 
 import { APPLICATION_TYPE_MONOLITH } from '../../../core/application-types.ts';
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 import { createJDLApplication } from '../__test-support__/index.ts';
 import { relationshipTypes } from '../basic-types/index.ts';
 import { binaryOptions, unaryOptions } from '../built-in-options/index.ts';
-import { createRuntime } from '../runtime.ts';
 
 import { JDLEntity, JDLEnum } from './index.ts';
 import type JDLApplication from './jdl-application.ts';
@@ -36,7 +36,7 @@ import JDLUnaryOption from './jdl-unary-option.ts';
 import JDLValidation from './jdl-validation.ts';
 
 describe('jdl - JDLObject', () => {
-  const runtime = createRuntime();
+  const runtime = getDefaultRuntime();
 
   describe('addApplication', () => {
     describe('when adding an invalid application', () => {
@@ -225,7 +225,7 @@ describe('jdl - JDLObject', () => {
         });
       });
 
-      it('should use each entity name', () => {
+      it('should use each entity name - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 [
   "A",
@@ -340,7 +340,7 @@ describe('jdl - JDLObject', () => {
         returnedEntities = object.getEntities();
       });
 
-      it('should return them in an array', () => {
+      it('should return them in an array - snapshot', () => {
         expect(returnedEntities).toMatchInlineSnapshot(`
 [
   JDLEntity {
@@ -434,7 +434,7 @@ describe('jdl - JDLObject', () => {
         });
       });
 
-      it('should use each entity name', () => {
+      it('should use each entity name - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 [
   "A",
@@ -590,7 +590,7 @@ describe('jdl - JDLObject', () => {
         });
       });
 
-      it('should use each enum name', () => {
+      it('should use each enum name - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 [
   "A",
@@ -736,7 +736,7 @@ describe('jdl - JDLObject', () => {
         });
       });
 
-      it('should use each relationship', () => {
+      it('should use each relationship - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 [
   "OneToOne",
@@ -883,7 +883,7 @@ describe('jdl - JDLObject', () => {
         });
       });
 
-      it('should use each option', () => {
+      it('should use each option - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 [
   "skipClient",
@@ -1004,8 +1004,7 @@ describe('jdl - JDLObject', () => {
       object.addDeployment(deployment);
       entityA = new JDLEntity({ name: 'EntityA', tableName: 't_entity_a' });
       const field = new JDLField({ name: 'myField', type: 'String' });
-      // @ts-expect-error
-      field.addValidation(new JDLValidation());
+      field.addValidation(new JDLValidation({}));
       entityA.addField(field);
       object.addEntity(entityA);
       entityB = new JDLEntity({ name: 'EntityB', tableName: 't_entity_b' });

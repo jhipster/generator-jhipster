@@ -28,75 +28,85 @@
 
     const componentName = entityAngularName;
 _%>
-import { Component, computed, effect, inject, signal, WritableSignal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 <%_ if (!paginationNo) { _%>
 import { HttpHeaders } from '@angular/common/http';
 <%_ } _%>
-import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
-import {
-  combineLatest,
-<%_ if (!readOnly) { _%>
-  filter,
-  tap,
+import { Component, WritableSignal, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+<%_ if (searchEngineAny) { _%>
+import { FormsModule } from '@angular/forms';
 <%_ } _%>
-  map,
-} from 'rxjs';
+import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
+
+import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 <%_ if (!readOnly) { _%>
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 <%_ } _%>
-
-import { AlertError, Alert } from 'app/shared/alert';
-import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-<%_ if (enableTranslation) { _%>
-import { TranslateDirective } from 'app/shared/language';
+<%_ if (paginationPagination) { _%>
+import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
 <%_ } _%>
 <%_ if (angularEntityListRequiresTranslationPipe) { _%>
 import { TranslatePipe } from '@ngx-translate/core';
 <%_ } _%>
-import { sortStateSignal, SortDirective, SortByDirective, type SortState, SortService } from 'app/shared/sort';
-import { DurationPipe, FormatMediumDatetimePipe, FormatMediumDatePipe } from 'app/shared/date';
-<%_ if (paginationPagination) { _%>
-import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
-import { ItemCount } from 'app/shared/pagination';
+<%_ if (paginationInfiniteScroll) { _%>
+import { InfiniteScrollDirective } from 'ngx-infinite-scroll';
 <%_ } _%>
-<%_ if (searchEngineAny) { _%>
-import { FormsModule } from '@angular/forms';
-<%_ } _%>
-import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
 import {
+  combineLatest,
+<%_ if (!readOnly) { _%>
+  filter,
+<%_ } _%>
+  map,
+<%_ if (!readOnly) { _%>
+  tap,
+<%_ } _%>
+} from 'rxjs';
+
+import {
+  DEFAULT_SORT_DATA,
 <%_ if (!paginationNo) { _%>
   ITEMS_PER_PAGE,
-  <%_ if (paginationPagination) { _%>
-  PAGE_HEADER,
-  TOTAL_COUNT_RESPONSE_HEADER,
-  <%_ } _%>
 <%_ } _%>
-  SORT,
 <%_ if (!readOnly) { _%>
   ITEM_DELETED_EVENT,
 <%_ } _%>
-  DEFAULT_SORT_DATA
+<%_ if (paginationPagination) { _%>
+  PAGE_HEADER,
+<%_ } _%>
+  SORT,
+<%_ if (paginationPagination) { _%>
+  TOTAL_COUNT_RESPONSE_HEADER,
+<%_ } _%>
 } from 'app/config';
-import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
 <%_ if (builtInUserManagement) { _%>
 import { AccountService } from 'app/core/auth';
-<%_ } _%>
-<%_ if (!readOnly) { _%>
-import { <%- entityAngularName %>DeleteDialog } from '../delete/<%- entityFileName %>-delete-dialog';
 <%_ } _%>
 <%_ if (anyFieldIsBlobDerived || paginationInfiniteScroll) { _%>
 import { <%- [anyFieldIsBlobDerived ? 'DataUtils' : undefined, paginationInfiniteScroll ? 'ParseLinks' : undefined].filter(Boolean).join(', ') %> } from 'app/core/util';
 <%_ } _%>
+import { Alert, AlertError } from 'app/shared/alert';
+import { DurationPipe, FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
+<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+import { Filter, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
+<%_ } _%>
 <%_ if (anyFieldIsBlobDerived) { _%>
 import { type BlobType } from 'app/shared/jhipster/data-utils';
 <%_ } _%>
-<%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
-import { Filter, FilterOptions, IFilterOptions, IFilterOption } from 'app/shared/filter';
+<%_ if (paginationPagination) { _%>
+import { parsePageParam } from 'app/shared/jhipster/pagination';
 <%_ } _%>
-<%_ if (paginationInfiniteScroll) { _%>
-import { InfiniteScrollDirective } from 'ngx-infinite-scroll';
+<%_ if (enableTranslation) { _%>
+import { TranslateDirective } from 'app/shared/language';
 <%_ } _%>
+<%_ if (paginationPagination) { _%>
+import { ItemCount } from 'app/shared/pagination';
+<%_ } _%>
+import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
+<%_ if (!readOnly) { _%>
+import { <%- entityAngularName %>DeleteDialog } from '../delete/<%- entityFileName %>-delete-dialog';
+<%_ } _%>
+import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
 
 @Component({
     selector: '<%- jhiPrefixDashed %>-<%- entityFileName %>',
@@ -144,7 +154,14 @@ export class <%- componentName %> {
     private static readonly NOT_SORTABLE_FIELDS_AFTER_SEARCH = [<%- notSortableFieldsAfterSearch %>];
 
 <%_ } _%>
-    readonly <%- entityInstancePlural %> = signal<I<%- entityAngularName %>[]>([]);
+<%_ if (paginationInfiniteScroll) { _%>
+    readonly <%- entityInstancePlural %> = linkedSignal<I<%- entityAngularName %>[], I<%- entityAngularName %>[]>({
+      source: () => this.<%- entityInstance %>Service.<%- entityInstancePlural %>(),
+      computation: (<%- entityInstancePlural %>, previous) => this.fillComponentAttributesFromResponseBody([...<%- entityInstancePlural %>], previous?.value ?? []),
+    });
+<%_ } else { _%>
+    readonly <%- entityInstancePlural %> = linkedSignal(() => this.fillComponentAttributesFromResponseBody([...this.<%- entityInstance %>Service.<%- entityInstancePlural %>()]));
+<%_ } _%>
 
     sortState = sortStateSignal({});
 <%_ if (searchEngineAny) { _%>
@@ -169,28 +186,28 @@ export class <%- componentName %> {
 <%_ if (builtInUserManagement) { _%>
   readonly currentAccount = inject(AccountService).account;
 <%_ } _%>
-  protected readonly <%- entityInstance %>Service = inject(<%- entityAngularName %>Service);
+  private readonly <%- entityInstance %>Service = inject(<%- entityAngularName %>Service);
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly isLoading = this.<%- entityInstance %>Service.<%- entityInstancePlural %>Resource.isLoading;
-  protected readonly activatedRoute = inject(ActivatedRoute);
-  protected readonly activatedRouteState = toSignal(
+  private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly activatedRouteState = toSignal(
     combineLatest([this.activatedRoute.queryParamMap, this.activatedRoute.data]).pipe(
       map(([queryParamMap, data]) => ({ queryParamMap, data })),
     ),
     { initialValue: { queryParamMap: this.activatedRoute.snapshot.queryParamMap, data: this.activatedRoute.snapshot.data } },
   );
-  protected readonly sortService = inject(SortService);
+  private readonly sortService = inject(SortService);
 <%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
-  protected readonly filterOptions = toSignal(this.filters.filterChanges);
+  private readonly filterOptions = toSignal(this.filters.filterChanges);
 <%_ } _%>
 <%_ if (paginationInfiniteScroll) { _%>
-  protected parseLinks = inject(ParseLinks);
+  private readonly parseLinks = inject(ParseLinks);
 <%_ } _%>
 <%_ if (anyFieldIsBlobDerived) { _%>
-  protected dataUtils = inject(DataUtils);
+  private readonly dataUtils = inject(DataUtils);
 <%_ } _%>
 <%_ if (!readOnly) { _%>
-  protected modalService = inject(NgbModal);
+  private readonly modalService = inject(NgbModal);
 <%_ } _%>
 
   constructor() {
@@ -202,13 +219,6 @@ export class <%- componentName %> {
       }
     });
 <%_ } _%>
-    effect(() => {
-<%_ if (paginationInfiniteScroll) { _%>
-      this.<%- entityInstancePlural %>.update(<%- entityInstancePlural %> => this.fillComponentAttributesFromResponseBody([...this.<%- entityInstance %>Service.<%- entityInstancePlural %>()], <%- entityInstancePlural %>));
-<%_ } else { _%>
-      this.<%- entityInstancePlural %>.set(this.fillComponentAttributesFromResponseBody([...this.<%- entityInstance %>Service.<%- entityInstancePlural %>()]));
-<%_ } _%>
-    });
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {
@@ -235,7 +245,7 @@ export class <%- componentName %> {
   }
 
 <%_ if (primaryKey) { _%>
-  track<%- primaryKey.nameCapitalized %> = (item: I<%- entityAngularName %>): <%- primaryKey.tsType %> => this.<%- entityInstance %>Service.get<%- entityAngularName %>Identifier(item);
+  track<%- primaryKey.nameCapitalized %> = (item: I<%- entityAngularName %>): <%- primaryKey.composite ? 'string' : primaryKey.tsType %> => this.<%- entityInstance %>Service.get<%- entityAngularName %>Identifier(item);
 
 <%_ } _%>
 <%_ if (paginationInfiniteScroll) { _%>
@@ -308,7 +318,8 @@ export class <%- componentName %> {
   }
 
     navigateToWithComponentValues(event: SortState): void {
-      this.handleNavigation(<%- paginationPagination ? 'this.page(), ' : '' %>event<%- jpaMetamodelFiltering && paginationPagination ? ', this.filters.filterOptions' : '' %><%- searchEngineAny ? ', this.currentSearch()' : '' %>);
+      // A new sort shows its first page.
+      this.handleNavigation(<%- paginationPagination ? '1, ' : '' %>event<%- jpaMetamodelFiltering && paginationPagination ? ', this.filters.filterOptions' : '' %><%- searchEngineAny ? ', this.currentSearch()' : '' %>);
     }
 
 <%_ if (paginationPagination) { _%>
@@ -317,10 +328,9 @@ export class <%- componentName %> {
     }
 
 <%_ } _%>
-    protected fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
+    private fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
 <%_ if (paginationPagination) { _%>
-      const page = params.get(PAGE_HEADER);
-      this.page.set(+ (page ?? 1));
+      this.page.set(parsePageParam(params.get(PAGE_HEADER)));
 <%_ } _%>
       this.sortState.set(this.sortService.parseSortParam(params.get(SORT) ?? data[DEFAULT_SORT_DATA]));
 <%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
@@ -340,18 +350,18 @@ export class <%- componentName %> {
     }
 
 <%_ if (paginationNo) { _%>
-    protected refineData(data: I<%- entityAngularName %>[]): I<%- entityAngularName %>[] {
+    private refineData(data: I<%- entityAngularName %>[]): I<%- entityAngularName %>[] {
       const { predicate, order } = this.sortState();
       return predicate && order ? data.sort(this.sortService.startSort({ predicate, order })) : data;
     }
 
 <%_ } _%>
-  protected fillComponentAttributesFromResponseBody(data: I<%- entityAngularName %>[]<% if (paginationInfiniteScroll) { %>, currentValue: I<%- entityAngularName %>[]<% } %>): I<%- entityAngularName %>[] {
+  private fillComponentAttributesFromResponseBody(data: I<%- entityAngularName %>[]<% if (paginationInfiniteScroll) { %>, currentValue: I<%- entityAngularName %>[]<% } %>): I<%- entityAngularName %>[] {
 <%_ if (paginationInfiniteScroll) { _%>
     const <%- entityInstancePlural %>New = [...currentValue];
     for (const d of data) {
   <%_ if (primaryKey) { _%>
-      if (!<%- entityInstancePlural %>New.some(op => op.<%- primaryKey.name %> === d.<%- primaryKey.name %>)) {
+      if (!<%- entityInstancePlural %>New.some(op => <%- primaryKey.fields.map(field => `op.${field.fieldName} === d.${field.fieldName}`).join(' && ') %>)) {
   <%_ } _%>
         <%- entityInstancePlural %>New.push(d);
   <%_ if (primaryKey) { _%>
@@ -367,7 +377,7 @@ export class <%- componentName %> {
   }
 
 <%_ if (!paginationNo) { _%>
-    protected fillComponentAttributesFromResponseHeader(headers: HttpHeaders): void {
+    private fillComponentAttributesFromResponseHeader(headers: HttpHeaders): void {
   <%_ if (paginationPagination) { _%>
       this.totalItems.set(Number(headers.get(TOTAL_COUNT_RESPONSE_HEADER)));
   <%_ } else if (paginationInfiniteScroll) { _%>
@@ -381,7 +391,7 @@ export class <%- componentName %> {
     }
 
 <%_ } _%>
-    protected queryBackend(): void {
+    private queryBackend(): void {
 <%_ if (paginationPagination) { _%>
       const pageToLoad: number = this.page();
 <%_ } _%>
@@ -418,7 +428,7 @@ export class <%- componentName %> {
       this.<%- entityInstance %>Service.<%- entityInstancePlural %>Params.set(queryObject);
     }
 
-    protected handleNavigation(<%- paginationPagination ? 'page: number, ' : '' %>sortState: SortState<%- jpaMetamodelFiltering && paginationPagination ? ', filterOptions?: IFilterOption[]' : '' %><%- searchEngineAny ? ', currentSearch?: string' : '' %>): void {
+    private handleNavigation(<%- paginationPagination ? 'page: number, ' : '' %>sortState: SortState<%- jpaMetamodelFiltering && paginationPagination ? ', filterOptions?: IFilterOption[]' : '' %><%- searchEngineAny ? ', currentSearch?: string' : '' %>): void {
 <%_ if (paginationInfiniteScroll) { _%>
       this.links.set({});
 
@@ -442,7 +452,7 @@ export class <%- componentName %> {
       }
 <%_ } _%>
 
-      this.router.navigate(['./'], {
+      void this.router.navigate(['./'], {
         relativeTo: this.activatedRoute,
         queryParams: queryParamsObj,
       });

@@ -17,14 +17,15 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 import { parseFromContent } from '../readers/jdl-reader.ts';
-import { createRuntime } from '../runtime.ts';
+import { quoteJDLString } from '../utils/jdl-string.ts';
 
 import JDLEnumValue from './jdl-enum-value.ts';
 
-const runtime = createRuntime();
+const runtime = getDefaultRuntime();
 
 describe('jdl - JDLEnumValue', () => {
   describe('new', () => {
@@ -65,12 +66,12 @@ describe('jdl - JDLEnumValue', () => {
       ['\u00dc', '"\u00dc"'],
       ['two words', '"two words"'],
       ['a), InjectedEnum(a', '"a), InjectedEnum(a"'],
-      ['a) }\nentity Unexpected\n enum Tail { Value(a', '"a) }\\nentity Unexpected\\n enum Tail { Value(a"'],
+      ['a) }\nentity Unexpected\n enum Tail { Value(a', '"a) }\nentity Unexpected\n enum Tail { Value(a"'],
       ['123', '"123"'],
       ['_value', '"_value"'],
       ['a-b', '"a-b"'],
       ['a.b', '"a.b"'],
-      ['value\n', '"value\\n"'],
+      ['value\n', '"value\n"'],
       [' value ', '" value "'],
       ['a\\b', '"a\\\\b"'],
       ['"', '"\\""'],
@@ -85,7 +86,7 @@ describe('jdl - JDLEnumValue', () => {
         });
 
         it('should round-trip without introducing JDL declarations', () => {
-          const original = parseFromContent(`enum Example { VALUE (${JSON.stringify(value)}) }`, runtime);
+          const original = parseFromContent(`enum Example { VALUE (${quoteJDLString(value)}) }`, runtime);
           const exported = `enum Example { ${new JDLEnumValue('VALUE', value)} }`;
 
           expect(parseFromContent(exported, runtime)).toEqual(original);

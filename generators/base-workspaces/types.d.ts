@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import type { ApplicationAll } from '../../lib/types/application-all.ts';
-import type { Config as BaseConfig, Options as BaseOptions } from '../base/types.d.ts';
+import type { Config as BaseConfig, Features as BaseFeatures, Options as BaseOptions } from '../base/types.d.ts';
 import type { OptionWithDerivedProperties } from '../base-application/internal/types/application-options.ts';
 
 export type { Source } from '../base/types.ts';
@@ -30,6 +30,7 @@ type DeploymentConfig = {
   adminPassword: string;
   adminPasswordBase64: string;
   dbRandomPassword: string;
+  consulGossipKey: string;
 
   deploymentType: string;
   serviceDiscoveryType: string;
@@ -47,7 +48,13 @@ type DeploymentConfig = {
 
 export type Config = BaseConfig & DeploymentConfig;
 
-export type { Features } from '../base/types.ts';
+export type Features = BaseFeatures & {
+  /**
+   * Gives the tasks the applications of the official types only (monolith, gateway, microservice), the ones a deployment of JHipster deploys: an
+   * application of a type a blueprint declares is left to that blueprint.
+   */
+  officialApplicationTypesOnly?: boolean;
+};
 
 export type Options = BaseOptions & DeploymentConfig;
 
@@ -70,8 +77,18 @@ export type Deployment = DeploymentConfig & {
   clusteredDbApps?: string[];
   dockerContainers?: Record<string, string>;
 
-  keycloakRedirectUris?: string;
+  /** The redirect URIs of the applications for the web_app client of the deployment. */
+  keycloakWebAppRedirectUris?: string[];
+  /** The URL schemes of the apps of the applications, allowed as redirect URIs of the client of the deployment. */
+  keycloakAppSchemes?: string[];
   keycloakSecrets?: string[];
+  /** The values of the Keycloak realm template, see `KeycloakRealm` of the docker support. */
+  keycloakRealmGateway?: boolean;
+  keycloakRealmRootPort?: number;
+  keycloakRealmRedirectUris?: string[];
+  keycloakRealmWebOrigins?: string[];
+  /** The realm written in the ConfigMap of a kubernetes deployment. */
+  keycloakRealmConfigMap?: boolean;
   usesOauth2?: boolean;
   useKafka?: boolean;
   usePulsar?: boolean;
@@ -80,10 +97,6 @@ export type Deployment = DeploymentConfig & {
   includesApplicationTypeGateway?: boolean;
 
   authenticationType?: string;
-
-  serviceDiscoveryTypeAny?: boolean;
-  serviceDiscoveryTypeConsul?: boolean;
-  serviceDiscoveryTypeEureka?: boolean;
 
   entryPort?: number;
 

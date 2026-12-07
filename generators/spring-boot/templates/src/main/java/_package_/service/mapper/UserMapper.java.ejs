@@ -44,21 +44,11 @@ import org.mapstruct.Named;
 public class UserMapper {
 
     public List<<%- user.dtoClass %>> usersToUserDTOs(List<<%- user.persistClass %>> users) {
-        return users.stream()
-            .filter(Objects::nonNull)
-            .map(this::userToUserDTO)
-            .toList();
+        return users.stream().filter(Objects::nonNull).map(this::userToUserDTO).toList();
     }
 
     public <%- user.dtoClass %> userToUserDTO(<%- user.persistClass %> user) {
         return new <%- user.dtoClass %>(user);
-    }
-
-    public List<<%- user.adminUserDto %>> usersToAdminUserDTOs(List<<%- user.persistClass %>> users) {
-        return users.stream()
-            .filter(Objects::nonNull)
-            .map(this::userToAdminUserDTO)
-            .toList();
     }
 
     public <%- user.adminUserDto %> userToAdminUserDTO(<%- user.persistClass %> user) {
@@ -66,10 +56,7 @@ public class UserMapper {
     }
 
     public List<<%- user.persistClass %>> userDTOsToUsers(List<<%- user.adminUserDto %>> userDTOs) {
-        return userDTOs.stream()
-            .filter(Objects::nonNull)
-            .map(this::userDTOToUser)
-            .toList();
+        return userDTOs.stream().filter(Objects::nonNull).map(this::userDTOToUser).toList();
     }
 
     public <%- user.persistClass %> userDTOToUser(<%- user.adminUserDto %> userDTO) {
@@ -128,9 +115,7 @@ public class UserMapper {
         Set<String> authorities = new HashSet<>();
 
         if (authoritiesAsString != null) {
-            authorities = authoritiesAsString.stream()
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+            authorities = authoritiesAsString.stream().filter(Objects::nonNull).collect(Collectors.toSet());
         }
 
         return authorities;
@@ -166,12 +151,7 @@ public class UserMapper {
             return Set.of();
         }
 
-        Set<<%- user.dtoClass %>> userSet = new HashSet<>();
-        for ( <%- user.persistClass %> userEntity : users ) {
-            userSet.add( this.toDtoId( userEntity ) );
-        }
-
-        return userSet;
+        return users.stream().map(this::toDtoId).collect(Collectors.toSet());
     }
 
     @Named("login")
@@ -193,15 +173,10 @@ public class UserMapper {
     @Mapping(target = "id", source = "id")
     @Mapping(target = "login", source = "login")
     public Set<<%- user.dtoClass %>> toDtoLoginSet(Set<<%- user.persistClass %>> users) {
-        if ( users == null ) {
+        if (users == null) {
             return Set.of();
         }
 
-        Set<<%- user.dtoClass %>> userSet = new HashSet<>();
-        for ( <%- user.persistClass %> userEntity : users ) {
-            userSet.add( this.toDtoLogin( userEntity ) );
-        }
-
-        return userSet;
+        return users.stream().map(this::toDtoLogin).collect(Collectors.toSet());
     }
 }

@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import JSONEntity from './json-entity.ts';
 
@@ -48,7 +48,7 @@ describe('jdl - JSONEntity', () => {
         });
       });
 
-      it('should set default values', () => {
+      it('should set default values - snapshot', () => {
         expect(entity).toMatchInlineSnapshot(`
 JSONEntity {
   "angularJSSuffix": undefined,
@@ -101,7 +101,7 @@ JSONEntity {
         });
       });
 
-      it('should use them', () => {
+      it('should use them - snapshot', () => {
         expect(entity).toMatchInlineSnapshot(`
 JSONEntity {
   "angularJSSuffix": "yes",
@@ -244,7 +244,7 @@ JSONEntity {
     });
     describe('when passing something', () => {
       before(() => {
-        // @ts-expect-error TODD convert to relationships
+        // @ts-expect-error TODO convert to relationships
         entity.addRelationships([42, 43]);
       });
 
@@ -286,7 +286,7 @@ JSONEntity {
         });
       });
 
-      it('should set them', () => {
+      it('should set them - snapshot', () => {
         expect(jsonEntity).toMatchInlineSnapshot(`
 JSONEntity {
   "angularJSSuffix": undefined,

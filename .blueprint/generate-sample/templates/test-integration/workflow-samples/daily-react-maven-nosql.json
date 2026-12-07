@@ -1,0 +1,13 @@
+{
+  "include": [
+    {
+      "name": "react-mongodb",
+      "entity": "mongodb",
+      "os": "ubuntu-22.04"
+    },
+    {
+      "name": "react-cassandra",
+      "entity": "cassandra"
+    }
+  ]
+}

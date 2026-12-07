@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, it } from 'esmocha';
+import { before, describe, it } from 'expect-node';
 import { basename } from 'node:path';
 
 import { testFrameworkTypes } from '../../lib/jhipster/index.ts';
@@ -36,7 +36,7 @@ describe(`generator - ${generator}`, () => {
   checkEnforcements({ client: true }, generator);
 
   describe('composing', () => {
-    const mockedComposedGenerators = ['jhipster:common', 'jhipster:languages', 'jhipster:cypress'];
+    const mockedComposedGenerators = ['jhipster:common', 'jhipster:languages', 'jhipster:cypress', 'jhipster:playwright'];
 
     describe('with translation disabled', () => {
       const options = { enableTranslation: false };

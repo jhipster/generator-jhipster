@@ -26,16 +26,14 @@ import semver from 'semver';
 import { ResetMode } from 'simple-git';
 
 import EnvironmentBuilder from '../../cli/environment-builder.ts';
-import { packageJson } from '../../lib/index.ts';
 import BaseGenerator from '../base/index.ts';
-import { SERVER_MAIN_RES_DIR } from '../generator-constants.ts';
+import { GENERATOR_JHIPSTER, SERVER_MAIN_RES_DIR } from '../generator-constants.ts';
 import type { Config as ProjectNameConfig } from '../project-name/types.d.ts';
 
 import { GIT_VERSION_NOT_ALLOW_MERGE_UNRELATED_HISTORIES, UPGRADE_BRANCH } from './support/index.ts';
 import type { Config as UpgradeConfig, Options as UpgradeOptions } from './types.ts';
 
 /* Constants used throughout */
-const GENERATOR_JHIPSTER = 'generator-jhipster';
 const DEFAULT_CLI_OPTIONS = '--force --skip-install --skip-git --ignore-errors --no-insight --skip-checks';
 const DEFAULT_NON_INTERACTIVE_OPTIONS = {
   skipInstall: true,
@@ -48,7 +46,6 @@ const DEFAULT_NON_INTERACTIVE_OPTIONS = {
 const DEFAULT_MERGE_OPTIONS = ['--strategy', 'ours'];
 
 export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, UpgradeOptions> {
-  requiredPackage = GENERATOR_JHIPSTER;
   createEnvBuilder!: typeof EnvironmentBuilder.createDefaultBuilder;
   actualApplicationBranch!: string;
   silent!: boolean;
@@ -56,6 +53,11 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
   spawnStdio: 'inherit' | 'ignore' | 'pipe' | 'overlapped' = 'inherit';
   executable!: string;
   verbose!: boolean;
+
+  /** The version of JHipster, the one the meta of this generator tells. */
+  get #jhipsterVersion(): string | undefined {
+    return this._meta.getPackageVersion?.();
+  }
 
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -67,7 +69,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
     return this.asInitializingTaskGroup({
       displayLogo() {
         this.log.log(chalk.green('Welcome to the JHipster Upgrade Sub-Generator'));
-        this.log.log(chalk.green(`This will upgrade your current application codebase to JHipster version ${packageJson.version}`));
+        this.log.log(chalk.green(`This will upgrade your current application codebase to JHipster version ${this.#jhipsterVersion}`));
         this.log.log(
           chalk.green(
             'For advanced options, please use the jhipster-migrate blueprint (https://github.com/jhipster/generator-jhipster-migrate/)',
@@ -126,7 +128,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
       },
 
       async assertGitRepository() {
-        const git = this.createGit();
+        const git = this.createSimpleGit();
         if (!(await git.checkIsRepo())) {
           this.log.warn('Current directory is not a git repository. Initializing git.');
           await git.init().add('.').commit('initial commit', ['--allow-empty', '--no-verify']);
@@ -134,7 +136,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
       },
 
       async assertNoLocalChanges() {
-        const result = await this.createGit().status();
+        const result = await this.createSimpleGit().status();
         if (!result.isClean()) {
           throw new Error(
             ` local changes found.\n\tPlease commit/stash them before upgrading\n\t${result.files
@@ -145,7 +147,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
       },
 
       async detectCurrentBranch() {
-        this.actualApplicationBranch = await this.createGit().revparse(['--abbrev-ref', 'HEAD']);
+        this.actualApplicationBranch = await this.createSimpleGit().revparse(['--abbrev-ref', 'HEAD']);
         if (this.actualApplicationBranch === UPGRADE_BRANCH) {
           throw new Error('You are on the upgrade branch, please switch to another branch before upgrading.');
         }
@@ -154,13 +156,13 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
   }
 
   get [BaseGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get default() {
     return this.asDefaultTaskGroup({
       async prepareUpgradeBranch() {
-        const git = this.createGit();
+        const git = this.createSimpleGit();
 
         // Checkout upgrade branch
         try {
@@ -187,12 +189,14 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
           }
           // Regenerate sources
           this.log.info(`Regenerating sources using ${this.executable} executable`);
-          await this.spawn('npx', ['--no', this.executable, ...customCliOptions, ...DEFAULT_CLI_OPTIONS.split(' ')], {
+          // `--` stops npx from parsing the options that follow, like --force, as its own
+          await this.spawn('npx', ['--no', '--', this.executable, ...customCliOptions, ...DEFAULT_CLI_OPTIONS.split(' ')], {
             stdio: this.spawnStdio,
           });
         }
 
         await this.rmRf(`${SERVER_MAIN_RES_DIR}config/tls/keystore.p12`);
+        await this.rmRf(`${SERVER_MAIN_RES_DIR}config/tls/keystore-samples.p12`);
 
         // Commit changes
         await git.add('.').commit(`generated ${UPGRADE_BRANCH} using JHipster ${this.getPackageJsonVersion()}`, ['--no-verify']);
@@ -204,7 +208,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
       },
 
       async prepareSourceBranch() {
-        const git = this.createGit();
+        const git = this.createSimpleGit();
         await git
           .checkout(this.actualApplicationBranch, ['-f'])
           .merge([
@@ -222,7 +226,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
       },
 
       async updateUpgradeBranch() {
-        const git = this.createGit();
+        const git = this.createSimpleGit();
         // Switch back to upgrade branch
         await git.checkout(UPGRADE_BRANCH);
 
@@ -233,9 +237,10 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
         await this.runNonInteractive();
 
         await this.rmRf(`${SERVER_MAIN_RES_DIR}config/tls/keystore.p12`);
+        await this.rmRf(`${SERVER_MAIN_RES_DIR}config/tls/keystore-samples.p12`);
 
         // Commit changes
-        await git.add('.').commit(`generated ${UPGRADE_BRANCH} using JHipster ${packageJson.version}`, ['--no-verify']);
+        await git.add('.').commit(`generated ${UPGRADE_BRANCH} using JHipster ${this.#jhipsterVersion}`, ['--no-verify']);
 
         this.log.info('upgrade commit created');
 
@@ -244,7 +249,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
       },
 
       async upgradeSourceBranch() {
-        const git = this.createGit();
+        const git = this.createSimpleGit();
         await git
           .checkout(this.actualApplicationBranch, ['-f'])
           .merge([UPGRADE_BRANCH, '-m', `upgrade merge of ${UPGRADE_BRANCH} branch into ${this.actualApplicationBranch}`])
@@ -264,13 +269,13 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
   }
 
   get [BaseGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get end() {
     return this.asEndTaskGroup({
       async end() {
-        const diff = await this.createGit().diff(['--name-only', '--diff-filter', 'U']);
+        const diff = await this.createSimpleGit().diff(['--name-only', '--diff-filter', 'U']);
         this.log.ok(chalk.bold('upgraded successfully.'));
         if (diff) {
           this.log.warn(`please fix conflicts listed below and commit!\n${diff}`);
@@ -280,7 +285,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
   }
 
   get [BaseGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   async rmRf(file: string) {
@@ -300,7 +305,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
    * Remove every generated file not related to the generation.
    */
   async cleanUp() {
-    const gitignoreContent = this.readDestination('.gitignore', { defaults: '' }) as string;
+    const gitignoreContent = this.readDestination('.gitignore', { defaults: '' });
     const ignoredFiles = gitignoreContent ? (gitignore(gitignoreContent).patterns ?? []) : [];
     const filesToKeep = new Set(['.yo-rc.json', '.jhipster', 'package.json', 'package-lock.json', 'node_modules', '.git', ...ignoredFiles]);
     for (const file of await readdir(this.destinationPath())) {
@@ -312,7 +317,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
   }
 
   getPackageJsonVersion() {
-    return this.readResourcesPackageJson(this.destinationPath('package.json'))?.devDependencies?.['generator-jhipster'];
+    return this.readResourcesPackageJson(this.destinationPath('package.json'))?.devDependencies?.[GENERATOR_JHIPSTER];
   }
 
   isV7(version: string): boolean {
@@ -326,7 +331,9 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
     const envOptions = { sharedFs, adapter };
     const generatorOptions = { ...inheritedOptions, ...DEFAULT_NON_INTERACTIVE_OPTIONS };
 
-    const envBuilder = await this.createEnvBuilder(envOptions);
+    const envBuilder = await this.createEnvBuilder(envOptions, {
+      disableBlueprints: inherit ? this.options.disableBlueprints : undefined,
+    });
     const env = envBuilder.getEnvironment();
     await env.run([`jhipster:app`], generatorOptions);
   }
@@ -336,7 +343,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
    */
   async checkGitVersion(minVersion?: string): Promise<boolean> {
     try {
-      const rawVersion = await this.createGit().raw('--version');
+      const rawVersion = await this.createSimpleGit().raw('--version');
       const gitVersion = String(rawVersion.match(/(\d+\.\d+\.\d+)/g));
       if (minVersion) {
         return semver.gte(gitVersion, minVersion);

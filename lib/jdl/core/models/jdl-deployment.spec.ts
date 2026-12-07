@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import JDLDeployment from './jdl-deployment.ts';
 
@@ -69,7 +69,6 @@ describe('jdl - JDLDeployment', () => {
         args = {
           deploymentType: 'docker-compose',
           appsFolders: ['foo', 'bar'],
-          // @ts-expect-error FIXME directoryPath is not defined in the type
           directoryPath: '../',
           gatewayType: 'SpringCloudGateway',
           dockerRepositoryName: 'test',
@@ -77,7 +76,7 @@ describe('jdl - JDLDeployment', () => {
         deployment = new JDLDeployment(args);
       });
 
-      it('should stringify its content without default values', () => {
+      it('should stringify its content without default values - snapshot', () => {
         expect(deployment.toString()).toMatchInlineSnapshot(`
 "deployment {
     deploymentType docker-compose
@@ -96,7 +95,6 @@ describe('jdl - JDLDeployment', () => {
         args = {
           deploymentType: 'docker-compose',
           appsFolders: ['foo', 'bar'],
-          // @ts-expect-error FIXME directoryPath is not defined in the type
           directoryPath: '../parent',
           gatewayType: 'SpringCloudGateway',
           dockerRepositoryName: 'test',
@@ -104,7 +102,7 @@ describe('jdl - JDLDeployment', () => {
         deployment = new JDLDeployment(args);
       });
 
-      it('should stringify it', () => {
+      it('should stringify it - snapshot', () => {
         expect(deployment.toString()).toMatchInlineSnapshot(`
 "deployment {
     deploymentType docker-compose

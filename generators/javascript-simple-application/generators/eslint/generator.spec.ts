@@ -16,13 +16,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
-
-import { shouldSupportFeatures, testBlueprintSupport } from '../../../../test/support/tests.ts';
 
 import Generator from './index.ts';
 
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, result } from '#testing';
 
 const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basename(import.meta.dirname)}`;
@@ -49,8 +48,25 @@ describe(`generator - ${generator}`, () => {
       expect(result.sourceCallsArg).toMatchSnapshot();
     });
 
-    it('should compose with generators', () => {
+    it('should compose with generators - snapshot', () => {
       expect(result.getComposedGenerators()).toMatchInlineSnapshot(`[]`);
+    });
+  });
+
+  describe('with fromInit option', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withOptions({ fromInit: true }).withJHipsterConfig();
+    });
+
+    it('should add the dependencies imported by the eslint config', () => {
+      expect(JSON.parse(result.getSnapshot('**/package.json')['package.json'].contents!)).toMatchObject({
+        devDependencies: {
+          'eslint-config-prettier': expect.any(String),
+          'eslint-plugin-prettier': expect.any(String),
+          globals: expect.any(String),
+          jiti: expect.any(String),
+        },
+      });
     });
   });
 });

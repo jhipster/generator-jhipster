@@ -17,14 +17,14 @@
  * limitations under the License.
  */
 
-import { describe, it } from 'esmocha';
+import { describe, it } from 'expect-node';
 import { join } from 'node:path';
 
 import { execa } from 'execa';
 
 import { getPackageRoot } from '../lib/index.ts';
 
-import { basicHelpers as helpers, runResult } from '#testing';
+import { defaultHelpers as helpers, runResult } from '#testing';
 
 const jhipsterCli = join(getPackageRoot(), 'bin/jhipster.cjs');
 
@@ -33,7 +33,8 @@ describe('allows customizing JDL definitions', () => {
     await helpers
       .prepareTemporaryDir()
       .withFiles({
-        '.blueprint/app/index.mjs': `export const command = {
+        '.blueprint/app/index.mjs': 'export {};\n',
+        '.blueprint/app/command.mjs': `export default {
   configs: {
     fooConfig: {
       jdl: {

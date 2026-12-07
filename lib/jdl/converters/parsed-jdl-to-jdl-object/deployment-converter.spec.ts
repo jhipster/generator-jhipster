@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import type JDLDeployment from '../../core/models/jdl-deployment.ts';
 
@@ -27,10 +27,10 @@ describe('jdl - DeploymentConverter', () => {
   describe('convertDeployments', () => {
     describe('when not passing deployments', () => {
       it('should fail', () => {
-        // @ts-expect-error
-        expect(() => convertDeployments()).toThrow(/^Deployments have to be passed so as to be converted\.$/);
+        expect(() => convertDeployments(undefined as any)).toThrow(/^Deployments have to be passed so as to be converted\.$/);
       });
     });
+
     describe('when passing deployments', () => {
       let convertedDeployments: JDLDeployment[];
 
@@ -44,7 +44,7 @@ describe('jdl - DeploymentConverter', () => {
         ]);
       });
 
-      it('should convert them', () => {
+      it('should convert them - snapshot', () => {
         expect(convertedDeployments).toMatchInlineSnapshot(`
 [
   JDLDeployment {
@@ -62,7 +62,6 @@ describe('jdl - DeploymentConverter', () => {
     "istio": undefined,
     "kubernetesServiceType": undefined,
     "monitoring": "no",
-    "serviceDiscoveryType": "consul",
     "storageType": undefined,
   },
 ]

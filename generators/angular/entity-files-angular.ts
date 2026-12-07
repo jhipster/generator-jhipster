@@ -44,6 +44,7 @@ export const angularFiles = {
       condition: generator => !generator.embedded,
       templates: [
         'entities/_entityFolder_/_entityFile_.routes.ts',
+        'entities/_entityFolder_/_entityFile_-screens.spec.ts',
         'entities/_entityFolder_/detail/_entityFile_-detail.html',
         'entities/_entityFolder_/detail/_entityFile_-detail.ts',
         'entities/_entityFolder_/detail/_entityFile_-detail.spec.ts',
@@ -92,7 +93,7 @@ export const writeEntitiesFiles = asWritingEntitiesTask<AngularEntity, AngularAp
 });
 
 export const postWriteEntitiesFiles = asPostWritingEntitiesTask<AngularEntity, AngularApplication, AngularSource>(
-  async function (this, taskParam) {
+  function (this, taskParam) {
     const { application, source } = taskParam;
     const entities = (application.filterEntitiesForClient ?? filterEntitiesForClient)(taskParam.entities).filter(
       entity => !entity.builtInUser && !entity.embedded && !entity.entityClientModelOnly,

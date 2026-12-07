@@ -70,11 +70,21 @@ export type JavaSimpleApplicationPreparingAddedApplicationProperties = {
   srcTestJava: string;
   srcTestResources: string;
   srcTestJavascript: string;
+  /** The folder of the messages of the server, and of their test copies. */
+  serverI18nDir: string;
+  serverI18nTestDir: string;
+  /**
+   * How the file of the messages of each language is named: by the locale suffix of Java (`messages_pt_BR.properties`), which
+   * its message source resolves, when unset, or by the language tag (`messages_pt-br.properties`), the one of the client.
+   */
+  serverI18nFileNaming?: 'javaLocale' | 'languageTag';
 
   javaPackageSrcDir: string;
   javaPackageTestDir: string;
 
   temporaryDir?: string;
+  /** The folder the build tool packages the jar or the war into. */
+  javaPackagingDestDir: string;
 
   reactive: boolean;
   buildToolUnknown?: boolean;
@@ -91,6 +101,7 @@ export type JavaSimpleApplicationPreparingAddedApplicationProperties = {
   optionalOrMonoClassPath: string;
   wrapMono: (className: string) => string;
   listOrFluxClassPath: string;
+  reactivePrefix: string;
   reactorBlock: string;
   reactorBlockOptional: string;
   pageOrFlux: string;
@@ -135,6 +146,8 @@ export const mutateApplicationPreparing = {
   srcTestJava: SERVER_TEST_SRC_DIR,
   srcTestResources: SERVER_TEST_RES_DIR,
   srcTestJavascript: CLIENT_TEST_SRC_DIR,
+  serverI18nDir: ({ srcMainResources }) => `${srcMainResources}i18n/`,
+  serverI18nTestDir: ({ srcTestResources }) => `${srcTestResources}i18n/`,
 
   javaPackageSrcDir: ({ srcMainJava, packageFolder }) => normalizePathEnd(`${srcMainJava}${packageFolder}`),
   javaPackageTestDir: ({ srcTestJava, packageFolder }) => normalizePathEnd(`${srcTestJava}${packageFolder}`),
@@ -148,6 +161,17 @@ export const mutateApplicationPreparing = {
         return 'build/';
       default:
         throw new Error(`Unknown build tool: ${buildTool}`);
+    }
+  },
+  javaPackagingDestDir: ({ buildTool, temporaryDir }, { delayMarker }) => {
+    switch (buildTool) {
+      case 'maven':
+        return temporaryDir;
+      case 'gradle':
+        return `${temporaryDir}libs/`;
+      default:
+        // Delayed for a build tool a blueprint adds, which may set it, else the folder of maven.
+        return delayMarker ?? temporaryDir;
     }
   },
   clientRootDir: '',
@@ -194,6 +218,7 @@ export const mutateApplicationPreparing = {
       ctx.reactive ? `Mono<${className}>` : className,
   listOrFlux: ({ reactive }) => (reactive ? 'Flux' : 'List'),
   listOrFluxClassPath: ({ reactive }) => (reactive ? 'reactor.core.publisher.Flux' : 'java.util.List'),
+  reactivePrefix: ({ reactive }) => (reactive ? 'Reactive' : ''),
   reactorBlock: ({ reactive }) => (reactive ? '.block()' : ''),
   reactorBlockOptional: ({ reactive }) => (reactive ? '.blockOptional()' : ''),
   pageOrFlux: ({ reactive }) => (reactive ? 'Flux' : 'Page'),

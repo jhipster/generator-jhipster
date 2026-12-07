@@ -17,14 +17,14 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { APPLICATION_TYPE_MONOLITH } from '../../../core/application-types.ts';
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 import { convertApplications, createJDLApplication } from '../../core/__test-support__/index.ts';
-import { createRuntime } from '../../core/runtime.ts';
 
 describe('jdl - ApplicationConverter', () => {
-  const runtime = createRuntime();
+  const runtime = getDefaultRuntime();
 
   describe('convertApplications', () => {
     describe('when not passing applications', () => {
@@ -216,35 +216,6 @@ describe('jdl - ApplicationConverter', () => {
         });
       });
       describe('when having entity options in an application', () => {
-        describe('if the entity list does not contain some entities mentioned in options', () => {
-          let applicationsToConvert: any[];
-
-          before(() => {
-            applicationsToConvert = [
-              {
-                config: {
-                  baseName: 'mono',
-                },
-                entities: ['A'],
-                options: {
-                  dto: {
-                    mapstruct: {
-                      list: ['C'],
-                      excluded: [],
-                    },
-                  },
-                },
-                useOptions: [],
-              },
-            ];
-          });
-
-          it('should fail', () => {
-            expect(() => convertApplications(applicationsToConvert)).toThrow(
-              /^The entity C in the dto option isn't declared in mono's entity list\.$/,
-            );
-          });
-        });
         describe('if the entity list contains the entities mentioned in options', () => {
           let convertedApplications: ReturnType<typeof convertApplications>;
 

@@ -1,0 +1,13 @@
+{
+  "configuration": {
+    "title": "Asetukset",
+    "filter": "Suodatus (by prefix)",
+    "table": {
+      "title": "Konfiguraation asetukset",
+      "prefix": "Prefix",
+      "properties": "Asetukset",
+      "property": "Asetus",
+      "value": "Arvo"
+    }
+  }
+}

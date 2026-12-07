@@ -20,24 +20,28 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, Router } from '@angular/router';
 
-import { catchError, EMPTY, Observable, of } from 'rxjs';
+import { EMPTY, Observable, catchError, of } from 'rxjs';
 
 import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
 import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
 
 const <%- entityInstance %>Resolve = (route: ActivatedRouteSnapshot): Observable<null | I<%- entityAngularName %>> => {
+<%_ if (primaryKey.composite) { _%>
+  const { <%- primaryKey.fields.map(field => field.fieldName).join(', ') %> } = route.params;
+<%_ } else { _%>
   const <%- primaryKey.name %> = route.params['<%- primaryKey.name %>'];
-  if (<%- primaryKey.name %>) {
+<%_ } _%>
+  if (<%- primaryKey.fields.map(field => field.fieldName).join(' && ') %>) {
     const router = inject(Router);
     const service = inject(<%- entityAngularName %>Service);
     return service
-      .find(<%- primaryKey.name %>)
+      .find(<%- primaryKey.composite ? `{ ${primaryKey.fields.map(field => field.fieldName).join(', ')} }` : primaryKey.name %>)
       .pipe(
         catchError((error: HttpErrorResponse) => {
           if (error.status === 404) {
-            router.navigate(['404']);
+            void router.navigate(['404']);
           } else {
-            router.navigate(['error']);
+            void router.navigate(['error']);
           }
           return EMPTY;
         }),

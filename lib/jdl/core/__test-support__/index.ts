@@ -19,22 +19,24 @@
 
 import path from 'node:path';
 
-import { getDefaultJDLApplicationConfig, getDefaultRuntime } from '../../../jdl-config/jhipster-jdl-config.ts';
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
+import { getDefaultJDLApplicationConfig } from '../../../jdl-config/jhipster-jdl-config.ts';
 import {
   type JHipsterYoRcContentAndJDLWrapper,
   convertApplicationsToJDL as originalConvertApplicationsToJDL,
 } from '../../converters/json-to-jdl-application-converter.ts';
 import { convertApplications as originalConvertApplications } from '../../converters/parsed-jdl-to-jdl-object/application-converter.ts';
-import { parseFromConfigurationObject as originalParseFromConfigurationObject } from '../../converters/parsed-jdl-to-jdl-object/parsed-jdl-to-jdl-object-converter.ts';
+import {
+  type ParsedJDLRoot,
+  parseFromConfigurationObject as originalParseFromConfigurationObject,
+} from '../../converters/parsed-jdl-to-jdl-object/parsed-jdl-to-jdl-object-converter.ts';
 import {
   createImporterFromContent as originalCreateImporterFromContent,
   createImporterFromFiles as originalCreateImporterFromFiles,
 } from '../../jdl-importer.ts';
-import { createJDLLinterFromContent as originalCreateJDLLinterFromContent } from '../linters/jdl-linter.ts';
 import { createJDLApplication as originalCreateJDLApplication } from '../models/jdl-application-factory.ts';
+import type { JDLRuntime, ParsedJDLApplication } from '../parsing/index.ts';
 import { parseFromContent as originalParseFromContent, parseFromFiles as originalParseFromFiles } from '../readers/jdl-reader.ts';
-import type { ParsedJDLApplication, ParsedJDLRoot } from '../types/parsed.ts';
-import type { JDLRuntime } from '../types/runtime.ts';
 
 const runtime = getDefaultRuntime();
 
@@ -46,8 +48,6 @@ export const createImporterFromFiles = (files: any, configuration?: any) =>
 export const parseFromConfigurationObject = (configuration: ParsedJDLRoot) => originalParseFromConfigurationObject(configuration, runtime);
 export const parseFromFiles = (files: string[]) => originalParseFromFiles(files, runtime);
 export const parseFromContent = (content: string) => originalParseFromContent(content, runtime);
-
-export const createJDLLinterFromContent = (content: string) => originalCreateJDLLinterFromContent(content, runtime);
 
 export const convertApplications = (applications: ParsedJDLApplication[]) => originalConvertApplications(applications, runtime);
 export const createJDLApplication = (config: any, runtime: JDLRuntime, namespaceConfigs?: Record<string, Record<string, any>>) =>

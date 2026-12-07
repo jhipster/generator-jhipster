@@ -17,20 +17,20 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { type PathOrFileDescriptor, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { execaSync } from 'execa';
-import { escapeRegExp } from 'lodash-es';
 
 import { packageJson } from '../../lib/index.ts';
+import { escapeRegExp } from '../../lib/utils/string-utils.ts';
 
-import { basicHelpers as helpers, result as runResult } from '#testing';
+import { result as runResult, skipPrettierHelpers as helpers } from '#testing';
 
 const writeJsonSync = (file: PathOrFileDescriptor, content: any) => writeFileSync(file, JSON.stringify(content, null, 2));
 
-describe('generator - upgrade', function () {
+describe('generator - upgrade', () => {
   describe('default application', () => {
     before(async () => {
       await helpers
@@ -40,7 +40,8 @@ describe('generator - upgrade', function () {
           skipServer: true,
           baseName: 'upgradeTest',
         })
-        .withOptions({ skipGit: false, useVersionPlaceholders: false });
+        // The upgrade reads the version of generator-jhipster in package.json, which a snapshot build leaves out by default.
+        .withOptions({ skipGit: false, useVersionPlaceholders: false, skipJhipsterDependencies: false });
       await helpers.runJHipsterInApplication('upgrade').withSpawnMock().withOptions({ useVersionPlaceholders: false });
     });
 

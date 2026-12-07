@@ -16,14 +16,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
 import { testBootstrapEntities } from '../../../../test/support/bootstrap-tests.ts';
-import { shouldSupportFeatures, testBlueprintSupport } from '../../../../test/support/tests.ts';
 
 import Generator from './index.ts';
 
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, result } from '#testing';
 
 const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basename(import.meta.dirname)}`;
@@ -31,6 +31,18 @@ const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basenam
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator, { bootstrapGenerator: true }));
+
+  describe('with a relational database it does not support', () => {
+    it('should fail', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withJHipsterConfig({ prodDatabaseType: 'sqlite', devDatabaseType: 'sqlite' } as any),
+      ).rejects.toThrow('Database sqlite is not supported by Spring Boot');
+    });
+  });
 
   describe('with defaults options', () => {
     before(async () => {
@@ -45,7 +57,7 @@ describe(`generator - ${generator}`, () => {
       expect(result.sourceCallsArg).toMatchSnapshot();
     });
 
-    it('should compose with generators', () => {
+    it('should compose with generators - snapshot', () => {
       expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
     });
   });

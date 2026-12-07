@@ -18,6 +18,7 @@
  */
 
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
+import commonCommand from '../common/command.ts';
 
 const command = {
   arguments: {
@@ -50,7 +51,8 @@ const command = {
       scope: 'generator',
     },
     ignoreApplication: {
-      description: 'Ignores application generation',
+      description:
+        'Ignores application generation; false generates the application of the current folder with the entities of a jdl without application',
       cli: {
         type: Boolean,
       },
@@ -79,10 +81,8 @@ const command = {
       scope: 'generator',
     },
     skipUserManagement: {
-      description: 'Skip the user management module during app generation',
-      cli: {
-        type: Boolean,
-      },
+      // common owns this option; spread it so both declarations carry the same jdl spec
+      ...commonCommand.configs.skipUserManagement,
       scope: 'generator',
     },
   },

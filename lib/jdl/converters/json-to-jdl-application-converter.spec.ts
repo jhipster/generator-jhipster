@@ -17,16 +17,16 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { APPLICATION_TYPE_MONOLITH } from '../../core/application-types.ts';
+import { getDefaultRuntime } from '../../jdl-config/jdl-runtime.ts';
 import { convertApplicationsToJDL } from '../core/__test-support__/index.ts';
 import { createJDLApplication } from '../core/models/jdl-application-factory.ts';
 import JDLObject from '../core/models/jdl-object.ts';
-import { createRuntime } from '../core/runtime.ts';
 
 describe('jdl - JSONToJDLApplicationConverter', () => {
-  const runtime = createRuntime();
+  const runtime = getDefaultRuntime();
 
   describe('convert', () => {
     describe('when not passing any argument', () => {

@@ -16,9 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { lowerFirst } from 'lodash-es';
-
-import { APPLICATION_TYPE_MICROSERVICE } from '../../../core/application-types.ts';
+import { APPLICATION_TYPE_MICROSERVICE, type ApplicationType } from '../../../core/application-types.ts';
+import { lowerFirst } from '../../../utils/string-utils.ts';
 import { binaryOptions } from '../../core/built-in-options/index.ts';
 import type { JDLEntity } from '../../core/models/index.ts';
 import type JDLApplication from '../../core/models/jdl-application.ts';
@@ -27,13 +26,12 @@ import type JDLField from '../../core/models/jdl-field.ts';
 import JDLObject from '../../core/models/jdl-object.ts';
 import type JDLValidation from '../../core/models/jdl-validation.ts';
 import type {
+  JDLRuntime,
   ParsedJDLAnnotation,
   ParsedJDLApplications,
   ParsedJDLEntity,
   ParsedJDLEntityField,
-  ParsedJDLRoot,
-} from '../../core/types/parsed.ts';
-import type { JDLRuntime } from '../../core/types/runtime.ts';
+} from '../../core/parsing/index.ts';
 
 import { convertApplications } from './application-converter.ts';
 import { convertDeployments } from './deployment-converter.ts';
@@ -45,6 +43,15 @@ import { convertRelationships } from './relationship-converter.ts';
 import { convertValidations } from './validation-converter.ts';
 
 let parsedContent: ParsedJDLApplications;
+/** What the reader hands the converter: the parsed jdl, and the application it is imported for. */
+export type ParsedJDLRoot = {
+  parsedContent: ParsedJDLApplications;
+  document?: ParsedJDLApplications; // deprecated
+  entities?: ParsedJDLEntity[];
+  applicationType?: ApplicationType;
+  applicationName?: string;
+};
+
 let configuration: ParsedJDLRoot;
 let jdlObject: JDLObject;
 let entityNames: string[];
@@ -115,12 +122,12 @@ function fillClassesAndFields(): void {
 
 function getJDLFieldsFromParsedEntity(entity: ParsedJDLEntity): JDLField[] {
   const fields: JDLField[] = [];
-  const arr = entity.body || [];
+  const arr = entity.body ?? [];
   for (const item of arr) {
     const field = item;
     const jdlField = convertField(field);
     jdlField.validations = getValidations(field);
-    jdlField.options = convertAnnotationsToOptions(field.annotations || []);
+    jdlField.options = convertAnnotationsToOptions(field.annotations ?? []);
     fields.push(jdlField);
   }
   return fields;

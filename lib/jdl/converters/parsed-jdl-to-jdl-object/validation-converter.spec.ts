@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import type JDLValidation from '../../core/models/jdl-validation.ts';
 
@@ -39,7 +39,7 @@ describe('jdl - ValidationConverter', () => {
           convertedJDLValidations = convertValidations([{ key: 'min', value: 0 }], name => name);
         });
 
-        it('should convert it', () => {
+        it('should convert it - snapshot', () => {
           expect(convertedJDLValidations).toMatchInlineSnapshot(`
 [
   JDLValidation {
@@ -100,10 +100,19 @@ describe('jdl - ValidationConverter', () => {
             valueFromTheConvertedValidation = convertedJDLValidations[0].value;
           });
 
-          it('should format it', () => {
-            expect(valueFromTheConvertedValidation).toMatch("/[A-Z\\\\']/\\");
+          it('should escape the quotes', () => {
+            expect(valueFromTheConvertedValidation).toBe(String.raw`/[A-Z\']/`);
           });
         });
+        for (const [value, expected] of [
+          ["(^[a-z ,.'-]+$)", String.raw`(^[a-z ,.\'-]+$)`],
+          ["'a'b'", String.raw`\'a\'b\'`],
+          [String.raw`a\'b'c`, String.raw`a\'b\'c`],
+        ]) {
+          it(`should convert ${value} to ${expected}`, () => {
+            expect(convertValidations([{ key: 'pattern', value }], name => name)[0].value).toBe(expected);
+          });
+        }
       });
       describe('having one falsy element', () => {
         let convertedJDLValidations: JDLValidation[];
@@ -113,7 +122,7 @@ describe('jdl - ValidationConverter', () => {
           convertedJDLValidations = convertValidations([null, { key: 'min', value: 0 }, undefined], name => name);
         });
 
-        it('should ignore it', () => {
+        it('should ignore it - snapshot', () => {
           expect(convertedJDLValidations).toMatchInlineSnapshot(`
 [
   JDLValidation {

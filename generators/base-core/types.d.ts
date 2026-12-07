@@ -19,9 +19,26 @@
 import type { BaseFeatures as YeomanFeatures, BaseOptions as YeomanOptions } from 'yeoman-generator';
 
 import type { JHipsterCommandDefinition, JHipsterConfigs } from '../../lib/command/types.ts';
-import type { JDLApplicationConfig } from '../../lib/jdl/core/types/parsing.ts';
+import type { JDLDefinitions } from '../../lib/jdl/core/parsing/index.ts';
 
 export type GenericTask<ThisType, Arg1Type> = (this: ThisType, arg1: Arg1Type) => unknown;
+
+/**
+ * The tasks of a priority by name, as a generator hands them to the environment. The type of the parameter of a task is
+ * of no use to a consumer of the generator, and leaving it out of the declaration of every priority keeps the
+ * declaration of a generator small: a blueprint that compiles with `skipLibCheck: false` checks those declarations, and
+ * the structural type of a task parameter is large enough to exhaust the heap of the compiler. The names are kept, so
+ * the tasks a priority holds stay visible to whoever overrides it.
+ */
+export type TaskGroup<Names extends PropertyKey = string> = Record<Names, GenericTask<any, any>>;
+
+/**
+ * The custom objects of a generator by name, with the type of their getters: the ones of the names it declares as the
+ * `customObjectNames` type, the names of its `customObjects` feature:
+ * `declare readonly customObjectNames: readonly ['service']`.
+ */
+export type CustomObjectsOf<G> =
+  G extends { readonly customObjectNames: readonly (infer N)[] } ? { [K in N & keyof G]: G[K] } : Record<never, never>;
 
 export type Config = {
   defaultCommand?: string;
@@ -40,8 +57,11 @@ export type Options = YeomanOptions & {
 
   skipPriorities?: string[];
 
-  /** @experimental */
-  jdlDefinition?: JDLApplicationConfig;
+  /**
+   * The definitions of the jdl, the JHipster ones completing those not passed.
+   * @experimental
+   */
+  jdlDefinitions?: Partial<JDLDefinitions>;
   /** @experimental */
   commandsConfigs?: JHipsterConfigs;
 
@@ -52,9 +72,23 @@ export type Options = YeomanOptions & {
 
 export type Features = YeomanFeatures & {
   /**
+   * Custom objects, like `[{ name: 'service' }]`, each with its phases before the `before` priority, the post preparing
+   * one by default: `loadingService`, `preparingService` and `postPreparingService`, with the `service` object. The
+   * generator implements the `service` getter giving the object.
+   */
+  customObjects?: { name: string; before?: string }[];
+
+  /**
    * Wraps write context and shows removed fields and replacements if exists.
    */
   jhipster7Migration?: boolean | 'verbose' | 'silent';
+
+  /**
+   * Whether the entities the writing priorities of a generator get have the content type field next to each blob of a
+   * file, true by default: the server templates of JHipster write the content type through it, the clients skip it, a
+   * skipClient field. false leaves that field out, for templates that write the content type from the blob field.
+   */
+  contentTypeFields?: boolean;
 
   /**
    * Indicates that the generators extends base.
@@ -82,6 +116,14 @@ export type Features = YeomanFeatures & {
    * Defaults to true for built-in generator-jhipster generators and false for blueprints.
    */
   queueCommandTasks?: boolean;
+
+  /**
+   * Delegate the tasks of the generator to a blueprint replacing it (not side-by-side), whatever its priority getters return.
+   * A generator that does not take blueprints, or runs its tasks with them, sets it to false.
+   *
+   * Defaults to true.
+   */
+  autoDelegateToBlueprint?: boolean;
 
   /**
    * Queue tasks to load and prepare properties from command.

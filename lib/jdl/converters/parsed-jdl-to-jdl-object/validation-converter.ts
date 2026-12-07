@@ -19,7 +19,7 @@
 
 import { validations } from '../../core/built-in-options/index.ts';
 import JDLValidation from '../../core/models/jdl-validation.ts';
-import type { ParsedJDLValidation } from '../../core/types/parsed.ts';
+import type { ParsedJDLValidation } from '../../core/parsing/index.ts';
 
 const {
   Validations: { PATTERN },
@@ -72,14 +72,6 @@ function convertValidation(
 }
 
 function formatThePatternValidationValue(value: string): string {
-  if (!value.includes("'")) {
-    return value;
-  }
-  const chunks = value.split("'").map(chunk => {
-    if (!chunk.endsWith('\\')) {
-      return `${chunk}\\`;
-    }
-    return chunk;
-  });
-  return chunks.join(String.raw`\'`);
+  // Escape every quote that is not escaped yet.
+  return value.replaceAll(/(?<!\\)'/g, String.raw`\'`);
 }

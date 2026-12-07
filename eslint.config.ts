@@ -1,16 +1,15 @@
 import js from '@eslint/js';
-import stylistic from '@stylistic/eslint-plugin';
-import { type Config, defineConfig } from 'eslint/config';
+import { defineConfig } from 'eslint/config';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
-import ejs from 'eslint-plugin-ejs-templates';
 import imports from 'eslint-plugin-import-x';
 import n from 'eslint-plugin-n';
 import prettier from 'eslint-plugin-prettier/recommended';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 
-import { jsRules } from './lib/eslint/base.ts';
-import jhipster from './lib/eslint/index.ts';
+import { ECMASCRIPT_VERSION } from './lib/constants/jhipster.ts';
+import { ejsTemplates } from './lib/eslint/ejs-templates.ts';
+import jhipster, { plugin as jhipsterPlugin } from './lib/eslint/index.ts';
 
 const tsFiles = ['**/*.{ts,mts,cts}'];
 const jsFiles = ['**/*.{js,cjs,mjs}'];
@@ -19,15 +18,13 @@ const jsTsFiles = [...jsFiles, ...tsFiles];
 export default defineConfig(
   {
     files: jsTsFiles,
+    extends: [js.configs.recommended],
     languageOptions: {
-      ecmaVersion: 2022,
+      ecmaVersion: ECMASCRIPT_VERSION,
       sourceType: 'module',
       globals: {
         ...globals.node,
       },
-    },
-    rules: {
-      ...js.configs.recommended.rules,
     },
   },
   { ignores: ['dist', 'docs'] },
@@ -43,10 +40,24 @@ export default defineConfig(
     },
   },
   {
+    files: ['generators/**/generator.ts'],
+    ignores: [
+      // The base classes define the priority API itself: each `as<Priority>TaskGroup` helper is deliberately
+      // paired with the priority it types, so their members are not in running order and are not meant to be.
+      // Their plain priority getters are the defaults subclasses override, so they are not registered there either.
+      'generators/base/generator.ts',
+      'generators/base-*/generator.ts',
+    ],
+    plugins: { jhipster: jhipsterPlugin },
+    rules: {
+      'jhipster/no-unregistered-task-group': 'error',
+      'jhipster/task-group-order': 'error',
+    },
+  },
+  {
     files: tsFiles,
     extends: [ts.configs.recommended, ts.configs.stylistic],
     languageOptions: {
-      parser: ts.parser,
       parserOptions: {
         project: ['./tsconfig.spec.json'],
       },
@@ -59,10 +70,10 @@ export default defineConfig(
       '@typescript-eslint/no-unnecessary-type-conversion': 'error',
       '@typescript-eslint/consistent-type-definitions': 'off',
       '@typescript-eslint/no-unnecessary-type-assertion': 'error',
-      '@typescript-eslint/no-unnecessary-type-arguments': 'off',
       '@typescript-eslint/prefer-readonly': 'error',
       '@typescript-eslint/no-redundant-type-constituents': 'error',
       '@typescript-eslint/no-import-type-side-effects': 'error',
+      '@typescript-eslint/prefer-nullish-coalescing': ['error', { ignorePrimitives: true }],
       '@typescript-eslint/no-empty-function': 'off',
       '@typescript-eslint/no-unused-vars': [
         'error',
@@ -78,27 +89,36 @@ export default defineConfig(
       ],
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-this-alias': 'off',
-      'no-redeclare': 'off',
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'lodash-es',
+              message: "Import the module of the function, like 'lodash-es/camelCase.js': the index imports every module of lodash-es.",
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
     },
   },
   {
     files: ['**/*.spec.ts'],
     rules: {
       '@typescript-eslint/ban-ts-comment': 'off',
-      '@typescript-eslint/no-unused-expressions': 'off',
+    },
+  },
+  {
+    files: ['**/*.spec.ts'],
+    plugins: { jhipster: jhipsterPlugin },
+    rules: {
+      'jhipster/snapshot-test-name': 'error',
     },
   },
   {
     files: jsTsFiles,
-    ...(imports.flatConfigs.recommended as Config),
-    ...(imports.flatConfigs.typescript as Config),
-    languageOptions: {
-      // import plugin does not use ecmaVersion and sourceType from languageOptions object
-      parserOptions: {
-        ecmaVersion: 2022,
-        sourceType: 'module',
-      },
-    },
+    extends: [imports.flatConfigs.recommended, imports.flatConfigs.typescript],
     settings: {
       'import-x/resolver-next': [createTypeScriptImportResolver()],
     },
@@ -111,13 +131,12 @@ export default defineConfig(
   {
     files: jsTsFiles,
     rules: {
-      eqeqeq: ['error', 'smart'],
       'logical-assignment-operators': 'error',
       'no-use-before-define': ['error', 'nofunc'],
       'no-multi-str': 'error',
-      'no-irregular-whitespace': 'error',
       'no-console': 'error',
       'no-template-curly-in-string': 'error',
+      'no-useless-concat': 'error',
       'no-nested-ternary': 'error',
       'no-restricted-syntax': [
         'error',
@@ -138,29 +157,5 @@ export default defineConfig(
     },
   },
   prettier,
-  ejs.configs.customize(
-    {
-      html: 'never',
-      prettierBlocklist: true,
-      stylisticBlocklist: true,
-      experimental: true,
-      allowedGlobals: ['wrapMono', 'generateEntityClientEnumImports', 'getOriginalField', 'generateFakeData', 'parseInt'],
-    },
-    stylistic.configs.customize({
-      jsx: false,
-      semi: true,
-    }),
-    {
-      rules: {
-        ...js.configs.recommended.rules,
-        ...jsRules,
-        'no-negated-condition': 'error',
-        'no-extra-parens': ['error', 'all', { nestedBinaryExpressions: false, ternaryOperandBinaryExpressions: false }],
-        'prefer-destructuring': ['error', { array: false, object: true }],
-        '@stylistic/quotes': ['error', 'single', { avoidEscape: true, allowTemplateLiterals: 'never' }],
-        '@stylistic/comma-dangle': ['error', 'always-multiline'],
-        '@stylistic/no-mixed-operators': 'off',
-      },
-    },
-  ),
+  ejsTemplates({ allowedGlobals: ['wrapMono', 'relativeDir'] }),
 );

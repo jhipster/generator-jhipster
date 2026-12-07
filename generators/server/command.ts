@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
+import { ALPHANUMERIC_PATTERN } from '../../lib/constants/jdl.ts';
 
 import { getDBTypeFromDBValue } from './support/database.ts';
 
@@ -27,6 +28,10 @@ const command = {
       cli: {
         type: Boolean,
       },
+      jdl: {
+        type: 'boolean',
+        tokenType: 'BOOLEAN',
+      },
       scope: 'storage',
     },
     searchEngine: {
@@ -34,11 +39,16 @@ const command = {
       cli: {
         type: String,
       },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
       choices: ['no', 'elasticsearch', 'couchbase'],
       scope: 'storage',
     },
     skipCheckLengthOfIdentifier: {
-      description: 'Skip check the length of the identifier, only for recent Oracle databases that support 30+ characters metadata',
+      description: 'Skip checking the length of the identifier, only for recent Oracle databases that support 30+ characters metadata',
       cli: {
         type: Boolean,
       },
@@ -48,13 +58,6 @@ const command = {
       description: 'Skip generation of fake data for development',
       cli: {
         type: Boolean,
-      },
-      scope: 'storage',
-    },
-    websocket: {
-      description: 'Provide websocket option for the application when skipping server side generation',
-      cli: {
-        type: String,
       },
       scope: 'storage',
     },
@@ -84,6 +87,11 @@ const command = {
         type: String,
         hide: true,
       },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
       choices: ['sql', 'mongodb', 'couchbase', 'cassandra', 'neo4j', 'no'],
       scope: 'storage',
     },
@@ -91,6 +99,11 @@ const command = {
       description: 'Development database',
       cli: {
         type: String,
+      },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
       },
       choices: ['postgresql', 'mysql', 'mariadb', 'oracle', 'mssql', 'h2Disk', 'h2Memory'],
       scope: 'storage',
@@ -100,8 +113,20 @@ const command = {
         type: String,
         hide: true,
       },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
       choices: ['postgresql', 'mysql', 'mariadb', 'oracle', 'mssql'],
       scope: 'storage',
+    },
+  },
+  field: {
+    types: {
+      // The Joda-Time types of old applications, the server generator migrates them to Instant.
+      Date: { validations: ['required', 'unique'], deprecated: 'use Instant, which it is migrated to' },
+      DateTime: { validations: ['required', 'unique'], deprecated: 'use Instant, which it is migrated to' },
     },
   },
   import: ['common', 'spring-boot'],

@@ -19,18 +19,21 @@
 
 import assert from 'node:assert';
 import { randomInt } from 'node:crypto';
-import { isAbsolute, join, relative } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, extname, isAbsolute, join, relative } from 'node:path';
 import { mock } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
 import type { BaseGenerator as YeomanGenerator, GetGeneratorConstructor } from '@yeoman/types';
-import { merge, pick, snakeCase } from 'lodash-es';
+import merge from 'lodash-es/merge.js';
+import pick from 'lodash-es/pick.js';
 import type { EmptyObject } from 'type-fest';
 import type Environment from 'yeoman-environment';
 import type { EnvironmentOptions } from 'yeoman-environment';
 import { RunContext, type RunContextSettings, type RunResult, YeomanTest, createHelpers, result } from 'yeoman-test';
 
-import EnvironmentBuilder, { generatorsLookup, jhipsterGeneratorsLookup } from '../../cli/environment-builder.ts';
+import EnvironmentBuilder from '../../cli/environment-builder.ts';
 import type JHipsterCommand from '../../cli/jhipster-command.ts';
 import { buildJHipster, createProgram } from '../../cli/program.ts';
 import type { CliCommand } from '../../cli/types.ts';
@@ -44,13 +47,14 @@ import { CONTEXT_DATA_APPLICATION_KEY, CONTEXT_DATA_SOURCE_KEY } from '../../gen
 import type { PRIORITY_NAMES as WORKSPACES_PRIORITY_NAMES } from '../../generators/base-workspaces/priorities.ts';
 import { JHIPSTER_CONFIG_DIR } from '../../generators/generator-constants.ts';
 import type GeneratorsByNamespace from '../../generators/types.ts';
-import { getPackageRoot, isDistFolder } from '../index.ts';
-import { getDefaultJDLApplicationConfig } from '../jdl-config/jhipster-jdl-config.ts';
+import { getPackageRoot, packageJson } from '../index.ts';
 import type { Entity } from '../jhipster/types/entity.ts';
 import type { Relationship } from '../jhipster/types/relationship.d.ts';
+import { getJHipsterStore } from '../resolver/lookups.ts';
 import type { ApplicationAll } from '../types/application-all.ts';
 import type { ConfigAll as ApplicationConfiguration, OptionsAll } from '../types/command-all.ts';
-import getGenerator, { getGeneratorRelativeFolder } from '../utils/get-generator.ts';
+import { normalizeBlueprintName } from '../utils/blueprint-name.ts';
+import getGenerator from '../utils/get-generator.ts';
 import {
   createDelayedMutationContext,
   createJHipsterLogger,
@@ -58,6 +62,8 @@ import {
   normalizePath,
   normalizePathEnd,
 } from '../utils/index.ts';
+import { packageNameToNamespace } from '../utils/namespace.ts';
+import { snakeCase } from '../utils/string-utils.ts';
 
 type WithJHipsterGenerators = {
   /**
@@ -112,11 +118,6 @@ const runResult = result as JHipsterRunResult<BaseApplicationGenerator>;
 const coreRunResult = result as JHipsterRunResult;
 
 /**
- * @deprecated see typedResult
- */
-export const resultWithGenerator = <T extends BaseCoreGenerator>(): JHipsterRunResult<T> => runResult as unknown as JHipsterRunResult<T>;
-
-/**
  * Custom typedResult that returns a JHipsterRunResult instead of RunResult
  */
 export const typedResult = <T extends BaseCoreGenerator>(): JHipsterRunResult<T> => runResult as unknown as JHipsterRunResult<T>;
@@ -128,7 +129,12 @@ const allGenerators: (keyof GeneratorsByNamespace)[] = lookupGeneratorsWithNames
   .map(gen => `jhipster:${gen.namespace}`)
   .sort() as (keyof GeneratorsByNamespace)[];
 const filterBootstrapGenerators = (gen: keyof GeneratorsByNamespace): boolean =>
-  !gen.startsWith('jhipster:bootstrap-') && !gen.endsWith(':bootstrap') && gen !== 'jhipster:project-name';
+  !gen.startsWith('jhipster:bootstrap-') &&
+  !gen.endsWith(':bootstrap') &&
+  // A generator whose name ends in `-bootstrap` prepares the application, like one whose namespace is `:bootstrap`: a
+  // mock of it drops the properties every generator composing it reads, and the failure surfaces far from its cause.
+  !gen.endsWith('-bootstrap') &&
+  gen !== 'jhipster:project-name';
 const composedGeneratorsToCheck = allGenerators
   .filter(filterBootstrapGenerators)
   .filter(gen => !['jhipster:bootstrap', 'jhipster:project-name'].includes(gen));
@@ -182,7 +188,7 @@ const createFiles = (workspaceFolder: string, configuration: Record<string, unkn
   }
   workspaceFolder = workspaceFolder ? normalizePathEnd(workspaceFolder) : workspaceFolder;
   const entityFiles =
-    entities ? Object.fromEntries(entities?.map(entity => [`${workspaceFolder}${JHIPSTER_CONFIG_DIR}/${entity.name}.json`, entity])) : {};
+    entities ? Object.fromEntries(entities.map(entity => [`${workspaceFolder}${JHIPSTER_CONFIG_DIR}/${entity.name}.json`, entity])) : {};
   configuration = { entities: entities?.map(e => e.name), ...configuration };
   return {
     [`${workspaceFolder}.yo-rc.json`]: { 'generator-jhipster': configuration },
@@ -306,7 +312,21 @@ class JHipsterRunContext<Generator extends YeomanGenerator = BaseCoreGenerator, 
   }
 
   /**
-   * Use configured default blueprint.
+   * Runs with the blueprint configured by `defineDefaults`, from its package at `blueprintPackagePath` instead of an installed one.
+   *
+   * The generators of the package are registered (lookup) and the blueprint is passed as the `blueprint` option, so JHipster
+   * composes with them as it does with an installed blueprint.
+   *
+   * JHipster looks the generators of a blueprint up by the namespace of the blueprint name: `jhipster-foo:app` for the
+   * blueprint `generator-jhipster-foo`. Yeoman registers the generators of the package by the namespace of the name of its
+   * package.json. Both are the same for a checkout of the blueprint itself, but not for a checkout published under another
+   * name, like `@scope/jhipster-foo`, whose generators Yeoman registers as `@scope/jhipster-foo:app`.
+   * In that case the namespaces of the package are renamed to the ones of the blueprint: `@scope/jhipster-foo:app` is
+   * registered as `jhipster-foo:app`.
+   *
+   * @example
+   * await defineDefaults({ blueprint: 'generator-jhipster-foo', blueprintPackagePath: process.cwd() });
+   * await helpers.runJHipster('app').withConfiguredBlueprint();
    */
   withConfiguredBlueprint(): this {
     const { blueprint, blueprintPackagePath, entrypointGenerator } = helpersDefaults;
@@ -317,9 +337,22 @@ class JHipsterRunContext<Generator extends YeomanGenerator = BaseCoreGenerator, 
       this.withOptions({ entrypointGenerator });
     }
 
+    // The namespace Yeoman registers the generators of the package with, like `@scope/jhipster-foo`.
+    const packageName: string | undefined = JSON.parse(readFileSync(join(blueprintPackagePath, 'package.json'), 'utf8')).name;
+    const packageNamespace = packageName ? packageNameToNamespace(packageName) : undefined;
+    // The namespace JHipster looks the generators of the blueprint up with, like `jhipster-foo`.
+    const blueprintNamespace = packageNameToNamespace(normalizeBlueprintName(blueprint));
+    // When they differ, `@scope/jhipster-foo:<generator>` is registered as `jhipster-foo:<generator>`, other namespaces unchanged.
+    const customizeNamespace =
+      packageNamespace && packageNamespace !== blueprintNamespace ?
+        (namespace?: string) =>
+          namespace?.startsWith(`${packageNamespace}:`) ? `${blueprintNamespace}${namespace.slice(packageNamespace.length)}` : namespace
+      : undefined;
+
     return this.withLookups([
       {
         packagePaths: [blueprintPackagePath],
+        ...(customizeNamespace ? { customizeNamespace } : {}),
       },
     ]).withOptions({
       blueprint: [blueprint],
@@ -338,9 +371,7 @@ class JHipsterRunContext<Generator extends YeomanGenerator = BaseCoreGenerator, 
       {},
       {
         get(target: any, name: string) {
-          if (!target[name]) {
-            target[name] = defaultMockFactory();
-          }
+          target[name] ??= defaultMockFactory();
           return target[name];
         },
         set(target: any, property: string, value: any) {
@@ -373,12 +404,20 @@ class JHipsterRunContext<Generator extends YeomanGenerator = BaseCoreGenerator, 
     });
   }
 
-  // Register importModule to have actual command for command lookups.
+  // Register the sibling modules of the actual generators, for the command lookups.
   override withMockedGenerators(generators: string[]): this {
     return super.withMockedGenerators(generators).onEnvironment(env => {
       for (const gen of generators.filter(gen => gen.startsWith('jhipster:'))) {
         const meta = (env as any).store.getMeta(gen);
-        meta!.importModule = () => import(pathToFileURL(getGenerator(gen)).href);
+        const generatorPath = getGenerator(gen);
+        const siblingPath = (name: string) => {
+          const path = join(dirname(generatorPath), `${name}${extname(generatorPath)}`);
+          return existsSync(path) ? path : undefined;
+        };
+        meta!.requireSibling = (name: string) => {
+          const path = siblingPath(name);
+          return path ? createRequire(import.meta.url)(path) : undefined;
+        };
       }
     });
   }
@@ -408,15 +447,9 @@ class JHipsterRunContext<Generator extends YeomanGenerator = BaseCoreGenerator, 
   withJHipsterGenerators(options: WithJHipsterGenerators = {}): this {
     const { useDefaultMocks, useMock = useDefaultMocks ? filterBootstrapGenerators : () => false } = options;
     const mockedGenerators = allGenerators.filter(useMock).filter(gen => this.Generator !== gen);
-    const actualGenerators = allGenerators.filter(gen => !mockedGenerators.includes(gen));
-    const prefix = isDistFolder() ? 'dist/' : '';
-    const filePatterns = actualGenerators.map(ns => getGeneratorRelativeFolder(ns)).map(path => `${prefix}${path}/index.{j,t}s`);
-    return this.withMockedGenerators(mockedGenerators).withLookups({
-      packagePaths: [getPackageRoot()],
-      // @ts-expect-error lookups is not exported by @yeoman/types
-      lookups: jhipsterGeneratorsLookup,
-      filePatterns,
-    });
+    // The environment gets the jhipster generators from a clone of the jhipster store, the mocked ones replacing theirs.
+    (this.envOptions as JHipsterEnvironmentOptions).jhipsterStore = true;
+    return this.withMockedGenerators(mockedGenerators);
   }
 
   withGradleBuildTool(): this {
@@ -530,6 +563,8 @@ plugins {
         const priority = coreGenerator._queues[priorityName];
         const queueName = priority.queueName ?? priority.priorityName;
         coreGenerator.queueTask({
+          // The task is added on purpose, run it even when the priority is skipped.
+          ignoreSkipPriorities: true,
           taskName: `test-task${randomInt(1000)}`,
           queueName,
           method,
@@ -606,15 +641,19 @@ class JHipsterTest<JHipsterTestGenerator extends YeomanGenerator = BaseCoreGener
         jhipsterSettings,
       );
     }
-    const generatorSpec =
-      !isAbsolute(jhipsterGenerator) && !jhipsterGenerator.startsWith('@') ? toJHipsterNamespace(jhipsterGenerator) : jhipsterGenerator;
+    const jhipsterNamespace =
+      !isAbsolute(jhipsterGenerator) && !jhipsterGenerator.startsWith('@') ? toJHipsterNamespace(jhipsterGenerator) : undefined;
+    const generatorSpec = jhipsterNamespace ?? jhipsterGenerator;
     const isRunJHipster = (opt: any): opt is RunJHipster | undefined =>
       envOptions === undefined && (opt === undefined || 'useMock' in opt || 'useDefaultMocks' in opt || 'prepareEnvironment' in opt);
     if (isRunJHipster(settings)) {
       return this.run<Generator>(generatorSpec).withJHipsterContextOptions(settings);
     }
 
-    return this.run<Generator>(getGenerator(generatorSpec), settings, envOptions).withJHipsterGenerators().withCommandName();
+    // Register the generator under its jhipster namespace, yeoman would derive it from the path, which depends on the folder name.
+    return this.run<Generator>(getGenerator(generatorSpec), { namespace: jhipsterNamespace, ...settings }, envOptions)
+      .withJHipsterGenerators()
+      .withCommandName();
   }
 
   runCli<Generator extends JHipsterTestGenerator = JHipsterTestGenerator>(
@@ -658,7 +697,12 @@ class JHipsterTest<JHipsterTestGenerator extends YeomanGenerator = BaseCoreGener
     settings?: RunContextSettings,
     envOptions?: EnvironmentOptions,
   ): JHipsterRunContext<Generator> {
-    const context = runResult.create(getGenerator(jhipsterGenerator), settings, envOptions) as JHipsterRunContext<Generator>;
+    // Register the generator under its jhipster namespace, yeoman would derive it from the path, which depends on the folder name.
+    const context = runResult.create(
+      getGenerator(jhipsterGenerator),
+      { namespace: toJHipsterNamespace(jhipsterGenerator), ...settings },
+      envOptions,
+    ) as JHipsterRunContext<Generator>;
     return context.withJHipsterGenerators();
   }
 
@@ -692,14 +736,17 @@ class JHipsterTest<JHipsterTestGenerator extends YeomanGenerator = BaseCoreGener
 
       rootGeneratorName(): string {
         // Force fromBlueprint to be false.
-        return 'generator-jhipster';
+        return packageJson.name;
       }
 
       get [BaseGenerator.INITIALIZING]() {
         return {};
       }
     }
-    return this.runJHipster(blueprintNS).withGenerators([[BlueprintedGenerator, { namespace: blueprintNS }]]);
+    // Registered in the package of jhipster: its meta tells the version of JHipster, as the one of a jhipster generator.
+    return this.runJHipster(blueprintNS).withGenerators([
+      [BlueprintedGenerator, { namespace: blueprintNS, packagePath: getPackageRoot() }],
+    ]);
   }
 
   override create<GeneratorType extends YeomanGenerator = JHipsterTestGenerator>(
@@ -731,10 +778,16 @@ class JHipsterTest<JHipsterTestGenerator extends YeomanGenerator = BaseCoreGener
     });
   }
 
-  async createEnv(options: EnvironmentOptions): Promise<Environment> {
-    return EnvironmentBuilder.create(options).getEnvironment();
+  createEnv({ jhipsterStore, ...options }: JHipsterEnvironmentOptions): Promise<Environment> {
+    // Only the generators of the test, unless it asks for the jhipster ones. The environment works on a clone of the
+    // store: the environment options are passed on to the next run of a run result, the generators a run registers are not.
+    const store = getJHipsterStore({ empty: !jhipsterStore });
+    return Promise.resolve(EnvironmentBuilder.create({ store, ...options }).getEnvironment());
   }
 }
+
+/** The environment options of a test run: `jhipsterStore` gives the environment the jhipster generators. */
+type JHipsterEnvironmentOptions = EnvironmentOptions & { jhipsterStore?: boolean };
 
 type MergeableHelperOptions = Pick<
   Parameters<typeof createHelpers<YeomanTest>>[0],
@@ -749,15 +802,9 @@ const helpersPresets: Record<Presets | 'jhipster', MergeableHelperOptions> = {
     settings: { forwardCwd: true },
     generatorOptions: {
       skipInstall: true,
-      // TODO remove jdlDefinition.
-      jdlDefinition: getDefaultJDLApplicationConfig(),
     },
     environmentOptions: {
       dryRun: false,
-      generatorLookupOptions: {
-        // Default to lookup for source generators only inside tests.
-        lookups: generatorsLookup,
-      },
       sharedOptions: {
         useVersionPlaceholders: true,
         reproducible: true,
@@ -831,7 +878,7 @@ export function createTestHelpers<JHipsterTestGenerator extends BaseCoreGenerato
       options.defaultGenerator ??= `jhipster:${commandName}`;
       options.generatorOptions ??= {};
       (options.generatorOptions as any).commandName = commandName;
-      (options as any).commandName = commandName;
+      options.commandName = commandName;
     }
   }
   const mergeableOptions = pick(options, 'adapterOptions', 'environmentOptions', 'generatorOptions', 'settings');

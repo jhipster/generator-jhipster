@@ -21,27 +21,9 @@ import chalk from 'chalk';
 
 import BaseWorkspacesGenerator from '../../../base-workspaces/index.ts';
 import { checkImages, configureImageNames } from '../../../base-workspaces/internal/docker-base.ts';
-import {
-  askForAdminPassword,
-  askForApplicationType,
-  askForApps,
-  askForClustersMode,
-  askForDockerPushCommand,
-  askForDockerRepositoryName,
-  askForMonitoring,
-  askForPath,
-  askForServiceDiscovery,
-} from '../../../base-workspaces/internal/docker-prompts.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../../../spring-boot/generators/data-relational/support/index.ts';
 import { BaseKubernetesGenerator } from '../../generator.ts';
 import { checkHelm } from '../../kubernetes-base.ts';
-import {
-  askForIngressDomain,
-  askForIngressType,
-  askForIstioSupport,
-  askForKubernetesNamespace,
-  askForKubernetesServiceType,
-} from '../../prompts.ts';
 
 import { applicationHelmFiles, applicationKubernetesFiles, deploymentHelmFiles, deploymentKubernetesFiles } from './files.ts';
 
@@ -49,6 +31,8 @@ export default class KubernetesHelmGenerator extends BaseKubernetesGenerator {
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.dependsOnJHipster('jhipster:kubernetes:bootstrap');
+      const common = await this.dependsOnJHipster('jhipster:kubernetes:common');
+      common.target = 'helm';
       await this.composeWithBlueprints();
     }
   }
@@ -59,44 +43,27 @@ export default class KubernetesHelmGenerator extends BaseKubernetesGenerator {
         this.log.log(chalk.white(`${chalk.bold('⎈')} Welcome to the JHipster Kubernetes Helm Generator ${chalk.bold('⎈')}`));
         this.log.log(chalk.white(`Files will be generated in folder: ${chalk.yellow(this.destinationRoot())}`));
       },
-      checkHelm,
+      async checkHelm() {
+        await checkHelm.call(this);
+      },
     });
   }
 
   get [BaseWorkspacesGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
-  get prompting() {
-    return this.asPromptingTaskGroup({
-      askForApplicationType,
-      askForPath,
-      askForApps,
+  get loadingWorkspaces() {
+    return this.asLoadingWorkspacesTaskGroup({
+      loadGeneratorType({ deployment }) {
+        // Lets the shared kubernetes templates know that they are rendered in Helm charts.
+        deployment.generatorType = 'helm';
+      },
     });
   }
 
-  get [BaseWorkspacesGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
-  }
-
-  get promptingWorkspaces() {
-    return this.asPromptingTaskGroup({
-      askForMonitoring,
-      askForClustersMode,
-      askForServiceDiscovery,
-      askForAdminPassword,
-      askForKubernetesNamespace,
-      askForDockerRepositoryName,
-      askForDockerPushCommand,
-      askForIstioSupport,
-      askForKubernetesServiceType,
-      askForIngressType,
-      askForIngressDomain,
-    });
-  }
-
-  get [BaseWorkspacesGenerator.PROMPTING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.promptingWorkspaces);
+  get [BaseWorkspacesGenerator.LOADING_WORKSPACES]() {
+    return this.loadingWorkspaces;
   }
 
   get preparingWorkspaces() {
@@ -106,7 +73,7 @@ export default class KubernetesHelmGenerator extends BaseKubernetesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PREPARING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.preparingWorkspaces);
+    return this.preparingWorkspaces;
   }
 
   get writing() {
@@ -139,7 +106,7 @@ export default class KubernetesHelmGenerator extends BaseKubernetesGenerator {
   }
 
   get [BaseWorkspacesGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get end() {
@@ -173,7 +140,7 @@ export default class KubernetesHelmGenerator extends BaseKubernetesGenerator {
   }
 
   get [BaseWorkspacesGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

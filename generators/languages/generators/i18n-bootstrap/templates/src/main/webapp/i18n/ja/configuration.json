@@ -1,0 +1,13 @@
+{
+  "configuration": {
+    "title": "設定",
+    "filter": "フィルター (by prefix)",
+    "table": {
+      "title": "設定プロパティ",
+      "prefix": "Prefix",
+      "properties": "プロパティ",
+      "property": "プロパティ",
+      "value": "値"
+    }
+  }
+}

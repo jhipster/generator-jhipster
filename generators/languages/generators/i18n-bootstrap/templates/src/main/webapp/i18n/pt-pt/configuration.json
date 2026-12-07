@@ -1,0 +1,13 @@
+{
+  "configuration": {
+    "title": "Configuração",
+    "filter": "Filtrar (por prefixo)",
+    "table": {
+      "title": "Propriedades de configuração",
+      "prefix": "Prefixo",
+      "properties": "Propriedades",
+      "property": "Propriedade",
+      "value": "Valor"
+    }
+  }
+}

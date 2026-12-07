@@ -17,9 +17,8 @@
  * limitations under the License.
  */
 
-import { camelCase, snakeCase, upperFirst } from 'lodash-es';
-
 import { mutateData } from '../../lib/utils/object.ts';
+import { camelCase, snakeCase, upperFirst } from '../../lib/utils/string-utils.ts';
 import { PRIORITY_NAMES_LIST as BASE_PRIORITY_NAMES_LIST } from '../base-core/priorities.ts';
 import BaseSimpleApplicationGenerator from '../base-simple-application/index.ts';
 
@@ -67,7 +66,7 @@ export default class extends GenerateBlueprintBaseGenerator {
 
   get initializing() {
     return this.asInitializingTaskGroup({
-      async loadOptions() {
+      loadOptions() {
         if (this.allGenerators) {
           this.config.set(allGeneratorsConfig());
         }
@@ -79,7 +78,7 @@ export default class extends GenerateBlueprintBaseGenerator {
   }
 
   get [BaseSimpleApplicationGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get prompting() {
@@ -118,7 +117,7 @@ export default class extends GenerateBlueprintBaseGenerator {
   }
 
   get [BaseSimpleApplicationGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
+    return this.prompting;
   }
 
   get configuring() {
@@ -132,7 +131,7 @@ export default class extends GenerateBlueprintBaseGenerator {
   }
 
   get [BaseSimpleApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -148,7 +147,7 @@ export default class extends GenerateBlueprintBaseGenerator {
   }
 
   get [BaseSimpleApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get writing() {
@@ -184,7 +183,7 @@ export default class extends GenerateBlueprintBaseGenerator {
           const generatorContext: TemplateData = { ...application } as TemplateData;
           const subGeneratorStorage = this.getSubGeneratorStorage(generator);
           const subGeneratorConfig = subGeneratorStorage.getAll();
-          const priorities: { name: string; asTaskGroup: string; constant: string }[] = (subGeneratorConfig[PRIORITIES] || []).map(
+          const priorities: { name: string; asTaskGroup: string; constant: string }[] = (subGeneratorConfig[PRIORITIES] ?? []).map(
             (priority: string) => ({
               name: priority,
               asTaskGroup: `as${upperFirst(priority)}TaskGroup`,
@@ -262,6 +261,6 @@ export default class extends GenerateBlueprintBaseGenerator {
   }
 
   get [BaseSimpleApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 }

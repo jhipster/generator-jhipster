@@ -18,8 +18,6 @@
  */
 import type { JHipsterNamedChoice } from './types.ts';
 
-export const APPLICATION_TYPE_KEY = 'applicationType';
-
 export const APPLICATION_TYPE_MONOLITH = 'monolith' as const;
 export const APPLICATION_TYPE_MICROSERVICE = 'microservice' as const;
 export const APPLICATION_TYPE_GATEWAY = 'gateway' as const;
@@ -40,3 +38,12 @@ export const applicationTypesChoices = [
 ] as const satisfies JHipsterNamedChoice[];
 
 export type ApplicationType = (typeof applicationTypesChoices)[number]['value'];
+
+const officialApplicationTypes: ReadonlySet<string> = new Set(applicationTypesChoices.map(choice => choice.value));
+
+/**
+ * Whether the application type is an official one, which JHipster generates: a monolith (the default), a gateway or a microservice. Another
+ * type, which a blueprint declares by adding it to the choices of `applicationType`, is left to that blueprint.
+ */
+export const isOfficialApplicationType = (applicationType: string | undefined): boolean =>
+  applicationType === undefined || officialApplicationTypes.has(applicationType);

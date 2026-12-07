@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
 import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
@@ -29,6 +29,7 @@ import Generator from './index.ts';
 
 import { checkEnforcements, shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import {
+  basicHelpers,
   buildClientSamples,
   defaultHelpers as helpers,
   entitiesClientSamples as entities,
@@ -47,6 +48,7 @@ const clientAdminFiles = (clientSrcDir: string) => [
   `${clientSrcDir}app/modules/administration/configuration/configuration.tsx`,
   `${clientSrcDir}app/modules/administration/health/health.tsx`,
   `${clientSrcDir}app/modules/administration/health/health-modal.tsx`,
+  `${clientSrcDir}app/modules/administration/metrics/metrics-details-modal.tsx`,
   `${clientSrcDir}app/modules/administration/metrics/metrics.tsx`,
   `${clientSrcDir}app/modules/administration/logs/logs.tsx`,
 ];
@@ -54,6 +56,26 @@ const clientAdminFiles = (clientSrcDir: string) => [
 describe(`generator - ${clientFramework}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
+
+  describe('backend type', () => {
+    const run = (config: Record<string, unknown>) =>
+      helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withJHipsterConfig({ clientFramework, ...config });
+
+    it('should compose with client:spring-boot for Spring Boot', async () => {
+      await run({});
+      expect(runResult.getComposedGenerators()).toContain('jhipster:client:spring-boot');
+    });
+
+    it('should not compose with client:spring-boot for another backend', async () => {
+      await run({ backendType: 'Other' });
+      expect(runResult.getComposedGenerators()).not.toContain('jhipster:client:spring-boot');
+    });
+  });
   checkEnforcements({ client: true }, generator);
 
   it('samples matrix should match snapshot', () => {
@@ -85,6 +107,7 @@ describe(`generator - ${clientFramework}`, () => {
         expect(application).toMatchSnapshot({
           addLanguageCallbacks: expect.any(Array),
           customizeTemplatePaths: expect.any(Array),
+          dockerComposeFiles: expect.any(Object),
           dockerContainers: expect.any(Object),
           entities: expect.any(Array),
           languages: expect.any(Array),
@@ -129,6 +152,17 @@ describe(`generator - ${clientFramework}`, () => {
         runResult.assertNoFileContent(`${clientRootDir}package.json`, /VERSION_MANAGED_BY_CLIENT_REACT/);
         runResult.assertNoFileContent(`${clientRootDir}package.json`, /VERSION_MANAGED_BY_CLIENT_VUE/);
       });
+      if (sampleConfig.applicationType === 'microservice') {
+        it('should share application modules by absolute path', () => {
+          runResult.assertFileContent(`${clientRootDir}module-federation.config.ts`, 'import: fileURLToPath(new URL(`./');
+        });
+        it('should not share the locale reducer, so the microfrontend registers its own translations', () => {
+          runResult.assertNoFileContent(`${clientRootDir}module-federation.config.ts`, "'app/shared/reducers/locale'");
+        });
+        it('should share application modules in the dev server and the build - snapshot', () => {
+          expect(runResult.getSnapshot('**/module-federation.config.ts')).toMatchSnapshot();
+        });
+      }
 
       describe('withAdminUi', () => {
         const { applicationType, withAdminUi, enableTranslation } = sampleConfig;
@@ -150,29 +184,55 @@ describe(`generator - ${clientFramework}`, () => {
             assertion(
               `${clientSrcDir}app/modules/administration/administration.reducer.ts`,
               'logs: {\n' +
-                '    loggers: [] as any[],\n' +
+                '    loggers: [] as Log[],\n' +
                 '  },\n' +
-                '  health: {} as any,\n' +
-                '  metrics: {} as any,\n' +
-                '  threadDump: [],\n' +
-                '  configuration: {\n' +
-                '    configProps: {} as any,\n' +
-                '    env: {} as any\n' +
-                '  },',
+                '  health: [] as HealthCheck[],\n' +
+                '  metrics: [] as MetricsSection[],\n' +
+                '  configuration: [] as ConfigurationSection[],',
             );
 
             if (enableTranslation) {
               assertion(
                 `${clientSrcDir}app/shared/layout/menus/admin.tsx`,
-                '    <MenuItem icon="tachometer-alt" to="/admin/metrics"><Translate contentKey="global.menu.admin.metrics">Metrics</Translate></MenuItem>\n' +
-                  '    <MenuItem icon="heart" to="/admin/health"><Translate contentKey="global.menu.admin.health">Health</Translate></MenuItem>\n' +
-                  '    <MenuItem icon="cogs" to="/admin/configuration"><Translate contentKey="global.menu.admin.configuration">Configuration</Translate></MenuItem>\n' +
-                  '    <MenuItem icon="tasks" to="/admin/logs"><Translate contentKey="global.menu.admin.logs">Logs</Translate></MenuItem>',
+                '    <MenuItem icon="gauge-high" to="/admin/metrics">\n' +
+                  '      <Translate contentKey="global.menu.admin.metrics">Metrics</Translate>\n' +
+                  '    </MenuItem>\n' +
+                  '    <MenuItem icon="heart" to="/admin/health">\n' +
+                  '      <Translate contentKey="global.menu.admin.health">Health</Translate>\n' +
+                  '    </MenuItem>\n' +
+                  '    <MenuItem icon="gears" to="/admin/configuration">\n' +
+                  '      <Translate contentKey="global.menu.admin.configuration">Configuration</Translate>\n' +
+                  '    </MenuItem>\n' +
+                  '    <MenuItem icon="list-check" to="/admin/logs">\n' +
+                  '      <Translate contentKey="global.menu.admin.logs">Logs</Translate>\n' +
+                  '    </MenuItem>',
               );
             }
           });
         }
       });
+    });
+  });
+
+  describe('with a composite primary key', () => {
+    it('should reject it', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withSharedApplication({ getWebappTranslation: () => 'translations' })
+          .withJHipsterConfig({ clientFramework }, [
+            {
+              name: 'OrderLine',
+              changelogDate: '20160926101210',
+              fields: [
+                { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+                { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+              ],
+            },
+          ]),
+      ).rejects.toThrow('Composite primary keys are not supported by the React client yet (entity OrderLine).');
     });
   });
 
@@ -235,6 +295,67 @@ describe(`generator - ${clientFramework}`, () => {
         `${CLIENT_MAIN_SRC_DIR}app/entities/relationship-with-embedded/relationship-with-embedded-detail.tsx`,
         'embeddedRelationship',
       );
+    });
+  });
+
+  describe('entity with quotes in validation patterns', () => {
+    before(async () => {
+      // Prettier is required: an invalid string literal fails to parse.
+      await basicHelpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework, skipServer: true }, [
+          {
+            name: 'Alumni',
+            fields: [
+              {
+                fieldName: 'firstName',
+                fieldType: 'String',
+                fieldValidateRules: ['pattern'],
+                fieldValidateRulesPattern: "(^[a-z ,.'-]+$)",
+              },
+              {
+                fieldName: 'lastName',
+                fieldType: 'String',
+                fieldValidateRules: ['pattern'],
+                fieldValidateRulesPattern: String.raw`(^[a-z ,.\'-]+$)`,
+              },
+              { fieldName: 'path', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: String.raw`^/a\/b$` },
+              {
+                fieldName: 'code',
+                fieldType: 'String',
+                fieldValidateRules: ['pattern'],
+                fieldValidateRulesPattern: String.raw`^[0-9/.\-]*$`,
+              },
+            ],
+          },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should give the pattern to new RegExp as a valid string literal', () => {
+      const updateFile = `${CLIENT_MAIN_SRC_DIR}app/entities/alumni/alumni-update.tsx`;
+      runResult.assertFileContent(updateFile, String.raw`value: new RegExp("(^[a-z ,.'-]+$)"), // NOSONAR`);
+      runResult.assertFileContent(updateFile, String.raw`pattern: "(^[a-z ,.'-]+$)"`);
+      runResult.assertFileContent(updateFile, String.raw`value: new RegExp("(^[a-z ,.\\'-]+$)"), // NOSONAR`);
+      runResult.assertFileContent(updateFile, String.raw`pattern: "(^[a-z ,.\\'-]+$)"`);
+      runResult.assertFileContent(updateFile, String.raw`value: new RegExp("^/a\\/b$"), // NOSONAR`);
+      runResult.assertFileContent(updateFile, String.raw`pattern: "^/a\\/b$"`);
+      runResult.assertFileContent(updateFile, String.raw`value: new RegExp("^[0-9/.\\-]*$"), // NOSONAR`);
+    });
+  });
+
+  describe('oauth2 login url', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework, skipServer: true, authenticationType: 'oauth2' })
+        .withMockedGenerators(['jhipster:common']);
+    });
+
+    it('should navigate to the sign-in route by path', () => {
+      // react-router's navigate() treats a protocol-relative url as a path.
+      runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/shared/util/url-utils.ts`, "export const getLoginUrl = () => '/sign-in';");
     });
   });
 
@@ -312,6 +433,47 @@ describe(`generator - ${clientFramework}`, () => {
         `${CLIENT_MAIN_SRC_DIR}app/entities/menu.tsx`,
         /<MenuItem icon="asterisk" to="\/entityPage">\n( *)Router Name\n( *)<\/MenuItem>/,
       );
+    });
+  });
+
+  describe('runtime dependencies', () => {
+    for (const enableTranslation of [true, false]) {
+      describe(`with enableTranslation ${enableTranslation}`, () => {
+        before(async () => {
+          await helpers
+            .runJHipster(generator)
+            .withJHipsterConfig({ ...commonConfig, skipServer: true, enableTranslation })
+            .withSharedApplication({ getWebappTranslation: () => 'translations' })
+            .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+        });
+
+        it('should list the libraries imported by application code as dependencies', () => {
+          const { dependencies = {}, devDependencies = {} } = runResult.fs.readJSON(`${runResult.cwd}/package.json`) as {
+            dependencies?: Record<string, string>;
+            devDependencies?: Record<string, string>;
+          };
+          const { nodeDependencies } = runResult.application!;
+          expect(dependencies['react-infinite-scroll-component']).toBe(nodeDependencies['react-infinite-scroll-component']);
+          expect(dependencies.deepmerge).toBe(enableTranslation ? nodeDependencies.deepmerge : undefined);
+          expect(devDependencies['react-infinite-scroll-component']).toBeUndefined();
+          expect(devDependencies.deepmerge).toBeUndefined();
+        });
+      });
+    }
+  });
+
+  describe('microfrontend translations', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ ...commonConfig, applicationType: 'microservice', enableTranslation: true })
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should keep the translations registered by the host when registering its own - snapshot', () => {
+      expect(runResult.getSnapshot('**/app/shared/reducers/locale*.ts')).toMatchSnapshot();
     });
   });
 });

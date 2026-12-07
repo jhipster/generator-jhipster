@@ -23,6 +23,8 @@ permissions:
   contents: read
 env:
   FORCE_COLOR: 2
+  # Days. A version published minutes ago may depend on a version that is not published yet.
+  NPM_CONFIG_MIN_RELEASE_AGE: 0.05
 jobs:
   check-generator-generate-blueprint:
     runs-on: ubuntu-latest
@@ -32,10 +34,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sample: ['javascript', 'typescript']
+        sample: ['generate-blueprint-javascript', 'generate-blueprint-typescript']
     if: >-
-      !contains(github.event.head_commit.message, '[ci skip]') &&
-      !contains(github.event.head_commit.message, '[skip ci]') &&
       !contains(github.event.pull_request.title, '[skip ci]') &&
       !contains(github.event.pull_request.title, '[ci skip]') &&
       github.event.action != 'closed' &&
@@ -46,12 +46,12 @@ jobs:
       # Install all tools and check configuration
       #----------------------------------------------------------------------
       - name: 'SETUP: Checkout generator-jhipster'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: generator-jhipster
           fetch-depth: 2
       - uses: ./generator-jhipster/.github/actions/setup-default-node-java
-      - uses: jhipster/actions/setup-runner@v2
+      - uses: jhipster/actions/setup-runner@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           maven-cache: true
           binary-dir: ${{ github.workspace }}/generator-jhipster/bin
@@ -62,20 +62,20 @@ jobs:
       #----------------------------------------------------------------------
       - run: jhipster.cjs ci-utils --export-github-output
         id: jhipster-output
-      - uses: jhipster/actions/build-jhipster-bom@v2
+      - uses: jhipster/actions/build-jhipster-bom@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           jhipster-bom-ref: ${{ steps.jhipster-output.outputs.jhipster-bom-branch }}
       - run: mkdir generator-jhipster-foo
         working-directory: ${{ github.workspace }}
       - name: 'GENERATION: generate blueprint'
         run: |
-          jhipster.cjs generate-sample generate-blueprint-samples/${{ matrix.sample }} --sample-yorc-folder --entities-sample none --link-jhipster-dependency --generate-snapshots
+          jhipster.cjs generate-sample ${{ matrix.sample }} --generate-snapshots
           npm link
           cat package.json
         working-directory: ${{ github.workspace }}/generator-jhipster-foo
         env:
           JHI_FOLDER_APP: ${{ github.workspace }}/generator-jhipster-foo
-      - uses: jhipster/actions/compare-sample@v2
+      - uses: jhipster/actions/compare-sample@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         id: compare
         if: >-
           github.event.pull_request &&
@@ -84,7 +84,7 @@ jobs:
           generator-path: generator-jhipster
           application-folder: generator-jhipster-foo
           compare-folder: generator-jhipster-foo
-          cmd: jhipster.cjs generate-sample generate-blueprint-samples/${{ matrix.sample }} --sample-yorc-folder --entities-sample none --link-jhipster-dependency --skip-checks --skip-install --no-insight
+          cmd: jhipster.cjs generate-sample ${{ matrix.sample }} --skip-checks --skip-install --no-insight
         env:
           # generate-sample uses JHI_FOLDER_APP to generate the application.
           JHI_FOLDER_APP: ${{ github.workspace }}/base/generator-jhipster-foo
@@ -112,14 +112,8 @@ jobs:
         if: steps.compare.outputs.equals != 'true' && matrix.skip-backend-tests != 'true'
         run: npm run ci:backend:test
       - name: 'BACKEND: Store failure logs'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.backend.outcome == 'failure'
         with:
           name: log-${{ matrix.app-sample }}
           path: ${{ steps.setup.outputs.application-path }}/*/test-results/**/*.xml
-      - name: 'E2E: Store failure screenshots'
-        uses: actions/upload-artifact@v7
-        if: always() && steps.e2e.outcome == 'failure'
-        with:
-          name: screenshots-${{ matrix.app-sample }}
-          path: ${{ steps.setup.outputs.application-path }}/*/cypress/screenshots

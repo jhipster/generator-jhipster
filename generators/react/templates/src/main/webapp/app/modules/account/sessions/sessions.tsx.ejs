@@ -16,12 +16,14 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import React, { useEffect } from 'react';
-import { Alert, Table, Button } from 'react-bootstrap';
-import { Translate } from 'react-jhipster';
+import { useEffect } from 'react';
+import { Alert, Button, Table } from 'react-bootstrap';
+import { Translate, translate } from 'react-jhipster';
 
-import { getSession } from 'app/shared/reducers/authentication';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
+import PageTitle from 'app/shared/layout/page-title';
+import { getSession } from 'app/shared/reducers/authentication';
+
 import { findAll, invalidateSession } from './sessions.reducer';
 
 export const SessionsPage = () => {
@@ -32,8 +34,9 @@ export const SessionsPage = () => {
     dispatch(findAll());
   }, []);
 
-  const doSessionInvalidation = series => () => {
-    dispatch(invalidateSession(series));
+  const doSessionInvalidation = series => async () => {
+    // The list is read again once the session is invalidated.
+    await dispatch(invalidateSession(series));
     dispatch(findAll());
   };
 
@@ -48,6 +51,7 @@ export const SessionsPage = () => {
 
   return (
     <div>
+      <PageTitle title={translate('global.menu.account.sessions')} />
       <h2>
         <Translate contentKey="sessions.title" interpolate={{ username: account.login }}>
           Active sessions for [<strong>{account.login}</strong>]

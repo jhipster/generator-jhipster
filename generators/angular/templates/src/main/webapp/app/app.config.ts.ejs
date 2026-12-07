@@ -16,43 +16,47 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { ApplicationConfig, LOCALE_ID, inject } from '@angular/core';
-import { Title } from '@angular/platform-browser';
-import { Router, RouterFeatures, TitleStrategy, provideRouter, withComponentInputBinding, withDebugTracing, withNavigationErrorHandler, NavigationError } from '@angular/router';
-import { provideServiceWorker } from '@angular/service-worker';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { ApplicationConfig, LOCALE_ID, inject } from '@angular/core';
+import { NavigationError, Router, RouterFeatures, TitleStrategy, provideRouter, withComponentInputBinding, withDebugTracing, withNavigationErrorHandler } from '@angular/router';
+import { provideSignalFormsConfig } from '@angular/forms/signals';
+import { provideServiceWorker } from '@angular/service-worker';
+
 import { NgbDateAdapter } from '@ng-bootstrap/ng-bootstrap/datepicker';
+import { environment } from 'environments/environment';
+
+import { authExpiredInterceptor } from 'app/core/interceptor/auth-expired.interceptor';
 <%_ if (authenticationTypeJwt) { _%>
 import { authInterceptor } from 'app/core/interceptor/auth.interceptor';
 <%_ } _%>
 import { errorHandlerInterceptor } from 'app/core/interceptor/error-handler.interceptor';
+import { languageInterceptor } from 'app/core/interceptor/language.interceptor';
 import { notificationInterceptor } from 'app/core/interceptor/notification.interceptor';
-import { authExpiredInterceptor } from 'app/core/interceptor/auth-expired.interceptor';
 
 import './config/dayjs';
-<%_ if (enableTranslation) { _%>
-import { provideTranslation, FindLanguageFromKeyPipe } from 'app/shared/language';
-<%_ } _%>
 <%_ if (enableTranslation && microfrontend) { _%>
 import { provideMicrofrontendTranslation } from 'app/core/microfrontend/microfrontend-translation.loader';
 <%_ } _%>
-import { environment } from 'environments/environment';
+<%_ if (enableTranslation) { _%>
+import { FindLanguageFromKeyPipe, provideTranslation } from 'app/shared/language';
+<%_ } _%>
+
+import { AppPageTitleStrategy } from './app-page-title-strategy';
 import routes from './app.routes';
 import { NgbDateDayjsAdapter } from './config/datepicker-adapter';
-import { AppPageTitleStrategy } from './app-page-title-strategy';
 
 const routerFeatures: RouterFeatures[] = [
   withComponentInputBinding(),
   withNavigationErrorHandler((e: NavigationError) => {
     const router = inject(Router);
     if (e.error.status === 403) {
-      router.navigate(['/accessdenied']);
+      void router.navigate(['/accessdenied']);
     } else if (e.error.status === 404) {
-      router.navigate(['/404']);
+      void router.navigate(['/404']);
     } else if (e.error.status === 401) {
-      router.navigate(['/login']);
+      void router.navigate(['/login']);
     } else {
-      router.navigate(['/error']);
+      void router.navigate(['/error']);
     }
   }),
 ];
@@ -68,11 +72,20 @@ export const appConfig: ApplicationConfig = {
     provideMicrofrontendTranslation(),
   <%_ } _%>
 <%_ } _%>
+    // The validation classes of Bootstrap, the ones the clients have in common: a field is marked once touched or changed.
+    provideSignalFormsConfig({
+      classes: {
+        'is-invalid': ({ state }) => (state().touched() || state().dirty()) && state().invalid(),
+        'is-valid': ({ state }) => (state().touched() || state().dirty()) && state().valid(),
+        'is-touched': ({ state }) => state().touched(),
+      },
+    }),
     provideRouter(routes, ...routerFeatures),
     // Set this to true to enable service worker (PWA)
     provideServiceWorker('ngsw-worker.js', { enabled: false }),
     provideHttpClient(
       withInterceptors([
+        languageInterceptor,
 <%_ if (authenticationTypeJwt) { _%>
         authInterceptor,
 <%_ } _%>
@@ -81,7 +94,6 @@ export const appConfig: ApplicationConfig = {
         notificationInterceptor
       ])
     ),
-    Title,
     { provide: LOCALE_ID, useValue: '<%- angularLocaleId %>' },
     { provide: NgbDateAdapter, useClass: NgbDateDayjsAdapter },
 <%_ if (enableI18nRTL) { _%>

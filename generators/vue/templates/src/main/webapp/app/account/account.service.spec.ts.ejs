@@ -17,26 +17,24 @@
  limitations under the License.
 -%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import axios from 'axios';
 
 import { createTestingPinia } from '@pinia/testing';
-import AccountService from './account.service';
-import { type AccountStore, useStore } from '@/store';
+import axios from 'axios';
+
 <%_ if (authenticationTypeJwt) { _%>
 import { AUTHENTICATION_TOKEN_KEY } from '@/shared/jhipster/constants';
 <%_ } _%>
+import { type AccountStore, useStore } from '@/stores';
+
+import AccountService from './account.service';
 
 const resetStore = (store: AccountStore) => {
   store.logout();
   store.authenticate(null);
-  store.profilesLoaded = false;
-  store.activeProfiles = '';
-  store.ribbonOnProfiles = '';
 };
 
 const axiosStub = {
   get: vi.spyOn(axios, 'get'),
-  post: vi.spyOn(axios, 'post'),
 };
 
 createTestingPinia({ stubActions: false });
@@ -49,92 +47,121 @@ describe('Account Service test suite', () => {
     localStorage.clear();
 <%_ if (authenticationTypeJwt) { _%>
     localStorage.setItem(AUTHENTICATION_TOKEN_KEY, 'token');
-<%_ } %>
+<%_ } _%>
+
     axiosStub.get.mockReset();
     resetStore(store);
   });
 
+  it('should sign the user out', () => {
+    accountService = new AccountService(store);
+    store.setAuthentication({ login: 'user' } as any);
+
+    accountService.logout();
+
+    expect(store.authenticated).toBe(false);
+<%_ if (authenticationTypeJwt) { _%>
+    expect(localStorage.getItem(AUTHENTICATION_TOKEN_KEY)).toBeNull();
+<%_ } _%>
+  });
+
   it('should init service and do not retrieve account', async () => {
-    axiosStub.get.mockImplementation((...args: any[]) => {
-      if (args[0] === 'management/info') {
-        return Promise.resolve({ status: 200, data: { 'display-ribbon-on-profiles': 'dev', activeProfiles: ['dev', 'test'] } });
-      }
-      return Promise.resolve({});
-    });
+    axiosStub.get.mockResolvedValue({});
 
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(store.logon).toBeNull();
     expect(accountService.authenticated).toBe(false);
     expect(store.account).toBeNull();
-    expect(axiosStub.get).toHaveBeenCalledWith('management/info');
-    expect(store.activeProfiles[0]).toBe('dev');
-    expect(store.activeProfiles[1]).toBe('test');
-    expect(store.ribbonOnProfiles).toBe('dev');
   });
 
-  it('should init service and retrieve profiles if already logged in before but no account found', async () => {
+  it('should init service and log out if already logged in before but no account found', async () => {
     axiosStub.get.mockResolvedValue({});
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(store.logon).toBeNull();
     expect(accountService.authenticated).toBe(false);
     expect(store.account).toBeNull();
-    expect(axiosStub.get).toHaveBeenCalledWith('management/info');
   });
 
-  it('should init service and retrieve profiles if already logged in before but exception occurred and should be logged out', async () => {
-    axiosStub.get.mockImplementation((...args: any[]) => {
+  it('should init service and log out if already logged in before but exception occurred', async () => {
+    axiosStub.get.mockImplementation((...args: unknown[]) => {
       if (args[0] === 'api/account') return Promise.reject(new Error());
       return Promise.resolve({});
     });
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
     expect(accountService.authenticated).toBe(false);
     expect(store.account).toBeNull();
-    expect(axiosStub.get).toHaveBeenCalledWith('management/info');
   });
 
   it('should init service and check for authority after retrieving account but getAccount failed', async () => {
     axiosStub.get.mockRejectedValue(new Error());
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
-    return accountService.hasAnyAuthorityAndCheckAuth('USER').then((value: boolean) => {
-      expect(value).toBe(false);
-    });
+    expect(accountService.hasAnyAuthorityAndCheckAuth('USER')).toBe(false);
   });
 
   it('should init service and check for authority after retrieving account', async () => {
     axiosStub.get.mockResolvedValue({ status: 200, data: { authorities: ['USER'], langKey: 'en', login: 'ADMIN' } });
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
-    return accountService.hasAnyAuthorityAndCheckAuth('USER').then((value: boolean) => {
-      expect(value).toBe(true);
-    });
+    expect(accountService.hasAnyAuthorityAndCheckAuth('USER')).toBe(true);
   });
 
   it('should init service as not authenticated and not return any authorities admin and not retrieve account', async () => {
     axiosStub.get.mockRejectedValue(new Error());
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
-    return accountService.hasAnyAuthorityAndCheckAuth('ADMIN').then((value: boolean) => {
-      expect(value).toBe(false);
-    });
+    expect(accountService.hasAnyAuthorityAndCheckAuth('ADMIN')).toBe(false);
   });
 
   it('should init service as not authenticated and not return authority user', async () => {
     axiosStub.get.mockRejectedValue(new Error());
     accountService = new AccountService(store);
-    await accountService.update();
+    await accountService.loadAccount();
 
-    return accountService.hasAnyAuthorityAndCheckAuth('USER').then((value: boolean) => {
-      expect(value).toBe(false);
-    });
+    expect(accountService.hasAnyAuthorityAndCheckAuth('USER')).toBe(false);
+  });
+
+  it('should not load the account twice', async () => {
+<%_ if (authenticationTypeJwt) { _%>
+    localStorage.clear();
+    sessionStorage.setItem(AUTHENTICATION_TOKEN_KEY, 'token');
+<%_ } _%>
+    axiosStub.get.mockResolvedValue({ status: 200, data: { authorities: ['USER'], langKey: 'en', login: 'ADMIN' } });
+    accountService = new AccountService(store);
+
+    await accountService.loadAccount();
+    await accountService.loadAccount();
+
+    expect(axiosStub.get).toHaveBeenCalledOnce();
+<%_ if (authenticationTypeJwt) { _%>
+    sessionStorage.clear();
+<%_ } _%>
+  });
+
+  it('should wait for the account being loaded', async () => {
+    axiosStub.get.mockResolvedValue({ status: 200, data: { authorities: ['USER'], langKey: 'en', login: 'ADMIN' } });
+    accountService = new AccountService(store);
+
+    await Promise.all([accountService.loadAccount(), accountService.loadAccount()]);
+
+    expect(axiosStub.get).toHaveBeenCalledOnce();
+  });
+
+  it('should check any of the authorities', async () => {
+    axiosStub.get.mockResolvedValue({ status: 200, data: { authorities: ['USER'], langKey: 'en', login: 'ADMIN' } });
+    accountService = new AccountService(store);
+    await accountService.loadAccount();
+
+    expect(accountService.hasAnyAuthorityAndCheckAuth(['ADMIN', 'USER'])).toBe(true);
+    expect(accountService.hasAnyAuthorityAndCheckAuth(['ADMIN'])).toBe(false);
   });
 });

@@ -16,19 +16,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { snakeCase, upperCase } from 'lodash-es';
 
-import baseCommand from '../../generators/base/command.ts';
-import bootstrapCommand from '../../generators/bootstrap/command.ts';
-import clientCommand from '../../generators/client/command.ts';
-import javaSimpleApplicationCommand from '../../generators/java-simple-application/command.ts';
-import liquibaseCommand from '../../generators/liquibase/command.ts';
-import springBootCommand from '../../generators/spring-boot/command.ts';
-import gatewayCommand from '../../generators/spring-cloud/generators/gateway/command.ts';
-import type { JHipsterConfigs } from '../command/types.ts';
-import { createRuntime } from '../jdl/core/runtime.ts';
-import type { JDLApplicationConfig, JHipsterOptionDefinition } from '../jdl/core/types/parsing.ts';
-import type { JDLRuntime } from '../jdl/core/types/runtime.ts';
+import type { JHipsterCommandDefinition, JHipsterConfigs } from '../command/types.ts';
+import type { JDLApplicationConfig, JHipsterOptionDefinition } from '../jdl/core/parsing/index.ts';
+import { resolveGeneratorDependencies } from '../resolver/generator-dependencies.ts';
+import { getJHipsterStore } from '../resolver/lookups.ts';
 
 export const extractJdlDefinitionFromCommandConfig = (configs: JHipsterConfigs = {}): JHipsterOptionDefinition[] =>
   Object.entries(configs)
@@ -43,14 +35,10 @@ export const extractJdlDefinitionFromCommandConfig = (configs: JHipsterConfigs =
 export const buildJDLApplicationConfig = (configs: JHipsterConfigs): JDLApplicationConfig => {
   const jdlOptions = extractJdlDefinitionFromCommandConfig(configs);
   return {
-    quotedOptionNames: [],
-    tokenConfigs: jdlOptions.map(option => ({
-      name: upperCase(snakeCase(option.name)),
-      pattern: option.name,
-    })),
+    quotedOptionNames: jdlOptions.filter(option => option.quoted).map(option => option.name),
     validatorConfig: Object.fromEntries(
       jdlOptions.map(option => [
-        upperCase(snakeCase(option.name)),
+        option.name,
         {
           type: option.tokenType,
           pattern: option.tokenValuePattern,
@@ -60,41 +48,81 @@ export const buildJDLApplicationConfig = (configs: JHipsterConfigs): JDLApplicat
     ),
     optionsValues: Object.fromEntries(
       jdlOptions
-        .filter(option => option.knownChoices)
+        // A blueprint may add an application type: it is checked with its pattern only, not with its choices.
+        .filter(option => option.knownChoices && option.name !== 'applicationType')
         .map(option => [option.name, Object.fromEntries(option.knownChoices!.map(choice => [choice, choice]))]),
     ),
     optionsTypes: Object.fromEntries(
-      jdlOptions.map(option => [
-        option.name,
-        {
-          type: option.type,
-        },
-      ]),
+      jdlOptions.map(option => [option.name, { type: option.type, ...(option.deprecated ? { deprecated: option.deprecated } : {}) }]),
     ),
   };
 };
 
+/**
+ * A property of the commands of a generator and of everything it imports, the dependency graph the cli resolves. The
+ * types and the validations of the fields are merged one by one.
+ */
+export const lookupCommandsPropertyFrom = <const Property extends 'configs' | 'entity' | 'field' | 'relationship'>(
+  generator: string,
+  property: Property,
+): NonNullable<JHipsterCommandDefinition[Property]> => {
+  const store = getJHipsterStore();
+  const merged: Record<string, any> = {};
+  for (const { command } of resolveGeneratorDependencies([generator], { getGeneratorMeta: namespace => store.getMeta(namespace) })) {
+    const value: Record<string, any> | undefined = command?.[property];
+    if (property === 'field') {
+      for (const [kind, declared] of Object.entries(value ?? {})) {
+        merged[kind] = { ...merged[kind], ...declared };
+      }
+    } else {
+      Object.assign(merged, value);
+    }
+  }
+  return merged as NonNullable<JHipsterCommandDefinition[Property]>;
+};
+
 let defaultJDLApplicationConfig: Readonly<JDLApplicationConfig>;
-export const getDefaultJDLApplicationConfig = () => {
-  defaultJDLApplicationConfig ??= Object.freeze(
-    buildJDLApplicationConfig({
-      ...springBootCommand.configs,
-      ...bootstrapCommand.configs,
-      ...baseCommand.configs,
-      ...clientCommand.configs,
-      ...javaSimpleApplicationCommand.configs,
-      ...liquibaseCommand.configs,
-      ...gatewayCommand.configs,
-    }),
-  );
+/**
+ * The application JDL definitions: the jdl options of the `app` generator and of everything it imports, so an option
+ * moving into any command `app` reaches is picked up without a list to maintain.
+ */
+export const getDefaultJDLApplicationConfig = (): Readonly<JDLApplicationConfig> => {
+  defaultJDLApplicationConfig ??= Object.freeze(buildJDLApplicationConfig(lookupCommandsPropertyFrom('app', 'configs')));
   return defaultJDLApplicationConfig;
 };
 
-let defaultRuntime: JDLRuntime;
-export const getDefaultRuntime = (): JDLRuntime => {
-  if (!defaultRuntime) {
-    defaultRuntime = createRuntime(getDefaultJDLApplicationConfig());
+const deploymentDefaults = new Map<string, Readonly<Record<string, any>>>();
+/**
+ * The defaults of the options of a deployment of the type: the ones `base-workspaces` declares, shared by every type,
+ * and the ones the command of the type declares - `docker-compose` or `kubernetes`, which the deploymentType names.
+ */
+export const getDefaultJDLDeploymentDefaults = (deploymentType = ''): Readonly<Record<string, any>> => {
+  if (!deploymentDefaults.has(deploymentType)) {
+    const store = getJHipsterStore();
+    const defaults: Record<string, any> = {};
+    // base-workspaces declares the options shared by every type, the generator of the type imports it; the type may
+    // name no generator (`none` for workspaces).
+    const dependencies = resolveGeneratorDependencies(['base-workspaces', ...(deploymentType ? [deploymentType] : [])], {
+      getGeneratorMeta: namespace => store.getMeta(namespace),
+    });
+    for (const { command } of dependencies) {
+      for (const [name, config] of Object.entries(command?.configs ?? {})) {
+        if (config.default !== undefined && typeof config.default !== 'function') {
+          defaults[name] = config.default;
+        }
+      }
+    }
+    deploymentDefaults.set(deploymentType, Object.freeze(defaults));
   }
+  return deploymentDefaults.get(deploymentType)!;
+};
 
-  return defaultRuntime;
+let defaultJDLDeploymentConfig: Readonly<JDLApplicationConfig>;
+/**
+ * The deployment JDL definitions, the same way: the jdl options of the `deployment` generator and of the deployment
+ * types it imports, `docker-compose` and `kubernetes`.
+ */
+export const getDefaultJDLDeploymentConfig = (): Readonly<JDLApplicationConfig> => {
+  defaultJDLDeploymentConfig ??= Object.freeze(buildJDLApplicationConfig(lookupCommandsPropertyFrom('deployment', 'configs')));
+  return defaultJDLDeploymentConfig;
 };

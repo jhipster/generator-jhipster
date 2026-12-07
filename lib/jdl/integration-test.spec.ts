@@ -17,14 +17,16 @@
  * limitations under the License.
  */
 
-import { beforeEach, describe, expect, it } from 'esmocha';
+import { beforeEach, describe, expect, it } from 'expect-node';
 
 import helpers from 'yeoman-test';
 
 import { APPLICATION_TYPE_MONOLITH } from '../core/application-types.ts';
+import { getDefaultRuntime } from '../jdl-config/jdl-runtime.ts';
 
+import { astToFiles } from './converters/ast-to-files/ast-to-files.ts';
+import { applyCompatibilityDefaults } from './converters/ast-to-files/compatibility-defaults.ts';
 import exportToJDL from './converters/exporters/jdl-exporter.ts';
-import { convert as convertWithoutApplication } from './converters/jdl-to-json/jdl-without-application-to-json-converter.ts';
 import {
   createImporterFromContent,
   getTestFile,
@@ -60,8 +62,30 @@ describe('jdl - integration tests', () => {
     });
   });
 
+  describe('when parsing and exporting a quoted config value with a quote and a backslash', () => {
+    const parse = (jdl: string) =>
+      parseFromConfigurationObject({ parsedContent: parseFromContent(jdl), applicationType: APPLICATION_TYPE_MONOLITH });
+    const jwtSecretKey = (jdlObject: ReturnType<typeof parse>) =>
+      jdlObject.getApplication('jhipster')!.getConfigurationOptionValue('jwtSecretKey');
+
+    it('should give the same value once exported and parsed again', () => {
+      const original = parse(String.raw`application {
+  config {
+    baseName jhipster
+    jwtSecretKey "a\"b\\c\\"
+  }
+}
+`);
+      expect(jwtSecretKey(original)).toBe('a"b\\c\\');
+      expect(jwtSecretKey(parse(original.toString()))).toBe('a"b\\c\\');
+    });
+  });
+
   describe('when parsing entities JDL', () => {
     const applicationName = 'jhipster';
+    /** The json entities of a jdl without application, by the name of the application they are imported into. */
+    const convertEntities = (jdl: string) =>
+      new Map([[applicationName, Object.values(applyCompatibilityDefaults(astToFiles(parseFromContent(jdl), getDefaultRuntime())).files)]]);
 
     describe('with annotations', () => {
       let result: Map<any, any[]>;
@@ -71,6 +95,8 @@ describe('jdl - integration tests', () => {
 @Integer(1)
 @Decimal(10.1)
 @Escaped("a.b")
+@Quoted("java(\\"a\\" + b)")
+@EscapedBackslash("java(\\\\\\"a\\\\\\" + b)")
 @String(foo)
 @Unary
 entity A
@@ -82,51 +108,55 @@ entity A
           parsedContent: parseFromContent(jdl),
           applicationType: APPLICATION_TYPE_MONOLITH,
         });
-        result = convertWithoutApplication(jdlObject, applicationName);
+        result = convertEntities(jdl);
         convertedJdl = jdlObject.toString();
       });
 
       it('stringified JDL should match original jdl', () => {
         expect(convertedJdl).toEqual(expectedJdl);
       });
-      it('should result matching', () => {
+      it('should result matching - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 Map {
   "jhipster" => [
-    JSONEntity {
-      "angularJSSuffix": undefined,
+    {
       "annotations": {
         "booleanFalse": false,
         "booleanTrue": true,
         "decimal": 10.1,
         "escaped": "a.b",
+        "escapedBackslash": "java(\\"a\\" + b)",
         "integer": 1,
+        "quoted": "java("a" + b)",
         "string": "foo",
         "unary": true,
       },
       "applications": [
         "*",
       ],
-      "clientRootFolder": undefined,
-      "documentation": undefined,
-      "dto": undefined,
-      "embedded": undefined,
-      "entityTableName": undefined,
       "fields": [],
-      "fluentMethods": undefined,
-      "jpaMetamodelFiltering": undefined,
-      "microserviceName": undefined,
       "name": "A",
-      "pagination": undefined,
-      "readOnly": undefined,
       "relationships": [],
-      "service": undefined,
-      "skipClient": undefined,
-      "skipServer": undefined,
     },
   ],
 }
 `);
+      });
+    });
+
+    describe('with a faker template of escaped quotes and of a regex', () => {
+      it('should give the template its quotes and keep the backslash of the regex', () => {
+        const [entity] = convertEntities(String.raw`entity A {
+  @FakerTemplate("{{string.alpha({ \"length\": 3 })}}")
+  code String
+  @FakerTemplate("{{helpers.fromRegExp('\d{3}')}}")
+  digits String
+}
+`).get(applicationName)!;
+        expect(entity.fields.map((field: any) => field.options.fakerTemplate)).toStrictEqual([
+          '{{string.alpha({ "length": 3 })}}',
+          String.raw`{{helpers.fromRegExp('\d{3}')}}`,
+        ]);
       });
     });
 
@@ -141,13 +171,7 @@ relationship ManyToOne {
 `;
 
       beforeEach(() => {
-        result = convertWithoutApplication(
-          parseFromConfigurationObject({
-            parsedContent: parseFromContent(jdl),
-            applicationType: APPLICATION_TYPE_MONOLITH,
-          }),
-          applicationName,
-        );
+        result = convertEntities(jdl);
       });
 
       it('should add relationship at both sides', () => {
@@ -155,28 +179,17 @@ relationship ManyToOne {
         expect(result.get(applicationName)![1].relationships).toHaveLength(1);
       });
 
-      it('should result matching', () => {
+      it('should result matching - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 Map {
   "jhipster" => [
-    JSONEntity {
-      "angularJSSuffix": undefined,
+    {
       "annotations": {},
       "applications": [
         "*",
       ],
-      "clientRootFolder": undefined,
-      "documentation": undefined,
-      "dto": undefined,
-      "embedded": undefined,
-      "entityTableName": undefined,
       "fields": [],
-      "fluentMethods": undefined,
-      "jpaMetamodelFiltering": undefined,
-      "microserviceName": undefined,
       "name": "A",
-      "pagination": undefined,
-      "readOnly": undefined,
       "relationships": [
         {
           "otherEntityName": "b",
@@ -186,28 +199,14 @@ Map {
           "relationshipType": "many-to-one",
         },
       ],
-      "service": undefined,
-      "skipClient": undefined,
-      "skipServer": undefined,
     },
-    JSONEntity {
-      "angularJSSuffix": undefined,
+    {
       "annotations": {},
       "applications": [
         "*",
       ],
-      "clientRootFolder": undefined,
-      "documentation": undefined,
-      "dto": undefined,
-      "embedded": undefined,
-      "entityTableName": undefined,
       "fields": [],
-      "fluentMethods": undefined,
-      "jpaMetamodelFiltering": undefined,
-      "microserviceName": undefined,
       "name": "B",
-      "pagination": undefined,
-      "readOnly": undefined,
       "relationships": [
         {
           "otherEntityName": "a",
@@ -217,9 +216,6 @@ Map {
           "relationshipType": "one-to-many",
         },
       ],
-      "service": undefined,
-      "skipClient": undefined,
-      "skipServer": undefined,
     },
   ],
 }
@@ -243,7 +239,7 @@ relationship ManyToOne {
           parsedContent: parseFromContent(jdl),
           applicationType: APPLICATION_TYPE_MONOLITH,
         });
-        result = convertWithoutApplication(jdlObject, applicationName);
+        result = convertEntities(jdl);
         convertedJdl = jdlObject.toString();
       });
 
@@ -256,28 +252,17 @@ relationship ManyToOne {
         expect(result.get(applicationName)![1].relationships).toHaveLength(0);
       });
 
-      it('should result matching', () => {
+      it('should result matching - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 Map {
   "jhipster" => [
-    JSONEntity {
-      "angularJSSuffix": undefined,
+    {
       "annotations": {},
       "applications": [
         "*",
       ],
-      "clientRootFolder": undefined,
-      "documentation": undefined,
-      "dto": undefined,
-      "embedded": undefined,
-      "entityTableName": undefined,
       "fields": [],
-      "fluentMethods": undefined,
-      "jpaMetamodelFiltering": undefined,
-      "microserviceName": undefined,
       "name": "A",
-      "pagination": undefined,
-      "readOnly": undefined,
       "relationships": [
         {
           "options": {
@@ -289,32 +274,15 @@ Map {
           "relationshipType": "many-to-one",
         },
       ],
-      "service": undefined,
-      "skipClient": undefined,
-      "skipServer": undefined,
     },
-    JSONEntity {
-      "angularJSSuffix": undefined,
+    {
       "annotations": {},
       "applications": [
         "*",
       ],
-      "clientRootFolder": undefined,
-      "documentation": undefined,
-      "dto": undefined,
-      "embedded": undefined,
-      "entityTableName": undefined,
       "fields": [],
-      "fluentMethods": undefined,
-      "jpaMetamodelFiltering": undefined,
-      "microserviceName": undefined,
       "name": "B",
-      "pagination": undefined,
-      "readOnly": undefined,
       "relationships": [],
-      "service": undefined,
-      "skipClient": undefined,
-      "skipServer": undefined,
     },
   ],
 }
@@ -333,13 +301,7 @@ relationship ManyToOne {
 `;
 
       beforeEach(() => {
-        result = convertWithoutApplication(
-          parseFromConfigurationObject({
-            parsedContent: parseFromContent(jdl),
-            applicationType: APPLICATION_TYPE_MONOLITH,
-          }),
-          applicationName,
-        );
+        result = convertEntities(jdl);
       });
 
       it('should add relationship at both sides', () => {
@@ -347,28 +309,17 @@ relationship ManyToOne {
         expect(result.get(applicationName)![1].relationships).toHaveLength(1);
       });
 
-      it('should result matching', () => {
+      it('should result matching - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 Map {
   "jhipster" => [
-    JSONEntity {
-      "angularJSSuffix": undefined,
+    {
       "annotations": {},
       "applications": [
         "*",
       ],
-      "clientRootFolder": undefined,
-      "documentation": undefined,
-      "dto": undefined,
-      "embedded": undefined,
-      "entityTableName": undefined,
       "fields": [],
-      "fluentMethods": undefined,
-      "jpaMetamodelFiltering": undefined,
-      "microserviceName": undefined,
       "name": "A",
-      "pagination": undefined,
-      "readOnly": undefined,
       "relationships": [
         {
           "options": {
@@ -380,28 +331,14 @@ Map {
           "relationshipType": "many-to-one",
         },
       ],
-      "service": undefined,
-      "skipClient": undefined,
-      "skipServer": undefined,
     },
-    JSONEntity {
-      "angularJSSuffix": undefined,
+    {
       "annotations": {},
       "applications": [
         "*",
       ],
-      "clientRootFolder": undefined,
-      "documentation": undefined,
-      "dto": undefined,
-      "embedded": undefined,
-      "entityTableName": undefined,
       "fields": [],
-      "fluentMethods": undefined,
-      "jpaMetamodelFiltering": undefined,
-      "microserviceName": undefined,
       "name": "B",
-      "pagination": undefined,
-      "readOnly": undefined,
       "relationships": [
         {
           "options": {
@@ -414,9 +351,6 @@ Map {
           "relationshipType": "one-to-many",
         },
       ],
-      "service": undefined,
-      "skipClient": undefined,
-      "skipServer": undefined,
     },
   ],
 }
@@ -477,17 +411,17 @@ application {
         result = importState.exportedApplicationsWithEntities;
       });
 
-      it('should result matching', () => {
+      it('should result matching - snapshot', () => {
         expect(result[applicationName]).toMatchInlineSnapshot(`
 {
   "config": {
     "baseName": "jhipster",
     "blueprints": [
       {
-        "name": "foo",
+        "name": "generator-jhipster-foo",
       },
       {
-        "name": "entity-audit",
+        "name": "generator-jhipster-entity-audit",
       },
     ],
     "entities": [],
@@ -495,13 +429,22 @@ application {
   },
   "entities": [],
   "namespaceConfigs": {
-    "entity-audit": {
+    "generator-jhipster-entity-audit": {
       "falseConfig": false,
       "integerConfig": 321,
       "listConfig": [
         "baritem",
       ],
       "stringConfig": "barValue",
+      "trueConfig": true,
+    },
+    "generator-jhipster-foo": {
+      "falseConfig": false,
+      "integerConfig": 123,
+      "listConfig": [
+        "fooitem",
+      ],
+      "stringConfig": "fooValue",
       "trueConfig": true,
     },
   },

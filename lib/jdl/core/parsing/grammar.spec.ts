@@ -17,16 +17,20 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { after, before, describe, exnode, expect, it } from 'expect-node';
 
 import { APPLICATION_TYPE_MICROSERVICE } from '../../../core/application-types.ts';
+import { getDefaultJDLEntityConfig } from '../../../jdl-config/jdl-entity-config.ts';
+import { createJDLRuntime, getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
+import { getDefaultJDLValidationConfig } from '../../../jdl-config/jdl-validation-config.ts';
 import { relationshipTypes } from '../basic-types/index.ts';
 import { binaryOptions, unaryOptions, validations } from '../built-in-options/index.ts';
 import { parseFromContent as originalParseFromContent } from '../readers/jdl-reader.ts';
-import { createRuntime } from '../runtime.ts';
-import type { ParsedJDLApplications, ParsedJDLOption } from '../types/parsed.ts';
+import logger from '../utils/objects/logger.ts';
 
-const runtime = createRuntime();
+import type { ParsedJDLApplications, ParsedJDLOption } from './types/parsed.ts';
+
+const runtime = getDefaultRuntime();
 const parseFromContent = (content: string) => originalParseFromContent(content, runtime);
 
 const { ONE_TO_MANY, MANY_TO_ONE, MANY_TO_MANY, ONE_TO_ONE } = relationshipTypes;
@@ -35,7 +39,11 @@ const {
 } = validations;
 const { READ_ONLY, NO_FLUENT_METHOD, FILTER, SKIP_SERVER, SKIP_CLIENT, EMBEDDED } = unaryOptions;
 
-const { Options, Values, OptionValues } = binaryOptions;
+const { Options, Values } = binaryOptions;
+// The values a `use` statement accepts: every binary option value but `no`.
+const useValues = Object.values(getDefaultJDLEntityConfig().configs)
+  .flatMap(option => option.choices ?? [])
+  .filter(value => value !== 'no');
 
 const { SEARCH, SERVICE, PAGINATION, DTO, ANGULAR_SUFFIX } = Options;
 
@@ -50,7 +58,7 @@ MAX = 43`);
         ({ constants } = content);
       });
 
-      it('should parse them', () => {
+      it('should parse them - snapshot', () => {
         expect(constants).toMatchInlineSnapshot(`
 {
   "MAX": "43",
@@ -67,7 +75,7 @@ MAX = 43`);
         ({ constants } = content);
       });
 
-      it('should parse them', () => {
+      it('should parse them - snapshot', () => {
         expect(constants).toMatchInlineSnapshot(`
 {
   "MIN": "42.42",
@@ -85,7 +93,7 @@ MAX = 43`);
         application = content.applications[0];
       });
 
-      it('should parse it', () => {
+      it('should parse it - snapshot', () => {
         expect(application).toMatchInlineSnapshot(`
 {
   "config": {},
@@ -114,7 +122,7 @@ MAX = 43`);
           application = content.applications[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(application).toMatchInlineSnapshot(`
 {
   "config": {
@@ -144,7 +152,7 @@ MAX = 43`);
           application = content.applications[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(application).toMatchInlineSnapshot(`
 {
   "config": {
@@ -174,7 +182,7 @@ MAX = 43`);
           application = content.applications[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(application).toMatchInlineSnapshot(`
 {
   "config": {
@@ -217,7 +225,7 @@ application {
         ({ applications } = content);
       });
 
-      it('should parse them', () => {
+      it('should parse them - snapshot', () => {
         expect(applications).toMatchInlineSnapshot(`
 [
   {
@@ -410,7 +418,7 @@ entity C
         parsedEntity = content.entities[0];
       });
 
-      it('should parse it', () => {
+      it('should parse it - snapshot', () => {
         expect(parsedEntity).toMatchInlineSnapshot(`
 {
   "annotations": [],
@@ -430,7 +438,7 @@ entity C
         parsedEntity = content.entities[0];
       });
 
-      it('should parse it', () => {
+      it('should parse it - snapshot', () => {
         expect(parsedEntity).toMatchInlineSnapshot(`
 {
   "annotations": [],
@@ -459,6 +467,15 @@ entity C
         });
       });
     });
+    describe('with boolean annotation values', () => {
+      it('should parse them as booleans, a boolean being a name', () => {
+        const content = parseFromContent('@readOnly(true)\n@embedded(false)\nentity A');
+        expect(content.entities[0].annotations).toEqual([
+          { optionName: 'readOnly', optionValue: true, type: 'BINARY' },
+          { optionName: 'embedded', optionValue: false, type: 'BINARY' },
+        ]);
+      });
+    });
     describe('with annotations', () => {
       let parsedEntity: ParsedJDLApplications['entities'][number];
 
@@ -470,11 +487,12 @@ entity C
 @customAnnotation2(2)
 @customAnnotation3(2.42)
 @customAnnotation4("foo bar $")
+@customAnnotation5("java(\\"a\\" + b)")
 entity A`);
         parsedEntity = content.entities[0];
       });
 
-      it('should parse it', () => {
+      it('should parse it - snapshot', () => {
         expect(parsedEntity).toMatchInlineSnapshot(`
 {
   "annotations": [
@@ -512,6 +530,11 @@ entity A`);
       "optionValue": "foo bar $",
       "type": "BINARY",
     },
+    {
+      "optionName": "customAnnotation5",
+      "optionValue": "java("a" + b)",
+      "type": "BINARY",
+    },
   ],
   "body": [],
   "documentation": null,
@@ -530,7 +553,7 @@ entity A`);
           parsedEntity = content.entities[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(parsedEntity).toMatchInlineSnapshot(`
 {
   "annotations": [],
@@ -554,7 +577,7 @@ entity A`);
           parsedEntity = content.entities[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(parsedEntity).toMatchInlineSnapshot(`
 {
   "annotations": [],
@@ -584,7 +607,7 @@ entity A`);
           parsedEntity = content.entities[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(parsedEntity).toMatchInlineSnapshot(`
 {
   "annotations": [
@@ -631,7 +654,7 @@ entity A`);
             parsedEntity = content.entities[0];
           });
 
-          it('should parse it', () => {
+          it('should parse it - snapshot', () => {
             expect(parsedEntity).toMatchInlineSnapshot(`
 {
   "annotations": [],
@@ -1055,7 +1078,7 @@ entity A {
         parsedEnum = content.enums[0];
       });
 
-      it('should parse them', () => {
+      it('should parse them - snapshot', () => {
         expect(parsedEnum).toMatchInlineSnapshot(`
 {
   "documentation": null,
@@ -1089,7 +1112,7 @@ entity A {
         parsedEnum = content.enums[0];
       });
 
-      it('should parse them', () => {
+      it('should parse them - snapshot', () => {
         expect(parsedEnum).toMatchInlineSnapshot(`
 {
   "documentation": null,
@@ -1128,7 +1151,7 @@ entity A {
         parsedEnum = content.enums[0];
       });
 
-      it('should parse it', () => {
+      it('should parse it - snapshot', () => {
         expect(parsedEnum).toMatchInlineSnapshot(`
 {
   "documentation": null,
@@ -1169,7 +1192,7 @@ entity A {
         parsedEnum = content.enums[0];
       });
 
-      it('should parse it', () => {
+      it('should parse it - snapshot', () => {
         expect(parsedEnum).toMatchInlineSnapshot(`
 {
   "documentation": "country enum",
@@ -1224,7 +1247,7 @@ entity A {
         parsedEnum = content.enums[0];
       });
 
-      it('should parse it', () => {
+      it('should parse it - snapshot', () => {
         expect(parsedEnum).toMatchInlineSnapshot(`
 {
   "documentation": "country enum",
@@ -1280,7 +1303,7 @@ entity A {
         parsedEnum = content.enums[0];
       });
 
-      it('should parse it', () => {
+      it('should parse it - snapshot', () => {
         expect(parsedEnum).toMatchInlineSnapshot(`
 {
   "documentation": null,
@@ -1334,7 +1357,7 @@ entity A {
           parsedEnum = content.enums[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(parsedEnum).toMatchInlineSnapshot(`
 {
   "documentation": null,
@@ -1371,7 +1394,7 @@ entity A {
           parsedEnum = content.enums[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(parsedEnum).toMatchInlineSnapshot(`
 {
   "documentation": null,
@@ -1418,7 +1441,7 @@ entity A {
         relationship = content.relationships[0];
       });
 
-      it('should parse them', () => {
+      it('should parse them - snapshot', () => {
         expect(relationship).toMatchInlineSnapshot(`
 {
   "cardinality": "OneToOne",
@@ -1617,7 +1640,7 @@ entity A {
           ({ relationships } = content);
         });
 
-        it('should add them', () => {
+        it('should add them - snapshot', () => {
           expect(relationships).toMatchInlineSnapshot(`
 [
   {
@@ -1698,7 +1721,7 @@ entity A {
           ({ relationships } = content);
         });
 
-        it('should parse them', () => {
+        it('should parse them - snapshot', () => {
           expect(relationships).toMatchInlineSnapshot(`
 [
   {
@@ -1736,7 +1759,7 @@ entity A {
           ({ relationships } = content);
         });
 
-        it('should parse them', () => {
+        it('should parse them - snapshot', () => {
           expect(relationships).toMatchInlineSnapshot(`
 [
   {
@@ -1774,7 +1797,7 @@ entity A {
           ({ relationships } = content);
         });
 
-        it('should parse them', () => {
+        it('should parse them - snapshot', () => {
           expect(relationships).toMatchInlineSnapshot(`
 [
   {
@@ -1811,6 +1834,206 @@ entity A {
       });
     });
   });
+  describe('when parsing a misspelled statement keyword', () => {
+    it('should report the statement at the misspelled keyword', () => {
+      // An option statement never opens a block, so `entiti Foo {` is not one: it is reported as an unknown statement.
+      expect(() => parseFromContent('entiti Foo {\n  name String\n}')).toThrow(
+        /^Unknown statement 'entiti', expected an entity, an enum, a relationship, an application, a deployment, a use statement, a constant or an option statement\.\n\tat line: 1, column: 1$/,
+      );
+    });
+    it('should report the statement inside an application', () => {
+      expect(() => parseFromContent('entity A\napplication {\n  config { baseName foo }\n  entitis A {}\n}')).toThrow(
+        /^Unknown statement 'entitis', expected a config block, an entities statement, a use statement or an option statement\.\n\tat line: 4, column: 3$/,
+      );
+    });
+    it('should report an unknown option statement by its name', () => {
+      expect(() => parseFromContent('entity A\nreadonly A')).toThrow(/^Unknown option: readonly\.\n\tat line: 2, column: 1$/);
+    });
+  });
+  describe('when parsing an option statement of the wrong kind', () => {
+    it('should report a unary option given a value', () => {
+      expect(() => parseFromContent('entity A\nreadOnly A with x')).toThrow(
+        /^The readOnly option takes no value\.\n\tat line: 2, column: 1$/,
+      );
+    });
+    it('should report a binary option without a value', () => {
+      expect(() => parseFromContent('entity A\ndto A')).toThrow(
+        /^The dto option needs a value: dto <entities> with <value>\.\n\tat line: 2, column: 1$/,
+      );
+    });
+    it('should report it inside an application', () => {
+      expect(() => parseFromContent('entity A\napplication {\n  config { baseName foo }\n  entities A\n  dto A\n}')).toThrow(
+        /^The dto option needs a value: dto <entities> with <value>\.\n\tat line: 5, column: 3$/,
+      );
+    });
+  });
+  describe('when parsing an unknown relationship option', () => {
+    it('should report it at the option', () => {
+      expect(() => parseFromContent('entity A\nentity B\nrelationship OneToMany {\n  A{b} to B with cascade\n}')).toThrow(
+        /^Unknown relationship option: cascade\.\n\tat line: 4, column: 18$/,
+      );
+    });
+  });
+  describe('when parsing an unknown deployment option', () => {
+    it('should report it at the key', () => {
+      expect(() => parseFromContent('deployment {\n  deploymentType docker-compose\n  fooBar x\n}')).toThrow(
+        /^Unknown deployment option: fooBar\.\n\tat line: 3, column: 3$/,
+      );
+    });
+  });
+  describe('when a jdl has several errors', () => {
+    it('should report every one of them', () => {
+      expect(() => parseFromContent('application {\n  config {\n    fooBar true\n    serverPort abc\n  }\n}')).toThrow(
+        /^Unknown application option: fooBar\.\n\tat line: 3, column: 5\nAn integer literal is expected, but found: "abc"\n\tat line: 4, column: 16$/,
+      );
+    });
+  });
+  describe('when parsing the deprecated paginate keyword inside an application', () => {
+    let warnSpy: ReturnType<typeof exnode.spyOn>;
+    let parsedOptions: ParsedJDLApplications['applications'][number]['options'];
+
+    before(() => {
+      warnSpy = exnode.spyOn(logger, 'warn');
+      parsedOptions = parseFromContent('entity A\napplication {\n  config { baseName foo }\n  entities A\n  paginate A with pagination\n}')
+        .applications[0].options;
+    });
+
+    after(() => {
+      warnSpy.mockRestore();
+    });
+
+    it('should parse it as the pagination option and warn', () => {
+      expect(parsedOptions).toEqual({ pagination: { pagination: { list: ['A'], excluded: [] } } });
+      expect(warnSpy).toHaveBeenCalledWith('The paginate option is deprecated, please use pagination instead.');
+    });
+  });
+  describe('when parsing the validations of a runtime with validation definitions of its own', () => {
+    it('should parse a validation the definitions declare', () => {
+      // The validations with a value come from the definitions, the grammar only knows `<name>(<value>)`.
+      const customRuntime = createJDLRuntime({
+        validation: { configs: { ...getDefaultJDLValidationConfig().configs, step: { jdl: { value: 'number' } } } },
+      });
+      const [entity] = originalParseFromContent('entity A {\n  age Integer required step(5) max(99)\n}', customRuntime).entities;
+      expect(entity.body![0].validations).toEqual([
+        { key: 'required', value: '' },
+        { key: 'step', value: '5' },
+        { key: 'max', value: '99' },
+      ]);
+    });
+    it('should report a validation the definitions do not declare', () => {
+      const customRuntime = createJDLRuntime({ validation: { configs: { step: { jdl: { value: 'number' } } } } });
+      expect(() => originalParseFromContent('entity A {\n  age Integer max(99)\n}', customRuntime)).toThrow(
+        /^Unknown validation: max\.\n\tat line: 2, column: 15$/,
+      );
+    });
+  });
+  describe('when parsing a validation with a value', () => {
+    it('should report an unknown validation', () => {
+      expect(() => parseFromContent('entity A {\n  name String maxlenght(3)\n}')).toThrow(
+        /^Unknown validation: maxlenght\.\n\tat line: 2, column: 15$/,
+      );
+    });
+    it('should report a regular expression given to a number validation', () => {
+      expect(() => parseFromContent('entity A {\n  name String minlength(/a/)\n}')).toThrow(
+        /^The minlength validation takes a number or a constant: minlength\(<value>\)\.\n\tat line: 2, column: 15$/,
+      );
+    });
+    it('should report a number given to the pattern validation', () => {
+      expect(() => parseFromContent('entity A {\n  name String pattern(3)\n}')).toThrow(
+        /^The pattern validation takes a regular expression: pattern\(\/<pattern>\/\)\.\n\tat line: 2, column: 15$/,
+      );
+    });
+    it('should parse fields named like a validation', () => {
+      // A validation name is no keyword: only a parenthesis after it makes it a validation.
+      const [entity] = parseFromContent('entity A {\n  name String minlength(1)\n  min Integer min(0)\n  pattern String\n}').entities;
+      expect(entity.body!.map(field => [field.name, field.validations.map(validation => validation.key)])).toEqual([
+        ['name', ['minlength']],
+        ['min', ['min']],
+        ['pattern', []],
+      ]);
+    });
+  });
+  describe('when parsing an option statement of a runtime with entity definitions of its own', () => {
+    it('should report an option the definitions do not declare', () => {
+      const customRuntime = createJDLRuntime({ entity: { configs: { audited: { jdl: { type: 'unary' } } } } });
+      expect(() => originalParseFromContent('entity A\naudited A\nreadOnly A', customRuntime)).toThrow(
+        /^Unknown option: readOnly\.\n\tat line: 3, column: 1$/,
+      );
+    });
+  });
+  describe('when parsing the deprecated paginate keyword', () => {
+    let warnSpy: ReturnType<typeof exnode.spyOn>;
+    let parsedOptions: ParsedJDLApplications['options'];
+
+    before(() => {
+      warnSpy = exnode.spyOn(logger, 'warn');
+      parsedOptions = parseFromContent('paginate A with pagination').options;
+    });
+
+    after(() => {
+      warnSpy.mockRestore();
+    });
+
+    it('should parse it as the pagination option', () => {
+      expect(parsedOptions).toEqual({ pagination: { pagination: { list: ['A'], excluded: [] } } });
+    });
+    it('should warn', () => {
+      expect(warnSpy).toHaveBeenCalledWith('The paginate option is deprecated, please use pagination instead.');
+    });
+  });
+  describe('when parsing the options of a runtime with entity definitions of its own', () => {
+    let parsed: ParsedJDLApplications;
+
+    before(() => {
+      // The lexer and the parser know no option by themselves: they take them from the entity definitions.
+      const customRuntime = createJDLRuntime({
+        entity: {
+          configs: {
+            ...getDefaultJDLEntityConfig().configs,
+            audited: { jdl: { type: 'unary' } },
+            cache: { choices: ['redis', 'no'], jdl: { type: 'binary' } },
+          },
+        },
+        relationship: { configs: { cascade: { jdl: { type: 'unary' } } } },
+      });
+      parsed = originalParseFromContent(
+        `entity A
+entity B
+audited A
+cache A with redis
+relationship OneToMany {
+  A{b} to B with cascade
+}`,
+        customRuntime,
+      );
+    });
+
+    it('should parse the unary and binary options', () => {
+      expect(parsed.options).toEqual({ audited: { list: ['A'], excluded: [] }, cache: { redis: { list: ['A'], excluded: [] } } });
+    });
+    it('should parse the relationship option', () => {
+      expect(parsed.relationships[0].options.global).toEqual([{ optionName: 'cascade', type: 'UNARY' }]);
+    });
+  });
+  describe('when parsing several relationship options', () => {
+    const runtime = createJDLRuntime({ relationship: { configs: { cascade: { jdl: { type: 'unary' } } } } });
+    const parseRelationships = (relationships: string) =>
+      originalParseFromContent(`relationship ManyToOne {\n${relationships}\n}`, runtime).relationships.map(
+        ({ from, to, options }) => `${from.name} to ${to.name}${options.global.map(({ optionName }) => ` ${optionName}`).join('')}`,
+      );
+
+    it('should parse the options separated by commas', () => {
+      expect(parseRelationships('A to User with builtInEntity, cascade')).toEqual(['A to User builtInEntity cascade']);
+    });
+    it('should parse the options across lines', () => {
+      expect(parseRelationships('A to User with builtInEntity,\ncascade')).toEqual(['A to User builtInEntity cascade']);
+    });
+    it('should tell the next relationship from an option', () => {
+      expect(
+        parseRelationships('A to B with cascade, C to D, E{f} to F with cascade,\n@Id G to H with cascade, /** doc */ I to J'),
+      ).toEqual(['A to B cascade', 'C to D', 'E to F cascade', 'G to H cascade', 'I to J']);
+    });
+  });
   describe('when parsing an option', () => {
     describe('being unary', () => {
       describe('with exclusions', () => {
@@ -1821,7 +2044,7 @@ entity A {
           parsedOption = content.options.skipClient;
         });
 
-        it('should add the exclusions', () => {
+        it('should add the exclusions - snapshot', () => {
           expect(parsedOption).toMatchInlineSnapshot(`
 {
   "excluded": [
@@ -1862,7 +2085,7 @@ entity A {
             parsedOption = content.options.clientRootFolder;
           });
 
-          it('should parse it', () => {
+          it('should parse it - snapshot', () => {
             expect(parsedOption).toMatchInlineSnapshot(`
 {
   "client": {
@@ -1883,7 +2106,7 @@ entity A {
             parsedOption = content.options.clientRootFolder;
           });
 
-          it('should parse it', () => {
+          it('should parse it - snapshot', () => {
             expect(parsedOption).toMatchInlineSnapshot(`
 {
   ""../../toto"": {
@@ -1905,7 +2128,7 @@ entity A {
           parsedOption = content.options.dto;
         });
 
-        it('should add the exclusions', () => {
+        it('should add the exclusions - snapshot', () => {
           expect(parsedOption).toMatchInlineSnapshot(`
 {
   "mapstruct": {
@@ -1927,7 +2150,7 @@ entity A {
             const value: any = Values[option][key];
 
             before(() => {
-              const content = parseFromContent(`${option === PAGINATION ? 'paginate' : option} A with ${value}`);
+              const content = parseFromContent(`${option} A with ${value}`);
               // @ts-expect-error FIXME
               parsedOption = content.options[option][value];
             });
@@ -1967,7 +2190,7 @@ entity A {
         parsedOption = content.options.clientRootFolder;
       });
 
-      it("should parse it as '*'", () => {
+      it("should parse it as '*' - snapshot", () => {
         expect(parsedOption).toMatchInlineSnapshot(`
 {
   "client": {
@@ -1988,7 +2211,7 @@ entity A {
         parsedOption = content.options.clientRootFolder;
       });
 
-      it('should parse it', () => {
+      it('should parse it - snapshot', () => {
         expect(parsedOption).toMatchInlineSnapshot(`
 {
   "client": {
@@ -2002,7 +2225,7 @@ entity A {
       });
     });
     describe('using the use-form', () => {
-      Object.keys(OptionValues).forEach(optionValue => {
+      useValues.forEach(optionValue => {
         describe(`of ${optionValue}`, () => {
           let parsedOptions: ParsedJDLApplications['useOptions'];
 
@@ -2024,6 +2247,25 @@ entity A {
       });
     });
   });
+  describe('when parsing a deprecated option', () => {
+    let warnSpy: ReturnType<typeof exnode.spyOn>;
+
+    before(() => {
+      warnSpy = exnode.spyOn(logger, 'warn');
+      parseFromContent(`deployment { gatewayType SpringCloudGateway }
+`);
+    });
+
+    after(() => {
+      warnSpy.mockRestore();
+    });
+
+    it('should warn with the reason of the deployment option', () => {
+      expect(warnSpy).toHaveBeenCalledWith(
+        'The gatewayType deployment option is deprecated: no generator reads it, it will be removed in JHipster v10',
+      );
+    });
+  });
   describe('when parsing deployments', () => {
     describe('with kubernetesStorageClassName', () => {
       describe('being empty', () => {
@@ -2039,7 +2281,7 @@ entity A {
           parsedDeployment = content.deployments[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(parsedDeployment).toMatchInlineSnapshot(`
 {
   "kubernetesStorageClassName": "",
@@ -2060,7 +2302,7 @@ entity A {
           parsedDeployment = content.deployments[0];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(parsedDeployment).toMatchInlineSnapshot(`
 {
   "kubernetesStorageClassName": "SetValue",

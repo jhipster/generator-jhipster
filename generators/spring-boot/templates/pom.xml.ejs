@@ -38,10 +38,7 @@
     <description><%- projectDescription %></description>
 
     <properties>
-        <!--
-            Build properties
-            The spring-boot version should match the one managed by https://mvnrepository.com/artifact/tech.jhipster/jhipster-dependencies/${jhipster-dependencies.version}
-        -->
+        <!-- Build properties -->
         <spring.profiles.active>dev</spring.profiles.active>
         <maven.version>3.2.5</maven.version>
         <resource.delimiter>@</resource.delimiter>
@@ -289,6 +286,8 @@
                         <!-- Due to spring-boot repackage, without adding this property test classes are not found
                              See https://github.com/spring-projects/spring-boot/issues/6254 -->
                         <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+                        <!-- Skip integration tests with -DskipTests, which maven-failsafe-plugin 3.6+ no longer binds -->
+                        <skipTests>${skipTests}</skipTests>
                         <!-- Force alphabetical order to have a reproducible build -->
                         <runOrder>alphabetical</runOrder>
                         <includes>
@@ -338,6 +337,12 @@
             <id>tls</id>
             <properties>
                 <profile.tls>,tls</profile.tls>
+            </properties>
+        </profile>
+        <profile>
+            <id>tls-samples</id>
+            <properties>
+                <profile.tls>,tls,tls-samples</profile.tls>
             </properties>
         </profile>
 <%_ if (!skipClient) { _%>
@@ -416,16 +421,8 @@
             <id>zipkin</id>
             <dependencies>
                 <dependency>
-                    <groupId>io.micrometer</groupId>
-                    <artifactId>micrometer-tracing</artifactId>
-                </dependency>
-                <dependency>
-                    <groupId>io.micrometer</groupId>
-                    <artifactId>micrometer-tracing-bridge-brave</artifactId>
-                </dependency>
-                <dependency>
-                    <groupId>io.zipkin.reporter2</groupId>
-                    <artifactId>zipkin-reporter-brave</artifactId>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-zipkin</artifactId>
                 </dependency>
             </dependencies>
         </profile>
@@ -492,8 +489,8 @@
                                                 <artifactId>frontend-maven-plugin</artifactId>
                                                 <versionRange>${frontend-maven-plugin.version}</versionRange>
                                                 <goals>
-                                                    <goal>install-node-and-npm</goal>
-                                                    <goal>npm</goal>
+                                                    <goal>install-node-and-<%- nodePackageManager %></goal>
+                                                    <goal><%- nodePackageManager %></goal>
                                                 </goals>
                                             </pluginExecutionFilter>
                                             <action>

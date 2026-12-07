@@ -18,10 +18,18 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+
+import type { Store } from 'yeoman-environment';
 
 import type { JHipsterCommandDefinition } from '../command/types.ts';
-import { lookupGeneratorsWithNamespace } from '../utils/lookup.ts';
+
+import { requireGeneratorCommand } from './generator-command.ts';
+import { lookupGeneratorsMeta } from './lookups.ts';
+
+export const JHIPSTER_NAMESPACE_PREFIX = 'jhipster:';
+
+/** The part of a generators store the lookups need. */
+export type GeneratorsStore = Pick<Store, 'getGeneratorsMeta'>;
 
 export type GeneratorCommand = {
   namespace: string;
@@ -38,7 +46,7 @@ export const readUsage = (generatorFile: string): string | undefined => {
   return existsSync(usagePath) ? readFileSync(usagePath, 'utf8').trim() : undefined;
 };
 
-let generatorsCache: Promise<GeneratorCommand[]> | undefined;
+let generatorsCache: GeneratorCommand[] | undefined;
 
 const readUsageDescription = (generatorFile: string): string | undefined => {
   const usage = readUsage(generatorFile);
@@ -47,20 +55,35 @@ const readUsageDescription = (generatorFile: string): string | undefined => {
 };
 
 /**
- * Load the generators of this installation with their command definition.
+ * The namespace of a generator as the cli names it: without the prefix for the jhipster generators (`spring-boot`,
+ * `spring-boot:cache`), the namespace itself for the others, like the generators of a blueprint (`jhipster-foo:app`).
  */
-export const lookupGeneratorCommands = async ({ descriptions = {} }: { descriptions?: Record<string, string> } = {}): Promise<
-  GeneratorCommand[]
-> => {
-  generatorsCache ??= (async () => {
-    const generators: GeneratorCommand[] = [];
-    for (const { namespace, generator } of lookupGeneratorsWithNamespace({ absolute: true })) {
-      const module = await import(pathToFileURL(generator).toString());
-      generators.push({ namespace, description: readUsageDescription(generator), command: module.command });
-    }
-    return generators;
-  })();
-  return (await generatorsCache).map(generator => ({
+export const toCommandNamespace = (namespace: string) =>
+  namespace.startsWith(JHIPSTER_NAMESPACE_PREFIX) ? namespace.slice(JHIPSTER_NAMESPACE_PREFIX.length) : namespace;
+
+const loadGeneratorCommands = (store?: GeneratorsStore): GeneratorCommand[] => {
+  const generators: GeneratorCommand[] = [];
+  for (const meta of lookupGeneratorsMeta(store)) {
+    generators.push({
+      namespace: toCommandNamespace(meta.namespace),
+      description: readUsageDescription(meta.resolved),
+      command: requireGeneratorCommand(meta),
+    });
+  }
+  return generators;
+};
+
+/**
+ * Load the generators of a store with their command definition: the jhipster generators, named without the `jhipster:`
+ * prefix, and the others, like blueprints, by their namespace. Defaults to the jhipster generators of this installation.
+ */
+export const lookupGeneratorCommands = ({
+  store,
+  descriptions = {},
+}: { store?: GeneratorsStore; descriptions?: Record<string, string> } = {}): GeneratorCommand[] => {
+  // The store given changes as generators are registered, only the jhipster one is cached.
+  const generators = store ? loadGeneratorCommands(store) : (generatorsCache ??= loadGeneratorCommands());
+  return generators.map(generator => ({
     ...generator,
     description: descriptions[generator.namespace] ?? generator.description,
   }));

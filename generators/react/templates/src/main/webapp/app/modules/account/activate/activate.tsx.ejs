@@ -16,12 +16,14 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
+import { Alert, Col, Row } from 'react-bootstrap';
+import { Translate, translate } from 'react-jhipster';
 import { Link, useSearchParams } from 'react-router';
-import { Row, Col, Alert } from 'react-bootstrap';
-import { Translate } from 'react-jhipster';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
+import PageTitle from 'app/shared/layout/page-title';
+
 import { activateAction, reset } from './activate.reducer';
 
 const successAlert = (
@@ -62,6 +64,7 @@ export const ActivatePage = () => {
 
   return (
     <div>
+      <PageTitle title={translate('activate.title')} />
       <Row className="justify-content-center">
         <Col md="8">
           <h1>

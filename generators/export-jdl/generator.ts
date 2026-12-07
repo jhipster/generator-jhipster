@@ -19,10 +19,8 @@
 import chalk from 'chalk';
 
 import { convertToJDL } from '../../lib/jdl/converters/json-to-jdl-converter.ts';
-import { createRuntime } from '../../lib/jdl/core/runtime.ts';
-import { getDefaultRuntime } from '../../lib/jdl-config/jhipster-jdl-config.ts';
+import { createJDLRuntime, getDefaultRuntime } from '../../lib/jdl-config/jdl-runtime.ts';
 import { CommandCoreGenerator } from '../base-core/generator.ts';
-import CoreGenerator from '../base-core/index.ts';
 
 import type command from './command.ts';
 
@@ -30,11 +28,17 @@ export default class extends CommandCoreGenerator<typeof command> {
   jdlFile!: string;
   jdlContent?: string;
 
-  get [CoreGenerator.DEFAULT]() {
+  constructor(...[args, options, features]: ConstructorParameters<typeof CommandCoreGenerator<typeof command>>) {
+    // It takes no blueprint.
+    super(args, options, { autoDelegateToBlueprint: false, ...features });
+  }
+
+  get [CommandCoreGenerator.DEFAULT]() {
     return this.asAnyTaskGroup({
       convertToJDL() {
         try {
-          const runtime = this.options.jdlDefinition ? createRuntime(this.options.jdlDefinition) : getDefaultRuntime();
+          const { jdlDefinitions } = this.options;
+          const runtime = jdlDefinitions ? createJDLRuntime(jdlDefinitions) : getDefaultRuntime();
           const jdlObject = convertToJDL(runtime, this.destinationPath(), false);
           if (jdlObject) {
             this.jdlContent = jdlObject.toString();
@@ -46,7 +50,7 @@ export default class extends CommandCoreGenerator<typeof command> {
     });
   }
 
-  get [CoreGenerator.WRITING]() {
+  get [CommandCoreGenerator.WRITING]() {
     return this.asAnyTaskGroup({
       writeJdl() {
         if (this.jdlContent) {
@@ -56,7 +60,7 @@ export default class extends CommandCoreGenerator<typeof command> {
     });
   }
 
-  get [CoreGenerator.END]() {
+  get [CommandCoreGenerator.END]() {
     return this.asAnyTaskGroup({
       end() {
         this.log.log(chalk.green.bold('\nThe JDL export is complete!\n'));

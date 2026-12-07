@@ -17,17 +17,17 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 import applicationOptions from '../../../jhipster/application-options.ts';
-import { createRuntime } from '../runtime.ts';
 
 import createApplicationConfigurationFromObject from './jdl-application-configuration-factory.ts';
 import type JDLApplicationConfiguration from './jdl-application-configuration.ts';
 
 const { OptionNames } = applicationOptions;
 
-const runtime = createRuntime();
+const runtime = getDefaultRuntime();
 
 describe('jdl - JDLApplicationConfigurationFactory', () => {
   describe('createApplicationConfigurationFromObject', () => {
@@ -38,7 +38,7 @@ describe('jdl - JDLApplicationConfigurationFactory', () => {
         createdConfiguration = createApplicationConfigurationFromObject(undefined, runtime);
       });
 
-      it('should a configuration without option', () => {
+      it('should a configuration without option - snapshot', () => {
         expect(createdConfiguration).toMatchInlineSnapshot(`
 JDLApplicationConfiguration {
   "namespace": undefined,
@@ -60,7 +60,7 @@ JDLApplicationConfiguration {
           );
         });
 
-        it('should create it', () => {
+        it('should create it - snapshot', () => {
           expect(createdConfiguration).toMatchInlineSnapshot(`
 JDLApplicationConfiguration {
   "namespace": undefined,
@@ -87,7 +87,7 @@ JDLApplicationConfiguration {
           );
         });
 
-        it('should create it', () => {
+        it('should create it - snapshot', () => {
           expect(createdConfiguration).toMatchInlineSnapshot(`
 JDLApplicationConfiguration {
   "namespace": undefined,
@@ -113,7 +113,7 @@ JDLApplicationConfiguration {
           );
         });
 
-        it('should create it', () => {
+        it('should create it - snapshot', () => {
           expect(createdConfiguration).toMatchInlineSnapshot(`
 JDLApplicationConfiguration {
   "namespace": undefined,
@@ -139,7 +139,7 @@ JDLApplicationConfiguration {
           );
         });
 
-        it('should create it', () => {
+        it('should create it - snapshot', () => {
           expect(createdConfiguration).toMatchInlineSnapshot(`
 JDLApplicationConfiguration {
   "namespace": undefined,

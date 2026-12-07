@@ -1,0 +1,13 @@
+{
+  "configuration": {
+    "title": "Konfiguracija",
+    "filter": "Filter (po prefiksu)",
+    "table": {
+      "title": "Osobine konfiguracije",
+      "prefix": "Prefiks",
+      "properties": "Osobine",
+      "property": "Osobina",
+      "value": "Vrednost"
+    }
+  }
+}

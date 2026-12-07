@@ -29,19 +29,6 @@ export default class GraalvmGenerator extends SpringBootApplicationGenerator {
     await this.dependsOnJHipster('jhipster:java-simple-application:graalvm');
   }
 
-  get initializing() {
-    return this.asInitializingTaskGroup({
-      forceConfig() {
-        // Cache is not supported for GraalVM native image
-        this.jhipsterConfig.cacheProvider ??= 'no';
-      },
-    });
-  }
-
-  get [SpringBootApplicationGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
-  }
-
   get writing() {
     return this.asWritingTaskGroup({
       async writingTemplateTask({ application }) {
@@ -60,7 +47,7 @@ export default class GraalvmGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -122,6 +109,6 @@ export default class GraalvmGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

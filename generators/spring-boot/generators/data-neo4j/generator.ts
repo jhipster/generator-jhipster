@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+import { snakeCase } from '../../../../lib/utils/string-utils.ts';
 import { javaMainPackageTemplatesBlock } from '../../../java/support/files.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
 
@@ -46,7 +47,7 @@ export default class Neo4jGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -63,12 +64,12 @@ export default class Neo4jGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get configuringEachEntity() {
     return this.asConfiguringEachEntityTaskGroup({
-      async configuringEachEntity({ entityConfig }) {
+      configuringEachEntity({ entityConfig }) {
         if (entityConfig.dto && entityConfig.dto !== 'no') {
           this.log.warn(
             `The DTO option is not supported for Neo4j database. Neo4j persists the entire constellation, DTO causes the constellation to be incomplete. DTO is found in entity ${entityConfig.name}.`,
@@ -79,7 +80,7 @@ export default class Neo4jGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.CONFIGURING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.configuringEachEntity);
+    return this.configuringEachEntity;
   }
 
   get preparingEachEntity() {
@@ -87,18 +88,19 @@ export default class Neo4jGenerator extends SpringBootApplicationGenerator {
       prepareEntity({ entity }) {
         entity.relationships.forEach(relationship => {
           relationship.persistableRelationship ??= true;
+          relationship.relationshipNameUpperSnakeCase ??= snakeCase(relationship.relationshipName).toUpperCase();
         });
       },
     });
   }
 
   get [SpringBootApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get default() {
     return this.asDefaultTaskGroup({
-      async checkUserRelationship({ entities }) {
+      checkUserRelationship({ entities }) {
         entities.forEach(entity => {
           if (entity.relationships.some(relationship => relationship.otherEntity.builtInUser)) {
             this.log.warn(
@@ -111,7 +113,7 @@ export default class Neo4jGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
@@ -131,7 +133,7 @@ export default class Neo4jGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -163,7 +165,7 @@ export default class Neo4jGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -223,6 +225,6 @@ export default class Neo4jGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

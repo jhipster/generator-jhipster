@@ -17,8 +17,31 @@
  * limitations under the License.
  */
 
+// The helpers the dev blueprint describes its samples with stay internal: copiedFilesOf and sampleFilesOf.
+export {
+  type DescribeGithubSamplesOptions,
+  type SampleDescription,
+  type SampleFile,
+  describeGithubSamples,
+  describeGithubSamplesGroup,
+  extractSampleFiles,
+  formatSample,
+  formatSamplesList,
+  readSampleConfig,
+  readSampleJDLConfig,
+  sampleMatrixOf,
+} from './describe-samples.ts';
 export * from './github.ts';
-export * from './github-group.ts';
+export {
+  type GithubSample,
+  getGithubSamples,
+  getGithubSamplesFolderGroup,
+  getGithubSamplesGroup,
+  getGithubSamplesGroupSync,
+  getGithubSamplesGroups,
+  getGithubSamplesGroupsSync,
+  githubSamplesGroupOf,
+} from './github-group.ts';
 export * from './github-matrix.ts';
 export * from './sample-config.ts';
 

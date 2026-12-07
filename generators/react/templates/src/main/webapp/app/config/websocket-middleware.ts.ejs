@@ -16,24 +16,22 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import SockJS from 'sockjs-client';
-
-import Stomp from 'webstomp-client';
 import { Observable } from 'rxjs';
-<%_ if (!authenticationTypeSession) { _%>
-import { Storage } from 'react-jhipster';
-<%_ } _%>
+import SockJS from 'sockjs-client';
+import Stomp from 'webstomp-client';
 
 import { websocketActivityMessage } from 'app/modules/administration/administration.reducer';
-import { getAccount<%- authenticationTypeJwt ? ', logoutSession' : ',logoutServer' %> } from 'app/shared/reducers/authentication';
 <%_ if (authenticationTypeJwt) { _%>
-import { AUTHENTICATION_TOKEN_KEY } from 'app/shared/jhipster/constants';
+import { getAuthenticationToken } from 'app/shared/auth/authentication-token';
 <%_ } _%>
 <%_ if (authenticationUsesCsrf) { _%>
-import { CSRF_TOKEN_HEADER_NAME, CSRF_TOKEN_COOKIE_NAME } from 'app/shared/jhipster/constants';
+import { CSRF_TOKEN_COOKIE_NAME, CSRF_TOKEN_HEADER_NAME } from 'app/shared/jhipster/constants';
+<%_ } _%>
+<%_ if (authenticationUsesCsrf) { _%>
 import { encodeCsrfToken } from 'app/shared/jhipster/encode-csrf-token';
 <%_ } _%>
-<%_ if (authenticationTypeSession) { _%>
+import { getAccount<%- authenticationTypeJwt ? ', logoutSession' : ',logoutServer' %> } from 'app/shared/reducers/authentication';
+<%_ if (authenticationUsesCsrf) { _%>
 import cookie from 'app/shared/util/cookie-utils';
 <%_ } _%>
 
@@ -58,7 +56,7 @@ export const sendActivity = (page: string) => {
     stompClient?.send(
       '/topic/activity', // destination
       JSON.stringify({ page }), // body
-      {} // header
+      {}, // header
     );
   });
 };
@@ -89,7 +87,7 @@ const connect = () => {
   headers[CSRF_TOKEN_HEADER_NAME] = encodeCsrfToken(cookie.read(CSRF_TOKEN_COOKIE_NAME));
 <%_ } else { _%>
   let url = `//${loc.host}${baseHref}/websocket/tracker`;
-  const authToken = Storage.local.get(AUTHENTICATION_TOKEN_KEY) || Storage.session.get(AUTHENTICATION_TOKEN_KEY);
+  const authToken = getAuthenticationToken();
   if (authToken) {
     url += `?access_token=${authToken}`;
   }

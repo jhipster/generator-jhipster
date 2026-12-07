@@ -17,7 +17,9 @@
  * limitations under the License.
  */
 
-import { describe, expect, it } from 'esmocha';
+import { describe, expect, it } from 'expect-node';
+
+import { mutateData } from '../../lib/utils/object.ts';
 
 import * as entityData from './application.ts';
 
@@ -28,8 +30,43 @@ describe('application mutation test', () => {
     it(`expects ${name} to match snapshot`, () => {
       expect(mutateMockedData(...data)).toMatchSnapshot();
     });
-    it(`expects ${name} to don't override existing properties`, () => {
+    it(`expects ${name} not to override existing properties`, () => {
       expect(Object.keys(mutateMockedCompleteData(...data))).toHaveLength(0);
     });
   }
+
+  describe('mutateField', () => {
+    it('marks a direct MapStruct expression field as transient', () => {
+      const field: any = { mapstructExpression: 'java(s.getName())' };
+
+      mutateData(field, { transient: entityData.mutateField.transient });
+
+      expect(field.transient).toBe(true);
+    });
+  });
+
+  describe('mutateValidatedField', () => {
+    const validatorsOf = (field: Record<string, unknown>): string => {
+      const data: any = { ...field };
+      mutateData(data, { javaFieldValidatorsPartial: entityData.mutateValidatedField.javaFieldValidatorsPartial });
+      return data.javaFieldValidatorsPartial.trim();
+    };
+
+    it('requires a required blob', () => {
+      expect(validatorsOf({ fieldTypeBytes: true, fieldValidationRequired: true })).toBe('@NotNull');
+    });
+
+    it('limits the size of a blob of a file by its minbytes and maxbytes', () => {
+      const blob = { fieldTypeBytes: true, fieldValidateRulesMinbytes: 2, fieldValidateRulesMaxbytes: 8 };
+      expect(validatorsOf({ ...blob, fieldValidationMinBytes: true, fieldValidationMaxBytes: true })).toBe('@Size(min = 2, max = 8)');
+      expect(validatorsOf({ ...blob, fieldValidationMinBytes: true })).toBe('@Size(min = 2)');
+      expect(validatorsOf({ ...blob, fieldValidationMaxBytes: true })).toBe('@Size(max = 8)');
+    });
+
+    it('does not limit the size of a text blob nor of a ByteBuffer by bytes', () => {
+      const rules = { fieldValidationMinBytes: true, fieldValidateRulesMinbytes: 2 };
+      expect(validatorsOf({ ...rules, fieldTypeBytes: true, blobContentTypeText: true })).toBe('');
+      expect(validatorsOf({ ...rules, fieldTypeByteBuffer: true })).toBe('');
+    });
+  });
 });

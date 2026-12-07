@@ -23,6 +23,8 @@ permissions:
   contents: read
 env:
   FORCE_COLOR: 2
+  # Days. A version published minutes ago may depend on a version that is not published yet.
+  NPM_CONFIG_MIN_RELEASE_AGE: 0.05
 jobs:
   check-generator-database-changelog-liquibase:
     name: ${{ matrix.app-type }}
@@ -31,8 +33,6 @@ jobs:
       run:
         working-directory: ${{ github.workspace }}/app
     if: >-
-      !contains(github.event.head_commit.message, '[ci skip]') &&
-      !contains(github.event.head_commit.message, '[skip ci]') &&
       !contains(github.event.pull_request.title, '[skip ci]') &&
       !contains(github.event.pull_request.title, '[ci skip]') &&
       github.event.action != 'closed' &&
@@ -44,8 +44,14 @@ jobs:
       matrix:
         app-type:
           - liquibase-jdl-rename-field
+          - liquibase-objects-jdl-rename-field
         include:
           - app-type: liquibase-jdl-rename-field
+            entity: jdl
+            liquibase: jdl
+            environment: prod
+            war: 0
+          - app-type: liquibase-objects-jdl-rename-field
             entity: jdl
             liquibase: jdl
             environment: prod
@@ -57,11 +63,11 @@ jobs:
       # Install all tools and check configuration
       #----------------------------------------------------------------------
       - name: 'SETUP: Checkout generator-jhipster'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: generator-jhipster
       - uses: ./generator-jhipster/.github/actions/setup-default-node-java
-      - uses: jhipster/actions/setup-runner@v2
+      - uses: jhipster/actions/setup-runner@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           maven-cache: true
           binary-dir: ${{ github.workspace }}/generator-jhipster/bin
@@ -72,13 +78,14 @@ jobs:
       #----------------------------------------------------------------------
       - run: jhipster.cjs ci-utils --export-github-output
         id: jhipster-output
-      - uses: jhipster/actions/build-jhipster-bom@v2
+      - uses: jhipster/actions/build-jhipster-bom@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           jhipster-bom-ref: ${{ steps.jhipster-output.outputs.jhipster-bom-branch }}
-      - run: jhipster.cjs generate-sample incremental-changelog-samples/liquibase-jdl-rename-field/app.jdl --skip-jhipster-dependencies
+      - run: jhipster.cjs generate-sample ${{ matrix.app-type }} --skip-jhipster-dependencies
         env:
           JHIPSTER_DEPENDENCIES_VERSION: ${{ steps.jhipster-output.outputs.jhipster-dependencies-version }}
-      - run: jhipster.cjs generate-sample --incremental-changelog incremental-changelog-samples/liquibase-jdl-rename-field-post/app.jdl --force
+      # The changed jdl over the application, as incremental changelogs: it overwrites the jdl of the first sample.
+      - run: jhipster.cjs generate-sample ${{ matrix.app-type }}-post --force
         env:
           JHIPSTER_DEPENDENCIES_VERSION: ${{ steps.jhipster-output.outputs.jhipster-dependencies-version }}
       - name: 'GENERATION: incremental changes'
@@ -90,7 +97,7 @@ jobs:
       # Launch tests
       #----------------------------------------------------------------------
       - name: 'TESTS: check liquibase:diff'
-        run: ./mvnw liquibase:diff
+        run: ./mvnw compile liquibase:diff
       - name: 'TESTS: backend'
         run: npm run ci:backend:test
       - name: 'TESTS: frontend'
@@ -102,9 +109,17 @@ jobs:
       - name: 'E2E: Run'
         id: e2e
         run: npm run ci:e2e:run --if-present
+        env:
+          CYPRESS_video: >-
+            ${{ contains(github.event.pull_request.labels.*.name, 'ci: e2e-video') && 'true' || 'false' }}
+          PLAYWRIGHT_VIDEO: >-
+            ${{ contains(github.event.pull_request.labels.*.name, 'ci: e2e-video') && 'true' || 'false' }}
       - name: 'E2E: Store failure screenshots'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.e2e.outcome == 'failure'
         with:
           name: screenshots-${{ matrix.app-type }}
-          path: ${{ steps.setup.outputs.application-path }}/*/cypress/screenshots
+          path: |
+            ${{ steps.setup.outputs.application-path }}/*/cypress/screenshots
+            ${{ steps.setup.outputs.application-path }}/*/playwright/results
+            ${{ steps.setup.outputs.application-path }}/*/playwright/report

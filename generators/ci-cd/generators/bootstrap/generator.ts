@@ -45,7 +45,7 @@ export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<C
   }
 
   get [BaseSimpleApplicationGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get loading() {
@@ -60,12 +60,12 @@ export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<C
   }
 
   get [BaseSimpleApplicationGenerator.LOADING]() {
-    return this.delegateTasksToBlueprint(() => this.loading);
+    return this.loading;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
-      async preparing({ application }) {
+      preparing({ application }) {
         const dependabotConfig = parseYaml(this.readJHipsterResource('dependabot/action.yml')!);
         mutateData(
           application.githubActions,
@@ -80,6 +80,6 @@ export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<C
   }
 
   get [BaseSimpleApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 }

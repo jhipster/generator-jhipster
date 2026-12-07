@@ -17,19 +17,19 @@
  * limitations under the License.
  */
 
-import { before, describe, it } from 'esmocha';
+import { before, describe, it } from 'expect-node';
 import { basename } from 'node:path';
 
 import { CLIENT_MAIN_SRC_DIR } from '../generator-constants.ts';
 
 import { supportedLanguages } from './support/index.ts';
 
-import { basicHelpers, defaultHelpers as helpers, result as runResult } from '#testing';
+import { defaultHelpers as helpers, dryRunHelpers, result as runResult } from '#testing';
 
 const generator = basename(import.meta.dirname);
 
-const createClientProject = (options?: Parameters<ReturnType<typeof basicHelpers.runJHipster>['withOptions']>[0]) =>
-  basicHelpers
+const createClientProject = (options?: Parameters<ReturnType<typeof dryRunHelpers.runJHipster>['withOptions']>[0]) =>
+  dryRunHelpers
     .runJHipster('app')
     .withMockedGenerators(['jhipster:server'])
     .withJHipsterConfig()
@@ -105,11 +105,21 @@ const noLanguageFiles = (languageValue: string) => {
 const containsLanguageInVueStore = (languageValue: string) => {
   it(`add language ${languageValue} into translation-store.ts`, () => {
     const langKey = languageValue.includes('-') ? `'${languageValue}'` : languageValue;
-    runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/shared/config/languages.ts`, `${langKey}: { name:`);
+    runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/config/languages.ts`, `${langKey}: { name:`);
   });
 };
 
 describe('generator - languages', () => {
+  describe('with languages and no enableTranslation in the configuration', () => {
+    before(async () => {
+      await dryRunHelpers
+        .runJHipster('app')
+        .withMockedGenerators(['jhipster:server'])
+        .withJHipsterConfig({ nativeLanguage: 'en', languages: ['en', 'pt-br'] });
+    });
+    containsLanguageFiles('en');
+    containsLanguageFiles('pt-br');
+  });
   describe('Creates default i18n files', () => {
     supportedLanguages.forEach(language => {
       describe(`with prompts for ${language.name}`, () => {
@@ -362,6 +372,27 @@ describe('generator - languages', () => {
         containsLanguageInVueStore('fr');
         containsLanguageFiles('de');
         containsLanguageInVueStore('de');
+      });
+    });
+  });
+  describe('when adding a language to a project that already has some', () => {
+    before(async () => {
+      await createClientProject().withJHipsterConfig({
+        clientFramework: 'vue',
+        enableTranslation: true,
+        nativeLanguage: 'en',
+        languages: ['en', 'fr'],
+      });
+      await helpers
+        .runJHipsterInApplication('jhipster:languages')
+        // Only `de` is selected, `fr` is not: selecting languages only ever adds, it never removes a configured one.
+        .withAnswers({ languages: ['de'] })
+        .withOptions({ commandName: 'languages' });
+    });
+
+    it('should keep the already configured languages and add the new one', () => {
+      runResult.assertJsonFileContent('.yo-rc.json', {
+        'generator-jhipster': { languages: ['en', 'fr', 'de'] },
       });
     });
   });

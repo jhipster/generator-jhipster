@@ -16,13 +16,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, it } from 'esmocha';
+import { before, describe, it } from 'expect-node';
 import { basename } from 'node:path';
-
-import { shouldSupportFeatures, testBlueprintSupport } from '../../test/support/tests.ts';
 
 import Generator from './index.ts';
 
+import { checkEnforcements, shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, result as runResult } from '#testing';
 
 const GENERATOR_LANGUAGES = 'languages';
@@ -32,6 +31,7 @@ const generator = basename(import.meta.dirname);
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
+  checkEnforcements({ client: true }, generator);
   describe('languages migration', () => {
     describe('indonesian language', () => {
       before(() =>
@@ -57,4 +57,25 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
+  for (const clientFramework of ['angular', 'react', 'vue'] as const) {
+    describe(`with skipClient and ${clientFramework}`, () => {
+      describe('composing', () => {
+        before(() =>
+          helpers
+            .runJHipster('app')
+            .withMockedGenerators(['jhipster:client:bootstrap', `jhipster:${clientFramework}:bootstrap`])
+            .withJHipsterConfig({ skipClient: true, clientFramework, enableTranslation: true }),
+        );
+        it('should not compose the generators of the client', () => {
+          runResult.assertGeneratorNotComposed('jhipster:client:bootstrap');
+          runResult.assertGeneratorNotComposed(`jhipster:${clientFramework}:bootstrap`);
+        });
+      });
+      before(() => helpers.runJHipster('app').withJHipsterConfig({ skipClient: true, clientFramework, enableTranslation: true }));
+      it('should not update the languages of the client', () => {
+        runResult.assertNoFile('src/main/webapp/i18n/en/global.json');
+        runResult.assertNoFile('src/main/webapp/app/shared/language/find-language-from-key.pipe.ts');
+      });
+    });
+  }
 });

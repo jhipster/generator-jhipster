@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import type { Source as CommonSource } from '../../../common/types.d.ts';
-import { GRADLE_BUILD_SRC_MAIN_DIR } from '../../../generator-constants.ts';
+import { GRADLE_BUILD_SRC_MAIN_DIR, TEST_DIR } from '../../../generator-constants.ts';
 import { JavaSimpleApplicationGenerator } from '../../generator.ts';
 
 export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator {
@@ -29,6 +29,8 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
     if (!this.delegateToBlueprint) {
       await this.dependsOnBootstrap('java-simple-application');
       await this.dependsOnJHipster('jhipster:java-simple-application:build-tool');
+      // The sonar-project.properties the Sonar plugins of the build tool read.
+      await this.dependsOnJHipster('jhipster:base-simple-application:sonar');
     }
   }
 
@@ -50,11 +52,19 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
   }
 
   get [JavaSimpleApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
+      sonarSources({ source }) {
+        // src holds the code of the backend and its tests, the client too when it is in it.
+        (source as CommonSource).addSonarProperties?.([
+          { key: 'sonar.sources', value: 'src', valueSep: ', ' },
+          { key: 'sonar.tests', value: 'src', valueSep: ', ' },
+          { key: 'sonar.test.inclusions', value: `${TEST_DIR}**/*.*`, valueSep: ', ' },
+        ]);
+      },
       checkstyleMaven({ application, source }) {
         if (!application.buildToolMaven) return;
         const { javaDependencies } = application;
@@ -319,6 +329,6 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
   }
 
   get [JavaSimpleApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

@@ -19,7 +19,6 @@
 package <%- packageName %>.repository;
 
 import <%- user.entityAbsoluteClass %>;
-
 <%_ if (cacheProviderAny) { _%>
 import org.springframework.cache.annotation.Cacheable;
 <%_ } _%>
@@ -63,7 +62,7 @@ public interface UserRepository extends <%- springBootBaseRepositoryClass %><<%-
     <%- optionalOrMono %><<%- user.persistClass %>> findOneByResetKey(String resetKey);
 
   <%_ if (cacheProviderAny) { _%>
-    @Cacheable(cacheNames = USERS_BY_EMAIL_CACHE, unless="#result == null")
+    @Cacheable(cacheNames = USERS_BY_EMAIL_CACHE, unless = "#result == null")
   <%_ } _%>
   <%_ if (databaseTypeSql) { _%>
     @EntityGraph(attributePaths = "authorities")
@@ -74,7 +73,7 @@ public interface UserRepository extends <%- springBootBaseRepositoryClass %><<%-
 
 <%_ } _%>
 <%_ if (cacheProviderAny) { _%>
-    @Cacheable(cacheNames = USERS_BY_LOGIN_CACHE, unless="#result == null")
+    @Cacheable(cacheNames = USERS_BY_LOGIN_CACHE, unless = "#result == null")
 <%_ } _%>
 <%_ if (databaseTypeSql) { _%>
     @EntityGraph(attributePaths = "authorities")
@@ -83,6 +82,11 @@ public interface UserRepository extends <%- springBootBaseRepositoryClass %><<%-
 <%_ } _%>
     <%- optionalOrMono %><<%- user.persistClass %>> findOneByLogin(String login);
 
+<%_ if (databaseTypeSql && !reactive && searchEngineElasticsearch) { _%>
+    @EntityGraph(attributePaths = "authorities")
+    Optional<<%- user.persistClass %>> findOneWithAuthoritiesById(<%- user.primaryKey.type %> id);
+
+<%_ } _%>
 <%_ if (reactive) { _%>
     Flux<<%- user.persistClass %>> findAllByIdNotNull(Pageable pageable);
 
@@ -90,5 +94,4 @@ public interface UserRepository extends <%- springBootBaseRepositoryClass %><<%-
 
 <%_ } _%>
     <%- pageOrFlux %><<%- user.persistClass %>> findAllByIdNotNullAndActivatedIsTrue(Pageable pageable);
-
 }

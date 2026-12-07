@@ -56,7 +56,6 @@ describe('Main', () => {
 <%_ if (enableTranslation) { _%>
         provideTranslateService(),
 <%_ } _%>
-        Title,
 <%_ if (enableI18nRTL) { _%>
         FindLanguageFromKeyPipe,
 <%_ } _%>
@@ -262,9 +261,9 @@ describe('Main', () => {
       langChangeSubject.next({ lang: 'lang1', translations: {} });
 
       // THEN
-      expect(document.querySelector('html')?.getAttribute('lang')).toEqual('lang1');
+      expect(document.querySelector('html')?.getAttribute('lang')).toBe('lang1');
   <%_ if (enableI18nRTL) { _%>
-      expect(document.querySelector('html')?.getAttribute('dir')).toEqual('ltr');
+      expect(document.querySelector('html')?.getAttribute('dir')).toBe('ltr');
   <%_ } _%>
 
       // WHEN
@@ -274,9 +273,9 @@ describe('Main', () => {
       langChangeSubject.next({ lang: 'lang2', translations: {} });
 
       // THEN
-      expect(document.querySelector('html')?.getAttribute('lang')).toEqual('lang2');
+      expect(document.querySelector('html')?.getAttribute('lang')).toBe('lang2');
   <%_ if (enableI18nRTL) { _%>
-      expect(document.querySelector('html')?.getAttribute('dir')).toEqual('rtl');
+      expect(document.querySelector('html')?.getAttribute('dir')).toBe('rtl');
   <%_ } _%>
     });
   });

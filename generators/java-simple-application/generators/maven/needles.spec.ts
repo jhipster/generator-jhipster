@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { asPostWritingTask } from '../../../base-application/support/task-type-inference.ts';
 
@@ -369,7 +369,7 @@ describe('generator - maven - needles', () => {
       );
     });
 
-    it('should match generated pom', () => {
+    it('should match generated pom snapshot', () => {
       expect(runResult.getSnapshot('**/pom.xml')).toMatchSnapshot();
     });
   });

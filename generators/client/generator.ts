@@ -17,17 +17,15 @@
  * limitations under the License.
  */
 
-import { upperFirst } from 'lodash-es';
-
 import { clientFrameworkTypes, testFrameworkTypes } from '../../lib/jhipster/index.ts';
 import { mutateData } from '../../lib/utils/object.ts';
+import { upperFirst } from '../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
 import { isReservedTypescriptKeyword } from '../javascript-simple-application/support/reserved-words.ts';
 
 import { addEnumerationFiles } from './entity-files.ts';
 import { writeFiles as writeCommonFiles } from './files-common.ts';
-import { askForClientTheme, askForClientThemeVariant } from './prompts.ts';
 import { filterEntitiesAndPropertiesForClient } from './support/filter-entities.ts';
 import type {
   Application as ClientApplication,
@@ -39,7 +37,7 @@ import type {
 } from './types.d.ts';
 
 const { ANGULAR, NO: CLIENT_FRAMEWORK_NO } = clientFrameworkTypes;
-const { CYPRESS } = testFrameworkTypes;
+const { CYPRESS, PLAYWRIGHT } = testFrameworkTypes;
 
 export class ClientApplicationGenerator<
   Entity extends ClientEntity = ClientEntity,
@@ -63,17 +61,6 @@ export default class ClientGenerator extends ClientApplicationGenerator {
       await this.dependsOnBootstrap('client');
       await this.dependsOnJHipster('common');
     }
-  }
-
-  get prompting() {
-    return this.asPromptingTaskGroup({
-      askForClientTheme,
-      askForClientThemeVariant,
-    });
-  }
-
-  get [ClientApplicationGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
   }
 
   get configuring() {
@@ -109,7 +96,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -119,15 +106,20 @@ export default class ClientGenerator extends ClientApplicationGenerator {
         if (['angular', 'react', 'vue'].includes(clientFramework!)) {
           await this.composeWithJHipster(clientFramework!);
         }
-        if (Array.isArray(testFrameworks) && testFrameworks.includes(CYPRESS)) {
-          await this.composeWithJHipster('cypress');
+        if (Array.isArray(testFrameworks)) {
+          if (testFrameworks.includes(CYPRESS)) {
+            await this.composeWithJHipster('cypress');
+          }
+          if (testFrameworks.includes(PLAYWRIGHT)) {
+            await this.composeWithJHipster('playwright');
+          }
         }
       },
     });
   }
 
   get [ClientApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -138,6 +130,13 @@ export default class ClientGenerator extends ClientApplicationGenerator {
           application.nodeDependencies,
           this.fetchFromInstalledJHipster('client', 'resources', 'package.json'),
         );
+      },
+      prepareE2eTls({ application }) {
+        // Only for an application whose e2e tests run against its own packaged server: a microservice is tested through its gateway.
+        application.e2eTls &&=
+          !application.applicationTypeMicroservice &&
+          !application.skipServer &&
+          Boolean(application.testFrameworks?.includes(CYPRESS) || application.testFrameworks?.includes(PLAYWRIGHT));
       },
       addExternalResource({ application, source }) {
         if (!application.clientFrameworkBuiltIn) {
@@ -156,7 +155,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get postPreparing() {
@@ -201,7 +200,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
@@ -215,7 +214,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get preparingEachEntityRelationship() {
@@ -231,7 +230,7 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get writing() {
@@ -241,15 +240,12 @@ export default class ClientGenerator extends ClientApplicationGenerator {
           '8.7.4': [`${application.clientSrcDir}swagger-ui/dist/images/throbber.gif`],
         });
       },
-      webappFakeDataSeed({ application: { clientFramework } }) {
-        this.resetEntitiesFakeData(clientFramework);
-      },
       writeCommonFiles,
     });
   }
 
   get [ClientApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -266,21 +262,29 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
+      sonarSources({ application, source }) {
+        const { clientFrameworkBuiltIn, clientSrcDir } = application;
+        // The source folder of the client in sonar.sources and sonar.tests: src when it is in it, the folder of the backend,
+        // which Sonar does not take twice.
+        if (clientFrameworkBuiltIn) {
+          const clientSources = clientSrcDir.startsWith('src/') ? 'src' : clientSrcDir.slice(0, -1);
+          source.addSonarProperties?.([
+            { key: 'sonar.sources', value: clientSources, valueSep: ', ' },
+            { key: 'sonar.tests', value: clientSources, valueSep: ', ' },
+          ]);
+        }
+      },
       packageJsonScripts({ application }) {
         if (!application.clientFrameworkBuiltIn) {
           return;
         }
         const packageJsonStorage = this.createStorage(this.destinationPath(application.clientRootDir, 'package.json'));
         const scriptsStorage = packageJsonStorage.createStorage('scripts');
-
-        const devDependencies = packageJsonStorage.createStorage('devDependencies');
-        devDependencies.set('wait-on', application.nodeDependencies['wait-on']);
-        devDependencies.set('concurrently', application.nodeDependencies.concurrently);
 
         if (application.clientFrameworkReact) {
           scriptsStorage.set('ci:frontend:test', 'npm run webapp:build:$npm_package_config_default_environment && npm run test');
@@ -310,6 +314,6 @@ export default class ClientGenerator extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

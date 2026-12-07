@@ -16,15 +16,25 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { shallowMount } from '@vue/test-utils';
+import { type Mock, type MockInstance, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Router, createMemoryHistory, createRouter } from 'vue-router';
+
+import { type VueWrapper, shallowMount } from '@vue/test-utils';
 import axios from 'axios';
 import { Subject, type Subscription } from 'rxjs';
-import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import <%- jhiPrefixCapitalized %>Tracker from './tracker.vue';
+import { type TrackerActivity, trackerServiceKey } from './tracker.service';
 
 type <%- jhiPrefixCapitalized %>TrackerComponentType = InstanceType<typeof <%- jhiPrefixCapitalized %>Tracker>;
+
+const trackerActivity = (sessionId: string, page: string): TrackerActivity => ({
+  sessionId,
+  userLogin: 'user',
+  ipAddress: '127.0.0.1',
+  page,
+  time: '2020-01-01',
+});
 
 let router: Router;
 
@@ -33,17 +43,17 @@ const axiosStub = {
 };
 
 describe('<%- jhiPrefixCapitalized %>Tracker', () => {
-  let wrapper: any;
+  let wrapper: VueWrapper<<%- jhiPrefixCapitalized %>TrackerComponentType>;
   let trackerView: <%- jhiPrefixCapitalized %>TrackerComponentType;
 
-  let subject: Subject<any>;
+  let subject: Subject<Partial<TrackerActivity>>;
   let subscription: Subscription;
-  let subscriptionSpy;
-  let trackerServiceStub: any;
+  let subscriptionSpy: MockInstance;
+  let trackerServiceStub: { subscribe: Mock; sendActivity: Mock };
 
   beforeEach(() => {
     axiosStub.get.mockResolvedValue({ data: {} });
-    subject = new Subject<any>();
+    subject = new Subject<Partial<TrackerActivity>>();
     trackerServiceStub = {
       subscribe: vi.fn().mockImplementation(observer => {
         subscription = subject.subscribe(observer);
@@ -53,7 +63,7 @@ describe('<%- jhiPrefixCapitalized %>Tracker', () => {
       sendActivity: vi.fn(),
     };
 
-    router = createRouter({ history: createMemoryHistory(), routes: [] });
+    router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:path(.*)*', component: { render: () => null } }] });
 
     wrapper = shallowMount(<%- jhiPrefixCapitalized %>Tracker, {
       global: {
@@ -62,7 +72,7 @@ describe('<%- jhiPrefixCapitalized %>Tracker', () => {
           'font-awesome-icon': true,
         },
         provide: {
-          trackerService: trackerServiceStub,
+          [trackerServiceKey as symbol]: trackerServiceStub,
         },
       },
     });
@@ -81,13 +91,29 @@ describe('<%- jhiPrefixCapitalized %>Tracker', () => {
     expect(subscriptionSpy).toHaveBeenCalledOnce();
   });
 
+  it('should unmount without a subscription', () => {
+    // GIVEN
+    trackerServiceStub.subscribe.mockReturnValue(null);
+    wrapper = shallowMount(<%- jhiPrefixCapitalized %>Tracker, {
+      global: {
+        plugins: [router],
+        provide: {
+          [trackerServiceKey as symbol]: trackerServiceStub,
+        },
+      },
+    });
+
+    // THEN
+    expect(() => wrapper.unmount()).not.toThrow();
+  });
+
   it('should add new activity', () => {
     // GIVEN
-    const activity1 = { time: '2020-01-01', page: 'login', sessionId: '123' };
+    const activity1 = trackerActivity('123', 'login');
     trackerView.activities = [activity1];
 
     // WHEN
-    const activity2 = { time: '2020-01-01', page: 'login', sessionId: '456' };
+    const activity2 = trackerActivity('456', 'login');
     subject.next(activity2);
 
     // THEN
@@ -96,7 +122,7 @@ describe('<%- jhiPrefixCapitalized %>Tracker', () => {
 
   it('should not add logout activity', () => {
     // WHEN
-    subject.next({ time: '2020-01-01', page: 'logout', sessionId: '123' });
+    subject.next(trackerActivity('123', 'logout'));
 
     // THEN
     expect(trackerView.activities).toEqual([]);
@@ -104,10 +130,10 @@ describe('<%- jhiPrefixCapitalized %>Tracker', () => {
 
   it('should update user activity', () => {
     // GIVEN
-    trackerView.activities = [{ time: '2020-01-01', page: 'login', sessionId: '123' }];
+    trackerView.activities = [trackerActivity('123', 'login')];
 
     // WHEN
-    const activity = { time: '2020-01-01', page: 'login', sessionId: '123' };
+    const activity = trackerActivity('123', 'login');
     subject.next(activity);
 
     // THEN
@@ -116,10 +142,10 @@ describe('<%- jhiPrefixCapitalized %>Tracker', () => {
 
   it('should remove user activity', () => {
     // GIVEN
-    trackerView.activities = [{ time: '2020-01-01', page: 'login', sessionId: '123' }];
+    trackerView.activities = [trackerActivity('123', 'login')];
 
     // WHEN
-    subject.next({ time: '2020-01-01', page: 'logout', sessionId: '123' });
+    subject.next(trackerActivity('123', 'logout'));
 
     // THEN
     expect(trackerView.activities).toEqual([]);

@@ -17,24 +17,5 @@
  * limitations under the License.
  */
 
-export const JDL_STRING_PATTERN = /"(?:[^"\\]|\\[\s\S])*"/;
-
-const escapedCharacters: Record<string, string> = {
-  '"': '"',
-  '\\': '\\',
-  '/': '/',
-  b: '\b',
-  f: '\f',
-  n: '\n',
-  r: '\r',
-  t: '\t',
-};
-
-export function parseJDLString(literal: string): string {
-  // Preserve unknown escape sequences used by existing JDL, such as \d in regular expressions.
-  return literal
-    .slice(1, -1)
-    .replace(/\\(["\\/bfnrt]|u[\dA-Fa-f]{4})/g, (_match, escaped: string) =>
-      escaped.startsWith('u') ? String.fromCharCode(Number.parseInt(escaped.slice(1), 16)) : escapedCharacters[escaped],
-    );
-}
+/** Quote a value as a JDL string literal: the parser unescapes `\"` and `\\` only, other characters are kept as they are. */
+export const quoteJDLString = (value: string): string => `"${value.replace(/["\\]/g, String.raw`\$&`)}"`;

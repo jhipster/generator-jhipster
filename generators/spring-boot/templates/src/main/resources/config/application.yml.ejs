@@ -99,9 +99,9 @@ management:
         include:
           - configprops
           - env
-<% if (applicationTypeGateway) { -%>
+<%_ if (applicationTypeGateway) { -%>
           - gateway
-<% } -%>
+<%_ } -%>
           - health
           - info
           - jhimetrics
@@ -110,12 +110,12 @@ management:
           - loggers
           - prometheus
           - threaddump
-<% if (cacheProviderAny) { -%>
+<%_ if (cacheProviderAny) { -%>
           - caches
-<% } -%>
-<% if (databaseMigrationLiquibase) { -%>
+<%_ } -%>
+<%_ if (databaseMigrationLiquibase) { -%>
           - liquibase
-<% } -%>
+<%_ } -%>
   endpoint:
     health:
       show-details: when_authorized
@@ -402,7 +402,7 @@ jhipster:
 <%_ if (!skipClient) { _%>
   clientApp:
     name: "<%- locals.frontendAppName %>"
-  # By default CORS is disabled. Uncomment to enable.
+  # By default, CORS is disabled. Uncomment to enable.
   # cors:
   #   allowed-origins: "http://localhost:8100,http://localhost:9000"
   #   allowed-methods: "*"
@@ -432,11 +432,7 @@ jhipster:
 <%_ if (!skipClient || authenticationTypeOauth2) { _%>
   security:
   <%_ if (!skipClient) { _%>
-    <%_ if (clientTheme === 'none') { _%>
-    content-security-policy: "default-src 'self'; frame-src 'self' data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://storage.googleapis.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:"
-    <%_ } else { _%>
-    content-security-policy: "default-src 'self'; frame-src 'self' data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://storage.googleapis.com; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com data:"
-    <%_ } _%>
+    content-security-policy: "default-src 'self'; frame-src 'self' data:; script-src 'self' 'unsafe-inline' 'unsafe-eval'<%- microfrontend && locals.clientFrameworkAngular ? ' blob:' : '' %> https://storage.googleapis.com; style-src 'self'<%- locals.clientThemeAny ? ' https://fonts.googleapis.com' : '' %> 'unsafe-inline'; img-src 'self' data:; font-src 'self'<%- locals.clientThemeAny ? ' https://fonts.gstatic.com' : '' %> data:"
   <%_ } _%>
   <%_ if (authenticationTypeOauth2) { _%>
     oauth2:

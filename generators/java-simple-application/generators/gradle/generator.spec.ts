@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { GENERATOR_JHIPSTER } from '../../../generator-constants.ts';
 
@@ -34,7 +34,7 @@ describe(`generator - ${generator}`, () => {
         packageName: 'tech.jhipster',
       });
     });
-    it('should generate only gradle files', () => {
+    it('should generate only gradle files - snapshot', () => {
       expect(runResult.getStateSnapshot()).toMatchSnapshot();
     });
     it('should set buildTool config', () => {
@@ -45,7 +45,7 @@ describe(`generator - ${generator}`, () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig();
     });
-    it('should generate only gradle files', () => {
+    it('should generate only gradle files - snapshot', () => {
       expect(runResult.getStateSnapshot()).toMatchSnapshot();
     });
     it('should set buildTool config', () => {

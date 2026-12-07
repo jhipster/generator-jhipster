@@ -1,6 +1,6 @@
 [![Logo][jhipster-image]][jhipster-url]
 
-[![NPM version][npm-image]][npm-url] [![Downloads][npmcharts-image]][npmcharts-url] [![Gitter][gitter-badge-image]][gitter-badge-url] [![Known Vulnerabilities][snyk-image]][snyk-url] [![Package Health][health-image]][health-url]
+[![NPM version][npm-image]][npm-url] [![Downloads][npmcharts-image]][npmcharts-url] [![Gitter][gitter-badge-image]][gitter-badge-url] [![Known Vulnerabilities][snyk-image]][snyk-url]
 
 [![Generator Build Status][github-actions-generator-image]][github-actions-url] [![Angular Build Status][github-actions-angular-image]][github-actions-url] [![React Build Status][github-actions-react-image]][github-actions-url] [![Vue Build Status][github-actions-vue-image]][github-actions-url] [![Revved up by Develocity](https://img.shields.io/badge/Revved%20up%20by-Develocity-06A0CE?logo=Gradle&labelColor=02303A)](https://ge.jhipster.tech/scans)
 
@@ -8,11 +8,13 @@ Greetings, Java Hipster!
 
 Full documentation and information is available on our website at [https://www.jhipster.tech][jhipster-url].
 
-Please read our [guidelines](/CONTRIBUTING.md#submitting-an-issue) before submitting an issue. If your issue is a bug, please use the bug template pre-populated [here][issue-template]. For feature requests and queries you can use [this template][feature-template]. If you have found a potential security issue, please read our security policy and contact us privately first: https://github.com/jhipster/generator-jhipster/security/policy
+Please read our [guidelines](/CONTRIBUTING.md#submitting-an-issue) before submitting an issue. If your issue is a bug, please use the bug template pre-populated [here][issue-template]. For feature requests and queries you can use [this template][feature-template]. If you have found a potential security issue, please read our [security policy](/SECURITY.md) and contact us privately first: https://github.com/jhipster/generator-jhipster/security/policy
+
+Before running the generator on a project you did not author, read [the trust model of `.yo-rc.json`](/SECURITY.md#the-trust-model-of-yo-rcjson): the file's properties become part of the generated application, and blueprints declared in it are executed on your machine.
 
 ## Contributing
 
-We are honored by any contributions you may have small or large. Please refer to our [contribution guidelines and instructions document](https://github.com/jhipster/generator-jhipster/blob/main/CONTRIBUTING.md) for any information about contributing to the project.
+We are honored by any contributions you may have, small or large. Please refer to our [contribution guidelines and instructions document](https://github.com/jhipster/generator-jhipster/blob/main/CONTRIBUTING.md) for any information about contributing to the project.
 
 ## Supported Java and Node versions
 
@@ -20,7 +22,7 @@ The following Java and Node combinations are tested and verified by GitHub Actio
 
 | Java  | Node  | Status |
 | ----- | ----- | ------ |
-| 21/25 | 22/24 | ✅     |
+| 21/25 | 24/26 | ✅     |
 
 ## Sponsors
 
@@ -123,10 +125,10 @@ Additional builds at [hipster-labs/jhipster-daily-builds](https://github.com/hip
 [jhipster-url]: https://www.jhipster.tech/
 [npm-image]: https://badge.fury.io/js/generator-jhipster.svg
 [npm-url]: https://npmjs.org/package/generator-jhipster
-[github-actions-generator-image]: https://github.com/jhipster/generator-jhipster/workflows/Generator/badge.svg
-[github-actions-angular-image]: https://github.com/jhipster/generator-jhipster/workflows/Angular/badge.svg
-[github-actions-react-image]: https://github.com/jhipster/generator-jhipster/workflows/React/badge.svg
-[github-actions-vue-image]: https://github.com/jhipster/generator-jhipster/workflows/Vue/badge.svg
+[github-actions-generator-image]: https://github.com/jhipster/generator-jhipster/actions/workflows/generator.yml/badge.svg?branch=main
+[github-actions-angular-image]: https://github.com/jhipster/generator-jhipster/actions/workflows/angular.yml/badge.svg?branch=main
+[github-actions-react-image]: https://github.com/jhipster/generator-jhipster/actions/workflows/react.yml/badge.svg?branch=main
+[github-actions-vue-image]: https://github.com/jhipster/generator-jhipster/actions/workflows/vue.yml/badge.svg?branch=main
 [github-actions-url]: https://github.com/jhipster/generator-jhipster/actions
 [backers-image]: https://opencollective.com/generator-jhipster/tiers/backer.svg?avatarHeight=70&width=890
 [backers-url]: https://opencollective.com/generator-jhipster
@@ -142,5 +144,3 @@ Additional builds at [hipster-labs/jhipster-daily-builds](https://github.com/hip
 [gitter-badge-url]: https://gitter.im/jhipster/generator-jhipster?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge
 [snyk-image]: https://snyk.io/test/npm/generator-jhipster/badge.svg
 [snyk-url]: https://snyk.io/test/npm/generator-jhipster
-[health-image]: https://snyk.io/advisor/npm-package/generator-jhipster/badge.svg
-[health-url]: https://snyk.io/advisor/npm-package/generator-jhipster

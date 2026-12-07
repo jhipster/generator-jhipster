@@ -19,15 +19,13 @@
 
 import { databaseTypes, searchEngineTypes } from '../../../lib/jhipster/index.ts';
 import { mutateData } from '../../../lib/utils/object.ts';
+import type { DatabaseField, DatabaseRelationship } from '../../base-application/generators/database-bootstrap/types.d.ts';
 import type { RelationshipWithEntity } from '../../base-application/types.ts';
-import type { DatabaseField, DatabaseRelationship } from '../../liquibase/types.ts';
 import type {
   Entity as SpringBootEntity,
   Field as SpringBootField,
   Relationship as SpringBootRelationship,
 } from '../../spring-boot/types.d.ts';
-
-import { hibernateSnakeCase } from './string.ts';
 
 const { NO: NO_SEARCH_ENGINE, ELASTICSEARCH } = searchEngineTypes;
 const { COUCHBASE } = databaseTypes;
@@ -41,7 +39,16 @@ export function loadRequiredConfigDerivedProperties(entity: any) {
 
 export function preparePostEntityServerDerivedProperties(
   entity: SpringBootEntity<SpringBootField, RelationshipWithEntity<SpringBootRelationship, SpringBootEntity>>,
+  application?: { databaseType?: string; reactive?: boolean },
 ) {
+  const { databaseType, reactive } = application ?? {};
+  const { relationshipsContainEagerLoad } = entity as typeof entity & { relationshipsContainEagerLoad?: boolean };
+  entity.implementsEagerLoadApis = // Cassandra doesn't provide *WithEagerRelationships apis
+    databaseType !== 'cassandra' &&
+    databaseType !== 'neo4j' &&
+    // Only sql, mongodb and couchbase provide *WithEagerRelationships apis for imperative implementation
+    (reactive || databaseType === 'sql' || databaseType === 'mongodb' || databaseType === 'couchbase') &&
+    Boolean(relationshipsContainEagerLoad);
   mutateData(entity, {
     uniqueEnums: ({ fields }) => [...new Set(fields.filter(field => field.fieldIsEnum))],
   });
@@ -57,12 +64,12 @@ export function preparePostEntityServerDerivedProperties(
   entity.reactiveOtherEntities = new Set(entity.reactiveEagerRelations.map(rel => rel.otherEntity));
   entity.reactiveUniqueEntityTypes = new Set(entity.reactiveEagerRelations.map(rel => rel.otherEntity.entityNameCapitalized));
   entity.reactiveUniqueEntityTypes.add(entity.entityClass);
-  if (entity.databaseType === 'sql') {
+  if (databaseType === 'sql') {
     for (const relationship of entity.relationships) {
       if (!relationship.otherEntity.embedded) {
         (relationship as DatabaseRelationship).joinColumnNames = relationship.otherEntity.primaryKey!.fields.map(
           otherField =>
-            `${relationship.id && relationship.relationshipOneToOne ? '' : `${hibernateSnakeCase(relationship.relationshipName)}_`}${(otherField as DatabaseField).columnName}`,
+            `${relationship.id && relationship.relationshipOneToOne ? '' : `${(relationship as DatabaseRelationship).columnName}_`}${(otherField as DatabaseField).columnName}`,
         );
       }
     }

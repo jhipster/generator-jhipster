@@ -54,7 +54,7 @@ export default class SpringCacheGenerator extends SpringBootApplicationGenerator
   }
 
   get [SpringBootApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get preparing() {
@@ -95,7 +95,7 @@ export default class SpringCacheGenerator extends SpringBootApplicationGenerator
   }
 
   get [SpringBootApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -153,7 +153,7 @@ export default class SpringCacheGenerator extends SpringBootApplicationGenerator
   }
 
   get [SpringBootApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -193,7 +193,7 @@ export default class SpringCacheGenerator extends SpringBootApplicationGenerator
       },
       addDependencies({ application, source }) {
         if (!application.javaDependencies) {
-          throw new Error('Some application fields are be mandatory');
+          throw new Error('Some application fields are mandatory');
         }
         const { javaDependencies, cacheProvider, enableHibernateCache } = application;
 
@@ -241,19 +241,28 @@ export default class SpringCacheGenerator extends SpringBootApplicationGenerator
           });
         }
       },
+      nativeHints({ application, source }) {
+        if (!application.graalvmSupport || !application.cacheProviderEhcache) return;
+        // GraalVM's reachability metadata doesn't cover the Ehcache and hibernate-jcache versions Spring Boot manages
+        source.addNativeHint!({
+          publicConstructors: application.enableHibernateCache ? ['org.hibernate.cache.jcache.internal.JCacheRegionFactory.class'] : [],
+          // Micrometer's cache metrics call the JCache MXBeans
+          publicMethods: ['javax.cache.management.CacheStatisticsMXBean.class', 'javax.cache.management.CacheMXBean.class'],
+        });
+      },
       sonar({ application, source }) {
         (source as CommonSource).ignoreSonarRule?.({
           ruleId: 'S1192',
           resourceKey: `${application.javaPackageSrcDir}config/CacheConfiguration.java`,
           ruleKey: 'java:S1192',
-          comment: 'Rule https://rules.sonarsource.com/java/RSPEC-1192, there is no easy way to avoid this issue',
+          comment: 'Rule java:S1192, there is no easy way to avoid this issue',
         });
       },
     });
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -272,6 +281,6 @@ export default class SpringCacheGenerator extends SpringBootApplicationGenerator
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 }

@@ -16,20 +16,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
 import { testBootstrapEntities } from '../../../../test/support/bootstrap-tests.ts';
-import { shouldSupportFeatures } from '../../../../test/support/tests.ts';
+import type { Entity as ClientEntity } from '../../types.d.ts';
 
 import Generator from './generator.ts';
 
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, runResult } from '#testing';
 
 const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basename(import.meta.dirname)}`;
 
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
+  describe('blueprint support', () => testBlueprintSupport(generator, { bootstrapGenerator: true, sbsBlueprintOnly: true }));
 
   it('bootstrap migration', async () => {
     await helpers
@@ -39,13 +41,191 @@ describe(`generator - ${generator}`, () => {
     expect(runResult.getComposedGenerators()).toContain('jhipster:client:bootstrap');
   });
 
+  describe('the samples of the primary key', () => {
+    const pattern = '^[a-z0-9]+(-[a-z0-9]+)*$';
+
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Screen',
+          fields: [
+            {
+              fieldName: 'slug',
+              fieldType: 'String',
+              options: { id: true },
+              fieldValidateRules: ['pattern', 'maxlength'],
+              fieldValidateRulesPattern: pattern,
+              fieldValidateRulesMaxlength: 100,
+            },
+          ],
+        },
+        { name: 'Code', fields: [{ fieldName: 'code', fieldType: 'String', options: { id: true } }] },
+      ]);
+    });
+
+    it('should draw the samples of an id, which follow its rules', () => {
+      const samples = (runResult.entities!.Screen as ClientEntity).primaryKey!.tsSampleValues!.map((sample: string | number) =>
+        JSON.parse(String(sample).replaceAll("'", '"')),
+      );
+      expect(samples).toHaveLength(2);
+      expect(samples[0]).not.toEqual(samples[1]);
+      for (const sample of samples) {
+        expect(sample).toMatch(new RegExp(pattern));
+        expect(sample.length).toBeLessThanOrEqual(100);
+      }
+    });
+
+    it('should draw the samples of an id without validations', () => {
+      const [first, second] = (runResult.entities!.Code as ClientEntity).primaryKey!.tsSampleValues!;
+      expect(first).not.toEqual(second);
+      expect([first, second]).not.toEqual(["'ABC'", "'CBA'"]);
+    });
+  });
+
+  describe('filterEntitiesAndPropertiesForClient', () => {
+    // A field the clients skip, which the entity files declare.
+    const hiddenField = { fieldName: 'hidden', fieldType: 'String', skipClient: true };
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({}, [{ name: 'Foo', fields: [{ fieldName: 'shown', fieldType: 'String' }, hiddenField] }]);
+    });
+
+    it('should leave out the fields the clients skip', () => {
+      const { application, entities } = runResult;
+      const [foo] = application!.filterEntitiesAndPropertiesForClient!([entities!.Foo as ClientEntity]);
+      expect(foo.fields.map(field => field.fieldName)).toEqual(['id', 'shown']);
+    });
+    it('should keep the fields of the entity', () => {
+      expect(runResult.entities!.Foo.fields!.map(field => field.fieldName)).toEqual(['id', 'shown', 'hidden']);
+    });
+
+    describe('with an enum field the clients skip', () => {
+      const secretField = { fieldName: 'secret', fieldType: 'Hidden', fieldValues: 'ALPHA,BETA', skipClient: true };
+
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({}, [
+            { name: 'Foo', fields: [{ fieldName: 'color', fieldType: 'Color', fieldValues: 'RED,GREEN' }, secretField] },
+          ]);
+      });
+
+      it('should list the values of the enums of the other fields only', () => {
+        expect((runResult.entities!.Foo as ClientEntity).enumTypeFields!.map(field => field.fieldName)).toEqual(['color']);
+      });
+    });
+
+    describe('with fields the clients skip that are the only ones of their type', () => {
+      const anyFieldProperties = (entity: ClientEntity) =>
+        Object.fromEntries(Object.entries(entity).filter(([key, value]) => key.startsWith('anyField') && value));
+
+      const skippedFields = [
+        { fieldName: 'moment', fieldType: 'Instant', skipClient: true },
+        { fieldName: 'day', fieldType: 'LocalDate', skipClient: true },
+        { fieldName: 'span', fieldType: 'Duration', skipClient: true },
+        { fieldName: 'picture', fieldType: 'ImageBlob', skipClient: true },
+        { fieldName: 'noted', fieldType: 'String', documentation: 'A note', skipClient: true },
+      ];
+
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({}, [
+          { name: 'Foo', fields: [{ fieldName: 'shown', fieldType: 'String' }, ...skippedFields] },
+          {
+            name: 'Bar',
+            fields: [
+              { fieldName: 'picture', fieldType: 'ImageBlob' },
+              { fieldName: 'day', fieldType: 'LocalDate' },
+            ],
+          },
+        ]);
+      });
+
+      it('should derive the anyField properties from the fields that are left', () => {
+        const { application, entities } = runResult;
+        const [foo] = application!.filterEntitiesAndPropertiesForClient!([entities!.Foo as ClientEntity]);
+        expect(anyFieldProperties(foo)).toEqual({});
+      });
+      it('should keep the anyField properties of the entity', () => {
+        expect(anyFieldProperties(runResult.entities!.Foo as ClientEntity)).toEqual({
+          anyFieldHasDocumentation: true,
+          anyFieldHasFileBasedContentType: true,
+          anyFieldHasImageContentType: true,
+          anyFieldIsBlobDerived: true,
+          anyFieldIsDateDerived: true,
+          anyFieldIsDuration: true,
+          anyFieldIsInstant: true,
+          anyFieldIsLocalDate: true,
+          anyFieldIsTimeDerived: true,
+        });
+      });
+      it('should keep the content type field of a blob as a hidden field, and the anyField properties', () => {
+        const { application, entities } = runResult;
+        const [bar] = application!.filterEntitiesAndPropertiesForClient!([entities!.Bar as ClientEntity]);
+        expect(bar.fields.map(field => [field.fieldName, Boolean(field.hidden)])).toEqual([
+          ['id', false],
+          ['picture', false],
+          ['pictureContentType', true],
+          ['day', false],
+        ]);
+        expect(anyFieldProperties(bar)).toEqual(anyFieldProperties(entities!.Bar as ClientEntity));
+        expect(bar.anyFieldHasImageContentType).toBe(true);
+      });
+    });
+  });
+
+  describe('withAdminUi', () => {
+    const run = (config: Record<string, unknown>) => helpers.runJHipster(generator).withJHipsterConfig(config);
+
+    it('should default to true with a Spring Boot backend', async () => {
+      await run({});
+      expect(runResult.application?.withAdminUi).toBe(true);
+    });
+
+    it('should default to false with another backend', async () => {
+      await run({ backendType: 'Other' });
+      expect(runResult.application?.withAdminUi).toBe(false);
+    });
+
+    it('should keep the value set for another backend', async () => {
+      await run({ backendType: 'Other', withAdminUi: true });
+      expect(runResult.application?.withAdminUi).toBe(true);
+    });
+
+    it('should default to false in a microservice', async () => {
+      await run({ applicationType: 'microservice' });
+      expect(runResult.application?.withAdminUi).toBe(false);
+    });
+  });
+
+  describe('prettierFolders', () => {
+    const prettierFoldersFor = async (config: Record<string, unknown>, application: Record<string, unknown> = {}) => {
+      await helpers.runJHipster(generator).withSharedApplication(application).withJHipsterConfig(config);
+      return runResult.application!.prettierFolders;
+    };
+
+    it('should format the sources of the client', async () => {
+      expect(await prettierFoldersFor({ clientFramework: 'angular' })).toContain('src/main/webapp/**/');
+      expect(await prettierFoldersFor({ clientFramework: 'angular', clientRootDir: 'client/' })).toContain('client/src/**/');
+    });
+
+    it('should not format them without a client', async () => {
+      expect(await prettierFoldersFor({ clientFramework: 'no' })).not.toContain('src/main/webapp/**/');
+    });
+
+    it('should not add the sources a folder already formats', async () => {
+      expect(await prettierFoldersFor({ clientFramework: 'angular' }, { prettierFolders: ['', 'src/**/'] })).toEqual(['', 'src/**/']);
+    });
+  });
+
   describe('with', () => {
     describe('default config', () => {
       before(async () => {
         await helpers.runJHipster(generator).withJHipsterConfig();
       });
 
-      it('should succeed', () => {
+      it('should succeed - snapshot', () => {
         expect(runResult.getSnapshot()).toMatchInlineSnapshot(`
 {
   ".yo-rc.json": {

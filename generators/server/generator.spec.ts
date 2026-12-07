@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
 import { filterBasicServerGenerators, shouldComposeWithCouchbase } from './__test-support/index.ts';
@@ -32,6 +32,27 @@ describe(`generator - ${generator}`, () => {
   describe('blueprint support', () => testBlueprintSupport(generator));
   checkEnforcements({}, generator, 'spring-boot');
 
+  describe('with a composite primary key and a backend that does not support it', () => {
+    it('should reject it', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true }, [
+            {
+              name: 'OrderLine',
+              changelogDate: '20160926101210',
+              fields: [
+                { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+                { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+              ],
+            },
+          ])
+          .withMockedSource({ except: ['addTestSpringFactory'] })
+          .withMockedJHipsterGenerators({ filter: ns => filterBasicServerGenerators(ns) || ns === 'jhipster:spring-boot' }),
+      ).rejects.toThrow('Composite primary keys are not supported by the backend (entities OrderLine).');
+    });
+  });
+
   describe('composing', () => {
     describe('databaseType option', () => {
       describe('no with jwt', () => {
@@ -46,7 +67,7 @@ describe(`generator - ${generator}`, () => {
             .withMockedJHipsterGenerators({ filter: filterBasicServerGenerators });
         });
 
-        it('should match generated files', () => {
+        it('should match generated files snapshot', () => {
           expect(runResult.getStateSnapshot()).toMatchSnapshot();
         });
 
@@ -64,7 +85,7 @@ describe(`generator - ${generator}`, () => {
             .withMockedJHipsterGenerators({ filter: filterBasicServerGenerators });
         });
 
-        it('should match generated files', () => {
+        it('should match generated files snapshot', () => {
           expect(runResult.getStateSnapshot()).toMatchSnapshot();
         });
 
@@ -82,7 +103,7 @@ describe(`generator - ${generator}`, () => {
             .withMockedJHipsterGenerators({ filter: filterBasicServerGenerators });
         });
 
-        it('should match generated files', () => {
+        it('should match generated files snapshot', () => {
           expect(runResult.getStateSnapshot()).toMatchSnapshot();
         });
 
@@ -122,6 +143,38 @@ describe(`generator - ${generator}`, () => {
 
     it('should match files snapshot', () => {
       expect(runResult.getStateSnapshot()).toMatchSnapshot();
+    });
+  });
+
+  describe('with a filtering entity declaring no service', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedSource({ except: ['addTestSpringFactory'] })
+        .withJHipsterConfig({ skipClient: true }, [
+          { name: 'Foo', changelogDate: '20160926101210', jpaMetamodelFiltering: true, service: 'no', fields: [] },
+        ]);
+    });
+
+    it('should disable its filtering', () => {
+      runResult.assertNoFile('src/main/java/com/mycompany/myapp/service/FooQueryService.java');
+      runResult.assertJsonFileContent('.jhipster/Foo.json', { jpaMetamodelFiltering: false, service: 'no' });
+    });
+  });
+
+  describe('with a filtering entity of a mongodb application', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedSource({ except: ['addTestSpringFactory'] })
+        .withJHipsterConfig({ skipClient: true, databaseType: 'mongodb' }, [
+          { name: 'Foo', changelogDate: '20160926101210', jpaMetamodelFiltering: true, fields: [] },
+        ]);
+    });
+
+    it('should disable its filtering', () => {
+      runResult.assertNoFile('src/main/java/com/mycompany/myapp/service/FooQueryService.java');
+      runResult.assertJsonFileContent('.jhipster/Foo.json', { jpaMetamodelFiltering: false });
     });
   });
 });

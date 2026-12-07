@@ -21,6 +21,7 @@ import assert from 'node:assert';
 
 import { databaseTypes } from '../../../../lib/jhipster/index.ts';
 import { isReservedTableName } from '../../../../lib/jhipster/reserved-keywords.ts';
+import { getDBCExtraOption } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 
 import cleanupTask from './cleanup.ts';
@@ -32,7 +33,7 @@ import {
   getTestcontainerSupport,
   javaSqlDatabaseArtifacts,
 } from './internal/dependencies.ts';
-import { getDBCExtraOption, getJdbcUrl, getR2dbcUrl } from './support/index.ts';
+import { getJdbcUrl, getR2dbcUrl } from './support/index.ts';
 import type {
   Application as SpringDataRelationalApplication,
   Config as SpringDataRelationalConfig,
@@ -70,12 +71,12 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
-      async preparing({ application, applicationDefaults }) {
+      preparing({ application, applicationDefaults }) {
         applicationDefaults({
           springDataDescription: ({ reactive }) => `Spring Data ${reactive ? 'R2DBC' : 'JPA'}`,
           springBootBaseRepositoryClass: ({ reactive }) => (reactive ? 'R2dbcRepository' : 'JpaRepository'),
@@ -87,8 +88,8 @@ export default class SqlGenerator extends BaseApplicationGenerator<
         application.devDatabaseExtraOptions = getDBCExtraOption(application.devDatabaseType);
         application.prodDatabaseExtraOptions = getDBCExtraOption(application.prodDatabaseType);
 
-        const { prodDatabaseType, dockerContainers } = application;
-        applicationDefaults(getTestcontainerSupport({ databaseType: prodDatabaseType, dockerContainers }));
+        const { baseName, prodDatabaseType, dockerContainers } = application;
+        applicationDefaults(getTestcontainerSupport({ baseName, databaseType: prodDatabaseType, dockerContainers }));
 
         applicationDefaults({
           implementsDynamicSourceTestcontainersSupport: data => Boolean(!application.devDatabaseTypeH2Any && data.testcontainerClass),
@@ -99,20 +100,14 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
-      prepareEntity({ entity }) {
-        entity.relationships.forEach(relationship => {
-          if (relationship.persistableRelationship === undefined && relationship.relationshipType === 'many-to-many') {
-            relationship.persistableRelationship = true;
-          }
-        });
-
+      prepareEntity({ application, entity }) {
         const entityAny = entity as any;
-        if (isReservedTableName(entity.entityInstance, entity.prodDatabaseType ?? entity.databaseType) && entityAny.jhiPrefix) {
+        if (isReservedTableName(entity.entityInstance, application.prodDatabaseType ?? application.databaseType) && entityAny.jhiPrefix) {
           entity.entityJpqlInstance = `${entityAny.jhiPrefix}${entity.entityClass}`;
         } else {
           entity.entityJpqlInstance = entity.entityInstance;
@@ -122,7 +117,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityRelationship() {
@@ -137,7 +132,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get writing() {
@@ -177,7 +172,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -188,7 +183,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -281,10 +276,6 @@ export default class SqlGenerator extends BaseApplicationGenerator<
           },
           {
             dependencies: [
-              {
-                groupId: 'tools.jackson.module',
-                artifactId: 'jackson-module-jaxb-annotations',
-              },
               { groupId: 'com.zaxxer', artifactId: 'HikariCP' },
               { scope: 'annotationProcessor', groupId: 'org.glassfish.jaxb', artifactId: 'jaxb-runtime' },
               { scope: 'test', groupId: 'org.testcontainers', artifactId: 'testcontainers-jdbc' },
@@ -360,17 +351,20 @@ export default class SqlGenerator extends BaseApplicationGenerator<
           publicMethods: ['com.zaxxer.hikari.HikariDataSource.class'],
         });
       },
-      async nativeMavenBuildTool({ application, source }) {
+      nativeMavenBuildTool({ application, source }) {
         if (!application.buildToolMaven || !application.graalvmSupport) return;
 
         source.addMavenProperty!({ property: 'spring.h2.console.enabled', value: 'true' });
       },
-      async nativeGradleBuildTool({ application, source }) {
+      nativeGradleBuildTool({ application, source }) {
         if (!application.buildToolGradle || !application.graalvmSupport) return;
 
-        const { reactive, javaManagedProperties } = application;
+        const { reactive, javaDependencies, javaManagedProperties } = application;
         if (!reactive) {
-          source.addGradleDependencyCatalogVersion!({ name: 'hibernate', version: javaManagedProperties['hibernate.version']! });
+          source.addGradleDependencyCatalogVersion!({
+            name: 'hibernate',
+            version: javaDependencies['hibernate-gradle-plugin'] ?? javaManagedProperties['hibernate.version']!,
+          });
           source.addGradleDependencyCatalogPlugin!({
             addToBuild: true,
             pluginName: 'hibernate',
@@ -379,7 +373,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
           });
         }
       },
-      async blockHound({ application, source }) {
+      blockHound({ application, source }) {
         if (!application.reactive) return;
 
         if (application.prodDatabaseTypeMariadb) {
@@ -403,10 +397,10 @@ export default class SqlGenerator extends BaseApplicationGenerator<
               'setAutoCommit',
               // `receive` and `sendCommand` acquire the lock inside their `Flux.create` lambdas, which run at
               // subscribe time, so the enclosing method is no longer on the stack and BlockHound only sees the
-              // synthetic lambda. Names are tied to r2dbc-mariadb 1.4.1 and must be rechecked on driver upgrades.
-              'lambda$receive$14',
-              'lambda$sendCommand$16',
-              'lambda$sendCommand$19',
+              // synthetic lambda. Names are tied to r2dbc-mariadb 1.4.2 and must be rechecked on driver upgrades.
+              'lambda$receive$15',
+              'lambda$sendCommand$17',
+              'lambda$sendCommand$20',
             ],
           });
 
@@ -427,14 +421,16 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
     return this.asPostWritingEntitiesTaskGroup({
-      async jsonFilter({ application, entities, source }) {
+      jsonFilter({ application, entities, source }) {
         if (application.reactive || !application.graalvmSupport) return;
-        for (const entity of entities.filter(({ builtIn, builtInUser, embedded }) => builtInUser || (!builtIn && !embedded))) {
+        for (const entity of entities.filter(
+          ({ builtInUser, embedded, entityDomainLayer }) => builtInUser || (entityDomainLayer && !embedded),
+        )) {
           source.editJavaFile!(`${application.srcMainJava}/${entity.entityAbsoluteFolder}/domain/${entity.entityClass}.java`, {
             annotations: [
               {
@@ -450,7 +446,7 @@ export default class SqlGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   /**

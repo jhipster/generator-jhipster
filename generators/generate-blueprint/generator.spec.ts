@@ -16,13 +16,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
-
-import { testBlueprintSupport } from '../../test/support/tests.ts';
 
 import type Generator from './index.ts';
 
+import { testBlueprintSupport } from '#test-support';
 import { createTestHelpers, typedResult } from '#testing';
 
 const generator = basename(import.meta.dirname);
@@ -38,7 +37,7 @@ describe(`generator - ${generator}`, () => {
     expect(await helpers.forwardsFeaturesParameter()).toBe(true);
   });
   describe('help', () => {
-    it('should print expected information', async () => {
+    it('should print expected information - snapshot', async () => {
       expect(await helpers.getCommandHelpOutput()).toMatchSnapshot();
     });
   });

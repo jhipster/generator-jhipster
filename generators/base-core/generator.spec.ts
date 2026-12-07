@@ -1,0 +1,511 @@
+/**
+ * Copyright 2013-2026 the original author or authors from the JHipster project.
+ *
+ * This file is part of the JHipster project, see https://www.jhipster.tech/
+ * for more information.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { before, beforeEach, describe, expect, it } from 'expect-node';
+
+import { createJHipsterLogger, finalizeMutations, mutateData } from '../../lib/utils/index.ts';
+
+import Base from './index.ts';
+import { QUEUES } from './priorities.ts';
+import { editPropertiesFileCallback } from './support/properties-file.ts';
+
+import { defaultHelpers as helpers, runResult } from '#testing';
+
+const BaseGenerator: any = Base.prototype;
+
+BaseGenerator.log = (msg: any) => {
+  // eslint-disable-next-line no-console
+  console.log(msg);
+};
+
+BaseGenerator.logger = createJHipsterLogger();
+
+describe('generator - base-core', () => {
+  describe('passing arguments', () => {
+    let Dummy: any;
+    beforeEach(async () => {
+      await helpers.prepareTemporaryDir();
+      Dummy = helpers.createDummyGenerator(Base);
+    });
+
+    it('no argument', async () => {
+      const base = new Dummy([], { env: await helpers.createTestEnv() });
+      base._parseJHipsterArguments({
+        jdlFiles: {
+          type: String,
+        },
+      });
+      expect(base.jdlFiles).toBeUndefined();
+    });
+    it('undefined positional arguments', async () => {
+      const base = new Dummy([], { positionalArguments: [], env: await helpers.createTestEnv() });
+      base._parseJHipsterArguments({
+        jdlFiles: {
+          type: String,
+        },
+      });
+      expect(base.jdlFiles).toBeUndefined();
+    });
+    it('undefined argument', async () => {
+      const base = new Dummy([undefined], { env: await helpers.createTestEnv() });
+      base._parseJHipsterArguments({
+        jdlFiles: {
+          type: String,
+        },
+      });
+      expect(base.jdlFiles).toBeUndefined();
+    });
+    it('undefined positional arguments', async () => {
+      const base = new Dummy([], { positionalArguments: [undefined], env: await helpers.createTestEnv() });
+      base._parseJHipsterArguments({
+        jdlFiles: {
+          type: String,
+        },
+      });
+      expect(base.jdlFiles).toBeUndefined();
+    });
+    it('string arguments', async () => {
+      const base = new Dummy(['foo'], { env: await helpers.createTestEnv() });
+      base._parseJHipsterArguments({
+        jdlFiles: {
+          type: String,
+        },
+      });
+      expect(base.jdlFiles).toBe('foo');
+    });
+    it('vararg arguments', async () => {
+      const base = new Dummy(['bar', 'foo'], { env: await helpers.createTestEnv() });
+      base._parseJHipsterArguments({
+        first: {
+          type: String,
+        },
+        jdlFiles: {
+          type: Array,
+        },
+      });
+      expect(base.first).toBe('bar');
+      expect(base.jdlFiles).toHaveLength(1);
+      expect(base.jdlFiles[0]).toMatch('foo');
+    });
+    it('vararg arguments using positionalArguments', async () => {
+      const base = new Dummy([], { positionalArguments: ['bar', ['foo']], env: await helpers.createTestEnv() });
+      base._parseJHipsterArguments({
+        first: {
+          type: String,
+        },
+        jdlFiles: {
+          type: Array,
+        },
+      });
+      expect(base.first).toBe('bar');
+      expect(base.jdlFiles).toHaveLength(1);
+      expect(base.jdlFiles[0]).toBe('foo');
+    });
+  });
+  describe('writeFiles template data', () => {
+    const RelativeDirGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING]() {
+        await this.writeFiles({
+          blocks: [{ templates: ['relative.txt'] }],
+          context: { from: 'a', to: 'a/b' },
+          rootTemplatesPath: this.destinationPath('templates'),
+        });
+      },
+    });
+
+    before(async () => {
+      await helpers
+        .run('dummy')
+        .withGenerators([[RelativeDirGenerator, { namespace: 'dummy' }]])
+        .withFiles({ 'templates/relative.txt.ejs': '<%- relativeDir(from, to) %>' })
+        .commitFiles();
+    });
+
+    it('should give relativeDir to the templates', () => {
+      expect(runResult.memFs.get(runResult.generator.destinationPath('relative.txt')).contents?.toString()).toBe('b/');
+    });
+  });
+
+  describe('globDestinationFiles', () => {
+    let files: string[];
+    const GlobGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING](this: Base) {
+        this.deleteDestination('i18n/deleted.json');
+        files = this.globDestinationFiles('i18n/*.json');
+      },
+    });
+
+    before(async () => {
+      await helpers
+        .run('dummy')
+        .withGenerators([[GlobGenerator, { namespace: 'dummy' }]])
+        .withFiles({ 'i18n/disk.json': {}, 'i18n/deleted.json': {}, 'i18n/other.txt': '' })
+        .commitFiles()
+        .withFiles({ 'i18n/memory.json': {} });
+    });
+
+    it('should list the matching files of the disk and of the memory, without the ones deleted in memory', () => {
+      expect(files).toEqual(['i18n/disk.json', 'i18n/memory.json']);
+    });
+  });
+
+  describe('templates context', () => {
+    const ThisGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING]() {
+        await this.writeFiles({
+          blocks: [{ templates: ['this.txt'] }],
+          context: {},
+          rootTemplatesPath: this.destinationPath('templates'),
+        });
+      },
+    });
+    const runWithNamespace = (namespace: string) =>
+      helpers
+        .run(namespace)
+        .withGenerators([[ThisGenerator, { namespace }]])
+        .withOptions({ reproducibleTests: true })
+        .withFiles({ 'templates/this.txt.ejs': '<%- this.options.namespace %>' })
+        .commitFiles();
+
+    it('should not give the generator to the templates of a JHipster generator', async () => {
+      await expect(runWithNamespace('jhipster:dummy')).rejects.toThrow('reads this.options');
+    });
+
+    it('should give the generator to the templates of a blueprint', async () => {
+      await runWithNamespace('jhipster-foo:dummy');
+      expect(runResult.memFs.get(runResult.generator.destinationPath('this.txt')).contents?.toString()).toBe('jhipster-foo:dummy');
+    });
+  });
+
+  describe('writeFiles with override false', () => {
+    const OverrideGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING]() {
+        await this.writeFiles({
+          blocks: [{ templates: [{ file: 'once.txt', override: false }] }],
+          rootTemplatesPath: this.destinationPath('templates'),
+        });
+      },
+    });
+
+    describe('with an existing file', () => {
+      before(async () => {
+        await helpers
+          .run('dummy')
+          .withGenerators([[OverrideGenerator, { namespace: 'dummy' }]])
+          .withFiles({ 'templates/once.txt.ejs': 'from the template', 'once.txt': 'kept' })
+          .commitFiles();
+      });
+
+      it('should keep the file, marked as written', () => {
+        const file = runResult.memFs.get(runResult.generator.destinationPath('once.txt'));
+        expect(file.contents?.toString()).toBe('kept');
+        // Committed by the run: the state it had is kept as stateCleared.
+        expect(file.stateCleared).toBe('modified');
+        expect(file.editorMetadata).toMatchObject({ writeOnce: true });
+      });
+    });
+
+    describe('without an existing file', () => {
+      before(async () => {
+        await helpers
+          .run('dummy')
+          .withGenerators([[OverrideGenerator, { namespace: 'dummy' }]])
+          .withFiles({ 'templates/once.txt.ejs': 'from the template' })
+          .commitFiles();
+      });
+
+      it('should write the file from its template, flagged as write once', () => {
+        runResult.assertFileContent('once.txt', 'from the template');
+        expect(runResult.memFs.get(runResult.generator.destinationPath('once.txt')).editorMetadata).toMatchObject({ writeOnce: true });
+      });
+    });
+  });
+
+  describe('generators of the same package', () => {
+    const app = 'jhipster-foo:app';
+    const other = 'jhipster-foo:other';
+
+    it('should compose with a generator of the package of the composing one', async () => {
+      const composed: string[] = [];
+      await helpers.run(app).withGenerators([
+        [
+          helpers.createDummyGenerator(Base, {
+            async [Base.COMPOSING]() {
+              await this.composeWithJHipster(':other');
+            },
+          }),
+          { namespace: app },
+        ],
+        [
+          helpers.createDummyGenerator(Base, {
+            [Base.WRITING]() {
+              composed.push((this as unknown as Base).options.namespace);
+            },
+          }),
+          { namespace: other },
+        ],
+      ]);
+      expect(composed).toEqual([other]);
+    });
+
+    /** A generator of the package importing the commands given. */
+    const importing = (imports: string[]) =>
+      class extends Base {
+        constructor(args: any, options: any, features: any) {
+          super(args, options, { ...features, skipLoadCommand: false });
+          this.generatorCommand = { configs: {}, import: imports as any };
+        }
+
+        // The context the commands are loaded into, which a jhipster generator has.
+        override get context() {
+          return {};
+        }
+
+        // A generator runs the tasks of its own prototype.
+        [Base.WRITING]() {}
+      };
+
+    it('should load an imported command of the package of the importing one', async () => {
+      await helpers.run(app).withGenerators([
+        [importing([':other']), { namespace: app }],
+        [helpers.createDummyGenerator(Base), { namespace: other }],
+      ]);
+    });
+
+    it('should fail for an imported command that is not registered', async () => {
+      await expect(helpers.run(app).withGenerators([[importing([':missing']), { namespace: app }]])).rejects.toThrow(
+        'The generator jhipster-foo:missing imported by jhipster-foo:app is not registered',
+      );
+    });
+  });
+
+  describe('enableDelayedMutations', () => {
+    it('tells a dropped delayed mutation in the debug log', async () => {
+      const logged: { messages: string[]; debug: string[] } = { messages: [], debug: [] };
+      await helpers.run('dummy').withGenerators([
+        [
+          helpers.createDummyGenerator(Base, {
+            [Base.POST_WRITING]() {
+              const log = Object.assign((message: string) => logged.messages.push(message), {
+                debug: (message: string) => logged.debug.push(message),
+              });
+              Object.defineProperty(this, 'log', { value: log });
+              const data: { prop?: string; prop2?: string } = {};
+              this.enableDelayedMutations(data, { autoDelay: true });
+              mutateData(data, { prop2: ctx => (ctx.prop ? 'delayed' : 'not-delayed') });
+              mutateData(data, { prop2: 'first' });
+              mutateData(data, { prop: 'bar' });
+              finalizeMutations(data);
+            },
+          }),
+          { namespace: 'dummy' },
+        ],
+      ]);
+      expect(logged).toEqual({
+        messages: [],
+        debug: ['The delayed default of prop2 was dropped: it waited for prop, and another mutation set prop2 ("first") first.'],
+      });
+    });
+
+    it('mutates at once the data declared to finalize at a queue whose finalization ran', async () => {
+      const results: { prop2?: string; prop3?: string } = {};
+      const data: { prop?: string; prop2?: string; prop3?: string; missing?: string } = {};
+      await helpers.run('dummy').withGenerators([
+        [
+          helpers.createDummyGenerator(Base, {
+            [Base.INITIALIZING]() {
+              this.enableDelayedMutations(data, { autoDelay: true, finalizeAt: QUEUES.DEFAULT_QUEUE });
+              this.queueMutationsFinalization(QUEUES.DEFAULT_QUEUE);
+              mutateData(data, { prop2: ctx => ctx.prop });
+            },
+            [Base.CONFIGURING]() {
+              mutateData(data, { prop: 'bar' });
+            },
+            [Base.WRITING]() {
+              results.prop2 = data.prop2;
+              this.enableDelayedMutations(data, { autoDelay: true, finalizeAt: QUEUES.DEFAULT_QUEUE });
+              mutateData(data, { prop3: ctx => ctx.missing ?? 'at once' });
+              results.prop3 = data.prop3;
+            },
+          }),
+          { namespace: 'dummy' },
+        ],
+      ]);
+      expect(results).toEqual({ prop2: 'bar', prop3: 'at once' });
+    });
+  });
+
+  describe('editFile of a missing file', () => {
+    /** The messages and the debug messages editing a missing file logs, with the options and the ignore needles error. */
+    const editMissingFile = async (options: Record<string, unknown>, ignoreNeedlesError = false) => {
+      const logged: { messages: string[]; debug: string[] } = { messages: [], debug: [] };
+      await helpers.run('dummy').withGenerators([
+        [
+          helpers.createDummyGenerator(Base, {
+            [Base.POST_WRITING]() {
+              const log = Object.assign((message: string) => logged.messages.push(message), {
+                debug: (message: string) => logged.debug.push(message),
+              });
+              Object.defineProperty(this, 'log', { value: log });
+              (this as any).ignoreNeedlesError = ignoreNeedlesError;
+              this.editFile('missing.txt', options, (content: string) => content);
+            },
+          }),
+          { namespace: 'dummy' },
+        ],
+      ]);
+      return logged;
+    };
+
+    it('tells nothing but a debug message with ignoreNonExisting', async () => {
+      const logged = await editMissingFile({ ignoreNonExisting: true });
+      expect(logged.messages).toEqual([]);
+      expect(logged.debug).toEqual([expect.stringMatching(/Unable to find .*missing\.txt, not edited\./)]);
+    });
+
+    it('warns with the reason given as ignoreNonExisting', async () => {
+      const logged = await editMissingFile({ ignoreNonExisting: 'Nothing added' });
+      expect(logged.messages).toEqual([expect.stringMatching(/Unable to find .*missing\.txt\..*Nothing added\./s)]);
+    });
+
+    it('warns with the ignore needles error', async () => {
+      const logged = await editMissingFile({ ignoreNonExisting: true }, true);
+      expect(logged.messages).toEqual([expect.stringMatching(/Unable to find .*missing\.txt\./s)]);
+    });
+  });
+
+  describe('editPropertiesFile', () => {
+    it('supports callbacks', async () => {
+      await helpers.run('dummy').withGenerators([
+        [
+          helpers.createDummyGenerator(Base, {
+            [Base.POST_WRITING]() {
+              this.editFile(
+                'dummy.properties',
+                { create: true },
+                editPropertiesFileCallback(() => [['key', 'value']]),
+              );
+            },
+          }),
+          { namespace: 'dummy' },
+        ],
+      ]);
+      runResult.assertFileContent('dummy.properties', 'key = value');
+    });
+    for (const sortFile of [true, false]) {
+      describe(`passing sortFile option as ${sortFile}`, () => {
+        describe('when properties file does not exist', () => {
+          it('should throw by default', async () => {
+            await expect(
+              helpers.run('dummy').withGenerators([
+                [
+                  helpers.createDummyGenerator(Base, {
+                    [Base.POST_WRITING]() {
+                      this.editFile(
+                        'dummy.properties',
+                        editPropertiesFileCallback([{ key: 'new.property', value: 'newValue' }], { sortFile }),
+                      );
+                    },
+                  }),
+                  { namespace: 'dummy' },
+                ],
+              ]),
+            ).rejects.toThrow(/Unable to find(.*)dummy.properties./);
+          });
+          it('should optionally create the file', async () => {
+            await helpers.run('dummy').withGenerators([
+              [
+                helpers.createDummyGenerator(Base, {
+                  [Base.POST_WRITING]() {
+                    this.editFile(
+                      'dummy.properties',
+                      { create: true },
+                      editPropertiesFileCallback([{ key: 'new.property', value: 'newValue' }], { sortFile }),
+                    );
+                  },
+                }),
+                { namespace: 'dummy' },
+              ],
+            ]);
+            runResult.assertFileContent('dummy.properties', 'new.property = newValue');
+          });
+        });
+        describe('when properties file exists', () => {
+          before(async () => {
+            await helpers
+              .run('dummy')
+              .withFiles({
+                'dummy.properties': `append.existing = existingValue
+# comment will be kept for no sortFile
+override.existing = existingValue`,
+              })
+              .withGenerators([
+                [
+                  helpers.createDummyGenerator(Base, {
+                    [Base.POST_WRITING]() {
+                      this.editFile(
+                        'dummy.properties',
+                        editPropertiesFileCallback([{ key: 'new.property', value: 'newValue' }], { sortFile }),
+                      );
+                      this.editFile(
+                        'dummy.properties',
+                        editPropertiesFileCallback([{ key: 'override.existing', value: 'overriddenValue' }], { sortFile }),
+                      );
+                      this.editFile(
+                        'dummy.properties',
+                        editPropertiesFileCallback(
+                          [{ key: 'append.existing', value: oldValue => `${oldValue ? `${oldValue}, ` : ''}appendedValueUsingFunction` }],
+                          { sortFile },
+                        ),
+                      );
+                      this.editFile(
+                        'dummy.properties',
+                        editPropertiesFileCallback(
+                          [
+                            { key: 'append.separator', value: 'firstSeparator', valueSep: ', ', comment: 'comment added' },
+                            { key: 'append.separator', value: 'firstSeparator', valueSep: ', ', comment: 'comment ignored' },
+                            { key: 'append.separator', value: 'secondSeparator', valueSep: ', ', comment: 'comment ignored' },
+                          ],
+                          { sortFile },
+                        ),
+                      );
+                    },
+                  }),
+                  { namespace: 'dummy' },
+                ],
+              ]);
+          });
+
+          it('should add new property', async () => {
+            runResult.assertFileContent('dummy.properties', 'new.property = newValue');
+          });
+          it('should override an existing property', async () => {
+            runResult.assertFileContent('dummy.properties', 'override.existing = overriddenValue');
+          });
+          it('should append to an existing property', async () => {
+            runResult.assertFileContent('dummy.properties', 'append.existing = existingValue, appendedValue');
+          });
+          it('should match snapshot', async () => {
+            expect(runResult.getSnapshot('**/dummy.properties')).toMatchSnapshot();
+          });
+        });
+      });
+    }
+  });
+});

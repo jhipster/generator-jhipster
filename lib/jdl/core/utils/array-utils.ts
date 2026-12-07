@@ -17,6 +17,8 @@
  * limitations under the License.
  */
 
+import { quoteJDLString } from './jdl-string.ts';
+
 export default function deduplicate<T>(array: T[]): T[] {
   return [...new Set(array)];
 }
@@ -25,5 +27,5 @@ export function join(set: unknown[], separator = ',', quoted = false) {
   if (!set) {
     throw new Error('An Array must be passed so as to join elements.');
   }
-  return set.map(val => (quoted ? JSON.stringify(String(val)) : val)).join(separator);
+  return set.map(val => (quoted ? quoteJDLString(String(val)) : val)).join(separator);
 }

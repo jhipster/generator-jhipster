@@ -23,8 +23,8 @@
 <%_ if (applicationTypeGateway && gatewayServicesApiAvailable) { _%>
     <div class="float-end">
       <select class="form-select" id="routesSelect" (change)="changeService($event)">
-        <option [ngValue]="null"></option>
-        @for (service of services; track $index) {
+        <option value=""></option>
+        @for (service of services(); track $index) {
           <option [value]="service">
             {{ service }}
           </option>
@@ -36,70 +36,32 @@
     <p>__jhiTranslateTag__('logs.nbloggers', { "total": "loggers()?.length" })</p>
 
     <label for="logs-filter">__jhiTranslateTag__('logs.filter')</label>
-    <input id="logs-filter" type="text" [ngModel]="filter()" (ngModelChange)="filter.set($event)" class="form-control" />
+    <input #filterInput id="logs-filter" type="text" [value]="filter()" (input)="filter.set(filterInput.value)" class="form-control" />
 
     <table class="table table-sm table-striped table-bordered" aria-describedby="logs-page-heading">
       <thead>
-        <tr <%- jhiPrefix %>Sort [(sortState)]="sortState">
+        <tr <%- jhiPrefix %>Sort [sortState]="sortState()" (sortStateChange)="sortState.set($event)">
           <th <%- jhiPrefix %>SortBy="name" scope="col"><span>__jhiTranslateTag__('logs.table.name')</span> <fa-icon icon="sort" /></th>
           <th <%- jhiPrefix %>SortBy="level" scope="col"><span>__jhiTranslateTag__('logs.table.level')</span> <fa-icon icon="sort" /></th>
         </tr>
       </thead>
 
       <tbody>
-        @for (logger of filteredAndOrderedLoggers(); track $index) {
+        @for (logger of filteredAndOrderedLoggers(); track logger.name) {
           <tr>
             <td>
               <small>{{ logger.name | slice: 0 : 140 }}</small>
             </td>
             <td>
-              <button
-                (click)="changeLevel(logger.name, 'TRACE')"
-                [class]="logger.level === 'TRACE' ? 'btn-primary' : 'btn-light'"
-                class="btn btn-sm"
-              >
-                TRACE
-              </button>
-
-              <button
-                (click)="changeLevel(logger.name, 'DEBUG')"
-                [class]="logger.level === 'DEBUG' ? 'btn-success' : 'btn-light'"
-                class="btn btn-sm"
-              >
-                DEBUG
-              </button>
-
-              <button
-                (click)="changeLevel(logger.name, 'INFO')"
-                [class]="logger.level === 'INFO' ? 'btn-info' : 'btn-light'"
-                class="btn btn-sm"
-              >
-                INFO
-              </button>
-
-              <button
-                (click)="changeLevel(logger.name, 'WARN')"
-                [class]="logger.level === 'WARN' ? 'btn-warning' : 'btn-light'"
-                class="btn btn-sm"
-              >
-                WARN
-              </button>
-
-              <button
-                (click)="changeLevel(logger.name, 'ERROR')"
-                [class]="logger.level === 'ERROR' ? 'btn-danger' : 'btn-light'"
-                class="btn btn-sm"
-              >
-                ERROR
-              </button>
-
-              <button
-                (click)="changeLevel(logger.name, 'OFF')"
-                [class]="logger.level === 'OFF' ? 'btn-secondary' : 'btn-light'"
-                class="btn btn-sm"
-              >
-                OFF
-              </button>
+              @for (level of levels; track level.name) {
+                <button
+                  (click)="changeLevel(logger.name, level.name)"
+                  [class]="logger.level === level.name ? level.activeClass : 'btn-light'"
+                  class="btn btn-sm"
+                >
+                  {{ level.name }}
+                </button>
+              }
             </td>
           </tr>
         }

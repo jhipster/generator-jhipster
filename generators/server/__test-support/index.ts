@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { it } from 'esmocha';
+import { it } from 'expect-node';
 
 import { databaseTypes } from '../../../lib/jhipster/index.ts';
 
@@ -61,6 +61,8 @@ export const filterBasicServerGenerators = (ns: string) => {
   return (
     subGenerator !== 'bootstrap' &&
     !generator.startsWith('bootstrap') &&
+    // A generator whose name ends in `-bootstrap` prepares the application, like one named `bootstrap`.
+    !subGenerator?.endsWith('-bootstrap') &&
     ![
       `jhipster:project-name`,
       `jhipster:java-simple-application:build-tool`,

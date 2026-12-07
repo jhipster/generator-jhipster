@@ -17,28 +17,28 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import fs, { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
-import path, { relative } from 'node:path';
+import { relative } from 'node:path';
 
 import chalk from 'chalk';
-import { execaSync } from 'execa';
-import { union } from 'lodash-es';
-import semver, { lt as semverLessThan } from 'semver';
-import type { PackageJson } from 'type-fest';
+import { lt as semverLessThan } from 'semver';
 
 import type { ExportGeneratorOptionsFromCommand, ExportStoragePropertiesFromCommand, ParsableCommand } from '../../lib/command/types.ts';
 import { packageJson } from '../../lib/index.ts';
+import { getGeneratorAlias } from '../../lib/resolver/blueprint-aliases.ts';
+import { requireGeneratorCommand } from '../../lib/resolver/generator-command.ts';
+import { normalizeBlueprintName } from '../../lib/utils/blueprint-name.ts';
 import { packageNameToNamespace } from '../../lib/utils/index.ts';
 import type { EditorMetadata } from '../base-core/api.ts';
 import CoreGenerator from '../base-core/index.ts';
 import { PRIORITY_NAMES } from '../base-core/priorities.ts';
-import type { GenericTask } from '../base-core/types.ts';
+import type { CustomObjectsOf, GenericTask, TaskGroup } from '../base-core/types.ts';
+import { isDockerComposeAvailable } from '../docker/support/check-docker.ts';
 import { GENERATOR_JHIPSTER } from '../generator-constants.ts';
 
-import { mergeBlueprints, normalizeBlueprintName, parseBlueprints } from './internal/index.ts';
+import { getBlueprintsResolver } from './internal/index.ts';
 import {
-  CONTEXT_DATA_BLUEPRINTS_TO_COMPOSE,
   CONTEXT_DATA_EXISTING_PROJECT,
   CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP,
   LOCAL_BLUEPRINT_PACKAGE_NAMESPACE,
@@ -60,6 +60,9 @@ const { WRITING } = PRIORITY_NAMES;
  * Base class that contains blueprints support.
  * Provides built-in state support with control object.
  */
+/** The old version of the blueprint of a generator, read through its view of the shared control. */
+const BLUEPRINT_OLD_VERSION = Symbol('blueprintOldVersion');
+
 export default class BaseGenerator<
   Config extends BaseConfig = BaseConfig,
   Options extends BaseOptions = BaseOptions,
@@ -68,6 +71,7 @@ export default class BaseGenerator<
   Tasks extends BaseTasks<Source> = BaseTasks<Source>,
 > extends CoreGenerator<Config, Options, Features> {
   fromBlueprint!: boolean;
+  #controlView?: Control;
   sbsBlueprint?: boolean;
   delegateToBlueprint = false;
   blueprintConfig?: Record<string, any>;
@@ -90,7 +94,9 @@ export default class BaseGenerator<
     } = this.features;
 
     this.sbsBlueprint = sbsBlueprint;
-    this.fromBlueprint = this.rootGeneratorName() !== 'generator-jhipster';
+    // A generator of the package of jhipster, whatever its name, like a fork published under a scope, is no blueprint:
+    // generator-jhipster by its namespace (`rootGeneratorNameFromNamespace`), the name of its package without one.
+    this.fromBlueprint = ![GENERATOR_JHIPSTER, packageJson.name].includes(this.rootGeneratorName());
 
     if (this.fromBlueprint) {
       this.blueprintStorage = this._getStorage(undefined, { transform: this.features.configTransform });
@@ -121,27 +127,43 @@ export default class BaseGenerator<
 
     if (jhipsterBootstrap) {
       // jhipster:bootstrap is always required. Run it once the environment starts.
-      this.env.queueTask('environment:run', async () => this.composeWithJHipster('bootstrap').then(), {
-        once: 'queueJhipsterBootstrap',
-        startQueue: false,
-      });
+      this.env.queueTask(
+        'environment:run',
+        async () => {
+          const bootstrapGenerator = await this.composeWithJHipster('bootstrap');
+          // The bootstrap generator can be replaced by a blueprint or mocked at tests.
+          bootstrapGenerator.registerExportPath?.(this.destinationPath());
+        },
+        {
+          startQueue: false,
+        },
+      );
     }
 
     this.on('before:queueOwnTasks', () => {
       const { storeBlueprintVersion, storeJHipsterVersion, queueCommandTasks = true } = this.features;
       if (this.fromBlueprint && storeBlueprintVersion && !this.options.reproducibleTests) {
         try {
-          if (this.blueprintConfig!.blueprintVersion) {
-            this.getContextData(this.#getBlueprintOldVersionKey(), { factory: () => this.blueprintConfig!.blueprintVersion });
+          const alias = getGeneratorAlias(this._meta);
+          if (alias) {
+            // A generator of a package the blueprint takes stores the version of that package, by its name.
+            const aliasVersions: Record<string, string> = this.blueprintConfig!.aliasVersions ?? {};
+            if (aliasVersions[alias.aliasOf]) {
+              this.getContextData(this.#getBlueprintOldVersionKey(), { factory: () => aliasVersions[alias.aliasOf] });
+            }
+            this.blueprintConfig!.aliasVersions = { ...aliasVersions, [alias.aliasOf]: alias.getPackageVersion?.() };
+          } else {
+            if (this.blueprintConfig!.blueprintVersion) {
+              this.getContextData(this.#getBlueprintOldVersionKey(), { factory: () => this.blueprintConfig!.blueprintVersion });
+            }
+            this.blueprintConfig!.blueprintVersion = this._meta.getPackageVersion?.();
           }
-          const blueprintPackageJson = this._meta.getPackageJson!<PackageJson>()!;
-          this.blueprintConfig!.blueprintVersion = blueprintPackageJson.version;
         } catch {
           this.log(`Could not retrieve version of blueprint '${this.options.namespace}'`);
         }
       }
       if (!this.fromBlueprint && !this.delegateToBlueprint && storeJHipsterVersion && !this.options.reproducibleTests) {
-        this.jhipsterConfig.jhipsterVersion = packageJson.version;
+        this.jhipsterConfig.jhipsterVersion = this._meta.getPackageVersion?.();
       }
       if ((this.fromBlueprint || !this.delegateToBlueprint) && queueCommandTasks) {
         this._queueCurrentJHipsterCommandTasks();
@@ -150,7 +172,9 @@ export default class BaseGenerator<
   }
 
   #getBlueprintOldVersionKey(): string {
-    return `oldVersion:${this.rootGeneratorName()}`;
+    // The old version of a package the blueprint takes is its own, the blueprint and the package may be both declared.
+    const alias = getGeneratorAlias(this._meta);
+    return alias ? `oldVersion:${this.rootGeneratorName()}:${alias.aliasOf}` : `oldVersion:${this.rootGeneratorName()}`;
   }
 
   #getBlueprintOldVersion(): string | undefined {
@@ -162,10 +186,48 @@ export default class BaseGenerator<
   }
 
   /**
-   * Filter generator's tasks in case the blueprint should be responsible on queueing those tasks.
+   * The tasks of a generator are its priorities: a generator without one, like a generator that delegates its tasks to a
+   * blueprint, is not an empty generator for yeoman.
    */
-  delegateTasksToBlueprint<TaskGroupType>(tasksGetter: () => TaskGroupType): TaskGroupType {
-    return this.delegateToBlueprint ? ({} as TaskGroupType) : tasksGetter();
+  override customLifecycle = true;
+
+  /**
+   * A bootstrap generator: a part of its namespace after the package has bootstrap, like jhipster:bootstrap,
+   * jhipster:server:bootstrap or jhipster:base-application:database-bootstrap.
+   */
+  #isBootstrapGenerator(): boolean {
+    return this._namespace
+      .split(':')
+      .slice(1)
+      .some(part => part.includes('bootstrap'));
+  }
+
+  /**
+   * The priorities a generator still runs when it delegates its tasks to a blueprint, like a preparation of the data other
+   * generators read.
+   */
+  static undelegatedPriorities?: string[];
+
+  /**
+   * Override yeoman-generator method to delegate the tasks to the blueprint: a generator of JHipster that composed a blueprint
+   * replacing it (not side-by-side) extracts only the tasks of its undelegated priorities, whatever its priority getters return.
+   * Every task group is extracted here, the ones queued by priority name and the ones of the entities base-application queues.
+   */
+  override extractTasksFromPriority(
+    ...args: Parameters<CoreGenerator['extractTasksFromPriority']>
+  ): ReturnType<CoreGenerator['extractTasksFromPriority']> {
+    const [priorityName] = args;
+    const undelegatedPriorities = (this.constructor as typeof BaseGenerator).undelegatedPriorities ?? [];
+    if (
+      this.delegateToBlueprint &&
+      this.features.autoDelegateToBlueprint !== false &&
+      // A bootstrap, like jhipster:server:bootstrap, prepares the data the other generators read: its blueprint complements it.
+      !this.#isBootstrapGenerator() &&
+      !undelegatedPriorities.includes(priorityName)
+    ) {
+      return [];
+    }
+    return super.extractTasksFromPriority(...args);
   }
 
   /**
@@ -176,12 +238,23 @@ export default class BaseGenerator<
     return this.jhipsterConfig?.removeNeedles ? { ...editorMetadata, removeNeedles: true } : editorMetadata;
   }
 
+  /**
+   * The control of the context, shared by its generators, seen by this generator: `cleanupBlueprintFiles` uses the old
+   * version of this generator's blueprint, whichever generator created the control.
+   */
   get #control(): Control {
+    this.#controlView ??= new Proxy(this.#sharedControl, {
+      get: (target, property, receiver) =>
+        property === BLUEPRINT_OLD_VERSION ? this.#getBlueprintOldVersion() : Reflect.get(target, property, receiver),
+    });
+    return this.#controlView;
+  }
+
+  get #sharedControl(): Control {
     const generator = this;
     return this.getContextData<Control>('jhipster:control', {
       factory: () => {
         let jhipsterOldVersion: string | null;
-        let environmentHasDockerCompose: undefined | boolean;
         const customizeRemoveFiles: ((file: string) => string | undefined)[] = [];
 
         const collectCleanupFiles = (cleanup: CleanupArgumentType) =>
@@ -218,12 +291,9 @@ export default class BaseGenerator<
               : null;
             return jhipsterOldVersion;
           },
+          /** Whether `docker compose` is installed, see `isDockerComposeAvailable`: detected when read, once for the process. */
           get environmentHasDockerCompose(): boolean {
-            if (environmentHasDockerCompose === undefined) {
-              const commandReturn = execaSync({ reject: false, stdio: 'pipe' })`docker compose version`;
-              environmentHasDockerCompose = !commandReturn?.failed; // TODO looks to be a bug on ARM MaCs and execaSync, does not return anything, assuming mac users are smart and install docker.
-            }
-            return environmentHasDockerCompose;
+            return isDockerComposeAvailable();
           },
           customizeRemoveFiles,
           isJhipsterVersionLessThan(version: string): boolean {
@@ -279,7 +349,8 @@ export default class BaseGenerator<
             );
           },
           async cleanupBlueprintFiles(cleanup: CleanupArgumentType) {
-            const oldVersion = generator.#getBlueprintOldVersion();
+            // The old version of the blueprint of the generator calling it, given by its view of the control.
+            const oldVersion: string | undefined = (this as any)[BLUEPRINT_OLD_VERSION];
             if (!oldVersion) return;
             await Promise.all(
               collectCleanupFiles(cleanup).map(async ({ removedInVersion, files }) =>
@@ -293,50 +364,36 @@ export default class BaseGenerator<
   }
 
   /**
-   * Generate a timestamp to be used by Liquibase changelogs.
+   * Generate the changelog date of an entity, after the last one given, stored as `lastChangelogTimestamp`.
    */
   nextTimestamp(): string {
     if (this.features.uniqueGlobally) {
       throw new Error('Timestamp generation is not supported in unique globally generators.');
     }
-    const reproducible = Boolean(this.options.reproducible);
-    // Use started counter or use stored creationTimestamp if creationTimestamp option is passed
-    const creationTimestamp = this.options.creationTimestamp ? this.config.get('creationTimestamp') : undefined;
-    let now = new Date();
     // Milliseconds are ignored for changelogDate.
-    now.setMilliseconds(0);
-    // Run reproducible timestamp when regenerating the project with reproducible option or a specific timestamp.
-    if (reproducible || creationTimestamp) {
-      now = this.getContextData(CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP, {
-        factory: () => {
-          const newCreationTimestamp: string | number | undefined = creationTimestamp ?? this.config.get('creationTimestamp');
-          const newDate = newCreationTimestamp ? new Date(newCreationTimestamp) : now;
-          newDate.setMilliseconds(0);
-          return newDate;
-        },
+    const toSeconds = (time: number) => Math.floor(time / 1000) * 1000;
+    // lastLiquibaseTimestamp is its former name, read from the projects that have it.
+    const { lastChangelogTimestamp = this.jhipsterConfig.lastLiquibaseTimestamp ?? 0 } = this.jhipsterConfig;
+    const creationTimestamp = this.options.creationTimestamp ? this.config.get('creationTimestamp') : undefined;
+    let next: number;
+    if (this.options.reproducible || creationTimestamp) {
+      // One minute per changelog from the creation timestamp, after the changelogs of a previous run.
+      const previous = this.getContextData<Date>(CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP, {
+        factory: () =>
+          new Date(
+            Math.max(new Date(creationTimestamp ?? this.config.get('creationTimestamp') ?? Date.now()).getTime(), lastChangelogTimestamp),
+          ),
       });
-      now.setMinutes(now.getMinutes() + 1);
-      this.getContextData(CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP, { replacement: now });
-
-      // Reproducible build can create future timestamp, save it.
-      const { lastLiquibaseTimestamp } = this.jhipsterConfig;
-      if (!lastLiquibaseTimestamp || now.getTime() > lastLiquibaseTimestamp) {
-        this.config.set('lastLiquibaseTimestamp', now.getTime());
-      }
+      next = toSeconds(previous.getTime()) + 60_000;
+      this.getContextData(CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP, { replacement: new Date(next) });
     } else {
-      // Get and store lastLiquibaseTimestamp, a future timestamp can be used
-      const { lastLiquibaseTimestamp } = this.jhipsterConfig;
-      if (lastLiquibaseTimestamp) {
-        const lastTimestampDate = new Date(lastLiquibaseTimestamp);
-        if (lastTimestampDate >= now) {
-          now = lastTimestampDate;
-          now.setSeconds(now.getSeconds() + 1);
-          now.setMilliseconds(0);
-        }
-      }
-      this.jhipsterConfig.lastLiquibaseTimestamp = now.getTime();
+      // The stored timestamp can be in the future, after a reproducible run.
+      const now = toSeconds(Date.now());
+      next = lastChangelogTimestamp >= now ? toSeconds(lastChangelogTimestamp) + 1000 : now;
     }
-    return formatDateForChangelog(now);
+    this.jhipsterConfig.lastChangelogTimestamp = next;
+    this.config.delete('lastLiquibaseTimestamp');
+    return formatDateForChangelog(new Date(next));
   }
 
   /**
@@ -390,7 +447,7 @@ export default class BaseGenerator<
    */
   asInitializingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['InitializingTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['InitializingTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -406,9 +463,7 @@ export default class BaseGenerator<
   /**
    * Utility method to get typed objects for autocomplete.
    */
-  asPromptingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PromptingTaskParam']>>>(
-    taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PromptingTaskParam']>> {
+  asPromptingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PromptingTaskParam']>>>(taskGroup: T): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -426,7 +481,7 @@ export default class BaseGenerator<
    */
   asConfiguringTaskGroup<const T extends Record<string, GenericTask<this, Tasks['ConfiguringTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['ConfiguringTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -442,9 +497,7 @@ export default class BaseGenerator<
   /**
    * Utility method to get typed objects for autocomplete.
    */
-  asComposingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['ComposingTaskParam']>>>(
-    taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['ComposingTaskParam']>> {
+  asComposingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['ComposingTaskParam']>>>(taskGroup: T): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -462,7 +515,7 @@ export default class BaseGenerator<
    */
   asComposingComponentTaskGroup<const T extends Record<string, GenericTask<this, Tasks['ComposingTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['ComposingTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -479,9 +532,7 @@ export default class BaseGenerator<
   /**
    * Utility method to get typed objects for autocomplete.
    */
-  asLoadingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['LoadingTaskParam']>>>(
-    taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['LoadingTaskParam']>> {
+  asLoadingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['LoadingTaskParam']>>>(taskGroup: T): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -500,7 +551,7 @@ export default class BaseGenerator<
    */
   asComposingBootstrapTaskGroup<const T extends Record<string, GenericTask<this, Tasks['ComposingBootstrapTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['ComposingBootstrapTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -516,9 +567,7 @@ export default class BaseGenerator<
   /**
    * Utility method to get typed objects for autocomplete.
    */
-  asPreparingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PreparingTaskParam']>>>(
-    taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PreparingTaskParam']>> {
+  asPreparingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PreparingTaskParam']>>>(taskGroup: T): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -536,7 +585,7 @@ export default class BaseGenerator<
    */
   asPostPreparingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PostPreparingTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PostPreparingTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -552,9 +601,7 @@ export default class BaseGenerator<
   /**
    * Utility method to get typed objects for autocomplete.
    */
-  asDefaultTaskGroup<const T extends Record<string, GenericTask<this, Tasks['DefaultTaskParam']>>>(
-    taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['DefaultTaskParam']>> {
+  asDefaultTaskGroup<const T extends Record<string, GenericTask<this, Tasks['DefaultTaskParam']>>>(taskGroup: T): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -570,9 +617,7 @@ export default class BaseGenerator<
   /**
    * Utility method to get typed objects for autocomplete.
    */
-  asWritingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['WritingTaskParam']>>>(
-    taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['WritingTaskParam']>> {
+  asWritingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['WritingTaskParam']>>>(taskGroup: T): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -590,7 +635,43 @@ export default class BaseGenerator<
    */
   asPostWritingTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PostWritingTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PostWritingTaskParam']>> {
+  ): TaskGroup<keyof T> {
+    return taskGroup;
+  }
+
+  /**
+   * Utility method to get typed objects for autocomplete: the tasks of a phase of a custom object (`loadingService`,
+   * `preparingService`, `postPreparingService`), its objects coming by its name, with the type of its getter, for a name
+   * the generator declares as `customObjectNames`.
+   * @example
+   * get [Generator.objectPriority('service', 'preparing')]() {
+   *   return this.asCustomObjectTaskGroup('service', { prepareServices({ application, service }) {} });
+   * }
+   */
+  asCustomObjectTaskGroup<
+    const N extends keyof CustomObjectsOf<this>,
+    const T extends Record<string, GenericTask<this, Tasks['CustomObjectTaskParam'] & Pick<CustomObjectsOf<this>, N>>>,
+  >(_name: N, taskGroup: T): TaskGroup<keyof T> {
+    return taskGroup;
+  }
+
+  /**
+   * Utility method to get typed objects for autocomplete: the custom objects of the generator come by name, with the type
+   * of their getters, for the names it declares as `customObjectNames`.
+   */
+  asWritingObjectsTaskGroup<const T extends Record<string, GenericTask<this, Tasks['WritingTaskParam'] & CustomObjectsOf<this>>>>(
+    taskGroup: T,
+  ): TaskGroup<keyof T> {
+    return taskGroup;
+  }
+
+  /**
+   * Utility method to get typed objects for autocomplete: the custom objects of the generator come by name, with the type
+   * of their getters, for the names it declares as `customObjectNames`.
+   */
+  asPostWritingObjectsTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PostWritingTaskParam'] & CustomObjectsOf<this>>>>(
+    taskGroup: T,
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -606,9 +687,7 @@ export default class BaseGenerator<
   /**
    * Utility method to get typed objects for autocomplete.
    */
-  asInstallTaskGroup<const T extends Record<string, GenericTask<this, Tasks['InstallTaskParam']>>>(
-    taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['InstallTaskParam']>> {
+  asInstallTaskGroup<const T extends Record<string, GenericTask<this, Tasks['InstallTaskParam']>>>(taskGroup: T): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -626,7 +705,7 @@ export default class BaseGenerator<
    */
   asPostInstallTaskGroup<const T extends Record<string, GenericTask<this, Tasks['PostInstallTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PostInstallTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -642,9 +721,7 @@ export default class BaseGenerator<
   /**
    * Utility method to get typed objects for autocomplete.
    */
-  asEndTaskGroup<const T extends Record<string, GenericTask<this, Tasks['EndTaskParam']>>>(
-    taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['EndTaskParam']>> {
+  asEndTaskGroup<const T extends Record<string, GenericTask<this, Tasks['EndTaskParam']>>>(taskGroup: T): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -668,7 +745,7 @@ export default class BaseGenerator<
       return [];
     }
 
-    let blueprints = await this.#configureBlueprints();
+    let blueprints = await getBlueprintsResolver(this).getBlueprints();
     if (this.options.composeWithLocalBlueprint) {
       blueprints = blueprints.concat('@jhipster/local');
     }
@@ -686,14 +763,12 @@ export default class BaseGenerator<
           this.delegateToBlueprint = true;
           this.#checkBlueprintImplementsPriorities(blueprintGenerator);
         }
-        const blueprintModule: any = await blueprintGenerator._meta?.importModule?.();
-        blueprintCommand = blueprintModule?.command;
+        blueprintCommand = requireGeneratorCommand(blueprintGenerator._meta);
       } else {
         const generatorName = packageNameToNamespace(normalizeBlueprintName(blueprintName));
         const generatorNamespace = `${generatorName}:${subGen}`;
         const blueprintMeta = this.env.findMeta(generatorNamespace);
-        const blueprintModule: any = await blueprintMeta?.importModule?.();
-        blueprintCommand = blueprintModule?.command;
+        blueprintCommand = requireGeneratorCommand(blueprintMeta);
         if (blueprintCommand?.compose) {
           this.generatorsToCompose.push(...blueprintCommand.compose);
         }
@@ -731,63 +806,6 @@ export default class BaseGenerator<
         }
       }
     }
-  }
-
-  /**
-   * Configure blueprints.
-   * @private
-   */
-  async #configureBlueprints(): Promise<string[]> {
-    try {
-      return this.getContextData(CONTEXT_DATA_BLUEPRINTS_TO_COMPOSE);
-    } catch {
-      // Ignore
-    }
-    let argvBlueprints = this.options.blueprints || '';
-    // check for old single blueprint declaration
-    let { blueprint } = this.options;
-    if (blueprint) {
-      if (typeof blueprint === 'string') {
-        blueprint = [blueprint];
-      }
-      this.log.warn('--blueprint option is deprecated. Please use --blueprints instead');
-      argvBlueprints = union(blueprint, argvBlueprints.split(',')).join(',');
-    }
-    const blueprints = mergeBlueprints(parseBlueprints(argvBlueprints), this.config.get('blueprints') ?? []);
-
-    // EnvironmentBuilder already looks for blueprint when running from cli, this is required for tests.
-    // Can be removed once the tests uses EnvironmentBuilder.
-    const missingBlueprints = blueprints
-      .filter(blueprint => !this.env.isPackageRegistered(packageNameToNamespace(blueprint.name)))
-      .map(blueprint => blueprint.name);
-    if (missingBlueprints.length > 0) {
-      await this.env.lookup({ filterPaths: true, packagePatterns: missingBlueprints });
-    }
-
-    if (blueprints?.length) {
-      blueprints.forEach(blueprint => {
-        blueprint.version = this.#findBlueprintVersion(blueprint.name) ?? blueprint.version;
-      });
-      this.config.set('blueprints', blueprints);
-    }
-
-    if (!this.skipChecks) {
-      const namespaces = blueprints.map(blueprint => packageNameToNamespace(blueprint.name));
-      // Verify if the blueprints have been registered.
-      const missing = namespaces.filter(namespace => !this.env.isPackageRegistered(namespace));
-      if (missing?.length) {
-        throw new Error(`Some blueprints were not found ${missing}, you should install them manually`);
-      }
-      blueprints.forEach(blueprint => {
-        this.#checkJHipsterBlueprintVersion(blueprint.name);
-      });
-    }
-    const blueprintNames = blueprints.map(blueprint => blueprint.name);
-    this.getContextData(CONTEXT_DATA_BLUEPRINTS_TO_COMPOSE, {
-      replacement: blueprintNames,
-    });
-
-    return blueprintNames;
   }
 
   /**
@@ -829,78 +847,12 @@ export default class BaseGenerator<
   }
 
   /**
-   * Try to retrieve the package.json of the blueprint used, as an object.
-   * @private
-   * @param {string} blueprintPkgName - generator name
-   * @return {object} packageJson - retrieved package.json as an object or undefined if not found
-   */
-  #findBlueprintPackageJson(blueprintPkgName: string): PackageJson | undefined {
-    const blueprintGeneratorName = packageNameToNamespace(blueprintPkgName);
-    const blueprintPackagePath = this.env.getPackagePath(blueprintGeneratorName);
-    if (!blueprintPackagePath) {
-      this.log.warn(`Could not retrieve packagePath of blueprint '${blueprintPkgName}'`);
-      return undefined;
-    }
-    const packageJsonFile = path.join(blueprintPackagePath, 'package.json');
-    if (!fs.existsSync(packageJsonFile)) {
-      return undefined;
-    }
-    return JSON.parse(fs.readFileSync(packageJsonFile).toString());
-  }
-
-  /**
-   * Try to retrieve the version of the blueprint used.
-   * @private
-   * @param {string} blueprintPkgName - generator name
-   * @return {string} version - retrieved version or empty string if not found
-   */
-  #findBlueprintVersion(blueprintPkgName: string): string | undefined {
-    const blueprintPackageJson = this.#findBlueprintPackageJson(blueprintPkgName);
-    if (!blueprintPackageJson?.version) {
-      this.log.warn(`Could not retrieve version of blueprint '${blueprintPkgName}'`);
-      return undefined;
-    }
-    return blueprintPackageJson.version;
-  }
-
-  /**
    * Check if the generator specified as blueprint is installed.
    */
   #checkBlueprint(blueprint: string) {
-    if (blueprint === 'generator-jhipster') {
+    if (blueprint === 'generator-jhipster' || blueprint === packageJson.name) {
       throw new Error(`You cannot use ${chalk.yellow(blueprint)} as the blueprint.`);
     }
-  }
-
-  /**
-   * Check if the generator specified as blueprint has a version compatible with current JHipster.
-   */
-  #checkJHipsterBlueprintVersion(blueprintPkgName: string) {
-    const blueprintPackageJson = this.#findBlueprintPackageJson(blueprintPkgName);
-    if (!blueprintPackageJson) {
-      this.log.warn(`Could not retrieve version of JHipster declared by blueprint '${blueprintPkgName}'`);
-      return;
-    }
-    const mainGeneratorJhipsterVersion = packageJson.version;
-    const compatibleJhipsterRange =
-      blueprintPackageJson.engines?.['generator-jhipster'] ??
-      blueprintPackageJson.dependencies?.['generator-jhipster'] ??
-      blueprintPackageJson.peerDependencies?.['generator-jhipster'];
-    if (compatibleJhipsterRange) {
-      if (!semver.valid(compatibleJhipsterRange) && !semver.validRange(compatibleJhipsterRange)) {
-        this.log.verboseInfo(`Blueprint ${blueprintPkgName} contains generator-jhipster dependency with non comparable version`);
-        return;
-      }
-      if (semver.satisfies(mainGeneratorJhipsterVersion, compatibleJhipsterRange, { includePrerelease: true })) {
-        return;
-      }
-      throw new Error(
-        `The installed ${chalk.yellow(
-          blueprintPkgName,
-        )} blueprint targets JHipster v${compatibleJhipsterRange} and is not compatible with this JHipster version. Either update the blueprint or JHipster. You can also disable this check using --skip-checks at your own risk`,
-      );
-    }
-    this.log.warn(`Could not retrieve version of JHipster declared by blueprint '${blueprintPkgName}'`);
   }
 }
 

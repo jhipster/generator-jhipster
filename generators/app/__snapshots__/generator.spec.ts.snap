@@ -1,12 +1,13 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`generator - app help should print expected information 1`] = `
+exports[`generator - app help should print expected information - snapshot 1`] = `
 "Usage: jhipster app [options]
 
 [Default] Create a new JHipster application based on the selected options
 
 Options:
   --auto-crlf                              Detect line endings (default: false)
+  --export-application                     Serialize the generated application instead of writing it to disk
   --jhi-prefix <value>                     Add prefix before services, controllers and states name
   --entity-suffix <value>                  Add suffix after entities name
   --dto-suffix <value>                     Add suffix after dtos name
@@ -15,11 +16,13 @@ Options:
   --skip-checks                            Check the status of the required tools
   --experimental                           Enable experimental features. Please note that these features may be unstable and may undergo breaking changes at any time
   --blueprints <value>                     A comma separated list of one or more generator blueprints to use for the sub generators, e.g. --blueprints kotlin,vuejs
+  --global-blueprints <value>              A comma separated list of blueprints to use for every project generated, the ones in other folders included (the applications of a jdl or of a workspace, the deployments), stored in each one
   --disable-blueprints                     Disable blueprints support
   -d, --debug                              Enable debugger
   --defaults                               Execute jhipster with default config
   --reproducible                           Try to reproduce changelog
-  --node-package-manager <value>           Force an unsupported client package manager
+  --reproducible-secrets                   Derive the generated secrets (jwtSecretKey, rememberMeKey, development KeyStore) from the creation timestamp
+  --node-package-manager <value>           Node.js package manager of the application (choices: "npm", "pnpm")
   --ignore-errors                          Don't fail on prettier errors.
   --creation-timestamp <value>             Project creation timestamp (used for reproducible builds)
   --remove-needles                         Remove needles; they are used by entity and language generators to inject code into files
@@ -28,8 +31,10 @@ Options:
   --jdl-store <value>                      JDL store
   --skip-client                            Skip the client-side application generation
   --skip-server                            Skip the server-side application generation
+  --websocket <value>                      The websocket the backend provides, used by the clients
   --auth <value>                           Provide authentication type for the application when skipping server side generation (choices: "jwt", "oauth2", "session")
   --skip-user-management                   Skip the user management module during app generation
+  --skip-user-registration                 Skip the registration and the activation of an account by its user, the users are created by an administrator
   --application-type <value>               Application type to generate (choices: "monolith", "gateway", "microservice")
   --server-port <value>                    Server port to use (default: 8080)
   --prettier-tab-width <value>             Default tab width for prettier (default: 2)
@@ -37,9 +42,8 @@ Options:
   --skip-commit-hook                       Skip adding husky commit hooks
   --enable-swagger-codegen                 API first development using OpenAPI-generator
   --search-engine <value>                  Provide search engine for the application when skipping server side generation (choices: "no", "elasticsearch", "couchbase")
-  --skip-check-length-of-identifier        Skip check the length of the identifier, only for recent Oracle databases that support 30+ characters metadata
+  --skip-check-length-of-identifier        Skip checking the length of the identifier, only for recent Oracle databases that support 30+ characters metadata
   --skip-fake-data                         Skip generation of fake data for development
-  --websocket <value>                      Provide websocket option for the application when skipping server side generation
   --db <value>                             Provide DB name for the application when skipping server side generation
   --dev-database-type <value>              Development database (choices: "postgresql", "mysql", "mariadb", "oracle", "mssql", "h2Disk", "h2Memory")
   --reactive                               Generate a reactive backend
@@ -48,7 +52,7 @@ Options:
   --sync-user-with-idp                     Allow relationships with User for oauth2 applications
   --cache-provider <value>                 Cache provider (choices: "no", "caffeine", "ehcache", "hazelcast", "infinispan", "memcached", "redis")
   --enable-hibernate-cache                 Enable hibernate cache
-  --database-migration <value>             Database migration (choices: "liquibase", "loader", "no")
+  --database-migration <value>             Database migration (choices: "liquibase", "no")
   --message-broker <value>                 message broker (choices: "kafka", "pulsar", "no")
   --with-generated-flag                    Add a GeneratedByJHipster annotation to all generated java classes and interfaces
   --package-name <value>                   The package name for the generated application
@@ -61,17 +65,19 @@ Options:
   --recreate-initial-changelog             Recreate the initial database changelog based on the current config
   --skip-db-changelog                      Skip the generation of database migrations
   --incremental-changelog                  Creates incremental database changelogs
+  --liquibase-changelogs <value>           What the changelogs of the entities are written from (default: entities) (choices: "entities", "objects")
   --client-framework <value>               Provide client framework for the application (choices: "angular", "react", "vue", "no")
   --microfrontend                          Enable microfrontend support
   --microfrontends <value>                 Microfrontends to load
   --client-test-framework <value>          undefined (default: vitest) (choices: "vitest")
   --with-admin-ui                          Generate administrative user interface
   --client-root-dir <value>                Client root
+  --rest-domain-prefix <value>             Add prefix before the names of the types of the REST API in the client (default: Rest)
+  --cypress-coverage                       Enable Cypress code coverage report generation
+  --cypress-audit                          Enable cypress-audit/lighthouse report generation
   --skip-git                               Skip git repository initialization
   --force-git                              Force commit to git repository
   --commit-msg <value>                     Commit changes (implies forceGit)
-  --cypress-coverage                       Enable Cypress code coverage report generation
-  --cypress-audit                          Enable cypress-audit/lighthouse report generation
   --enable-translation                     Enable translation
   -l, --language <value...>                Language to be added to application (existing languages are not removed)
   -n, --native-language [value]            Set application native language
@@ -144,7 +150,7 @@ exports[`generator - app jdlStore with incremental changelog application and ent
   ".jhipster/Bar.json": {
     "contents": "{
   "annotations": {
-    "changelogDate": "20200101000200"
+    "incrementalChangelogDate": "20200101000200"
   },
   "fields": [],
   "name": "Bar",
@@ -156,7 +162,7 @@ exports[`generator - app jdlStore with incremental changelog application and ent
   ".jhipster/Foo.json": {
     "contents": "{
   "annotations": {
-    "changelogDate": "20200101000100"
+    "incrementalChangelogDate": "20200101000100"
   },
   "fields": [],
   "name": "Foo",
@@ -187,9 +193,9 @@ exports[`generator - app jdlStore with incremental changelog application and ent
   entities Foo, Bar
 }
 
-@ChangelogDate("20200101000100")
+@IncrementalChangelogDate("20200101000100")
 entity Foo
-@ChangelogDate("20200101000200")
+@IncrementalChangelogDate("20200101000200")
 entity Bar
 ",
     "stateCleared": "modified",

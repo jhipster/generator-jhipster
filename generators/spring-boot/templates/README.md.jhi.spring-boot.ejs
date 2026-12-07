@@ -37,7 +37,7 @@ Node is required for generation and recommended for development. `package.json` 
 
 In the project root, JHipster generates configuration files for tools like git, prettier, eslint, husky, and others that are well known and you can find references in the web.
 
-<%_ if (backendTypeJavaAny) { %>
+<%_ if (backendTypeJavaAny) { _%>
 `/src/*` structure follows default <%- backendType %> structure.
 
 <%_ } _%>
@@ -46,11 +46,11 @@ JHipster configuration is stored in this file at `generator-jhipster` key. You m
 - `.yo-resolve` (optional) - Yeoman conflict resolver
 Allows to use a specific action when conflicts are found skipping prompts for files that matches a pattern. Each line should match `[pattern] [action]` with pattern been a [Minimatch](https://github.com/isaacs/minimatch#minimatch) pattern and action been one of skip (default if omitted) or force. Lines starting with `#` are considered comments and are ignored.
 - `.jhipster/*.json` - JHipster entity configuration files
-<%_ if (!skipClient) { %>
-- `npmw` - wrapper to use locally installed npm.
-JHipster installs Node and npm locally using the build tool by default. This wrapper makes sure npm is installed locally and uses it avoiding some differences different versions can cause. By using `./npmw` instead of the traditional `npm` you can configure a Node-less environment to develop or test your application.
+<%_ if (!skipClient) { _%>
+- `<%- nodePackageManager %>w` - wrapper to use locally installed <%- nodePackageManager %>.
+JHipster installs Node and <%- nodePackageManager %> locally using the build tool by default. This wrapper makes sure <%- nodePackageManager %> is installed locally and uses it avoiding some differences different versions can cause. By using `./<%- nodePackageManager %>w` instead of the traditional `<%- nodePackageManager %>` you can configure a Node-less environment to develop or test your application.
 <%_ } _%>
-- `/src/main/docker` - Docker configurations for the application and services that the application depends on
+- `/<%- dockerServicesDir %>` - Docker configurations for the application and services that the application depends on
 
 <&_ } -&>
 
@@ -73,7 +73,7 @@ Congratulations! You've selected an excellent way to secure your JHipster applic
 To log in to your app, you'll need to have [Keycloak](https://keycloak.org) up and running. The JHipster Team has created a Docker container for you that has the default users and roles. Start Keycloak using the following command.
 
 ```bash
-docker compose -f src/main/docker/keycloak.yml up
+docker compose -f <%- dockerServicesDir %>keycloak.yml up
 ```
 
 The security settings in `src/main/resources/config/application.yml` are configured for this image.
@@ -217,6 +217,16 @@ To launch your application's tests, run:
 <&_ if (fragment.productionSection) { -&>
 ### Packaging as jar
 
+To try the production build of the <%- baseName %> application locally, run:
+
+```bash
+<%- nodePackageManagerCommand %> run try-it
+```
+
+It cleans the build, builds the production jar (`npm run java:jar:prod`) and runs it with the `prod` and `secret-samples` profiles: `<%- packageJsonScripts['try-it'] %>`.
+The `secret-samples` profile, in `<%- srcMainResources %>config/application-secret-samples.yml`, holds sample passwords and secrets, for development and tests only.
+To run the application in production, do not activate it: provide your own passwords and secrets to the `prod` profile instead, for example with environment variables.
+
 To build the final jar and optimize the <%- baseName %> application for production, run:
 
 ```bash
@@ -234,12 +244,7 @@ This will concatenate and minify the client CSS and JavaScript files. It will al
 To ensure everything worked, run:
 
 ```bash
-<%_ if (buildToolMaven) { _%>
-java -jar target/*.jar
-<%_ } _%>
-<%_ if (buildToolGradle) { _%>
-java -jar build/libs/*.jar
-<%_ } _%>
+java -jar <%- javaPackagingDestDir %>*.jar --spring.profiles.include=secret-samples
 ```
 
 <% if (!skipClient) { %>Then navigate to [http://localhost:<%- serverPort %>](http://localhost:<%- serverPort %>) in your browser.
@@ -264,7 +269,7 @@ To package your application as a war in order to deploy it to an application ser
 JHipster Control Center can help you manage and control your application(s). You can start a local control center server (accessible on http://localhost:7419) with:
 
 ```bash
-docker compose -f src/main/docker/jhipster-control-center.yml up
+docker compose -f <%- dockerServicesDir %>jhipster-control-center.yml up
 ```
 
 <&_ } -&>
@@ -276,37 +281,36 @@ docker compose -f src/main/docker/jhipster-control-center.yml up
 Sonar is used to analyse code quality. You can start a local Sonar server (accessible on http://localhost:9001) with:
 
 ```bash
-docker compose -f src/main/docker/sonar.yml up -d
+docker compose -f <%- dockerServicesDir %>sonar.yml up -d
 ```
 
-Note: we have turned off forced authentication redirect for UI in [src/main/docker/sonar.yml](src/main/docker/sonar.yml) for out of the box experience while trying out SonarQube, for real use cases turn it back on.
+Note: we have turned off forced authentication redirect for UI in [<%- dockerServicesDir %>sonar.yml](<%- dockerServicesDir %>sonar.yml) for out of the box experience while trying out SonarQube, for real use cases turn it back on.
 
-You can run a Sonar analysis with using the [sonar-scanner](https://docs.sonarqube.org/display/SCAN/Analyzing+with+SonarQube+Scanner)<% if (buildTool) { %> or by using the <%- buildTool === 'maven' ? 'maven' : '' %><%- buildTool === 'gradle' ? 'gradle' : '' %> plugin<% } %>.
+You can run a Sonar analysis with using the [sonar-scanner](https://docs.sonarsource.com/sonarqube-server/latest/analyzing-source-code/scanners/sonarscanner/)<% if (buildTool) { %> or by using the <%- buildTool === 'maven' ? 'maven' : '' %><%- buildTool === 'gradle' ? 'gradle' : '' %> plugin<% } %>.
+
+The scanner needs a token. Log in at http://localhost:9001 as `admin`/`admin`, create a global analysis token under **My Account > Security**, and export it:
+
+```bash
+export SONAR_TOKEN=<your-token>
+```
 
 Then, run a Sonar analysis:
 
 <%_ if (buildToolMaven) { _%>
 ```bash
-./mvnw -Pprod clean verify sonar:sonar -Dsonar.login=admin -Dsonar.password=admin
+./mvnw -Pprod clean verify sonar:sonar
 ```
 
 If you need to re-run the Sonar phase, please be sure to specify at least the `initialize` phase since Sonar properties are loaded from the sonar-project.properties file.
 
 ```bash
-./mvnw initialize sonar:sonar -Dsonar.login=admin -Dsonar.password=admin
+./mvnw initialize sonar:sonar
 ```
 <%_ } else if (buildToolGradle) { _%>
 ```bash
-./gradlew -Pprod clean check jacocoTestReport sonarqube -Dsonar.login=admin -Dsonar.password=admin
+./gradlew -Pprod clean check jacocoTestReport sonar
 ```
 <%_ } _%>
-
-Additionally, Instead of passing `sonar.password` and `sonar.login` as CLI arguments, these parameters can be configured from [sonar-project.properties](sonar-project.properties) as shown below:
-
-```bash
-sonar.login=admin
-sonar.password=admin
-```
 
 For more information, refer to the [Code quality page][].
 
@@ -340,14 +344,10 @@ You can also fully dockerize your application and all the services that it depen
 To achieve this, first build a Docker image of your app by running:
 
 ```bash
-npm run java:docker
+<%- nodePackageManagerCommand %> run java:docker
 ```
 
-Or build an arm64 Docker image when using an arm64 processor OS, i.e., Apple Silicon chips (M*), running:
-
-```bash
-npm run java:docker:arm64
-```
+The image is built for the architecture of your Docker daemon, arm64 on Apple Silicon chips (M\*) for instance.
 
 Then run:
 

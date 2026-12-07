@@ -19,13 +19,16 @@
 <%_ const entityActionName = entityInstance.toUpperCase();
     const entityActionNamePlural = entityInstancePlural.toUpperCase();
 _%>
-import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { configureStore } from '@reduxjs/toolkit';
+import axios from 'axios';
+
 <%_ if (paginationInfiniteScroll) { _%>
 import { getPageNumberFromLinkHeader } from 'app/shared/jhipster/link-header';
 <%_ } _%>
+import { I<%- entityReactName %>, defaultValue } from 'app/shared/model/<%- entityModelFileName %>.model';
+import { EntityState } from 'app/shared/reducers/reducer.utils';
 
 import reducer, {
 <%_ if (!readOnly) { _%>
@@ -33,18 +36,18 @@ import reducer, {
   deleteEntity,
 <%_ } _%>
   getEntities,
+  getEntity,
+<%_ if (!readOnly) { _%>
+  partialUpdateEntity,
+<%_ } _%>
+  reset,
 <%_ if (searchEngineAny) { _%>
   searchEntities,
 <%_ } _%>
-  getEntity,
 <%_ if (!readOnly) { _%>
   updateEntity,
-  partialUpdateEntity,
 <%_ } _%>
-  reset
 } from './<%- entityFileName %>.reducer';
-import { EntityState } from 'app/shared/reducers/reducer.utils';
-import { I<%- entityReactName %>, defaultValue } from 'app/shared/model/<%- entityModelFileName %>.model';
 
 describe('Entities reducer tests', () => {
 
@@ -55,22 +58,22 @@ describe('Entities reducer tests', () => {
     entity: defaultValue,
 <%_ if (paginationInfiniteScroll) { _%>
     links: {
-      next: 0
+      next: 0,
     },
 <%_ } _%>
 <%_ if (!paginationNo) { _%>
     totalItems: 0,
 <%_ } _%>
     updating: false,
-    updateSuccess: false
+    updateSuccess: false,
   };
 
-  function testInitialState(state) {
+  function expectInitialState(state) {
     expect(state).toMatchObject({
       loading: false,
       errorMessage: null,
       updating: false,
-      updateSuccess: false
+      updateSuccess: false,
     });
     expect(state.entities).toEqual([]);
     expect(state.entity).toEqual(defaultValue);
@@ -84,7 +87,7 @@ describe('Entities reducer tests', () => {
 
   describe('Common', () => {
     it('should return the initial state', () => {
-      testInitialState(reducer(undefined, { type: '' }));
+      expectInitialState(reducer(undefined, { type: '' }));
     });
   });
 
@@ -105,36 +108,28 @@ describe('Entities reducer tests', () => {
             updateSuccess: false,
             loading: true
           });
-        }
+        },
       );
     });
 
 <%_ if (!readOnly) { _%>
     it('should set state to updating', () => {
       testMultipleTypes(
-        [
-          createEntity.pending.type,
-          updateEntity.pending.type,
-          partialUpdateEntity.pending.type,
-          deleteEntity.pending.type
-        ],
+        [createEntity.pending.type, updateEntity.pending.type, partialUpdateEntity.pending.type, deleteEntity.pending.type],
         {},
         state => {
           expect(state).toMatchObject({
             errorMessage: null,
             updateSuccess: false,
-            updating: true
+            updating: true,
           });
-        }
+        },
       );
     });
 <%_ } _%>
 
     it('should reset the state', () => {
-      expect(
-        reducer({ ...initialState, loading: true }, reset())).toEqual({
-          ...initialState
-      });
+      expect(reducer({ ...initialState, loading: true }, reset())).toEqual(initialState);
     });
   });
 
@@ -151,7 +146,7 @@ describe('Entities reducer tests', () => {
           createEntity.rejected.type,
           updateEntity.rejected.type,
           partialUpdateEntity.rejected.type,
-          deleteEntity.rejected.type
+          deleteEntity.rejected.type,
 <%_ } _%>
         ],
         'some message',
@@ -159,12 +154,12 @@ describe('Entities reducer tests', () => {
           expect(state).toMatchObject({
             errorMessage: null,
             updateSuccess: false,
-            updating: false
+            updating: false,
           });
         },
         {
           message: 'error message',
-        }
+        },
       );
     });
   });
@@ -175,19 +170,21 @@ describe('Entities reducer tests', () => {
 <%_ if (paginationInfiniteScroll) { _%>
       const links = getPageNumberFromLinkHeader(payload.headers.link);
 <%_ } _%>
-      expect(reducer(undefined, {
-        type: getEntities.fulfilled.type,
-        payload
-      })).toEqual({
-      ...initialState,
+      expect(
+        reducer(undefined, {
+          type: getEntities.fulfilled.type,
+          payload,
+        }),
+      ).toEqual({
+        ...initialState,
 <%_ if (paginationInfiniteScroll) { _%>
-      links,
+        links,
 <%_ } _%>
-      loading: false,
+        loading: false,
 <%_ if (!paginationNo) { _%>
-      totalItems: payload.headers['x-total-count'],
+        totalItems: payload.headers['x-total-count'],
 <%_ } _%>
-      entities: payload.data
+        entities: payload.data,
       });
     });
 <%_ if (searchEngineAny) { _%>
@@ -196,19 +193,21 @@ describe('Entities reducer tests', () => {
   <%_ if (paginationInfiniteScroll) { _%>
       const links = getPageNumberFromLinkHeader(payload.headers.link);
   <%_ } _%>
-      expect(reducer(undefined, {
-        type: searchEntities.fulfilled.type,
-        payload
-      })).toEqual({
-      ...initialState,
+      expect(
+        reducer(undefined, {
+          type: searchEntities.fulfilled.type,
+          payload,
+        }),
+      ).toEqual({
+        ...initialState,
   <%_ if (paginationInfiniteScroll) { _%>
-      links,
+        links,
   <%_ } _%>
-      loading: false,
+        loading: false,
   <%_ if (!paginationNo) { _%>
-      totalItems: payload.headers['x-total-count'],
+        totalItems: payload.headers['x-total-count'],
   <%_ } _%>
-      entities: payload.data
+        entities: payload.data,
       });
     });
 <%_ } _%>
@@ -218,39 +217,40 @@ describe('Entities reducer tests', () => {
       expect(
         reducer(undefined, {
           type: getEntity.fulfilled.type,
-          payload
-        })
+          payload,
+        }),
       ).toEqual({
         ...initialState,
         loading: false,
-        entity: payload.data
+        entity: payload.data,
       });
     });
 
 <%_ if (!readOnly) { _%>
     it('should create/update entity', () => {
       const payload = { data: 'fake payload' };
-      expect(reducer(undefined, {
-        type: createEntity.fulfilled.type,
-        payload
-      })).toEqual({
+      expect(
+        reducer(undefined, {
+          type: createEntity.fulfilled.type,
+          payload,
+        }),
+      ).toEqual({
         ...initialState,
         updating: false,
         updateSuccess: true,
-        entity: payload.data
+        entity: payload.data,
       });
     });
 
     it('should delete entity', () => {
       const payload = 'fake payload';
-      const toTest = reducer(undefined,
-        {
-          type: deleteEntity.fulfilled.type,
-          payload
-        });
+      const toTest = reducer(undefined, {
+        type: deleteEntity.fulfilled.type,
+        payload,
+      });
       expect(toTest).toMatchObject({
         updating: false,
-        updateSuccess: true
+        updateSuccess: true,
       });
     });
 <%_ } _%>
@@ -286,6 +286,7 @@ describe('Entities reducer tests', () => {
         }),
       );
       expect(getEntities.fulfilled.match(result)).toBe(true);
+      expect(axios.get).toHaveBeenCalledWith(expect.not.stringContaining('cacheBuster'));
     });
 <%_ if (searchEngineAny) { _%>
     it('dispatches SEARCH_<%- entityActionNamePlural %> actions', async () => {
@@ -373,6 +374,33 @@ describe('Entities reducer tests', () => {
       );
       expect(deleteEntity.fulfilled.match(result)).toBe(true);
     });
+
+    it('does not fetch the list again after saving', async () => {
+      await createEntity(<%- tsPrimaryKeySamples[1] %>)(dispatch, getState, extra);
+      await updateEntity(<%- tsPrimaryKeySamples[1] %>)(dispatch, getState, extra);
+      await partialUpdateEntity({ <%- primaryKey.name %>: <%- primaryKey.tsSampleValues[0] %> })(dispatch, getState, extra);
+      await deleteEntity(42666)(dispatch, getState, extra);
+
+      // The list is fetched by its page, a thunk dispatched here would fetch it again.
+      expect(dispatch).not.toHaveBeenCalledWith(expect.any(Function));
+      expect(axios.get).not.toHaveBeenCalled();
+    });
+  <%_ if (primaryKey.typeString) { _%>
+
+    it('encodes the id in the url of the api', async () => {
+      // An id with characters a url reserves.
+      const id = 'a/b?c#d';
+
+      await getEntity(id)(dispatch, getState, extra);
+      await updateEntity({ <%- primaryKey.name %>: id })(dispatch, getState, extra);
+      await partialUpdateEntity({ <%- primaryKey.name %>: id })(dispatch, getState, extra);
+      await deleteEntity(id)(dispatch, getState, extra);
+
+      for (const request of [axios.get, axios.put, axios.patch, axios.delete]) {
+        expect(vi.mocked(request).mock.calls[0][0]).toMatch(/\/a%2Fb%3Fc%23d$/);
+      }
+    });
+  <%_ } _%>
 <%_ } _%>
 
     it('dispatches RESET actions', async () => {

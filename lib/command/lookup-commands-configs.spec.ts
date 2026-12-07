@@ -17,13 +17,19 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { type ImportState, createImporterFromContent } from '../jdl/jdl-importer.ts';
+import { getDefaultJDLApplicationConfig } from '../jdl-config/jhipster-jdl-config.ts';
 
 import { lookupCommandsConfigs } from './lookup-commands-configs.ts';
 
-const jhipsterConfigsWithJDL = await lookupCommandsConfigs({ filter: config => Boolean(config.jdl) });
+// Only the application definitions: the round-trip below goes through `application { config { … } }`, where the
+// deployment options - declared by the generators `deployment` imports - are not valid.
+const applicationJdlOptions = Object.keys(getDefaultJDLApplicationConfig().optionsTypes);
+const jhipsterConfigsWithJDL = Object.fromEntries(
+  Object.entries(lookupCommandsConfigs({ filter: config => Boolean(config.jdl) })).filter(([name]) => applicationJdlOptions.includes(name)),
+);
 
 describe('jdl options', () => {
   const jdlConfigs = Object.entries(jhipsterConfigsWithJDL);
@@ -31,11 +37,57 @@ describe('jdl options', () => {
   it('jdl configs names should match snapshot', () => {
     expect(jdlConfigs.map(([name]) => name)).toMatchInlineSnapshot(`
 [
+  "jhipsterVersion",
+  "jhiPrefix",
+  "entitySuffix",
+  "dtoSuffix",
+  "testFrameworks",
+  "serviceDiscoveryType",
+  "blueprints",
+  "nodePackageManager",
+  "creationTimestamp",
+  "blueprint",
   "removeNeedles",
+  "buildTool",
+  "clientFramework",
   "clientBundler",
+  "microfrontend",
+  "microfrontends",
   "clientTestFramework",
+  "withAdminUi",
+  "clientTheme",
+  "clientThemeVariant",
+  "restDomainPrefix",
+  "skipClient",
+  "skipServer",
+  "websocket",
+  "authenticationType",
+  "skipUserManagement",
+  "skipUserRegistration",
+  "applicationType",
+  "serverPort",
+  "gatewayServerPort",
+  "jwtSecretKey",
+  "oauth2AppSchemes",
+  "enableGradleDevelocity",
+  "gradleDevelocityHost",
+  "packageName",
   "graalvmSupport",
+  "languages",
+  "enableTranslation",
+  "nativeLanguage",
   "incrementalChangelog",
+  "liquibaseChangelogs",
+  "baseName",
+  "enableSwaggerCodegen",
+  "searchEngine",
+  "databaseType",
+  "devDatabaseType",
+  "prodDatabaseType",
+  "cacheProvider",
+  "enableHibernateCache",
+  "reactive",
+  "rememberMeKey",
   "feignClient",
   "syncUserWithIdp",
   "databaseMigration",
@@ -45,23 +97,65 @@ describe('jdl options', () => {
 `);
   });
 
+  // Options without enumerable choices (free-form names / lists); manually tested elsewhere.
+  const freeFormOptions = [
+    'routes',
+    'clientTheme',
+    'microfrontends',
+    'languages',
+    'nativeLanguage',
+    'packageName',
+    'creationTimestamp',
+    'rememberMeKey',
+    'gradleDevelocityHost',
+    'jhiPrefix',
+    'entitySuffix',
+    'dtoSuffix',
+    'restDomainPrefix',
+    'testFrameworks',
+    'gatewayServerPort',
+    'serverPort',
+    'jwtSecretKey',
+    'baseName',
+    'blueprints',
+    'blueprint',
+    'jhipsterVersion',
+    'oauth2AppSchemes',
+  ];
+
+  const getChoices = (config: (typeof jdlConfigs)[number][1]): (string | boolean)[] | undefined => {
+    const choices = config.choices?.map(choice => (typeof choice === 'string' ? choice : choice.value));
+    return !choices && config.cli?.type === Boolean ? [true, false] : choices;
+  };
+
+  // A throw while registering the describes would silently truncate the suite, assert the free-form list instead.
+  it('should have choices for every jdl option not listed as free-form', () => {
+    const optionsWithoutChoices = jdlConfigs.filter(([_optionName, config]) => !getChoices(config)).map(([optionName]) => optionName);
+    expect(optionsWithoutChoices.filter(optionName => !freeFormOptions.includes(optionName))).toEqual([]);
+    expect(freeFormOptions.filter(optionName => !optionsWithoutChoices.includes(optionName))).toEqual([]);
+  });
+
+  describe('jdl - oauth2AppSchemes', () => {
+    it('should set the url schemes', () => {
+      const state = createImporterFromContent('application { config { oauth2AppSchemes [exp, myapp] } }').import();
+      expect(state.exportedApplicationsWithEntities.jhipster.config.oauth2AppSchemes).toEqual(['exp', 'myapp']);
+    });
+    it('should not accept a value that is not a url scheme', () => {
+      expect(() => createImporterFromContent('application { config { oauth2AppSchemes [MyApp] } }')).toThrow(
+        /The oauth2AppSchemes property name must match: .*, got MyApp/,
+      );
+    });
+  });
+
   for (const [optionName, config] of jdlConfigs) {
-    let choices: (string | boolean)[] | undefined = config.choices?.map(choice => (typeof choice === 'string' ? choice : choice.value));
+    const choices = getChoices(config);
     const isBoolean = config.cli?.type === Boolean;
     const isArray = config.cli?.type === Array;
-    if (!choices && isBoolean) {
-      choices = [true, false];
-    }
-
     if (!choices) {
-      if (['routes'].includes(optionName)) {
-        // Option is manually tested.
-        continue;
-      }
-      throw new Error(`No choices found for ${optionName}`);
+      continue;
     }
 
-    describe(`jdl - ${optionName}`, function () {
+    describe(`jdl - ${optionName}`, () => {
       choices.forEach(optionValue => {
         if (isArray) {
           optionValue = `[${optionValue}]`;
@@ -70,7 +164,9 @@ describe('jdl options', () => {
           let state: ImportState;
 
           before(() => {
-            const importer = createImporterFromContent(`application { config { ${optionName} ${optionValue} } }`);
+            // A microfrontend needs a client framework.
+            const extraConfig = optionName === 'microfrontend' && optionValue === true ? ' clientFramework angular' : '';
+            const importer = createImporterFromContent(`application { config { ${optionName} ${optionValue}${extraConfig} } }`);
             state = importer.import();
           });
 
@@ -83,6 +179,11 @@ describe('jdl options', () => {
       if (isBoolean) {
         it('should not accept unknown value when creating importer', () => {
           expect(() => createImporterFromContent(`application { config { ${optionName} unknown } }`)).toThrow(/, but found: "unknown"/);
+        });
+      } else if (optionName === 'applicationType') {
+        it('should accept another value when importing', () => {
+          const state = createImporterFromContent(`application { config { ${optionName} other } }`).import();
+          expect(state.exportedApplicationsWithEntities.jhipster.config[optionName]).toBe('other');
         });
       } else {
         it('should not accept unknown value when importing', () => {

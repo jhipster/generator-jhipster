@@ -16,14 +16,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
-
-import { shouldSupportFeatures, testBlueprintSupport } from '../../test/support/tests.ts';
 
 import Generator from './index.ts';
 
-import { basicHelpers, defaultHelpers as helpers, result as runResult } from '#testing';
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
+import { defaultHelpers as helpers, result as runResult, skipPrettierHelpers } from '#testing';
 
 const generator = basename(import.meta.dirname);
 
@@ -33,7 +32,7 @@ describe(`generator - ${generator}`, () => {
 
   describe('with default configuration', () => {
     before(async () => {
-      const res = await basicHelpers.runJHipster('app').withJHipsterConfig({});
+      const res = await skipPrettierHelpers.runJHipster('app').withJHipsterConfig({});
       res.memFs = undefined as any;
       await runResult
         .createJHipster('entity')
@@ -43,7 +42,7 @@ describe(`generator - ${generator}`, () => {
         .withMockedSource();
     });
 
-    it('should match source calls', () => {
+    it('should match source calls snapshot', () => {
       expect(runResult.sourceCallsArg).toMatchSnapshot();
     });
 
@@ -53,6 +52,22 @@ describe(`generator - ${generator}`, () => {
 
     it('should correctly translate pages', () => {
       runResult.assertNoFileContent('src/main/webapp/app/entities/foo/list/foo.html', 'Translation missing for');
+    });
+  });
+
+  describe('with additional languages', () => {
+    before(async () => {
+      await helpers
+        .runJHipster('entity')
+        .withJHipsterConfig({ nativeLanguage: 'en', languages: ['en', 'fr'] })
+        .withJHipsterContextOptions()
+        .withAnswers({ fieldAdd: false, relationshipAdd: false, service: 'no', dto: 'no', pagination: 'no' })
+        .withArguments(['Foo'])
+        .withMockedSource();
+    });
+
+    it('should write the translations of every language', () => {
+      runResult.assertFile(['src/main/webapp/i18n/en/foo.json', 'src/main/webapp/i18n/fr/foo.json']);
     });
   });
 
@@ -67,7 +82,7 @@ describe(`generator - ${generator}`, () => {
         .withMockedSource();
     });
 
-    it('should match source calls', () => {
+    it('should match source calls snapshot', () => {
       expect(runResult.sourceCallsArg).toMatchSnapshot();
     });
 

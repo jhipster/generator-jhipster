@@ -16,15 +16,15 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { Component, inject, OnInit<%- enableTranslation ? ', DOCUMENT, RendererFactory2, Renderer2' : '' %> } from '@angular/core';
-import { RouterOutlet, Router } from '@angular/router';
+import { Component, OnInit<%- enableTranslation ? ', DOCUMENT, Renderer2' : '' %>, inject } from '@angular/core';
+import { RouterOutlet<%- enableTranslation ? ', Router, TitleStrategy' : '' %> } from '@angular/router';
+
 <%_ if (enableTranslation) { _%>
-import { TranslateService, LangChangeEvent } from '@ngx-translate/core';
+import { LangChangeEvent, TranslateService } from '@ngx-translate/core';
 import dayjs from 'dayjs/esm';
 <%_ } _%>
 
 import { AccountService } from 'app/core/auth';
-import { AppPageTitleStrategy } from 'app/app-page-title-strategy';
 <%_ if (enableI18nRTL) { _%>
 import { FindLanguageFromKeyPipe } from 'app/shared/language';
 <%_ } _%>
@@ -34,30 +34,22 @@ import PageRibbon from '../profiles/page-ribbon';
 @Component({
   selector: '<%- jhiPrefixDashed %>-main',
   templateUrl: './main.html',
-  providers: [AppPageTitleStrategy],
   imports: [RouterOutlet, Footer, PageRibbon],
 })
 export default class Main implements OnInit {
 <%_ if (enableTranslation) { _%>
-  private readonly renderer: Renderer2;
-  private readonly htmlElement: HTMLElement;
+  private readonly renderer = inject(Renderer2);
+  private readonly htmlElement = inject(DOCUMENT).documentElement;
 <%_ } _%>
 
-  private readonly router = inject(Router);
-  private readonly appPageTitleStrategy = inject(AppPageTitleStrategy);
   private readonly accountService = inject(AccountService);
 <%_ if (enableI18nRTL) { _%>
   private readonly findLanguageFromKeyPipe = inject(FindLanguageFromKeyPipe);
 <%_ } _%>
 <%_ if (enableTranslation) { _%>
-  private readonly document = inject(DOCUMENT);
+  private readonly router = inject(Router);
+  private readonly titleStrategy = inject(TitleStrategy);
   private readonly translateService = inject(TranslateService);
-  private readonly rootRenderer = inject(RendererFactory2);
-
-  constructor() {
-    this.htmlElement = this.document.documentElement;
-    this.renderer = this.rootRenderer.createRenderer(this.htmlElement, null);
-  }
 <%_ } _%>
 
   ngOnInit(): void {
@@ -66,7 +58,7 @@ export default class Main implements OnInit {
 
 <%_ if (enableTranslation) { _%>
     this.translateService.onLangChange.subscribe((langChangeEvent: LangChangeEvent) => {
-      this.appPageTitleStrategy.updateTitle(this.router.routerState.snapshot);
+      this.titleStrategy.updateTitle(this.router.routerState.snapshot);
       dayjs.locale(langChangeEvent.lang);
       this.renderer.setAttribute(this.htmlElement, 'lang', langChangeEvent.lang);
 

@@ -23,13 +23,14 @@ import { CheckRepoActions } from 'simple-git';
 
 import BaseGenerator from '../base/index.ts';
 import { CONTEXT_DATA_GIT_ROOT_KEY } from '../base-core/support/index.ts';
+import type { Options as BootstrapOptions } from '../bootstrap/types.d.ts';
 
 import { files } from './files.ts';
 import type { Config as GitConfig, GeneratorProperties as GitGeneratorProperties, Options as GitOptions } from './types.ts';
 
 export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
   gitInitialized!: boolean;
-  existingRepository!: boolean;
+  #repository?: { insideRepository: boolean; repositoryRoot: boolean };
   skipGit!: GitGeneratorProperties['skipGit'];
   readonly forceGit!: GitGeneratorProperties['forceGit'];
   readonly commitMsg!: GitGeneratorProperties['commitMsg'];
@@ -43,11 +44,33 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
   get initializing() {
     return this.asInitializingTaskGroup({
       async checkGit() {
+        const { exportApplication, deferCommit } = this.options as BootstrapOptions;
+        if (!this.skipGit && (exportApplication || deferCommit)) {
+          // The exported application is an archive, a git repository would be the only thing written to disk.
+          // `deferCommit` is the child of an export: the parent generator writes the archive.
+          this.log.info('Git repository will not be created, as the application is being exported');
+          this.skipGit = true;
+        }
         if (!this.skipGit) {
-          const gitInstalled = (await this.createGit().version()).installed;
+          const gitInstalled = (await this.createSimpleGit().version()).installed;
           if (!gitInstalled) {
             this.log.warn('Git repository will not be created, as Git is not installed on your system');
             this.skipGit = true;
+          }
+        }
+      },
+      async registerGitRoot() {
+        if (!this.skipGit) {
+          // Files written to this context belong to the repository `initializeGitRepository` will initialize, or to
+          // the existing repository it reuses (a child application of a monorepository uses the root one).
+          const { insideRepository, repositoryRoot } = await this.inspectRepository();
+          const gitRoot = insideRepository ? await this.createSimpleGit().revparse(['--show-toplevel']) : this.destinationPath();
+          this.getContextData(CONTEXT_DATA_GIT_ROOT_KEY, { override: gitRoot });
+
+          // A repository root at another folder means this application is a child of a monorepository. Resolved
+          // here, before anything reads the configuration, and never overriding a configured value.
+          if (this.jhipsterConfig.monorepository === undefined && insideRepository && !repositoryRoot) {
+            this.jhipsterConfig.monorepository = true;
           }
         }
       },
@@ -56,25 +79,16 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
           await this.initializeGitRepository();
         }
       },
-      async registerGitRoot() {
-        if (!this.skipGit) {
-          // Files written to this context belong to the repository `initializeGitRepository` will initialize, or to
-          // the existing repository it reuses (a child application of a monorepository uses the root one).
-          const git = this.createGit();
-          const gitRoot = (await git.checkIsRepo()) ? await git.revparse(['--show-toplevel']) : this.destinationPath();
-          this.getContextData(CONTEXT_DATA_GIT_ROOT_KEY, { override: gitRoot });
-        }
-      },
     });
   }
 
   get [BaseGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
-      async preparing() {
+      preparing() {
         if (!this.skipGit) {
           // Force write .yo-rc.json to disk, it's used to check if the application is regenerated
           this.jhipsterConfig.monorepository ??= undefined;
@@ -84,7 +98,7 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
   }
 
   get [BaseGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -96,7 +110,7 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
   }
 
   get [BaseGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -111,7 +125,7 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
   }
 
   get [BaseGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get end() {
@@ -119,14 +133,16 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
       /** Initial commit to git repository after package manager install for package-lock.json */
       async gitCommit() {
         if (this.skipGit) return;
-        if (!this.gitInitialized) {
-          this.log.warn('The generated application could not be committed to Git, as a Git repository could not be initialized.');
+        // `initGitRepo` is skipped with the postWriting priority, like when only the entities are generated:
+        // commit to an existing repository, but don't create one.
+        if (!this.gitInitialized && !(await this.inspectRepository()).insideRepository) {
+          this.log.warn('The generated application was not committed to Git, as it is not inside a Git repository.');
           return;
         }
 
         const commitFiles = async () => {
           this.debug('Committing files to git');
-          const git = this.createGit();
+          const git = this.createSimpleGit();
           const repositoryRoot = await git.revparse(['--show-toplevel']);
           const result = await git.log(['-n', '1', '--', '.yo-rc.json']).catch(() => ({ total: 0 }));
           const existingApplication = result.total > 0;
@@ -173,25 +189,34 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
   }
 
   get [BaseGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   async initializeGitRepository() {
     try {
-      const git = this.createGit();
-      if (await git.checkIsRepo()) {
-        if (await git.checkIsRepo(CheckRepoActions.IS_REPO_ROOT)) {
-          this.log.info('Using existing git repository.');
-        } else {
-          this.log.info('Using existing git repository at parent folder.');
-        }
-        this.existingRepository = true;
-      } else if (await git.init()) {
+      const { insideRepository, repositoryRoot } = await this.inspectRepository();
+      if (insideRepository) {
+        this.log.info(repositoryRoot ? 'Using existing git repository.' : 'Using existing git repository at parent folder.');
+      } else if (await this.createSimpleGit().init()) {
         this.log.ok('Git repository initialized.');
       }
       this.gitInitialized = true;
     } catch (error) {
       this.log.warn(`Failed to initialize Git repository.\n ${error}`);
     }
+  }
+
+  /**
+   * Looks the repository up once: the tasks resolving the monorepository flag and initializing the repository both
+   * need it, and every call is a git process.
+   */
+  private async inspectRepository(): Promise<{ insideRepository: boolean; repositoryRoot: boolean }> {
+    if (!this.#repository) {
+      const git = this.createSimpleGit();
+      const insideRepository = await git.checkIsRepo();
+      this.#repository = { insideRepository, repositoryRoot: insideRepository && (await git.checkIsRepo(CheckRepoActions.IS_REPO_ROOT)) };
+    }
+
+    return this.#repository;
   }
 }

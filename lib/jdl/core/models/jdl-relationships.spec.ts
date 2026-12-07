@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { relationshipTypes } from '../basic-types/index.ts';
 
@@ -445,7 +445,7 @@ describe('jdl - JDLRelationships', () => {
         });
       });
 
-      it('should use each relationship', () => {
+      it('should use each relationship - snapshot', () => {
         expect(result).toMatchInlineSnapshot(`
 [
   {

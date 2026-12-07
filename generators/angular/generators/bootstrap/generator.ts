@@ -49,11 +49,8 @@ export default class BootstrapGenerator extends AngularApplicationGenerator {
           const { enableTranslation, clientSrcDir } = application;
           if (!enableTranslation) return;
 
-          const { ignoreNeedlesError: ignoreNonExisting } = this;
-
           this.editFile(
             `${clientSrcDir}app/shared/language/find-language-from-key.pipe.ts`,
-            { ignoreNonExisting },
             createNeedleCallback({
               contentToAdd: generateLanguagesWebappOptions(allLanguages),
               needle: 'jhipster-needle-i18n-language-key-pipe',
@@ -62,7 +59,6 @@ export default class BootstrapGenerator extends AngularApplicationGenerator {
 
           this.editFile(
             `${clientSrcDir}app/config/language.constants.ts`,
-            { ignoreNonExisting },
             createNeedleCallback({
               contentToAdd: allLanguages.map(lang => `'${lang.languageTag}',`),
               needle: 'jhipster-needle-i18n-language-constant',
@@ -71,31 +67,27 @@ export default class BootstrapGenerator extends AngularApplicationGenerator {
 
           this.editFile(`${clientSrcDir}app/config/dayjs.ts`, createDayjsUpdateLanguagesEditFileCallback(allLanguages, false));
 
-          {
-            this.editFile(
-              `${application.clientI18nDir}index.ts`,
-              createNeedleCallback({
-                needle: 'i18n-language-loader',
-                contentToAdd: allLanguages.map(
-                  lang => `'${lang.languageTag}': async (): Promise<any> => import('i18n/${lang.languageTag}.json').catch(),`,
-                ),
-              }),
-              createNeedleCallback({
-                needle: 'i18n-language-angular-loader',
-                contentToAdd: allLanguages
-                  .filter(lang => lang.angularLocale)
-                  .map(
-                    lang => `'${lang.languageTag}': async (): Promise<void> => import('@angular/common/locales/${lang.angularLocale}'),`,
-                  ),
-              }),
-            );
-          }
+          this.editFile(
+            `${application.clientI18nDir}index.ts`,
+            createNeedleCallback({
+              needle: 'i18n-language-loader',
+              contentToAdd: allLanguages.map(
+                lang => `'${lang.languageTag}': async (): Promise<any> => import('i18n/${lang.languageTag}.json'),`,
+              ),
+            }),
+            createNeedleCallback({
+              needle: 'i18n-language-angular-loader',
+              contentToAdd: allLanguages
+                .filter(lang => lang.angularLocale)
+                .map(lang => `'${lang.languageTag}': async (): Promise<void> => import('@angular/common/locales/${lang.angularLocale}'),`),
+            }),
+          );
         });
       },
     });
   }
 
   get [AngularApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 }

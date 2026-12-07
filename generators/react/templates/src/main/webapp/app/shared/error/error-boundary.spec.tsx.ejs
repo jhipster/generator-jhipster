@@ -16,9 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import React from 'react';
-import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { render } from '@testing-library/react';
 
 import ErrorBoundary from 'app/shared/error/error-boundary';
 
@@ -28,9 +28,8 @@ const ErrorComp = () => {
 
 describe('error component', () => {
   beforeEach(() => {
-    // ignore console and jsdom errors
-    vi.spyOn((globalThis as any)._virtualConsole, 'emit').mockImplementation(() => false);
-    vi.spyOn((globalThis as any).console, 'error').mockImplementation(() => false);
+    // React logs the errors that the error boundaries catch
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   it('should throw an error when component is not enclosed in Error Boundary', () => {

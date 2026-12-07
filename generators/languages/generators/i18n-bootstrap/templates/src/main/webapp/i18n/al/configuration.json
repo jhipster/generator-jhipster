@@ -1,0 +1,13 @@
+{
+  "configuration": {
+    "title": "Konfigurimi",
+    "filter": "Filtro (me prefiks)",
+    "table": {
+      "title": "Tiparet e konfigurimit",
+      "prefix": "Prefiksi",
+      "properties": "Tipare",
+      "property": "Tipar",
+      "value": "Vlera"
+    }
+  }
+}

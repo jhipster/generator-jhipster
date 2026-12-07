@@ -20,30 +20,38 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { upperFirst } from 'lodash-es';
+import mergeWith from 'lodash-es/mergeWith.js';
 import type { Merge } from 'type-fest';
 
+import { GENERATOR_JHIPSTER } from '../constants/jhipster.ts';
 import { YO_RC_FILE, type YoRcConfigValue, type YoRcFileContent } from '../constants/yeoman.ts';
 import type { Entity } from '../jhipster/types/entity.ts';
 import type { YoRcJHipsterContent } from '../jhipster/types/yo-rc.ts';
 
-export const YO_RC_CONFIG_KEY = 'generator-jhipster';
+import { upperFirst } from './string-utils.ts';
 
 type ConfigWithCreationTimestamp = {
   creationTimestamp?: number;
 };
 
+/**
+ * Merges a new configuration over an old one: objects are merged deeply, an array replaces the old one. The new
+ * configuration changes what it states and keeps the rest; an array stated in it is its whole new value.
+ */
+export const mergeConfigContent = (
+  oldContent: Record<string, any> | undefined,
+  newContent: Record<string, any> | undefined,
+): Record<string, any> =>
+  mergeWith({}, oldContent, newContent, (_oldValue: unknown, newValue: unknown) => (Array.isArray(newValue) ? newValue : undefined));
+
 export const mergeYoRcContent = <const OldConfig extends YoRcFileContent, const NewConfig extends YoRcFileContent>(
   oldConfig: OldConfig,
   newConfig: NewConfig,
 ): Merge<OldConfig, NewConfig> => {
-  const merged: YoRcFileContent = { [YO_RC_CONFIG_KEY]: {} };
-  for (const ns of new Set([...Object.keys(oldConfig), ...Object.keys(newConfig)])) {
-    merged[ns] = { ...oldConfig[ns], ...newConfig[ns] };
-  }
-  if ((oldConfig[YO_RC_CONFIG_KEY] as ConfigWithCreationTimestamp)?.creationTimestamp) {
-    (merged[YO_RC_CONFIG_KEY] as ConfigWithCreationTimestamp).creationTimestamp = (
-      oldConfig[YO_RC_CONFIG_KEY] as ConfigWithCreationTimestamp
+  const merged: YoRcFileContent = { [GENERATOR_JHIPSTER]: {}, ...mergeConfigContent(oldConfig, newConfig) };
+  if ((oldConfig[GENERATOR_JHIPSTER] as ConfigWithCreationTimestamp)?.creationTimestamp) {
+    (merged[GENERATOR_JHIPSTER] as ConfigWithCreationTimestamp).creationTimestamp = (
+      oldConfig[GENERATOR_JHIPSTER] as ConfigWithCreationTimestamp
     ).creationTimestamp;
   }
   return merged as Merge<OldConfig, NewConfig>;

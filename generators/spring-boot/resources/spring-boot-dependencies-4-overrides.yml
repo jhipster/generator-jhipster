@@ -1,0 +1,13 @@
+# Versions that take the place of the ones Spring Boot gives, while these do not work or have a vulnerability.
+# Without an override, a version follows the one of Spring Boot.
+# - dependencies: versions of the dependencies JHipster adds, which fall back to the Spring Boot version of their library.
+# - properties: properties of the versions Spring Boot manages, written in the build; they install nothing, a library
+#   gets the version when the application has it.
+# .blueprint/update-spring-boot empties this file at each Spring Boot update.
+---
+dependencies:
+  # liquibase-neo4j 5.0.4 and 5.0.4.1 fail to read the current Neo4j user with the Neo4j driver of Spring Boot 4.2.0.
+  liquibase-neo4j: '5.0.0'
+properties:
+  # Tomcat 11.0.29 fixes vulnerabilities of 11.0.27, the Tomcat version of Spring Boot 4.2.0.
+  tomcat.version: '11.0.29'

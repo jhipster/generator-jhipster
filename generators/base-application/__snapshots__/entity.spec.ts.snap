@@ -3,7 +3,9 @@
 exports[`mutation object test expects mutateEntity to match snapshot 1`] = `
 {
   "clientRootFolder": "",
+  "entityAlertName": "name",
   "entityAuthority": "ROLE_ADMIN",
+  "entityClass": "Name",
   "entityInstance": "name",
   "entityInstancePlural": "names",
   "entityNameCapitalized": "Name",
@@ -21,6 +23,8 @@ exports[`mutation object test expects mutateField to match snapshot 1`] = `
   "blobContentTypeImage": false,
   "blobContentTypeText": false,
   "fieldApiDescription": "documentation",
+  "fieldFakeDataMax": undefined,
+  "fieldFakeDataMin": undefined,
   "fieldIsEnum": true,
   "fieldNameCapitalized": "FieldName",
   "fieldNameHumanized": "Field Name",
@@ -38,6 +42,7 @@ exports[`mutation object test expects mutateField to match snapshot 1`] = `
   "fieldTypeImageBlob": false,
   "fieldTypeInstant": false,
   "fieldTypeInteger": false,
+  "fieldTypeIntegral": false,
   "fieldTypeLocalDate": false,
   "fieldTypeLocalTime": false,
   "fieldTypeLong": false,

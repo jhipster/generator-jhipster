@@ -14,6 +14,7 @@ export type CleanupArgumentType = Record<string, (string | [boolean, ...string[]
 export type Control = {
   readonly existingProject: boolean;
   readonly jhipsterOldVersion: string | null;
+  /** Whether `docker compose` is installed: detected when read, once for the process. */
   readonly environmentHasDockerCompose?: boolean;
   readonly customizeRemoveFiles: ((file: string) => string | undefined)[];
   /**
@@ -43,6 +44,9 @@ export type Control = {
 export type Config = CoreConfig &
   ExportStoragePropertiesFromCommand<typeof Command> & {
     jhipsterVersion?: string;
+    /** The last changelog date given to an entity, as a timestamp, see `nextTimestamp`. */
+    lastChangelogTimestamp?: number;
+    /** @deprecated The former name of `lastChangelogTimestamp`, read from the projects that have it. */
     lastLiquibaseTimestamp?: number;
     creationTimestamp?: number;
     blueprints?: { name: string; version?: string }[];
@@ -53,7 +57,7 @@ export type Options = CoreOptions &
     reproducibleTests?: boolean;
     entities?: string[];
 
-    jhipsterContext?: BaseGenerator;
+    jhipsterContext?: BaseGenerator<Config, Options, Source, Features, any>;
     composeWithLocalBlueprint?: boolean;
   };
 

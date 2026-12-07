@@ -17,9 +17,10 @@
  * limitations under the License.
  */
 
-import { after, before, describe, expect, it } from 'esmocha';
-import { rmSync } from 'node:fs';
+import { before, describe, expect, it } from 'expect-node';
 import path from 'node:path';
+
+import helpers from 'yeoman-test';
 
 import { APPLICATION_TYPE_MONOLITH } from '../core/application-types.ts';
 import clientFrameworkTypes from '../jhipster/client-framework-types.ts';
@@ -45,6 +46,13 @@ describe('jdl - JDLImporter', () => {
       it('should fail', () => {
         // @ts-expect-error
         expect(() => createImporterFromContent()).toThrow(/^A JDL content must be passed to create a new JDL importer\.$/);
+      });
+    });
+    describe('with onWarning', () => {
+      it('gives it the warnings of the jdl', () => {
+        const warnings: string[] = [];
+        createImporterFromContent('entity A\npaginate A with pagination', { onWarning: (message: string) => warnings.push(message) });
+        expect(warnings).toEqual(['The paginate option is deprecated, please use pagination instead.']);
       });
     });
   });
@@ -81,12 +89,12 @@ relationship OneToMany {
             return 1;
           })
           .map((exportedEntity: any) => {
-            exportedEntity.documentation ||= '';
+            exportedEntity.documentation ??= '';
             return exportedEntity;
           });
       });
 
-      it('should return the final state', () => {
+      it('should return the final state - snapshot', () => {
         expect(returned).toMatchSnapshot();
       });
     });
@@ -127,7 +135,7 @@ relationship OneToOne {
       it('should return the corresponding exportedApplicationsWithEntities', () => {
         returned.exportedApplications.forEach((application: any) => {
           const applicationConfig = application['generator-jhipster'];
-          const entityNames = applicationConfig.entities || [];
+          const entityNames = applicationConfig.entities ?? [];
           const applicationWithEntities = returned.exportedApplicationsWithEntities[applicationConfig.baseName];
           expect(applicationConfig).toEqual(applicationWithEntities.config);
           expect(applicationWithEntities.entities.map((entity: any) => entity.name)).toEqual(entityNames);
@@ -159,7 +167,7 @@ relationship OneToOne {
       it('should return the corresponding exportedApplicationsWithEntities', () => {
         returned.exportedApplications.forEach((application: any) => {
           const applicationConfig = application['generator-jhipster'];
-          const entityNames = applicationConfig.entities || [];
+          const entityNames = applicationConfig.entities ?? [];
           const applicationWithEntities = returned.exportedApplicationsWithEntities[applicationConfig.baseName];
           expect(applicationConfig).toEqual(applicationWithEntities.config);
           expect(applicationWithEntities.entities.map((entity: any) => entity.name)).toEqual(entityNames);
@@ -199,7 +207,7 @@ relationship OneToOne {
       it('should return the corresponding exportedApplicationsWithEntities', () => {
         returned.exportedApplications.forEach((application: any) => {
           const applicationConfig = application['generator-jhipster'];
-          const entityNames = applicationConfig.entities || [];
+          const entityNames = applicationConfig.entities ?? [];
           const applicationWithEntities = returned.exportedApplicationsWithEntities[applicationConfig.baseName];
           expect(applicationConfig).toEqual(applicationWithEntities.config);
           expect(applicationWithEntities.entities.map((entity: any) => entity.name)).toEqual(entityNames);
@@ -225,7 +233,7 @@ relationship OneToOne {
       it('should return the corresponding exportedApplicationsWithEntities', () => {
         returned.exportedApplications.forEach((application: any) => {
           const applicationConfig = application['generator-jhipster'];
-          const entityNames = applicationConfig.entities || [];
+          const entityNames = applicationConfig.entities ?? [];
           const applicationWithEntities = returned.exportedApplicationsWithEntities[applicationConfig.baseName];
           expect(applicationConfig).toEqual(applicationWithEntities.config);
           expect(applicationWithEntities.entities.map((entity: any) => entity.name)).toEqual(entityNames);
@@ -243,7 +251,7 @@ relationship OneToOne {
         contents = importer.import();
       });
 
-      it('should export the application contents', () => {
+      it('should export the application contents - snapshot', () => {
         expect(contents).toMatchSnapshot();
       });
     });
@@ -262,7 +270,7 @@ relationship OneToOne {
       it('should return the corresponding exportedApplicationsWithEntities', () => {
         importState.exportedApplications.forEach((application: any) => {
           const applicationConfig = application['generator-jhipster'];
-          const entityNames = applicationConfig.entities || [];
+          const entityNames = applicationConfig.entities ?? [];
           const applicationWithEntities = importState.exportedApplicationsWithEntities[applicationConfig.baseName];
           expect(applicationConfig).toEqual(applicationWithEntities.config);
           expect(applicationWithEntities.entities.map((entity: any) => entity.name)).toEqual(entityNames);
@@ -344,18 +352,20 @@ relationship OneToOne {
       });
 
       it('escapes the quote', () => {
-        expect(returned.exportedEntities[0].fields[0].fieldValidateRulesPattern).toContain(String.raw`\'`);
+        expect(returned.exportedEntities[0].fields[0].fieldValidateRulesPattern).toBe(String.raw`(^[a-z ,.\'-]+$)`);
       });
     });
     describe('when parsing JDL applications and deployment config', () => {
       let importState: ImportState;
 
-      before(() => {
+      before(async () => {
+        // The deployment is exported to the current directory.
+        await helpers.prepareTemporaryDir();
         const importer = createImporterFromFiles([getTestFile('applications3.jdl')]);
         importState = importer.import();
       });
 
-      it('should export the application & deployment contents', () => {
+      it('should export the application & deployment contents - snapshot', () => {
         expect(importState).toMatchSnapshot();
       });
     });
@@ -363,7 +373,9 @@ relationship OneToOne {
       const contents: any[] = [];
       const DEPLOYMENT_NAMES = ['docker-compose', 'kubernetes'];
 
-      before(() => {
+      before(async () => {
+        // The deployments are exported to the current directory.
+        await helpers.prepareTemporaryDir();
         const importer = createImporterFromFiles([getTestFile('deployments.jdl')]);
         importer.import();
         DEPLOYMENT_NAMES.forEach(name => {
@@ -371,13 +383,7 @@ relationship OneToOne {
         });
       });
 
-      after(() => {
-        DEPLOYMENT_NAMES.forEach(name => {
-          rmSync(name, { recursive: true });
-        });
-      });
-
-      it('should export the deployment contents', () => {
+      it('should export the deployment contents - snapshot', () => {
         expect(contents).toMatchSnapshot();
       });
     });
@@ -457,10 +463,10 @@ ${entities}`,
           expect(returned.exportedApplications).toHaveLength(1);
           expect(returned.exportedDeployments).toHaveLength(0);
         });
-        it('should return the corresponding exportedApplicationsWithEntities', () => {
+        it('should return the corresponding exportedApplicationsWithEntities - snapshot', () => {
           returned.exportedApplications.forEach((application: any) => {
             const applicationConfig = application['generator-jhipster'];
-            const entityNames = applicationConfig.entities || [];
+            const entityNames = applicationConfig.entities ?? [];
             const applicationWithEntities = returned.exportedApplicationsWithEntities[applicationConfig.baseName];
             expect(applicationConfig).toEqual(applicationWithEntities.config);
             expect(applicationWithEntities.entities.map((entity: any) => entity.name)).toEqual(entityNames);
@@ -480,7 +486,7 @@ ${entities}`,
         importState = importer.import();
       });
 
-      it('should return the blueprints attributes in the application', () => {
+      it('should return the blueprints attributes in the application - snapshot', () => {
         expect(importState.exportedApplications).toMatchSnapshot();
       });
     });
@@ -566,9 +572,7 @@ entity A
       });
 
       it('should report it', () => {
-        expect(caughtError.message).toBe(
-          "MismatchedTokenException: Found an invalid token 'unknownOption', at line: 5 and column: 5.\n\tPlease make sure your JDL content does not use invalid characters, keywords or options.",
-        );
+        expect(caughtError.message).toBe('Unknown application option: unknownOption.\n\tat line: 5, column: 5');
       });
     });
     describe('when parsing relationships with annotations and options', () => {
@@ -589,7 +593,7 @@ relationship OneToOne {
         relationshipOnDestination = imported.exportedEntities[1].relationships?.[0];
       });
 
-      it('should export them', () => {
+      it('should export them - snapshot', () => {
         expect(relationshipOnSource).toMatchInlineSnapshot(`
           {
             "options": {
@@ -620,7 +624,7 @@ relationship OneToOne {
       });
     });
     describe('when importing a JDL application with microfrontends', () => {
-      it('should return the microfrontends attributes in the application', () => {
+      it('should return the microfrontends attributes in the application - snapshot', () => {
         const importer = createImporterFromContent(
           `application {
   config {

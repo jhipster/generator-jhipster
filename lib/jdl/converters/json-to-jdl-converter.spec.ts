@@ -17,15 +17,16 @@
  * limitations under the License.
  */
 
-import { beforeEach, describe, expect, it } from 'esmocha';
+import { beforeEach, describe, expect, it } from 'expect-node';
 import fs, { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { getDefaultRuntime } from '../../jdl-config/jhipster-jdl-config.ts';
-import { basicHelpers as helpers, createJHipsterConfigFiles } from '../../testing/index.ts';
+import { getDefaultRuntime } from '../../jdl-config/jdl-runtime.ts';
 import { getTestFile } from '../core/__test-support__/index.ts';
 
 import { convertSingleContentToJDL, convertToJDL } from './json-to-jdl-converter.ts';
+
+import { createJHipsterConfigFiles, defaultHelpers as helpers } from '#testing';
 
 describe('jdl - JSONToJDLConverter', () => {
   const runtime = getDefaultRuntime();
@@ -80,7 +81,7 @@ describe('jdl - JSONToJDLConverter', () => {
           jdlFileContent = fs.readFileSync('app.jdl', 'utf-8');
         });
 
-        it('should write a JDL file with the application', () => {
+        it('should write a JDL file with the application - snapshot', () => {
           expect(jdlFileContent).toMatchInlineSnapshot(`
 "application {
   config {
@@ -125,7 +126,7 @@ describe('jdl - JSONToJDLConverter', () => {
           jdlFileContent = fs.readFileSync(path.join(dir, 'app.jdl'), 'utf-8');
         });
 
-        it('should export apps & entities', () => {
+        it('should export apps & entities - snapshot', () => {
           expect(jdlFileContent).toMatchInlineSnapshot(`
 "application {
   config {
@@ -245,7 +246,7 @@ paginate Country with pager
           jdlFileContent = fs.readFileSync(path.join(rootDir, jdlFilename), 'utf-8');
         });
 
-        it('should export each app', () => {
+        it('should export each app - snapshot', () => {
           expect(jdlFileContent).toMatchInlineSnapshot(`
 "application {
   config {
@@ -377,7 +378,7 @@ noFluentMethod Region, Country, Location
         convertToJDL(runtime, '.', file);
       });
 
-      it('should output it to the output file', () => {
+      it('should output it to the output file - snapshot', () => {
         expect(readFileSync(file, 'utf-8')).toMatchInlineSnapshot(`
 "application {
   config {

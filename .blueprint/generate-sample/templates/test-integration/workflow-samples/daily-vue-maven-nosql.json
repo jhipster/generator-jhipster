@@ -1,0 +1,13 @@
+{
+  "include": [
+    {
+      "name": "vue-maven-mongodb",
+      "entity": "mongodb",
+      "os": "ubuntu-22.04"
+    },
+    {
+      "name": "vue-maven-cassandra",
+      "entity": "cassandra"
+    }
+  ]
+}

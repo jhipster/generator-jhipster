@@ -17,31 +17,25 @@
  * limitations under the License.
  */
 import chalk from 'chalk';
-import { lowerFirst, sortedUniqBy } from 'lodash-es';
 
 import { APPLICATION_TYPE_MICROSERVICE } from '../../lib/core/application-types.ts';
-import type { FieldType } from '../../lib/jhipster/field-types.ts';
-import { cacheTypes, databaseTypes, fieldTypes, searchEngineTypes, testFrameworkTypes, websocketTypes } from '../../lib/jhipster/index.ts';
-import { mutateData } from '../../lib/utils/index.ts';
+import { cacheTypes, databaseTypes, searchEngineTypes, testFrameworkTypes, websocketTypes } from '../../lib/jhipster/index.ts';
+import { mutateDefaults } from '../../lib/utils/index.ts';
+import { lowerFirst } from '../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { createNeedleCallback, isWin32 } from '../base-core/support/index.ts';
 import { editPropertiesFileCallback } from '../base-core/support/properties-file.ts';
-import type { Config as ClientConfig, Entity as ClientEntity } from '../client/types.ts';
+import type { Config as ClientConfig } from '../client/types.ts';
 import type { Source as CommonSource } from '../common/types.ts';
 import { ADD_SPRING_MILESTONE_REPOSITORY } from '../generator-constants.ts';
-import { addJavaImport, generateKeyStore, javaBeanCase } from '../java/support/index.ts';
+import { addJavaImport, createKeyStore, javaBeanCase } from '../java/support/index.ts';
 import type { JavaArtifactType } from '../java-simple-application/types.ts';
-import {
-  getJavaValueGeneratorForType,
-  getSpecificationBuildForType,
-  insertContentIntoApplicationProperties,
-} from '../server/support/index.ts';
+import { compositeIdFieldTypes, insertContentIntoApplicationProperties } from '../server/support/index.ts';
 
-import { mutateFilterableField, mutateFilterableRelationship } from './application.ts';
 import cleanupTask from './cleanup.ts';
 import { writeFiles as writeEntityFiles } from './entity-files.ts';
 import { serverFiles } from './files.ts';
-import springBootDependencies from './resources/spring-boot-dependencies-4.ts';
+import springBootDependencies, { springBootDependenciesOverrides } from './resources/spring-boot-dependencies-4.ts';
 import type {
   Application as SpringBootApplication,
   Config as SpringBootConfig,
@@ -54,11 +48,10 @@ import type {
 } from './types.ts';
 
 const { CAFFEINE, EHCACHE, HAZELCAST, INFINISPAN, MEMCACHED, REDIS } = cacheTypes;
-const { NO: NO_WEBSOCKET, SPRING_WEBSOCKET } = websocketTypes;
+const { SPRING_WEBSOCKET } = websocketTypes;
 const { CASSANDRA, COUCHBASE, MONGODB, NEO4J, SQL } = databaseTypes;
 const { ELASTICSEARCH } = searchEngineTypes;
 
-const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
 const { CUCUMBER, GATLING } = testFrameworkTypes;
 
 export class SpringBootApplicationGenerator extends BaseApplicationGenerator<
@@ -132,7 +125,7 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -221,7 +214,7 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get composingComponent() {
@@ -242,11 +235,17 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
   }
 
   get [BaseApplicationGenerator.COMPOSING_COMPONENT]() {
-    return this.delegateTasksToBlueprint(() => this.composingComponent);
+    return this.composingComponent;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
+      backendSupportsCompositePrimaryKey({ application }) {
+        // The imperative SQL applications support composite primary keys.
+        if (!application.reactive && application.databaseTypeSql) {
+          mutateDefaults(application, { backendSupportsCompositePrimaryKey: true });
+        }
+      },
       loading({ applicationDefaults }) {
         applicationDefaults({
           communicationSpringWebsocket: ({ websocket }) => websocket === SPRING_WEBSOCKET,
@@ -257,11 +256,8 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
 
         application.addLanguageCallbacks.push((_newLanguages, allLanguages) => {
           const { javaPackageTestDir } = application;
-          const { ignoreNeedlesError: ignoreNonExisting } = this;
-
           this.editFile(
             `${javaPackageTestDir}/service/MailServiceIT.java`,
-            { ignoreNonExisting },
             createNeedleCallback({
               contentToAdd: allLanguages.map(language => `"${language.languageTag}"`).join(',\n'),
               needle: 'jhipster-needle-i18n-language-constant',
@@ -269,26 +265,19 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
           );
         });
       },
-      checksWebsocket({ application }) {
-        const { websocket } = application;
-        if (websocket && websocket !== NO_WEBSOCKET) {
-          if (application.reactive) {
-            throw new Error('Spring Websocket is not supported with reactive applications.');
-          }
-          if (application.applicationType === APPLICATION_TYPE_MICROSERVICE) {
-            throw new Error('Spring Websocket is not supported with microservice applications.');
-          }
-        }
-      },
       loadSpringBootBom({ application }) {
         if (this.useVersionPlaceholders) {
           application.springBootDependencies = {
             'spring-boot-dependencies': "'SPRING-BOOT-VERSION'",
           };
         } else {
-          application.springBootDependencies = this.prepareDependencies(springBootDependencies.versions, 'java');
+          application.springBootDependencies = this.prepareDependencies(
+            { ...springBootDependencies.versions, ...springBootDependenciesOverrides.versions },
+            'java',
+          );
           application.javaDependencies['spring-boot'] = application.springBootDependencies['spring-boot-dependencies'];
-          Object.assign(application.javaManagedProperties, springBootDependencies.properties);
+          Object.assign(application.javaManagedProperties, springBootDependencies.properties, springBootDependenciesOverrides.properties);
+          Object.assign(application.javaDependencies, springBootDependenciesOverrides.dependencies);
           application.javaDependencies.liquibase = application.javaManagedProperties['liquibase.version']!;
         }
       },
@@ -461,79 +450,25 @@ ${classProperties
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
-  get preparingEachEntity() {
-    return this.asPreparingEachEntityTaskGroup({
-      prepareEntity({ entity, application }) {
-        if (entity.entityRestLayer === false) {
-          (entity as unknown as ClientEntity).entityClientModelOnly = true;
-        }
-
-        const hasAnyAuthority = (authorities: string[]): string | undefined =>
-          authorities.length > 0 ? `hasAnyAuthority(${authorities.map(auth => `'${auth}'`).join(',')})` : undefined;
-        mutateData(entity, {
-          entityPersistenceLayer: true,
-          entityRestLayer: true,
-          entitySpringPreAuthorize: hasAnyAuthority(entity.entityAuthority?.split(',') ?? []),
-          entitySpringReadPreAuthorize: hasAnyAuthority([
-            ...(entity.entityAuthority?.split(',') ?? []),
-            ...(entity.entityReadAuthority?.split(',') ?? []),
-          ]),
-          serviceClass: ({ service }) => service === 'serviceClass',
-          serviceImpl: ({ service }) => service === 'serviceImpl',
-          serviceNo: ({ service }) => service === 'no',
-          saveUserSnapshot: ({ hasRelationshipWithBuiltInUser, dto }) =>
-            application.applicationTypeMicroservice &&
-            application.authenticationTypeOauth2 &&
-            hasRelationshipWithBuiltInUser &&
-            dto === 'no',
+  get postPreparing() {
+    return this.asPostPreparingTaskGroup({
+      packageJsonScripts({ application }) {
+        // Tries the application, in a demonstration: builds the jar of the production profile, then runs it with the sample secrets.
+        // Cleans first, so the only jar is the one to run: e2e builds and older versions would match the wildcard too.
+        // A script already set, by a blueprint or the user, is kept.
+        mutateDefaults(application.packageJsonScripts, {
+          'pretry-it': `./${application.buildToolGradle ? 'gradlew' : 'mvnw'} clean && npm run java:jar:prod`,
+          'try-it': `java -jar ${application.javaPackagingDestDir}*.jar --spring.profiles.include=secret-samples`,
         });
       },
     });
   }
 
-  get [BaseApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
-  }
-
-  get preparingEachEntityField() {
-    return this.asPreparingEachEntityFieldTaskGroup({
-      prepareEntity({ field }) {
-        field.fieldJavaBuildSpecification = getSpecificationBuildForType(field.fieldType as FieldType);
-
-        field.filterableField = !([TYPE_BYTES, TYPE_BYTE_BUFFER] as string[]).includes(field.fieldType) && !field.transient;
-        if (field.filterableField) {
-          const { fieldType } = field;
-          mutateData(field, mutateFilterableField);
-
-          if (field.fieldIsEnum) {
-            const filterType = `${fieldType}Filter`;
-            field.propertyJavaFilterType = filterType;
-            field.propertyJavaCustomFilter = { type: filterType, superType: `Filter<${fieldType}>`, fieldType };
-          } else if (
-            field.fieldTypeDuration ||
-            field.fieldTypeTemporal ||
-            field.fieldTypeCharSequence ||
-            field.fieldTypeNumeric ||
-            field.fieldTypeBoolean
-          ) {
-            field.propertyJavaFilterType = `${fieldType}Filter`;
-          } else if (field.fieldTypeLocalTime) {
-            const filterType = `${fieldType}Filter`;
-            field.propertyJavaFilterType = filterType;
-            field.propertyJavaCustomFilter = { type: filterType, superType: `RangeFilter<${fieldType}>`, fieldType };
-          } else {
-            field.propertyJavaFilterType = `Filter<${fieldType}>`;
-          }
-        }
-      },
-    });
-  }
-
-  get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+  get [BaseApplicationGenerator.POST_PREPARING]() {
+    return this.postPreparing;
   }
 
   get preparingEachEntityRelationship() {
@@ -546,68 +481,73 @@ ${classProperties
         }
       },
       checkDtoRelationships({ entity, entityName, relationship }) {
-        if (entity.dto !== relationship.otherEntity.dto && !relationship.otherEntity.builtIn) {
+        if (
+          entity.dto !== relationship.otherEntity.dto &&
+          !relationship.otherEntity.builtInUser &&
+          !relationship.otherEntity.builtInAuthority
+        ) {
           this.log.warn(
             `Relationship between entities with different DTO configurations can cause unexpected results. Check ${relationship.relationshipName} in the ${entityName} entity.`,
           );
         }
       },
-      prepareEntity({ relationship }) {
-        const { primaryKey } = relationship.otherEntity;
-        if (!primaryKey) return;
-
-        const otherEntityPkField = primaryKey.fields[0];
-        mutateData(relationship, mutateFilterableRelationship, {
-          propertyJavaFilterType: otherEntityPkField.propertyJavaFilterType,
-          propertyJavaFilteredType: otherEntityPkField.propertyJavaFilteredType,
-        });
-      },
     });
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
-      prepareEntity({ entity }) {
+      checkCompositePrimaryKey({ application, entity, entityName }) {
         const { primaryKey } = entity;
-        if (primaryKey) {
-          primaryKey.javaBuildSpecification = getSpecificationBuildForType(primaryKey.type);
-          primaryKey.javaValueGenerator = getJavaValueGeneratorForType(primaryKey.type);
-          for (const field of primaryKey.fields) {
-            field.fieldJavaValueGenerator = getJavaValueGeneratorForType(field.fieldType);
+        if (!primaryKey?.composite || entity.embedded) return;
+
+        // The server of an entity of another application, like a microservice entity in a gateway, is not generated here.
+        if (!entity.skipServer) {
+          const unsupported = (reason: string): never => {
+            throw new Error(`Composite primary keys are not supported ${reason} yet (entity ${entityName}).`);
+          };
+          if (application.reactive) unsupported('by reactive applications');
+          if (!application.databaseTypeSql) unsupported(`with the "${application.databaseType}" database`);
+          if (entity.dtoMapstruct) unsupported('with MapStruct DTOs');
+          if (entity.jpaMetamodelFiltering) unsupported('with JPA metamodel filtering');
+          if (entity.searchEngineAny) unsupported('with a search engine');
+          if (entity.relationships.some(relationship => relationship.id)) unsupported('with @Id relationships');
+          const unsupportedFields = primaryKey.ownFields!.filter(field => !compositeIdFieldTypes.includes(field.javaFieldType));
+          if (unsupportedFields.length > 0) {
+            throw new Error(
+              `Composite primary key field type(s) ${unsupportedFields
+                .map(field => `"${field.fieldType}" (${field.fieldName})`)
+                .join(', ')} of entity ${entityName} are not supported yet. Supported types are: ${compositeIdFieldTypes.join(', ')}.`,
+            );
           }
         }
-      },
-      prepareFilters({ application, entity }) {
-        mutateData(entity, {
-          entityJavaFilterableProperties: [
-            ...entity.fields.filter(field => field.filterableField),
-            ...entity.relationships.filter(rel => !application.reactive || (rel.persistableRelationship && !rel.collection)),
-          ],
-          entityJavaCustomFilters: sortedUniqBy(entity.fields.map(field => field.propertyJavaCustomFilter).filter(Boolean), 'type'),
-        });
       },
     });
   }
 
   get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparingEachEntity);
+    return this.postPreparingEachEntity;
   }
 
   get default() {
     return this.asDefaultTaskGroup({
-      publicRestIntegrationTests({ entities }) {
-        // Integration tests of entities referenced from another package are used across packages, so they must be public.
-        for (const entity of entities) {
-          entity.entityRestIntegrationTestPublic ??= false;
-        }
+      prepareSortsCompositePrimaryKeys({ application, entities }) {
+        mutateDefaults(application, {
+          sortsCompositePrimaryKeys: entities.some(entity => entity.primaryKey?.composite && !entity.embedded && !entity.skipServer),
+        });
+      },
+      checkCompositeKeyRelationships({ entities }) {
+        // A relationship to a composite key entity is not supported: the related entity's id is a synthetic key class
+        // that neither the REST layer nor the client knows how to serialize or look up.
         for (const entity of entities) {
           for (const relationship of entity.relationships) {
-            if (relationship.otherEntity.entityAbsolutePackage !== entity.entityAbsolutePackage) {
-              relationship.otherEntity.entityRestIntegrationTestPublic = true;
+            if (relationship.otherEntity.primaryKey?.composite) {
+              throw new Error(
+                `Relationships to entities with a composite primary key are not supported yet (${entity.name} -> ${relationship.otherEntity.name}).`,
+              );
             }
           }
         }
@@ -616,7 +556,7 @@ ${classProperties
   }
 
   get [BaseApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
@@ -629,9 +569,16 @@ ${classProperties
             `${application.javaPackageSrcDir}config/JacksonConfiguration.java`,
           ],
         });
-      },
-      resetFakeDataSeed() {
-        this.resetEntitiesFakeData('server');
+        if (control.isJhipsterVersionLessThan('9.5.1')) {
+          // The sample KeyStore was renamed: the one of the project is kept, under its new name.
+          const oldKeyStoreFile = this.destinationPath(`${application.srcMainResources}config/tls/keystore.p12`);
+          const keyStoreFile = this.destinationPath(`${application.srcMainResources}config/tls/keystore-samples.p12`);
+          if (this.fs.exists(oldKeyStoreFile) && !this.fs.exists(keyStoreFile)) {
+            this.fs.move(oldKeyStoreFile, keyStoreFile);
+          } else {
+            this.removeFile(oldKeyStoreFile);
+          }
+        }
       },
       async writeFiles({ application }) {
         return this.writeFiles({
@@ -639,19 +586,29 @@ ${classProperties
           context: application,
         });
       },
-      async generateKeyStore({ application }) {
-        const keyStoreFile = this.destinationPath(`${application.srcMainResources}config/tls/keystore.p12`);
+      generateKeyStore({ application }) {
+        const keyStoreFile = this.destinationPath(`${application.srcMainResources}config/tls/keystore-samples.p12`);
         if (this.fakeKeytool) {
           this.writeDestination(keyStoreFile, 'fake key-tool');
+        } else if (this.fs.exists(keyStoreFile)) {
+          // A write once file, written back as it is: the KeyStore is told apart from the files no generator writes.
+          this.writeDestination(keyStoreFile, this.fs.read(keyStoreFile, { raw: true }), { metadata: { writeOnce: true } });
+          this.log.info(`KeyStore '${keyStoreFile}' already exists. Leaving unchanged.`);
         } else {
-          this.validateResult(await generateKeyStore(keyStoreFile, { packageName: application.packageName! }));
+          // Written through the in-memory file system, the KeyStore goes through the commit pipeline like any other
+          // generated file, `--export-application` included.
+          const creationTimestamp = this.options.reproducibleSecrets ? this.jhipsterConfig.creationTimestamp : undefined;
+          this.writeDestination(keyStoreFile, createKeyStore({ packageName: application.packageName!, creationTimestamp }), {
+            metadata: { writeOnce: true },
+          });
+          this.log.info(`KeyStore '${keyStoreFile}' generated successfully.`);
         }
       },
     });
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -661,11 +618,17 @@ ${classProperties
   }
 
   get [BaseApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
+      overrideManagedVersions({ source }) {
+        if (this.useVersionPlaceholders) return;
+        for (const [property, value] of Object.entries(springBootDependenciesOverrides.properties)) {
+          source.addJavaProperty!({ property, value });
+        }
+      },
       baseDependencies({ application, source }) {
         source.addSpringBootModule!(
           'spring-boot-configuration-processor',
@@ -711,6 +674,36 @@ ${classProperties
           },
         });
       },
+      blockHound({ application, source }) {
+        if (!application.reactive) return;
+
+        source.addAllowBlockingCallsInside!({ classPath: 'java.util.UUID', method: 'randomUUID' });
+        source.addAllowBlockingCallsInside!({
+          classPath: 'org.springframework.validation.beanvalidation.SpringValidatorAdapter',
+          method: 'validate',
+        });
+        source.addAllowBlockingCallsInside!({
+          classPath: 'org.springframework.web.method.annotation.HandlerMethodValidator',
+          method: 'validateArguments',
+        });
+        // The method validation of a @Validated resource, like the email of a password reset, loads the messages bundle at its first error.
+        source.addAllowBlockingCallsInside!({
+          classPath: 'org.springframework.validation.beanvalidation.MethodValidationAdapter',
+          method: 'invokeValidatorForArguments',
+        });
+        source.addAllowBlockingCallsInside!({
+          classPath: `${application.packageName}.service.MailService`,
+          method: 'sendEmailFromTemplate',
+        });
+        source.addAllowBlockingCallsInside!({
+          classPath: `${application.packageName}.security.DomainUserDetailsService`,
+          method: 'createSpringSecurityUser',
+        });
+        source.addAllowBlockingCallsInside!({
+          classPath: 'org.springframework.web.reactive.result.method.InvocableHandlerMethod',
+          method: 'invoke',
+        });
+      },
       addSpringdoc({ application, source }) {
         const springdocDependency = `springdoc-openapi-starter-${application.reactive ? 'webflux' : 'webmvc'}-api`;
         source.addJavaDependencies?.([
@@ -746,9 +739,22 @@ ${classProperties
             source.addSpringBootModule?.('spring-boot-properties-migrator');
           }
         } else if (application.buildToolGradle) {
+          // The libraries of JHipster built locally are resolved from the local maven repository alone: a repository before it
+          // that fails, like Maven Central answering 429, fails their resolution instead of falling back to the next one.
+          const mavenLocalRepository =
+            application.jhipsterDependenciesVersion?.includes('-CICD') ?
+              `exclusiveContent {
+    forRepository {
+        mavenLocal()
+    }
+    filter {
+        includeGroup "tech.jhipster"
+    }
+}`
+            : '// mavenLocal()';
           source.addGradleRepository?.({
             repository: `// Local maven repository is required for libraries built locally with maven like development jhipster-bom.
-${application.jhipsterDependenciesVersion?.includes('-CICD') ? '' : '// '}mavenLocal()`,
+${mavenLocalRepository}`,
           });
           if (application.addSpringMilestoneRepository) {
             source.addGradlePluginManagementRepository?.({ repository: 'mavenCentral()' });
@@ -822,7 +828,7 @@ ${application.jhipsterDependenciesVersion?.includes('-CICD') ? '' : '// '}mavenL
           ruleId: 'S125',
           ruleKey: 'xml:S125',
           resourceKey: `${application.srcMainResources}logback-spring.xml`,
-          comment: `Rule https://rules.sonarsource.com/xml/RSPEC-125 is ignored, we provide commented examples`,
+          comment: `Rule xml:S125 is ignored, we provide commented examples`,
         });
 
         if (!application.authenticationUsesCsrf && application.generateAuthenticationApi) {
@@ -830,7 +836,7 @@ ${application.jhipsterDependenciesVersion?.includes('-CICD') ? '' : '// '}mavenL
             ruleId: 'S4502',
             ruleKey: 'java:S4502',
             resourceKey: `${application.javaPackageSrcDir}config/SecurityConfiguration.java`,
-            comment: `Rule https://rules.sonarsource.com/java/RSPEC-4502 is ignored, as for JWT tokens we are not subject to CSRF attack`,
+            comment: `Rule java:S4502 is ignored, as for JWT tokens we are not subject to CSRF attack`,
           });
         }
 
@@ -838,27 +844,27 @@ ${application.jhipsterDependenciesVersion?.includes('-CICD') ? '' : '// '}mavenL
           ruleId: 'S4684',
           ruleKey: 'java:S4684',
           resourceKey: `${application.javaPackageSrcDir}web/rest/**/*`,
-          comment: `Rule https://rules.sonarsource.com/java/RSPEC-4684`,
+          comment: `Rule java:S4684`,
         });
 
         (source as CommonSource).ignoreSonarRule?.({
           ruleId: 'S5145',
           ruleKey: 'javasecurity:S5145',
           resourceKey: `${application.javaPackageSrcDir}**/*`,
-          comment: `Rule https://rules.sonarsource.com/java/RSPEC-5145 is ignored, as we use log filter to format log messages`,
+          comment: `Rule java:S5145 is ignored, as we use log filter to format log messages`,
         });
 
         (source as CommonSource).ignoreSonarRule?.({
           ruleId: 'S6437',
           ruleKey: 'java:S6437',
           resourceKey: `${application.srcMainResources}config/application-secret-samples.yml`,
-          comment: `Rule https://rules.sonarsource.com/java/RSPEC-6437 is ignored, hardcoded passwords are provided for development purposes`,
+          comment: `Rule java:S6437 is ignored, hardcoded passwords are provided for development purposes`,
         });
         (source as CommonSource).ignoreSonarRule?.({
           ruleId: 'S6437-2',
           ruleKey: 'java:S6437',
-          resourceKey: `${application.srcMainResources}config/application-tls.yml`,
-          comment: `Rule https://rules.sonarsource.com/java/RSPEC-6437 is ignored, hardcoded passwords are provided for development purposes`,
+          resourceKey: `${application.srcMainResources}config/application-tls-samples.yml`,
+          comment: `Rule java:S6437 is ignored, hardcoded passwords are provided for development purposes`,
         });
         (source as CommonSource).ignoreSonarRule?.({
           ruleId: 'S6418',
@@ -944,7 +950,7 @@ if (os.isMacOsX() && !arch.isAmd64()) {
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get end() {
@@ -953,7 +959,7 @@ if (os.isMacOsX() && !arch.isAmd64()) {
         const { buildToolExecutable } = application;
         this.log.ok(`Spring Boot ${application.springBootDependencies['spring-boot-dependencies']} application generated successfully.`);
 
-        if (application.dockerServices?.length && !control.environmentHasDockerCompose) {
+        if (application.dockerServices?.length && !this.skipChecks && !control.environmentHasDockerCompose) {
           const dockerComposeCommand = chalk.yellow.bold('docker compose');
           this.log('');
           this.log
@@ -980,6 +986,6 @@ in your ${chalk.yellow.bold(`${application.srcMainResources}config/application.y
   }
 
   get [BaseApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 }

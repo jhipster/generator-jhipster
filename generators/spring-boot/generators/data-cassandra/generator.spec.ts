@@ -16,14 +16,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
 import { databaseTypes } from '../../../../lib/jhipster/index.ts';
-import { shouldSupportFeatures, testBlueprintSupport } from '../../../../test/support/tests.ts';
+import type { Entity } from '../../../../lib/jhipster/types/entity.ts';
 import { filterBasicServerGenerators, shouldComposeWithLiquibase } from '../../../server/__test-support/index.ts';
 import Generator from '../../../server/index.ts';
 
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { buildServerSamples, defaultHelpers as helpers, entitiesSimple as entities, runResult } from '#testing';
 
 const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basename(import.meta.dirname)}`;
@@ -36,6 +37,40 @@ const testSamples = buildServerSamples(commonConfig);
 describe(`generator - ${databaseType}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
+
+  describe('with a paginated entity', () => {
+    // Cassandra has no pagination: the entity is rejected, or, when the checks are skipped, its pagination disabled.
+    const paginatedEntities = [
+      {
+        name: 'Paginated',
+        changelogDate: '20220129000100',
+        pagination: 'pagination',
+        fields: [{ fieldName: 'name', fieldType: 'String' }],
+      },
+    ] satisfies Entity[];
+    const runWithPaginatedEntity = () =>
+      helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ databaseType }, paginatedEntities)
+        .withSkipWritingPriorities()
+        .withMockedJHipsterGenerators();
+
+    it('should fail', async () => {
+      await expect(runWithPaginatedEntity().withOptions({ skipChecks: false })).rejects.toThrow(
+        'Pagination is not supported for entity Paginated when the app uses Cassandra.',
+      );
+    });
+
+    describe('when skipping the checks', () => {
+      before(async () => {
+        await runWithPaginatedEntity();
+      });
+
+      it('should disable the pagination of the entity', () => {
+        runResult.assertJsonFileContent('.jhipster/Paginated.json', { pagination: 'no' });
+      });
+    });
+  });
 
   describe('migration', () => {
     describe('databaseMigration option', () => {
@@ -52,8 +87,8 @@ describe(`generator - ${databaseType}`, () => {
           await runCassandra({ jhipsterVersion: '9.3.0' });
         });
 
-        it('should keep the cql loader', () => {
-          runResult.assertJHipsterConfigContent({ databaseMigration: 'loader' });
+        it('should move the cql loader to liquibase', () => {
+          runResult.assertJHipsterConfigContent({ databaseMigration: 'liquibase' });
         });
       });
 
@@ -62,8 +97,8 @@ describe(`generator - ${databaseType}`, () => {
           await runCassandra({ jhipsterVersion: '9.3.0', databaseMigration: 'no' });
         });
 
-        it('should keep the cql loader, databaseMigration was ignored by cassandra', () => {
-          runResult.assertJHipsterConfigContent({ databaseMigration: 'loader' });
+        it('should move the cql loader to liquibase, databaseMigration was ignored by cassandra', () => {
+          runResult.assertJHipsterConfigContent({ databaseMigration: 'liquibase' });
         });
       });
 
@@ -73,6 +108,26 @@ describe(`generator - ${databaseType}`, () => {
         });
 
         it('should keep liquibase', () => {
+          runResult.assertJHipsterConfigContent({ databaseMigration: 'liquibase' });
+        });
+      });
+
+      describe('application on the cql loader', () => {
+        before(async () => {
+          await runCassandra({ jhipsterVersion: '9.5.0', databaseMigration: 'loader' });
+        });
+
+        it('should move to liquibase', () => {
+          runResult.assertJHipsterConfigContent({ databaseMigration: 'liquibase' });
+        });
+      });
+
+      describe('application without a migration tool', () => {
+        before(async () => {
+          await runCassandra({ jhipsterVersion: '9.5.0', databaseMigration: 'no' });
+        });
+
+        it('should move to liquibase, which creates the tables', () => {
           runResult.assertJHipsterConfigContent({ databaseMigration: 'liquibase' });
         });
       });
@@ -199,23 +254,35 @@ describe(`generator - ${databaseType}`, () => {
       });
     });
 
-    describe('with the cql loader', () => {
+    describe('regenerating an application on the cql loader', () => {
+      const cqlChangelogDir = 'src/main/resources/config/cql/changelog/';
+      const cqlFiles = [
+        ...cqlLoaderFiles,
+        `${cqlChangelogDir}README.md`,
+        `${cqlChangelogDir}00000000000000_create-tables.cql`,
+        `${cqlChangelogDir}00000000000001_insert_default_users.cql`,
+        `${cqlChangelogDir}20220129000100_added_entity_Simple.cql`,
+      ];
+
+      // The loader is no longer a choice of databaseMigration, only an application generated before keeps it.
+      const loaderConfig: Record<string, unknown> = { databaseMigration: 'loader', jhipsterVersion: '9.5.0' };
+
       before(async () => {
-        await helpers.runJHipster('server').withJHipsterConfig({ databaseType, databaseMigration: 'loader', skipClient: true });
+        await helpers
+          .runJHipster('server')
+          .withJHipsterConfig({ databaseType, skipClient: true, ...loaderConfig }, entities)
+          .withFiles(Object.fromEntries(cqlFiles.map(file => [file, ''])))
+          .commitFiles();
       });
 
-      it('should create the keyspace from the cql migration container', () => {
-        runResult.assertFile(cqlLoaderFiles);
-        runResult.assertFileContent(`${dockerDir}cassandra.yml`, 'CREATE_KEYSPACE_SCRIPT=create-keyspace-prod.cql');
-        runResult.assertFileContent(`${dockerDir}cassandra-cluster.yml`, 'CREATE_KEYSPACE_SCRIPT=create-keyspace-prod.cql');
-        runResult.assertFileContent(`${dockerDir}app.yml`, 'cassandra-migration');
-        runResult.assertFileContent(`${javaTestPackageDir}config/CassandraTestContainer.java`, 'createKeyspace');
+      it('should remove the cql scripts and the cql migration container', () => {
+        runResult.assertNoFile(cqlFiles);
+        runResult.assertNoFileContent(`${dockerDir}app.yml`, 'cassandra-migration');
       });
 
-      it('should not create the keyspace from the application', () => {
-        runResult.assertNoFileContent(`${javaPackageDir}config/DatabaseConfiguration.java`, 'keyspaceCreator');
-        runResult.assertNoFileContent(`${javaPackageDir}config/ApplicationProperties.java`, 'keyspaceReplication');
-        runResult.assertNoFileContent('src/main/resources/config/application-prod.yml', 'keyspace-replication:');
+      it('should create the schema with liquibase', () => {
+        runResult.assertFile([initialSchema, 'src/main/resources/config/liquibase/changelog/20220129000100_added_entity_Simple.xml']);
+        runResult.assertFileContent(`${javaPackageDir}config/DatabaseConfiguration.java`, 'CqlSessionBuilderCustomizer keyspaceCreator(');
       });
     });
   });

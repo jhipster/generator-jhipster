@@ -1,0 +1,20 @@
+{
+  "login": {
+    "title": "Autoryzacja",
+    "form": {
+      "password": "Hasło",
+      "password.placeholder": "Twoje hasło",
+      "rememberme": "Zapamiętaj mnie",
+      "button": "Zaloguj"
+    },
+    "messages": {
+      "error": {
+        "authentication": "<strong>Nieudane logowanie!</strong> Sprawdź swoje dane logowania i spróbuj ponownie.",
+        "sessionExpired": "Twoja sesja wygasła. Zaloguj się ponownie."
+      }
+    },
+    "password": {
+      "forgot": "Zapomniałeś swojego hasła?"
+    }
+  }
+}

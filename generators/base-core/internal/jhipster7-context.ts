@@ -19,21 +19,20 @@
 
 /* eslint-disable no-console */
 import chalk from 'chalk';
-import { camelCase } from 'lodash-es';
 
 import { fieldTypes } from '../../../lib/jhipster/index.ts';
 import { isReservedTableName } from '../../../lib/jhipster/reserved-keywords.ts';
 import type { ApplicationAll } from '../../../lib/types/application-all.ts';
 import { upperFirstCamelCase } from '../../../lib/utils/index.ts';
+import { camelCase } from '../../../lib/utils/string-utils.ts';
 import {
-  getJavaValueGeneratorForType,
+  getDBCExtraOption,
+  getJdbcUrl,
   getJoinTableName,
-  getPrimaryKeyValue,
-  getSpecificationBuildForType,
+  getR2dbcUrl,
   hibernateSnakeCase,
-} from '../../server/support/index.ts';
-import { getDBCExtraOption } from '../../spring-boot/generators/data-relational/support/database-data.ts';
-import { getJdbcUrl, getR2dbcUrl } from '../../spring-boot/generators/data-relational/support/database-url.ts';
+} from '../../base-application/generators/database-bootstrap/support/index.ts';
+import { getJavaValueGeneratorForType, getPrimaryKeyValue, getSpecificationBuildForType } from '../../server/support/index.ts';
 import type CoreGenerator from '../generator.ts';
 
 const { BYTES, BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;

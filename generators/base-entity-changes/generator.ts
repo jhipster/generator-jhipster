@@ -18,9 +18,16 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 
+import type { Control } from '../base/types.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
+import { withContentTypeFields } from '../base-application/internal/content-type-fields.ts';
 import { PRIORITY_NAMES } from '../base-application/priorities.ts';
-import { loadEntitiesAnnotations, loadEntitiesOtherSide } from '../base-application/support/index.ts';
+import {
+  hasLegacyBackReferenceNames,
+  loadEntitiesAnnotations,
+  loadEntitiesOtherSide,
+  saveLegacyBackReferenceNames,
+} from '../base-application/support/index.ts';
 import type { TaskTypes as ApplicationTaskTypes } from '../base-application/tasks.ts';
 import type { TaskParamWithApplication } from '../base-simple-application/tasks.ts';
 import { relationshipEquals, relationshipNeedsForeignKeyRecreationOnly } from '../liquibase/support/index.ts';
@@ -82,9 +89,12 @@ export default abstract class BaseEntityChangesGenerator<
   >,
 > extends BaseApplicationGenerator<Entity, Application, Config, Options, Source, Features, Tasks> {
   recreateInitialChangelog!: boolean;
-  private entityChanges!: any[];
+  /** The changes of the entities, computed once for the priorities giving them. */
+  #entityChanges?: BaseEntityChangesChangelog<Entity>[];
 
   abstract isChangelogNew({ entityName, changelogDate }: { entityName: string; changelogDate: string }): boolean;
+
+  protected abstract prepareEntityForComparison(entity: Entity): void;
 
   protected getTaskFirstArgForPriority(
     priorityName: (typeof PRIORITY_NAMES)[keyof typeof PRIORITY_NAMES],
@@ -92,15 +102,14 @@ export default abstract class BaseEntityChangesGenerator<
     const firstArg = super.getTaskFirstArgForPriority(priorityName);
     if (([DEFAULT, WRITING_ENTITIES, POST_WRITING_ENTITIES] as string[]).includes(priorityName)) {
       const { application, entities } = firstArg as Tasks['DefaultTaskParam'];
-      this.entityChanges = this.generateIncrementalChanges({ application, entities });
-    }
-    if (([DEFAULT] as string[]).includes(priorityName)) {
-      return { ...firstArg, entityChanges: this.entityChanges };
-    }
-    if (([WRITING_ENTITIES, POST_WRITING_ENTITIES] as string[]).includes(priorityName)) {
-      // const { entities = [] } = this.options;
-      // const filteredEntities = data.entities.filter(entity => entities.includes(entity.name));
-      return { ...firstArg, entityChanges: this.entityChanges };
+      // The control the bootstrap created, which the first argument of the tasks gets only later.
+      const control = this.getContextData<Control>('jhipster:control');
+      this.#entityChanges ??= this.generateIncrementalChanges({
+        application,
+        entities,
+        legacyBackReferenceNames: hasLegacyBackReferenceNames(control),
+      });
+      return { ...firstArg, entityChanges: this.#entityChanges };
     }
     return firstArg;
   }
@@ -111,16 +120,18 @@ export default abstract class BaseEntityChangesGenerator<
   protected generateIncrementalChanges({
     application,
     entities: paramEntities,
-  }: Pick<Tasks['DefaultTaskParam'], 'application' | 'entities'>): BaseEntityChangesChangelog<Entity>[] {
+    legacyBackReferenceNames = false,
+  }: Pick<Tasks['DefaultTaskParam'], 'application' | 'entities'> & {
+    /** The entity files were written by a version that named the back references after the entity. */
+    legacyBackReferenceNames?: boolean;
+  }): BaseEntityChangesChangelog<Entity>[] {
     const { recreateInitialChangelog } = this;
     const { incrementalChangelog } = application;
-    const entityNames = paramEntities.filter(e => !e.builtIn).map(e => e.name);
+    const entityNames = paramEntities.filter(e => !e.skipDbChangelog).map(e => e.name);
 
     const entitiesByName = Object.fromEntries(paramEntities.map(entity => [entity.name, entity]));
     const entitiesWithExistingChangelog = new Set(
-      entityNames.filter(
-        entityName => !this.isChangelogNew({ entityName, changelogDate: entitiesByName[entityName].annotations?.changelogDate as string }),
-      ),
+      entityNames.filter(entityName => !this.isChangelogNew({ entityName, changelogDate: entitiesByName[entityName].changelogDate })),
     );
     const previousEntitiesByName = Object.fromEntries(
       entityNames
@@ -131,15 +142,29 @@ export default abstract class BaseEntityChangesGenerator<
           { name: entityName, ...JSON.parse(readFileSync(entityConfigPath).toString()) } as Entity,
         ]),
     );
+    for (const entity of Object.values(previousEntitiesByName)) {
+      // The content type fields of the blobs, which the entity files never have, like the current entities.
+      entity.fields = withContentTypeFields(entity.fields ?? []) as Entity['fields'];
+      // The back references these files had, as the bootstrap saves them for the current entities.
+      if (legacyBackReferenceNames) {
+        saveLegacyBackReferenceNames(entity, entity.databaseType ?? application.databaseType);
+      }
+    }
+    // The primary keys as the entity files declare them, before the entities are prepared.
+    const previousIdSignatures = Object.fromEntries(
+      Object.entries(previousEntitiesByName).map(([entityName, entity]) => [entityName, this.#idSignature(entity)]),
+    );
 
     for (const [entityName, entity] of Object.entries(entitiesByName)) {
-      if (entity.builtIn) {
+      // The server properties of an entity with fixed ones never change, and a built-in entity without file has no
+      // previous state: its current one stands for it.
+      if (entity.fixedServerProperties || (entity.builtIn && !previousEntitiesByName[entityName])) {
         previousEntitiesByName[entityName] = entity;
       }
     }
 
     if (application.generateBuiltInUserEntity && !previousEntitiesByName.User) {
-      previousEntitiesByName.User = { name: 'User', builtIn: true } as any;
+      previousEntitiesByName.User = { name: 'User', builtIn: true, fixedServerProperties: true } as Entity;
     }
 
     const entities = Object.values(previousEntitiesByName);
@@ -150,15 +175,19 @@ export default abstract class BaseEntityChangesGenerator<
     // Compare entity changes and create changelogs
     return entityNames.map(entityName => {
       const newConfig = entitiesByName[entityName];
+      const oldConfig = previousEntitiesByName[entityName];
+      this.prepareEntityForComparison(newConfig);
+      if (oldConfig) {
+        this.prepareEntityForComparison(oldConfig);
+      }
+
       const newFields = (newConfig.fields || []).filter(field => !field.transient);
       const newRelationships = newConfig.relationships || [];
-
-      const oldConfig = previousEntitiesByName[entityName];
 
       if (!oldConfig || recreateInitialChangelog || !incrementalChangelog || !entitiesWithExistingChangelog.has(entityName)) {
         return {
           ...baseChangelog(),
-          incremental: newConfig.incrementalChangelog!,
+          incremental: Boolean(newConfig.incrementalChangelogDate),
           changelogDate: newConfig.changelogDate,
           newEntity: true,
           entity: newConfig,
@@ -173,13 +202,20 @@ export default abstract class BaseEntityChangesGenerator<
       const newFieldNames: string[] = newFields.filter(field => !field.id).map(field => field.fieldName);
 
       // Calculate new fields
-      const addedFieldNames = newFieldNames.filter(fieldName => !oldFieldNames.includes(fieldName));
-      const addedFields = addedFieldNames.map(fieldName => newFields.find(field => fieldName === field.fieldName)!);
+      const addedFieldNames = new Set(newFieldNames.filter(fieldName => !oldFieldNames.includes(fieldName)));
+      const addedFields = newFields.filter(field => addedFieldNames.has(field.fieldName));
       // Calculate removed fields
-      const removedFieldNames = oldFieldNames.filter(fieldName => !newFieldNames.includes(fieldName));
-      const removedFields = removedFieldNames.map(fieldName => oldFields.find(field => fieldName === field.fieldName)!);
+      const removedFieldNames = new Set(oldFieldNames.filter(fieldName => !newFieldNames.includes(fieldName)));
+      const removedFields = oldFields.filter(field => removedFieldNames.has(field.fieldName));
 
       const oldRelationships = oldConfig.relationships || [];
+
+      if (previousIdSignatures[entityName] !== this.#idSignature(this.fs.readJSON(this.getEntityConfigPath(entityName)))) {
+        // The changes of the primary key are not written to the incremental changelog.
+        this.log.warn(
+          `The primary key of the entity ${entityName} changed: the incremental changelog does not migrate it, the database has to be changed by hand.`,
+        );
+      }
 
       // Calculate changed/newly added relationships
       const addedRelationships = newRelationships.filter(
@@ -217,27 +253,21 @@ export default abstract class BaseEntityChangesGenerator<
 
       // find the old fields that have not been deleted anyway or otherwise where the default value is different on the same new field
       const removedDefaultValueFields = oldFieldsWithDefaultValues
-        .filter(oldField => !removedFieldNames.includes(oldField.fieldName))
-        .filter(
+        .filter(oldField => !removedFieldNames.has(oldField.fieldName))
+        .filter(oldField => {
           // field was not removed, so check its default value
-          oldField =>
-            this.doDefaultValuesDiffer(
-              oldField,
-              newFields.find(newField => newField.fieldName === oldField.fieldName)!,
-            ),
-        );
+          const newField = newFields.find(field => field.fieldName === oldField.fieldName);
+          return newField !== undefined && this.doDefaultValuesDiffer(oldField, newField);
+        });
 
       // find the new fields that have not been added newly anyway or otherwise where the old field had a different default value
       const addedDefaultValueFields = newFieldsWithDefaultValues
-        .filter(newField => !addedFieldNames.includes(newField.fieldName))
-        .filter(
+        .filter(newField => !addedFieldNames.has(newField.fieldName))
+        .filter(newField => {
           // field was not added newly, so check its default value
-          newField =>
-            this.doDefaultValuesDiffer(
-              oldFields.find(oldField => oldField.fieldName === newField.fieldName)!,
-              newField,
-            ),
-        );
+          const oldField = oldFields.find(field => field.fieldName === newField.fieldName);
+          return oldField !== undefined && this.doDefaultValuesDiffer(oldField, newField);
+        });
 
       return {
         ...baseChangelog(),
@@ -255,6 +285,24 @@ export default abstract class BaseEntityChangesGenerator<
         addedDefaultValueFields,
       } satisfies BaseEntityChangesChangelog<Entity>;
     });
+  }
+
+  /** The fields and the relationships an entity file declares as its primary key. */
+  #idSignature(entity: unknown): string {
+    type Declared = { id?: boolean; options?: { id?: boolean } };
+    const { fields = [], relationships = [] } = (entity ?? {}) as {
+      fields?: (Declared & { fieldName: string; fieldType?: string })[];
+      relationships?: (Declared & { relationshipName: string; otherEntityName: string; relationshipType?: string })[];
+    };
+    const isId = ({ id, options }: Declared) => Boolean(id ?? options?.id);
+    return [
+      ...fields.filter(field => isId(field) || field.fieldName === 'id').map(field => `${field.fieldName}:${field.fieldType}`),
+      ...relationships
+        .filter(relationship => isId(relationship))
+        .map(relationship => `${relationship.relationshipName}:${relationship.otherEntityName}:${relationship.relationshipType}`),
+    ]
+      .sort()
+      .join();
   }
 
   private hasAnyDefaultValue(field: BaseEntityChangesField): boolean {

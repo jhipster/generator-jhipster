@@ -11,10 +11,32 @@
       "job-name": "ng-default-additional",
       "entity": "none",
       "app-sample": "ng-default",
-      "jdl-entity": "*",
+      "jdl-entity": "*,composite-id",
       "generatorOptions": {
         "removeNeedles": true,
-        "clientTestFramework": "vitest"
+        "e2eTls": true
+      }
+    },
+    {
+      "name": "ng-default-additional-playwright",
+      "job-name": "ng-default-additional-playwright",
+      "entity": "none",
+      "app-sample": "ng-default-playwright",
+      "jdl-entity": "*,composite-id",
+      "generatorOptions": {
+        "removeNeedles": true,
+        "testFrameworks": ["playwright"]
+      }
+    },
+    {
+      "name": "ng-default-playwright-tls",
+      "job-name": "ng-default-playwright-tls",
+      "entity": "none",
+      "app-sample": "ng-default-playwright",
+      "jdl-entity": "*,composite-id",
+      "generatorOptions": {
+        "testFrameworks": ["playwright"],
+        "e2eTls": true
       }
     },
     {
@@ -27,9 +49,9 @@
       "app-sample": "ng-mongodb-kafka-cucumber",
       "entity": "mongodb",
       "generatorOptions": {
-        "clientTestFramework": "vitest",
         "defaultEnvironment": "dev"
-      }
+      },
+      "os": "ubuntu-22.04"
     },
     {
       "name": "ng-h2mem-ws-nol2",
@@ -74,12 +96,14 @@
     {
       "name": "ng-webflux-mongodb",
       "app-sample": "webflux-mongodb",
-      "entity": "mongodb"
+      "entity": "mongodb",
+      "os": "ubuntu-22.04"
     },
     {
       "name": "ng-webflux-gradle-mongodb-oauth2",
       "app-sample": "webflux-mongodb-oauth2",
-      "entity": "mongodb"
+      "entity": "mongodb",
+      "os": "ubuntu-22.04"
     },
     {
       "name": "ng-webflux-psql-default",
@@ -88,7 +112,7 @@
     },
     {
       "name": "ng-webflux-psql-additional",
-      "jdl-samples": "webflux-psql,custom-domain"
+      "jdl-samples": "webflux-psql,custom-domain,custom-id"
     },
     {
       "name": "ng-webflux-gradle-session-h2mem-es",
@@ -122,7 +146,8 @@
         "workspaces": true,
         "experimental": true,
         "monorepository": true
-      }
+      },
+      "os": "ubuntu-22.04"
     },
     {
       "name": "mf-ng-eureka-jwt-psql-ehcache",

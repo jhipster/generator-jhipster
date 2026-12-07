@@ -28,6 +28,7 @@ export type GeneratorsWithBootstrap =
   | 'client'
   | 'common'
   | 'docker'
+  | 'e2e'
   | 'generate-blueprint'
   | 'java-simple-application'
   | 'java'
@@ -51,7 +52,10 @@ type GeneratorsByNamespace = {
   'jhipster:app': import('./app/generator.ts').default;
   'jhipster:app:bootstrap': import('./app/generators/bootstrap/generator.ts').default;
   'jhipster:base-application:bootstrap': import('./base-application/generators/bootstrap/generator.ts').default;
+  'jhipster:base-application:database-bootstrap': import('./base-application/generators/database-bootstrap/generator.ts').default;
+  'jhipster:base-application:database-changelogs': import('./base-application/generators/database-changelogs/generator.ts').default;
   'jhipster:base-simple-application:bootstrap': import('./base-simple-application/generators/bootstrap/generator.ts').default;
+  'jhipster:base-simple-application:sonar': import('./base-simple-application/generators/sonar/generator.ts').default;
   'jhipster:base-workspaces:bootstrap': import('./base-workspaces/generators/bootstrap/generator.ts').default;
   bootstrap: import('./bootstrap/generator.ts').default;
   'jhipster:bootstrap': import('./bootstrap/generator.ts').default;
@@ -71,16 +75,22 @@ type GeneratorsByNamespace = {
   'jhipster:client:common': import('./client/generators/common/generator.ts').default;
   'jhipster:client:encode-csrf-token': import('./client/generators/encode-csrf-token/generator.ts').default;
   'jhipster:client:i18n': import('./client/generators/i18n/generator.ts').default;
+  'jhipster:client:rest-domain': import('./client/generators/rest-domain/generator.ts').default;
+  'jhipster:client:spring-boot': import('./client/generators/spring-boot/generator.ts').default;
   common: import('./common/generator.ts').default;
   'jhipster:common': import('./common/generator.ts').default;
   'jhipster:common:bootstrap': import('./common/generators/bootstrap/generator.ts').default;
   cypress: import('./cypress/generator.ts').default;
   'jhipster:cypress': import('./cypress/generator.ts').default;
+  deployment: import('./deployment/generator.ts').default;
+  'jhipster:deployment': import('./deployment/generator.ts').default;
   docker: import('./docker/generator.ts').default;
   'jhipster:docker': import('./docker/generator.ts').default;
   'docker-compose': import('./docker-compose/generator.ts').default;
   'jhipster:docker-compose': import('./docker-compose/generator.ts').default;
   'jhipster:docker:bootstrap': import('./docker/generators/bootstrap/generator.ts').default;
+  'jhipster:e2e:bootstrap': import('./e2e/generators/bootstrap/generator.ts').default;
+  'jhipster:e2e:common': import('./e2e/generators/common/generator.ts').default;
   entities: import('./entities/generator.ts').default;
   'jhipster:entities': import('./entities/generator.ts').default;
   entity: import('./entity/generator.ts').default;
@@ -125,19 +135,26 @@ type GeneratorsByNamespace = {
   'jhipster:javascript-simple-application:eslint': import('./javascript-simple-application/generators/eslint/generator.ts').default;
   'jhipster:javascript-simple-application:husky': import('./javascript-simple-application/generators/husky/generator.ts').default;
   'jhipster:javascript-simple-application:prettier': import('./javascript-simple-application/generators/prettier/generator.ts').default;
+  'jhipster:javascript-simple-application:sonar': import('./javascript-simple-application/generators/sonar/generator.ts').default;
   jdl: import('./jdl/generator.ts').default;
   'jhipster:jdl': import('./jdl/generator.ts').default;
   'jhipster:jdl:bootstrap': import('./jdl/generators/bootstrap/generator.ts').default;
   kubernetes: import('./kubernetes/generator.ts').default;
   'jhipster:kubernetes': import('./kubernetes/generator.ts').default;
   'jhipster:kubernetes:bootstrap': import('./kubernetes/generators/bootstrap/generator.ts').default;
+  'jhipster:kubernetes:common': import('./kubernetes/generators/common/generator.ts').default;
   'jhipster:kubernetes:helm': import('./kubernetes/generators/helm/generator.ts').default;
   'jhipster:kubernetes:knative': import('./kubernetes/generators/knative/generator.ts').default;
   languages: import('./languages/generator.ts').default;
   'jhipster:languages': import('./languages/generator.ts').default;
   'jhipster:languages:bootstrap': import('./languages/generators/bootstrap/generator.ts').default;
+  'jhipster:languages:i18n-bootstrap': import('./languages/generators/i18n-bootstrap/generator.ts').default;
   liquibase: import('./liquibase/generator.ts').default;
   'jhipster:liquibase': import('./liquibase/generator.ts').default;
+  'jhipster:liquibase:changelog-objects': import('./liquibase/generators/changelog-objects/generator.ts').default;
+  'jhipster:liquibase:entity-changes': import('./liquibase/generators/entity-changes/generator.ts').default;
+  playwright: import('./playwright/generator.ts').default;
+  'jhipster:playwright': import('./playwright/generator.ts').default;
   'project-name': import('./project-name/generator.ts').default;
   'jhipster:project-name': import('./project-name/generator.ts').default;
   'jhipster:project-name:bootstrap': import('./project-name/generators/bootstrap/generator.ts').default;
@@ -147,6 +164,7 @@ type GeneratorsByNamespace = {
   server: import('./server/generator.ts').default;
   'jhipster:server': import('./server/generator.ts').default;
   'jhipster:server:bootstrap': import('./server/generators/bootstrap/generator.ts').default;
+  'jhipster:server:i18n': import('./server/generators/i18n/generator.ts').default;
   'spring-boot': import('./spring-boot/generator.ts').default;
   'jhipster:spring-boot': import('./spring-boot/generator.ts').default;
   'jhipster:spring-boot:bootstrap': import('./spring-boot/generators/bootstrap/generator.ts').default;

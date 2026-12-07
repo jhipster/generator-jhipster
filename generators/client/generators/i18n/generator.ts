@@ -16,32 +16,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { glob } from 'node:fs/promises';
-import { join } from 'node:path';
 
-import { startCase } from 'lodash-es';
-
+import { startCase } from '../../../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../../../base-application/generator.ts';
-import { QUEUES } from '../../../base-application/priorities.ts';
+import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getEnumInfo } from '../../../base-application/support/enum.ts';
+import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
-import { type Language, findLanguageForTag } from '../../../languages/support/languages.ts';
-import TranslationData, { createTranslationsFileFilter, createTranslationsFilter } from '../../../languages/translation-data.ts';
+import { PROJECT_TRANSLATIONS_FOLDER } from '../../../languages/support/constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 
 export default class I18NGenerator extends ClientApplicationGenerator {
-  translationData!: TranslationData;
-  languagesToGenerate!: readonly Language[];
-
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();
     }
 
     await this.dependsOnBootstrap('languages');
+    await this.dependsOnJHipster('jhipster:languages:i18n-bootstrap');
     await this.dependsOnBootstrap('client');
-    // TODO entityClass is required for translations, should be moved to base application.
-    await this.dependsOnBootstrap('java');
   }
 
   get configuring() {
@@ -55,7 +48,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -75,63 +68,32 @@ export default class I18NGenerator extends ClientApplicationGenerator {
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
       prepareForTemplates({ application, source }) {
-        source.addEntityTranslationKey = ({ translationKey, translationValue, language }) => {
-          this.mergeDestinationJson(`${application.clientI18nDir}${language}/global.json`, {
-            global: {
-              menu: {
-                entities: {
-                  [translationKey]: translationValue,
-                },
-              },
-            },
-          });
+        source.addEntityTranslationKey = keys => {
+          // Each translation file is merged once, with all of its keys.
+          const entitiesByLanguage: Record<string, Record<string, string>> = {};
+          for (const { translationKey, translationValue, language } of [keys].flat()) {
+            (entitiesByLanguage[language] ??= {})[translationKey] = translationValue;
+          }
+          for (const [language, entities] of Object.entries(entitiesByLanguage)) {
+            application.mergeTranslation({
+              languageTag: language,
+              destinationFile: `${application.clientI18nDir}${language}/global.json`,
+              translation: { global: { menu: { entities } } },
+            });
+          }
         };
       },
     });
   }
 
   get [ClientApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
-  }
-
-  get default() {
-    return this.asDefaultTaskGroup({
-      languagesToGenerate({ application }) {
-        this.languagesToGenerate =
-          application.enableTranslation && application.languagesToGenerateDefinition ?
-            application.languagesToGenerateDefinition
-            // Generate native language + English as fallback, ensuring no duplicates if native language is English. Translation will fallback to English if a translation is missing for the native language.
-          : [...new Set([application.nativeLanguage, 'en'])].map(lang => findLanguageForTag(lang, application.supportedLanguages)!);
-      },
-      async loadNativeLanguage({ application }) {
-        // eslint-disable-next-line logical-assignment-operators -- translations is not declared as optional, ??= would not type-check
-        application.translations = application.translations ?? {};
-        this.translationData = new TranslationData({ generator: this, translations: application.translations });
-        const { clientI18nDir, enableTranslation, nativeLanguage } = application;
-        const fallbackLanguage = 'en';
-        this.queueLoadLanguages({ clientI18nDir, enableTranslation, nativeLanguage, fallbackLanguage });
-        const filter = createTranslationsFilter({ clientI18nDir, nativeLanguage, fallbackLanguage });
-        const listener = (filePath: string): void => {
-          if (filter(filePath)) {
-            this.env.sharedFs.removeListener('change', listener);
-            this.queueLoadLanguages({ clientI18nDir, enableTranslation, nativeLanguage, fallbackLanguage });
-          }
-        };
-        this.env.sharedFs.on('change', listener);
-
-        application.getWebappTranslation = (...args) => this.translationData.getClientTranslation(...args);
-      },
-    });
-  }
-
-  get [ClientApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.preparing;
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -139,12 +101,12 @@ export default class I18NGenerator extends ClientApplicationGenerator {
     return this.asWritingTaskGroup({
       async writeClientTranslations({ application }) {
         await Promise.all(
-          this.languagesToGenerate.map(({ languageTag }) =>
+          application.translationLanguages.map(({ languageTag }) =>
             this.writeFiles({
               templates: [
                 {
                   condition: (data: any) => data.enableTranslation && (data.clientFrameworkVue || data.clientFrameworkReact),
-                  sourceFile: data => `${CLIENT_MAIN_SRC_DIR}/i18n/index_${data.clientBundler}.js`,
+                  sourceFile: `${CLIENT_MAIN_SRC_DIR}/i18n/index.js`,
                   destinationFile: data => `${data.clientI18nDir}${data.lang}/${data.lang}.js`,
                 },
               ],
@@ -155,84 +117,69 @@ export default class I18NGenerator extends ClientApplicationGenerator {
             }),
           ),
         );
+        await this.writeFiles({
+          templates: [
+            {
+              condition: (data: any) => data.enableTranslation && (data.clientFrameworkVue || data.clientFrameworkReact),
+              sourceFile: 'build-plugins/i18n.ts',
+              destinationFile: data => `${data.clientRootDir}build-plugins/i18n.ts`,
+            },
+          ],
+          context: application,
+        });
       },
     });
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
     return this.asWritingEntitiesTaskGroup({
       async writeGlobalTranslations({ application }) {
-        if ((application.commandName === 'entity' || application.commandName === 'entities') && application.enableTranslation) {
-          // For entity/entities sub generators, we need to load existing translations into mem-fs to be able to load them in the translation data.
-          for await (const file of glob(`${application.clientI18nDir}**/*.json`, { cwd: this.destinationRoot(), withFileTypes: true })) {
-            if (file.isFile()) {
-              this.env.sharedFs.get(join(file.parentPath, file.name));
-            }
-          }
-          return;
-        }
+        // The entity commands keep the translation files the application has.
+        if ((application.commandName === 'entity' || application.commandName === 'entities') && application.enableTranslation) return;
         // writing/postWriting priorities are skipped by entity command, we need to write global translations here
-        await Promise.all(
-          this.languagesToGenerate.map(({ languageTag }) =>
-            this.writeFiles({
-              sections: {
-                clientI18nFiles: [
-                  {
-                    from: context => `${CLIENT_MAIN_SRC_DIR}/i18n/${context.lang}/`,
-                    to: context => `${context.clientI18nDir}${context.lang}/`,
-                    transform: false,
-                    templates: ['error.json', 'login.json', 'password.json', 'register.json', 'sessions.json', 'settings.json'],
-                  },
-                  {
-                    from: context => `${CLIENT_MAIN_SRC_DIR}/i18n/${context.lang}/`,
-                    to: context => `${context.clientI18nDir}${context.lang}/`,
-                    templates: ['activate.json', 'global.json', 'home.json', 'reset.json'],
-                  },
-                  {
-                    condition: context => context.withAdminUi,
-                    from: context => `${CLIENT_MAIN_SRC_DIR}/i18n/${context.lang}/`,
-                    to: context => `${context.clientI18nDir}${context.lang}/`,
-                    transform: false,
-                    templates: [
-                      'configuration.json',
-                      'logs.json',
-                      'metrics.json',
-                      {
-                        transform: true,
-                        file: 'health.json',
-                      },
-                    ],
-                  },
-                  {
-                    condition: (context: any) => context.communicationSpringWebsocket,
-                    from: context => `${CLIENT_MAIN_SRC_DIR}/i18n/${context.lang}/`,
-                    to: context => `${context.clientI18nDir}${context.lang}/`,
-                    transform: false,
-                    templates: ['tracker.json'],
-                  },
-                  {
-                    condition: context => context.applicationTypeGateway,
-                    from: context => `${CLIENT_MAIN_SRC_DIR}/i18n/${context.lang}/`,
-                    to: context => `${context.clientI18nDir}${context.lang}/`,
-                    transform: false,
-                    templates: ['gateway.json'],
-                  },
-                ],
-              },
-              context: {
+        const files = [
+          'error',
+          'login',
+          'password',
+          'register',
+          'sessions',
+          'settings',
+          'global',
+          'home',
+          'reset',
+          ...(application.generateUserRegistration ? ['activate'] : []),
+          ...(application.withAdminUi ? ['configuration', 'logs', 'metrics', 'health'] : []),
+          ...((application as any).generateUserTracker ? ['tracker'] : []),
+          ...(application.applicationTypeGateway ? ['gateway'] : []),
+        ];
+        application.writeTranslationFiles({
+          files,
+          destinationFile: (languageTag, file) => `${application.clientI18nDir}${languageTag}/${file}.json`,
+        });
+        // The output templates of the translation files of the project, rendered for the client only: the generators read the
+        // `.json` files beside them, merged into the translations.
+        if (application.enableTranslation) {
+          for (const { languageTag } of application.translationLanguages) {
+            const folder = `${PROJECT_TRANSLATIONS_FOLDER}/${languageTag}/`;
+            for (const path of this.globDestinationFiles(`${folder}*.json.ejs`)) {
+              const file = path.slice(folder.length, -'.json.ejs'.length);
+              this.fs.copyTpl(this.destinationPath(path), this.destinationPath(`${application.clientI18nDir}${languageTag}/${file}.json`), {
                 ...application,
                 lang: languageTag,
-              },
-            }),
-          ),
-        );
+              });
+            }
+          }
+        }
       },
       async writeEntityFiles({ application, entities }) {
-        const entitiesToWriteTranslationFor = entities.filter(entity => !entity.skipClient && !entity.builtInUser);
+        // The fields the clients skip have no translation.
+        const entitiesToWriteTranslationFor = (application.filterEntitiesAndPropertiesForClient?.(entities) ?? entities).filter(
+          entity => !entity.skipClient && !entity.builtInUser,
+        );
         if (application.userManagement?.skipClient) {
           entitiesToWriteTranslationFor.push(application.userManagement);
         }
@@ -240,100 +187,96 @@ export default class I18NGenerator extends ClientApplicationGenerator {
         // Copy each
         const { clientI18nDir, baseName, clientSrcDir, frontendAppName } = application;
         for (const entity of entitiesToWriteTranslationFor) {
-          for (const { languageTag } of this.languagesToGenerate) {
-            if (entity.builtInUserManagement) {
-              await this.writeFiles({
-                blocks: [
-                  {
-                    from: context => `${CLIENT_MAIN_SRC_DIR}/i18n/${context.lang}/`,
-                    to: context => `${context.clientI18nDir}${context.lang}/`,
-                    transform: false,
-                    templates: ['user-management.json'],
+          if (entity.builtInUserManagement) {
+            application.writeTranslationFiles({
+              files: ['user-management'],
+              destinationFile: (languageTag, file) => `${clientI18nDir}${languageTag}/${file}.json`,
+            });
+            continue;
+          }
+          for (const { languageTag } of application.translationLanguages) {
+            // The content type field of a blob is shown with its blob, under the translation of the blob.
+            const context = {
+              ...entity,
+              fields: entity.fields.filter(field => !isContentTypeField(field)),
+              baseName,
+              clientSrcDir,
+              clientI18nDir,
+              frontendAppName,
+              lang: languageTag,
+            };
+            application.addTranslation({
+              languageTag,
+              destinationFile: `${clientI18nDir}${languageTag}/${entity.entityTranslationKey}.json`,
+              translation: application.getEntityTranslation(languageTag, context),
+            });
+          }
+        }
+
+        for (const entity of entities.filter(entity => !entity.skipClient && !entity.builtInUser)) {
+          for (const field of entity.fields) {
+            if (!field.fieldIsEnum || field.clientConstantsAsValues) continue;
+            const { clientRootFolder, enumInstance, enumName, enumValues } = getEnumInfo(field, entity.clientRootFolder);
+            for (const { languageTag } of application.translationLanguages) {
+              application.addTranslation({
+                languageTag,
+                destinationFile: `${clientI18nDir}${languageTag}/${clientRootFolder}${enumInstance}.json`,
+                translation: {
+                  [frontendAppName]: {
+                    [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
                   },
-                ],
-                context: { ...entity, baseName, clientSrcDir, clientI18nDir, frontendAppName, lang: languageTag },
-              });
-            } else {
-              await this.writeFiles({
-                sections: {
-                  entityBaseFiles: [
-                    {
-                      templates: [
-                        {
-                          sourceFile: context => `entity/i18n/entity_${context.lang}.json.ejs`,
-                          destinationFile: context => `${context.clientI18nDir}${context.lang}/${context.entityTranslationKey}.json`,
-                        },
-                      ],
-                    },
-                  ],
                 },
-                context: { ...entity, baseName, clientSrcDir, clientI18nDir, frontendAppName, lang: languageTag },
               });
             }
           }
         }
-
-        await Promise.all(
-          entities
-            .filter(entity => !entity.skipClient && !entity.builtInUser)
-            .flatMap(entity =>
-              entity.fields.flatMap(field => {
-                if (!field.fieldIsEnum || field.clientConstantsAsValues) return [];
-                return this.languagesToGenerate.map(({ languageTag }) =>
-                  this.writeFiles({
-                    sections: {
-                      enumBaseFiles: [
-                        {
-                          templates: [
-                            {
-                              sourceFile: 'entity/i18n/enum.json.ejs',
-                              destinationFile: context =>
-                                `${context.clientI18nDir}${context.lang}/${context.clientRootFolder}${context.enumInstance}.json`,
-                            },
-                          ],
-                        },
-                      ],
-                    },
-                    context: {
-                      ...getEnumInfo(field, entity.clientRootFolder),
-                      lang: languageTag,
-                      frontendAppName,
-                      clientI18nDir,
-                      clientSrcDir,
-                    },
-                  }),
-                );
-              }),
-            ),
-        );
       },
     });
   }
 
   get [BaseApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
+  }
+
+  get postWriting() {
+    return this.asPostWritingTaskGroup({
+      sonar({ application, source }) {
+        if (!application.enableTranslation) return;
+        (source as CommonSource).ignoreSonarRule?.({
+          ruleId: 'S2068-i18n',
+          ruleKey: 'secrets:S2068',
+          resourceKey: `${application.clientI18nDir}**/*.json`,
+          comment: 'Rule secrets:S2068 is ignored, the translations hold the label of the password, not a password',
+        });
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_WRITING]() {
+    return this.postWriting;
   }
 
   get postWritingEntities() {
     return this.asPostWritingEntitiesTaskGroup({
-      addEntities({ entities, source }) {
-        for (const entity of entities.filter(
-          entity => !entity.skipClient && !entity.builtInUser && entity.entityTranslationKeyMenuPath.startsWith('global'),
-        )) {
-          for (const { languageTag } of this.languagesToGenerate) {
-            source.addEntityTranslationKey?.({
+      addEntities({ application, entities, source }) {
+        const translationKeys = entities
+          .filter(entity => !entity.skipClient && !entity.builtInUser && entity.entityTranslationKeyMenuPath.startsWith('global'))
+          .flatMap(entity =>
+            application.translationLanguages.map(({ languageTag }) => ({
               language: languageTag,
               translationKey: entity.entityTranslationKeyMenu,
               translationValue: entity.entityNameHumanized ?? startCase(entity.entityNameCapitalized),
-            });
-          }
+            })),
+          );
+        if (translationKeys.length > 0) {
+          source.addEntityTranslationKey?.(translationKeys);
         }
       },
     });
   }
 
   get [BaseApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   migrateLanguages(languagesToMigrate: Record<string, string>) {
@@ -344,40 +287,5 @@ export default class I18NGenerator extends ClientApplicationGenerator {
     if (languages?.some(lang => languagesToMigrate[lang as string])) {
       this.jhipsterConfig.languages = languages.map(lang => languagesToMigrate[lang as string] ?? lang);
     }
-  }
-
-  queueLoadLanguages({
-    enableTranslation,
-    clientI18nDir,
-    nativeLanguage,
-    fallbackLanguage = 'en',
-  }: {
-    enableTranslation: boolean;
-    clientI18nDir: string;
-    nativeLanguage: string;
-    fallbackLanguage?: string;
-  }) {
-    this.queueTask({
-      method: async () => {
-        const filter = createTranslationsFileFilter({ clientI18nDir, nativeLanguage, fallbackLanguage });
-        await this.pipeline(
-          {
-            name: 'loading translations',
-            filter: file => file.path.startsWith(this.destinationPath()) && filter(file),
-            pendingFiles: false,
-            refresh: true,
-          },
-          this.translationData.loadFromStreamTransform({
-            enableTranslation,
-            clientI18nDir,
-            nativeLanguage,
-            fallbackLanguage,
-          }),
-        );
-      },
-      taskName: 'loadingTranslations',
-      queueName: QUEUES.LOADING_TRANSLATIONS_QUEUE,
-      once: true,
-    });
   }
 }

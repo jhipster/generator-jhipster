@@ -24,45 +24,40 @@
       .map(relationships => relationships.filter(rel => rel.persistableRelationship && !rel.otherEntity.embedded))
       .filter(relationships => relationships.length > 0);
 _%>
-import { Component, <%- builtInUserManagement ? 'computed, ' : '' %>inject, signal, OnInit<%- anyFieldHasImageContentType ? ', ElementRef' : '' %> } from '@angular/core';
+<%_ const constantLabelPipes = [...new Map(fields.filter(field => field.angularFieldClientConstant?.angularConstantLabelPipe).map(field => [field.angularFieldClientConstant.angularConstantLabelPipe.importName, field.angularFieldClientConstant.angularConstantLabelPipe])).values()]; _%>
+<%_ const anyFieldHasTypeLocalDate = fields.some(field => !field.hidden && field.fieldTypeLocalDate); _%>
+<%_ const editableId = !primaryKey.autoGenerate && !builtInUserManagement; _%>
+<%_ const usesServerError = angularServerErrorProperties.length > 0; _%>
+<%_ const usesSelectOptions = fields.some(field => field.clientConstantsAsValues && field.collection) || relationships.some(rel => rel.relationshipSerializePrimaryKeyOnly || rel.persistableRelationship); _%>
+<%_ const clientConstants = [...new Map(fields.filter(field => field.angularFieldClientConstant).map(field => [field.angularFieldClientConstant.angularConstantName, field.angularFieldClientConstant])).values()]; _%>
 import { HttpResponse } from '@angular/common/http';
+import { Component, OnInit<%- anyFieldHasImageContentType ? ', ElementRef' : '' %>, <%- builtInUserManagement ? 'computed, ' : '' %>inject, signal } from '@angular/core';
+import { FormField, FormRoot, TreeValidationResult } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
-import { finalize<%- relationships.some(rel => rel.persistableRelationship) ? ', map' : '' %>, Observable } from 'rxjs';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-<%_ const constantLabelPipes = [...new Map(fields.filter(field => field.angularFieldClientConstant?.angularConstantLabelPipe).map(field => [field.angularFieldClientConstant.angularConstantLabelPipe.importName, field.angularFieldClientConstant.angularConstantLabelPipe])).values()]; _%>
-<%_ if (enableTranslation) { _%>
-import { <%- constantLabelPipes.filter(pipe => pipe.importPath === 'app/shared/language').map(pipe => `${pipe.importName}, `).join('') %>TranslateDirective } from 'app/shared/language';
-<%_ } _%>
-<%_ for (const pipe of constantLabelPipes.filter(pipe => pipe.importPath !== 'app/shared/language')) { _%>
-import { <%- pipe.importName %> } from '<%- pipe.importPath %>';
-<%_ } _%>
-<%_ if (angularEntityUpdateRequiresTranslationPipe) { _%>
-import { TranslatePipe } from '@ngx-translate/core';
-<%_ } _%>
-<%_ const anyFieldHasTypeLocalDate = fields.some(field => !field.hidden && field.fieldTypeLocalDate); _%>
 <%_ if (anyFieldHasTypeLocalDate) { _%>
 import { NgbInputDatepicker } from '@ng-bootstrap/ng-bootstrap/datepicker';
 <%_ } _%>
 <%_ if (anyFieldHasDocumentation) { _%>
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap/tooltip';
 <%_ } _%>
-import { AlertError<%- anyFieldIsBlobDerived ? ', AlertErrorModel' : '' %> } from 'app/shared/alert';
-import { ReactiveFormsModule } from '@angular/forms';
+<%_ if (angularEntityUpdateRequiresTranslationPipe) { _%>
+import { TranslatePipe } from '@ngx-translate/core';
+<%_ } _%>
+import { Observable<%- relationships.some(rel => rel.persistableRelationship) ? ', map' : '' %>, tap } from 'rxjs';
 
-import { <%- entityAngularName %>FormService, <%- entityAngularName %>FormGroup } from './<%- entityFileName %>-form.service';
-import { I<%- entityAngularName %><%- builtInUserManagement ? `, New${entityAngularName}` : '' %> } from '../<%- entityFileName %>.model';
-import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
-<%_ const clientConstants = [...new Map(fields.filter(field => field.angularFieldClientConstant).map(field => [field.angularFieldClientConstant.angularConstantName, field.angularFieldClientConstant])).values()]; _%>
+<%_ for (const pipe of constantLabelPipes.filter(pipe => pipe.importPath !== 'app/shared/language')) { _%>
+import { <%- pipe.importName %> } from '<%- pipe.importPath %>';
+<%_ } _%>
 <%_ for (const { angularConstantName, angularConstantImportPath } of clientConstants) { _%>
 import { <%- angularConstantName %> } from '<%- angularConstantImportPath %>';
 <%_ } _%>
-<%_ for (const { otherEntity } of primaryKeyOnlyRelationships) { _%>
-import { <%- otherEntity.entityAngularName %>Service } from 'app/entities/<%- otherEntity.entityFolderName %>/service/<%- otherEntity.entityFileName %>.service';
+<%_ for (const [importedType, importedPath] of entityClientEnumImports) { _%>
+import { <%- importedType %> } from '<%- importedPath %>';
 <%_ } _%>
 <%_ if (anyFieldIsBlobDerived) { _%>
-import { EventManager, EventWithContent, DataUtils, FileLoadError } from 'app/core/util';
-import { type BlobType } from 'app/shared/jhipster/data-utils';
+import { DataUtils, EventManager, EventWithContent, FileLoadError } from 'app/core/util';
 <%_ } _%>
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
   <%_ const uniqueRel = relationshipsByEntityNeedingOptions[0]; _%>
@@ -71,10 +66,22 @@ import { I<%- uniqueRel.otherEntity.entityAngularName %> } from 'app/entities/<%
 import { <%- uniqueRel.otherEntity.entityAngularName %>Service } from 'app/entities/<%- uniqueRel.otherEntity.entityFolderName %>/service/<%- uniqueRel.otherEntity.entityFileName %>.service';
   <%_ } _%>
 <%_ } _%>
-<%_ const enumImports = generateEntityClientEnumImports(fields); _%>
-<%_ for (const [importedType, importedPath] of enumImports) { _%>
-import { <%- importedType %> } from '<%- importedPath %>';
+<%_ for (const { otherEntity } of primaryKeyOnlyRelationships) { _%>
+import { <%- otherEntity.entityAngularName %>Service } from 'app/entities/<%- otherEntity.entityFolderName %>/service/<%- otherEntity.entityFileName %>.service';
 <%_ } _%>
+import { AlertError<%- anyFieldIsBlobDerived ? ', AlertErrorModel' : '' %> } from 'app/shared/alert';
+<%_ const formImports = [usesSelectOptions && 'SelectOptionsDirective', usesServerError && 'ServerError', 'toSubmissionResult'].filter(Boolean); _%>
+import { <%- formImports.join(', ') %> } from 'app/shared/form';
+<%_ if (anyFieldIsBlobDerived) { _%>
+import { type BlobType } from 'app/shared/jhipster/data-utils';
+<%_ } _%>
+<%_ if (enableTranslation) { _%>
+import { <%- constantLabelPipes.filter(pipe => pipe.importPath === 'app/shared/language').map(pipe => `${pipe.importName}, `).join('') %>TranslateDirective } from 'app/shared/language';
+<%_ } _%>
+import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
+import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
+
+import { <%- entityAngularName %>FormService } from './<%- entityFileName %>-form.service';
 
 @Component({
     selector: '<%- jhiPrefixDashed %>-<%- entityFileName %>-update',
@@ -91,7 +98,14 @@ import { <%- importedType %> } from '<%- importedPath %>';
 <%_ } _%>
       FontAwesomeModule,
       AlertError,
-      ReactiveFormsModule,
+      FormField,
+      FormRoot,
+<%_ if (usesSelectOptions) { _%>
+      SelectOptionsDirective,
+<%_ } _%>
+<%_ if (usesServerError) { _%>
+      ServerError,
+<%_ } _%>
 <%_ if (anyFieldHasTypeLocalDate) { _%>
       NgbInputDatepicker,
 <%_ } _%>
@@ -101,13 +115,12 @@ import { <%- importedType %> } from '<%- importedPath %>';
     ],
 })
 export class <%- entityAngularName %>Update implements OnInit {
-    readonly isSaving = signal(false);
     <%- entityInstance %>: I<%- entityAngularName %> | null = null;
-<%_ for (const [importedType] of enumImports) { _%>
-    <%- this._.lowerFirst(importedType) %>Values = Object.keys(<%- importedType %>);
+<%_ for (const enumField of enumTypeFields) { _%>
+    <%- enumField.enumInstance %>Values = Object.keys(<%- enumField.fieldType %>);
 <%_ } _%>
 <%_ for (const field of fields.filter(field => field.angularFieldClientConstant)) { _%>
-    <%- field.fieldName %>Values = <%- field.angularFieldClientConstant.angularConstantValues %>;
+    readonly <%- field.fieldName %>Values = <%- field.angularFieldClientConstant.angularConstantValues %>;
 <%_ } _%>
 
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
@@ -122,29 +135,41 @@ export class <%- entityAngularName %>Update implements OnInit {
 <%_ } _%>
 
 <%_ if (anyFieldIsBlobDerived) { _%>
-    protected dataUtils = inject(DataUtils);
-    protected eventManager = inject(EventManager);
+    private readonly dataUtils = inject(DataUtils);
+    private readonly eventManager = inject(EventManager);
 <%_ } _%>
-    protected <%- entityInstance %>Service = inject(<%- entityAngularName %>Service);
-    protected <%- entityInstance %>FormService = inject(<%- entityAngularName %>FormService);
+    private readonly <%- entityInstance %>Service = inject(<%- entityAngularName %>Service);
+    private readonly <%- entityInstance %>FormService = inject(<%- entityAngularName %>FormService);
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
   <%_ const uniqueRel = relationshipsByEntityNeedingOptions[0]; _%>
   <%_ if (uniqueRel.otherEntity.entityAngularName !== entityAngularName) { _%>
-    protected <%- uniqueRel.otherEntity.entityInstance %>Service = inject(<%- uniqueRel.otherEntity.entityAngularName %>Service);
+    private readonly <%- uniqueRel.otherEntity.entityInstance %>Service = inject(<%- uniqueRel.otherEntity.entityAngularName %>Service);
   <%_ } _%>
 <%_ } _%>
 <%_ if (anyFieldHasImageContentType) { _%>
-    protected elementRef = inject(ElementRef);
+    private readonly elementRef = inject(ElementRef);
 <%_ } _%>
-    protected activatedRoute = inject(ActivatedRoute);
+    private readonly activatedRoute = inject(ActivatedRoute);
 <%_ for (const { otherEntity, propertyName } of primaryKeyOnlyRelationships) { _%>
-    protected readonly <%- otherEntity.entityInstance %>Service = inject(<%- otherEntity.entityAngularName %>Service);
+    private readonly <%- otherEntity.entityInstance %>Service = inject(<%- otherEntity.entityAngularName %>Service);
     // eslint-disable-next-line @typescript-eslint/member-ordering
     readonly <%- propertyName %> = computed(() => this.<%- otherEntity.entityInstance %>Service.<%- otherEntity.entityInstancePlural %>().map(<%- otherEntity.entityInstance %> => <%- otherEntity.entityInstance %>.<%- otherEntity.primaryKey.name %>));
 <%_ } _%>
 
+<%_ if (editableId) { _%>
+    private readonly editing = signal(false);
+<%_ } _%>
     // eslint-disable-next-line @typescript-eslint/member-ordering
-    editForm: <%- entityAngularName %>FormGroup = this.<%- entityInstance %>FormService.create<%- entityAngularName %>FormGroup();
+    readonly <%- entityInstance %>Model = signal(this.<%- entityInstance %>FormService.create<%- entityAngularName %>FormModel());
+    // The properties showing the error of the server, which marks them invalid and leaves them out of the alert.
+    // eslint-disable-next-line @typescript-eslint/member-ordering
+    readonly serverErrorFields = [<%- angularServerErrorProperties.map(property => `'${property}'`).join(', ') %>] as const;
+
+    // A submit marks the fields as touched and sends nothing while the form is invalid.
+    // eslint-disable-next-line @typescript-eslint/member-ordering
+    readonly editForm = this.<%- entityInstance %>FormService.create<%- entityAngularName %>Form(this.<%- entityInstance %>Model, <%- editableId ? 'this.editing, ' : '' %>{
+        submission: { action: () => this.save() },
+    });
 
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
   <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
@@ -180,7 +205,9 @@ export class <%- entityAngularName %>Update implements OnInit {
     }
 
     setFileData(event: Event, field: string, isImage: boolean): void {
-        this.dataUtils.loadFileToForm(event, this.editForm, field, isImage).subscribe({
+        this.dataUtils.loadFile(event, isImage).subscribe({
+            next: ({ data, contentType }) =>
+                this.<%- entityInstance %>Model.update(model => ({ ...model, [field]: data, [`${field}ContentType`]: contentType })),
             error: (err: FileLoadError) =>
                 this.eventManager.broadcast(
                     new EventWithContent<AlertErrorModel>('<%- frontendAppName %>.error', { <%- enableTranslation ? '...err, key: `error.file.${err.key}`' : 'message: err.message' %> })
@@ -190,10 +217,7 @@ export class <%- entityAngularName %>Update implements OnInit {
 
   <%_ if (anyFieldHasImageContentType) { _%>
     clearInputImage(field: string, fieldContentType: string, idInput: string): void {
-        this.editForm.patchValue({
-            [field]: null,
-            [fieldContentType]: null
-        });
+        this.<%- entityInstance %>Model.update(model => ({ ...model, [field]: '', [fieldContentType]: '' }));
         if (idInput && this.elementRef.nativeElement.querySelector(`#${idInput}`)) {
             this.elementRef.nativeElement.querySelector(`#${idInput}`).value = null;
         }
@@ -205,48 +229,52 @@ export class <%- entityAngularName %>Update implements OnInit {
         globalThis.history.back();
     }
 
-    save(): void {
-        this.isSaving.set(true);
-        const <%- entityInstance %> = this.<%- entityInstance %>FormService.get<%- entityAngularName %>(this.editForm);
+    save(): Promise<TreeValidationResult> {
+        const <%- entityInstance %> = this.<%- entityInstance %>FormService.get<%- entityAngularName %>(this.<%- entityInstance %>Model()<%- angularFormKeepsEmptyValues ? `, this.${entityInstance}` : '' %>);
 <%_ if (primaryKey.autoGenerate || builtInUserManagement) { _%>
   <%_ if (updatableEntity) { _%>
-        if (<%- entityInstance %>.<%- builtInUserManagement ? 'id' : primaryKey.name %> === null) {
-            this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %><%- builtInUserManagement ? ` as New${entityAngularName}` : '' %>));
+        if (<%- builtInUserManagement ? `${entityInstance}.id === null` : primaryKey.fields.map(field => `${entityInstance}.${field.fieldName} === null`).join(' && ') %>) {
+            return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %>));
         } else {
-            this.subscribeToSaveResponse(this.<%- entityInstance %>Service.update(<%- entityInstance %><%- builtInUserManagement ? ` as I${entityAngularName}` : '' %>));
+            return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.update(<%- entityInstance %><%- builtInUserManagement ? ` as I${entityAngularName}` : '' %>));
         }
   <%_ } else { _%>
-        this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %>));
+        return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %>));
   <%_ } _%>
 <%_ } else if (updatableEntity) { _%>
-        this.subscribeToSaveResponse(this.<%- entityInstance %>Service.update(<%- entityInstance %> as I<%- entityAngularName %>));
+        // The id is provided by the user, so a filled id does not mean the entity exists: the route decides.
+        if (this.<%- entityInstance %> === null) {
+            return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %>));
+        } else {
+            return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.update(<%- entityInstance %> as I<%- entityAngularName %>));
+        }
 <%_ } else { _%>
-        this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %>));
+        return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %>));
 <%_ } _%>
     }
 
-    protected subscribeToSaveResponse(result: Observable<I<%- entityAngularName %> | null>): void {
-        result.pipe(finalize(() => this.onSaveFinalize())).subscribe({
-            next: () => this.onSaveSuccess(),
-            error: () => this.onSaveError()
-        });
+    private subscribeToSaveResponse(result: Observable<I<%- entityAngularName %> | null>): Promise<TreeValidationResult> {
+        return toSubmissionResult(
+            this.editForm,
+            this.serverErrorFields,
+            result.pipe(tap({ next: () => this.onSaveSuccess(), error: () => this.onSaveError() })),
+        );
     }
 
-    protected onSaveSuccess(): void {
+    private onSaveSuccess(): void {
         this.previousState();
     }
 
-    protected onSaveError(): void {
-        // Api for inheritance.
+    private onSaveError(): void {
+        // API for inheritance.
     }
 
-    protected onSaveFinalize(): void {
-        this.isSaving.set(false);
-    }
-
-    protected updateForm(<%- entityInstance %>: I<%- entityAngularName %>): void {
+    private updateForm(<%- entityInstance %>: I<%- entityAngularName %>): void {
         this.<%- entityInstance %> = <%- entityInstance %>;
-        this.<%- entityInstance %>FormService.resetForm(this.editForm, <%- entityInstance %>);
+        this.<%- entityInstance %>Model.set(this.<%- entityInstance %>FormService.create<%- entityAngularName %>FormModel(<%- entityInstance %>));
+<%_ if (editableId) { _%>
+        this.editing.set(true);
+<%_ } _%>
 <%_ if (relationships.filter(rel => rel.persistableRelationship).length > 0) { _%>
 
   <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
@@ -277,10 +305,11 @@ export class <%- entityAngularName %>Update implements OnInit {
     }
 
 <%_ if (allRelationshipsByEntityNeedingOptions.length > 0) { _%>
-    protected loadRelationshipsOptions(): void {
+    private loadRelationshipsOptions(): void {
   <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
-    <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.relationshipOneToOne && rel.otherRelationship); %>
-    <%_ const relationshipsWithCustomSharedOptions = relationshipsByEntityNeedingOptions.filter(rel => !relationshipsWithCustomUniqueOptions.includes(rel)); %>
+    <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.relationshipOneToOne && rel.otherRelationship); _%>
+
+    <%_ const relationshipsWithCustomSharedOptions = relationshipsByEntityNeedingOptions.filter(rel => !relationshipsWithCustomUniqueOptions.includes(rel)); _%>
     <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
     <%_ if (relationshipsWithCustomSharedOptions.length > 0) { _%>
         this.<%- otherEntity.entityInstance %>Service
@@ -298,7 +327,7 @@ export class <%- entityAngularName %>Update implements OnInit {
             )))
             .subscribe((<%- otherEntity.entityInstancePlural %>: I<%- otherEntity.entityAngularName %>[]) => (this.<%- otherEntity.entityInstancePlural %>SharedCollection.set(<%- otherEntity.entityInstancePlural %>)));
     <%_ } _%>
-    <%_ for (const relationship of relationshipsWithCustomUniqueOptions) { %>
+    <%_ for (const relationship of relationshipsWithCustomUniqueOptions) { _%>
       <%_ const filter = relationship.otherEntity.jpaMetamodelFiltering ? `'${relationship.otherEntityRelationshipName}Id.specified': 'false'` : `filter: '${relationship.otherEntityRelationshipName.toLowerCase()}-is-null'`; _%>
 
         this.<%- relationship.otherEntityName %>Service

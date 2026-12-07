@@ -17,11 +17,11 @@
  * limitations under the License.
  */
 
-import { camelCase, upperFirst } from 'lodash-es';
 import type { Simplify } from 'type-fest';
 
 import type { DerivedProperty, JHipsterChoices } from '../command/types.ts';
 
+import { camelCase, upperFirst } from './string-utils.ts';
 import { upperFirstCamelCase } from './string.ts';
 
 export const flatChoices = (choices: JHipsterChoices): string[] =>
@@ -100,7 +100,7 @@ export const buildMutateDataForProperty = <
     suffix = '' as S,
     array,
     anyCheck,
-    valCheck = array ? (data, value) => (data[property] as any)?.includes(value) ?? false : (data, value) => data[property] === value,
+    valCheck = array ? (data, value) => data[property]?.includes(value) ?? false : (data, value) => data[property] === value,
   }: {
     prefix?: Prefix;
     suffix?: S;

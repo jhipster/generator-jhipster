@@ -38,6 +38,7 @@ export default class EslintGenerator extends JavascriptSimpleApplicationGenerato
         if (!this.fromInit) return;
 
         this.loadNodeDependencies(application.nodeDependencies, {
+          globals: application.jhipsterPackageJson.devDependencies.globals,
           jiti: application.jhipsterPackageJson.devDependencies.jiti,
         });
 
@@ -60,7 +61,7 @@ export default class EslintGenerator extends JavascriptSimpleApplicationGenerato
   }
 
   get [JavascriptSimpleApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -70,7 +71,7 @@ export default class EslintGenerator extends JavascriptSimpleApplicationGenerato
           '9.0.0-alpha.0': [
             [
               this.fromInit!,
-              // Try to remove possibles old eslint config files
+              // Try to remove possible old eslint config files
               'eslint.config.js',
               'eslint.config.mjs',
             ],
@@ -92,7 +93,7 @@ export default class EslintGenerator extends JavascriptSimpleApplicationGenerato
   }
 
   get [JavascriptSimpleApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -123,6 +124,6 @@ export default class EslintGenerator extends JavascriptSimpleApplicationGenerato
   }
 
   get [JavascriptSimpleApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

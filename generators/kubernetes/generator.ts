@@ -22,29 +22,10 @@ import chalk from 'chalk';
 import { buildToolTypes } from '../../lib/jhipster/index.ts';
 import BaseWorkspacesGenerator from '../base-workspaces/index.ts';
 import { checkImages, configureImageNames } from '../base-workspaces/internal/docker-base.ts';
-import {
-  askForAdminPassword,
-  askForApplicationType,
-  askForApps,
-  askForClustersMode,
-  askForDockerPushCommand,
-  askForDockerRepositoryName,
-  askForMonitoring,
-  askForPath,
-  askForServiceDiscovery,
-} from '../base-workspaces/internal/docker-prompts.ts';
+import type { Features as BaseWorkspacesFeatures } from '../base-workspaces/types.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../spring-boot/generators/data-relational/support/index.ts';
 
-import { applicationFiles, writeDeploymentFiles } from './files.ts';
-import {
-  askForIngressDomain,
-  askForIngressType,
-  askForIstioSupport,
-  askForKubernetesNamespace,
-  askForKubernetesServiceType,
-  askForPersistentStorage,
-  askForStorageClassName,
-} from './prompts.ts';
+import { applicationFiles, keycloakRealmFiles, writeDeploymentFiles } from './files.ts';
 import type {
   Config as KubernetesConfig,
   Deployment as KubernetesDeployment,
@@ -62,12 +43,18 @@ export class BaseKubernetesGenerator extends BaseWorkspacesGenerator<
   KubernetesWorkspacesApplication,
   KubernetesConfig,
   KubernetesOptions
-> {}
+> {
+  constructor(args?: string[], options?: KubernetesOptions, features?: BaseWorkspacesFeatures) {
+    super(args, options, { officialApplicationTypesOnly: true, ...features });
+  }
+}
 
 export default class KubernetesGenerator extends BaseKubernetesGenerator {
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.dependsOnJHipster('jhipster:kubernetes:bootstrap');
+      const common = await this.dependsOnJHipster('jhipster:kubernetes:common');
+      common.target = 'kubernetes';
       await this.composeWithBlueprints();
     }
   }
@@ -82,41 +69,7 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
   }
 
   get [BaseWorkspacesGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
-  }
-
-  get prompting() {
-    return this.asPromptingTaskGroup({
-      askForApplicationType,
-      askForPath,
-      askForApps,
-    });
-  }
-
-  get [BaseWorkspacesGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
-  }
-
-  get promptingWorkspaces() {
-    return this.asPromptingWorkspacesTaskGroup({
-      askForMonitoring,
-      askForClustersMode,
-      askForServiceDiscovery,
-      askForAdminPassword,
-      askForKubernetesNamespace,
-      askForDockerRepositoryName,
-      askForDockerPushCommand,
-      askForIstioSupport,
-      askForKubernetesServiceType,
-      askForIngressType,
-      askForIngressDomain,
-      askForPersistentStorage,
-      askForStorageClassName,
-    });
-  }
-
-  get [BaseWorkspacesGenerator.PROMPTING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.promptingWorkspaces);
+    return this.initializing;
   }
 
   get preparingWorkspaces() {
@@ -126,7 +79,7 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
   }
 
   get [BaseWorkspacesGenerator.PREPARING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.preparingWorkspaces);
+    return this.preparingWorkspaces;
   }
 
   get writing() {
@@ -142,12 +95,17 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
           sections: writeDeploymentFiles('k8s'),
           context: deployment,
         });
+        await this.writeFiles({
+          sections: keycloakRealmFiles('k8s'),
+          context: deployment,
+          rootTemplatesPath: this.fetchFromInstalledJHipster('docker/templates/docker'),
+        });
       },
     });
   }
 
   get [BaseWorkspacesGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get end() {
@@ -179,13 +137,9 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
           for (const app of applications) {
             let runCommand;
             if (app.buildTool === MAVEN) {
-              runCommand = `./mvnw -ntp -Pprod verify jib:build${
-                process.arch === 'arm64' ? ' -Djib-maven-plugin.architecture=arm64' : ''
-              } -Djib.to.image=${app.targetImageName}`;
+              runCommand = `./mvnw -ntp -Pprod verify jib:build -Djib.to.image=${app.targetImageName}`;
             } else {
-              runCommand = `./gradlew bootJar -Pprod jib${process.arch === 'arm64' ? ' -PjibArchitecture=arm64' : ''} -Djib.to.image=${
-                app.targetImageName
-              }`;
+              runCommand = `./gradlew bootJar -Pprod jib -Djib.to.image=${app.targetImageName}`;
             }
             this.log.verboseInfo(`  ${chalk.cyan(runCommand)} in ${this.workspacePath(app.appFolder!)}`);
           }
@@ -210,7 +164,7 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
   }
 
   get [BaseWorkspacesGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

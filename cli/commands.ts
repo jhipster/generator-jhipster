@@ -71,6 +71,9 @@ const defaultCommands = {
     desc: 'Generate a `deploy/cloudfoundry` folder with a specific manifest.yml to deploy to Cloud Foundry',
     removed: removedV8,
   },
+  deployment: {
+    desc: 'Generate a deployment, delegating to the generator matching its deploymentType',
+  },
   'docker-compose': {
     desc: 'Create all required Docker deployment configuration for the selected applications',
   },
@@ -128,6 +131,8 @@ Examples:
   },
   info: {
     desc: 'Display information about your current project and system',
+    // `info` is a read-only diagnostic; it must not load or execute blueprints from the project.
+    disableBlueprints: true,
   },
   init: {
     desc: 'Init project (alpha)',

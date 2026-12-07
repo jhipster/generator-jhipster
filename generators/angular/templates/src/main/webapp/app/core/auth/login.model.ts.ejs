@@ -16,10 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-export class Login {
-  constructor(
-    public username: string,
-    public password: string,
-    public rememberMe: boolean,
-  ) {}
+export interface Login {
+  username: string;
+  password: string;
+<%_ if (authenticationUsesRememberMe) { _%>
+  rememberMe: boolean;
+<%_ } _%>
 }

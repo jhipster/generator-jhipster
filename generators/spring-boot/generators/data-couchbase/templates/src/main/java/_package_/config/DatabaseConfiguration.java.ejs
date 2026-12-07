@@ -31,12 +31,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.couchbase.autoconfigure.CouchbaseConnectionDetails;
 import org.springframework.context.annotation.*;
-import org.springframework.core.convert.TypeDescriptor;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.convert.converter.Converter;
-import org.springframework.core.convert.converter.GenericConverter;
-import org.springframework.core.convert.support.GenericConversionService;
 import org.springframework.data.convert.ReadingConverter;
 import org.springframework.data.convert.WritingConverter;
 import org.springframework.data.couchbase.config.AbstractCouchbaseConfiguration;
@@ -48,7 +45,7 @@ import org.springframework.data.couchbase.core.mapping.event.ValidatingCouchbase
 <%_ if (!reactive) { _%>
 import org.springframework.data.couchbase.repository.auditing.EnableCouchbaseAuditing;
 <%_ } _%>
-import org.springframework.data.couchbase.repository.config.Enable<%- reactive ? 'Reactive' : '' %>CouchbaseRepositories;
+import org.springframework.data.couchbase.repository.config.Enable<%- reactivePrefix %>CouchbaseRepositories;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
@@ -71,9 +68,9 @@ import reactor.core.publisher.Flux;
 
 @Configuration
 @Profile("!" + JHipsterConstants.SPRING_PROFILE_CLOUD)
-@Enable<%- reactive ? 'Reactive' : '' %>CouchbaseRepositories(
-<%_ if (searchEngineElasticsearch) { %>
-    includeFilters = @Filter(type = FilterType.ASSIGNABLE_TYPE, value = <%- reactive ? 'Reactive' : '' %>CouchbaseRepository.class),
+@Enable<%- reactivePrefix %>CouchbaseRepositories(
+<%_ if (searchEngineElasticsearch) { _%>
+    includeFilters = @Filter(type = FilterType.ASSIGNABLE_TYPE, value = <%- reactivePrefix %>CouchbaseRepository.class),
 <%_ } _%>
     basePackages = "<%- packageName %>.repository"
 )
@@ -147,6 +144,24 @@ public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
         return cluster.bucket(jHipsterProperties.getDatabase().getCouchbase().getBucketName());
     }
 
+    /**
+     * The relationships are stored as the keys of their entities, without writing the entities.
+     */
+    @Override
+    @Bean
+    public MappingCouchbaseConverter mappingCouchbaseConverter(
+        CouchbaseMappingContext couchbaseMappingContext,
+        CouchbaseCustomConversions couchbaseCustomConversions
+    ) {
+        MappingCouchbaseConverter converter = new EntityReferencesMappingCouchbaseConverter(
+            couchbaseMappingContext,
+            typeKey(),
+            couchbaseCustomConversions
+        );
+        couchbaseMappingContext.setSimpleTypeHolder(couchbaseCustomConversions.getSimpleTypeHolder());
+        return converter;
+    }
+
     @Bean(name = BeanNames.COUCHBASE_CUSTOM_CONVERSIONS)
     public CouchbaseCustomConversions customConversions() {
         List<Converter<?, ?>> converters = new ArrayList<>();
@@ -166,7 +181,8 @@ public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
     public Couchmove couchmove(Cluster cluster) {
         LOG.debug("Configuring Couchmove");
         Bucket bucket = cluster.bucket(getBucketName());
-        bucket.waitUntilReady(Duration.ofMinutes(1));
+        // A Couchbase server that just started can take more than a minute to get the bucket ready
+        bucket.waitUntilReady(Duration.ofMinutes(3));
         Collection collection = bucket.scope(getScopeName()).collection(CHANGELOG_COLLECTION);
         Couchmove couchmove = new Couchmove(collection, cluster, extractChangelog());
         couchmove.migrate();
@@ -207,7 +223,7 @@ public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
     }
 
     @Bean
-    @Profile({JHipsterConstants.SPRING_PROFILE_TEST, JHipsterConstants.SPRING_PROFILE_E2E})
+    @Profile({ JHipsterConstants.SPRING_PROFILE_TEST, JHipsterConstants.SPRING_PROFILE_E2E })
     public Couchmove waitForIndexes(Couchmove couchmove) {
         couchmove.waitForN1qlIndexes(getScopeName(), Duration.ofMinutes(15));
         return couchmove;

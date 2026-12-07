@@ -1,0 +1,13 @@
+{
+  "include": [
+    {
+      "name": "gradle-react-mongodb",
+      "entity": "mongodb",
+      "os": "ubuntu-22.04"
+    },
+    {
+      "name": "gradle-react-cassandra",
+      "entity": "cassandra"
+    }
+  ]
+}

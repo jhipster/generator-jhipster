@@ -17,10 +17,11 @@
  * limitations under the License.
  */
 
-import { mutateData } from '../../../../lib/utils/object.ts';
+import { mutateDefaults } from '../../../../lib/utils/object.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { mutateApplication } from '../../application.ts';
 import { mutateEntity as commonMutateEntity, mutateField as commonMutateField } from '../../entity.ts';
+import { getJsonType, jsonTypeDerivedProperties } from '../../internal/json-type.ts';
 import type {
   Application as CommonApplication,
   Config as CommonConfig,
@@ -29,8 +30,6 @@ import type {
 } from '../../types.ts';
 
 export default class BootstrapGenerator extends BaseApplicationGenerator<CommonEntity, CommonApplication, CommonConfig, CommonOptions> {
-  customLifecycle = true;
-
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();
@@ -75,10 +74,28 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
     return this.preparing;
   }
 
+  get postLoadingEntities() {
+    return this.asPostLoadingEntitiesTaskGroup({
+      loadEntities({ application, entitiesToLoad }) {
+        for (const { entityBootstrap } of entitiesToLoad) {
+          mutateDefaults(entityBootstrap, {
+            // The entities of a microservice belong to it, but the built-in ones.
+            microserviceName: ({ builtIn }, { undefinedMarker }) =>
+              !builtIn && application.applicationTypeMicroservice ? application.baseName : undefinedMarker,
+          });
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_LOADING_ENTITIES]() {
+    return this.postLoadingEntities;
+  }
+
   get preparingEachEntity() {
-    return this.asPreparingEachEntityFieldTaskGroup({
-      prepareEntity({ entity }) {
-        mutateData(entity, commonMutateEntity);
+    return this.asPreparingEachEntityTaskGroup({
+      prepareEntity({ entityDefaults }) {
+        entityDefaults(commonMutateEntity);
       },
     });
   }
@@ -89,22 +106,39 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
 
   get preparingEachEntityField() {
     return this.asPreparingEachEntityFieldTaskGroup({
-      preparing({ field }) {
-        mutateData(field, commonMutateField);
+      preparing({ fieldDefaults }) {
+        fieldDefaults(commonMutateField);
       },
     });
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
+  }
+
+  get postPreparingEachEntity() {
+    return this.asPostPreparingEachEntityTaskGroup({
+      primaryKeyJsonType({ entity }) {
+        const { primaryKey } = entity;
+        if (primaryKey) {
+          mutateDefaults(primaryKey, {
+            jsonType: ({ composite, type }) => (composite ? undefined : getJsonType(type)),
+            ...jsonTypeDerivedProperties,
+          });
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
+    return this.postPreparingEachEntity;
   }
 
   get default() {
     return this.asDefaultTaskGroup({
       postPreparingEntities({ entities }) {
         for (const entity of entities) {
-          mutateData(entity, {
-            __override__: false,
+          mutateDefaults(entity, {
             restProperties: () => [
               ...entity.fields,
               ...entity.relationships.filter(
@@ -116,7 +150,10 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
         }
       },
       hasNonBuiltInEntity({ application, entities }) {
-        application.hasNonBuiltInEntity = entities.some(e => !e.builtIn);
+        // An entity of the entities menu of the client.
+        application.hasNonBuiltInEntity = entities.some(
+          e => !e.builtInUser && !e.builtInUserManagement && !e.builtInAuthority && !e.embedded && !e.skipClient,
+        );
       },
     });
   }

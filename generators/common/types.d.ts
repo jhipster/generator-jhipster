@@ -7,7 +7,7 @@ import type {
   Options as BaseApplicationOptions,
   Source as BaseApplicationSource,
 } from '../base-application/types.ts';
-import type { PropertiesFileKeyUpdate } from '../base-core/support/index.ts';
+import type { Source as SonarSource } from '../base-simple-application/generators/sonar/types.ts';
 import type { Application as DockerApplication } from '../docker/types.ts';
 import type { Application as GitApplication, Config as GitConfig, Options as GitOptions } from '../git/types.ts';
 import type huskyCommand from '../javascript-simple-application/generators/husky/command.ts';
@@ -56,17 +56,4 @@ export type Application<E extends BaseApplicationEntity = Entity> = JavascriptAp
   LanguagesApplication<E> &
   CommonAddedApplicationProperties;
 
-type SonarRule = {
-  /** Custom rule ID */
-  ruleId: string;
-  /** SonarQube rule key */
-  ruleKey: string;
-  /** SonarQube resource pattern */
-  resourceKey: string;
-  comment?: string;
-};
-
-export type Source = BaseApplicationSource & {
-  ignoreSonarRule?: (rule: SonarRule) => void;
-  addSonarProperties?: (properties: PropertiesFileKeyUpdate[]) => void;
-};
+export type Source = BaseApplicationSource & SonarSource;

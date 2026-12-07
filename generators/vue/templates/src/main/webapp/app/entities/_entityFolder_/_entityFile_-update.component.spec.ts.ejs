@@ -17,42 +17,77 @@
  limitations under the License.
 -%>
 <%_ const tsKeyId = primaryKey.tsSampleValues[0]; _%>
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { shallowMount, type MountingOptions } from '@vue/test-utils';
-import { type RouteLocation } from 'vue-router';
-
-<%_ if (anyFieldIsTimeDerived) { _%>
-import dayjs from 'dayjs';
-import { DATE_TIME_LONG_FORMAT } from '@/shared/composables/date-format';
-<%_ } _%>
-import <%- entityAngularName %>Update from './<%- entityFileName %>-update.vue';
-import AlertService from '@/shared/alert/alert.service';
-
 <%_ const allRelationshipsThatNeedSelectOptions = Object
       .values(relationshipsByOtherEntity)
       .map(relationships => relationships.filter(rel => rel.persistableRelationship && !rel.otherEntity.embedded))
       .filter(relationships => relationships.length > 0);
+    const invalidValueFields = fields.filter(field => field.vueInvalidValue && (!field.id || builtInUserManagement || !field.autoGenerate) && !field.hidden && !(builtInUserManagement && field.readonly));
 _%>
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reactive } from 'vue';
+import { type RouteLocation } from 'vue-router';
+
+import { type MountingOptions, flushPromises, shallowMount } from '@vue/test-utils';
+import axios, { CanceledError } from 'axios';
+import { createBootstrap } from 'bootstrap-vue-next';
+<%_ if (vueFormTimeFields) { _%>
+import dayjs from 'dayjs';
+<%_ } _%>
+
+<%_ for (const [relationship] of allRelationshipsThatNeedSelectOptions) { _%>
+  <%_ if (relationship.otherEntityUser && generateBuiltInUserEntity) { _%>
+import { userServiceKey } from '@/entities/user/user.service';
+  <%_ } else if (relationship.otherEntity.entityAngularName !== entityAngularName) { _%>
+import { <%- relationship.otherEntity.entityInstance %>ServiceKey } from '@/entities/<%- relationship.otherEntity.entityClientRootFolder %><%- relationship.otherEntity.entityFolderName %>/<%- relationship.otherEntity.entityFileName %>.service';
+  <%_ } _%>
+<%_ } _%>
+import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
+import { CONSTRAINT_VIOLATION_TYPE } from '@/shared/jhipster/error.constants';
+import { contentStub, modelInputStub, triggerAll } from '@/testing/stubs';
+<%_ if (vueFormTimeFields) { _%>
+import { DATE_TIME_LONG_FORMAT } from '@/composables/date-format';
+<%_ } _%>
+
+import <%- entityAngularName %>Update from './<%- entityFileName %>-update.vue';
+import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
+import <%- entityAngularName %>Service, { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
+
 
 type <%- entityAngularName %>UpdateComponentType = InstanceType<typeof <%- entityAngularName %>Update>;
 
 let route: Partial<RouteLocation>;
 const routerGoMock = vi.fn();
+const routerReplaceMock = vi.fn();
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
-  useRouter: () => ({ go: routerGoMock }),
+  useRouter: () => ({ go: routerGoMock, replace: routerReplaceMock }),
 }));
 
-const <%- entityInstance %>Sample = { <%- primaryKey.name %>: <%- tsKeyId %> };
+const <%- entityInstance %>Sample: I<%- entityAngularName %> = { ...<%- vueTsSampleWithFullData %>, <%- primaryKey.name %>: <%- tsKeyId %> };
+<%_ for (const [{ otherEntity }] of allRelationshipsThatNeedSelectOptions) { _%>
+const <%- otherEntity.entityInstance %>Option = { <%- otherEntity.primaryKey.name %>: <%- otherEntity.primaryKey.tsSampleValues[0] %> };
+<%_ } _%>
+<%_ if (allRelationshipsThatNeedSelectOptions.length > 0) { _%>
+const <%- entityInstance %>SampleWithRelationships = {
+  ...<%- entityInstance %>Sample,
+  <%_ for (const relationship of allRelationshipsThatNeedSelectOptions.flat()) { _%>
+    <%_ if (relationship.collection) { _%>
+  <%- relationship.relationshipFieldNamePlural %>: [<%- relationship.otherEntity.entityInstance %>Option<%- relationship.relationshipSerializePrimaryKeyOnly ? `.${relationship.otherEntity.primaryKey.name}` : '' %>],
+    <%_ } else { _%>
+  <%- relationship.relationshipFieldName %>: <%- relationship.otherEntity.entityInstance %>Option,
+    <%_ } _%>
+  <%_ } _%>
+};
+<%_ } _%>
 
 describe('Component Tests', () => {
-  let mountOptions: MountingOptions<<%- entityAngularName %>UpdateComponentType>['global'];
+  let mountOptions: NonNullable<MountingOptions<<%- entityAngularName %>UpdateComponentType>['global']>;
   let alertService: AlertService;
 
   describe('<%- entityAngularName %> Management Update Component', () => {
     let comp: <%- entityAngularName %>UpdateComponentType;
-    let <%- entityInstance %>ServiceStub: any;
+    let <%- entityInstance %>ServiceStub: Record<string, Mock>;
 
     beforeEach(() => {
       route = {};
@@ -62,36 +97,40 @@ describe('Component Tests', () => {
         update: vi.fn(),
         create: vi.fn(),
       };
+<%_ if (allRelationshipsThatNeedSelectOptions.some(([relationship]) => relationship.otherEntity.entityAngularName === entityAngularName)) { _%>
+      <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ data: [<%- entityInstance %>Option] });
+<%_ } else { _%>
       <%- entityInstance %>ServiceStub.retrieve.mockResolvedValueOnce([]);
+<%_ } _%>
 
       alertService = new AlertService({
 <%_ if (enableTranslation) { _%>
-        i18n: { t: vi.fn() } as any,
+        i18n: { t: vi.fn() },
 <%_ } _%>
         toast: {
           create: vi.fn(),
-        } as any,
+        },
       });
 
       mountOptions = {
         stubs: {
           'font-awesome-icon': true,
-          'b-input-group': true,
-          'b-input-group-prepend': true,
-          'b-form-datepicker': true,
-          'b-form-input': true,
+          'b-input-group': contentStub,
+          'b-input-group-prepend': contentStub,
+          'b-form-datepicker': modelInputStub,
+          'b-form-input': modelInputStub,
         },
         provide: {
-          alertService,
-          <%- entityInstance %>Service: () => <%- entityInstance %>ServiceStub,
-<%_ for (const [relationship] of Object.values(allRelationshipsThatNeedSelectOptions)) { _%>
-  <% if (relationship.otherEntityUser && generateBuiltInUserEntity) { %>
-            userService: () => ({
-                retrieve: vi.fn().mockResolvedValue({}),
-              }),
+          [alertServiceKey as symbol]: alertService,
+          [<%- entityInstance %>ServiceKey as symbol]: () => <%- entityInstance %>ServiceStub,
+<%_ for (const [relationship] of allRelationshipsThatNeedSelectOptions) { _%>
+  <%_ if (relationship.otherEntityUser && generateBuiltInUserEntity) { _%>
+          [userServiceKey as symbol]: () => ({
+            retrieve: vi.fn().mockResolvedValue({ data: [<%- relationship.otherEntity.entityInstance %>Option] }),
+          }),
   <%_ } else if (relationship.otherEntity.entityAngularName !== entityAngularName) { _%>
-            <%- relationship.otherEntity.entityInstance %>Service: () => ({
-                retrieve: vi.fn().mockResolvedValue({}),
+            [<%- relationship.otherEntity.entityInstance %>ServiceKey as symbol]: () => ({
+                retrieve: vi.fn().mockResolvedValue({ data: [<%- relationship.otherEntity.entityInstance %>Option] }),
               }),
   <%_ } _%>
 <%_ } _%>
@@ -103,7 +142,7 @@ describe('Component Tests', () => {
       vi.resetAllMocks();
     });
 
-<%_ if (anyFieldIsTimeDerived) { _%>
+<%_ if (vueFormTimeFields) { _%>
     describe('load', () => {
       beforeEach(() => {
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -114,35 +153,146 @@ describe('Component Tests', () => {
         const date = new Date('2019-10-15T11:42:02Z');
 
         // WHEN
-        const convertedDate = comp.convertDateTimeFromServer(date);
+        const convertedDate = comp.dateFormat.convertDateTimeFromServer(date);
 
         // THEN
         expect(convertedDate).toEqual(dayjs(date).format(DATE_TIME_LONG_FORMAT));
       });
 
       it('Should not convert date if date is not present', () => {
-        expect(comp.convertDateTimeFromServer(null)).toBeNull();
+        expect(comp.dateFormat.convertDateTimeFromServer(null)).toBeNull();
       });
     });
 <%_ } _%>
 
     describe('save', () => {
+      it('Should not allow saving while the entity loads', async () => {
+        // GIVEN
+        const { promise, resolve } = Promise.withResolvers<typeof <%- entityInstance %>Sample>();
+        <%- entityInstance %>ServiceStub.find.mockReturnValue(promise);
+        route = { params: { <%- entityInstance %>Id: '123' } };
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+
+        // THEN
+        expect(wrapper.find('[data-cy="entityCreateSaveButton"]').attributes('disabled')).toBeDefined();
+
+        // WHEN
+        resolve(<%- entityInstance %>Sample);
+        await flushPromises();
+
+        // THEN
+        expect(wrapper.vm.isLoading).toBe(false);
+      });
+
       it('Should call update service on save for existing entity', async () => {
         // GIVEN
+<%_ if (!builtInUserManagement && fields.some(field => field.id && !field.autoGenerate && !field.hidden)) { _%>
+        // The primary key is given by the user: the route tells an existing entity.
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        route = {
+          params: {
+            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+          },
+        };
+<%_ } _%>
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
         comp.<%- entityInstance %> = <%- entityInstance %>Sample;
+        // The save is what is tested: the form is taken as valid, whatever the sample.
+        vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
         <%- entityInstance %>ServiceStub.update.mockResolvedValue(<%- entityInstance %>Sample);
 
         // WHEN
         comp.save();
-        await comp.$nextTick();
+        await flushPromises();
 
         // THEN
         expect(<%- entityInstance %>ServiceStub.update).toHaveBeenCalledWith(<%- entityInstance %>Sample);
         expect(comp.isSaving).toEqual(false);
       });
 
+      it('Should mark the fields of an invalid form instead of saving it', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(true);
+        const touch = vi.spyOn(comp.v$, '$touch');
+
+        // WHEN
+        await comp.save();
+
+        // THEN
+        expect(touch).toHaveBeenCalled();
+        expect(<%- entityInstance %>ServiceStub.create).not.toHaveBeenCalled();
+        expect(<%- entityInstance %>ServiceStub.update).not.toHaveBeenCalled();
+      });
+
+<%_ // The properties of the form, each one validated, the server can refuse.
+    const validatedProperties = [
+      ...entityClientFormFields.map(field => field.fieldName),
+      ...relationships.filter(relationship => relationship.persistableRelationship && !relationship.otherEntity.embedded).map(relationship => relationship.collection ? relationship.relationshipFieldNamePlural : relationship.relationshipFieldName),
+    ];
+_%>
+<%_ if (validatedProperties.length > 0) { _%>
+      it('Should show under each field the message of the server that refused it', async () => {
+        // GIVEN
+        const properties = [<%- validatedProperties.map(property => `'${property}'`).join(', ') %>];
+        vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+        vi.spyOn(alertService, 'getFieldErrorMessage').mockImplementation(({ field }) => `${field} is refused`);
+        const refused = {
+          response: {
+            status: 400,
+            data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors: properties.map(field => ({ objectName: '<%- entityInstance %>', field, message: 'is refused' })) },
+          },
+        };
+        <%- entityInstance %>ServiceStub.create.mockRejectedValue(refused);
+        <%- entityInstance %>ServiceStub.update.mockRejectedValue(refused);
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        comp.<%- entityInstance %> = { ...<%- entityInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %> };
+        await comp.$nextTick();
+        expect(comp.v$.$invalid).toBe(false);
+
+        // WHEN
+        await comp.save();
+        await flushPromises();
+
+        // THEN
+        const messages = wrapper.findAll('small.text-danger').map(error => error.text());
+        expect(properties.filter(property => !messages.includes(`${property} is refused`))).toEqual([]);
+      });
+
+      it('Should send again a form the server refused, its messages left to the rules of the client', async () => {
+        // GIVEN
+        vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+        const refused = {
+          response: {
+            status: 400,
+            data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors: [{ objectName: '<%- entityInstance %>', field: '<%- validatedProperties[0] %>', message: 'is refused' }] },
+          },
+        };
+        <%- entityInstance %>ServiceStub.create.mockRejectedValueOnce(refused).mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityInstance %>ServiceStub.update.mockRejectedValueOnce(refused).mockResolvedValue(<%- entityInstance %>Sample);
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        comp.<%- entityInstance %> = { ...<%- entityInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %> };
+        await comp.save();
+        await flushPromises();
+        // The message of the server stays until the next save.
+        expect(comp.v$.<%- validatedProperties[0] %>.$invalid).toBe(true);
+
+        // WHEN
+        await comp.save();
+        await flushPromises();
+
+        // THEN
+        expect(<%- entityInstance %>ServiceStub.create.mock.calls.length + <%- entityInstance %>ServiceStub.update.mock.calls.length).toBe(2);
+        expect(routerGoMock).toHaveBeenCalledWith(-1);
+      });
+
+<%_ } _%>
       it('Should call create service on save for new entity', async () => {
         // GIVEN
         const entity = {};
@@ -150,10 +300,12 @@ describe('Component Tests', () => {
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
         comp.<%- entityInstance %> = entity;
+        // The save is what is tested: the form is taken as valid, whatever the sample.
+        vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
 
         // WHEN
         comp.save();
-        await comp.$nextTick();
+        await flushPromises();
 
         // THEN
         expect(<%- entityInstance %>ServiceStub.create).toHaveBeenCalledWith(entity);
@@ -180,8 +332,92 @@ describe('Component Tests', () => {
         // THEN
         expect(comp.<%- entityInstance %>).toMatchObject(<%- entityInstance %>Sample);
       });
+<%_ const dateTimeField = fields.find(field => !field.id && ['Instant', 'ZonedDateTime'].includes(field.fieldType)); _%>
+<%_ if (dateTimeField) { _%>
+
+      it('Should keep the date time of the server', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue({ ...<%- entityInstance %>Sample, <%- dateTimeField.fieldName %>: '2019-10-15T11:42:02Z' });
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue([<%- entityInstance %>Sample]);
+
+        // WHEN
+        route = {
+          params: {
+            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+          },
+        };
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        await comp.$nextTick();
+
+        // THEN
+        expect(comp.<%- entityInstance %>.<%- dateTimeField.fieldName %>).toBe('2019-10-15T11:42:02Z');
+      });
+<%_ } _%>
+
+      it('Should load an entity without values', async () => {
+        // GIVEN
+        // The server gives null for a collection without values.
+        const entityWithoutValues = {
+          <%- primaryKey.name %>: <%- tsKeyId %>,
+<%_ for (const relationship of allRelationshipsThatNeedSelectOptions.flat().filter(relationship => relationship.collection)) { _%>
+          <%- relationship.relationshipFieldNamePlural %>: null,
+<%_ } _%>
+<%_ for (const field of vueEditableCollectionFields) { _%>
+          <%- field.propertyName %>: null,
+<%_ } _%>
+        };
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue(entityWithoutValues);
+
+        // WHEN
+        route = {
+          params: {
+            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+          },
+        };
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        await flushPromises();
+
+        // THEN
+<%_ if (vueEditableCollections.length > 0) { _%>
+        expect(comp.<%- entityInstance %>).toEqual({
+          ...entityWithoutValues,
+  <%_ for (const editableCollection of vueEditableCollections) { _%>
+          <%- editableCollection.propertyName %>: [],
+  <%_ } _%>
+        });
+<%_ } else { _%>
+        expect(comp.<%- entityInstance %>).toEqual(entityWithoutValues);
+<%_ } _%>
+      });
     });
 
+<%_ if (anyFieldIsBlobDerived && anyFieldHasImageContentType) { _%>
+  <%_ const { fieldName, contentTypeFieldName } = fields.find(field => field.blobContentTypeImage); _%>
+    describe('clearInputImage', () => {
+      it('Should clear the image and its content type', async () => {
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        comp.<%- entityInstance %>.<%- fieldName %> = 'AAAA';
+        comp.<%- entityInstance %>.<%- contentTypeFieldName %> = 'image/png';
+        await comp.$nextTick();
+
+        const input = document.createElement('input');
+        input.id = 'file_<%- fieldName %>';
+        input.value = 'image.png';
+        document.body.append(input);
+
+        comp.clearInputImage('<%- fieldName %>', '<%- contentTypeFieldName %>', 'file_<%- fieldName %>');
+
+        expect(comp.<%- entityInstance %>.<%- fieldName %>).toBeNull();
+        expect(comp.<%- entityInstance %>.<%- contentTypeFieldName %>).toBeNull();
+        expect(input.value).toBe('');
+        input.remove();
+      });
+    });
+
+<%_ } _%>
     describe('Previous state', () => {
       it('Should go previous state', async () => {
         <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
@@ -194,6 +430,392 @@ describe('Component Tests', () => {
 
         expect(routerGoMock).toHaveBeenCalledWith(-1);
       });
+    });
+
+    describe('Form', () => {
+<%_ if (fields.some(field => !field.hidden && !field.id)) { _%>
+      it('Should mark the fields only once they are touched', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        await comp.$nextTick();
+        expect(wrapper.findAll('.is-valid, .is-invalid, .is-touched')).toHaveLength(0);
+
+        // WHEN
+        comp.v$.$touch();
+        await comp.$nextTick();
+
+        // THEN
+        expect(wrapper.findAll('.is-touched').length).toBeGreaterThan(0);
+      });
+
+<%_ } _%>
+<%_ const blurredField = fields.find(field => !field.hidden && !field.id && !field.readonly && !field.fieldTypeLocalDate && !field.fieldTypeBinary); _%>
+<%_ if (blurredField) { _%>
+      it('Should mark a field once it is left', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        await comp.$nextTick();
+        const field = wrapper.find('[data-cy="<%- blurredField.fieldName %>"]');
+        expect(field.classes()).not.toContain('is-touched');
+
+        // WHEN
+        await field.trigger('blur');
+
+        // THEN
+        expect(field.classes()).toContain('is-touched');
+      });
+
+<%_ } _%>
+<%_ const blobField = fields.find(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.hidden); _%>
+<%_ if (blobField) { _%>
+      it('Should mark a blob once its file changes', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        await comp.$nextTick();
+        expect(comp.v$.<%- blobField.fieldName %>.$dirty).toBe(false);
+
+        // WHEN
+        await wrapper.find('#file_<%- blobField.fieldName %>').trigger('change');
+
+        // THEN
+        expect(comp.v$.<%- blobField.fieldName %>.$dirty).toBe(true);
+      });
+
+<%_ } _%>
+<%_ const blurredRelationship = allRelationshipsThatNeedSelectOptions.flat()[0]; _%>
+<%_ if (blurredRelationship) { _%>
+  <%_ const blurredRelationshipProperty = blurredRelationship.collection ? blurredRelationship.relationshipFieldNamePlural : blurredRelationship.relationshipFieldName; _%>
+      it('Should mark a relationship once its select is left', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        await comp.$nextTick();
+        expect(comp.v$.<%- blurredRelationshipProperty %>.$dirty).toBe(false);
+
+        // WHEN
+        await wrapper.find('select[data-cy="<%- blurredRelationship.relationshipFieldName %>"]').trigger('blur');
+
+        // THEN
+        expect(comp.v$.<%- blurredRelationshipProperty %>.$dirty).toBe(true);
+      });
+
+<%_ } _%>
+<%_ if (fields.some(field => !field.id && field.fieldValidationRequired) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
+      it('Should show the validation errors', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        // WHEN
+        comp.v$.$touch();
+        await comp.$nextTick();
+
+        // THEN
+        expect(comp.v$.$invalid).toBe(true);
+        expect(wrapper.findAll('.text-danger').length).toBeGreaterThan(0);
+      });
+
+<%_ } _%>
+<%_ if (invalidValueFields.length > 0) { _%>
+      it('Should show the errors of invalid values', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        // WHEN
+        Object.assign(comp.<%- entityInstance %>, {
+  <%_ for (const field of invalidValueFields) { _%>
+          <%- field.fieldName %>: <%- field.vueInvalidValue %>,
+  <%_ } _%>
+        });
+        comp.v$.$touch();
+        await comp.$nextTick();
+
+        // THEN
+  <%_ for (const field of invalidValueFields) { _%>
+        expect(comp.v$.<%- field.fieldName %>.$invalid).toBe(true);
+  <%_ } _%>
+        expect(wrapper.findAll('.text-danger').length).toBeGreaterThanOrEqual(<%- invalidValueFields.length %>);
+      });
+
+<%_ } _%>
+      it('Should edit and save the entity from the form', async () => {
+        // GIVEN
+        // A copy: the inputs change the entity, the sample of the other tests stays as it is.
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue({ ...<%- entityInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %> });
+        <%- entityInstance %>ServiceStub.update.mockResolvedValue(<%- entityInstance %>Sample);
+        route = {
+          params: {
+            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+          },
+        };
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        await flushPromises();
+<%_ if (fields.some(field => field.blobContentTypeAny)) { _%>
+        vi.stubGlobal('atob', () => '');
+        const open = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+<%_ } _%>
+
+        // WHEN
+        await triggerAll(wrapper, 'input:not([type="file"]), textarea', 'input');
+        await triggerAll(wrapper, 'input, select', 'change');
+        await triggerAll(wrapper, 'input, select, textarea', 'blur');
+<%_ if (fields.some(field => field.blobContentTypeAny)) { _%>
+        await triggerAll(wrapper, 'a', 'click');
+<%_ } _%>
+        await triggerAll(wrapper, 'button[type="button"]', 'click');
+        // The save is what is tested: the form is taken as valid, whatever the values the inputs took.
+        vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        // THEN
+        expect(<%- entityInstance %>ServiceStub.update).toHaveBeenCalled();
+        expect(routerGoMock).toHaveBeenCalledWith(-1);
+<%_ if (fields.some(field => field.blobContentTypeAny)) { _%>
+        expect(open).toHaveBeenCalled();
+<%_ } _%>
+      });
+    });
+
+<%_ if (builtInUserManagement) { _%>
+    describe('Login validation', () => {
+      it.each(['jhi', 'jhi@pster.net', 'jhi+tag@pster.net', 'jhi.pster@mail.pster.net'])('Should accept the login %s', async login => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        // WHEN
+        comp.<%- entityInstance %>.login = login;
+        await comp.$nextTick();
+
+        // THEN
+        expect(comp.v$.login.$invalid).toBe(false);
+      });
+
+      it('Should reject a login with invalid characters', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        // WHEN
+        comp.<%- entityInstance %>.login = 'jhi pster';
+        await comp.$nextTick();
+
+        // THEN
+        expect(comp.v$.login.$invalid).toBe(true);
+      });
+    });
+
+<%_ } _%>
+    describe('Route changes', () => {
+      it('Should load again when the id of the route changes', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        route = reactive({ params: { <%- entityInstance %>Id: '123' } });
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        await flushPromises();
+
+        // WHEN
+        route.params = { <%- entityInstance %>Id: '456' };
+        await flushPromises();
+
+        // THEN
+        expect(<%- entityInstance %>ServiceStub.find.mock.calls.map(([id]) => id)).toEqual(['123', '456']);
+        expect(<%- entityInstance %>ServiceStub.find.mock.calls[0][1].signal.aborted).toBe(true);
+
+        // WHEN
+        route.params = {};
+        await flushPromises();
+
+        // THEN
+        expect(wrapper.vm.<%- entityInstance %>.<%- primaryKey.name %>).toBeUndefined();
+      });
+
+      it('Should leave the fields untouched when the id of the route changes', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        route = reactive({ params: { <%- entityInstance %>Id: '123' } });
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        await flushPromises();
+        wrapper.vm.v$.$touch();
+        expect(wrapper.vm.v$.$anyDirty).toBe(true);
+
+        // WHEN
+        route.params = { <%- entityInstance %>Id: '456' };
+        await flushPromises();
+
+        // THEN
+        expect(wrapper.vm.v$.$anyDirty).toBe(false);
+      });
+<%_ if (validatedProperties.length > 0) { _%>
+
+      it('Should leave out the messages of the server of the other entity when the id of the route changes', async () => {
+        // GIVEN
+        vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+        const refused = {
+          response: {
+            status: 400,
+            data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors: [{ objectName: '<%- entityInstance %>', field: '<%- validatedProperties[0] %>', message: 'is refused' }] },
+          },
+        };
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %>);
+        <%- entityInstance %>ServiceStub.create.mockRejectedValue(refused);
+        <%- entityInstance %>ServiceStub.update.mockRejectedValue(refused);
+        route = reactive({ params: { <%- entityInstance %>Id: '123' } });
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        await flushPromises();
+        await wrapper.vm.save();
+        await flushPromises();
+        expect(wrapper.vm.v$.<%- validatedProperties[0] %>.$externalResults).not.toEqual([]);
+
+        // WHEN
+        route.params = { <%- entityInstance %>Id: '456' };
+        await flushPromises();
+
+        // THEN
+        expect(wrapper.vm.v$.<%- validatedProperties[0] %>.$externalResults).toEqual([]);
+      });
+<%_ } _%>
+
+      it('Should not show the error of an aborted load', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.find.mockRejectedValue(new CanceledError());
+        const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+        route = { params: { <%- entityInstance %>Id: '123' } };
+
+        // WHEN
+        shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(showHttpError).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('Errors and defaults', () => {
+      it('Should leave for the page not found when the entity to update does not exist', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 404 } });
+        const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+        route = { params: { <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %> } };
+
+        // WHEN
+        shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(routerReplaceMock).toHaveBeenCalledWith({ name: 'NotFound' });
+        expect(showHttpError).not.toHaveBeenCalledWith({ status: 404 });
+      });
+
+      it('Should show the error of a failed load', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 500 } });
+        const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+        route = {
+          params: {
+            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+          },
+        };
+
+        // WHEN
+        shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(showHttpError).toHaveBeenCalledWith({ status: 500 });
+      });
+
+      it('Should show the error of a failed save', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.update.mockRejectedValue({ response: { status: 500 } });
+        <%- entityInstance %>ServiceStub.create.mockRejectedValue({ response: { status: 500 } });
+        const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        // WHEN
+        comp.<%- entityInstance %> = <%- entityInstance %>Sample;
+        // The save is what is tested: the form is taken as valid, whatever the sample.
+        vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
+        comp.save();
+        await flushPromises();
+        comp.<%- entityInstance %> = {};
+        vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
+        comp.save();
+        await flushPromises();
+
+        // THEN
+        expect(showHttpError).toHaveBeenCalledTimes(2);
+        expect(comp.isSaving).toBe(false);
+      });
+
+<%_ if (allRelationshipsThatNeedSelectOptions.length > 0) { _%>
+      it('Should show the error of a failed load of the relationships', async () => {
+        // GIVEN
+        const failedRetrieve = () => ({ retrieve: vi.fn().mockRejectedValue({ response: { status: 500 } }) });
+        <%- entityInstance %>ServiceStub.retrieve.mockRejectedValue({ response: { status: 500 } });
+        const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+
+        // WHEN
+        shallowMount(<%- entityAngularName %>Update, {
+          global: {
+            ...mountOptions,
+            provide: {
+              ...mountOptions.provide,
+  <%_ for (const [relationship] of allRelationshipsThatNeedSelectOptions) { _%>
+    <%_ if (relationship.otherEntityUser && generateBuiltInUserEntity) { _%>
+              [userServiceKey as symbol]: failedRetrieve,
+    <%_ } else if (relationship.otherEntity.entityAngularName !== entityAngularName) { _%>
+              [<%- relationship.otherEntity.entityInstance %>ServiceKey as symbol]: failedRetrieve,
+    <%_ } _%>
+  <%_ } _%>
+            },
+          },
+        });
+        await flushPromises();
+
+        // THEN
+        expect(showHttpError).toHaveBeenCalledTimes(<%- allRelationshipsThatNeedSelectOptions.length %>);
+        expect(showHttpError).toHaveBeenCalledWith({ status: 500 });
+      });
+
+<%_ } _%>
+      it('Should use the default services', async () => {
+        // GIVEN
+        const get = vi.spyOn(axios, 'get').mockResolvedValue({ headers: {}, data: [] });
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: { ...mountOptions, provide: {}, plugins: [createBootstrap()] } });
+        await flushPromises();
+
+        // THEN
+        expect(wrapper.vm.<%- entityInstance %>Service()).toBeInstanceOf(<%- entityAngularName %>Service);
+        expect(wrapper.vm.alertService).toBeInstanceOf(AlertService);
+<%_ if (anyFieldIsLocalDate) { _%>
+        expect(wrapper.vm.currentLanguage).toBe(navigator.language);
+<%_ } _%>
+        get.mockRestore();
+      });
+<%_ if (anyFieldIsLocalDate) { _%>
+
+      it('Should default to the native language', () => {
+        // GIVEN
+        const language = vi.spyOn(navigator, 'language', 'get').mockReturnValue(undefined as unknown as string);
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+
+        // THEN
+        expect(wrapper.vm.currentLanguage).toBe('<%- nativeLanguage %>');
+        language.mockRestore();
+      });
+<%_ } _%>
     });
   });
 });

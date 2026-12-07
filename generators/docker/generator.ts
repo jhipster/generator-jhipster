@@ -17,18 +17,23 @@
  * limitations under the License.
  */
 
-import { intersection } from 'lodash-es';
+import intersection from 'lodash-es/intersection.js';
 
-import { stringHashCode } from '../../lib/utils/index.ts';
+import { mutateDefaults, stringHashCode } from '../../lib/utils/index.ts';
 import { createFaker } from '../base-application/support/index.ts';
 import BaseApplicationGenerator from '../base-simple-application/index.ts';
 import type { Application as SpringDataRelationalApplication } from '../spring-boot/generators/data-relational/index.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../spring-boot/generators/data-relational/support/index.ts';
 import type { Application as SpringBootApplication } from '../spring-boot/index.ts';
 
-import { SERVICE_COMPLETED_SUCCESSFULLY, SERVICE_HEALTHY } from './constants.ts';
+import { SERVICE_HEALTHY } from './constants.ts';
 import { dockerFiles } from './files.ts';
-import { createDockerComposeFile, createDockerExtendedServices } from './support/index.ts';
+import {
+  createDockerComposeFile,
+  createDockerExtendedServices,
+  flowHealthcheckCommands,
+  getApplicationKeycloakRealm,
+} from './support/index.ts';
 import type {
   Application as DockerApplication,
   Config as DockerConfig,
@@ -66,6 +71,7 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
           const faker = await createFaker();
           faker.seed(stringHashCode(application.baseName));
           application.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
+          Object.assign(application, getApplicationKeycloakRealm(application));
         }
         if (application.searchEngineElasticsearch) {
           dockerServices.push('elasticsearch');
@@ -101,6 +107,30 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
         ) {
           dockerServices.push(application.prodDatabaseType);
         }
+      },
+      packageJsonScripts({ application }) {
+        // The scripts of the root package.json that do not depend on the files written, written by javascript-simple-application:
+        // a script already set, by a blueprint, is kept.
+        const { databaseType, databaseTypeSql, prodDatabaseType, dockerServicesDir } = application;
+        const dbType = databaseTypeSql ? prodDatabaseType : databaseType;
+        const dbDockerFile = `${dockerServicesDir}${dbType}.yml`;
+        mutateDefaults(
+          application.packageJsonScripts,
+          application.dockerServices.includes(dbType!) ?
+            {
+              'docker:db:up': `docker compose -f ${dbDockerFile} up --wait`,
+              'docker:db:down': `docker compose -f ${dbDockerFile} down -v`,
+              // Waits for the migration.
+              ...(application.databaseTypeCassandra ? { 'postservices:up': 'sleep 10' } : {}),
+            }
+          : { 'docker:db:up': `echo "Docker for db ${dbType} not configured for application ${application.baseName}"` },
+          {
+            'app:up': `docker compose -f ${dockerServicesDir}app.yml up --wait`,
+            'ci:e2e:prepare:docker': 'npm run services:up --if-present && docker ps -a',
+            'ci:e2e:prepare': 'npm run ci:e2e:prepare:docker',
+            'ci:e2e:teardown': 'npm run ci:e2e:teardown:docker --if-present',
+          },
+        );
       },
       addAppServices({ application, source }) {
         const writeInitialServicesFile = () => {
@@ -167,6 +197,16 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
               `${application.dockerServicesDir}cassandra/scripts/execute-cql.sh`,
             ],
           ],
+          '9.5.1': [
+            // The cql loader was removed, the applications that used it moved to liquibase
+            [
+              application.databaseTypeCassandra,
+              `${application.dockerServicesDir}cassandra-migration.yml`,
+              `${application.dockerServicesDir}cassandra/Cassandra-Migration.Dockerfile`,
+              `${application.dockerServicesDir}cassandra/scripts/autoMigrate.sh`,
+              `${application.dockerServicesDir}cassandra/scripts/execute-cql.sh`,
+            ],
+          ],
         });
       },
       async writeDockerFiles({ application }) {
@@ -174,6 +214,14 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
           sections: dockerFiles,
           context: application,
         });
+      },
+      writeDockerComposeFiles({ application }) {
+        // The files were written from their templates: the data of the application is merged into them.
+        for (const [fileName, { data }] of Object.entries(application.dockerComposeFiles)) {
+          const destination = `${application.dockerServicesDir}${fileName}.yml`;
+          this.mergeDestinationYaml(destination, data);
+          this.editFile(destination, flowHealthcheckCommands);
+        }
       },
     });
   }
@@ -184,22 +232,10 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
-      async dockerServices({ application, source }) {
+      dockerServices({ application, source }) {
         if (application.dockerServices.includes('cassandra')) {
           const serviceName = application.databaseType!;
-          if (application.databaseMigrationLoader) {
-            source.addDockerExtendedServiceToApplicationAndServices!(
-              { serviceName },
-              { serviceFile: './cassandra.yml', serviceName: 'cassandra-migration' },
-            );
-            source.addDockerDependencyToApplication!(
-              { serviceName, condition: SERVICE_HEALTHY },
-              { serviceName: 'cassandra-migration', condition: SERVICE_COMPLETED_SUCCESSFULLY },
-            );
-          } else {
-            source.addDockerExtendedServiceToApplicationAndServices!({ serviceName });
-            source.addDockerDependencyToApplication!({ serviceName, condition: SERVICE_HEALTHY });
-          }
+          source.addDockerExtendedServiceToApplicationAndServices!({ serviceName });
         }
 
         for (const serviceName of intersection(['postgresql', 'mysql', 'mariadb', 'mssql'], application.dockerServices)) {
@@ -207,7 +243,6 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
           const profiles = application.prodDatabaseType === application.devDatabaseType ? undefined : ['', 'prod'];
           source.addDockerExtendedServiceToApplication!({ serviceName });
           source.addDockerExtendedServiceToServices!({ serviceName, additionalConfig: { profiles } });
-          source.addDockerDependencyToApplication!({ serviceName, condition: SERVICE_HEALTHY });
         }
 
         for (const serviceName of intersection(
@@ -215,7 +250,6 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
           application.dockerServices,
         )) {
           source.addDockerExtendedServiceToApplicationAndServices!({ serviceName });
-          source.addDockerDependencyToApplication!({ serviceName, condition: SERVICE_HEALTHY });
         }
 
         for (const serviceName of application.dockerServices.filter(service => ['redis', 'memcached', 'pulsar'].includes(service))) {
@@ -237,8 +271,6 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
               depends_on,
             },
           });
-
-          source.addDockerDependencyToApplication!({ serviceName: 'jhipster-registry', condition: SERVICE_HEALTHY });
         }
         if (application.dockerServices.includes('consul')) {
           source.addDockerExtendedServiceToApplicationAndServices!(
@@ -253,41 +285,6 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
 
       packageJsonScripts({ application }) {
         const scriptsStorage = this.packageJson.createStorage('scripts');
-        const { databaseType, databaseTypeSql, prodDatabaseType, prodDatabaseTypeOracle } = application;
-        let postServicesSleep;
-
-        if (databaseTypeSql) {
-          if (prodDatabaseTypeOracle) {
-            scriptsStorage.set(
-              'docker:db:up',
-              `echo "Docker for db ${prodDatabaseType} not configured for application ${application.baseName}"`,
-            );
-          } else {
-            const dockerFile = `${application.dockerServicesDir}${prodDatabaseType}.yml`;
-            scriptsStorage.set({
-              'docker:db:up': `docker compose -f ${dockerFile} up --wait`,
-              'docker:db:down': `docker compose -f ${dockerFile} down -v`,
-            });
-          }
-        } else {
-          const dockerFile = `${application.dockerServicesDir}${databaseType}.yml`;
-          if (this.fs.exists(this.destinationPath(dockerFile))) {
-            scriptsStorage.set({
-              'docker:db:up': `docker compose -f ${dockerFile} up --wait`,
-              'docker:db:down': `docker compose -f ${dockerFile} down -v`,
-            });
-            if (application.databaseTypeCassandra) {
-              // Wait for migration
-              postServicesSleep = 10;
-            }
-          } else {
-            scriptsStorage.set(
-              'docker:db:up',
-              `echo "Docker for db ${databaseType} not configured for application ${application.baseName}"`,
-            );
-          }
-        }
-
         ['keycloak', 'elasticsearch', 'kafka', 'consul', 'redis', 'memcached', 'jhipster-registry'].forEach(dockerConfig => {
           const dockerFile = `${application.dockerServicesDir}${dockerConfig}.yml`;
           if (this.fs.exists(this.destinationPath(dockerFile))) {
@@ -296,35 +293,24 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
           }
         });
 
-        if (postServicesSleep) {
-          scriptsStorage.set({
-            'postservices:up': `sleep ${postServicesSleep}`,
-          });
-        }
         if (this.hasServicesFile) {
           scriptsStorage.set({
             'services:up': `docker compose -f ${application.dockerServicesDir}services.yml up --wait`,
             'ci:e2e:teardown:docker': `docker compose -f ${application.dockerServicesDir}services.yml down -v && docker ps -a`,
           });
         }
-        scriptsStorage.set({
-          'app:up': `docker compose -f ${application.dockerServicesDir}app.yml up --wait`,
-          'ci:e2e:prepare:docker': 'npm run services:up --if-present && docker ps -a',
-          'ci:e2e:prepare': 'npm run ci:e2e:prepare:docker',
-          'ci:e2e:teardown': 'npm run ci:e2e:teardown:docker --if-present',
-        });
       },
     });
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.asPostWritingTaskGroup(this.delegateToBlueprint ? {} : this.postWriting);
+    return this.postWriting;
   }
 
   get end() {
     return this.asEndTaskGroup({
-      async dockerComposeUp({ control }) {
-        if (!control.environmentHasDockerCompose) {
+      dockerComposeUp({ control }) {
+        if (!this.skipChecks && !control.environmentHasDockerCompose) {
           this.log('');
           this.log.warn(
             'Docker Compose V2 is not installed on your computer. Some features may not work as expected. Read https://docs.docker.com/compose/install/',
@@ -332,6 +318,10 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
         }
       },
     });
+  }
+
+  get [BaseApplicationGenerator.END]() {
+    return this.end;
   }
 
   /**

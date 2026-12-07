@@ -17,11 +17,13 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
-import { createRuntime } from '../../runtime.ts';
+import { tokenMatcher } from 'chevrotain';
 
-const { lexer: JDLLexer } = createRuntime();
+import { getDefaultRuntime } from '../../../../jdl-config/jdl-runtime.ts';
+
+const { lexer: JDLLexer } = getDefaultRuntime();
 
 describe('jdl - JDLLexer', () => {
   describe('when passing a valid JDL input', () => {
@@ -60,6 +62,54 @@ describe('jdl - JDLLexer', () => {
       expect(tokens[12].image).toBe('positionDuration');
       expect(tokens[13].image).toBe('Duration');
       expect(tokens[14].image).toBe('}');
+    });
+  });
+
+  describe('when a keyword is a prefix of a name', () => {
+    it('should lex the name as an identifier', () => {
+      // Keywords match whole words only, so a keyword does not take the start of a longer name.
+      const { tokens, errors } = JDLLexer.tokenize('entityName entity enumeration');
+      expect(errors).toHaveLength(0);
+      expect(tokens.map(token => token.tokenType.name)).toEqual(['IDENTIFIER', 'ENTITY', 'IDENTIFIER']);
+    });
+
+    it('should lex the options as identifiers', () => {
+      // The lexer knows no option: the option statements and the config keys are names, checked against the definitions.
+      const { tokens, errors } = JDLLexer.tokenize('dto A with mapstruct');
+      expect(errors).toHaveLength(0);
+      expect(tokens.map(token => token.tokenType.name)).toEqual(['IDENTIFIER', 'IDENTIFIER', 'WITH', 'IDENTIFIER']);
+    });
+
+    it('should lex a keyword as a name too', () => {
+      // A keyword is a NAME by category, so it may be a field name, a config key or a value.
+      const { tokens, errors } = JDLLexer.tokenize('entity');
+      expect(errors).toHaveLength(0);
+      expect(tokenMatcher(tokens[0], getDefaultRuntime().tokens.NAME)).toBe(true);
+    });
+  });
+
+  describe('when passing comments and directives', () => {
+    it('should lex them apart from the tokens', () => {
+      const { tokens, groups, errors } = JDLLexer.tokenize('#fill: #eee\n// a / b\nentity /* c */ A');
+      expect(errors).toHaveLength(0);
+      expect(tokens.map(token => token.tokenType.name)).toEqual(['ENTITY', 'IDENTIFIER']);
+      expect(groups.comments.map(token => [token.tokenType.name, token.image])).toEqual([
+        ['DIRECTIVE', '#fill: #eee'],
+        ['LINE_COMMENT', '// a / b'],
+        ['BLOCK_COMMENT', '/* c */'],
+      ]);
+    });
+
+    it('should lex a directive only at the start of a line', () => {
+      const { errors } = JDLLexer.tokenize('entity A #fill');
+      expect(errors.map(error => error.message)).toEqual([expect.stringContaining('->#<-')]);
+    });
+
+    it('should end a pattern before a comment', () => {
+      const { tokens, groups, errors } = JDLLexer.tokenize('pattern(/a\\/b/) // c/');
+      expect(errors).toHaveLength(0);
+      expect(tokens.map(token => token.image)).toEqual(['pattern', '(', '/a\\/b/', ')']);
+      expect(groups.comments.map(token => token.image)).toEqual(['// c/']);
     });
   });
 

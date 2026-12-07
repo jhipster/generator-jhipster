@@ -16,16 +16,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
 import { cacheTypes, databaseTypes, searchEngineTypes, serviceDiscoveryTypes } from '../../lib/jhipster/index.ts';
-import { shouldSupportFeatures } from '../../test/support/tests.ts';
 import { matchElasticSearchDocker } from '../spring-boot/generators/data-elasticsearch/__test-support/elastic-search-matcher.ts';
 
 import { matchConsul, matchEureka } from './__test-support/service-discovery-matcher.ts';
 import Generator from './index.ts';
 
+import { shouldSupportFeatures } from '#test-support';
 import {
   buildSamplesFromMatrix,
   buildServerMatrix,
@@ -76,6 +76,7 @@ describe(`generator - ${generator}`, () => {
 
   Object.entries(testSamples).forEach(([name, sampleConfig]) => {
     const { searchEngine, serviceDiscoveryType } = sampleConfig;
+    const dbType = (sampleConfig.prodDatabaseType ?? sampleConfig.databaseType) as string;
 
     describe(name, () => {
       before(async () => {
@@ -87,6 +88,17 @@ describe(`generator - ${generator}`, () => {
       });
       it('should match app.yml snapshot', () => {
         expect(runResult.getSnapshot('**/app.yml')).toMatchSnapshot();
+      });
+      it('should write the database docker scripts', () => {
+        // Written to the root package.json by javascript-simple-application, which this generator alone does not run.
+        const scripts = (runResult.application as unknown as { packageJsonScripts: Record<string, string> }).packageJsonScripts;
+        if (dbType === ORACLE) {
+          expect(scripts['docker:db:up']).toBe('echo "Docker for db oracle not configured for application jhipster"');
+          expect(scripts['docker:db:down']).toBeUndefined();
+        } else {
+          expect(scripts['docker:db:up']).toBe(`docker compose -f src/main/docker/${dbType}.yml up --wait`);
+          expect(scripts['docker:db:down']).toBe(`docker compose -f src/main/docker/${dbType}.yml down -v`);
+        }
       });
       describe('searchEngine', () => {
         const elasticsearch = searchEngine === ELASTICSEARCH;
@@ -111,6 +123,68 @@ describe(`generator - ${generator}`, () => {
       it('should not generate any file inside src/', () => {
         expect(Object.keys(runResult.getStateSnapshot('**/src/**'))).toHaveLength(0);
       });
+    });
+  });
+  describe('with a healthcheck command', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withSharedApplication({ dockerApplicationHealthcheckCommand: 'wget -qO- http://localhost:8080/management/health' })
+        .withJHipsterConfig();
+    });
+
+    it('should check the health of the application with the command', () => {
+      expect(runResult.fs.read(`${runResult.cwd}/src/main/docker/app.yml`)).toContain(
+        "test: [ 'CMD-SHELL', 'wget -qO- http://localhost:8080/management/health' ]",
+      );
+      expect((runResult.application! as any).dockerComposeFiles.app.deploymentServices.jhipster.healthcheck.test).toEqual([
+        'CMD-SHELL',
+        'wget -qO- http://localhost:8080/management/health',
+      ]);
+    });
+  });
+  describe('deployment services', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ prodDatabaseType: POSTGRESQL, cacheProvider: REDIS, authenticationType: 'oauth2' });
+    });
+
+    it('should name the services of the application with the prefix, the shared ones unprefixed', () => {
+      const { dockerComposeFiles } = runResult.application! as any;
+      expect(Object.keys(dockerComposeFiles.postgresql.deploymentServices)).toEqual(['jhipster-postgresql']);
+      expect(dockerComposeFiles.app.deploymentServices.jhipster.depends_on).toEqual({
+        'jhipster-postgresql': { condition: 'service_healthy' },
+        keycloak: { condition: 'service_healthy' },
+      });
+    });
+
+    it('should give the application the hosts of the deployment', () => {
+      const { environment } = (runResult.application! as any).dockerComposeFiles.app.deploymentServices.jhipster;
+      expect(environment).toContain('SPRING_DATASOURCE_URL=jdbc:postgresql://jhipster-postgresql:5432/jhipster');
+      expect(environment).toContain('JHIPSTER_CACHE_REDIS_SERVER=redis://jhipster-redis:6379');
+    });
+
+    it('should keep the hosts of the services in the docker compose files of the application', () => {
+      const app = runResult.fs.read(`${runResult.cwd}/src/main/docker/app.yml`);
+      expect(app).toContain('SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/jhipster');
+      expect(app).toMatch(/^ {6}postgresql:$/m);
+    });
+  });
+
+  describe('with oauth2AppSchemes', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ authenticationType: 'oauth2', oauth2AppSchemes: ['exp', 'com.mycompany.app'] });
+    });
+
+    it('should allow the app schemes as redirect URIs of the web_app client', () => {
+      const realm = JSON.parse(
+        runResult.getSnapshot('**/jhipster-realm.json')['src/main/docker/realm-config/jhipster-realm.json'].contents!,
+      );
+      const webApp = realm.clients.find((client: { clientId: string }) => client.clientId === 'web_app');
+      expect(webApp.redirectUris).toEqual(expect.arrayContaining(['exp:*', 'com.mycompany.app:*']));
     });
   });
 });

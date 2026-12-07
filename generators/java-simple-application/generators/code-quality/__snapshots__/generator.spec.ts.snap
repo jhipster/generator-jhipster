@@ -235,6 +235,23 @@ exports[`generator - java-simple-application:code-quality with defaults options 
   "addSonarProperties": [
     [
       {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.test.inclusions",
+        "value": "src/test/**/*.*",
+        "valueSep": ", ",
+      },
+    ],
+    [
+      {
         "key": "sonar.coverage.jacoco.xmlReportPaths",
         "value": "target/site/**/jacoco*.xml",
       },
@@ -312,6 +329,23 @@ exports[`generator - java-simple-application:code-quality with gradle build tool
     },
   ],
   "addSonarProperties": [
+    [
+      {
+        "key": "sonar.sources",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.tests",
+        "value": "src",
+        "valueSep": ", ",
+      },
+      {
+        "key": "sonar.test.inclusions",
+        "value": "src/test/**/*.*",
+        "valueSep": ", ",
+      },
+    ],
     [
       {
         "key": "sonar.coverage.jacoco.xmlReportPaths",

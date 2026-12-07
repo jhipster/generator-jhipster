@@ -110,7 +110,8 @@ public class PersistentTokenRememberMeServices extends AbstractRememberMeService
 
     @Override
     protected UserDetails processAutoLoginCookie(String[] cookieTokens, HttpServletRequest request, HttpServletResponse response) {
-        synchronized (this) { // prevent 2 authentication requests from the same user in parallel
+        synchronized (this) {
+            // prevent 2 authentication requests from the same user in parallel
             String login = null;
             UpgradedRememberMeToken upgradedToken = upgradedTokenCache.get(cookieTokens[0]);
             if (upgradedToken != null) {
@@ -241,7 +242,6 @@ public class PersistentTokenRememberMeServices extends AbstractRememberMeService
         }
         PersistentToken token = optionalToken.orElseThrow();
         // We have a match for this user/series combination
-        LOG.info("presentedToken={} / tokenValue={}", presentedToken, token.getTokenValue());
         if (!presentedToken.equals(token.getTokenValue())) {
             // Token doesn't match series value. Delete this session and throw an exception.
 <%_ if (databaseTypeSql) { _%>
@@ -250,8 +250,7 @@ public class PersistentTokenRememberMeServices extends AbstractRememberMeService
 <%_ if (databaseTypeMongodb || databaseTypeCouchbase) { _%>
             persistentTokenRepository.delete(token);
 <%_ } _%>
-            throw new CookieTheftException("Invalid remember-me token (Series/token) mismatch. Implies previous " +
-                "cookie theft attack.");
+            throw new CookieTheftException("Invalid remember-me token (Series/token) mismatch. Implies previous " + "cookie theft attack.");
         }
 <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
         if (token.getTokenDate().plusDays(TOKEN_VALIDITY_DAYS).isBefore(LocalDate.now())) {

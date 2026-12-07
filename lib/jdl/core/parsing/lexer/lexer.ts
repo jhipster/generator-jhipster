@@ -19,22 +19,37 @@
 
 import { type ITokenConfig, Lexer, type TokenType } from 'chevrotain';
 
-import { relationshipOptions } from '../../built-in-options/index.ts';
-import { JDL_STRING_PATTERN } from '../../utils/jdl-string.ts';
-
-import OptionTokens from './option-tokens.ts';
 import RelationshipTypeTokens from './relationship-type-tokens.ts';
-import { BINARY_OPTION, NAME, UNARY_OPTION } from './shared-tokens.ts';
+import { IDENTIFIER, NAME } from './shared-tokens.ts';
 import createTokenFromConfigCreator from './token-creator.ts';
 import ValidationTokens from './validation-tokens.ts';
 
-type TokenParam = { categoryToken: TokenType; tokens: TokenType[] };
+/** The lexing group of the comments and directives: kept out of the parser input, returned apart for tools. */
+export const COMMENTS_GROUP = 'comments';
 
-export const buildTokens = (tokens: { applicationTokens: TokenParam; deploymentTokens: TokenParam }) => {
-  const { applicationTokens, deploymentTokens } = tokens;
+const DIRECTIVE = /#[^\n\r\u2028\u2029]*/y;
+
+/** A directive, `#` up to the end of the line, only at the start of a line. */
+function matchDirective(text: string, offset: number): RegExpExecArray | null {
+  const previous = offset === 0 ? undefined : text[offset - 1];
+  if (previous !== undefined && !'\n\r\u2028\u2029'.includes(previous)) return null;
+  DIRECTIVE.lastIndex = offset;
+  return DIRECTIVE.exec(text);
+}
+
+export type JDLTokens = {
+  /** The tokens the parser refers to by name. */
+  tokens: Record<string, TokenType>;
+  /** The tokens in lexing order. */
+  list: TokenType[];
+};
+
+/**
+ * The tokens of the jdl: its structure only. The lexer knows no option: the config and deployment keys, the entity and
+ * relationship option keywords are names, checked against the definitions once parsed.
+ */
+export const buildTokens = (): JDLTokens => {
   const _tokens: Record<string, TokenType> = {};
-
-  const { BUILT_IN_ENTITY } = relationshipOptions;
 
   function createTokenFromConfig(config: ITokenConfig) {
     const newToken = createTokenFromConfigCreator(config);
@@ -47,12 +62,6 @@ export const buildTokens = (tokens: { applicationTokens: TokenParam; deploymentT
     name: 'BOOLEAN',
     pattern: Lexer.NA,
   });
-
-  // Category for the Application Configuration key names
-  const CONFIG_KEY = applicationTokens.categoryToken;
-
-  // Category For the Application deployment key names
-  const DEPLOYMENT_KEY = deploymentTokens.categoryToken;
 
   createTokenFromConfig({
     name: 'WHITESPACE',
@@ -67,30 +76,24 @@ export const buildTokens = (tokens: { applicationTokens: TokenParam; deploymentT
     pattern: /\/\*\*([\s\S]*?)\*\//,
   });
 
-  // Comments
   createTokenFromConfig({
     name: 'BLOCK_COMMENT',
     pattern: /\/\*([\s\S]*?)\*\//,
-    group: Lexer.SKIPPED,
+    group: COMMENTS_GROUP,
   });
-
+  // Before REGEX, which would read `// a /` as a pattern.
   createTokenFromConfig({
     name: 'LINE_COMMENT',
-    pattern: /\/\/[^\n\r]*/,
-    group: Lexer.SKIPPED,
+    pattern: /\/\/[^\n\r\u2028\u2029]*/,
+    group: COMMENTS_GROUP,
   });
-
+  // A line starting with `#` is a directive for other tools (JDL Studio), ignored by the jdl.
   createTokenFromConfig({
     name: 'DIRECTIVE',
-    pattern: (text, offset) => {
-      if (offset > 0 && !/[\n\r\u2028\u2029]/.test(text[offset - 1])) {
-        return null;
-      }
-      return /^#[^\n\r\u2028\u2029]*/.exec(text.slice(offset));
-    },
+    pattern: { exec: matchDirective },
     start_chars_hint: ['#'],
     line_breaks: false,
-    group: Lexer.SKIPPED,
+    group: COMMENTS_GROUP,
   });
 
   // Constants
@@ -98,24 +101,7 @@ export const buildTokens = (tokens: { applicationTokens: TokenParam; deploymentT
   createTokenFromConfig({ name: 'CONFIG', pattern: 'config' });
   createTokenFromConfig({ name: 'ENTITIES', pattern: 'entities' });
 
-  applicationTokens.tokens.forEach(token => {
-    _tokens[token.name] = token;
-  });
-
-  // application must appear AFTER "applicationType" due to shorter common prefix.
   createTokenFromConfig({ name: 'APPLICATION', pattern: 'application' });
-
-  // this is used in application config and deployment
-  createTokenFromConfig({
-    name: 'SERVICE_DISCOVERY_TYPE',
-    pattern: 'serviceDiscoveryType',
-    categories: [CONFIG_KEY, DEPLOYMENT_KEY],
-  });
-
-  deploymentTokens.tokens.forEach(token => {
-    _tokens[token.name] = token;
-  });
-
   createTokenFromConfig({ name: 'DEPLOYMENT', pattern: 'deployment' });
 
   // boolean value constants
@@ -126,7 +112,6 @@ export const buildTokens = (tokens: { applicationTokens: TokenParam; deploymentT
   createTokenFromConfig({ name: 'ENUM', pattern: 'enum' });
   // Relationship-related
   createTokenFromConfig({ name: 'RELATIONSHIP', pattern: 'relationship' });
-  createTokenFromConfig({ name: 'BUILT_IN_ENTITY', pattern: BUILT_IN_ENTITY });
 
   // Category For the relationship type key names
   RelationshipTypeTokens.tokens.forEach(token => {
@@ -135,20 +120,24 @@ export const buildTokens = (tokens: { applicationTokens: TokenParam; deploymentT
 
   createTokenFromConfig({ name: 'STAR', pattern: '*' });
 
-  // Options
-  OptionTokens.tokens.forEach(token => {
-    _tokens[token.name] = token;
-  });
+  // Option statements
+  createTokenFromConfig({ name: 'WITH', pattern: 'with' });
+  createTokenFromConfig({ name: 'EXCEPT', pattern: 'except' });
+  createTokenFromConfig({ name: 'USE', pattern: 'use' });
+  createTokenFromConfig({ name: 'FOR', pattern: 'for' });
 
   // validations
   ValidationTokens.tokens.forEach(token => {
     _tokens[token.name] = token;
   });
 
-  createTokenFromConfig({ name: 'REGEX', pattern: /\/[^\n\r]*\// });
+  // A pattern is always the argument of a validation: it ends at the last `/` closed by `)`, so a comment may follow it.
+  createTokenFromConfig({ name: 'REGEX', pattern: /\/[^\n\r]*\/(?=\s*\))/ });
   createTokenFromConfig({ name: 'DECIMAL', pattern: /-?\d+\.\d+/ });
   createTokenFromConfig({ name: 'INTEGER', pattern: /-?\d+/ });
-  createTokenFromConfig({ name: 'STRING', pattern: JDL_STRING_PATTERN, line_breaks: true });
+  // A backslash escapes the next character, as in JSON, JS and Java: `\"` does not close the literal, e.g. "java(\"a\")",
+  // and `\\` is a backslash, so "a\\" ends after it. The parser unescapes `\"` and `\\` only.
+  createTokenFromConfig({ name: 'STRING', pattern: /"(?:[^"\\]|\\[\s\S])*"/ });
 
   // punctuation
   createTokenFromConfig({ name: 'LPAREN', pattern: '(' });
@@ -158,29 +147,32 @@ export const buildTokens = (tokens: { applicationTokens: TokenParam; deploymentT
   createTokenFromConfig({ name: 'LSQUARE', pattern: '[' });
   createTokenFromConfig({ name: 'RSQUARE', pattern: ']' });
   createTokenFromConfig({ name: 'COMMA', pattern: ',' });
-  createTokenFromConfig({ name: 'COMMA_WITHOUT_NEWLINE', pattern: /,[^\n\r]/ });
   createTokenFromConfig({ name: 'EQUALS', pattern: '=' });
   createTokenFromConfig({ name: 'DOT', pattern: '.' });
 
   createTokenFromConfig({ name: 'TO', pattern: 'to' });
 
+  // A scoped package, like the blueprint `@scope/generator-jhipster-name`, or the namespace of one of its generators.
+  createTokenFromConfig({
+    name: 'SCOPED_NAME',
+    pattern: /@[a-z\d][a-z\d._-]*\/[a-zA-Z_][a-zA-Z_\-.\d]*(?::[a-zA-Z_][a-zA-Z_\-\d]*(?:#[a-zA-Z_\-\d]+)?)?/,
+    start_chars_hint: ['@'],
+  });
+
   // annotations
   createTokenFromConfig({ name: 'AT', pattern: '@' });
 
-  const typedTokens = {
-    UNARY_OPTION,
-    BINARY_OPTION,
-    // Imperative the "NAME" token will be added after all the keywords to resolve keywords vs identifier conflict.
-    NAME,
-  };
+  // Imperative the "IDENTIFIER" token will be added after all the keywords to resolve keywords vs identifier conflict.
+  _tokens.NAME = NAME;
+  _tokens.IDENTIFIER = IDENTIFIER;
 
-  return {
-    ..._tokens,
-    ...typedTokens,
-  } as Record<string, TokenType> & typeof typedTokens;
+  return { tokens: _tokens, list: Object.values(_tokens) };
 };
+
+/** Every token of the lexer. */
+export const allTokens = ({ list }: JDLTokens): TokenType[] => list;
 
 // with 'ensureOptimizations' the lexer initialization will throw a descriptive error
 // instead of silently reverting to an unoptimized algorithm.
 // This will avoid performance regressions.
-export const createJDLLexer = (tokens: Record<string, TokenType>) => new Lexer(Object.values(tokens), { ensureOptimizations: true });
+export const createJDLLexer = ({ list }: JDLTokens) => new Lexer(list, { ensureOptimizations: true });

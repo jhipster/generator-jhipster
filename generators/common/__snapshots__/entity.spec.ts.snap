@@ -2,20 +2,33 @@
 
 exports[`mutation object test expects mutateEntity to match snapshot 1`] = `
 {
+  "dtoAny": true,
   "entityApi": "services/microservicename/",
   "entityApiUrl": "entityNamePluralizedAndSpinalCased",
+  "implementsEagerLoadApis": false,
+  "paginationAny": true,
   "paginationInfiniteScroll": false,
   "paginationNo": false,
   "paginationPagination": true,
+  "searchEngine": "no",
+  "searchEngineAny": false,
+  "searchEngineNo": true,
 }
 `;
 
 exports[`mutation object test expects mutateField to match snapshot 1`] = `
 {
+  "fieldSupportsSortBy": false,
   "fieldTypeBinary": false,
   "fieldTypeCharSequence": false,
   "fieldTypeNumeric": false,
   "fieldTypeTemporal": false,
   "fieldTypeTimed": false,
+  "jsonType": "text",
+  "jsonTypeBoolean": false,
+  "jsonTypeNumber": false,
+  "jsonTypeNumberOrText": false,
+  "jsonTypeText": true,
+  "jsonTypeUuid": false,
 }
 `;

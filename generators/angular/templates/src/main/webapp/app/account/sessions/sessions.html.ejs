@@ -17,15 +17,15 @@
  limitations under the License.
 -%>
 <div>
-@if (account) {
+@if (account(); as account) {
   <h2 id="session-page-heading">__jhiTranslateTag__('sessions.title', { "username": "account.login" })</h2>
 }
 
-@if (success) {
+@if (success()) {
   <div class="alert alert-success">__jhiTranslateTag__('sessions.messages.success')</div>
 }
 
-@if (error) {
+@if (error()) {
   <div class="alert alert-danger">__jhiTranslateTag__('sessions.messages.error')</div>
 }
 
@@ -40,7 +40,7 @@
         </tr>
       </thead>
       <tbody>
-      @for (session of sessions; track $index) {
+      @for (session of sessions(); track session.series) {
         <tr>
           <td>{{ session.ipAddress }}</td>
           <td>{{ session.userAgent }}</td>

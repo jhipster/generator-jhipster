@@ -16,6 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { isMap, parseDocument } from 'yaml';
+
 import BaseApplicationGenerator from '../../generators/base-core/index.ts';
 import { parseMavenPom } from '../../generators/java-simple-application/generators/maven/support/dependabot-maven.ts';
 import { getPackageRoot } from '../../lib/index.ts';
@@ -26,7 +28,8 @@ export default class UpdateSpringBootGenerator extends BaseApplicationGenerator 
   springBootDependenciesFile!: string;
   pomContent!: string;
   springBootJson!: {
-    versions: Record<string, string>;
+    artifactId: string;
+    version: string;
     properties: Record<string, string>;
     modules: Record<string, string>;
   };
@@ -45,7 +48,7 @@ export default class UpdateSpringBootGenerator extends BaseApplicationGenerator 
         if (this.version.endsWith('-SNAPSHOT')) {
           this.repository = 'https://repo.spring.io/snapshot/';
         }
-        const pomUrl = `${this.repository}org/springframework/boot/spring-boot-dependencies/${this.version}/spring-boot-dependencies-${this.version}.pom`;
+        const pomUrl = `${this.repository.replace(/\/+$/, '')}/org/springframework/boot/spring-boot-dependencies/${this.version}/spring-boot-dependencies-${this.version}.pom`;
         const response = await fetch(pomUrl);
 
         if (!response.ok) {
@@ -59,14 +62,8 @@ export default class UpdateSpringBootGenerator extends BaseApplicationGenerator 
         this.destinationRoot(getPackageRoot());
         const pom = parseMavenPom(this.pomContent);
         this.springBootJson = {
-          versions: {
-            [pom.project.artifactId]: pom.project.version,
-            ...Object.fromEntries(
-              Object.entries(pom.project.properties!)
-                .filter(([property]) => property.endsWith('.version'))
-                .map(([property, value]) => [property.slice(0, -8), value]),
-            ),
-          },
+          artifactId: pom.project.artifactId,
+          version: pom.project.version,
           properties: pom.project.properties ?? {},
           modules: Object.fromEntries(
             pom.project.dependencyManagement?.dependencies.dependency
@@ -80,9 +77,20 @@ export default class UpdateSpringBootGenerator extends BaseApplicationGenerator 
 
   get [BaseApplicationGenerator.WRITING]() {
     return this.asAnyTaskGroup({
-      async writing() {
+      writing() {
         this.writeDestination(`${this.springBootDependenciesFile}.pom`, this.pomContent);
         this.writeDestinationJSON(`${this.springBootDependenciesFile}.json`, this.springBootJson);
+        // The overrides fit the previous version: each one comes back only if the new version still needs it.
+        // The header, the comment of the document, is kept.
+        this.editFile(`${this.springBootDependenciesFile}-overrides.yml`, content => {
+          const document = parseDocument(content);
+          if (isMap(document.contents)) {
+            document.contents.items = [];
+            document.contents.commentBefore = null;
+            document.contents.comment = null;
+          }
+          return document.toString();
+        });
       },
     });
   }

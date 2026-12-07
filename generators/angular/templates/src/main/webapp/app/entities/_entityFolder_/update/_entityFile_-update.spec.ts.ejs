@@ -23,26 +23,46 @@
       .filter(relationships => relationships.length > 0);
     const testEntityPrimaryKey0 = tsPrimaryKeySamples[0];
     const testEntityPrimaryKey1 = tsPrimaryKeySamples[1];
+    // A new entity leaves empty a field the form requires.
+    const newEntityFormInvalid = !primaryKey.autoGenerate
+      || fields.some(field => field.fieldValidationRequired && !field.id && !field.fieldTypeBoolean && !field.fieldTypeTimed && field.fieldTsDefaultValue === undefined)
+      || relationships.some(relationship => relationship.persistableRelationship && relationship.relationshipRequired);
+    // The sample of the required data of the entity fills a valid form, but for a required relationship.
+    const requiredDataFormValid = !relationships.some(relationship => relationship.persistableRelationship && relationship.relationshipRequired);
+    // The required blobs of a file with a size to validate, which the sample may not have.
+    // A property the server refuses, a relationship when the entity has no field to edit.
+    const refusedProperty = fields.find(field => !field.id && !field.hidden && !field.readonly && !field.transient && !field.autoGenerate)?.fieldName
+      ?? relationships.find(rel => rel.otherEntity.primaryKey && rel.persistableRelationship)?.propertyName;
+    // A property of the form that shows no error of the server, a read-only field or an auto-generated id, which a server error must not mark.
+    const unshownProperty = fields.find(field => !field.hidden && (field.readonly || (field.id && field.autoGenerate)))?.fieldName;
+    const requiredSizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && field.fieldValidationRequired && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
 _%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+<%_ if (newEntityFormInvalid || requiredDataFormValid) { _%>
+import { submit } from '@angular/forms/signals';
+<%_ } _%>
 import { ActivatedRoute } from '@angular/router';
+
 <%_ if (enableTranslation) { _%>
 import { provideTranslateService } from '@ngx-translate/core';
 <%_ } _%>
-import { of, Subject, from } from 'rxjs';
+import { Subject, from, of } from 'rxjs';
 
-import { <%- entityAngularName %>FormService } from './<%- entityFileName %>-form.service';
-import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
-import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions.filter(relationships => relationships[0].otherEntity.entityAngularName !== entityAngularName)) { _%>
   <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
 import { I<%- otherEntity.entityAngularName %> } from 'app/entities/<%- otherEntity.entityFolderName %>/<%- otherEntity.entityFileName %>.model';
 import { <%- otherEntity.entityAngularName %>Service } from 'app/entities/<%- otherEntity.entityFolderName %>/service/<%- otherEntity.entityFileName %>.service';
 <%_ } _%>
+import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
+import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
+<%_ if (requiredDataFormValid) { _%>
+import { sampleWithRequiredData } from '../<%- entityFileName %>.test-samples';
+<%_ } _%>
 
+import { <%- entityAngularName %>FormService } from './<%- entityFileName %>-form.service';
 import { <%- entityAngularName %>Update } from './<%- entityFileName %>-update';
 
 describe('<%- entityAngularName %> Management Update Component', () => {
@@ -123,7 +143,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         });
 
   <%_ } _%>
-  <%_ for (const relationship of relationshipsWithCustomUniqueOptions) { %>
+  <%_ for (const relationship of relationshipsWithCustomUniqueOptions) { _%>
     <%_ const { otherEntity } = relationship; _%>
         it('should call <%- relationship.propertyName %> query and add missing value', () => {
                 const <%- entityInstance %> : I<%- entityAngularName %> = <%- testEntityPrimaryKey1 %>;
@@ -170,6 +190,48 @@ describe('<%- entityAngularName %> Management Update Component', () => {
     });
 
     describe('save', () => {
+<%_ if (newEntityFormInvalid) { _%>
+        it('should mark the fields of an invalid form instead of saving it', async () => {
+            // GIVEN
+            vi.spyOn(comp, 'save');
+            activatedRoute.data = of({ <%- entityInstance %>: null });
+            comp.ngOnInit();
+
+            // WHEN
+            await submit(comp.editForm);
+
+            // THEN
+            expect(comp.editForm().touched()).toBe(true);
+            expect(comp.save).not.toHaveBeenCalled();
+        });
+
+<%_ } _%>
+<%_ if (requiredDataFormValid) { _%>
+        it('should save a valid submitted form', async () => {
+            // GIVEN
+            vi.spyOn(comp, 'save').mockResolvedValue(undefined);
+  <%_ if (requiredSizedFileFields.length > 0) { _%>
+            activatedRoute.data = of({
+                <%- entityInstance %>: {
+                    ...sampleWithRequiredData,
+    <%_ for (const field of requiredSizedFileFields) { _%>
+                    <%- field.fieldName %>: btoa('x'.repeat(<%- field.fieldValidationMinBytes ? Math.max(1, Math.trunc(field.fieldValidateRulesMinbytes)) : 1 %>)),
+    <%_ } _%>
+                },
+            });
+  <%_ } else { _%>
+            activatedRoute.data = of({ <%- entityInstance %>: sampleWithRequiredData });
+  <%_ } _%>
+            comp.ngOnInit();
+
+            // WHEN
+            await submit(comp.editForm);
+
+            // THEN
+            expect(comp.save).toHaveBeenCalled();
+        });
+
+<%_ } _%>
 <%_ if (updatableEntity) { _%>
         it('should call update service on save for existing entity', () => {
             // GIVEN
@@ -183,15 +245,13 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
             // WHEN
             comp.save();
-            expect(comp.isSaving()).toEqual(true);
             saveSubject.next(<%- entityInstance %>);
             saveSubject.complete();
 
             // THEN
-            expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled();
+            expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled<%- angularFormKeepsEmptyValues ? `With(comp.${entityInstance}Model(), ${entityInstance})` : '()' %>;
             expect(comp.previousState).toHaveBeenCalled();
             expect(<%- entityInstance %>Service.update).toHaveBeenCalledWith(expect.objectContaining(<%- entityInstance %>));
-            expect(comp.isSaving()).toEqual(false);
         });
 
 <%_ } _%>
@@ -200,7 +260,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
             const <%- entityInstance %> = <%- testEntityPrimaryKey0 %>;
-            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue({ <%- builtInUserManagement ? 'id: null, ' : '' %><%- primaryKey.name %>: null });
+            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue({ <%- builtInUserManagement ? 'id: null, ' : '' %><%- primaryKey.fields.map(field => `${field.fieldName}: null`).join(', ') %> });
             vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
             vi.spyOn(comp, 'previousState');
             activatedRoute.data = of({ <%- entityInstance %>: null });
@@ -208,43 +268,56 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
             // WHEN
             comp.save();
-            expect(comp.isSaving()).toEqual(true);
             saveSubject.next(<%- entityInstance %>);
             saveSubject.complete();
 
             // THEN
             expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled();
             expect(<%- entityInstance %>Service.create).toHaveBeenCalled();
-            expect(comp.isSaving()).toEqual(false);
             expect(comp.previousState).toHaveBeenCalled();
         });
 <%_ } else { _%>
-        it('should call update service on save for new entity', () => {
+        it('should call create service on save for new entity with a user provided id', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
             const <%- entityInstance %> = <%- testEntityPrimaryKey0 %>;
-            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue({ <%- primaryKey.name %>: null });
-            vi.spyOn(<%- entityInstance %>Service, 'update').mockReturnValue(saveSubject);
+            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- entityInstance %>);
+            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
             vi.spyOn(comp, 'previousState');
             activatedRoute.data = of({ <%- entityInstance %>: null });
             comp.ngOnInit();
 
             // WHEN
             comp.save();
-            expect(comp.isSaving()).toEqual(true);
             saveSubject.next(<%- entityInstance %>);
             saveSubject.complete();
 
             // THEN
             expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled();
-            expect(<%- entityInstance %>Service.update).toHaveBeenCalledWith(expect.objectContaining({ <%- primaryKey.name %>: null }));
-            expect(comp.isSaving()).toEqual(false);
+            expect(<%- entityInstance %>Service.create).toHaveBeenCalledWith(expect.objectContaining(<%- entityInstance %>));
             expect(comp.previousState).toHaveBeenCalled();
         });
 <%_ } _%>
+<%_ const newEntityToCreate = primaryKey.autoGenerate || !updatableEntity || builtInUserManagement ? `{ ${builtInUserManagement ? 'id: null, ' : ''}${primaryKey.fields.map(field => `${field.fieldName}: null`).join(', ')} }` : testEntityPrimaryKey0; _%>
+
+        it('should resolve the submission when the service completes without a value', async () => {
+            // GIVEN
+            const saveSubject = new Subject<I<%- entityAngularName %>>();
+            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- newEntityToCreate %>);
+            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
+            activatedRoute.data = of({ <%- entityInstance %>: null });
+            comp.ngOnInit();
+
+            // WHEN
+            const result = comp.save();
+            saveSubject.complete();
+
+            // THEN
+            expect(await result).toBeUndefined();
+        });
 <%_ if (updatableEntity) { _%>
 
-        it('should set isSaving to false on error', () => {
+        it('should not go back on error', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
             const <%- entityInstance %> = <%- builtInUserManagement ? testEntityPrimaryKey0.replace('{', '{ id: 123,') : testEntityPrimaryKey0 %>;
@@ -255,13 +328,80 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
             // WHEN
             comp.save();
-            expect(comp.isSaving()).toEqual(true);
             saveSubject.error('This is an error!');
 
             // THEN
             expect(<%- entityInstance %>Service.update).toHaveBeenCalled();
-            expect(comp.isSaving()).toEqual(false);
             expect(comp.previousState).not.toHaveBeenCalled();
+        });
+<%_ } _%>
+
+<%_ const editedBooleans = updatableEntity ? fields.filter(field => field.fieldTypeBoolean && field.angularFormKeepsEmptyValue && !field.hidden && !(builtInUserManagement && field.readonly)) : []; _%>
+<%_ if (editedBooleans.length > 0) { _%>
+
+        it('should keep a boolean without value that nobody changed', () => {
+            // GIVEN
+            const saveSubject = new Subject<I<%- entityAngularName %>>();
+            const <%- entityInstance %> = { ...<%- builtInUserManagement ? testEntityPrimaryKey0.replace('{', '{ id: 123,') : testEntityPrimaryKey0 %>, <%- editedBooleans.map(field => `${field.fieldName}: null`).join(', ') %> };
+            vi.spyOn(<%- entityInstance %>Service, 'update').mockReturnValue(saveSubject);
+            activatedRoute.data = of({ <%- entityInstance %> });
+            comp.ngOnInit();
+
+            // WHEN
+            void comp.save();
+
+            // THEN
+            expect(<%- entityInstance %>Service.update).toHaveBeenCalledWith(expect.objectContaining({ <%- editedBooleans.map(field => `${field.fieldName}: null`).join(', ') %> }));
+        });
+<%_ } _%>
+<%_ if (refusedProperty) { _%>
+  <%_ const newEntity = primaryKey.autoGenerate || !updatableEntity || builtInUserManagement ? `{ ${builtInUserManagement ? 'id: null, ' : ''}${primaryKey.fields.map(field => `${field.fieldName}: null`).join(', ')} }` : testEntityPrimaryKey0; _%>
+
+        it('should mark the fields the server refused', async () => {
+            // GIVEN
+            const saveSubject = new Subject<I<%- entityAngularName %>>();
+            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- newEntity %>);
+            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
+            activatedRoute.data = of({ <%- entityInstance %>: null });
+            comp.ngOnInit();
+
+            // WHEN
+            const result = comp.save();
+            saveSubject.error(
+                new HttpErrorResponse({
+                    status: 400,
+                    error: {
+                        type: 'https://www.jhipster.tech/problem/constraint-violation',
+                        message: 'error.validation',
+                        fieldErrors: [
+                            { objectName: '<%- entityInstance %>', field: '<%- refusedProperty %>', message: 'is refused', code: 'Refused' },
+  <%_ if (unshownProperty) { _%>
+                            { objectName: '<%- entityInstance %>', field: '<%- unshownProperty %>', message: 'is refused', code: 'Refused' },
+  <%_ } _%>
+                            { objectName: '<%- entityInstance %>', field: 'notAField', message: 'is refused', code: 'Refused' },
+                        ],
+                    },
+                }),
+            );
+
+            // THEN
+            expect(await result).toEqual([expect.objectContaining({ kind: 'server', message: 'is refused', fieldTree: comp.editForm.<%- refusedProperty %> })]);
+        });
+
+        it('should mark no field for an error without field errors', async () => {
+            // GIVEN
+            const saveSubject = new Subject<I<%- entityAngularName %>>();
+            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- newEntity %>);
+            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
+            activatedRoute.data = of({ <%- entityInstance %>: null });
+            comp.ngOnInit();
+
+            // WHEN
+            const result = comp.save();
+            saveSubject.error(new HttpErrorResponse({ status: 500, error: null }));
+
+            // THEN
+            expect(await result).toBeUndefined();
         });
 <%_ } _%>
     });

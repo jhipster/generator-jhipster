@@ -17,12 +17,8 @@
  * limitations under the License.
  */
 
-import { isFileStateModified } from 'mem-fs-editor/state';
-import { CheckRepoActions } from 'simple-git';
-
+import { mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
-import { type PropertiesFileLines, editPropertiesFileCallback } from '../base-core/support/index.ts';
-import { createPrettierTransform } from '../bootstrap/support/prettier-support.ts';
 
 import { writeFiles } from './files.ts';
 import type {
@@ -55,14 +51,6 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   // Public API method used by the getter and also by Blueprints
   get configuring() {
     return this.asConfiguringTaskGroup({
-      async configureMonorepository() {
-        if (this.jhipsterConfig.monorepository) return;
-
-        const git = this.createGit();
-        if ((await git.checkIsRepo()) && !(await git.checkIsRepo(CheckRepoActions.IS_REPO_ROOT))) {
-          this.jhipsterConfig.monorepository = true;
-        }
-      },
       configureCommitHook() {
         if (this.jhipsterConfig.monorepository) {
           this.jhipsterConfig.skipCommitHook = true;
@@ -72,7 +60,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -87,7 +75,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -104,60 +92,23 @@ export default class CommonGenerator extends BaseApplicationGenerator<
           prettierTabWidth: this.jhipsterConfig.prettierTabWidth ?? 2,
         });
       },
-      sonarSourceApi({ source }) {
-        source.ignoreSonarRule = ({ ruleId, ruleKey, resourceKey, comment }) => {
-          this.editFile(
-            'sonar-project.properties',
-            editPropertiesFileCallback([
-              {
-                key: 'sonar.issue.ignore.multicriteria',
-                value: ruleId,
-                valueSep: ', ',
-              },
-              {
-                key: `sonar.issue.ignore.multicriteria.${ruleId}.resourceKey`,
-                value: resourceKey,
-                comment,
-              },
-              {
-                key: `sonar.issue.ignore.multicriteria.${ruleId}.ruleKey`,
-                value: ruleKey,
-              },
-            ]),
-          );
-        };
-        source.addSonarProperties = properties => {
-          // Adds new properties before the sonar.issue.ignore.multicriteria key
-          this.editFile(
-            'sonar-project.properties',
-            editPropertiesFileCallback((lines, newValueCallback) => {
-              let multicriteriaIndex = lines.findIndex(line => Array.isArray(line) && line[0] === 'sonar.issue.ignore.multicriteria');
-              if (lines[multicriteriaIndex - 1] === '') {
-                multicriteriaIndex--;
-              }
-              const indexToInsert = multicriteriaIndex === -1 ? lines.length : multicriteriaIndex;
-              for (const { key, value, valueSep, comment } of properties) {
-                const existingLine = lines.find(line => Array.isArray(line) && line[0] === key) as [string, string] | undefined;
-                if (existingLine) {
-                  existingLine[1] = newValueCallback(value, existingLine[1], valueSep);
-                } else {
-                  const itemsToAdd: PropertiesFileLines = [[key, newValueCallback(value)]];
-                  if (comment) {
-                    itemsToAdd.unshift(comment);
-                  }
-                  lines.splice(indexToInsert, 0, ...itemsToAdd);
-                }
-              }
-              return lines;
-            }),
-          );
-        };
+      watchScripts({ application }) {
+        // The client and the server run together from the root package.json: the client from its workspace when it has one,
+        // the server alone without a client.
+        const { clientRootDir, skipServer } = application;
+        const client = !application.skipClient && application.clientFrameworkAny;
+        const clientScript = (script: string) => `'npm run ${clientRootDir ? `-w ${clientRootDir} ` : ''}${script}'`;
+        const server = skipServer ? [] : ['npm:backend:start'];
+        mutateDefaults(application.packageJsonScripts, {
+          watch: ['concurrently', ...(client ? [clientRootDir ? clientScript('start') : 'npm:start'] : []), ...server].join(' '),
+          'build-watch': ['concurrently', ...(client ? [clientScript('webapp:build:dev -- --watch')] : []), ...server].join(' '),
+        });
       },
     });
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get configuringEachEntity() {
@@ -190,27 +141,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.CONFIGURING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.configuringEachEntity);
-  }
-
-  get default() {
-    return this.asDefaultTaskGroup({
-      async formatSonarProperties() {
-        this.queueTransformStream(
-          {
-            name: 'prettifying sonar-project.properties',
-            filter: file =>
-              isFileStateModified(file) && file.path.startsWith(this.destinationPath()) && file.path.endsWith('sonar-project.properties'),
-            refresh: false,
-          },
-          await createPrettierTransform.call(this, { extensions: 'properties', prettierProperties: true }),
-        );
-      },
-    });
-  }
-
-  get [BaseApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.configuringEachEntity;
   }
 
   // Public API method used by the getter and also by Blueprints
@@ -228,7 +159,7 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -238,6 +169,15 @@ export default class CommonGenerator extends BaseApplicationGenerator<
         if (application.defaultEnvironment) {
           packageJsonConfigStorage.default_environment = application.defaultEnvironment;
         }
+      },
+      scriptsDependencies({ application }) {
+        // The scripts of the root package.json run the client, the server and the e2e tests together, and wait for the server.
+        this.packageJson.merge({
+          devDependencies: {
+            concurrently: application.nodeDependencies.concurrently,
+            'wait-on': application.nodeDependencies['wait-on'],
+          },
+        });
       },
       addJHipsterDependencies({ application }) {
         if (application.skipJhipsterDependencies) return;
@@ -253,6 +193,6 @@ export default class CommonGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

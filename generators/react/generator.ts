@@ -20,31 +20,69 @@ import chalk from 'chalk';
 import { isFileStateModified } from 'mem-fs-editor/state';
 
 import { clientFrameworkTypes, fieldTypes } from '../../lib/jhipster/index.ts';
-import { upperFirstCamelCase } from '../../lib/utils/index.ts';
+import { mutateDefaults } from '../../lib/utils/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
 import { ClientApplicationGenerator } from '../client/generator.ts';
 import {
   generateEntityClientEnumImports as getClientEnumImportsFormat,
   generateEntityClientFields as getHydratedEntityClientFields,
   generateEntityClientImports as formatEntityClientImports,
+  isClientField,
 } from '../client/support/index.ts';
-import type { Entity as ClientEntity, Features, Field as ClientField, Options } from '../client/types.ts';
-import { JAVA_WEBAPP_SOURCES_DIR } from '../index.ts';
-import type { Config as SpringBootConfig } from '../spring-boot/types.d.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntitiesFiles, writeEntitiesFiles } from './entity-files-react.ts';
 import { writeFiles } from './files-react.ts';
-import { isTranslatedReactFile, translateReactFilesTransform } from './support/index.ts';
+import {
+  addAdminRoute,
+  addIconImport,
+  addItemToAccountMenu,
+  addItemToAdminMenu,
+  isTranslatedReactFile,
+  translateReactFilesTransform,
+} from './support/index.ts';
+import type {
+  Application as ReactApplication,
+  Config as ReactConfig,
+  Entity as ReactEntity,
+  Features as ReactFeatures,
+  Field as ReactField,
+  Options as ReactOptions,
+  ReactFieldClientConstant,
+  Source as ReactSource,
+} from './types.d.ts';
 
 const { CommonDBTypes } = fieldTypes;
 const TYPE_BOOLEAN = CommonDBTypes.BOOLEAN;
 const { REACT } = clientFrameworkTypes;
 
-export default class ReactGenerator extends ClientApplicationGenerator<
-  ClientEntity<ClientField & { fieldValidateRulesPatternReact?: string }> & { entityReactState?: string }
-> {
-  constructor(args?: string[], options?: Options, features?: Features) {
+/**
+ * Client constants backing the values of `clientConstantsAsValues` fields, by field type.
+ */
+const reactClientConstants: Record<string, ReactFieldClientConstant> = {
+  Languages: {
+    reactConstantImport: "import { locales } from 'app/config/translation';",
+    reactConstantValues: 'locales',
+  },
+  Authority: {
+    reactConstantImport: "import { Authority } from 'app/shared/jhipster/constants';",
+    reactConstantValues: 'Object.values(Authority)',
+  },
+};
+
+export class ReactApplicationGenerator extends ClientApplicationGenerator<
+  ReactEntity,
+  ReactApplication,
+  ReactConfig,
+  ReactOptions,
+  ReactSource
+> {}
+
+const isAdminEntity = (application: { applicationTypeMicroservice?: boolean }, entity: { adminEntity?: boolean }): boolean =>
+  Boolean(entity.adminEntity && !application.applicationTypeMicroservice);
+
+export default class ReactGenerator extends ReactApplicationGenerator {
+  constructor(args?: string[], options?: ReactOptions, features?: ReactFeatures) {
     super(args, options, { ...features, loadCommand: ['jhipster:server'] });
   }
 
@@ -77,8 +115,8 @@ export default class ReactGenerator extends ClientApplicationGenerator<
     });
   }
 
-  get [ClientApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+  get [ReactApplicationGenerator.CONFIGURING]() {
+    return this.configuring;
   }
 
   get composing() {
@@ -86,15 +124,23 @@ export default class ReactGenerator extends ClientApplicationGenerator<
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:eslint');
         await this.composeWithJHipster('jhipster:client:common');
-        if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {
+        if (this.jhipsterConfigWithDefaults.skipServer) {
+          // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
+          await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
+        }
+        // The models of the entities are the types of the REST API.
+        await this.composeWithJHipster('jhipster:client:rest-domain');
+        // The client of a websocket of the backend, whichever it is.
+        const { websocket } = this.jhipsterConfigWithDefaults as { websocket?: string };
+        if (websocket && websocket !== 'no') {
           await this.composeWithJHipster('jhipster:client:encode-csrf-token');
         }
       },
     });
   }
 
-  get [ClientApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+  get [ReactApplicationGenerator.COMPOSING]() {
+    return this.composing;
   }
 
   get preparing() {
@@ -107,20 +153,16 @@ export default class ReactGenerator extends ClientApplicationGenerator<
       },
       applicationDefaults({ application, applicationDefaults }) {
         application.prettierExtensions.push('html', 'tsx', 'css', 'scss');
-        if (!application.backendTypeJavaAny && application.clientSrcDir !== JAVA_WEBAPP_SOURCES_DIR) {
-          // When we have a java backend, 'src/**' is already added by java:bootstrap
-          application.prettierFolders.push(`${application.clientSrcDir}**/`);
-        }
-
+        application.prettierFolders.push('build-plugins/**/');
         applicationDefaults({
           __override__: true,
           webappEnumerationsDir: app => `${app.clientSrcDir}app/shared/model/enumerations/`,
         });
       },
-      async javaNodeBuildPaths({ application }) {
+      javaNodeBuildPaths({ application }) {
         const { javaNodeBuildPaths, microfrontend } = application;
 
-        javaNodeBuildPaths?.push('.postcss.config.js', 'tsconfig.json', 'vite.config.ts', 'vitest.config.ts');
+        javaNodeBuildPaths?.push('postcss.config.ts', 'tsconfig.json', 'vite.config.ts', 'vitest.config.ts');
         if (microfrontend) {
           javaNodeBuildPaths?.push('module-federation.config.ts');
         }
@@ -144,10 +186,41 @@ ${comment}
           );
         };
 
+        source.addIconImport = args => {
+          const ignoreNonExisting = this.ignoreNeedlesError && 'Icon imports not updated with icon';
+          this.editFile(`${application.clientSrcDir}app/config/icon-loader.ts`, { ignoreNonExisting }, addIconImport(args));
+        };
+
+        source.addItemToAdminMenu = args => {
+          this.editFile(
+            `${application.clientSrcDir}app/shared/layout/menus/admin.tsx`,
+            addItemToAdminMenu({ enableTranslation: application.enableTranslation, ...args }),
+          );
+          if (args.icon) {
+            source.addIconImport!({ icon: args.icon });
+          }
+        };
+
+        source.addAdminRoute = args =>
+          this.editFile(`${application.clientSrcDir}app/modules/administration/index.tsx`, addAdminRoute(args));
+
+        source.addItemToAccountMenu = args => {
+          this.editFile(
+            `${application.clientSrcDir}app/shared/layout/menus/account.tsx`,
+            addItemToAccountMenu({ enableTranslation: application.enableTranslation, ...args }),
+          );
+          if (args.icon) {
+            source.addIconImport!({ icon: args.icon });
+          }
+        };
+
         source.addEntitiesToClient = ({ application, entities }) => {
           const entityRoutes = `${application.clientSrcDir}app/entities/routes.tsx`;
           const entityReducers = `${application.clientSrcDir}app/entities/reducers.ts`;
           const entityMenu = `${application.clientSrcDir}app/entities/menu.tsx`;
+          const adminRoutes = `${application.clientSrcDir}app/modules/administration/index.tsx`;
+          const adminMenu = `${application.clientSrcDir}app/shared/layout/menus/admin.tsx`;
+          const rootReducers = `${application.clientSrcDir}app/shared/reducers/index.ts`;
           for (const entity of entities) {
             const {
               entityAngularName,
@@ -160,28 +233,30 @@ ${comment}
               entityNameHumanized,
             } = entity;
 
+            // Admin entities, like the users, go to the admin menu, its routes and the reducers of the application.
+            const adminEntity = isAdminEntity(application, entity);
             this.editFile(
-              entityMenu,
+              adminEntity ? adminMenu : entityMenu,
               createNeedleCallback({
-                needle: 'add-entity-to-menu',
-                contentToAdd: `<MenuItem icon="asterisk" to="/${entityPage}">
+                needle: adminEntity ? 'add-element-to-admin-menu' : 'add-entity-to-menu',
+                contentToAdd: `<MenuItem icon="${entity.builtInUserManagement ? 'users' : 'asterisk'}" to="/${entityPage}">
   ${application.enableTranslation ? `<Translate contentKey="${entityTranslationKeyMenuPath}" />` : entityNameHumanized}
 </MenuItem>`,
               }),
             );
             this.editFile(
-              entityRoutes,
+              adminEntity ? adminRoutes : entityRoutes,
               createNeedleCallback({
                 needle: 'add-route-import',
-                contentToAdd: `import ${entityAngularName} from './${entityFolderName}';`,
+                contentToAdd: `import ${entityAngularName} from '${adminEntity ? 'app/entities' : '.'}/${entityFolderName}';`,
               }),
               createNeedleCallback({
                 needle: 'add-route-path',
-                contentToAdd: `<Route path="/${entityUrl}/*" element={<${entityAngularName} />} />`,
+                contentToAdd: `<Route path="${adminEntity ? entity.entityFileName : `/${entityUrl}`}/*" element={<${entityAngularName} />} />`,
               }),
             );
             this.editFile(
-              entityReducers,
+              adminEntity ? rootReducers : entityReducers,
               createNeedleCallback({
                 needle: 'add-reducer-import',
                 contentToAdd: `import ${entityInstance} from 'app/entities/${entityFolderName}/${entityFileName}.reducer';`,
@@ -197,33 +272,95 @@ ${comment}
     });
   }
 
-  get [ClientApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+  get [ReactApplicationGenerator.PREPARING]() {
+    return this.preparing;
+  }
+
+  get postPreparing() {
+    return this.asPostPreparingTaskGroup({
+      async composeSpringBoot({ application }) {
+        if (application.backendTypeSpringBoot) {
+          await this.composeWithJHipster('jhipster:client:spring-boot');
+        }
+      },
+    });
+  }
+
+  get [ReactApplicationGenerator.POST_PREPARING]() {
+    return this.postPreparing;
   }
 
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
       react({ application, entity }) {
         entity.entityReactState =
-          application.applicationTypeMonolith ? entity.entityInstance : `${application.lowercaseBaseName}.${entity.entityInstance}`;
+          application.applicationTypeMonolith || isAdminEntity(application, entity) ?
+            entity.entityInstance
+          : `${application.lowercaseBaseName}.${entity.entityInstance}`;
       },
     });
   }
 
-  get [ClientApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+  get [ReactApplicationGenerator.PREPARING_EACH_ENTITY]() {
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
     return this.asPreparingEachEntityFieldTaskGroup({
       react({ field }) {
-        field.fieldValidateRulesPatternReact ??= field.fieldValidateRulesPattern?.replace(/'/g, String.raw`\'`);
+        if (field.clientConstantsAsValues) {
+          const reactFieldClientConstant = reactClientConstants[field.fieldType];
+          if (!reactFieldClientConstant) {
+            throw new Error(`Field type '${field.fieldType}' has no React client constant to back its values`);
+          }
+          field.reactFieldClientConstant = reactFieldClientConstant;
+        }
+        const { fieldValidateRulesPattern } = field;
+        if (fieldValidateRulesPattern !== undefined) {
+          // Single-quoted string literal content, given to `new RegExp` by the form, as Angular and Vue do: a regex literal
+          // would expose every useless escape of the pattern to the lint (`no-useless-escape`).
+          field.fieldValidateRulesPatternReactString ??= fieldValidateRulesPattern.replace(/\\/g, '\\\\').replace(/'/g, String.raw`\'`);
+        }
       },
     });
   }
 
-  get [ClientApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+  get [ReactApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
+    return this.preparingEachEntityField;
+  }
+
+  get postPreparingEachEntity() {
+    return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ entity, entityName }) {
+        // The React client addresses an entity by a single id.
+        if (entity.primaryKey?.composite && !entity.embedded && !entity.skipClient) {
+          throw new Error(`Composite primary keys are not supported by the React client yet (entity ${entityName}).`);
+        }
+      },
+      prepareEntityModel({ entity }) {
+        // The fields the clients skip are left out of the model.
+        const fieldsWithoutId = entity.fields.filter(field => !field.id && isClientField(field));
+        mutateDefaults(entity, {
+          entityClientFields: () =>
+            this.generateEntityClientFields(
+              entity.primaryKey,
+              entity.fields,
+              entity.relationships,
+              entity.dto,
+              'dayjs.Dayjs',
+              entity.embedded,
+            ),
+          entityClientImports: () => this.generateEntityClientImports(entity.relationships, entity.dto),
+          entityClientFieldDefaultValues: () => this.generateEntityClientFieldDefaultValues(fieldsWithoutId),
+          entityModelEnumImports: () => this.generateEntityClientEnumImports(fieldsWithoutId),
+          entityClientEnumImports: () => this.generateEntityClientEnumImports(entity.fields),
+        });
+      },
+    });
+  }
+
+  get [ReactApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
+    return this.postPreparingEachEntity;
   }
 
   get default() {
@@ -243,8 +380,8 @@ ${comment}
     });
   }
 
-  get [ClientApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+  get [ReactApplicationGenerator.DEFAULT]() {
+    return this.default;
   }
 
   get writing() {
@@ -268,6 +405,7 @@ ${comment}
             'webpack/logo-jhipster.png',
             [application.microfrontend, 'webpack/webpack.microfrontend.js'],
           ],
+          '9.5.1': [`${application.clientSrcDir}app/modules/login/login-modal.tsx`],
         });
       },
       cleanupOldFilesTask,
@@ -275,8 +413,8 @@ ${comment}
     });
   }
 
-  get [ClientApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+  get [ReactApplicationGenerator.WRITING]() {
+    return this.writing;
   }
 
   get writingEntities() {
@@ -286,8 +424,8 @@ ${comment}
     };
   }
 
-  get [ClientApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+  get [ReactApplicationGenerator.WRITING_ENTITIES]() {
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -300,7 +438,7 @@ ${comment}
         });
       },
       addIndexAsset({ application, source }) {
-        if (application.communicationSpringWebsocket) {
+        if (application.websocketAny) {
           source.addExternalResourceToRoot!({
             resource: '<script>const global = globalThis;</script>',
             comment: 'sockjs-client requires the global object to be defined',
@@ -312,8 +450,8 @@ ${comment}
         });
       },
       addWebsocketDependencies({ application, source }) {
-        const { communicationSpringWebsocket, nodeDependencies } = application;
-        if (communicationSpringWebsocket) {
+        const { websocketAny, nodeDependencies } = application;
+        if (websocketAny) {
           source.mergeClientPackageJson!({
             dependencies: {
               rxjs: nodeDependencies.rxjs,
@@ -327,8 +465,8 @@ ${comment}
         const { clientI18nDir, clientDistDir, clientSrcDir, temporaryDir } = application;
         source.addSonarProperties?.([
           { key: 'sonar.test.inclusions', value: `${clientSrcDir}app/**/*.spec.ts, ${clientSrcDir}app/**/*.spec.tsx`, valueSep: ', ' },
-          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/jest/TESTS-results-vitest.xml` },
-          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info` },
+          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/TESTS-results-vitest.xml`, valueSep: ', ' },
+          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info`, valueSep: ', ' },
           {
             key: 'sonar.exclusions',
             value: `${clientSrcDir}content/**/*.*, ${clientI18nDir}*.ts, ${clientDistDir}**/*.*`,
@@ -339,8 +477,8 @@ ${comment}
     });
   }
 
-  get [ClientApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+  get [ReactApplicationGenerator.POST_WRITING]() {
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -349,8 +487,8 @@ ${comment}
     };
   }
 
-  get [ClientApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+  get [ReactApplicationGenerator.POST_WRITING_ENTITIES]() {
+    return this.postWritingEntities;
   }
 
   get end() {
@@ -366,15 +504,15 @@ ${comment}
     });
   }
 
-  get [ClientApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+  get [ReactApplicationGenerator.END]() {
+    return this.end;
   }
 
   /**
    * @private
    * Generate Entity Client Field Default Values
    */
-  generateEntityClientFieldDefaultValues(fields: ClientField[]): Record<string, string> {
+  generateEntityClientFieldDefaultValues(fields: ReactField[]): Record<string, string> {
     const defaultVariablesValues: Record<string, string> = {};
     fields.forEach(field => {
       const { fieldType, fieldName } = field;
@@ -403,15 +541,7 @@ ${comment}
     return formatEntityClientImports(relationships, dto, REACT);
   }
 
-  generateEntityClientEnumImports(fields: ClientField[]) {
+  generateEntityClientEnumImports(fields: ReactField[]) {
     return getClientEnumImportsFormat(fields, REACT);
-  }
-
-  /**
-   * get the upperFirst camelCase value.
-   * @param {string} value string to convert
-   */
-  upperFirstCamelCase(value: string): string {
-    return upperFirstCamelCase(value);
   }
 }

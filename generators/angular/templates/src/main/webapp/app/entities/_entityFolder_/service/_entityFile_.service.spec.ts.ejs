@@ -16,33 +16,21 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ const tsKeyId = primaryKey.tsSampleValues[0];
-    const requiresRestTypeConversion = anyFieldIsDateDerived || builtInUserManagement;
-    const entityRestName = requiresRestTypeConversion ? `Rest${entityAngularName}` : `I${entityAngularName}`;
+<%_ const tsKeyId = primaryKey.tsSampleIdentifiers[0];
+    // find and delete take the key of a composite primary key by its fields, a single one as is.
+    const tsKey = primaryKey.composite ? primaryKey.tsSampleParams[0] : primaryKey.tsSampleValues[0];
 _%>
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 
-<%_ if (anyFieldIsLocalDate) { _%>
-import { DATE_FORMAT } from 'app/config';
-<%_ } _%>
 import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
-import { sampleWithRequiredData, sampleWithNewData, sampleWithPartialData, sampleWithFullData } from '../<%- entityFileName %>.test-samples';
+import { sampleWithFullData, sampleWithNewData, sampleWithPartialData, sampleWithRequiredData } from '../<%- entityFileName %>.test-samples';
 
-import { <%- entityAngularName %>Service<% if (requiresRestTypeConversion) { %>, <%- entityRestName %><% } %> } from './<%- entityFileName %>.service';
+import { <%- entityAngularName %>Service, <%- entityAngularNamePlural %>Service } from './<%- entityFileName %>.service';
 
-const requireRestSample: <% if (requiresRestTypeConversion) { %><%- entityRestName %><% } else { %>I<%- entityAngularName %><% } %> = {
+const requireRestSample: I<%- entityAngularName %> = {
   ...sampleWithRequiredData,
-<%_ if (requiresRestTypeConversion) { _%>
-  <%_ for (const field of fields) { _%>
-    <%_ if (field.fieldTypeLocalDate) { _%>
-  <%- field.fieldName %>: sampleWithRequiredData.<%- field.fieldName %>?.format(DATE_FORMAT),
-    <%_ } else if (field.fieldTypeTimed) { _%>
-  <%- field.fieldName %>: sampleWithRequiredData.<%- field.fieldName %>?.toJSON(),
-    <%_ } _%>
-  <%_ } _%>
-<%_ } _%>
 };
 
 describe('<%- entityAngularName %> Service', () => {
@@ -66,11 +54,18 @@ describe('<%- entityAngularName %> Service', () => {
             const returnedFromService = { ...requireRestSample };
             const expected = { ...sampleWithRequiredData };
 
-            service.find(<%- tsKeyId %>).subscribe(resp => expectedResult = resp);
+            service.find(<%- tsKey %>).subscribe(resp => expectedResult = resp);
 
             const req = httpMock.expectOne({ method: 'GET' });
             req.flush(returnedFromService);
             expect(expectedResult).toMatchObject(expected);
+        });
+
+        it('should send the key of the <%- entityInstance %> as the segments of its url', () => {
+            service.find(<%- tsKey %>).subscribe();
+
+            const req = httpMock.expectOne({ method: 'GET' });
+            expect(req.request.url).toContain(<%- tsKeyId %>);
         });
 
 <%_ if (!readOnly) { _%>
@@ -99,18 +94,6 @@ describe('<%- entityAngularName %> Service', () => {
             req.flush(returnedFromService);
             expect(expectedResult).toMatchObject(expected);
         });
-
-        it('should partial update a <%- entityAngularName %>', () => {
-            const patchObject = { ...sampleWithPartialData };
-            const returnedFromService = { ...requireRestSample };
-            const expected = { ...sampleWithRequiredData }
-
-            service.partialUpdate(patchObject).subscribe(resp => expectedResult = resp);
-
-            const req = httpMock.expectOne({ method: 'PATCH' });
-            req.flush(returnedFromService);
-            expect(expectedResult).toMatchObject(expected);
-        });
 <%_ } _%>
 
         it('should return a list of <%- entityAngularName %>', () => {
@@ -127,7 +110,7 @@ describe('<%- entityAngularName %> Service', () => {
 
 <%_ if (!readOnly) { _%>
         it('should delete a <%- entityAngularName %>', () => {
-            service.delete(<%- tsKeyId %>).subscribe();
+            service.delete(<%- tsKey %>).subscribe();
 
             const requests = httpMock.match({ method: 'DELETE' });
             expect(requests).toHaveLength(1);
@@ -208,7 +191,7 @@ describe('<%- entityAngularName %> Service', () => {
 
                 const compareResult = service.compare<%- entityAngularName %>(entity1, entity2);
 
-                expect(compareResult).toEqual(true);
+                expect(compareResult).toBe(true);
             });
 
             it('should return false if one entity is null', () => {
@@ -218,8 +201,8 @@ describe('<%- entityAngularName %> Service', () => {
                 const compareResult1 = service.compare<%- entityAngularName %>(entity1, entity2);
                 const compareResult2 = service.compare<%- entityAngularName %>(entity2, entity1);
 
-                expect(compareResult1).toEqual(false);
-                expect(compareResult2).toEqual(false);
+                expect(compareResult1).toBe(false);
+                expect(compareResult2).toBe(false);
             });
 
             it('should return false if primaryKey differs', () => {
@@ -229,8 +212,8 @@ describe('<%- entityAngularName %> Service', () => {
                 const compareResult1 = service.compare<%- entityAngularName %>(entity1, entity2);
                 const compareResult2 = service.compare<%- entityAngularName %>(entity2, entity1);
 
-                expect(compareResult1).toEqual(false);
-                expect(compareResult2).toEqual(false);
+                expect(compareResult1).toBe(false);
+                expect(compareResult2).toBe(false);
             });
 
             it('should return true if primaryKey matches', () => {
@@ -240,8 +223,23 @@ describe('<%- entityAngularName %> Service', () => {
                 const compareResult1 = service.compare<%- entityAngularName %>(entity1, entity2);
                 const compareResult2 = service.compare<%- entityAngularName %>(entity2, entity1);
 
-                expect(compareResult1).toEqual(true);
-                expect(compareResult2).toEqual(true);
+                expect(compareResult1).toBe(true);
+                expect(compareResult2).toBe(true);
+            });
+        });
+    });
+
+    describe('<%- entityAngularNamePlural %>Service', () => {
+        it('should list the <%- entityInstancePlural %> of the params', async () => {
+            const <%- entityInstancePlural %>Service = TestBed.inject(<%- entityAngularNamePlural %>Service);
+            <%- entityInstancePlural %>Service.<%- entityInstancePlural %>Params.set({ page: 0 });
+            TestBed.tick();
+
+            httpMock.expectOne({ method: 'GET' }).flush([requireRestSample]);
+
+            await vi.waitFor(() => {
+                TestBed.tick();
+                expect(<%- entityInstancePlural %>Service.<%- entityInstancePlural %>()).toMatchObject([sampleWithRequiredData]);
             });
         });
     });

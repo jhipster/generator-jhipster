@@ -21,31 +21,31 @@
     const testEntityPrimaryKey2 = tsPrimaryKeySamples[1];
 _%>
 import { MockInstance, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
-import { faEye, faPencilAlt, faPlus<%- searchEngineAny ? ', faSearch' : '' %>, faSort, faSortDown, faSortUp, faSync, faTimes } from '@fortawesome/free-solid-svg-icons';
+import { faArrowsRotate, faEye<%- searchEngineAny ? ', faMagnifyingGlass' : '' %>, faPencil, faPlus, faSort, faSortDown, faSortUp, faTrash<%- searchEngineAny ? ', faTrashCan' : '' %><%- jpaMetamodelFiltering && paginationPagination ? ', faXmark' : '' %> } from '@fortawesome/free-solid-svg-icons';
+<%_ if (!readOnly) { _%>
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
+<%_ } _%>
 <%_ if (enableTranslation) { _%>
 import { provideTranslateService } from '@ngx-translate/core';
 <%_ } _%>
 import {
-  of,
 <%_ if (!readOnly) { _%>
   Subject,
 <%_ } _%>
+  of,
 } from 'rxjs';
-<%_ if (!readOnly) { _%>
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 
+<%_ if (!readOnly) { _%>
 import { sampleWithRequiredData } from '../<%- entityFileName %>.test-samples';
 <%_ } _%>
 import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
 
 import { <%- entityAngularName %> } from './<%- entityFileName %>';
-
-vi.useFakeTimers();
 
 describe('<%- entityAngularName %> Management Component', () => {
   let httpMock: HttpTestingController;
@@ -55,6 +55,7 @@ describe('<%- entityAngularName %> Management Component', () => {
     let routerNavigateSpy: MockInstance;
 
     beforeEach(() => {
+        vi.useFakeTimers();
         TestBed.configureTestingModule({
             providers: [
 <%_ if (enableTranslation) { _%>
@@ -99,13 +100,14 @@ describe('<%- entityAngularName %> Management Component', () => {
         routerNavigateSpy = vi.spyOn(comp.router, 'navigate');
 
     const library = TestBed.inject(FaIconLibrary);
-    library.addIcons(faEye, faPencilAlt, faPlus<%- searchEngineAny ? ', faSearch' : '' %>, faSort, faSortDown, faSortUp, faSync, faTimes);
+    library.addIcons(faArrowsRotate, faEye<%- searchEngineAny ? ', faMagnifyingGlass' : '' %>, faPencil, faPlus, faSort, faSortDown, faSortUp, faTrash<%- searchEngineAny ? ', faTrashCan' : '' %><%- jpaMetamodelFiltering && paginationPagination ? ', faXmark' : '' %>);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
     TestBed.resetTestingModule();
     httpMock.verify();
+    vi.useRealTimers();
   });
 
   it('should call load all on init', async () => {
@@ -119,7 +121,7 @@ describe('<%- entityAngularName %> Management Component', () => {
     await vi.runAllTimersAsync();
 
     // THEN
-    expect(comp.isLoading()).toEqual(false);
+    expect(comp.isLoading()).toBe(false);
     expect(comp.<%- entityInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
   });
 
@@ -142,7 +144,7 @@ describe('<%- entityAngularName %> Management Component', () => {
 
     // THEN
     expect(req.cancelled).toBeTruthy();
-    expect(comp.isLoading()).toEqual(false);
+    expect(comp.isLoading()).toBe(false);
     expect(comp.<%- entityInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
   });
 
@@ -174,11 +176,11 @@ describe('<%- entityAngularName %> Management Component', () => {
 <%_ } _%>
     describe('track<%- primaryKey.nameCapitalized %>', () => {
         it('should forward to <%- entityInstance %>Service', () => {
-            const entity = <%- tsPrimaryKeySamples[0] %>;
+            const entity = <%- primaryKey.tsSampleParams[0] %>;
             vi.spyOn(service, 'get<%- entityAngularName %>Identifier');
             const <%- primaryKey.name %> = comp.track<%- primaryKey.nameCapitalized %>(entity);
             expect(service.get<%- entityAngularName %>Identifier).toHaveBeenCalledWith(entity);
-            expect(<%- primaryKey.name %>).toBe(entity.<%- primaryKey.name %>);
+            expect(<%- primaryKey.name %>).toBe(<%- primaryKey.composite ? primaryKey.tsSampleIdentifiers[0] : `entity.${primaryKey.name}` %>);
         });
     });
 
@@ -203,6 +205,17 @@ describe('<%- entityAngularName %> Management Component', () => {
         // THEN
         expect(routerNavigateSpy).toHaveBeenCalled();
     });
+
+    it('should show the first page of a new sort', () => {
+        // GIVEN
+        comp.page.set(3);
+
+        // WHEN
+        comp.navigateToWithComponentValues({ predicate: 'non-existing-column', order: 'asc' });
+
+        // THEN
+        expect(routerNavigateSpy).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ queryParams: expect.objectContaining({ page: 1 }) }));
+    });
 <%_ } _%>
 
   it('should calculate the sort attribute for an id', () => {
@@ -211,7 +224,7 @@ describe('<%- entityAngularName %> Management Component', () => {
     httpMock.expectOne({ method: 'GET' });
 
     // THEN
-    expect(service.<%- entityInstancePlural %>Params()).toMatchObject({ sort: ['<%- primaryKey.fields.map(field => field.fieldName).join(',') %>,<%- order %>'] });
+    expect(service.<%- entityInstancePlural %>Params()).toMatchObject({ sort: ['<%- primaryKey.name %>,<%- order %>'] });
   });
 <%_ if (paginationInfiniteScroll) { _%>
 

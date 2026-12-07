@@ -16,9 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ const reactivePrefix = reactive ? 'Reactive' : ''; _%>
 package <%- packageName %>.web.rest;
 
+import static <%- packageName %>.config.TestSecurityConfiguration.NO_END_SESSION_ENDPOINT_REGISTRATION_ID;
 import static <%- packageName %>.test.util.OAuth2TestUtil.ID_TOKEN;
 import static <%- packageName %>.test.util.OAuth2TestUtil.authenticationToken;
 import static <%- packageName %>.test.util.OAuth2TestUtil.registerAuthenticationToken;
@@ -36,9 +36,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.oauth2.client.<%- reactive ? 'Reactive' : '' %>OAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.client.<%- reactivePrefix %>OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
-import org.springframework.security.oauth2.client.registration.<%- reactive ? 'Reactive' : '' %>ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.registration.<%- reactivePrefix %>ClientRegistrationRepository;
 <%_ if (reactive) { _%>
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -61,7 +62,7 @@ import java.util.Map;
 class LogoutResourceIT {
 
     @Autowired
-    private <%- reactive ? 'Reactive' : '' %>ClientRegistrationRepository registrations;
+    private <%- reactivePrefix %>ClientRegistrationRepository registrations;
 
     @Autowired
     private <%- reactive ? '' : 'Web' %>ApplicationContext context;
@@ -87,14 +88,11 @@ class LogoutResourceIT {
         claims.put("sub", 123);
 
 <%_ if (reactive) { _%>
-        this.webTestClient = WebTestClient.bindToApplicationContext(this.context)
-            .apply(springSecurity())
-            .configureClient()
-            .build();
+        this.webTestClient = WebTestClient.bindToApplicationContext(this.context).apply(springSecurity()).configureClient().build();
 <%_ } else { _%>
-        SecurityContextHolder
-            .getContext()
-            .setAuthentication(registerAuthenticationToken(authorizedClientService, clientRegistration, authenticationToken(claims)));
+        SecurityContextHolder.getContext().setAuthentication(
+            registerAuthenticationToken(authorizedClientService, clientRegistration, authenticationToken(claims))
+        );
         SecurityContextHolderAwareRequestFilter authInjector = new SecurityContextHolderAwareRequestFilter();
         authInjector.afterPropertiesSet();
 
@@ -106,22 +104,37 @@ class LogoutResourceIT {
     void getLogoutInformation() <%- reactive ? '' : 'throws Exception ' %>{
         final String ORIGIN_URL = "http://localhost:8080";
 <%_ if (reactive) { _%>
-        String logoutUrl = this.registrations.findByRegistrationId("oidc")
-            .map(oidc -> oidc.getProviderDetails().getConfigurationMetadata()
-                .get("end_session_endpoint").toString()).block();
+        String logoutUrl = this.registrations
+            .findByRegistrationId("oidc")
+            .map(oidc -> oidc.getProviderDetails().getConfigurationMetadata().get("end_session_endpoint").toString())
+            .block();
         logoutUrl = logoutUrl + "?id_token_hint=" + ID_TOKEN + "&post_logout_redirect_uri=" + ORIGIN_URL;
-        this.webTestClient.mutateWith(csrf())
-            .mutateWith(mockAuthentication(registerAuthenticationToken(authorizedClientService, clientRegistration, authenticationToken(claims))))
-            .post().uri("http://localhost:8080/api/logout").header(HttpHeaders.ORIGIN, ORIGIN_URL).exchange()
-            .expectStatus().isOk()
-            .expectHeader().contentType(MediaType.APPLICATION_JSON_VALUE)
+        this.webTestClient
+            .mutateWith(csrf())
+            .mutateWith(
+                mockAuthentication(registerAuthenticationToken(authorizedClientService, clientRegistration, authenticationToken(claims)))
+            )
+            .post()
+            .uri("http://localhost:8080/api/logout")
+            .header(HttpHeaders.ORIGIN, ORIGIN_URL)
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectHeader()
+            .contentType(MediaType.APPLICATION_JSON_VALUE)
             .expectBody()
-            .jsonPath("$.logoutUrl").isEqualTo(logoutUrl);
+            .jsonPath("$.logoutUrl")
+            .isEqualTo(logoutUrl);
 <%_ } else { _%>
-        String logoutUrl = this.registrations.findByRegistrationId("oidc").getProviderDetails()
-            .getConfigurationMetadata().get("end_session_endpoint").toString();
+        String logoutUrl = this.registrations
+            .findByRegistrationId("oidc")
+            .getProviderDetails()
+            .getConfigurationMetadata()
+            .get("end_session_endpoint")
+            .toString();
         logoutUrl = logoutUrl + "?id_token_hint=" + ID_TOKEN + "&post_logout_redirect_uri=" + ORIGIN_URL;
-        restLogoutMockMvc.perform(post("http://localhost:8080/api/logout").header(HttpHeaders.ORIGIN, ORIGIN_URL))
+        restLogoutMockMvc
+            .perform(post("http://localhost:8080/api/logout").header(HttpHeaders.ORIGIN, ORIGIN_URL))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$.logoutUrl").value(logoutUrl));
@@ -153,4 +166,49 @@ class LogoutResourceIT {
             .isEqualTo(logoutUrl);
     }
 <%_ } _%>
+
+    @Test
+    void getLogoutInformationWithoutEndSessionEndpoint() <%- reactive ? '' : 'throws Exception ' %>{
+        final String ORIGIN_URL = "http://localhost:8080";
+        OAuth2AuthenticationToken authentication = authenticationToken(claims);
+        OAuth2AuthenticationToken authenticationWithoutEndSessionEndpoint = new OAuth2AuthenticationToken(
+            authentication.getPrincipal(),
+            authentication.getAuthorities(),
+            NO_END_SESSION_ENDPOINT_REGISTRATION_ID
+        );
+        ClientRegistration clientRegistrationWithoutEndSessionEndpoint = this.registrations
+            .findByRegistrationId(NO_END_SESSION_ENDPOINT_REGISTRATION_ID)<%- reactive ? '.block()' : '' %>;
+<%_ if (reactive) { _%>
+        this.webTestClient.mutateWith(csrf())
+            .mutateWith(
+                mockAuthentication(
+                    registerAuthenticationToken(
+                        authorizedClientService,
+                        clientRegistrationWithoutEndSessionEndpoint,
+                        authenticationWithoutEndSessionEndpoint
+                    )
+                )
+            )
+            .post().uri("http://localhost:8080/api/logout").header(HttpHeaders.ORIGIN, ORIGIN_URL).exchange()
+            .expectStatus().isOk()
+            .expectHeader().contentType(MediaType.APPLICATION_JSON_VALUE)
+            .expectBody()
+            .jsonPath("$.logoutUrl").isEqualTo("/");
+<%_ } else { _%>
+        SecurityContextHolder
+            .getContext()
+            .setAuthentication(
+                registerAuthenticationToken(
+                    authorizedClientService,
+                    clientRegistrationWithoutEndSessionEndpoint,
+                    authenticationWithoutEndSessionEndpoint
+                )
+            );
+
+        restLogoutMockMvc.perform(post("http://localhost:8080/api/logout").header(HttpHeaders.ORIGIN, ORIGIN_URL))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(jsonPath("$.logoutUrl").value("/"));
+<%_ } _%>
+    }
 }

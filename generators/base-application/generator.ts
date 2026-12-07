@@ -16,17 +16,31 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { upperFirst } from 'lodash-es';
+import { isDeepStrictEqual } from 'node:util';
+
 import type { ComposeOptions, Storage } from 'yeoman-generator';
 
 import type { Entity as BaseEntity } from '../../lib/jhipster/types/entity.ts';
-import type { GenericTask } from '../base-core/types.ts';
+import { mutateDefaults } from '../../lib/utils/object.ts';
+import { upperFirst } from '../../lib/utils/string-utils.ts';
+import { POST_WRITING_OBJECTS, WRITING_OBJECTS, priorityMatches } from '../base-core/priorities.ts';
+import type { GenericTask, TaskGroup } from '../base-core/types.ts';
 import BaseGenerator from '../base-simple-application/index.ts';
 import { JHIPSTER_CONFIG_DIR } from '../generator-constants.ts';
 import type GeneratorsByNamespace from '../types.ts';
 
+import { isContentTypeField } from './internal/content-type-fields.ts';
+import { getChangelogDateForBuiltInEntities } from './internal/utils.ts';
+import { type ApplicationObject, type ApplicationObjectConfig, isJdlObjectName } from './objects.ts';
 import { CUSTOM_PRIORITIES, PRIORITY_NAMES, QUEUES } from './priorities.ts';
-import { CONTEXT_DATA_APPLICATION_ENTITIES_KEY, getEntitiesFromDir } from './support/index.ts';
+import {
+  CONTEXT_DATA_APPLICATION_ENTITIES_KEY,
+  CONTEXT_DATA_APPLICATION_ENTITIES_TO_LOAD_KEY,
+  CONTEXT_DATA_APPLICATION_ENTITY_STORAGES_KEY,
+  CONTEXT_DATA_APPLICATION_OBJECTS_KEY,
+  CONTEXT_DATA_APPLICATION_OBJECTS_STORAGE_KEY,
+  getEntitiesFromDir,
+} from './support/index.ts';
 import type {
   ConfiguringEachEntityTaskParam,
   EntityToLoad,
@@ -51,6 +65,7 @@ const {
   POST_PREPARING,
   CONFIGURING_EACH_ENTITY,
   LOADING_ENTITIES,
+  POST_LOADING_ENTITIES,
   PREPARING_EACH_ENTITY,
   PREPARING_EACH_ENTITY_FIELD,
   PREPARING_EACH_ENTITY_RELATIONSHIP,
@@ -68,6 +83,7 @@ const {
 const {
   CONFIGURING_EACH_ENTITY_QUEUE,
   LOADING_ENTITIES_QUEUE,
+  POST_LOADING_ENTITIES_QUEUE,
   PREPARING_EACH_ENTITY_QUEUE,
   PREPARING_EACH_ENTITY_FIELD_QUEUE,
   PREPARING_EACH_ENTITY_RELATIONSHIP_QUEUE,
@@ -78,13 +94,19 @@ const {
 
 const { asPriority } = BaseGenerator;
 
-const PRIORITY_WITH_ENTITIES_TO_LOAD = new Set<string>([LOADING_ENTITIES]);
+const PRIORITY_WITH_ENTITIES_TO_LOAD = new Set<string>([LOADING_ENTITIES, POST_LOADING_ENTITIES]);
 const PRIORITY_WITH_ENTITIES = new Set<string>([DEFAULT]);
 const PRIORITY_WITH_FILTERED_ENTITIES = new Set<string>([WRITING_ENTITIES, POST_WRITING_ENTITIES]);
 
-const PRIORITY_WITH_SOURCE = new Set<string>([PREPARING, POST_PREPARING, POST_WRITING, POST_WRITING_ENTITIES]);
+const PRIORITY_WITH_SOURCE = new Set<string>([PREPARING, POST_PREPARING, POST_WRITING, POST_WRITING_ENTITIES, POST_WRITING_OBJECTS]);
 const PRIORITY_WITH_APPLICATION_DEFAULTS = new Set<string>([PREPARING, LOADING]);
+// A `*` matches the priorities a name starts, the ones of the custom objects (`loadingService`) included.
 const PRIORITY_WITH_APPLICATION = new Set<string>([
+  'loading*',
+  'preparing*',
+  'postPreparing*',
+  WRITING_OBJECTS,
+  POST_WRITING_OBJECTS,
   LOADING,
   COMPOSING_BOOTSTRAP,
   PREPARING,
@@ -99,6 +121,7 @@ const PRIORITY_WITH_APPLICATION = new Set<string>([
 
   CONFIGURING_EACH_ENTITY,
   LOADING_ENTITIES,
+  POST_LOADING_ENTITIES,
   PREPARING_EACH_ENTITY,
   PREPARING_EACH_ENTITY_FIELD,
   PREPARING_EACH_ENTITY_RELATIONSHIP,
@@ -108,9 +131,19 @@ const PRIORITY_WITH_APPLICATION = new Set<string>([
   POST_WRITING_ENTITIES,
 ]);
 
+/**
+ * Applies defaults to an entity, a field or a relationship, as `applicationDefaults` does to the application: a value it
+ * already has is kept. A default may return the delay marker, it is applied once the entities are prepared
+ * (`finalizeMutations`).
+ */
+const withDefaults =
+  (data: Record<string, any>) =>
+  (...defaults: any[]): void =>
+    mutateDefaults(data, ...defaults);
+
 const getFirstArgForPriority = (priorityName: string) => ({
-  source: PRIORITY_WITH_SOURCE.has(priorityName),
-  application: PRIORITY_WITH_APPLICATION.has(priorityName),
+  source: priorityMatches(PRIORITY_WITH_SOURCE, priorityName),
+  application: priorityMatches(PRIORITY_WITH_APPLICATION, priorityName),
   applicationDefaults: PRIORITY_WITH_APPLICATION_DEFAULTS.has(priorityName),
   entitiesToLoad: PRIORITY_WITH_ENTITIES_TO_LOAD.has(priorityName),
   entities: PRIORITY_WITH_ENTITIES.has(priorityName),
@@ -133,6 +166,8 @@ export default class BaseApplicationGenerator<
 
   static readonly LOADING_ENTITIES = asPriority(LOADING_ENTITIES);
 
+  static readonly POST_LOADING_ENTITIES = asPriority(POST_LOADING_ENTITIES);
+
   static readonly PREPARING_EACH_ENTITY = asPriority(PREPARING_EACH_ENTITY);
 
   static readonly PREPARING_EACH_ENTITY_FIELD = asPriority(PREPARING_EACH_ENTITY_FIELD);
@@ -146,13 +181,11 @@ export default class BaseApplicationGenerator<
   static readonly POST_WRITING_ENTITIES = asPriority(POST_WRITING_ENTITIES);
 
   constructor(args?: string[], options?: Options, features?: Features) {
-    super(args, options, features);
+    super(args, options, { ...features, customPriorities: [...CUSTOM_PRIORITIES, ...(features?.customPriorities ?? [])] } as Features);
 
     if (this.options.help) {
       return;
     }
-
-    this.registerPriorities(CUSTOM_PRIORITIES);
 
     /* Add tasks allowing entities priorities to match normal priorities pattern */
     this.on('queueOwnTasks', () => {
@@ -170,6 +203,11 @@ export default class BaseApplicationGenerator<
     return this.getContextData(CONTEXT_DATA_APPLICATION_ENTITIES_KEY, { factory: () => new Map() });
   }
 
+  /** The entities to load, built once and shared by the generators of the application. */
+  get #entitiesToLoad(): { list?: EntityToLoad<any>[] } {
+    return this.getContextData(CONTEXT_DATA_APPLICATION_ENTITIES_TO_LOAD_KEY, { factory: () => ({}) });
+  }
+
   get #entitiesForTasks() {
     return [...this.#entities.entries()].map(([key, value]) => ({
       description: key,
@@ -179,30 +217,12 @@ export default class BaseApplicationGenerator<
   }
 
   /**
-   * @deprecated use dependsOnBootstrap('app')
-   */
-  dependsOnBootstrapApplication(
-    options?: ComposeOptions<GeneratorsByNamespace['jhipster:base-application:bootstrap']>,
-  ): Promise<GeneratorsByNamespace['jhipster:base-application:bootstrap']> {
-    return this.dependsOnJHipster('jhipster:base-application:bootstrap', options);
-  }
-
-  /**
    * @deprecated use dependsOnBootstrap('server')
    */
   dependsOnBootstrapApplicationServer(
     options?: ComposeOptions<GeneratorsByNamespace['jhipster:server:bootstrap']>,
   ): Promise<GeneratorsByNamespace['jhipster:server:bootstrap']> {
     return this.dependsOnJHipster('jhipster:server:bootstrap', options);
-  }
-
-  /**
-   * @deprecated use dependsOnBootstrap('client')
-   */
-  dependsOnBootstrapApplicationClient(
-    options?: ComposeOptions<GeneratorsByNamespace['jhipster:client:bootstrap']>,
-  ): Promise<GeneratorsByNamespace['jhipster:client:bootstrap']> {
-    return this.dependsOnJHipster('jhipster:client:bootstrap', options);
   }
 
   /**
@@ -228,38 +248,211 @@ export default class BaseApplicationGenerator<
   getEntityConfig(entityName: string, create = false): Storage | undefined {
     const entityPath = this.getEntityConfigPath(entityName);
     if (!create && !this.fs.exists(entityPath)) return undefined;
-    return this.createStorage(entityPath, { transform: this.features.configTransform });
+    // The storage of each entity file is shared by the generators of the application: it keeps the config it read.
+    const storages = this.getContextData<Map<string, Storage>>(CONTEXT_DATA_APPLICATION_ENTITY_STORAGES_KEY, {
+      factory: () => new Map(),
+    });
+    let storage = storages.get(entityPath);
+    if (!storage) {
+      storage = this.createStorage(entityPath, { transform: this.features.configTransform });
+      storages.set(entityPath, storage);
+    }
+    return storage;
+  }
+
+  /** The configuration of an object of the application, by its name, as the `objects` of the `.yo-rc.json` file declare it. */
+  getObjectConfig(name: string): ApplicationObjectConfig | undefined {
+    return this.#objectsStorage.get(name);
+  }
+
+  /** Declares an object of the application, by its name, in the `objects` of the `.yo-rc.json` file. */
+  setObjectConfig(name: string, config: ApplicationObjectConfig): void {
+    // An object already declared keeps its name, the project is warned about it once.
+    if (!isJdlObjectName(name) && this.#objectsStorage.get(name) === undefined) {
+      throw new Error(`The object ${name} cannot be declared: a name of the JDL starts with a letter or an underscore`);
+    }
+    this.#objectsStorage.set(name, config);
+  }
+
+  /**
+   * An object of the application, by its name: its configuration with the objects and the entities it references embedded
+   * in place of their reference, each the same instance wherever it is referenced, an entity the one the application
+   * prepares. An entity is embedded once the entities are loaded.
+   */
+  getObject(name: string): ApplicationObject {
+    const objects = this.getContextData<Map<string, ApplicationObject>>(CONTEXT_DATA_APPLICATION_OBJECTS_KEY, {
+      factory: () => new Map(),
+    });
+    let object = objects.get(name);
+    if (!object) {
+      const config = this.getObjectConfig(name);
+      if (!config) {
+        throw new Error(`The object ${name} is not declared in the objects of the .yo-rc.json file`);
+      }
+      if (
+        config.fields !== undefined &&
+        (!Array.isArray(config.fields) || config.fields.some(field => typeof (field as { name?: unknown })?.name !== 'string'))
+      ) {
+        throw new Error(`The fields of the object ${name} of the .yo-rc.json file must be a list of fields with their name`);
+      }
+      object = { ...structuredClone(config), name } as ApplicationObject;
+      // Kept before its references are embedded, so an object referencing itself, directly or not, is the same instance.
+      objects.set(name, object);
+      this.#embedReferences(object);
+    }
+    return object;
+  }
+
+  /**
+   * The objects of the application of a type, the name of the custom object handling them (`service`), sorted by name,
+   * typed as the ones of that type are: `findObjects<Service>('service')`.
+   */
+  findObjects<T extends object = ApplicationObject>(type: string): T[] {
+    return Object.entries<ApplicationObjectConfig>(this.#objectsStorage.getAll())
+      .filter(([_name, config]) => config.type === type)
+      .map(([name]) => name)
+      .sort()
+      .map(name => this.getObject(name) as unknown as T);
+  }
+
+  /** The `objects` of the `.yo-rc.json` file, shared by the generators of the application. */
+  get #objectsStorage(): Storage {
+    return this.getContextData<Storage>(CONTEXT_DATA_APPLICATION_OBJECTS_STORAGE_KEY, {
+      factory: () => {
+        const storage = this.createStorage('.yo-rc.json', 'objects');
+        const names = Object.keys(storage.getAll()).filter(name => !isJdlObjectName(name));
+        if (names.length > 0) {
+          this.log.warn(
+            `The objects ${names.join(', ')} of the .yo-rc.json file cannot be declared in a JDL: a name of the JDL starts with a letter or an underscore`,
+          );
+        }
+        return storage;
+      },
+    });
+  }
+
+  /**
+   * Replaces, in place, each reference (`{ "$ref": ... }`) of a value by the object or the entity it references. A
+   * reference with other fields gives a copy of the referenced one with the fields merged over it.
+   */
+  #embedReferences(value: unknown): unknown {
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => {
+        value[index] = this.#embedReferences(item);
+      });
+    } else if (value && typeof value === 'object') {
+      const { $ref, ...fields } = value as { $ref?: unknown } & Record<string, unknown>;
+      if (typeof $ref === 'string') {
+        const referenced = this.#resolveReference($ref) as Record<string, unknown>;
+        return Object.keys(fields).length === 0 ?
+            referenced
+          : this.#mergeOver(referenced, this.#embedReferences(fields) as Record<string, unknown>);
+      }
+      for (const [key, item] of Object.entries(value)) {
+        (value as Record<string, unknown>)[key] = this.#embedReferences(item);
+      }
+    }
+    return value;
+  }
+
+  /** The objects and the entities embedded in place of a reference, kept as they are by a merge. */
+  readonly #embedded = new WeakSet<object>();
+
+  /**
+   * A copy of a value with the fields merged over it, the nested objects merged too: the referenced objects and entities
+   * are kept, the fields of an object are merged by their name, in the order of the value with the new ones at the end,
+   * and another list or a value of the fields replaces the one of the value.
+   */
+  #mergeOver(value: Record<string, unknown>, fields: Record<string, unknown>): Record<string, unknown> {
+    const mergeable = (item: unknown): item is Record<string, unknown> =>
+      Boolean(item) && typeof item === 'object' && !Array.isArray(item) && !this.#embedded.has(item as object);
+    const merged: Record<string, unknown> = { ...value };
+    for (const [key, field] of Object.entries(fields)) {
+      if (key === 'fields' && Array.isArray(field) && Array.isArray(value[key])) {
+        merged[key] = this.#mergeFieldsOver(value[key] as Record<string, unknown>[], field as Record<string, unknown>[]);
+      } else {
+        merged[key] = mergeable(field) && mergeable(value[key]) ? this.#mergeOver(value[key], field) : field;
+      }
+    }
+    return merged;
+  }
+
+  /** The fields of an object with the ones of the same name merged over them, and the other ones added at the end. */
+  #mergeFieldsOver(fields: Record<string, unknown>[], overFields: Record<string, unknown>[]): Record<string, unknown>[] {
+    const overByName = new Map(overFields.map(field => [field.name, field]));
+    const merged = fields.map(field => {
+      const over = overByName.get(field.name);
+      return over ? this.#mergeOver(field, over) : field;
+    });
+    const names = new Set(fields.map(field => field.name));
+    return [...merged, ...overFields.filter(field => !names.has(field.name))];
+  }
+
+  /** The object (`#/objects/<Name>`) or the entity (`.jhipster/<Entity>.json`) a reference names. */
+  #resolveReference(reference: string): unknown {
+    const referenced = this.#referencedBy(reference);
+    this.#embedded.add(referenced);
+    return referenced;
+  }
+
+  #referencedBy(reference: string): object {
+    if (reference.startsWith('#/objects/')) {
+      return this.getObject(reference.slice('#/objects/'.length));
+    }
+    const entityName = /([^/]+)\.json$/.exec(reference)?.[1];
+    const entity = entityName ? this.#entities.get(entityName) : undefined;
+    if (!entity) {
+      throw new Error(`The reference ${reference} is not an object nor a loaded entity of the application`);
+    }
+    return entity;
   }
 
   /**
    * get sorted list of entity names according to changelog date (i.e. the order in which they were added)
    */
   getExistingEntityNames(): string[] {
-    return this.getExistingEntities().map(entity => entity.name);
+    return this.#getExistingEntityStorages().map(({ name }) => name);
   }
 
   /**
    * get sorted list of entities according to changelog date (i.e. the order in which they were added)
    */
   getExistingEntities(): { name: string; definition: Entity }[] {
-    function isBefore(
-      e1: { definition: { annotations?: { changelogDate?: number } } },
-      e2: { definition: { annotations?: { changelogDate?: number } } },
-    ): number {
-      return (e1.definition.annotations?.changelogDate ?? 0) - (e2.definition.annotations?.changelogDate ?? 0);
-    }
+    return this.#getExistingEntityStorages().map(({ name, storage }) => ({ name, definition: storage.getAll() as unknown as Entity }));
+  }
+
+  /**
+   * The storages of the existing entities, sorted according to changelog date.
+   * Only the annotations of each entity are read, as stored.
+   */
+  #getExistingEntityStorages(): { name: string; storage: Storage }[] {
+    // An entity without changelog date is ordered by the one it gets: a built-in entity the one of the creation timestamp,
+    // another one the next timestamp, after the others. So the order is the same at each generation.
+    const builtInDates: Record<string, string> = getChangelogDateForBuiltInEntities(this.jhipsterConfig.creationTimestamp);
+    type ExistingEntity = {
+      name: string;
+      storage: Storage;
+      annotations?: { changelogDate?: number | string; incrementalChangelogDate?: number | string };
+    };
+    const date = ({ name, annotations }: ExistingEntity): number =>
+      Number(annotations?.incrementalChangelogDate ?? annotations?.changelogDate ?? builtInDates[name] ?? Infinity);
+    // Two entities without date, both after the others, compare as equal (Infinity - Infinity is NaN).
+    const isBefore = (e1: ExistingEntity, e2: ExistingEntity): number => date(e1) - date(e2) || 0;
 
     const configDir = this.getEntitiesConfigPath();
 
-    const entities: { name: string; definition: Entity }[] = [];
+    const entities: ExistingEntity[] = [];
     for (const entityName of new Set([...((this.jhipsterConfig.entities as string[]) || []), ...getEntitiesFromDir(configDir)])) {
-      const definition: Entity = this.getEntityConfig(entityName)?.getAll() as unknown as Entity;
-      if (definition) {
-        entities.push({ name: entityName, definition });
+      const storage = this.getEntityConfig(entityName);
+      if (storage) {
+        entities.push({ name: entityName, storage, annotations: storage.get('annotations', { raw: true }) });
       }
     }
     entities.sort(isBefore);
-    this.jhipsterConfig.entities = entities.map(({ name }) => name);
+    const names = entities.map(({ name }) => name);
+    if (!isDeepStrictEqual(this.jhipsterConfig.entities, names)) {
+      this.jhipsterConfig.entities = names;
+    }
     return entities;
   }
 
@@ -273,6 +466,14 @@ export default class BaseApplicationGenerator<
   }
 
   get loadingEntities() {
+    return {};
+  }
+
+  /**
+   * Priority API stub for blueprints.
+   * The entities to load are loaded: every generator added its entities to them at the loadingEntities priority.
+   */
+  get postLoadingEntities() {
     return {};
   }
 
@@ -320,7 +521,7 @@ export default class BaseApplicationGenerator<
    */
   asConfiguringEachEntityTaskGroup<T extends Record<string, GenericTask<this, Tasks['ConfiguringEachEntityTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['ConfiguringEachEntityTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -329,7 +530,16 @@ export default class BaseApplicationGenerator<
    */
   asLoadingEntitiesTaskGroup<T extends Record<string, GenericTask<this, Tasks['LoadingEntitiesTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['LoadingEntitiesTaskParam']>> {
+  ): TaskGroup<keyof T> {
+    return taskGroup;
+  }
+
+  /**
+   * Utility method to get typed objects for autocomplete.
+   */
+  asPostLoadingEntitiesTaskGroup<T extends Record<string, GenericTask<this, Tasks['PostLoadingEntitiesTaskParam']>>>(
+    taskGroup: T,
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -338,7 +548,7 @@ export default class BaseApplicationGenerator<
    */
   asPreparingEachEntityTaskGroup<T extends Record<string, GenericTask<this, Tasks['PreparingEachEntityTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PreparingEachEntityTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -347,7 +557,7 @@ export default class BaseApplicationGenerator<
    */
   asPreparingEachEntityFieldTaskGroup<T extends Record<string, GenericTask<this, Tasks['PreparingEachEntityFieldTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PreparingEachEntityFieldTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -356,7 +566,7 @@ export default class BaseApplicationGenerator<
    */
   asPreparingEachEntityRelationshipTaskGroup<
     T extends Record<string, GenericTask<this, Tasks['PreparingEachEntityRelationshipTaskParam']>>,
-  >(taskGroup: T): Record<keyof T, GenericTask<any, Tasks['PreparingEachEntityRelationshipTaskParam']>> {
+  >(taskGroup: T): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -365,7 +575,7 @@ export default class BaseApplicationGenerator<
    */
   asPostPreparingEachEntityTaskGroup<T extends Record<string, GenericTask<this, Tasks['PostPreparingEachEntityTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PostPreparingEachEntityTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -374,7 +584,7 @@ export default class BaseApplicationGenerator<
    */
   asWritingEntitiesTaskGroup<T extends Record<string, GenericTask<this, Tasks['WritingEntitiesTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['WritingEntitiesTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -383,7 +593,7 @@ export default class BaseApplicationGenerator<
    */
   asPostWritingEntitiesTaskGroup<T extends Record<string, GenericTask<this, Tasks['PostWritingEntitiesTaskParam']>>>(
     taskGroup: T,
-  ): Record<keyof T, GenericTask<any, Tasks['PostWritingEntitiesTaskParam']>> {
+  ): TaskGroup<keyof T> {
     return taskGroup;
   }
 
@@ -417,6 +627,9 @@ export default class BaseApplicationGenerator<
     if (entitiesToLoad) {
       args.entitiesToLoad = this.#getEntitiesDataToLoad();
     }
+    if (entities || filteredEntities) {
+      this.#syncLoadedEntities();
+    }
     if (entities) {
       args.entities = [...this.#entities.values()];
     }
@@ -427,6 +640,17 @@ export default class BaseApplicationGenerator<
       } else {
         args.entities = [...this.#entities.values()].filter(entity => entitiesToFilter.includes(entity.name));
       }
+    }
+    if (
+      args.entities &&
+      this.features.contentTypeFields === false &&
+      ([PRIORITY_NAMES.WRITING_ENTITIES, PRIORITY_NAMES.POST_WRITING_ENTITIES] as string[]).includes(priorityName)
+    ) {
+      // A generator that turns off the contentTypeFields feature writes the content type of a blob by hand, from the blob field.
+      args.entities = (args.entities as Entity[]).map(entity => ({
+        ...entity,
+        fields: entity.fields.filter(field => !isContentTypeField(field)),
+      }));
     }
     return args;
   }
@@ -454,27 +678,13 @@ export default class BaseApplicationGenerator<
    * @returns {string[]}
    */
   #getEntitiesDataToLoad(): EntityToLoad<any>[] {
-    const application = this.context;
-    const builtInEntities: string[] = [];
-    if (application.generateBuiltInUserEntity) {
-      // Reorder User entity to be the first one to be loaded
-      builtInEntities.push('User');
-    }
-    if (application.generateBuiltInUserEntity && application.generateUserManagement) {
-      // Reorder User entity to be the first one to be loaded
-      builtInEntities.push('UserManagement');
-    }
-    if (application.generateBuiltInAuthorityEntity) {
-      // Reorder User entity to be the first one to be loaded
-      builtInEntities.push('Authority');
-    }
-    const entitiesToLoad = [...new Set([...builtInEntities, ...this.getExistingEntityNames()])];
-    return entitiesToLoad.map(entityName => {
+    // Built once and shared by the generators: the bootstrap adds the built-in entities to it.
+    const entitiesToLoad = this.#entitiesToLoad;
+    entitiesToLoad.list ??= this.getExistingEntityNames().map(entityName => {
       const generator = this;
       if (!this.#entities.has(entityName)) {
         this.#entities.set(entityName, { name: entityName, fields: [], relationships: [] });
       }
-      const entityBootstrap = this.#entities.get(entityName);
       return {
         entityName,
         get entityStorage() {
@@ -483,9 +693,20 @@ export default class BaseApplicationGenerator<
         get entityConfig() {
           return generator.getEntityConfig(entityName, true)!.createProxy();
         },
-        entityBootstrap,
+        entityBootstrap: this.#entities.get(entityName),
       } as EntityToLoad<any>;
     });
+    return entitiesToLoad.list;
+  }
+
+  /** The entities, in the order of the entities loaded, with the ones added to the entities to load. */
+  #syncLoadedEntities(): void {
+    const { list } = this.#entitiesToLoad;
+    if (!list) return;
+    this.#entities.clear();
+    for (const { entityName, entityBootstrap } of list) {
+      this.#entities.set(entityName, entityBootstrap);
+    }
   }
 
   /**
@@ -494,6 +715,7 @@ export default class BaseApplicationGenerator<
    * @returns {object[]}
    */
   #getEntitiesDataToPrepare(): Pick<PreparingEachEntityTaskParam<Entity, Application>, 'entity' | 'entityName' | 'description'>[] {
+    this.#syncLoadedEntities();
     return this.#entitiesForTasks;
   }
 
@@ -598,6 +820,25 @@ export default class BaseApplicationGenerator<
     });
 
     this.queueTask({
+      queueName: POST_LOADING_ENTITIES_QUEUE,
+      taskName: 'queuePostLoadingEntities',
+      cancellable: true,
+      method: () => {
+        if (this.options.skipPriorities?.includes(POST_LOADING_ENTITIES)) return;
+        this.log.debug(`Queueing entity tasks ${POST_LOADING_ENTITIES}`);
+        const tasks = this.extractTasksFromPriority(POST_LOADING_ENTITIES, { skip: false });
+        this.log.debug(`Queueing entity tasks ${POST_LOADING_ENTITIES}`);
+        const args = this.getArgsForPriority(POST_LOADING_ENTITIES);
+        tasks.forEach(task => {
+          this.queueTask({
+            ...task,
+            args,
+          });
+        });
+      },
+    });
+
+    this.queueTask({
       queueName: PREPARING_EACH_ENTITY_QUEUE,
       taskName: 'queuePreparingEachEntity',
       cancellable: true,
@@ -608,10 +849,11 @@ export default class BaseApplicationGenerator<
         this.#getEntitiesDataToPrepare().forEach(({ description, ...data }) => {
           this.log.debug(`Queueing entity tasks ${PREPARING_EACH_ENTITY} for ${description}`);
           const args = this.getArgsForPriority(PREPARING_EACH_ENTITY);
+          const entityDefaults = withDefaults(this.enableDelayedMutations(data.entity, { finalizeAt: POST_PREPARING_EACH_ENTITY_QUEUE }));
           tasks.forEach(task => {
             this.queueTask({
               ...task,
-              args: [{ ...args[0], description, ...data }],
+              args: [{ ...args[0], description, ...data, entityDefaults }],
             });
           });
         });
@@ -628,10 +870,11 @@ export default class BaseApplicationGenerator<
         this.#getEntitiesFieldsDataToPrepare().forEach(({ description, ...data }) => {
           this.log.debug(`Queueing entity tasks ${PREPARING_EACH_ENTITY_FIELD} for ${description}`);
           const args = this.getArgsForPriority(PREPARING_EACH_ENTITY_FIELD);
+          const fieldDefaults = withDefaults(this.enableDelayedMutations(data.field, { finalizeAt: POST_PREPARING_EACH_ENTITY_QUEUE }));
           tasks.forEach(task => {
             this.queueTask({
               ...task,
-              args: [{ ...args[0], description, ...data }],
+              args: [{ ...args[0], description, ...data, fieldDefaults }],
             });
           });
         });
@@ -648,15 +891,22 @@ export default class BaseApplicationGenerator<
         this.#getEntitiesRelationshipsDataToPrepare().forEach(({ description, ...data }) => {
           this.log.debug(`Queueing entity tasks ${PREPARING_EACH_ENTITY_RELATIONSHIP} for ${description}`);
           const args = this.getArgsForPriority(PREPARING_EACH_ENTITY_RELATIONSHIP);
+          const relationshipDefaults = withDefaults(
+            this.enableDelayedMutations(data.relationship, { finalizeAt: POST_PREPARING_EACH_ENTITY_QUEUE }),
+          );
           tasks.forEach(task => {
             this.queueTask({
               ...task,
-              args: [{ ...args[0], description, ...data }],
+              args: [{ ...args[0], description, ...data, relationshipDefaults }],
             });
           });
         });
       },
     });
+
+    // The delayed defaults of the entities, their fields and their relationships are applied once every generator prepared
+    // them: queued once by the folder of the application, it runs before every post preparing task of its entities.
+    this.queueMutationsFinalization(POST_PREPARING_EACH_ENTITY_QUEUE);
 
     this.queueTask({
       queueName: POST_PREPARING_EACH_ENTITY_QUEUE,

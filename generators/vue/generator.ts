@@ -22,6 +22,7 @@ import chalk from 'chalk';
 import { isFileStateModified } from 'mem-fs-editor/state';
 
 import { clientFrameworkTypes, fieldTypes } from '../../lib/jhipster/index.ts';
+import { mutateData, mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/generator.ts';
 import type { Field } from '../base-application/types.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
@@ -29,27 +30,50 @@ import {
   generateEntityClientEnumImports as getClientEnumImportsFormat,
   generateEntityClientFields as getHydratedEntityClientFields,
   generateEntityClientImports as formatEntityClientImports,
+  isClientField,
 } from '../client/support/index.ts';
 import type { Field as ClientField } from '../client/types.ts';
-import { JAVA_WEBAPP_SOURCES_DIR } from '../index.ts';
-import type { Config as SpringBootConfig } from '../spring-boot/types.d.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntityFiles, writeEntityFiles } from './entity-files-vue.ts';
 import { writeEntitiesFiles, writeFiles } from './files-vue.ts';
-import { convertTranslationsSupport, isTranslatedVueFile, translateVueFilesTransform } from './support/index.ts';
+import {
+  addAdminRoute,
+  addIconImport,
+  addItemToAccountMenu,
+  addItemToAdminMenu,
+  convertTranslationsSupport,
+  isTranslatedVueFile,
+  translateVueFilesTransform,
+} from './support/index.ts';
 import type {
   Application as VueApplication,
   Config as VueConfig,
   Entity as VueEntity,
   Features as VueFeatures,
+  Field as VueField,
   Options as VueOptions,
   Source as VueSource,
+  VueFieldClientConstant,
 } from './types.ts';
 
 const { CommonDBTypes } = fieldTypes;
 const { VUE } = clientFrameworkTypes;
 const TYPE_BOOLEAN = CommonDBTypes.BOOLEAN;
+
+/**
+ * Client constants backing the values of `clientConstantsAsValues` fields, by field type.
+ */
+const vueClientConstants: Record<string, VueFieldClientConstant> = {
+  Languages: {
+    vueConstantImport: "import languages from '@/config/languages';",
+    vueConstantValues: 'Object.keys(languages())',
+  },
+  Authority: {
+    vueConstantImport: "import { Authority } from '@/shared/jhipster/constants';",
+    vueConstantValues: 'Object.values(Authority)',
+  },
+};
 
 export class VueApplicationGenerator extends BaseApplicationGenerator<
   VueEntity,
@@ -59,6 +83,42 @@ export class VueApplicationGenerator extends BaseApplicationGenerator<
   VueSource,
   VueFeatures
 > {}
+
+/** The rules of the field for useEntityValidation, as a TypeScript object literal. */
+const validationRules = (field: VueField, login: boolean): string => {
+  if (!field.fieldValidate) return '{}';
+  const rules = [
+    field.fieldValidationRequired && 'required: true',
+    field.fieldValidationEmail && 'email: true',
+    field.fieldValidationMinLength && `minLength: ${field.fieldValidateRulesMinlength}`,
+    field.fieldValidationMaxLength && `maxLength: ${field.fieldValidateRulesMaxlength}`,
+    (field.fieldTypeInteger || field.fieldTypeLong) && 'integer: true',
+    field.fieldValidationMin && `min: ${field.fieldValidateRulesMin}`,
+    field.fieldValidationMax && `max: ${field.fieldValidateRulesMax}`,
+    field.fieldValidationPattern &&
+      `pattern: { regex: new RegExp('${field.fieldValidateRulesPatternVue}'), name: '${field.fieldNameHumanized}'${login ? ', login: true' : ''} }`,
+  ].filter(Boolean);
+  return rules.length > 0 ? `{ ${rules.join(', ')} }` : '{}';
+};
+
+/** A TypeScript expression of a value failing a validation of the field other than required, which an empty value fails. */
+const invalidValue = (field: Field): string | undefined => {
+  if (field.fieldValidationMaxLength) return `'x'.repeat(${Number(field.fieldValidateRulesMaxlength) + 1})`;
+  if (field.fieldValidationMinLength && Number(field.fieldValidateRulesMinlength) > 1) return "'x'";
+  if (field.fieldValidationMin) return `${Number(field.fieldValidateRulesMin) - 1}`;
+  if (field.fieldValidationMax) return `${Number(field.fieldValidateRulesMax) + 1}`;
+  if (field.fieldTypeInteger || field.fieldTypeLong) return '0.5';
+  if (field.fieldValidationPattern) {
+    try {
+      const pattern = new RegExp(field.fieldValidateRulesPattern!);
+      const value = ['\n', '!', ' ', 'x', '0'].find(value => !pattern.test(value));
+      return value === undefined ? undefined : JSON.stringify(value);
+    } catch {
+      // A pattern JavaScript does not parse.
+    }
+  }
+  return undefined;
+};
 
 export default class VueGenerator extends VueApplicationGenerator {
   constructor(args?: string[], options?: VueOptions, features?: VueFeatures) {
@@ -100,7 +160,7 @@ export default class VueGenerator extends VueApplicationGenerator {
   }
 
   get [VueApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composing() {
@@ -108,7 +168,13 @@ export default class VueGenerator extends VueApplicationGenerator {
       async composing() {
         await this.composeWithJHipster('jhipster:javascript-simple-application:eslint');
         await this.composeWithJHipster('jhipster:client:common');
-        if ((this.jhipsterConfigWithDefaults as SpringBootConfig).websocket === 'spring-websocket') {
+        if (this.jhipsterConfigWithDefaults.skipServer) {
+          // A client without a backend is analysed by the npm scanner, a backend composing Sonar otherwise.
+          await this.composeWithJHipster('jhipster:javascript-simple-application:sonar');
+        }
+        // The client of a websocket of the backend, whichever it is.
+        const { websocket } = this.jhipsterConfigWithDefaults as { websocket?: string };
+        if (websocket && websocket !== 'no') {
           await this.composeWithJHipster('jhipster:client:encode-csrf-token');
         }
       },
@@ -116,7 +182,7 @@ export default class VueGenerator extends VueApplicationGenerator {
   }
 
   get [VueApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
@@ -130,18 +196,18 @@ export default class VueGenerator extends VueApplicationGenerator {
       applicationDefaults({ application, applicationDefaults }) {
         applicationDefaults({
           __override__: true,
-          webappEnumerationsDir: app => `${app.clientSrcDir}app/shared/model/enumerations/`,
+          webappEnumerationsDir: app => `${app.clientSrcDir}app/entities/enumerations/`,
         });
-
-        if (!application.backendTypeJavaAny && application.clientSrcDir !== JAVA_WEBAPP_SOURCES_DIR) {
-          // When we have a java backend, 'src/**' is already added by java:bootstrap
-          application.prettierFolders.push(`${application.clientSrcDir}**/`);
-        }
+        application.prettierFolders.push('build-plugins/**/');
       },
-      async javaNodeBuildPaths({ application }) {
-        const { clientBundlerRsbuild, clientBundlerVite, microfrontend, javaNodeBuildPaths } = application;
+      javaNodeBuildPaths({ application }) {
+        const { clientBundlerRsbuild, clientBundlerVite, microfrontend, enableTranslation, enableI18nRTL, javaNodeBuildPaths } =
+          application;
 
-        javaNodeBuildPaths?.push('.postcssrc.js', 'tsconfig.json', 'tsconfig.app.json');
+        javaNodeBuildPaths?.push('tsconfig.json', 'tsconfig.app.json');
+        if (enableTranslation && enableI18nRTL) {
+          javaNodeBuildPaths?.push('postcss.config.ts');
+        }
         if (microfrontend) {
           javaNodeBuildPaths?.push('module-federation.config.ts');
         }
@@ -155,9 +221,37 @@ export default class VueGenerator extends VueApplicationGenerator {
       prepareForTemplates({ application, source }) {
         application.prettierExtensions.push('html', 'vue', 'css', 'scss');
 
+        source.addIconImport = args => {
+          const ignoreNonExisting = this.ignoreNeedlesError && 'Icon imports not updated with icon';
+          this.editFile(`${application.clientSrcDir}app/config/config.ts`, { ignoreNonExisting }, addIconImport(args));
+        };
+
+        source.addItemToAdminMenu = args => {
+          this.editFile(
+            `${application.clientSrcDir}app/layouts/navbar/navbar.vue`,
+            addItemToAdminMenu({ enableTranslation: application.enableTranslation, ...args }),
+          );
+          if (args.icon) {
+            source.addIconImport!({ icon: args.icon });
+          }
+        };
+
+        source.addAdminRoute = args => this.editFile(`${application.clientSrcDir}app/router/admin.ts`, addAdminRoute(args));
+
+        source.addItemToAccountMenu = args => {
+          this.editFile(
+            `${application.clientSrcDir}app/layouts/navbar/navbar.vue`,
+            addItemToAccountMenu({ enableTranslation: application.enableTranslation, ...args }),
+          );
+          if (args.icon) {
+            source.addIconImport!({ icon: args.icon });
+          }
+        };
+
         source.addEntitiesToClient = ({ application, entities }) => {
           const { enableTranslation } = application;
           for (const entity of entities) {
+            const { entityVueAuthorities = "'ROLE_USER'", entityVueReadAuthorities = "'ROLE_USER'" } = entity as VueEntity;
             const {
               entityInstance,
               entityFolderName,
@@ -168,9 +262,11 @@ export default class VueGenerator extends VueApplicationGenerator {
               entityAngularName,
               readOnly,
             } = entity;
+            // The pages of an entity of the administration are among the administration ones.
+            const adminPage = Boolean(entity.adminEntity && !application.applicationTypeMicroservice);
 
             this.editFile(
-              `${application.clientSrcDir}/app/router/entities.ts`,
+              `${application.clientSrcDir}/app/entities/entities.routes.ts`,
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-to-router-import',
                 contentToAdd: `const ${entityAngularName} = () => import('@/entities/${entityFolderName}/${entityFileName}.vue');
@@ -185,20 +281,20 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
             );
 
             this.editFile(
-              `${application.clientSrcDir}/app/router/entities.ts`,
+              `${application.clientSrcDir}/app/entities/entities.routes.ts`,
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-to-router',
                 contentToAdd: `{
   path: '${entityPage}',
   name: '${entityAngularName}',
   component: ${entityAngularName},
-  meta: { authorities: [Authority.USER] }
+  meta: { authorities: [${entityVueReadAuthorities}] }
 },
 {
   path: '${entityPage}/:${entityInstance}Id/view',
   name: '${entityAngularName}View',
   component: ${entityAngularName}Details,
-  meta: { authorities: [Authority.USER] }
+  meta: { authorities: [${entityVueReadAuthorities}] }
 },${
                   readOnly ? '' : (
                     `
@@ -206,41 +302,50 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   path: '${entityPage}/new',
   name: '${entityAngularName}Create',
   component: ${entityAngularName}Update,
-  meta: { authorities: [Authority.USER] }
+  meta: { authorities: [${entityVueAuthorities}] }
 },
 {
   path: '${entityPage}/:${entityInstance}Id/edit',
   name: '${entityAngularName}Edit',
   component: ${entityAngularName}Update,
-  meta: { authorities: [Authority.USER] }
+  meta: { authorities: [${entityVueAuthorities}] }
 },`
                   )
                 }`,
-                contentToCheck: `path: '${entityFileName}'`,
+                contentToCheck: `path: '${adminPage ? entityPage : entityFileName}'`,
               }),
             );
 
             this.editFile(
-              `${application.clientSrcDir}/app/entities/entities.component.ts`,
+              `${application.clientSrcDir}/app/entities/entities.vue`,
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-service-to-entities-component-import',
-                contentToAdd: `import ${entityAngularName}Service from './${entityFolderName}/${entityFileName}.service';`,
+                contentToAdd: "import { provide } from 'vue';",
+                contentToCheck: /import \{[^}]*\bprovide\b[^}]*\} from 'vue'/,
+              }),
+              createNeedleCallback({
+                needle: 'jhipster-needle-add-entity-service-to-entities-component-import',
+                contentToAdd: `import ${entityAngularName}Service, { ${entityInstance}ServiceKey } from './${entityFolderName}/${entityFileName}.service';`,
               }),
               createNeedleCallback({
                 needle: 'add-entity-service-to-entities-component',
-                contentToAdd: `provide('${entityInstance}Service', () => new ${entityAngularName}Service());`,
+                contentToAdd: `provide(${entityInstance}ServiceKey, () => new ${entityAngularName}Service());`,
               }),
             );
 
-            this.editFile(
-              `${application.clientSrcDir}/app/entities/entities-menu.vue`,
-              createNeedleCallback({
-                needle: 'add-entity-to-menu',
-                contentToAdd: `<b-dropdown-item to="/${entityPage}">
-  <font-awesome-icon icon="asterisk" />
+            const menuItem = `<b-dropdown-item to="/${entityPage}"${entity.adminEntity ? ' active-class="active"' : ''}>
+  <font-awesome-icon icon="${entity.builtInUserManagement ? 'users' : 'asterisk'}" />
   <span>${enableTranslation ? `{{ $t('${entityTranslationKeyMenuPath}') }}` : entityNameHumanized}</span>
-</b-dropdown-item>`,
-                contentToCheck: `<b-dropdown-item to="/${entityPage}">`,
+</b-dropdown-item>`;
+            // Admin entities, like the authorities, go to the admin menu.
+            this.editFile(
+              entity.adminEntity ?
+                `${application.clientSrcDir}/app/layouts/navbar/navbar.vue`
+              : `${application.clientSrcDir}/app/entities/entities-menu.vue`,
+              createNeedleCallback({
+                needle: entity.adminEntity ? 'add-element-to-admin-menu' : 'add-entity-to-menu',
+                contentToAdd: menuItem,
+                contentToCheck: `<b-dropdown-item to="/${entityPage}"`,
               }),
             );
           }
@@ -250,12 +355,128 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
+  }
+
+  get postPreparing() {
+    return this.asPostPreparingTaskGroup({
+      async composeSpringBoot({ application }) {
+        if (application.backendTypeSpringBoot) {
+          await this.composeWithJHipster('jhipster:client:spring-boot');
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING]() {
+    return this.postPreparing;
+  }
+
+  get preparingEachEntityField() {
+    return this.asPreparingEachEntityFieldTaskGroup({
+      prepareField({ field }) {
+        if (field.clientConstantsAsValues) {
+          const vueFieldClientConstant = vueClientConstants[field.fieldType];
+          if (!vueFieldClientConstant) {
+            throw new Error(`Field type '${field.fieldType}' has no Vue client constant to back its values`);
+          }
+          field.vueFieldClientConstant = vueFieldClientConstant;
+        }
+        mutateData(field, {
+          // Single-quoted string literal content of a RegExp.
+          fieldValidateRulesPatternVue: ({ fieldValidateRulesPattern }) =>
+            fieldValidateRulesPattern?.replace(/\\\\/g, '\\').replace(/\\/g, '\\\\').replace(/'/g, "\\'"),
+        });
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
+    return this.preparingEachEntityField;
+  }
+
+  get postPreparingEachEntity() {
+    return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ entity, entityName }) {
+        // The Vue client addresses an entity by a single id.
+        if (entity.primaryKey?.composite && !entity.embedded && !entity.skipClient) {
+          throw new Error(`Composite primary keys are not supported by the Vue client yet (entity ${entityName}).`);
+        }
+      },
+      prepareFieldValidation({ entity }) {
+        for (const field of entity.fields) {
+          mutateDefaults(field, {
+            vueInvalidValue: () => (field.fieldValidate ? invalidValue(field) : undefined),
+            vueValidationRules: () => validationRules(field, Boolean(entity.builtInUserManagement && field.fieldName === 'login')),
+          });
+        }
+      },
+      prepareEntityModel({ entity }) {
+        // The fields the clients skip are left out of the model.
+        const fieldsWithoutId = entity.fields.filter(field => !field.id && isClientField(field));
+        const formFields = entity.entityClientFormFields!;
+        const editableCollectionFields = formFields.filter(field => field.clientConstantsAsValues && field.collection);
+        // The relationships the update form shows, validates and loads the options of.
+        const formRelationships = entity.relationships.filter(
+          relationship => relationship.persistableRelationship && !relationship.otherEntity.embedded,
+        );
+        // The authorities of the routes, like Angular: ROLE_USER when the entity declares none.
+        const asAuthorities = (authorities: string[]): string =>
+          (authorities.length > 0 ? authorities : ['ROLE_USER']).map(authority => `'${authority}'`).join(', ');
+        mutateDefaults(entity, {
+          entityVueAuthorities: () => asAuthorities(entity.entityAuthority?.split(',') ?? []),
+          entityVueReadAuthorities: () =>
+            asAuthorities([...(entity.entityAuthority?.split(',') ?? []), ...(entity.entityReadAuthority?.split(',') ?? [])]),
+          entityClientFields: () =>
+            this.generateEntityClientFields(
+              entity.primaryKey,
+              fieldsWithoutId,
+              entity.relationships,
+              entity.dto,
+              'string',
+              entity.embedded,
+            ),
+          entityClientImports: () => this.generateEntityClientImports(entity.relationships, entity.dto),
+          entityClientFieldDefaultValues: () => this.generateEntityClientFieldDefaultValues(fieldsWithoutId),
+          entityModelEnumImports: () => this.generateEntityClientEnumImports(fieldsWithoutId),
+          entityClientEnumImports: () => this.generateEntityClientEnumImports(entity.fields),
+          vueFormTimeFields: () => formFields.some(field => field.fieldTypeInstant || field.fieldTypeZonedDateTime),
+          vueEditableCollectionFields: () => editableCollectionFields,
+          vueFormRelationships: () => formRelationships,
+          // The properties the update form shows the errors of the server for, which the toasts leave out.
+          vueServerErrorProperties: () => [
+            ...formFields.map(field => field.fieldName),
+            ...formRelationships.map(relationship =>
+              relationship.collection ? relationship.relationshipFieldNamePlural : relationship.relationshipFieldName,
+            ),
+          ],
+          vueEditableCollections: () => [
+            ...editableCollectionFields,
+            ...entity.relationships.filter(
+              relationship => !relationship.otherEntity.embedded && relationship.collection && relationship.persistableRelationship,
+            ),
+          ],
+        });
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
+    return this.postPreparingEachEntity;
   }
 
   get default() {
     return this.asDefaultTaskGroup({
-      async queueTranslateTransform({ application }) {
+      prepareEntitySamples({ entities }) {
+        for (const entity of entities) {
+          // The model types the dates as the strings of the server, the samples of the client (written at default) as dayjs.
+          const toVueSample = (sample?: string) => sample?.replaceAll(/dayjs\(('[^']*')\)/g, '$1');
+          entity.vueTsSampleWithFullData = toVueSample(entity.tsSampleWithFullData);
+          entity.vueTsSampleWithRequiredData = toVueSample(entity.tsSampleWithRequiredData);
+          entity.vueTsSampleWithPartialData = toVueSample(entity.tsSampleWithPartialData);
+        }
+      },
+      queueTranslateTransform({ application }) {
         const { clientI18nDir, enableTranslation, getWebappTranslation } = application;
 
         assert.ok(getWebappTranslation, 'getWebappTranslation is required');
@@ -284,13 +505,52 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
     return this.asWritingTaskGroup({
       async cleanup({ control, application }) {
         await control.cleanupFiles({
+          '9.5.1': [
+            // The login modal was replaced with a login page
+            `${application.clientSrcDir}app/account/login-modal.ts`,
+            `${application.clientSrcDir}app/account/login-modal.spec.ts`,
+            `${application.clientSrcDir}app/core/error/error-loading.vue`,
+            `${application.clientSrcDir}app/core/error/error.component.spec.ts`,
+            `${application.clientSrcDir}app/core/error/error.vue`,
+            `${application.clientSrcDir}app/core/home/home.component.spec.ts`,
+            `${application.clientSrcDir}app/core/home/home.vue`,
+            `${application.clientSrcDir}app/core/jhi-footer/jhi-footer.vue`,
+            `${application.clientSrcDir}app/core/jhi-navbar/jhi-navbar.component.spec.ts`,
+            `${application.clientSrcDir}app/core/jhi-navbar/jhi-navbar.vue`,
+            `${application.clientSrcDir}app/core/ribbon/ribbon.component.spec.ts`,
+            `${application.clientSrcDir}app/core/ribbon/ribbon.vue`,
+            `${application.clientSrcDir}app/locale/translation.service.ts`,
+            `${application.clientSrcDir}app/shared/composables/date-format.ts`,
+            `${application.clientSrcDir}app/shared/composables/index.ts`,
+            `${application.clientSrcDir}app/shared/composables/validation.ts`,
+            `${application.clientSrcDir}app/shared/computables/arrays.ts`,
+            `${application.clientSrcDir}app/shared/computables/index.ts`,
+            `${application.clientSrcDir}app/shared/config/axios-interceptor.spec.ts`,
+            `${application.clientSrcDir}app/shared/config/axios-interceptor.ts`,
+            `${application.clientSrcDir}app/shared/config/config-bootstrap-vue.ts`,
+            `${application.clientSrcDir}app/shared/config/config.ts`,
+            `${application.clientSrcDir}app/shared/config/dayjs.ts`,
+            `${application.clientSrcDir}app/shared/config/languages.ts`,
+            `${application.clientSrcDir}app/shared/config/store/account-store.ts`,
+            `${application.clientSrcDir}app/shared/config/store/translation-store.ts`,
+            `${application.clientSrcDir}app/shared/data/data-utils.service.spec.ts`,
+            `${application.clientSrcDir}app/shared/data/data-utils.service.ts`,
+            `${application.clientSrcDir}app/shared/jhi-item-count.vue`,
+            `${application.clientSrcDir}app/shared/sort/sorts.spec.ts`,
+            `${application.clientSrcDir}app/shared/sort/sorts.ts`,
+            `${application.clientSrcDir}app/store.ts`,
+            // The language is kept by useLanguage
+            `${application.clientSrcDir}app/shared/language/translation.service.ts`,
+            `${application.clientSrcDir}app/stores/translation-store.ts`,
+            `${application.clientSrcDir}app/stores/translation-store.spec.ts`,
+          ],
           '8.6.1': ['.eslintrc.json', '.eslintignore'],
           '8.7.4': [
             [
@@ -310,7 +570,6 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
             `${application.clientSrcDir}app/config/error.constants.ts`,
             `${application.clientSrcDir}app/shared/security/authority.ts`,
           ],
-          '9.0.1': [`${application.clientSrcDir}app/entities/entities-menu.spec.ts`],
           '9.3.1': [
             // Webpack support was removed
             'webpack/package.json',
@@ -330,7 +589,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -342,7 +601,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -403,7 +662,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
       },
       addIndexAsset({ source, application }) {
         if (!application.clientBundlerVite) return;
-        if (application.communicationSpringWebsocket) {
+        if (application.websocketAny) {
           source.addExternalResourceToRoot!({
             resource: '<script>const global = globalThis;</script>',
             comment: 'sockjs-client requires the global object to be defined',
@@ -418,8 +677,8 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
         const { clientI18nDir, clientDistDir, clientSrcDir, temporaryDir } = application;
         source.addSonarProperties?.([
           { key: 'sonar.test.inclusions', value: `${clientSrcDir}app/**/*.spec.ts`, valueSep: ', ' },
-          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/jest/TESTS-results-sonar.xml` },
-          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov.info` },
+          { key: 'sonar.testExecutionReportPaths', value: `${temporaryDir}test-results/TESTS-results-vitest.xml`, valueSep: ', ' },
+          { key: 'sonar.javascript.lcov.reportPaths', value: `${temporaryDir}test-results/lcov-report/lcov.info`, valueSep: ', ' },
           {
             key: 'sonar.exclusions',
             value: `${clientSrcDir}content/**/*.*, ${clientI18nDir}*.ts, ${clientDistDir}**/*.*`,
@@ -431,7 +690,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postWritingEntities() {
@@ -441,7 +700,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.POST_WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.postWritingEntities);
+    return this.postWritingEntities;
   }
 
   get end() {
@@ -458,7 +717,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   }
 
   get [VueApplicationGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**
@@ -468,9 +727,10 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   generateEntityClientFieldDefaultValues(fields: ClientField[]): Record<string, string> {
     const defaultVariablesValues: Record<string, string> = {};
     fields.forEach(field => {
-      const { fieldType, fieldName } = field;
+      const { fieldType, fieldName, defaultValue } = field as ClientField & { defaultValue?: unknown };
       if (fieldType === TYPE_BOOLEAN) {
-        defaultVariablesValues[fieldName] = `this.${fieldName} = this.${fieldName} ?? false;`;
+        // The default value of the field, like the activated of a new user, false otherwise.
+        defaultVariablesValues[fieldName] = `this.${fieldName} = this.${fieldName} ?? ${String(defaultValue) === 'true'};`;
       }
     });
     return defaultVariablesValues;

@@ -16,15 +16,18 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import axios from 'axios';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-<%- enableTranslation ? 'import { Storage } from \'react-jhipster\';' : '' %>
+import axios from 'axios';
+
+import { AppThunk } from 'app/config/store';
 <%_ if (enableTranslation && enableI18nRTL) { _%>
 import { isRTL } from 'app/config/translation';
 <%_ } _%>
 import { getSession } from 'app/shared/reducers/authentication';
-import { AppThunk } from 'app/config/store';
 import { serializeAxiosError } from 'app/shared/reducers/reducer.utils';
+<%_ if (enableTranslation) { _%>
+import { clearStoredLocale } from 'app/shared/util/locale-storage';
+<%_ } _%>
 
 const initialState = {
   loading: false,
@@ -43,9 +46,7 @@ export const saveAccountSettings: (account: any) => AppThunk = account => async 
   await dispatch(updateAccount(account));
 
 <% if (enableTranslation) { %>
-    if (Storage.session.get(`locale`)) {
-      Storage.session.remove(`locale`);
-    }
+    clearStoredLocale();
 <% } %>
 <% if (enableTranslation && enableI18nRTL) { %>
     document.querySelector('html')!.setAttribute('dir', isRTL(account.langKey) ? 'rtl' : 'ltr');

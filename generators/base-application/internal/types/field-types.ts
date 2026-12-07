@@ -19,7 +19,7 @@
 
 import type { SetFieldType, SetRequired } from 'type-fest';
 
-import { type FieldBinaryType, type FieldBlobType, type FieldType, blobFieldTypesValues } from '../../../../lib/jhipster/field-types.ts';
+import { type FieldBinaryType, type FieldBlobType, blobFieldTypesValues } from '../../../../lib/jhipster/field-types.ts';
 import type { Field as BaseApplicationField } from '../../types.ts';
 
 export const isBlobType = (fieldType: string): fieldType is FieldBlobType =>
@@ -27,6 +27,8 @@ export const isBlobType = (fieldType: string): fieldType is FieldBlobType =>
 
 export const getBlobContentType = (fieldType: FieldBlobType) => {
   switch (fieldType) {
+    // The Blob of a JDL holds any content.
+    case 'Blob':
     case 'AnyBlob': {
       return 'any';
     }
@@ -50,9 +52,6 @@ export const isFieldBinaryType = (field: BaseApplicationField): field is SetFiel
 
 export const isFieldEnumType = (field: BaseApplicationField): field is SetRequired<BaseApplicationField, 'enumFileName' | 'enumValues'> =>
   field.fieldValues !== undefined && field.fieldValues !== '';
-
-export const isFieldNotEnumType = (field: BaseApplicationField): field is SetFieldType<BaseApplicationField, 'fieldType', FieldType> =>
-  !isFieldEnumType(field);
 
 export function convertFieldBlobType<const F extends BaseApplicationField = BaseApplicationField>(field: F): F {
   // Convert fieldTypes to correct fieldTypes

@@ -21,7 +21,7 @@ import { asWritingTask } from '../base-application/support/task-type-inference.t
 import type { Application as ClientApplication, Entity as ClientEntity } from '../client/types.ts';
 
 /**
- * Removes files that where generated in previous JHipster versions and therefore
+ * Removes files that were generated in previous JHipster versions and therefore
  * need to be removed.
  */
 export default asWritingTask<ClientEntity, ClientApplication>(async function cleanupOldFilesTask({ application, control }) {
@@ -81,7 +81,6 @@ export default asWritingTask<ClientEntity, ClientApplication>(async function cle
     this.removeFile(`${application.clientTestDir}spec/app/account/login.service.spec.ts`);
     this.removeFile(`${application.clientTestDir}spec/app/account/login-form/login-form.component.spec.ts`);
     this.removeFile(`${application.clientTestDir}spec/app/account/sessions/sessions.component.spec.ts`);
-    this.removeFile(`${application.clientTestDir}spec/app/account/login.service.spec.ts`);
     this.removeFile(`${application.clientTestDir}spec/app/account/change-password/change-password.component.spec.ts`);
     this.removeFile(`${application.clientTestDir}spec/app/account/register/register.component.spec.ts`);
     this.removeFile(`${application.clientTestDir}spec/app/account/reset-password/init/reset-password-init.component.spec.ts`);
@@ -114,6 +113,49 @@ export default asWritingTask<ClientEntity, ClientApplication>(async function cle
     '8.10.1': [
       [application.authenticationTypeJwt, `${application.clientSrcDir}app/account/login.service.ts`],
       [application.authenticationTypeJwt, `${application.clientSrcDir}app/account/login.service.spec.ts`],
+    ],
+    '9.5.1': [
+      `${application.clientSrcDir}app/admin/configuration/configuration.component.ts`,
+      `${application.clientSrcDir}app/admin/logs/logs.component.ts`,
+      `${application.clientSrcDir}app/account/activate/activate.component.ts`,
+      `${application.clientSrcDir}app/admin/docs/docs.component.ts`,
+      `${application.clientSrcDir}app/admin/gateway/gateway.component.ts`,
+      `${application.clientSrcDir}app/admin/health/health.component.ts`,
+      `${application.clientSrcDir}app/admin/health/health-modal.component.ts`,
+      `${application.clientSrcDir}app/app.component.ts`,
+      `${application.clientSrcDir}app/core/home/home.component.ts`,
+      `${application.clientSrcDir}app/core/error/error.component.ts`,
+      `${application.clientSrcDir}app/core/jhi-footer/jhi-footer.component.ts`,
+      `${application.clientSrcDir}app/core/jhi-navbar/jhi-navbar.component.ts`,
+      `${application.clientSrcDir}app/core/ribbon/ribbon.component.ts`,
+      `${application.clientSrcDir}app/shared/jhi-item-count.component.ts`,
+      `${application.clientSrcDir}app/account/login-form/login-form.component.ts`,
+      `${application.clientSrcDir}app/account/change-password/change-password.component.ts`,
+      `${application.clientSrcDir}app/account/register/register.component.ts`,
+      `${application.clientSrcDir}app/account/reset-password/init/reset-password-init.component.ts`,
+      `${application.clientSrcDir}app/account/reset-password/finish/reset-password-finish.component.ts`,
+      `${application.clientSrcDir}app/account/settings/settings.component.ts`,
+      `${application.clientSrcDir}app/admin/metrics/metrics.component.ts`,
+      `${application.clientSrcDir}app/admin/metrics/metrics-modal.component.ts`,
+      `${application.clientSrcDir}app/admin/tracker/tracker.component.ts`,
+      `${application.clientSrcDir}app/entities/entities-menu.component.ts`,
+      `${application.clientSrcDir}app/account/sessions/sessions.component.ts`,
+      `${application.clientSrcDir}app/admin/user-management/user-management.vue`,
+      `${application.clientSrcDir}app/admin/user-management/user-management.component.ts`,
+      `${application.clientSrcDir}app/admin/user-management/user-management.component.spec.ts`,
+      `${application.clientSrcDir}app/admin/user-management/user-management-view.vue`,
+      `${application.clientSrcDir}app/admin/user-management/user-management-view.component.ts`,
+      `${application.clientSrcDir}app/admin/user-management/user-management-view.component.spec.ts`,
+      `${application.clientSrcDir}app/admin/user-management/user-management-edit.vue`,
+      `${application.clientSrcDir}app/admin/user-management/user-management-edit.component.ts`,
+      `${application.clientSrcDir}app/admin/user-management/user-management-edit.component.spec.ts`,
+      `${application.clientSrcDir}app/admin/user-management/user-management.service.ts`,
+      `${application.clientSrcDir}app/shared/model/user.model.ts`,
+      `${application.clientSrcDir}app/shared/model/user.model.spec.ts`,
+      `${application.clientSrcDir}app/router/entities.ts`,
+      `${application.clientSrcDir}app/shared/sort/jhi-sort-indicator.component.ts`,
+      `${application.clientSrcDir}app/shared/sort/jhi-sort-indicator.vue`,
+      `${application.clientSrcDir}app/entities/entities.component.ts`,
     ],
   });
 });

@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import Generator from './index.ts';
 
@@ -36,7 +36,7 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should match files snapshot', () => {
-      expect(result.getSnapshot()).toMatchSnapshot();
+      expect(result.getStateSnapshot()).toMatchSnapshot();
     });
   });
   describe('with gradle build tool', () => {
@@ -45,7 +45,7 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should match files snapshot', () => {
-      expect(result.getSnapshot()).toMatchSnapshot();
+      expect(result.getStateSnapshot()).toMatchSnapshot();
     });
   });
 });

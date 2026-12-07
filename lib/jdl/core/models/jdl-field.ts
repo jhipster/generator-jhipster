@@ -17,8 +17,7 @@
  * limitations under the License.
  */
 
-import { upperFirst } from 'lodash-es';
-
+import { upperFirst } from '../../../utils/string-utils.ts';
 import { merge } from '../utils/object-utils.ts';
 
 import type AbstractJDLOption from './abstract-jdl-option.ts';
@@ -87,7 +86,8 @@ export default class JDLField {
       if (value === true) {
         string += `@${key}\n`;
       } else if (typeof value === 'string') {
-        string += `@${key}(${JSON.stringify(value)})\n`;
+        // Escaped as the parser unescapes it, so that the value comes back as it is.
+        string += `@${key}("${value.replace(/["\\]/g, String.raw`\$&`)}")\n`;
       } else {
         string += `@${key}(${value})\n`;
       }

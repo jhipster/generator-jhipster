@@ -16,10 +16,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { lowerFirst } from 'lodash-es';
-
 import type { Field } from '../../../lib/jhipster/types/field.d.ts';
 import { type EnumValue, parseEnumValues } from '../../../lib/utils/enum.ts';
+import { lowerFirst } from '../../../lib/utils/string-utils.ts';
 import { formatDocAsJavaDoc } from '../../java/support/doc.ts';
 
 type EnumField = Pick<Field, 'fieldType' | 'fieldValues' | 'fieldValuesJavadocs' | 'fieldTypeDocumentation'> & {
@@ -88,13 +87,13 @@ export const getEnumInfo = (
   clientRootFolder: string;
   enumJavadoc?: string;
 } => {
-  field.enumInstance = extractEnumInstance(field); // TODO remove side effect
   const entries = parseEnumValues(field.fieldValues, { clientConstants: field.clientConstantsAsValues });
   const customValuesState = getCustomValuesState(entries);
+  const enumInstance = field.enumInstance ?? extractEnumInstance(field);
   return {
     enumName: field.fieldType,
     enumJavadoc: field.fieldTypeDocumentation && formatDocAsJavaDoc(field.fieldTypeDocumentation),
-    enumInstance: field.enumInstance,
+    enumInstance,
     enums:
       typeof field.fieldValues === 'string' ?
         field.fieldValues.split(',').map(value => value.trim())

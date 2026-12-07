@@ -16,17 +16,22 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import React, { useState, useEffect } from 'react';
-import { Translate, translate, ValidatedField, ValidatedForm, isEmail } from 'react-jhipster';
-import { Row, Col, Alert, Button } from 'react-bootstrap';
-import { toast } from 'react-toastify';
+import { useEffect, useState } from 'react';
+import { Alert, Button, Col, Row } from 'react-bootstrap';
+import { Translate, translate } from 'react-jhipster';
+import { ValidatedField, ValidatedForm } from 'app/shared/form/validated-form';
+import { isEmail } from 'app/shared/form/validators';
 import { Link } from 'react-router';
 
+import { toast } from 'react-toastify';
+
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+import PageTitle from 'app/shared/layout/page-title';
+import PasswordStrengthBar from 'app/shared/layout/password/password-strength-bar';
 <%_ if (authenticationTypeOauth2) { _%>
 import { getLoginUrl } from 'app/shared/util/url-utils';
 <%_ } _%>
-import PasswordStrengthBar from 'app/shared/layout/password/password-strength-bar';
-import { useAppDispatch, useAppSelector } from 'app/config/store';
+
 import { handleRegister, reset } from './register.reducer';
 
 export const RegisterPage = () => {
@@ -68,6 +73,7 @@ export const RegisterPage = () => {
 
   return (
     <div>
+      <PageTitle title={translate('register.title')} />
       <Row className="justify-content-center">
         <Col md="8">
           <h1 id="register-title" data-cy="registerTitle">
@@ -77,7 +83,7 @@ export const RegisterPage = () => {
       </Row>
       <Row className="justify-content-center">
         <Col md="8">
-          <ValidatedForm id="register-form" onSubmit={handleValidSubmit}>
+          <ValidatedForm mode="all" id="register-form" onSubmit={handleValidSubmit}>
             <ValidatedField
               name="username"
               label={translate('global.form.username.label')}
@@ -85,11 +91,10 @@ export const RegisterPage = () => {
               validate={{
                 required: { value: true, message: translate('register.messages.validate.login.required') },
                 pattern: {
-                  value: /^[a-zA-Z0-9!$&*+=?^_`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$/,
+                  value: /<%- webappLoginRegExp %>/,
                   message: translate('register.messages.validate.login.pattern'),
                 },
-                minLength: { value: 1, message: translate('register.messages.validate.login.minlength') },
-                maxLength: { value: 50, message: translate('register.messages.validate.login.maxlength') },
+                maxLength: { value: <%- user.fieldsByName.login.fieldValidateRulesMaxlength %>, message: translate('register.messages.validate.login.maxlength') },
               }}
               data-cy="username"
             />
@@ -100,8 +105,8 @@ export const RegisterPage = () => {
               type="email"
               validate={{
                 required: { value: true, message: translate('global.messages.validate.email.required') },
-                minLength: { value: 5, message: translate('global.messages.validate.email.minlength') },
-                maxLength: { value: 254, message: translate('global.messages.validate.email.maxlength') },
+                minLength: { value: <%- user.fieldsByName.email.fieldValidateRulesMinlength %>, message: translate('global.messages.validate.email.minlength') },
+                maxLength: { value: <%- user.fieldsByName.email.fieldValidateRulesMaxlength %>, message: translate('global.messages.validate.email.maxlength') },
                 validate: v => isEmail(v) || translate('global.messages.validate.email.invalid'),
               }}
               data-cy="email"
@@ -133,7 +138,7 @@ export const RegisterPage = () => {
               }}
               data-cy="secondPassword"
             />
-            <Button id="register-submit" color="primary" type="submit" data-cy="submit">
+            <Button id="register-submit" variant="primary" type="submit" data-cy="submit">
               <Translate contentKey="register.form.button">Register</Translate>
             </Button>
           </ValidatedForm>
@@ -147,7 +152,9 @@ export const RegisterPage = () => {
               <Translate contentKey="global.messages.info.authenticated.link">sign in</Translate>
             </a>
 <%_ } else { _%>
-            <Link to="/login" className="alert-link"><Translate contentKey="global.messages.info.authenticated.link">sign in</Translate></Link>
+            <Link to="/login" className="alert-link">
+              <Translate contentKey="global.messages.info.authenticated.link">sign in</Translate>
+            </Link>
 <%_ } _%>
             <span>
               <Translate contentKey="global.messages.info.authenticated.suffix">

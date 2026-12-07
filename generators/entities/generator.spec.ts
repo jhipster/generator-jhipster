@@ -16,14 +16,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
-import { shouldSupportFeatures, testBlueprintSupport } from '../../test/support/tests.ts';
 import { CLIENT_MAIN_SRC_DIR, SERVER_MAIN_RES_DIR, SERVER_MAIN_SRC_DIR } from '../generator-constants.ts';
 
 import Generator from './generator.ts';
 
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, result as runResult } from '#testing';
 
 const generator = basename(import.meta.dirname);
@@ -31,6 +31,74 @@ const generator = basename(import.meta.dirname);
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
+
+  // The entities command composes the app generator with the writing and postWriting priorities skipped,
+  // so the translation files are written by client:i18n at writingEntities instead. Pinned here because
+  // that flow reaches `jhipster entity` and `jhipster jdl` with entities only.
+  describe('with translations enabled', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework: 'angular', enableTranslation: true, nativeLanguage: 'en', languages: ['en', 'fr'] }, [
+          { name: 'Foo', changelogDate: '20160926101210' },
+        ])
+        .withArguments(['Foo'])
+        .withOptions({ regenerate: true, force: true, ignoreNeedlesError: true });
+    });
+
+    it('should write the translation files - snapshot', () => {
+      expect(
+        Object.keys(runResult.getStateSnapshot())
+          .filter(file => file.includes('i18n'))
+          .sort(),
+      ).toMatchInlineSnapshot(`
+[
+  "src/main/webapp/i18n/en/foo.json",
+  "src/main/webapp/i18n/en/global.json",
+  "src/main/webapp/i18n/fr/foo.json",
+  "src/main/webapp/i18n/fr/global.json",
+]
+`);
+    });
+
+    it('should write the entity translations of every language', () => {
+      runResult.assertJsonFileContent(`${CLIENT_MAIN_SRC_DIR}i18n/en/foo.json`, { jhipsterApp: { foo: { detail: { title: 'Foo' } } } });
+      runResult.assertJsonFileContent(`${CLIENT_MAIN_SRC_DIR}i18n/fr/foo.json`, { jhipsterApp: { foo: { detail: { title: 'Foo' } } } });
+    });
+
+    // The entity menu entry is added by the needle, the rest of global.json belongs to the writing
+    // priority the entities command skips.
+    it('should add the entity to the menu of the global translations - snapshot', () => {
+      expect(runResult.getSnapshot(`**/i18n/*/global.json`)).toMatchInlineSnapshot(`
+{
+  "src/main/webapp/i18n/en/global.json": {
+    "contents": "{
+  "global": {
+    "menu": {
+      "entities": {
+        "foo": "Foo"
+      }
+    }
+  }
+}",
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/fr/global.json": {
+    "contents": "{
+  "global": {
+    "menu": {
+      "entities": {
+        "foo": "Foo"
+      }
+    }
+  }
+}",
+    "stateCleared": "modified",
+  },
+}
+`);
+    });
+  });
 
   describe('regenerating', () => {
     const entities = [
@@ -84,7 +152,7 @@ describe(`generator - ${generator}`, () => {
         expect(runResult.getStateSnapshot()).toMatchSnapshot();
       });
 
-      it('should match source calls', () => {
+      it('should match source calls snapshot', () => {
         expect(runResult.sourceCallsArg).toMatchSnapshot();
       });
 
@@ -118,7 +186,7 @@ describe(`generator - ${generator}`, () => {
         expect(runResult.getStateSnapshot()).toMatchSnapshot();
       });
 
-      it('should match source calls', () => {
+      it('should match source calls snapshot', () => {
         expect(runResult.sourceCallsArg).toMatchSnapshot();
       });
 

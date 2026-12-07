@@ -34,20 +34,23 @@
     "bootswatch": "<%- nodeDependencies.bootswatch %>",
 <%_ } _%>
     "dayjs": "<%- nodeDependencies.dayjs %>",
+<%_ if (enableTranslation) { _%>
+    "deepmerge": "<%- nodeDependencies.deepmerge %>",
+<%_ } _%>
     "react": "<%- nodeDependencies.react %>",
     "react-dom": "<%- nodeDependencies['react-dom'] %>",
     "react-hook-form": "<%- nodeDependencies['react-hook-form'] %>",
+    "react-infinite-scroll-component": "<%- nodeDependencies['react-infinite-scroll-component'] %>",
     "react-jhipster": "<%- nodeDependencies['react-jhipster'] %>",
     "react-redux": "<%- nodeDependencies['react-redux'] %>",
     "react-router": "<%- nodeDependencies['react-router'] %>",
     "react-toastify": "<%- nodeDependencies['react-toastify'] %>",
     "react-top-loading-bar": "<%- nodeDependencies['react-top-loading-bar'] %>",
-    "react-bootstrap": "<%- nodeDependencies['react-bootstrap'] %>",
-    "redux": "<%- nodeDependencies.redux %>",
-    "tslib": "<%- nodeDependencies.tslib %>"
+    "react-bootstrap": "<%- nodeDependencies['react-bootstrap'] %>"
   },
   "devDependencies": {
     "@eslint/js": null,
+    "@stylistic/eslint-plugin": "<%- nodeDependencies['@stylistic/eslint-plugin'] %>",
     "@eslint-react/eslint-plugin": "<%- nodeDependencies['@eslint-react/eslint-plugin'] %>",
     "@testing-library/react": "<%- nodeDependencies['@testing-library/react'] %>",
     "@types/node": "<%- nodeDependencies['@types/node'] %>",
@@ -55,18 +58,13 @@
     "@types/react-dom": "<%- nodeDependencies['@types/react-dom'] %>",
     "@vitejs/plugin-react": "<%- nodeDependencies['@vitejs/plugin-react'] %>",
     "@vitest/coverage-v8": "<%- nodeDependencies.vitest %>",
+    "@vitest/eslint-plugin": "<%- nodeDependencies['@vitest/eslint-plugin'] %>",
     "autoprefixer": "<%- nodeDependencies.autoprefixer %>",
     "eslint": "<%- nodeDependencies.eslint %>",
-    "eslint-config-prettier": "<%- nodeDependencies['eslint-config-prettier'] %>",
-    "eslint-plugin-prettier": "<%- nodeDependencies['eslint-plugin-prettier'] %>",
     "happy-dom": "<%- nodeDependencies['happy-dom'] %>",
-<%_ if (enableTranslation) { _%>
-    "deepmerge": null,
-<%_ } _%>
 <%_ if (enableI18nRTL) { _%>
     "postcss-rtlcss": "<%- nodeDependencies['postcss-rtlcss'] %>",
 <%_ } _%>
-    "react-infinite-scroll-component": "<%- nodeDependencies['react-infinite-scroll-component'] %>",
     "rimraf": "<%- nodeDependencies.rimraf %>",
     "sass": "<%- nodeDependencies.sass %>",
 <%_ if (skipServer) { _%>
@@ -89,20 +87,19 @@
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "<%- nodePackageManager %> run lint -- --fix",
-    "cleanup": "rimraf <%- this.relativeDir(clientRootDir, temporaryDir) %>",
-    "clean-www": "rimraf <%- this.relativeDir(clientRootDir, clientDistDir) %>",
+    "cleanup": "rimraf <%- relativeDir(clientRootDir, temporaryDir) %>",
+    "clean-www": "rimraf <%- relativeDir(clientRootDir, clientDistDir) %>",
     "build": "<%- nodePackageManager %> run webapp:prod --",
-    "build-watch": "concurrently 'npm run webapp:build:dev -- --watch'<%- skipServer ? '' : ' npm:backend:start' %>",
     "start": "<%- nodePackageManager %> run webapp:dev --",
 <%_ if (skipServer) { _%>
     "sonar": "sonar-scanner",
 <%_ } _%>
-    "pretest": "<%- nodePackageManager %> run lint",
+    "pretest": "<%- nodePackageManager %> run lint && <%- nodePackageManager %> run type-check",
     "test": "<%- nodePackageManager %> run vitest-run --",
     "test:watch": "<%- nodePackageManager %> run vitest --",
+    "type-check": "tsc --noEmit -p tsconfig.vitest.json",
     "vitest": "vitest",
     "vitest-run": "vitest run --coverage",
-    "watch": "concurrently 'npm run start' npm:backend:start",
     "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev --",
     "webapp:build:dev": "vite build",
     "webapp:build:prod": "vite build",

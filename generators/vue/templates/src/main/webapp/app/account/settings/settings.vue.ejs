@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="d-flex justify-content-center">
-      <div class="col-md-8 toastify-container">
+      <div class="col-md-8">
         <h2 v-if="username" id="settings-title">
           <span v-html="t$('settings.title', { username })">
             User settings for [
@@ -22,114 +22,177 @@
 
         <form name="form" id="settings-form" @submit.prevent="save()" v-if="settingsAccount" novalidate>
           <div class="mb-3">
-            <label class="form-control-label" for="firstName">{{ t$('settings.form.firstname') }}</label>
+            <label class="form-label" for="firstName">{{ t$('settings.form.firstname') }}</label>
             <input
               type="text"
               class="form-control"
               id="firstName"
               name="firstName"
               :placeholder="t$('settings.form[\'firstname.placeholder\']')"
-              :class="{ 'is-valid': !v$.settingsAccount.firstName.$invalid, 'is-invalid': v$.settingsAccount.firstName.$invalid }"
+              :class="{
+                'is-valid': v$.settingsAccount.firstName.$dirty && !v$.settingsAccount.firstName.$invalid,
+                'is-invalid': v$.settingsAccount.firstName.$dirty && v$.settingsAccount.firstName.$invalid,
+                'is-touched': v$.settingsAccount.firstName.$dirty,
+              }"
+              @blur="v$.settingsAccount.firstName.$touch()"
               v-model="v$.settingsAccount.firstName.$model"
-              minlength="1"
-              maxlength="50"
-              required
               data-cy="firstname"
             />
             <div v-if="v$.settingsAccount.firstName.$anyDirty && v$.settingsAccount.firstName.$invalid">
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.firstName.required.$invalid"
-              >{{ t$('settings.messages.validate.firstname.required') }}</small>
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.firstName.minLength.$invalid"
-              >{{ t$('settings.messages.validate.firstname.minlength') }}</small>
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.firstName.maxLength.$invalid"
-              >{{ t$('settings.messages.validate.firstname.maxlength') }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.firstName.required?.$invalid">{{
+                t$('settings.messages.validate.firstname.required')
+              }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.firstName.minLength?.$invalid">{{
+                t$('settings.messages.validate.firstname.minlength')
+              }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.firstName.maxLength?.$invalid">{{
+                t$('settings.messages.validate.firstname.maxlength')
+              }}</small>
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-control-label" for="lastName">{{ t$('settings.form.lastname') }}</label>
+            <label class="form-label" for="lastName">{{ t$('settings.form.lastname') }}</label>
             <input
               type="text"
               class="form-control"
               id="lastName"
               name="lastName"
               :placeholder="t$('settings.form[\'lastname.placeholder\']')"
-              :class="{ 'is-valid': !v$.settingsAccount.lastName.$invalid, 'is-invalid': v$.settingsAccount.lastName.$invalid }"
+              :class="{
+                'is-valid': v$.settingsAccount.lastName.$dirty && !v$.settingsAccount.lastName.$invalid,
+                'is-invalid': v$.settingsAccount.lastName.$dirty && v$.settingsAccount.lastName.$invalid,
+                'is-touched': v$.settingsAccount.lastName.$dirty,
+              }"
+              @blur="v$.settingsAccount.lastName.$touch()"
               v-model="v$.settingsAccount.lastName.$model"
-              minlength="1"
-              maxlength="50"
-              required
               data-cy="lastname"
             />
             <div v-if="v$.settingsAccount.lastName.$anyDirty && v$.settingsAccount.lastName.$invalid">
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.lastName.required.$invalid"
-              >{{ t$('settings.messages.validate.lastname.required') }}</small>
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.lastName.minLength.$invalid"
-              >{{ t$('settings.messages.validate.lastname.minlength') }}</small>
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.lastName.maxLength.$invalid"
-              >{{ t$('settings.messages.validate.lastname.maxlength') }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.lastName.required?.$invalid">{{
+                t$('settings.messages.validate.lastname.required')
+              }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.lastName.minLength?.$invalid">{{
+                t$('settings.messages.validate.lastname.minlength')
+              }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.lastName.maxLength?.$invalid">{{
+                t$('settings.messages.validate.lastname.maxlength')
+              }}</small>
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-control-label" for="email">{{ t$('global.form[\'email.label\']') }}</label>
+            <label class="form-label" for="email">{{ t$('global.form[\'email.label\']') }}</label>
             <input
               type="email"
               class="form-control"
               id="email"
               name="email"
               :placeholder="t$('global.form[\'email.placeholder\']')"
-              :class="{ 'is-valid': !v$.settingsAccount.email.$invalid, 'is-invalid': v$.settingsAccount.email.$invalid }"
+              :class="{
+                'is-valid': v$.settingsAccount.email.$dirty && !v$.settingsAccount.email.$invalid,
+                'is-invalid': v$.settingsAccount.email.$dirty && v$.settingsAccount.email.$invalid,
+                'is-touched': v$.settingsAccount.email.$dirty,
+              }"
+              @blur="v$.settingsAccount.email.$touch()"
               v-model="v$.settingsAccount.email.$model"
-              minlength="5"
-              maxlength="254"
-              email
-              required
               data-cy="email"
             />
             <div v-if="v$.settingsAccount.email.$anyDirty && v$.settingsAccount.email.$invalid">
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.email.required.$invalid"
-              >{{ t$('global.messages.validate.email.required') }}</small>
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.email.email.$invalid"
-              >{{ t$('global.messages.validate.email.invalid') }}</small>
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.email.minLength.$invalid"
-              >{{ t$('global.messages.validate.email.minlength') }}</small>
-              <small
-                class="form-text text-danger"
-                v-if="v$.settingsAccount.email.maxLength.$invalid"
-              >{{ t$('global.messages.validate.email.maxlength') }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.email.required?.$invalid">{{
+                t$('global.messages.validate.email.required')
+              }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.email.email?.$invalid">{{
+                t$('global.messages.validate.email.invalid')
+              }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.email.minLength?.$invalid">{{
+                t$('global.messages.validate.email.minlength')
+              }}</small>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.email.maxLength?.$invalid">{{
+                t$('global.messages.validate.email.maxlength')
+              }}</small>
             </div>
           </div>
 <%_ if (enableTranslation) { _%>
           <div class="mb-3" v-if="languages && Object.keys(languages).length > 1">
-            <label for="langKey">{{ t$('settings.form.language') }}</label>
-            <select class="form-control" id="langKey" name="langKey" v-model="settingsAccount.langKey" data-cy="langKey">
-              <option v-for="(language, key) in languages" :value="key" :key="`lang-${key}`">{{ language.name }}
-              </option>
+            <label class="form-label" for="langKey">{{ t$('settings.form.language') }}</label>
+            <select class="form-select" id="langKey" name="langKey" v-model="settingsAccount.langKey" data-cy="langKey">
+              <option v-for="(language, key) in languages" :value="key" :key="`lang-${key}`">{{ language.name }}</option>
             </select>
           </div>
 <%_ } _%>
-          <button type="submit" :disabled="v$.settingsAccount.$invalid" class="btn btn-primary" data-cy="submit">{{ t$('settings.form.button') }}</button>
+          <button type="submit" class="btn btn-primary" data-cy="submit">{{ t$('settings.form.button') }}</button>
         </form>
       </div>
     </div>
   </div>
 </template>
 
-<script lang="ts" src="./settings.component.ts"></script>
+<script setup lang="ts">
+import { ref } from 'vue';
+<%_ if (enableTranslation) { _%>
+import { useI18n } from 'vue-i18n';
+<%_ } _%>
+
+import { useVuelidate } from '@vuelidate/core';
+import axios from 'axios';
+
+import { accountValidations } from '@/account/account-validations';
+import { useCurrentAccount } from '@/composables';
+<%_ if (enableTranslation) { _%>
+import getLanguages from '@/config/languages';
+<%_ } _%>
+import { EMAIL_ALREADY_USED_TYPE } from '@/shared/jhipster/error.constants';
+
+defineOptions({ name: 'Settings' });
+
+<%_ if (enableTranslation) { _%>
+const { t: t$ } = useI18n();
+const languages = getLanguages();
+<%_ } _%>
+
+const success = ref<string | null>(null);
+const error = ref<string | null>(null);
+const errorEmailExists = ref<string | null>(null);
+
+const { account: settingsAccount, username } = useCurrentAccount();
+
+const rules = {
+  settingsAccount: {
+    firstName: accountValidations.firstName,
+    lastName: accountValidations.lastName,
+    email: accountValidations.email,
+  },
+};
+const v$ = useVuelidate(rules, { settingsAccount });
+
+const save = () => {
+  if (v$.value.$invalid) {
+    // The fields are marked and their errors shown, nothing is sent.
+    v$.value.$touch();
+    return;
+  }
+  error.value = null;
+  errorEmailExists.value = null;
+  return axios
+    .post('api/account', settingsAccount.value)
+    .then(() => {
+      error.value = null;
+      success.value = 'OK';
+      errorEmailExists.value = null;
+    })
+    .catch(ex => {
+      success.value = null;
+      error.value = 'ERROR';
+      if (ex.response.status === 400 && ex.response.data.type === EMAIL_ALREADY_USED_TYPE) {
+        errorEmailExists.value = 'ERROR';
+        error.value = null;
+      }
+    });
+};
+
+defineExpose({
+  error,
+  errorEmailExists,
+  success,
+  save,
+});
+</script>

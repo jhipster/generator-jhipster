@@ -18,10 +18,15 @@
 -%>
 // Learn more about Vitest configuration options at https://vitest.dev/config/
 
+<%_ if (clientRootDir) { _%>
+import { relative, resolve } from 'node:path';
+<%_ } _%>
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vitest/config';
 <%_ if (enableTranslation) { _%>
 
-import { prepareLanguage } from './build-plugins/i18n-esbuild';
+import { prepareLanguage } from './build-plugins/i18n-esbuild.ts';
 
 const i18nPrefix = '\0i18n/';
 <%_ } _%>
@@ -46,8 +51,21 @@ export default defineConfig({
   ],
 <%_ } _%>
   test: {
+<%_ if (clientRootDir) { _%>
+    // Sonar resolves the paths of the reports from the root of the project, which holds the client in <%- clientRootDir %>.
+    reporters: [
+      'default',
+      [
+        'vitest-sonar-reporter',
+        {
+          outputFile: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, temporaryDir) %>test-results/TESTS-results-sonar-vitest.xml', import.meta.url)),
+          onWritePath: (path: string) => relative(fileURLToPath(new URL('./<%- relativeDir(clientRootDir, '') %>', import.meta.url)), resolve(path)),
+        },
+      ],
+    ],
+<%_ } _%>
     coverage: {
-      reportsDirectory: '<%- temporaryDir %>test-results',
+      reportsDirectory: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, temporaryDir) %>test-results/lcov-report', import.meta.url)),
     },
   },
 });

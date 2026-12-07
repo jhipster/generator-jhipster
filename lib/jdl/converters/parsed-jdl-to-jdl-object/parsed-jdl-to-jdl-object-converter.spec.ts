@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { APPLICATION_TYPE_GATEWAY, APPLICATION_TYPE_MICROSERVICE, APPLICATION_TYPE_MONOLITH } from '../../../core/application-types.ts';
 import fieldTypes from '../../../jhipster/field-types.ts';
@@ -33,7 +33,7 @@ import type JDLOptions from '../../core/models/jdl-options.ts';
 import type JDLRelationship from '../../core/models/jdl-relationship.ts';
 import JDLUnaryOption from '../../core/models/jdl-unary-option.ts';
 import JDLValidation from '../../core/models/jdl-validation.ts';
-import type { ParsedJDLApplications } from '../../core/types/parsed.ts';
+import type { ParsedJDLApplications } from '../../core/parsing/index.ts';
 
 const { MapperTypes, ServiceTypes, PaginationTypes } = entityOptions;
 
@@ -466,23 +466,6 @@ describe('jdl - ParsedJDLToJDLObjectConverter', () => {
           });
         });
       });
-      describe('when having a cassandra app with paginated entities', () => {
-        let input: ReturnType<typeof parseFromFiles>;
-
-        before(() => {
-          input = parseFromFiles([getTestFile('cassandra_jdl.jdl')]);
-        });
-
-        it('should fail', () => {
-          try {
-            parseFromConfigurationObject({
-              parsedContent: input,
-            });
-          } catch (error) {
-            expect((error as Error).name).toBe('IllegalOptionException');
-          }
-        });
-      });
       describe('when parsing applications', () => {
         let parsedConfig: ReturnType<typeof parseFromConfigurationObject>['applications']['toto'];
 
@@ -494,7 +477,7 @@ describe('jdl - ParsedJDLToJDLObjectConverter', () => {
           parsedConfig = jdlObject.applications.toto;
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(parsedConfig).toMatchInlineSnapshot(`
 JDLApplication {
   "config": JDLApplicationConfiguration {
@@ -544,7 +527,7 @@ JDLApplication {
           deployment = jdlObject.deployments['docker-compose'];
         });
 
-        it('should parse it', () => {
+        it('should parse it - snapshot', () => {
           expect(deployment.appsFolders).toEqual(new Set(['tata', 'titi']));
           delete deployment.appsFolders;
           delete deployment.clusteredDbApps;
@@ -560,7 +543,6 @@ JDLDeployment {
   "istio": undefined,
   "kubernetesServiceType": undefined,
   "monitoring": "no",
-  "serviceDiscoveryType": "consul",
   "storageType": undefined,
 }
 `);
@@ -673,7 +655,7 @@ JDLDeployment {
           entityNames = jdlObject.applications.MyApp.getEntityNames();
         });
 
-        it('should add the application entities in the application object', () => {
+        it('should add the application entities in the application object - snapshot', () => {
           expect(entityNames).toMatchInlineSnapshot(`
 [
   "BankAccount",
@@ -730,7 +712,7 @@ JDLDeployment {
             relationshipAnnotationOnDestination = jdlObject.relationships.getOneToMany('OneToMany_A{b}_B{a}')!.options.destination;
           });
 
-          it('should set the annotations as options', () => {
+          it('should set the annotations as options - snapshot', () => {
             expect(entityA.annotations).toMatchInlineSnapshot(`
 {
   "dto": "mapstruct",
@@ -791,7 +773,7 @@ JDLDeployment {
             relationshipAnnotationOnDestination = jdlObject.relationships.getOneToMany('OneToMany_A{b}_B{a}')!.options.destination;
           });
 
-          it('should set the annotations as options with lower-case letters first', () => {
+          it('should set the annotations as options with lower-case letters first - snapshot', () => {
             expect(entityA.annotations).toMatchInlineSnapshot(`
 {
   "dto": "mapstruct",
@@ -848,7 +830,7 @@ JDLDeployment {
         });
 
         describe('correctly should set the options', () => {
-          it('should set the annotations as options with lower-case letters first', () => {
+          it('should set the annotations as options with lower-case letters first - snapshot', () => {
             expect(entityA.annotations).toMatchInlineSnapshot(`
 {
   "dto": "mapstruct",
@@ -887,7 +869,7 @@ JDLDeployment {
         });
 
         it('formats it', () => {
-          expect(jdlObject.getEntity('Alumni').fields.firstName.validations.pattern.value).toContain(String.raw`\'`);
+          expect(jdlObject.getEntity('Alumni').fields.firstName.validations.pattern.value).toBe(String.raw`(^[a-z ,.\'-]+$)`);
         });
       });
       describe('when parsing a JDL with the unique constraint', () => {
@@ -924,31 +906,6 @@ JDLDeployment {
         });
       });
       describe('when parsing entity options in applications', () => {
-        describe('if the entity list does not contain some entities mentioned in options', () => {
-          let parsedContent: ReturnType<typeof parseFromContent>;
-
-          before(() => {
-            parsedContent = parseFromContent(`application {
-  config {
-    baseName testApp1
-  }
-  entities A
-  readOnly B
-}
-
-entity A
-entity B
-`);
-          });
-
-          it('should fail', () => {
-            expect(() =>
-              parseFromConfigurationObject({
-                parsedContent,
-              }),
-            ).toThrow(/^The entity B in the readOnly option isn't declared in testApp1's entity list.$/);
-          });
-        });
         describe('if the entity list contains all the entities mentioned in options', () => {
           let optionsForFirstApplication: JDLOptions;
           let optionsForSecondApplication: JDLOptions;

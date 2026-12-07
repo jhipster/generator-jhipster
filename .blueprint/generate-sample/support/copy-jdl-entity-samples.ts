@@ -17,12 +17,10 @@
  * limitations under the License.
  */
 
-import { statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
-import type { MemFsEditor } from 'mem-fs-editor';
-
-import { jdlEntitiesSamplesFolder } from '../../constants.ts';
+import { jdlEntitiesSamplesFolder, optionalJdlEntitiesSamplesFolder } from '../../constants.ts';
 
 const isDirectory = (dir: string) => {
   try {
@@ -32,21 +30,20 @@ const isDirectory = (dir: string) => {
   }
 };
 
-/** The file or folder copied for a jdl entity sample name: a folder, a `.jdl` file, or `<name>.jdl`. */
-export const jdlEntitySamplePath = (entity: string): string => {
-  const samplePath = join(jdlEntitiesSamplesFolder, entity);
+const samplePathIn = (folder: string, entity: string): string => {
+  const samplePath = join(folder, entity);
   return isDirectory(samplePath) || extname(samplePath) === '.jdl' ? samplePath : `${samplePath}.jdl`;
 };
 
-export default function copyJdlEntitySamples(memFs: MemFsEditor, dest: string, ...entities: string[]) {
-  for (const entity of entities) {
-    const samplePath = jdlEntitySamplePath(entity);
-    if (isDirectory(samplePath)) {
-      memFs.copy(`${samplePath}/**`, dest);
-    } else if (extname(entity) === '.jdl') {
-      memFs.copy(samplePath, join(dest, entity));
-    } else if (!extname(entity)) {
-      memFs.copy(samplePath, join(dest, `${entity}.jdl`));
-    }
+/**
+ * The file or folder copied for a jdl entity sample name: a folder, a `.jdl` file, or `<name>.jdl`, of the jdl entity
+ * samples, else of the optional ones.
+ */
+export const jdlEntitySamplePath = (entity: string): string => {
+  const samplePath = samplePathIn(jdlEntitiesSamplesFolder, entity);
+  if (existsSync(samplePath)) {
+    return samplePath;
   }
-}
+  const optionalSamplePath = samplePathIn(optionalJdlEntitiesSamplesFolder, entity);
+  return existsSync(optionalSamplePath) ? optionalSamplePath : samplePath;
+};

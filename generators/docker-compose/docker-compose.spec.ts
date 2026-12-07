@@ -17,7 +17,9 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
+import { join, resolve } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 import { APPLICATION_TYPE_MICROSERVICE, APPLICATION_TYPE_MONOLITH } from '../../lib/core/application-types.ts';
 import monitoringTypes from '../../lib/jhipster/monitoring-types.ts';
@@ -41,6 +43,203 @@ const expectedFiles = {
 };
 
 describe('generator - Docker Compose', () => {
+  describe('with an application whose docker files are not in the default folder', () => {
+    const chosenApps = ['02-mysql'];
+
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces()
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+      // The applications are in the in-memory file system the deployment run shares.
+      const appFolder = join(runResult.cwd, chosenApps[0]);
+      runResult.fs.move(join(appFolder, 'src/main/docker/**'), join(appFolder, 'docker'));
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE)
+        .onGenerator(generator => {
+          // A blueprint, like the NodeJS one, may keep the docker files of its applications in another folder.
+          const { preparingWorkspaces } = generator as any;
+          Object.defineProperty(generator, 'preparingWorkspaces', {
+            value: {
+              ...preparingWorkspaces,
+              dockerServicesDir({ applications }: { applications: { dockerServicesDir: string }[] }) {
+                for (const application of applications) {
+                  application.dockerServicesDir = 'docker/';
+                }
+              },
+            },
+          });
+        })
+        .withAnswers({
+          deploymentApplicationType: APPLICATION_TYPE_MICROSERVICE,
+          directoryPath: '../',
+          appsFolders: chosenApps,
+          clusteredDbApps: [],
+          monitoring: NO_MONITORING,
+        });
+    });
+    it('reads the docker files of the application from its folder', () => {
+      runResult.assertNoFile(`${chosenApps[0]}/src/main/docker/app.yml`);
+      runResult.assertFile(`${chosenApps[0]}/docker/app.yml`);
+      runResult.assertFileContent('docker-compose/docker-compose.yml', /mysql-mysql:/);
+    });
+  });
+
+  describe('with a blueprint of the deployment', () => {
+    const chosenApps = ['02-mysql'];
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces()
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+
+      // The cli passes the blueprints of the deployment .yo-rc.json as the blueprints option.
+      await helpers
+        .runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE)
+        .withFakeTestBlueprint('generator-jhipster-deployment-blueprint')
+        .withOptions({ blueprints: 'generator-jhipster-deployment-blueprint' })
+        .withAnswers({
+          deploymentApplicationType: APPLICATION_TYPE_MICROSERVICE,
+          directoryPath: '../',
+          appsFolders: chosenApps,
+          clusteredDbApps: [],
+          monitoring: NO_MONITORING,
+        });
+    });
+    it('stores the blueprint in the deployment only', () => {
+      runResult.assertJsonFileContent('docker-compose/.yo-rc.json', {
+        'generator-jhipster': { blueprints: [{ name: 'generator-jhipster-deployment-blueprint' }] },
+      });
+      const appConfig = runResult.fs.readJSON(`${runResult.cwd}/${chosenApps[0]}/.yo-rc.json`) as any;
+      expect(appConfig['generator-jhipster'].blueprints).toBeUndefined();
+    });
+  });
+
+  describe('with a global blueprint', () => {
+    const chosenApps = ['02-mysql'];
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces()
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE)
+        .withFakeTestBlueprint('generator-jhipster-global-blueprint')
+        .withOptions({ globalBlueprints: 'generator-jhipster-global-blueprint' })
+        .withAnswers({
+          deploymentApplicationType: APPLICATION_TYPE_MICROSERVICE,
+          directoryPath: '../',
+          appsFolders: chosenApps,
+          clusteredDbApps: [],
+          monitoring: NO_MONITORING,
+        });
+    });
+    it('stores the blueprint in the deployment and in the applications', () => {
+      runResult.assertJsonFileContent('docker-compose/.yo-rc.json', {
+        'generator-jhipster': { blueprints: [{ name: 'generator-jhipster-global-blueprint' }] },
+      });
+      runResult.assertJsonFileContent(`${chosenApps[0]}/.yo-rc.json`, {
+        'generator-jhipster': { blueprints: [{ name: 'generator-jhipster-global-blueprint' }] },
+      });
+    });
+  });
+
+  describe('with an application without a Java build tool', () => {
+    const chosenApps = ['01-gateway', '02-mysql'];
+    const messages: string[] = [];
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE)
+        .onGenerator(generator => {
+          const { log } = generator as any;
+          const logMessage = log.log.bind(log);
+          log.log = (message: unknown, ...args: unknown[]) => {
+            messages.push(stripVTControlCharacters(String(message)));
+            return logMessage(message, ...args);
+          };
+          // Each application has the docker:build script.
+          for (const app of chosenApps) {
+            generator.fs.writeJSON(resolve(generator.destinationRoot(), '..', app, 'package.json'), {
+              scripts: { 'docker:build': 'npm run java:docker' },
+            });
+          }
+          // A blueprint backend, like the NodeJS one, has no Java build tool.
+          const { preparingWorkspaces } = generator as any;
+          Object.defineProperty(generator, 'preparingWorkspaces', {
+            value: {
+              ...preparingWorkspaces,
+              withoutBuildTool({ applications }: { applications: Record<string, unknown>[] }) {
+                Object.assign(
+                  applications.find(application => application.appFolder === '02-mysql')!,
+                  {
+                    buildTool: undefined,
+                    buildToolMaven: false,
+                    buildToolGradle: false,
+                  },
+                );
+              },
+            },
+          });
+        })
+        .withAnswers({
+          deploymentApplicationType: APPLICATION_TYPE_MICROSERVICE,
+          directoryPath: '../',
+          appsFolders: chosenApps,
+          clusteredDbApps: [],
+          monitoring: NO_MONITORING,
+        });
+    });
+    it('suggests the docker:build script of each application', () => {
+      const commands = messages.find(message => message.includes('To generate the missing Docker image(s)'))!;
+      expect(commands).toMatch(/npm run docker:build in .*01-gateway/);
+      expect(commands).toMatch(/npm run docker:build in .*02-mysql/);
+      expect(commands).not.toMatch(/mvnw|gradlew/);
+    });
+  });
+
+  describe('with an application without the docker:build script', () => {
+    const chosenApps = ['02-mysql'];
+    const messages: string[] = [];
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces()
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE)
+        .onGenerator(generator => {
+          const { log } = generator as any;
+          const logMessage = log.log.bind(log);
+          log.log = (message: unknown, ...args: unknown[]) => {
+            messages.push(stripVTControlCharacters(String(message)));
+            return logMessage(message, ...args);
+          };
+          // A blueprint backend, like the NodeJS one, without the docker:build script.
+          generator.fs.writeJSON(resolve(generator.destinationRoot(), '..', '02-mysql', 'package.json'), { scripts: {} });
+        })
+        .withAnswers({
+          deploymentApplicationType: APPLICATION_TYPE_MICROSERVICE,
+          directoryPath: '../',
+          appsFolders: chosenApps,
+          clusteredDbApps: [],
+          monitoring: NO_MONITORING,
+        });
+    });
+    it('suggests no command for it', () => {
+      const commands = messages.find(message => message.includes('To generate the missing Docker image(s)'))!;
+      expect(commands).toMatch(/build the Docker image of .*02-mysql, which has no docker:build script/);
+      expect(commands).not.toMatch(/npm run docker:build/);
+    });
+  });
+
   describe('only gateway', () => {
     const chosenApps = ['01-gateway'];
     before(async () => {
@@ -57,7 +256,7 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -89,7 +288,7 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -121,7 +320,7 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -148,7 +347,7 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -164,6 +363,26 @@ describe('generator - Docker Compose', () => {
     });
   });
 
+  describe('gateway generated with skipServer', () => {
+    const chosenApps = ['01-gateway', '02-mysql'];
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples(...chosenApps)
+        .withWorkspaceApplicationAtFolder('client-gateway', { applicationType: 'gateway', baseName: 'clientGateway', skipServer: true })
+        .withGenerateWorkspaceApplications();
+    });
+    it('should fail with a message naming the application', async () => {
+      await expect(
+        helpers.runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE).withAnswers({
+          deploymentApplicationType: APPLICATION_TYPE_MICROSERVICE,
+          directoryPath: '../',
+          appsFolders: [...chosenApps, 'client-gateway'],
+          clusteredDbApps: [],
+        }),
+      ).rejects.toThrow('Applications generated with skipServer have no docker image to compose: client-gateway');
+    });
+  });
   describe('gateway and one microservice', () => {
     const chosenApps = ['01-gateway', '02-mysql'];
     before(async () => {
@@ -179,7 +398,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -213,7 +432,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -248,7 +467,7 @@ describe('generator - Docker Compose', () => {
         monitoring: PROMETHEUS,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -282,7 +501,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -316,7 +535,7 @@ describe('generator - Docker Compose', () => {
           clusteredDbApps: ['04-mongo'],
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -347,7 +566,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -378,7 +597,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -388,6 +607,50 @@ describe('generator - Docker Compose', () => {
       runResult.assertNoFileContent('docker-compose/docker-compose.yml', /container_name:/);
       runResult.assertNoFileContent('docker-compose/docker-compose.yml', /external_links:/);
       runResult.assertNoFileContent('docker-compose/docker-compose.yml', /links:/);
+    });
+  });
+
+  describe('monolith using oauth2 with oauth2AppSchemes', () => {
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ authenticationType: 'oauth2', oauth2AppSchemes: ['exp', 'myapp'] })
+        .withWorkspacesSamples('08-monolith')
+        .withGenerateWorkspaceApplications();
+
+      await helpers.runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE).withAnswers({
+        deploymentApplicationType: APPLICATION_TYPE_MONOLITH,
+        directoryPath: '../',
+        appsFolders: ['08-monolith'],
+        clusteredDbApps: [],
+      });
+    });
+    it('should allow the app schemes as redirect URIs of the web_app client', () => {
+      const realm = JSON.parse(
+        runResult.getSnapshot('**/jhipster-realm.json')['docker-compose/realm-config/jhipster-realm.json'].contents!,
+      );
+      const webApp = realm.clients.find((client: { clientId: string }) => client.clientId === 'web_app');
+      expect(webApp.redirectUris).toEqual(expect.arrayContaining(['exp:*', 'myapp:*']));
+    });
+  });
+
+  describe('monolith and an application of a type of a blueprint', () => {
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces()
+        .withWorkspaceApplicationAtFolder('mobile', { baseName: 'mobile', applicationType: 'expo' })
+        .withWorkspacesSamples('08-monolith')
+        .withGenerateWorkspaceApplications();
+
+      await helpers.runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE).withAnswers({
+        deploymentApplicationType: APPLICATION_TYPE_MONOLITH,
+        directoryPath: '../',
+        appsFolders: ['mobile', '08-monolith'],
+        clusteredDbApps: [],
+      });
+    });
+    it('should deploy the monolith only', () => {
+      runResult.assertFileContent('docker-compose/docker-compose.yml', /samplemysql:/);
+      runResult.assertNoFileContent('docker-compose/docker-compose.yml', /mobile/);
     });
   });
 
@@ -406,7 +669,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot({
         'docker-compose/realm-config/jhipster-realm.json': {
           contents: expect.any(String),
@@ -442,7 +705,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: [],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -473,7 +736,7 @@ describe('generator - Docker Compose', () => {
         clusteredDbApps: ['10-couchbase'],
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
@@ -505,11 +768,28 @@ describe('generator - Docker Compose', () => {
         monitoring: NO_MONITORING,
       });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
     it('creates expected default files', () => {
       runResult.assertFile(expectedFiles.monolith);
+    });
+  });
+
+  describe('with a config holding only the type and the applications', () => {
+    const chosenApps = ['01-gateway', '02-mysql'];
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+      await helpers.runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE).withFiles({
+        'docker-compose/.yo-rc.json': { 'generator-jhipster': { deploymentType: 'docker-compose', appsFolders: chosenApps } },
+      });
+    });
+    it('should generate with the defaults, without asking', () => {
+      expect(runResult.askedQuestions).toEqual([]);
+      runResult.assertFile(expectedFiles.dockercompose);
     });
   });
 });

@@ -34,9 +34,6 @@
     field<%- field.fieldNameCapitalized %>CustomDeclarationSection: 1,
     field<%- field.fieldNameCapitalized %>CustomMethodsSection: 1,
     field<%- field.fieldNameCapitalized %>AnnotationSection: 0,
-  <%_ if (field.fieldWithContentType) { _%>
-    field<%- field.fieldNameCapitalized %>ContentTypeAnnotationSection: 0,
-  <%_ } _%>
     field<%- field.fieldNameCapitalized %>CustomSetSection: 1,
 <%_ } _%>
 <%_ for (const relationship of relationships) { _%>
@@ -53,6 +50,9 @@ package <%- entityAbsolutePackage %>.domain;
 <&- fragments.importSection() -&>
 <%_ if (relationshipsContainOtherSideIgnore) { _%>
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+<%_ } _%>
+<%_ if (!embedded && primaryKey.composite) { _%>
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 <%_ } _%>
 <%_ if (!dtoMapstruct && (entityApiDescription || importApiModelProperty)) { _%>
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -115,8 +115,24 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
     private static final long serialVersionUID = 1L;
 
 <%_ if (!embedded && primaryKey.composite) { _%>
-    @Id
+    @EmbeddedId
+    @JsonUnwrapped
     private <%- primaryKey.type %> <%- primaryKey.name %>;
+
+    public <%- primaryKey.type %> <%- primaryKey.propertySupplierName %>() {
+        return this.<%- primaryKey.name %>;
+    }
+  <%_ if (fluentMethods) { _%>
+
+    public <%- persistClass %> <%- primaryKey.name %>(<%- primaryKey.type %> <%- primaryKey.name %>) {
+        this.<%- primaryKey.propertyConsumerName %>(<%- primaryKey.name %>);
+        return this;
+    }
+  <%_ } _%>
+
+    public void <%- primaryKey.propertyConsumerName %>(<%- primaryKey.type %> <%- primaryKey.name %>) {
+        this.<%- primaryKey.name %> = <%- primaryKey.name %>;
+    }
 
 <%_ } _%>
 <&- fragments.classStaticFieldsSection() -&>
@@ -133,11 +149,6 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
 <&- fragments.field<%- field.fieldNameCapitalized %>AnnotationSection() -&>
     private <%- field.javaFieldType %> <%- field.fieldName %>;
 
-  <%_ if (field.fieldWithContentType) { _%>
-<&- fragments.field<%- field.fieldNameCapitalized %>ContentTypeAnnotationSection() -&>
-    private String <%- field.fieldName %>ContentType;
-
-  <%_ } _%>
 <&_ } -&>
 <%_ } _%>
 <&- fragments.classAdditionalFieldsSection() -&>
@@ -209,23 +220,6 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
         this.<%- field.fieldName %> = <%- field.fieldName %>;
     }
   <&_ } -&>
-  <%_ if (field.fieldWithContentType) { _%>
-
-    public String <%- field.propertySupplierName %>ContentType() {
-        return this.<%- field.fieldName %>ContentType;
-    }
-    <%_ if (fluentMethods) { _%>
-
-    public <%- persistClass %> <%- field.fieldName %>ContentType(String <%- field.fieldName %>ContentType) {
-        this.<%- field.fieldName %>ContentType = <%- field.fieldName %>ContentType;
-        return this;
-    }
-    <%_ } _%>
-
-    public void <%- field.propertyConsumerName %>ContentType(String <%- field.fieldName %>ContentType) {
-        this.<%- field.fieldName %>ContentType = <%- field.fieldName %>ContentType;
-    }
-  <%_ } _%>
 <&_ } -&>
 <%_ } _%>
 
@@ -341,13 +335,10 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
         if (this == o) {
             return true;
         }
-        if (!(o instanceof <%- persistClass %>)) {
-            return false;
-        }
 <%_ if (embedded) { _%>
         return false;
 <%_ } else { _%>
-        return <%- primaryKey.propertySupplierName %>() != null && <%- primaryKey.propertySupplierName %>().equals(((<%- persistClass %>) o).<%- primaryKey.propertySupplierName %>());
+        return o instanceof <%- persistClass %> other && <%- primaryKey.propertySupplierName %>() != null && <%- primaryKey.propertySupplierName %>().equals(other.<%- primaryKey.propertySupplierName %>());
 <%_ } _%>
     }
 
@@ -371,9 +362,6 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
 <%_ for (const field of fields.filter(field => !field.id && !field.transient)) { _%>
   <%_ const isNumeric = field.fieldTypeNumeric; _%>
             ", <%- field.fieldName %>=<%- isNumeric ? '' : '\'' %>" + <%- field.propertySupplierName %>() <%- isNumeric ? '' : '+ "\'" ' %>+
-  <%_ if (field.fieldWithContentType) { _%>
-            ", <%- field.fieldName %>ContentType='" + <%- field.propertySupplierName %>ContentType() + "'" +
-  <%_ } _%>
 <%_ } _%>
 <%_ for (const relationship of relationships) { _%>
   <%_ if (relationship.otherEntity.embedded) { _%>

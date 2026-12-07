@@ -17,13 +17,12 @@
  * limitations under the License.
  */
 
-import { upperFirst } from 'lodash-es';
-
-import { mutateData } from '../../../../lib/utils/index.ts';
-import { pluralize } from '../../../../lib/utils/string-utils.ts';
+import { mutateData, overrideMutateDataProperty } from '../../../../lib/utils/index.ts';
+import { pluralize, upperFirst } from '../../../../lib/utils/string-utils.ts';
 import { mutateApplicationPreparing, mutateField, mutateRelationship } from '../../application.ts';
 import { JavaApplicationGenerator } from '../../generator.ts';
 import { prepareEntity } from '../../support/index.ts';
+import type { Application as JavaApplication } from '../../types.d.ts';
 
 export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
   async beforeQueue() {
@@ -38,29 +37,45 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
     }
   }
 
+  get loading() {
+    return this.asLoadingTaskGroup({
+      prettierFolders({ applicationDefaults }) {
+        // At loading, not at preparing: client:bootstrap adds the sources of the client once clientSrcDir is resolved,
+        // at preparing with a Java backend, unless a folder already formats them, like this one.
+        applicationDefaults({
+          prettierFolders: overrideMutateDataProperty(({ prettierFolders }: JavaApplication) =>
+            prettierFolders.includes('src/**/') ? prettierFolders : [...prettierFolders, 'src/**/'],
+          ),
+        });
+      },
+    });
+  }
+
+  get [JavaApplicationGenerator.LOADING]() {
+    return this.loading;
+  }
+
   get preparing() {
     return this.asPreparingTaskGroup({
-      preparing({ application, applicationDefaults }) {
+      preparing({ applicationDefaults }) {
         applicationDefaults(
           {
             __override__: false,
-            useNpmWrapper: application => Boolean(application.clientFramework ?? 'no' !== 'no'),
+            // The wrapper runs the npm or pnpm the build tool installs.
+            useNpmWrapper: ({ clientFramework }) => (clientFramework ?? 'no') !== 'no',
           },
           {
             __override__: true,
-            nodePackageManagerCommand: data => (data.useNpmWrapper ? './npmw' : data.nodePackageManagerCommand),
+            nodePackageManagerCommand: data => (data.useNpmWrapper ? `./${data.nodePackageManager}w` : data.nodePackageManagerCommand),
           },
           mutateApplicationPreparing,
         );
-        if (application.prettierFolders && !application.prettierFolders.includes('src/**/')) {
-          application.prettierFolders.push('src/**/');
-        }
       },
     });
   }
 
   get [JavaApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get preparingEachEntity() {
@@ -79,7 +94,7 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
@@ -91,7 +106,7 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get preparingEachEntityRelationship() {
@@ -110,7 +125,7 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get postPreparingEachEntity() {
@@ -131,7 +146,7 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparingEachEntity);
+    return this.postPreparingEachEntity;
   }
 
   get default() {
@@ -147,6 +162,6 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 }

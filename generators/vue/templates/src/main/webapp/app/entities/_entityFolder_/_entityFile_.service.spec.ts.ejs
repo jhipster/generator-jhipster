@@ -16,38 +16,27 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ const tsKeyId = primaryKey.tsSampleValues[0];
-    const enumImports = this.generateEntityClientEnumImports(fields.filter(field => !field.id));
-_%>
+<%_ const tsKeyId = primaryKey.tsSampleValues[0]; _%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import axios from 'axios';
-<%_ if (anyFieldIsDateDerived) { _%>
-import dayjs from 'dayjs';
-<%_ } _%>
 
-<%_ if (anyFieldIsLocalDate || anyFieldIsInstant || anyFieldIsZonedDateTime) { _%>
-import {
-  <%_ if (anyFieldIsLocalDate) { _%>
-  DATE_FORMAT,
-  <%_ } _%>
-  <%_ if (anyFieldIsInstant || anyFieldIsZonedDateTime) { _%>
-  DATE_TIME_FORMAT,
-  <%_ } _%>
-} from '@/shared/composables/date-format';
-<%_ } _%>
+import axios from 'axios';
+
+import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
 import <%- entityAngularName %>Service from './<%- entityFileName %>.service';
-import { <%- entityAngularName %> } from '@/shared/model/<%- entityModelFileName %>.model';
-<%_ for (const [importedType, importedPath] of enumImports) { _%>
-import { <%- importedType %> } from '<%- importedPath %>';
-<%_ } _%>
+
+const sampleWithRequiredData: I<%- entityAngularName %> = <%- vueTsSampleWithRequiredData %>;
+
+const sampleWithPartialData: I<%- entityAngularName %> = <%- vueTsSampleWithPartialData %>;
+
+const sampleWithFullData: I<%- entityAngularName %> = <%- vueTsSampleWithFullData %>;
 
 const error = {
   response: {
     status: null,
     data: {
-      type: null
-    }
-  }
+      type: null,
+    },
+  },
 };
 
 const axiosStub = {
@@ -61,265 +50,156 @@ const axiosStub = {
 describe('Service Tests', () => {
   describe('<%- entityAngularName %> Service', () => {
     let service: <%- entityAngularName %>Service;
-    let elemDefault;
-<%_ if (anyFieldIsDateDerived) { _%>
-    let currentDate: Date;
-<%_ } _%>
 
     beforeEach(() => {
       service = new <%- entityAngularName %>Service();
-<%_ if (anyFieldIsDateDerived) { _%>
-      currentDate = new Date();
-<%_ } _%>
-      elemDefault = new <%- entityAngularName %>(
-        <%- primaryKey.tsSampleValues[0] %>,
-<%_ for (const field of fields.filter(field => !field.id)) { _%>
-  <%_ if (field.fieldIsEnum) { _%>
-        '<%- field.enumValues[0].name %>',
-  <%_ } else if (field.fieldTypeBoolean) { _%>
-        false,
-  <%_ } else if (field.fieldTypeDuration) { _%>
-        'PT1S',
-  <%_ } else if (field.fieldTypeNumeric) { _%>
-        0,
-  <%_ } else if (field.fieldTypeCharSequence) { _%>
-        'AAAAAAA',
-  <%_ } else if (field.fieldTypeTemporal) { _%>
-        currentDate,
-  <%_ } else if (field.fieldTypeBinary && !field.blobContentTypeText) { _%>
-        'image/png',
-        'AAAAAAA',
-  <%_ } else { /* (fieldType === 'byte[]' || fieldType === 'ByteBuffer') && fieldTypeBlobContent === 'any' || (fieldType === 'byte[]' || fieldType === 'ByteBuffer') && fieldTypeBlobContent === 'image' || fieldType === 'LocalDate' */ _%>
-        'AAAAAAA',
-  <%_ } _%>
-<%_ } _%>
-      );
     });
 
     describe('Service methods', () => {
       it('should find an element', async () => {
-        const returnedFromService = Object.assign({
-<%_ for (const field of fields.filter(field => !field.id)) { _%>
-  <%_ if (field.fieldTypeLocalDate) { _%>
-          <%- field.fieldName %>: dayjs(currentDate).format(DATE_FORMAT),
-  <%_ } else if (field.fieldTypeTimed) { _%>
-          <%- field.fieldName %>: dayjs(currentDate).format(DATE_TIME_FORMAT),
-  <%_ } _%>
-<%_ } _%>
-        }, elemDefault);
+        const returnedFromService = { ...sampleWithFullData };
         axiosStub.get.mockResolvedValue({ data: returnedFromService });
 
-        return service
-          .find(<%- tsKeyId %>).then((res) => {
-            expect(res).toMatchObject(elemDefault);
-        });
+        const res = await service.find(<%- tsKeyId %>);
+
+        expect(res).toEqual(returnedFromService);
       });
 
+      it('should pass the signal of the request', async () => {
+        const { signal } = new AbortController();
+        axiosStub.get.mockResolvedValue({ data: {} });
+
+        await service.find(<%- tsKeyId %>, { signal });
+        expect(axiosStub.get).toHaveBeenLastCalledWith(expect.any(String), { signal });
+        await service.retrieve({ signal });
+        expect(axiosStub.get).toHaveBeenLastCalledWith(expect.any(String), { signal });
+<%_ if (searchEngineAny) { _%>
+        await service.search('query', { signal });
+        expect(axiosStub.get).toHaveBeenLastCalledWith(expect.any(String), { signal });
+<%_ } _%>
+      });
+
+<%_ if (primaryKey.typeString && !readOnly) { _%>
+      it('should encode the id in the url of the api', async () => {
+        // An id with characters a url reserves.
+        const id = 'a/b?c#d';
+        axiosStub.get.mockResolvedValue({ data: {} });
+        axiosStub.put.mockResolvedValue({ data: {} });
+        axiosStub.patch.mockResolvedValue({ data: {} });
+        axiosStub.delete.mockResolvedValue({});
+
+        await service.find(id);
+        await service.update({ <%- primaryKey.name %>: id });
+        await service.partialUpdate({ <%- primaryKey.name %>: id });
+        await service.delete(id);
+
+        for (const request of [axiosStub.get, axiosStub.put, axiosStub.patch, axiosStub.delete]) {
+          expect(request.mock.calls.at(-1)![0]).toMatch(/\/a%2Fb%3Fc%23d$/);
+        }
+      });
+
+<%_ } _%>
       it('should not find an element', async () => {
         axiosStub.get.mockRejectedValue(error);
-        return service.find(<%- tsKeyId %>)
-          .then()
-          .catch(err => {
-            expect(err).toMatchObject(error);
-          });
+        await expect(service.find(<%- tsKeyId %>)).rejects.toMatchObject(error);
       });
 
 <%_ if (!readOnly) { _%>
       it('should create a <%- entityAngularName %>', async () => {
-        const returnedFromService = Object.assign({
-          <%- primaryKey.name %>: <%- primaryKey.tsSampleValues[0] %>,
-  <%_ for (const field of fields.filter(field => !field.id)) { _%>
-    <%_ if (field.fieldTypeLocalDate) { _%>
-          <%- field.fieldName %>: dayjs(currentDate).format(DATE_FORMAT),
-    <%_ } else if (field.fieldTypeTimed) { _%>
-          <%- field.fieldName %>: dayjs(currentDate).format(DATE_TIME_FORMAT),
-    <%_ } _%>
-  <%_ } _%>
-        }, elemDefault);
-        const expected = Object.assign({
-  <%_ for (const field of fields.filter(field => !field.id)) { _%>
-    <%_ if (field.fieldTypeLocalDate) { _%>
-          <%- field.fieldName %>: currentDate,
-    <%_ } else if (field.fieldTypeTimed) { _%>
-          <%- field.fieldName %>: currentDate,
-    <%_ } _%>
-  <%_ } _%>
-          }, returnedFromService);
+        const returnedFromService = { ...sampleWithFullData };
+        axiosStub.post.mockResolvedValue({ data: returnedFromService });
 
-          axiosStub.post.mockResolvedValue({ data: returnedFromService });
-          return service.create({}).then((res) => {
-            expect(res).toMatchObject(expected);
-        });
+        const res = await service.create({ ...sampleWithRequiredData });
+
+        expect(res).toEqual(returnedFromService);
       });
 
       it('should not create a <%- entityAngularName %>', async () => {
         axiosStub.post.mockRejectedValue(error);
 
-        return service.create({})
-          .then()
-          .catch(err => {
-            expect(err).toMatchObject(error);
-          });
+        await expect(service.create({})).rejects.toMatchObject(error);
       });
 
       it('should update a <%- entityAngularName %>', async () => {
-        const returnedFromService = Object.assign({
-  <%_ for (const field of fields.filter(field => !field.id)) { _%>
-    <%_ if (field.fieldTypeBoolean) { _%>
-          <%- field.fieldName %>: true,
-    <%_ } else if (field.fieldTypeDuration) { _%>
-          <%- field.fieldName %>: 'PT2S',
-    <%_ } else if (field.fieldTypeNumeric) { _%>
-          <%- field.fieldName %>: 1,
-    <%_ } else if (field.fieldTypeCharSequence) { _%>
-          <%- field.fieldName %>: 'BBBBBB',
-    <%_ } else if (field.fieldTypeLocalDate) { _%>
-          <%- field.fieldName %>: dayjs(currentDate).format(DATE_FORMAT),
-    <%_ } else if (field.fieldTypeTimed) { _%>
-          <%- field.fieldName %>: dayjs(currentDate).format(DATE_TIME_FORMAT),
-    <%_ } else { _%>
-          <%- field.fieldName %>: 'BBBBBB',
-    <%_ } _%>
-  <%_ } _%>
-          }, elemDefault);
+        const returnedFromService = { ...sampleWithRequiredData };
+        axiosStub.put.mockResolvedValue({ data: returnedFromService });
 
-          const expected = Object.assign({
-  <%_ for (const field of fields.filter(field => !field.id)) { _%>
-    <%_ if (field.fieldTypeLocalDate) { _%>
-          <%- field.fieldName %>: currentDate,
-    <%_ } else if (field.fieldTypeTimed) { _%>
-          <%- field.fieldName %>: currentDate,
-    <%_ } _%>
-  <%_ } _%>
-          }, returnedFromService);
-          axiosStub.put.mockResolvedValue({ data: returnedFromService });
+        const res = await service.update({ ...sampleWithRequiredData });
 
-          return service.update(expected).then((res) => {
-            expect(res).toMatchObject(expected);
-        });
+        expect(res).toEqual(returnedFromService);
       });
 
       it('should not update a <%- entityAngularName %>', async () => {
         axiosStub.put.mockRejectedValue(error);
 
-        return service.update({})
-          .then()
-          .catch(err => {
-            expect(err).toMatchObject(error);
-          });
+        await expect(service.update({})).rejects.toMatchObject(error);
       });
 
-  <%_ const fieldsToIncludeInPartialPatchTest = fields.filter(field => !field.id && !field.transient && faker.datatype.boolean()); _%>
       it('should partial update a <%- entityAngularName %>', async () => {
-          const patchObject = Object.assign({
-  <%_ for (const field of fieldsToIncludeInPartialPatchTest.filter(field => !field.id)) { _%>
-    <%_ if (field.fieldTypeBoolean) { _%>
-                  <%- field.fieldName %>: true,
-    <%_ } else if (field.fieldTypeDuration) { _%>
-                  <%- field.fieldName %>: 'PT2S',
-    <%_ } else if (field.fieldTypeNumeric) { _%>
-                  <%- field.fieldName %>: 1,
-    <%_ } else if (field.fieldTypeCharSequence) { _%>
-                  <%- field.fieldName %>: 'BBBBBB',
-    <%_ } else if (field.fieldTypeLocalDate) { _%>
-                  <%- field.fieldName %>: dayjs(currentDate).format(DATE_FORMAT),
-    <%_ } else if (field.fieldTypeTimed) { _%>
-                  <%- field.fieldName %>: dayjs(currentDate).format(DATE_TIME_FORMAT),
-    <%_ } else { _%>
-                  <%- field.fieldName %>: 'BBBBBB',
-    <%_ } _%>
-  <%_ } _%>
-          }, new <%- entityAngularName %>())
-          const returnedFromService = Object.assign(patchObject, elemDefault);
+        const patchObject = { ...sampleWithPartialData };
+        const returnedFromService = { ...sampleWithFullData, ...patchObject };
+        axiosStub.patch.mockResolvedValue({ data: returnedFromService });
 
-          const expected = Object.assign({
-  <%_ for (const field of fields.filter(field => !field.id)) { _%>
-    <%_ if (field.fieldTypeLocalDate) { _%>
-                  <%- field.fieldName %>: currentDate,
-    <%_ } else if (field.fieldTypeTimed) { _%>
-                  <%- field.fieldName %>: currentDate,
-    <%_ } _%>
-  <%_ } _%>
-          }, returnedFromService);
-          axiosStub.patch.mockResolvedValue({ data: returnedFromService });
+        const res = await service.partialUpdate(patchObject);
 
-          return service.partialUpdate(patchObject).then((res) => {
-            expect(res).toMatchObject(expected);
-          });
+        expect(res).toEqual(returnedFromService);
       });
 
       it('should not partial update a <%- entityAngularName %>', async () => {
-          axiosStub.patch.mockRejectedValue(error);
+        axiosStub.patch.mockRejectedValue(error);
 
-          return service.partialUpdate({})
-            .then()
-            .catch(err => {
-              expect(err).toMatchObject(error);
-            });
+        await expect(service.partialUpdate({})).rejects.toMatchObject(error);
       });
 
 <%_ } _%>
       it('should return a list of <%- entityAngularName %>', async () => {
-        const returnedFromService = Object.assign({
-<%_ for (const field of fields.filter(field => !field.id)) { _%>
-  <%_ if (field.fieldTypeBoolean) { _%>
-          <%- field.fieldName %>: true,
-  <%_ } else if (field.fieldTypeDuration) { _%>
-          <%- field.fieldName %>: 'PT2S',
-  <%_ } else if (field.fieldTypeNumeric) { _%>
-          <%- field.fieldName %>: 1,
-  <%_ } else if (field.fieldTypeCharSequence) { _%>
-          <%- field.fieldName %>: 'BBBBBB',
-  <%_ } else if (field.fieldTypeLocalDate) { _%>
-          <%- field.fieldName %>: dayjs(currentDate).format(DATE_FORMAT),
-  <%_ } else if (field.fieldTypeTimed) { _%>
-          <%- field.fieldName %>: dayjs(currentDate).format(DATE_TIME_FORMAT),
-  <%_ } else { /* (fieldType === 'byte[]' || fieldType === 'ByteBuffer') && fieldTypeBlobContent === 'any' || (fieldType === 'byte[]' || fieldType === 'ByteBuffer') && fieldTypeBlobContent === 'image' || fieldType === 'LocalDate' */ _%>
-          <%- field.fieldName %>: 'BBBBBB',
-  <%_ } _%>
-<%_ } _%>
-        }, elemDefault);
-        const expected = Object.assign({
-<%_ for (const field of fields.filter(field => !field.id)) { _%>
-  <%_ if (field.fieldTypeLocalDate) { _%>
-          <%- field.fieldName %>: currentDate,
-  <%_ } else if (field.fieldTypeTimed) { _%>
-          <%- field.fieldName %>: currentDate,
-  <%_ } _%>
-<%_ } _%>
-        }, returnedFromService);
-        axiosStub.get.mockResolvedValue([returnedFromService]);
-        return service.retrieve(<%- paginationNo ? '' : '{ sort: {}, page: 0, size: 10 }' %>).then((res) => {
-          expect(res).toContainEqual(expected);
-        });
+        const returnedFromService = [sampleWithRequiredData, sampleWithPartialData, sampleWithFullData];
+        axiosStub.get.mockResolvedValue({ data: returnedFromService });
+
+        const res = await service.retrieve(<%- paginationNo ? '' : '{ sort: {}, page: 0, size: 10 }' %>);
+
+        expect(res.data).toEqual(returnedFromService);
       });
 
+<%_ if (searchEngineAny) { _%>
+      it('should search the <%- entityAngularName %>', async () => {
+        axiosStub.get.mockResolvedValue({ data: [{ <%- primaryKey.name %>: <%- tsKeyId %> }] });
+
+        const res = await service.search('query', { sort: 'id,asc'<%- paginationNo ? '' : ', page: 0, size: 10' %> });
+
+        expect(res.data).toEqual([{ <%- primaryKey.name %>: <%- tsKeyId %> }]);
+        // The order of the list is sent with the search.
+        expect(axiosStub.get).toHaveBeenCalledWith(expect.stringMatching(/_search\?query=query&sort=id,asc<%- paginationNo ? '' : '&page=0&size=10' %>$/), { signal: undefined });
+      });
+
+      it('should search the <%- entityAngularName %> without an order', async () => {
+        axiosStub.get.mockResolvedValue({ data: [] });
+
+        await service.search('query');
+
+        expect(axiosStub.get).toHaveBeenCalledWith(expect.stringMatching(/_search\?query=query$/), { signal: undefined });
+      });
+
+<%_ } _%>
       it('should not return a list of <%- entityAngularName %>', async () => {
         axiosStub.get.mockRejectedValue(error);
 
-        return service.retrieve()
-          .then()
-          .catch(err => {
-            expect(err).toMatchObject(error);
-          });
+        await expect(service.retrieve()).rejects.toMatchObject(error);
       });
 
 <%_ if (!readOnly) { _%>
       it('should delete a <%- entityAngularName %>', async () => {
-          axiosStub.delete.mockResolvedValue({ok: true});
-          return service.delete(<%- tsKeyId %>).then((res) => {
-              expect(res.ok).toBeTruthy();
-          });
+        axiosStub.delete.mockResolvedValue({ ok: true });
+
+        const res = await service.delete(<%- tsKeyId %>);
+
+        expect(res).toEqual({ ok: true });
       });
 
       it('should not delete a <%- entityAngularName %>', async () => {
         axiosStub.delete.mockRejectedValue(error);
 
-        return service.delete(<%- tsKeyId %>)
-          .then()
-          .catch(err => {
-            expect(err).toMatchObject(error);
-          });
+        await expect(service.delete(<%- tsKeyId %>)).rejects.toMatchObject(error);
       });
 <%_ } _%>
     });

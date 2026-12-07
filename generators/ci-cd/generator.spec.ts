@@ -16,13 +16,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
-import { defaultHelpers as helpers, runResult } from '../../lib/testing/helpers.ts';
-import { shouldSupportFeatures, testBlueprintSupport } from '../../test/support/tests.ts';
-
 import Generator from './index.ts';
+
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
+import { defaultHelpers as helpers, runResult } from '#testing';
 
 const generator = basename(import.meta.dirname);
 
@@ -36,7 +36,7 @@ describe(`generator - ${generator}`, () => {
         await helpers.runCli('ci-cd').withJHipsterConfig().withSkipWritingPriorities();
       });
 
-      it('should match prompts order', () => {
+      it('should match prompts order snapshot', () => {
         expect(runResult.askedQuestions.map(({ name }) => name)).toMatchInlineSnapshot(`
 [
   "ciCd",
@@ -64,6 +64,7 @@ describe(`generator - ${generator}`, () => {
         expect(runResult.application).toMatchSnapshot({
           jhipsterPackageJson: expect.any(Object),
           javaDependencies: expect.any(Object),
+          dockerComposeFiles: expect.any(Object),
           dockerContainers: expect.any(Object),
           addLanguageCallbacks: expect.any(Array),
           supportedLanguages: expect.any(Array),
@@ -82,7 +83,7 @@ describe(`generator - ${generator}`, () => {
         await helpers.runCli('ci-cd github').withJHipsterConfig().withSkipWritingPriorities();
       });
 
-      it('should not ask ciCd question', () => {
+      it('should not ask ciCd question - snapshot', () => {
         expect(runResult.askedQuestions.map(({ name }) => name)).toMatchInlineSnapshot(`
 [
   "ciCdIntegrations",
@@ -100,7 +101,7 @@ describe(`generator - ${generator}`, () => {
         expect(runResult.application!.ciCd).toEqual(['github']);
       });
 
-      it('should ask provider prompts', () => {
+      it('should ask provider prompts - snapshot', () => {
         expect(runResult.askedQuestions.map(({ name }) => name)).toMatchInlineSnapshot(`
 [
   "ciCdIntegrations",
@@ -114,7 +115,7 @@ describe(`generator - ${generator}`, () => {
         await helpers.runCli('ci-cd jenkins').withJHipsterConfig().withSkipWritingPriorities();
       });
 
-      it('should not ask ciCd question', () => {
+      it('should not ask ciCd question - snapshot', () => {
         expect(runResult.askedQuestions.map(({ name }) => name)).toMatchInlineSnapshot(`
 [
   "ciCdIntegrations",
@@ -134,7 +135,7 @@ describe(`generator - ${generator}`, () => {
         expect(runResult.application!.ciCd).toEqual(['jenkins']);
       });
 
-      it('should ask provider prompts', () => {
+      it('should ask provider prompts - snapshot', () => {
         expect(runResult.askedQuestions.map(({ name }) => name)).toMatchInlineSnapshot(`
 [
   "ciCdIntegrations",

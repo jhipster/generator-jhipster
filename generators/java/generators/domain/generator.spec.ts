@@ -17,13 +17,12 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
-
-import { shouldSupportFeatures, testBlueprintSupport } from '../../../../test/support/tests.ts';
 
 import Generator from './index.ts';
 
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, typedResult } from '#testing';
 
 const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basename(import.meta.dirname)}`;
@@ -108,6 +107,69 @@ describe(`generator - ${generator}`, () => {
 
     it('should not write enum files', () => {
       expect(Object.keys(result.getStateSnapshot('**/enumeration/**'))).toHaveLength(0);
+    });
+  });
+
+  describe('with a MapStruct expression', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'MapstructExpression',
+          dto: 'mapstruct',
+          fields: [
+            { fieldName: 'name', fieldType: 'String' },
+            {
+              fieldName: 'displayName',
+              fieldType: 'String',
+              options: { mapstructExpression: 'java(s.getName())' },
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should omit the field from the domain class without Liquibase', () => {
+      expect(result.getComposedGenerators()).not.toContain('jhipster:liquibase');
+      result.assertFileContent('src/main/java/com/mycompany/myapp/domain/MapstructExpression.java', 'private String name;');
+      result.assertNoFileContent('src/main/java/com/mycompany/myapp/domain/MapstructExpression.java', 'private String displayName;');
+      result.assertNoFileContent('src/main/java/com/mycompany/myapp/domain/MapstructExpression.java', 'getDisplayName()');
+      result.assertNoFileContent('src/main/java/com/mycompany/myapp/domain/MapstructExpression.java', 'setDisplayName(');
+    });
+  });
+
+  describe('with a transient field', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Memo',
+          fields: [
+            { fieldName: 'name', fieldType: 'String' },
+            { fieldName: 'note', fieldType: 'String', options: { transient: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should leave it out of the domain class and of its test samples', () => {
+      result.assertNoFileContent('src/main/java/com/mycompany/myapp/domain/Memo.java', 'note');
+      result.assertFileContent('src/test/java/com/mycompany/myapp/domain/MemoTestSamples.java', '.name(');
+      result.assertNoFileContent('src/test/java/com/mycompany/myapp/domain/MemoTestSamples.java', '.note(');
+    });
+  });
+
+  describe('with a single character field name', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Unit',
+          fields: [{ fieldName: 'x', fieldType: 'Double' }],
+        },
+      ]);
+    });
+
+    it('should generate capitalized bean accessors', () => {
+      result.assertFileContent('src/main/java/com/mycompany/myapp/domain/Unit.java', 'public Double getX()');
+      result.assertFileContent('src/main/java/com/mycompany/myapp/domain/Unit.java', 'public void setX(');
     });
   });
 

@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { defaultHelpers as helpers, runResult } from '#testing';
 
@@ -60,7 +60,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -84,7 +84,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -114,7 +114,7 @@ describe('generator - CI-CD', () => {
             sonarName: 'sonarName',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -147,7 +147,7 @@ describe('generator - CI-CD', () => {
             sonarName: 'sonarName',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -178,7 +178,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -201,7 +201,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -225,7 +225,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -252,7 +252,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://localhost:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -285,7 +285,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://localhost:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -307,7 +307,7 @@ describe('generator - CI-CD', () => {
           insideDocker: true,
         });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -336,7 +336,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -357,7 +357,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -370,6 +370,21 @@ describe('generator - CI-CD', () => {
       it('contains Cypress', () => {
         runResult.assertFileContent('.travis.yml', /run ci:e2e:package/);
         runResult.assertFileContent('.travis.yml', /CYPRESS_ENABLE_RECORD: false/);
+      });
+    });
+    describe('Travis CI: Gradle with Heroku', () => {
+      before(async () => {
+        await helpers
+          .runJHipster('ci-cd')
+          .withJHipsterConfig(gradleSample)
+          .withAnswers({
+            ciCd: ['travis'],
+            ciCdIntegrations: ['heroku'],
+            herokuAppName: 'sample-mysql',
+          });
+      });
+      it('builds the production jar with the stage task before deploying it', () => {
+        runResult.assertFileContent('.travis.yml', /gradlew stage -Pprod deployHeroku/);
       });
     });
     describe('Travis CI: Maven Angular NPM with full options', () => {
@@ -388,7 +403,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://localhost:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -423,7 +438,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['cypressDashboard'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -446,7 +461,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -467,7 +482,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['snyk'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -487,7 +502,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['snyk'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -501,7 +516,7 @@ describe('generator - CI-CD', () => {
       before(async () => {
         await helpers.runJHipster('ci-cd').withJHipsterConfig(mavenSample).withArguments(['azure']);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -524,7 +539,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -541,7 +556,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -565,7 +580,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://sonar.com:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -599,7 +614,7 @@ describe('generator - CI-CD', () => {
             sonarUrl: 'http://sonar.com:9000',
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -608,7 +623,7 @@ describe('generator - CI-CD', () => {
       it('contains Docker, Sonar, Heroku', () => {
         runResult.assertFileContent('.github/workflows/main.yml', /gradlew.*jhipster-publish-docker/);
         runResult.assertFileContent('.github/workflows/main.yml', /gradlew.*sonar.com/);
-        runResult.assertFileContent('.github/workflows/main.yml', /gradlew.*deployHeroku/);
+        runResult.assertFileContent('.github/workflows/main.yml', /gradlew stage -Pprod deployHeroku/);
         runResult.assertFileContent('.github/workflows/main.yml', /snyk/);
       });
       it('contains Cypress', () => {
@@ -622,7 +637,7 @@ describe('generator - CI-CD', () => {
       before(async () => {
         await helpers.runJHipster('ci-cd').withJHipsterConfig(mavenSample).withArguments(['github']);
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -657,7 +672,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['cypressDashboard'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -681,7 +696,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: [],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -695,6 +710,21 @@ describe('generator - CI-CD', () => {
         runResult.assertFileContent('.circleci/config.yml', /CYPRESS_ENABLE_RECORD: false/);
       });
     });
+    describe('Circle CI: Gradle with Heroku', () => {
+      before(async () => {
+        await helpers
+          .runJHipster('ci-cd')
+          .withJHipsterConfig(gradleSample)
+          .withAnswers({
+            ciCd: ['circle'],
+            ciCdIntegrations: ['heroku'],
+            herokuAppName: 'sample-mysql',
+          });
+      });
+      it('builds the production jar with the stage task before deploying it', () => {
+        runResult.assertFileContent('.circleci/config.yml', /gradlew stage -Pprod deployHeroku/);
+      });
+    });
     describe('Circle CI: Maven with Snyk', () => {
       before(async () => {
         await helpers
@@ -705,7 +735,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['snyk'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {
@@ -725,7 +755,7 @@ describe('generator - CI-CD', () => {
             ciCdIntegrations: ['snyk'],
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected files', () => {

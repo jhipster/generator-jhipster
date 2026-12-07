@@ -16,13 +16,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
-
-import { shouldSupportFeatures, testBlueprintSupport } from '../../../../test/support/tests.ts';
 
 import Generator from './index.ts';
 
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, result } from '#testing';
 
 const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basename(import.meta.dirname)}`;
@@ -57,9 +56,10 @@ describe(`generator - ${generator}`, () => {
       result.assertFileContent('checkstyle.xml', 'io.spring.nohttp.checkstyle.check.NoHttpCheck');
     });
 
-    it('should compose with generators', () => {
+    it('should compose with generators - snapshot', () => {
       expect(result.getComposedGenerators()).toMatchInlineSnapshot(`
 [
+  "jhipster:base-simple-application:sonar",
   "jhipster:java-simple-application:maven",
 ]
 `);
@@ -98,9 +98,10 @@ describe(`generator - ${generator}`, () => {
       result.assertNoFileContent(gradleFile, /target\s*=/);
     });
 
-    it('should compose with generators', () => {
+    it('should compose with generators - snapshot', () => {
       expect(result.getComposedGenerators()).toMatchInlineSnapshot(`
 [
+  "jhipster:base-simple-application:sonar",
   "jhipster:java-simple-application:gradle",
 ]
 `);

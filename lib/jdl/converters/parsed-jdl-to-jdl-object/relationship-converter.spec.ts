@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import type JDLRelationship from '../../core/models/jdl-relationship.ts';
 
@@ -51,7 +51,7 @@ describe('jdl - RelationshipConverter', () => {
                   required: false,
                   documentation: '/**\n * Not required\n */',
                 },
-                cardinality: 'one-to-many',
+                cardinality: 'OneToMany',
                 options: {
                   global: [{ optionName: 'builtInEntity', type: 'UNARY' }],
                   source: [],
@@ -69,7 +69,7 @@ describe('jdl - RelationshipConverter', () => {
           );
         });
 
-        it('should convert them', () => {
+        it('should convert them - snapshot', () => {
           expect(convertedRelationships).toMatchInlineSnapshot(String.raw`
             [
               JDLRelationship {
@@ -112,7 +112,7 @@ describe('jdl - RelationshipConverter', () => {
                   required: false,
                   documentation: '/**\n * Not required\n */',
                 },
-                cardinality: 'one-to-many',
+                cardinality: 'OneToMany',
                 options: {
                   global: [{ optionName: 'builtInEntity', type: 'UNARY' }],
                   source: [],
@@ -130,7 +130,7 @@ describe('jdl - RelationshipConverter', () => {
           );
         });
 
-        it('should generate them', () => {
+        it('should generate them - snapshot', () => {
           expect(convertedRelationships).toMatchInlineSnapshot(String.raw`
             [
               JDLRelationship {

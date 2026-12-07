@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 import type { JHipsterCommandDefinition } from '../../lib/command/types.ts';
+import { ALPHANUMERIC_PATTERN, NPM_PACKAGE_NAME_PATTERN, NUMERIC_PATTERN } from '../../lib/constants/jdl.ts';
 
 import { parseCreationTimestamp } from './support/timestamp.ts';
 
@@ -52,6 +53,16 @@ const command = {
       cli: {
         type: String,
       },
+      // A list in the jdl, `blueprints [kotlin, vuejs]`, the comma separated string being the cli form.
+      jdl: { type: 'list', tokenType: 'list', tokenValuePattern: NPM_PACKAGE_NAME_PATTERN },
+      scope: 'none',
+    },
+    globalBlueprints: {
+      description:
+        'A comma separated list of blueprints to use for every project generated, the ones in other folders included (the applications of a jdl or of a workspace, the deployments), stored in each one',
+      cli: {
+        type: String,
+      },
       scope: 'none',
     },
     disableBlueprints: {
@@ -84,6 +95,13 @@ const command = {
       },
       scope: 'none',
     },
+    reproducibleSecrets: {
+      description: 'Derive the generated secrets (jwtSecretKey, rememberMeKey, development KeyStore) from the creation timestamp',
+      cli: {
+        type: Boolean,
+      },
+      scope: 'none',
+    },
     ignoreNeedlesError: {
       description: 'Ignore needles failures',
       cli: {
@@ -93,10 +111,16 @@ const command = {
       scope: 'generator',
     },
     nodePackageManager: {
-      description: 'Force an unsupported client package manager',
+      description: 'Node.js package manager of the application',
       cli: {
         type: String,
       },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHANUMERIC_PATTERN,
+      },
+      choices: ['npm', 'pnpm'],
       scope: 'storage',
     },
     ignoreErrors: {
@@ -111,6 +135,11 @@ const command = {
       cli: {
         type: parseCreationTimestamp,
       },
+      jdl: {
+        type: 'integer',
+        tokenType: 'INTEGER',
+        tokenValuePattern: NUMERIC_PATTERN,
+      },
       scope: 'storage',
     },
     blueprint: {
@@ -118,9 +147,10 @@ const command = {
       internal: {
         type: Array,
       },
+      jdl: { type: 'string', tokenType: 'NAME', tokenValuePattern: NPM_PACKAGE_NAME_PATTERN },
       scope: 'none',
     },
-    jdlDefinition: {
+    jdlDefinitions: {
       internal: {
         type: Object,
       },

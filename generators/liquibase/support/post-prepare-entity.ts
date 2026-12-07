@@ -17,8 +17,11 @@
  * limitations under the License.
  */
 import { fieldTypes } from '../../../lib/jhipster/index.ts';
+import { mutateDefaults } from '../../../lib/utils/index.ts';
 import { asPostPreparingEachEntityTask } from '../../base-application/support/task-type-inference.ts';
 import type { Application as LiquibaseApplication, Entity as LiquibaseEntity } from '../types.ts';
+
+import formatAsLiquibaseRemarks from './formatting.ts';
 
 const { CommonDBTypes } = fieldTypes;
 const { LONG: TYPE_LONG, INTEGER: TYPE_INTEGER } = CommonDBTypes;
@@ -27,8 +30,8 @@ export default asPostPreparingEachEntityTask<LiquibaseEntity, LiquibaseApplicati
   application,
   entity,
 }) {
-  const { relationships, builtIn, name, primaryKey } = entity;
-  if (builtIn && name === 'User' && primaryKey) {
+  const { relationships, builtInUser, primaryKey } = entity;
+  if (builtInUser && primaryKey) {
     const userIdType = primaryKey.type;
     const idField = primaryKey.fields[0];
     const idFieldName = idField.fieldName ?? 'id';
@@ -44,4 +47,7 @@ export default asPostPreparingEachEntityTask<LiquibaseEntity, LiquibaseApplicati
   }
 
   entity.anyRelationshipIsOwnerSide = relationships.some(relationship => relationship.ownerSide);
+  mutateDefaults(entity, {
+    liquibaseRemarksAttribute: ({ documentation }) => formatAsLiquibaseRemarks(documentation, true),
+  });
 });

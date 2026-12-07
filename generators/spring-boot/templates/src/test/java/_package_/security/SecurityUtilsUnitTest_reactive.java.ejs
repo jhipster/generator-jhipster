@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import reactor.util.context.Context;
@@ -39,7 +40,6 @@ import reactor.util.context.Context;
 <%_ if (authenticationTypeJwt) { _%>
 import java.time.Instant;
 import org.springframework.security.oauth2.jwt.Jwt;
-import reactor.core.publisher.Mono;
 <%_ } _%>
 <%_ if (authenticationTypeOauth2) { _%>
 import java.time.Instant;
@@ -55,6 +55,16 @@ import java.util.Collection;
 class SecurityUtilsUnitTest {
 
     @Test
+    void testGetUserAuthoritiesLeavesTheFactorsOut() {
+        Collection<GrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority(AuthoritiesConstants.USER));
+        authorities.add(FactorGrantedAuthority.fromAuthority(FactorGrantedAuthority.PASSWORD_AUTHORITY));
+        assertThat(SecurityUtils.getUserAuthorities(new UsernamePasswordAuthenticationToken("user", "user", authorities))).containsExactly(
+            AuthoritiesConstants.USER
+        );
+    }
+
+    @Test
     void testGetCurrentUserLogin() {
         String login = SecurityUtils.getCurrentUserLogin()
             .contextWrite(ReactiveSecurityContextHolder.withAuthentication(new UsernamePasswordAuthenticationToken("admin", "admin")))
@@ -67,7 +77,9 @@ class SecurityUtilsUnitTest {
         Collection<GrantedAuthority> authorities = new ArrayList<>();
         authorities.add(new SimpleGrantedAuthority(AuthoritiesConstants.ANONYMOUS));
         String login = SecurityUtils.getCurrentUserLogin()
-            .contextWrite(ReactiveSecurityContextHolder.withAuthentication(new AnonymousAuthenticationToken("key", "anonymousUser", authorities)))
+            .contextWrite(
+                ReactiveSecurityContextHolder.withAuthentication(new AnonymousAuthenticationToken("key", "anonymousUser", authorities))
+            )
             .block();
         assertThat(login).isNull();
     }
@@ -84,11 +96,7 @@ class SecurityUtilsUnitTest {
     @Test
     void testGetCurrentUserJWTFromJwtCredentials() {
         var now = Instant.now();
-        var jwt = Jwt.withTokenValue("token")
-            .issuedAt(now)
-            .expiresAt(now.plusSeconds(60))
-            .header("Test", "test")
-            .build();
+        var jwt = Jwt.withTokenValue("token").issuedAt(now).expiresAt(now.plusSeconds(60)).header("Test", "test").build();
 
         String currentUserJwt = SecurityUtils.getCurrentUserJWT()
             .contextWrite(ReactiveSecurityContextHolder.withAuthentication(new UsernamePasswordAuthenticationToken("admin", jwt)))

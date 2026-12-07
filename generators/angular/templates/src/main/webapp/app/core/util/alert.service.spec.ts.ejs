@@ -16,12 +16,16 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { signal, WritableSignal } from '@angular/core';
-import { inject, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WritableSignal, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
 <%_ if (enableTranslation) { _%>
-import { TranslateService, MissingTranslationHandler, provideTranslateService } from '@ngx-translate/core';
-import { missingTranslationHandler } from '../../config/translation.config';
+import { MissingTranslationHandler, TranslateService, provideTranslateService } from '@ngx-translate/core';
+<%_ } _%>
+
+<%_ if (enableTranslation) { _%>
+import { missingTranslationHandler } from 'app/config';
 <%_ } _%>
 
 import { AlertModel, AlertService } from './alert.service';
@@ -53,6 +57,10 @@ describe('Alert Service Test', () => {
 <%_ } _%>
     vi.useFakeTimers();
     extAlerts = signal([]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('should produce a proper alert object and fetch it', () => {

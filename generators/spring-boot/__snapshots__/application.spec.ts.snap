@@ -2,9 +2,11 @@
 
 exports[`application mutation test expects mutateApplication to match snapshot 1`] = `
 {
+  "authenticationUsesRememberMe": false,
   "backendType": "Java",
   "cassandraKeyspaceName": "basename",
   "devActiveProfiles": [],
+  "generateUserTracker": false,
   "prodActiveProfiles": [],
   "springBootBaseRepositoryClass": undefined,
   "springBootBaseRepositoryImport": undefined,

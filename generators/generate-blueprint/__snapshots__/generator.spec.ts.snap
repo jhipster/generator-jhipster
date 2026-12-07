@@ -1,21 +1,22 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`generator - generate-blueprint help should print expected information 1`] = `
+exports[`generator - generate-blueprint help should print expected information - snapshot 1`] = `
 "Usage: jhipster generate-blueprint [options]
 
 Generate a blueprint
 
 Options:
   --auto-crlf                          Detect line endings (default: false)
+  --export-application                 Serialize the generated application instead of writing it to disk
   --javascript-blueprint               Generate a javascript blueprint
   --caret                              Use caret in package.json engines
   --defaults                           Use default values for the generator
   --git-dependency <value>             Use git dependency (eg: github:jhipster/generator-jhipster#main)
   --cli-name <value>                   CLI name
-  --skip-workflows                     Skip github workflows
+  --skip-workflows                     Skip GitHub workflows
   --ignore-existing-generators         Ignore existing generators
-  --github-repository <value>          Github Repository
-  --github-workflows                   Generate github workflows
+  --github-repository <value>          GitHub repository
+  --github-workflows                   Generate GitHub workflows
   --generate-snapshots                 Generate test snapshots
   --sub-generators <value...>          Sub generators to generate
   --additional-sub-generators <value>  Comma separated additional sub generators to generate
@@ -88,6 +89,7 @@ exports[`generator - generate-blueprint with all option should match application
   "dockerImage": undefined,
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": false,
+  "ecmaVersion": 2025,
   "generators": Any<Object>,
   "gitDependency": undefined,
   "githubActions": {
@@ -140,10 +142,15 @@ exports[`generator - generate-blueprint with all option should match application
     "husky": "HUSKY_VERSION",
     "lint-staged": "LINT_STAGED_VERSION",
     "npm": "NPM_VERSION",
+    "pnpm": "PNPM_VERSION",
+    "sonarqube-scanner": "SONARQUBE_SCANNER_VERSION",
     "wait-on": "WAIT_ON_VERSION",
   },
   "nodePackageManager": "npm",
+  "nodePackageManagerAny": true,
   "nodePackageManagerCommand": "npm",
+  "nodePackageManagerNpm": true,
+  "nodePackageManagerPnpm": false,
   "nodeVersion": "NODE_VERSION",
   "nodeWebappBuildTarget": "webapp:build",
   "packageJsonNodeEngine": undefined,
@@ -184,6 +191,24 @@ exports[`generator - generate-blueprint with all option should match application
 exports[`generator - generate-blueprint with all option should match snapshot 1`] = `
 {
   ".blueprint/cli/commands.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/command.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/generator.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/index.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/support.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/support/describe-samples.spec.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/support/describe-samples.ts": {
     "stateCleared": "modified",
   },
   ".blueprint/generate-sample/command.ts": {
@@ -297,6 +322,36 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/base-application/generators/bootstrap/templates/template-file-base-application:bootstrap.ejs": {
     "stateCleared": "modified",
   },
+  "generators/base-application/generators/database-bootstrap/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-bootstrap/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-bootstrap/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-bootstrap/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-bootstrap/templates/template-file-base-application:database-bootstrap.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-changelogs/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-changelogs/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-changelogs/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-changelogs/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-changelogs/templates/template-file-base-application:database-changelogs.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/base-application/index.ts": {
     "stateCleared": "modified",
   },
@@ -358,6 +413,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
     "stateCleared": "modified",
   },
   "generators/base-simple-application/generators/bootstrap/templates/template-file-base-simple-application:bootstrap.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-simple-application/generators/sonar/templates/template-file-base-simple-application:sonar.ejs": {
     "stateCleared": "modified",
   },
   "generators/base-simple-application/index.ts": {
@@ -630,6 +700,36 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/client/generators/i18n/templates/template-file-client:i18n.ejs": {
     "stateCleared": "modified",
   },
+  "generators/client/generators/rest-domain/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/client/generators/rest-domain/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/client/generators/rest-domain/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/client/generators/rest-domain/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/client/generators/rest-domain/templates/template-file-client:rest-domain.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/client/generators/spring-boot/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/client/generators/spring-boot/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/client/generators/spring-boot/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/client/generators/spring-boot/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/client/generators/spring-boot/templates/template-file-client:spring-boot.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/client/index.ts": {
     "stateCleared": "modified",
   },
@@ -681,6 +781,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/cypress/templates/template-file-cypress.ejs": {
     "stateCleared": "modified",
   },
+  "generators/deployment/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/deployment/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/deployment/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/deployment/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/deployment/templates/template-file-deployment.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/docker-compose/command.ts": {
     "stateCleared": "modified",
   },
@@ -724,6 +839,36 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
     "stateCleared": "modified",
   },
   "generators/docker/templates/template-file-docker.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/bootstrap/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/bootstrap/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/bootstrap/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/bootstrap/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/bootstrap/templates/template-file-e2e:bootstrap.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/common/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/common/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/common/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/common/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/e2e/generators/common/templates/template-file-e2e:common.ejs": {
     "stateCleared": "modified",
   },
   "generators/entities/command.ts": {
@@ -856,21 +1001,6 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
     "stateCleared": "modified",
   },
   "generators/heroku/templates/template-file-heroku.ejs": {
-    "stateCleared": "modified",
-  },
-  "generators/info/command.ts": {
-    "stateCleared": "modified",
-  },
-  "generators/info/generator.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "generators/info/generator.ts": {
-    "stateCleared": "modified",
-  },
-  "generators/info/index.ts": {
-    "stateCleared": "modified",
-  },
-  "generators/info/templates/template-file-info.ejs": {
     "stateCleared": "modified",
   },
   "generators/init/command.ts": {
@@ -1212,19 +1342,25 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/javascript-simple-application/generators/prettier/templates/template-file-javascript-simple-application:prettier.ejs": {
     "stateCleared": "modified",
   },
+  "generators/javascript-simple-application/generators/sonar/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/javascript-simple-application/generators/sonar/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/javascript-simple-application/generators/sonar/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/javascript-simple-application/generators/sonar/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/javascript-simple-application/generators/sonar/templates/template-file-javascript-simple-application:sonar.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/javascript-simple-application/index.ts": {
     "stateCleared": "modified",
   },
   "generators/javascript-simple-application/templates/template-file-javascript-simple-application.ejs": {
-    "stateCleared": "modified",
-  },
-  "generators/jdl/command.ts": {
-    "stateCleared": "modified",
-  },
-  "generators/jdl/generator.spec.ts": {
-    "stateCleared": "modified",
-  },
-  "generators/jdl/generator.ts": {
     "stateCleared": "modified",
   },
   "generators/jdl/generators/bootstrap/command.ts": {
@@ -1240,12 +1376,6 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
     "stateCleared": "modified",
   },
   "generators/jdl/generators/bootstrap/templates/template-file-jdl:bootstrap.ejs": {
-    "stateCleared": "modified",
-  },
-  "generators/jdl/index.ts": {
-    "stateCleared": "modified",
-  },
-  "generators/jdl/templates/template-file-jdl.ejs": {
     "stateCleared": "modified",
   },
   "generators/kubernetes/command.ts": {
@@ -1270,6 +1400,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
     "stateCleared": "modified",
   },
   "generators/kubernetes/generators/bootstrap/templates/template-file-kubernetes:bootstrap.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/kubernetes/generators/common/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/kubernetes/generators/common/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/kubernetes/generators/common/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/kubernetes/generators/common/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/kubernetes/generators/common/templates/template-file-kubernetes:common.ejs": {
     "stateCleared": "modified",
   },
   "generators/kubernetes/generators/helm/command.ts": {
@@ -1332,6 +1477,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/languages/generators/bootstrap/templates/template-file-languages:bootstrap.ejs": {
     "stateCleared": "modified",
   },
+  "generators/languages/generators/i18n-bootstrap/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/languages/generators/i18n-bootstrap/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/languages/generators/i18n-bootstrap/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/languages/generators/i18n-bootstrap/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/languages/generators/i18n-bootstrap/templates/template-file-languages:i18n-bootstrap.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/languages/index.ts": {
     "stateCleared": "modified",
   },
@@ -1347,10 +1507,55 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/liquibase/generator.ts": {
     "stateCleared": "modified",
   },
+  "generators/liquibase/generators/changelog-objects/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/changelog-objects/templates/template-file-liquibase:changelog-objects.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/entity-changes/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/entity-changes/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/entity-changes/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/entity-changes/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/liquibase/generators/entity-changes/templates/template-file-liquibase:entity-changes.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/liquibase/index.ts": {
     "stateCleared": "modified",
   },
   "generators/liquibase/templates/template-file-liquibase.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/playwright/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/playwright/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/playwright/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/playwright/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/playwright/templates/template-file-playwright.ejs": {
     "stateCleared": "modified",
   },
   "generators/project-name/command.ts": {
@@ -1435,6 +1640,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
     "stateCleared": "modified",
   },
   "generators/server/generators/bootstrap/templates/template-file-server:bootstrap.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/server/generators/i18n/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/server/generators/i18n/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/server/generators/i18n/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/server/generators/i18n/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/server/generators/i18n/templates/template-file-server:i18n.ejs": {
     "stateCleared": "modified",
   },
   "generators/server/index.ts": {
@@ -1869,6 +2089,7 @@ exports[`generator - generate-blueprint with default config should match applica
   "dockerImage": undefined,
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": false,
+  "ecmaVersion": 2025,
   "gitDependency": undefined,
   "githubActions": {
     "actions/checkout": "actions/checkout@VERSION",
@@ -1920,10 +2141,15 @@ exports[`generator - generate-blueprint with default config should match applica
     "husky": "HUSKY_VERSION",
     "lint-staged": "LINT_STAGED_VERSION",
     "npm": "NPM_VERSION",
+    "pnpm": "PNPM_VERSION",
+    "sonarqube-scanner": "SONARQUBE_SCANNER_VERSION",
     "wait-on": "WAIT_ON_VERSION",
   },
   "nodePackageManager": "npm",
+  "nodePackageManagerAny": true,
   "nodePackageManagerCommand": "npm",
+  "nodePackageManagerNpm": true,
+  "nodePackageManagerPnpm": false,
   "nodeVersion": "NODE_VERSION",
   "nodeWebappBuildTarget": "webapp:build",
   "packageJsonNodeEngine": undefined,
@@ -1964,6 +2190,24 @@ exports[`generator - generate-blueprint with default config should match applica
 exports[`generator - generate-blueprint with default config should write files and match snapshot 1`] = `
 {
   ".blueprint/cli/commands.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/command.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/generator.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/index.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/support.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/support/describe-samples.spec.ts": {
+    "stateCleared": "modified",
+  },
+  ".blueprint/describe-samples/support/describe-samples.ts": {
     "stateCleared": "modified",
   },
   ".blueprint/generate-sample/command.ts": {
@@ -2135,10 +2379,15 @@ exports[`generator - generate-blueprint with local-blueprint option and app gene
     "husky": "HUSKY_VERSION",
     "lint-staged": "LINT_STAGED_VERSION",
     "npm": "NPM_VERSION",
+    "pnpm": "PNPM_VERSION",
+    "sonarqube-scanner": "SONARQUBE_SCANNER_VERSION",
     "wait-on": "WAIT_ON_VERSION",
   },
   "nodePackageManager": "npm",
+  "nodePackageManagerAny": true,
   "nodePackageManagerCommand": "npm",
+  "nodePackageManagerNpm": true,
+  "nodePackageManagerPnpm": false,
   "nodeVersion": "NODE_VERSION",
   "nodeWebappBuildTarget": "webapp:build",
   "packageJsonNodeEngine": undefined,
@@ -2278,10 +2527,15 @@ exports[`generator - generate-blueprint with local-blueprint option should match
     "husky": "HUSKY_VERSION",
     "lint-staged": "LINT_STAGED_VERSION",
     "npm": "NPM_VERSION",
+    "pnpm": "PNPM_VERSION",
+    "sonarqube-scanner": "SONARQUBE_SCANNER_VERSION",
     "wait-on": "WAIT_ON_VERSION",
   },
   "nodePackageManager": "npm",
+  "nodePackageManagerAny": true,
   "nodePackageManagerCommand": "npm",
+  "nodePackageManagerNpm": true,
+  "nodePackageManagerPnpm": false,
   "nodeVersion": "NODE_VERSION",
   "nodeWebappBuildTarget": "webapp:build",
   "packageJsonNodeEngine": undefined,

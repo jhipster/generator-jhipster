@@ -17,14 +17,14 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
-import { shouldSupportFeatures, testBlueprintSupport } from '../../test/support/tests.ts';
 import { asPostWritingTask } from '../base-application/support/task-type-inference.ts';
 
 import Generator from './index.ts';
 
+import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, result } from '#testing';
 
 const generator = basename(import.meta.dirname);
@@ -96,7 +96,7 @@ public enum Test {
           );
       });
 
-      it('should match file content', () => {
+      it('should match file content snapshot', () => {
         expect(result.getSnapshot('**/Test.java')).toMatchSnapshot();
       });
     });
@@ -128,7 +128,7 @@ public class Test {
           );
       });
 
-      it('should match file content', () => {
+      it('should match file content snapshot', () => {
         expect(result.getSnapshot('**/Test.java')).toMatchSnapshot();
       });
     });

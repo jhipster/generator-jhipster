@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { defaults } from 'lodash-es';
+import defaults from 'lodash-es/defaults.js';
 
 import { removeFieldsWithNullishValues } from '../../../../lib/utils/object.ts';
 import { normalizePathEnd } from '../../../../lib/utils/path.ts';
@@ -45,7 +45,7 @@ export default class BootstrapWorkspacesGenerator extends BaseWorkspacesGenerato
   }
 
   get [BaseWorkspacesGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get postPreparing() {
@@ -57,42 +57,34 @@ export default class BootstrapWorkspacesGenerator extends BaseWorkspacesGenerato
   }
 
   get [BaseWorkspacesGenerator.POST_PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparing);
+    return this.postPreparing;
   }
 
   get loadingWorkspaces() {
     return this.asLoadingWorkspacesTaskGroup({
-      async loadDefaults({ deployment }) {
+      loadDefaults({ deployment }) {
         defaults(deployment, removeFieldsWithNullishValues(this.jhipsterConfig));
       },
     });
   }
 
   get [BaseWorkspacesGenerator.LOADING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.loadingWorkspaces);
+    return this.loadingWorkspaces;
   }
 
   get preparingWorkspaces() {
-    return this.asLoadingWorkspacesTaskGroup({
-      async loadDefaults({ deployment }) {
+    return this.asPreparingWorkspacesTaskGroup({
+      loadDefaults({ deployment }) {
         defaults(deployment, this.jhipsterConfigWithDefaults);
       },
       derivedProperties({ deployment }) {
+        // elk is not offered any more, kept for existing configurations. TODO drop for v10
         deployment.monitoringElk = deployment.monitoring === 'elk';
-        deployment.monitoringPrometheus = deployment.monitoring === 'prometheus';
-
-        deployment.serviceDiscoveryAny = deployment.serviceDiscoveryType !== 'no';
-        deployment.serviceDiscoveryConsul = deployment.serviceDiscoveryType === 'consul';
-        deployment.serviceDiscoveryEureka = deployment.serviceDiscoveryType === 'eureka';
-
-        deployment.serviceDiscoveryTypeAny = (deployment.serviceDiscoveryType ?? 'no') !== 'eureka';
-        deployment.serviceDiscoveryTypeEureka = deployment.serviceDiscoveryType === 'eureka';
-        deployment.serviceDiscoveryTypeConsul = deployment.serviceDiscoveryType === 'consul';
       },
     });
   }
 
   get [BaseWorkspacesGenerator.PREPARING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.preparingWorkspaces);
+    return this.preparingWorkspaces;
   }
 }

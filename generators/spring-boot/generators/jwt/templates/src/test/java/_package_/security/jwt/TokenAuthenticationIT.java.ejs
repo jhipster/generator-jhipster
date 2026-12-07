@@ -6,14 +6,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
-<%_ if (reactive) { %>
+<%_ if (reactive) { _%>
 import <%- packageName %>.IntegrationTest;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
 @AutoConfigureWebTestClient(timeout = IntegrationTest.DEFAULT_TIMEOUT)
 <%_ } else { _%>
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
+import static org.springframework.http.HttpHeaders.WWW_AUTHENTICATE;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -42,43 +44,54 @@ class TokenAuthenticationIT {
 
     @Test
     void testReturnFalseWhenJWThasInvalidSignature() throws Exception {
-        expectUnauthorized(createTokenWithDifferentSignature());
+        expectUnauthorized(createTokenWithDifferentSignature(), "The access token is invalid");
     }
 
     @Test
     void testReturnFalseWhenJWTisMalformed() throws Exception {
-        expectUnauthorized(createSignedInvalidJwt(jwtKey));
+        expectUnauthorized(createSignedInvalidJwt(jwtKey), "The access token is invalid");
     }
 
     @Test
     void testReturnFalseWhenJWTisExpired() throws Exception {
-        expectUnauthorized(createExpiredToken(jwtKey));
+        expectUnauthorized(createExpiredToken(jwtKey), "The access token expired");
     }
-<%_ if (reactive) { %>
+<%_ if (reactive) { _%>
 
     private void expectOk(String token) {
-        webTestClient.get().uri("/api/authenticate").headers(headers -> headers.setBearerAuth(token)).exchange().expectStatus().isNoContent();
-    }
-
-    private void expectUnauthorized(String token) {
         webTestClient
             .get()
             .uri("/api/authenticate")
             .headers(headers -> headers.setBearerAuth(token))
             .exchange()
             .expectStatus()
-            .isUnauthorized();
+            .isNoContent();
+    }
+
+    private void expectUnauthorized(String token, String errorDescription) {
+        webTestClient
+            .get()
+            .uri("/api/authenticate")
+            .headers(headers -> headers.setBearerAuth(token))
+            .exchange()
+            .expectStatus()
+            .isUnauthorized()
+            .expectHeader()
+            .valueMatches("WWW-Authenticate", ".*error_description=\"" + errorDescription + "\".*");
     }
 <%_ } else { _%>
 
     private void expectOk(String token) throws Exception {
-        mvc.perform(MockMvcRequestBuilders.get("/api/authenticate").header(AUTHORIZATION, BEARER + token)).andExpect(status().isNoContent());
+        mvc.perform(MockMvcRequestBuilders.get("/api/authenticate").header(AUTHORIZATION, BEARER + token)).andExpect(
+            status().isNoContent()
+        );
     }
 
-    private void expectUnauthorized(String token) throws Exception {
+    private void expectUnauthorized(String token, String errorDescription) throws Exception {
         mvc
             .perform(MockMvcRequestBuilders.get("/api/authenticate").header(AUTHORIZATION, BEARER + token))
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isUnauthorized())
+            .andExpect(header().string(WWW_AUTHENTICATE, containsString("error_description=\"" + errorDescription + "\"")));
     }
 <%_ } _%>
 }

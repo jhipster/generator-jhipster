@@ -28,9 +28,6 @@ import com.datastax.oss.driver.api.core.PagingIterable;
 import com.datastax.oss.driver.api.core.cql.BatchStatement;
 import com.datastax.oss.driver.api.core.cql.BatchStatementBuilder;
 import com.datastax.oss.driver.api.core.cql.BoundStatement;
-<%_ if (!reactive) { _%>
-import com.datastax.oss.driver.api.core.cql.BoundStatementBuilder;
-<%_ } _%>
 import com.datastax.oss.driver.api.core.cql.DefaultBatchType;
 import com.datastax.oss.driver.api.core.cql.PreparedStatement;
 <%_ if (reactive) { _%>
@@ -80,6 +77,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 <%_ } _%>
+import java.util.Locale;
 import java.util.Set;
 <%_ if (user.primaryKey.hasUUID) { _%>
 import java.util.UUID;
@@ -275,7 +273,7 @@ public class UserRepository {
     @Cacheable(cacheNames = USERS_BY_EMAIL_CACHE, unless="#result == null")
 <%_ } _%>
     public <%- optionalOrMono %><<%- user.persistClass %>> findOneByEmailIgnoreCase(String email) {
-        BoundStatement stmt = findOneByEmailStmt.bind().setString("email", email.toLowerCase());
+        BoundStatement stmt = findOneByEmailStmt.bind().setString("email", email.toLowerCase(Locale.ENGLISH));
         return findOneFromIndex(stmt);
     }
 
@@ -312,17 +310,23 @@ public class UserRepository {
                 Flux<ReactiveResultSet> deleteOps = Flux.empty();
   <%_ if (generateUserManagement) { _%>
                 if (!StringUtils.isEmpty(oldUser.getActivationKey()) && !oldUser.getActivationKey().equals(user.getActivationKey())) {
-                    deleteOps = deleteOps.mergeWith(session.execute(deleteByActivationKeyStmt.bind().setString("activation_key", oldUser.getActivationKey())));
+                    deleteOps = deleteOps.mergeWith(
+                        session.execute(deleteByActivationKeyStmt.bind().setString("activation_key", oldUser.getActivationKey()))
+                    );
                 }
                 if (!StringUtils.isEmpty(oldUser.getResetKey()) && !oldUser.getResetKey().equals(user.getResetKey())) {
-                    deleteOps = deleteOps.mergeWith(session.execute(deleteByResetKeyStmt.bind().setString("reset_key", oldUser.getResetKey())));
+                    deleteOps = deleteOps.mergeWith(
+                        session.execute(deleteByResetKeyStmt.bind().setString("reset_key", oldUser.getResetKey()))
+                    );
                 }
   <%_ } _%>
                 if (!StringUtils.isEmpty(oldUser.getLogin()) && !oldUser.getLogin().equals(user.getLogin())) {
                     deleteOps = deleteOps.mergeWith(session.execute(deleteByLoginStmt.bind().setString("login", oldUser.getLogin())));
                 }
                 if (!StringUtils.isEmpty(oldUser.getEmail()) && !oldUser.getEmail().equalsIgnoreCase(user.getEmail())) {
-                    deleteOps = deleteOps.mergeWith(session.execute(deleteByEmailStmt.bind().setString("email", oldUser.getEmail().toLowerCase())));
+                    deleteOps = deleteOps.mergeWith(
+                        session.execute(deleteByEmailStmt.bind().setString("email", oldUser.getEmail().toLowerCase(Locale.ENGLISH)))
+                    );
                 }
                 return deleteOps;
             })
@@ -345,7 +349,7 @@ public class UserRepository {
                     .setString("login", user.getLogin())
                     .setString("id", user.getId()));
                 batch.addStatement(insertByEmailStmt.bind()
-                    .setString("email", user.getEmail().toLowerCase())
+                    .setString("email", user.getEmail().toLowerCase(Locale.ENGLISH))
                     .setString("id", user.getId()));
                 return session.execute(batch.build());
             }))
@@ -354,12 +358,10 @@ public class UserRepository {
 
     private SimpleStatement getInsertStatement(User user) {
         CassandraConverter converter = cqlTemplate.getConverter();
-        CassandraPersistentEntity<?> persistentEntity = converter.getMappingContext()
-            .getRequiredPersistentEntity(user.getClass());
+        CassandraPersistentEntity<?> persistentEntity = converter.getMappingContext().getRequiredPersistentEntity(user.getClass());
         Map<CqlIdentifier, Object> toInsert = new LinkedHashMap<>();
         converter.write(user, toInsert, persistentEntity);
-        RegularInsert insert = QueryBuilder.insertInto(persistentEntity.getTableName())
-            .value("id", QueryBuilder.literal(user.getId()));
+        RegularInsert insert = QueryBuilder.insertInto(persistentEntity.getTableName()).value("id", QueryBuilder.literal(user.getId()));
         for (Map.Entry<CqlIdentifier, Object> entry : toInsert.entrySet()) {
             insert = insert.value(entry.getKey(), QueryBuilder.literal(entry.getValue()));
         }
@@ -380,29 +382,23 @@ public class UserRepository {
                 session.execute(deleteByLoginStmt.bind().setString("login", oldUser.getLogin()));
             }
             if (!StringUtils.isEmpty(oldUser.getEmail()) && !oldUser.getEmail().equalsIgnoreCase(user.getEmail())) {
-                session.execute(deleteByEmailStmt.bind().setString("email", oldUser.getEmail().toLowerCase()));
+                session.execute(deleteByEmailStmt.bind().setString("email", oldUser.getEmail().toLowerCase(Locale.ENGLISH)));
             }
         }
         BatchStatementBuilder batch = BatchStatement.builder(DefaultBatchType.LOGGED);
         batch.addStatement(userDao.saveQuery(user));
   <%_ if (generateUserManagement) { _%>
         if (!StringUtils.isEmpty(user.getActivationKey())) {
-            batch.addStatement(insertByActivationKeyStmt.bind()
-                .setString("activation_key", user.getActivationKey())
-                .setString("id", user.getId()));
+            batch.addStatement(
+                insertByActivationKeyStmt.bind().setString("activation_key", user.getActivationKey()).setString("id", user.getId())
+            );
         }
         if (!StringUtils.isEmpty(user.getResetKey())) {
-            batch.addStatement(insertByResetKeyStmt.bind()
-                .setString("reset_key", user.getResetKey())
-                .setString("id", user.getId()));
+            batch.addStatement(insertByResetKeyStmt.bind().setString("reset_key", user.getResetKey()).setString("id", user.getId()));
         }
   <%_ } _%>
-        batch.addStatement(insertByLoginStmt.bind()
-            .setString("login", user.getLogin())
-            .setString("id", user.getId()));
-        batch.addStatement(insertByEmailStmt.bind()
-            .setString("email", user.getEmail().toLowerCase())
-            .setString("id", user.getId()));
+        batch.addStatement(insertByLoginStmt.bind().setString("login", user.getLogin()).setString("id", user.getId()));
+        batch.addStatement(insertByEmailStmt.bind().setString("email", user.getEmail().toLowerCase(Locale.ENGLISH)).setString("id", user.getId()));
         session.execute(batch.build());
         return user;
     }
@@ -420,7 +416,7 @@ public class UserRepository {
         }
 <%_ } _%>
         batch.addStatement(deleteByLoginStmt.bind().setString("login", user.getLogin()));
-        batch.addStatement(deleteByEmailStmt.bind().setString("email", user.getEmail().toLowerCase()));
+        batch.addStatement(deleteByEmailStmt.bind().setString("email", user.getEmail().toLowerCase(Locale.ENGLISH)));
 <%_ if (reactive) { _%>
         return session.execute(batch.build()).then();
 <%_ } else { _%>
@@ -444,8 +440,7 @@ public class UserRepository {
 <%_ } else { _%>
     private Optional<<%- user.persistClass %>> findOneFromIndex(BoundStatement stmt) {
         ResultSet rs = session.execute(stmt);
-        return Optional
-            .ofNullable(rs.one())
+        return Optional.ofNullable(rs.one())
             .map(row -> row.getString("id"))
             .flatMap(id -> userDao.get(id));
     }

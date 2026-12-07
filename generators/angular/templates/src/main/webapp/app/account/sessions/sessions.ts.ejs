@@ -16,13 +16,14 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { Component, inject, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
 
+import { Account, AccountService } from 'app/core/auth';
 <%_ if (enableTranslation) { _%>
 import { TranslateDirective } from 'app/shared/language';
 <%_ } _%>
-import { AccountService, Account } from 'app/core/auth';
+
 import { Session } from './session.model';
 import { SessionsService } from './sessions.service';
 
@@ -32,30 +33,30 @@ import { SessionsService } from './sessions.service';
   templateUrl: './sessions.html',
 })
 export default class Sessions implements OnInit {
-  account: Account | null = null;
-  error = false;
-  success = false;
-  sessions: Session[] = [];
+  readonly account = signal<Account | null>(null);
+  readonly error = signal(false);
+  readonly success = signal(false);
+  readonly sessions = signal<Session[]>([]);
 
   private readonly sessionsService = inject(SessionsService);
   private readonly accountService = inject(AccountService);
 
   ngOnInit(): void {
-    this.sessionsService.findAll().subscribe(sessions => (this.sessions = sessions));
+    this.sessionsService.findAll().subscribe(sessions => this.sessions.set(sessions));
 
-    this.accountService.identity().subscribe(account => (this.account = account));
+    this.accountService.identity().subscribe(account => this.account.set(account));
   }
 
   invalidate(series: string): void {
-    this.error = false;
-    this.success = false;
+    this.error.set(false);
+    this.success.set(false);
 
     this.sessionsService.delete(encodeURIComponent(series)).subscribe({
       next: () => {
-        this.success = true;
-        this.sessionsService.findAll().subscribe(sessions => (this.sessions = sessions));
+        this.success.set(true);
+        this.sessionsService.findAll().subscribe(sessions => this.sessions.set(sessions));
       },
-      error: () => (this.error = true),
+      error: () => this.error.set(true),
     });
   }
 }

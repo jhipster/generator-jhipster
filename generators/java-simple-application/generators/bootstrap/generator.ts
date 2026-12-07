@@ -49,7 +49,7 @@ export default class BootstrapGenerator extends JavaSimpleApplicationGenerator {
   }
 
   get [JavaSimpleApplicationGenerator.LOADING]() {
-    return this.delegateTasksToBlueprint(() => this.loading);
+    return this.loading;
   }
 
   get preparing() {
@@ -78,7 +78,7 @@ export default class BootstrapGenerator extends JavaSimpleApplicationGenerator {
           this.log.info(`Using ${application.defaultPackaging} as default packaging`);
         }
       },
-      async loadJavaDependencies({ application }) {
+      loadJavaDependencies({ application }) {
         const pomFile = this.readTemplate(this.fetchFromInstalledJHipster('server/resources/pom.xml'));
         const gradleLibsVersions = this.readTemplate(this.fetchFromInstalledJHipster('server/resources/gradle/libs.versions.toml'));
         const applicationJavaDependencies = this.prepareDependencies(
@@ -133,6 +133,6 @@ export default class BootstrapGenerator extends JavaSimpleApplicationGenerator {
   }
 
   get [JavaSimpleApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 }

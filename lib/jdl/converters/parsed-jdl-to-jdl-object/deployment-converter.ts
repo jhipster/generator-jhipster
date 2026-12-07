@@ -18,7 +18,7 @@
  */
 
 import JDLDeployment from '../../core/models/jdl-deployment.ts';
-import type { ParsedJDLDeployment } from '../../core/types/parsed.ts';
+import type { ParsedJDLDeployment } from '../../core/parsing/index.ts';
 
 export default { convertDeployments };
 
@@ -31,5 +31,6 @@ export function convertDeployments(parsedDeployments: ParsedJDLDeployment[]): JD
   if (!parsedDeployments) {
     throw new Error('Deployments have to be passed so as to be converted.');
   }
+  // The semantic rules checked the values.
   return parsedDeployments.map(parsedDeployment => new JDLDeployment(parsedDeployment));
 }

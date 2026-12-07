@@ -17,14 +17,14 @@
  * limitations under the License.
  */
 import chalk from 'chalk';
-import { intersection } from 'lodash-es';
 
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
-import { ALPHANUMERIC_PATTERN } from '../../lib/constants/jdl.ts';
+import { ALPHABETIC_LOWER_PATTERN, ALPHANUMERIC_PATTERN, NON_WHITESPACE_PATTERN } from '../../lib/constants/jdl.ts';
 import { APPLICATION_TYPE_GATEWAY, APPLICATION_TYPE_MICROSERVICE, APPLICATION_TYPE_MONOLITH } from '../../lib/core/application-types.ts';
 import authenticationTypes from '../../lib/jhipster/authentication-types.ts';
 import { cacheTypes, databaseTypes, testFrameworkTypes } from '../../lib/jhipster/index.ts';
-import { createBase64Secret, createSecret } from '../../lib/utils/secret.ts';
+import { createBase64Secret, createReproducibleBase64Secret, createReproducibleSecret, createSecret } from '../../lib/utils/secret.ts';
+import commonCommand from '../common/command.ts';
 import serverCommand from '../server/command.ts';
 import { R2DBC_DB_OPTIONS, SQL_DB_OPTIONS } from '../server/support/database.ts';
 
@@ -37,6 +37,14 @@ const { GATLING, CUCUMBER } = testFrameworkTypes;
 
 const command = {
   configs: {
+    websocket: {
+      ...commonCommand.configs.websocket,
+      description: 'Provide websocket option for the application',
+      choices: [
+        { value: 'no', name: 'No websocket' },
+        { value: 'spring-websocket', name: 'WebSockets using Spring Websocket' },
+      ],
+    },
     fakeKeytool: {
       description: 'Add a fake certificate store file for test purposes',
       cli: {
@@ -51,6 +59,10 @@ const command = {
         description: 'Generate a reactive backend',
         type: Boolean,
       },
+      jdl: {
+        type: 'boolean',
+        tokenType: 'BOOLEAN',
+      },
       prompt: gen => ({
         when: () => ['monolith', 'microservice'].includes(gen.jhipsterConfigWithDefaults.applicationType),
         type: 'confirm',
@@ -59,6 +71,7 @@ const command = {
       scope: 'storage',
     },
     serverPort: {
+      ...commonCommand.configs.serverPort,
       prompt: gen => ({
         when: () => ['gateway', 'microservice'].includes(gen.jhipsterConfigWithDefaults.applicationType),
         type: 'input',
@@ -94,6 +107,7 @@ const command = {
         alias: 'serviceDiscovery',
         type: String,
       },
+      jdl: { type: 'string', tokenType: 'NAME', tokenValuePattern: ALPHABETIC_LOWER_PATTERN },
       scope: 'storage',
     },
     jwtSecretKey: {
@@ -102,6 +116,12 @@ const command = {
         env: 'JHI_JWT_SECRET_KEY',
         hide: true,
       },
+      jdl: {
+        type: 'string',
+        tokenType: 'STRING',
+        tokenValuePattern: NON_WHITESPACE_PATTERN,
+        quoted: true,
+      },
       scope: 'storage',
     },
     rememberMeKey: {
@@ -109,14 +129,16 @@ const command = {
         type: String,
         hide: true,
       },
+      jdl: {
+        type: 'string',
+        tokenType: 'STRING',
+        tokenValuePattern: NON_WHITESPACE_PATTERN,
+        quoted: true,
+      },
       scope: 'storage',
     },
     authenticationType: {
-      cli: {
-        name: 'auth',
-        description: 'Provide authentication type for the application when skipping server side generation',
-        type: String,
-      },
+      ...commonCommand.configs.authenticationType,
       prompt: (gen, config) => ({
         type: 'select',
         message: `Which ${chalk.yellow('*type*')} of authentication would you like to use?`,
@@ -126,20 +148,22 @@ const command = {
           : config.choices?.filter(choice => (typeof choice === 'string' ? choice : choice.value !== SESSION)),
         default: () => gen.jhipsterConfigWithDefaults.authenticationType,
       }),
-      choices: [
-        { value: 'jwt', name: 'JWT authentication (stateless, with a token)' },
-        { value: 'oauth2', name: 'OAuth 2.0 / OIDC Authentication (stateful, works with Keycloak and Okta)' },
-        { value: 'session', name: 'HTTP Session Authentication (stateful, default Spring Security mechanism)' },
-      ],
       configure: gen => {
         const { jwtSecretKey, rememberMeKey, authenticationType, applicationType } = gen.jhipsterConfigWithDefaults;
+        // The secrets derived from the creation timestamp are the same at each generation of the project.
+        const { creationTimestamp } = gen.jhipsterConfig;
+        const reproducibleSecrets = gen.options.reproducibleSecrets && creationTimestamp;
         if (authenticationType === SESSION && !rememberMeKey) {
-          gen.jhipsterConfig.rememberMeKey = createSecret();
+          gen.jhipsterConfig.rememberMeKey =
+            reproducibleSecrets ? createReproducibleSecret(creationTimestamp, 'rememberMeKey') : createSecret();
         } else if (
           jwtSecretKey === undefined &&
           (authenticationType === JWT || applicationType === APPLICATION_TYPE_MICROSERVICE || applicationType === APPLICATION_TYPE_GATEWAY)
         ) {
-          gen.jhipsterConfig.jwtSecretKey = createBase64Secret(64, gen.options.reproducibleTests);
+          gen.jhipsterConfig.jwtSecretKey =
+            reproducibleSecrets ?
+              createReproducibleBase64Secret(creationTimestamp, 'jwtSecretKey', 64)
+            : createBase64Secret(64, gen.options.reproducibleTests);
         }
       },
       scope: 'storage',
@@ -172,7 +196,7 @@ const command = {
       prompt: ({ jhipsterConfigWithDefaults: config }) => ({
         type: 'checkbox',
         message: 'Besides JUnit, which testing frameworks would you like to use?',
-        default: () => intersection([GATLING, CUCUMBER], config.testFrameworks),
+        default: () => [GATLING, CUCUMBER].filter(framework => config.testFrameworks?.includes(framework)),
       }),
       choices: [
         { name: 'Gatling', value: GATLING },
@@ -373,7 +397,7 @@ const command = {
         tokenType: 'NAME',
         tokenValuePattern: ALPHANUMERIC_PATTERN,
       },
-      choices: ['liquibase', 'loader', 'no'],
+      choices: ['liquibase', 'no'],
       scope: 'storage',
     },
     messageBroker: {
@@ -390,7 +414,32 @@ const command = {
       scope: 'storage',
     },
   },
-  import: ['java', 'liquibase', 'jhipster:spring-boot:data-relational', 'jhipster:spring-boot:cache', 'jhipster:spring-cloud'],
+  entity: {
+    service: {
+      description: 'Service layer',
+      choices: ['serviceClass', 'serviceImpl', 'no'],
+      default: 'no',
+      jdl: { type: 'binary' },
+    },
+    searchEngine: {
+      description: 'Search engine of the entities',
+      choices: ['elasticsearch', 'couchbase', 'no'],
+      jdl: { type: 'binary', keyword: 'search' },
+    },
+  },
+  import: [
+    'java',
+    'liquibase',
+    'docker',
+    'jhipster:spring-boot:data-cassandra',
+    'jhipster:spring-boot:data-couchbase',
+    'jhipster:spring-boot:data-elasticsearch',
+    'jhipster:spring-boot:data-mongodb',
+    'jhipster:spring-boot:data-neo4j',
+    'jhipster:spring-boot:data-relational',
+    'jhipster:spring-boot:cache',
+    'jhipster:spring-cloud',
+  ],
 } as const satisfies JHipsterCommandDefinition<any>;
 
 export default command;

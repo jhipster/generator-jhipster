@@ -16,11 +16,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
-import { defaultHelpers as helpers, runResult } from '../../lib/testing/helpers.ts';
-import { testBlueprintSupport } from '../../test/support/tests.ts';
+import { testBlueprintSupport } from '#test-support';
+import { defaultHelpers as helpers, runResult } from '#testing';
 
 const generator = basename(import.meta.dirname);
 
@@ -30,7 +30,7 @@ describe(`generator - ${generator}`, () => {
     before(async () => {
       await helpers.runJHipster(generator);
     });
-    it('should apply default baseName', () => {
+    it('should apply default baseName - snapshot', () => {
       expect(runResult.askedQuestions).toMatchInlineSnapshot(`
 [
   {

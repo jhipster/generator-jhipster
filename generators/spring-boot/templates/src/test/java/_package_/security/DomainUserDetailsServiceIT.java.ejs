@@ -82,7 +82,7 @@ class DomainUserDetailsServiceIT {
 
     @Autowired
     @Qualifier("userDetailsService")
-    private <%- reactive ? 'Reactive' : '' %>UserDetailsService domainUserDetailsService;
+    private <%- reactivePrefix %>UserDetailsService domainUserDetailsService;
 
     public <%- user.persistClass %> getUserOne() {
         <%- user.persistClass %> userOne = new <%- user.persistClass %>();
@@ -146,7 +146,7 @@ class DomainUserDetailsServiceIT {
     }
 
     @AfterEach
-    void cleanup () {
+    void cleanup() {
         userService.deleteUser(USER_ONE_LOGIN)<%- callBlock %>;
         userService.deleteUser(USER_TWO_LOGIN)<%- callBlock %>;
         userService.deleteUser(USER_THREE_LOGIN)<%- callBlock %>;

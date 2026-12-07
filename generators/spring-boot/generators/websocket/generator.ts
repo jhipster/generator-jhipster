@@ -32,6 +32,23 @@ export default class SpringBootWebsocketGenerator extends SpringBootApplicationG
     }
   }
 
+  get preparing() {
+    return this.asPreparingTaskGroup({
+      checksWebsocket({ application }) {
+        if (application.reactive) {
+          throw new Error('Spring Websocket is not supported with reactive applications.');
+        }
+        if (application.applicationTypeMicroservice) {
+          throw new Error('Spring Websocket is not supported with microservice applications.');
+        }
+      },
+    });
+  }
+
+  get [SpringBootApplicationGenerator.PREPARING]() {
+    return this.preparing;
+  }
+
   get writing() {
     return this.asWritingTaskGroup({
       cleanupTask,
@@ -40,7 +57,7 @@ export default class SpringBootWebsocketGenerator extends SpringBootApplicationG
   }
 
   get [SpringBootApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -53,6 +70,6 @@ export default class SpringBootWebsocketGenerator extends SpringBootApplicationG
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

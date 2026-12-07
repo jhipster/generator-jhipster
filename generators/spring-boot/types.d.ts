@@ -1,4 +1,4 @@
-import type { CommandTypeMap } from '../../lib/command/types.ts';
+import type { CommandTypeMap, ExportEntityDerivedPropertiesFromCommand } from '../../lib/command/types.ts';
 import type { OptionWithDerivedProperties } from '../base-application/internal/types/application-options.ts';
 import type { Entity as BaseApplicationEntity, RelationshipWithEntity } from '../base-application/types.ts';
 import type { Config as CommonConfig } from '../common/types.d.ts';
@@ -26,11 +26,13 @@ import type { SpringBootAddedApplicationProperties, SpringBootAddedPropertyPrope
 import type command from './command.ts';
 import type cacheCommand from './generators/cache/command.ts';
 import type springBootDependencies from './resources/spring-boot-dependencies-4.ts';
+import type { SpringBootManagedVersions } from './resources/spring-boot-dependencies-4.ts';
 
 export type { Features } from '../server/types.d.ts';
 
 type Command = CommandTypeMap<typeof command>;
 type CacheCommand = CommandTypeMap<typeof cacheCommand>;
+type CommandEntity = ExportEntityDerivedPropertiesFromCommand<typeof command>;
 
 export type SpringBootModule = keyof (typeof springBootDependencies)['modules'];
 
@@ -42,6 +44,11 @@ export type Options = Command['Options'] & CacheCommand['Options'] & JavaOptions
 
 export type SpringEntity = {
   entitySearchLayer?: boolean;
+  /**
+   * Elasticsearch index backing the entity, when a search engine is enabled.
+   * Defaults to the lower cased entity instance; set it to keep pointing at an existing index.
+   */
+  elasticsearchIndexName?: string;
   /* Generate entity's Repository */
   entityPersistenceLayer?: boolean;
   /* Generate entity's Rest Api */
@@ -60,6 +67,8 @@ export type SpringEntity = {
 type SpringBootProperty = {
   propertyJavaFilterType?: string;
   propertyJavaFilteredType?: string;
+  /** Rejects a sort by the property in the REST resources (the `@NotSortable` annotation of the JDL). */
+  notSortable?: boolean;
 };
 
 export type Field = ServerField &
@@ -69,16 +78,31 @@ export type Field = ServerField &
     filterableField?: boolean;
     autoGenerateByService?: boolean;
     autoGenerateByRepository?: boolean;
-    mapstructExpression?: string;
 
     requiresPersistableImplementation?: boolean;
     fieldNameAsDatabaseColumn?: string;
+    /** The default value of the field in the resource integration test, written as Java code. */
+    sbTestDefaultValue?: string;
+    /** The updated value of the field in the resource integration test, written as Java code. */
+    sbTestUpdatedValue?: string;
+    /** A value smaller than the default one, for the range filters of the resource integration test, written as Java code. */
+    sbTestSmallerValue?: string;
+    /** The sizes in bytes of a blob of a file the server rejects, one under its minbytes and one over its maxbytes, in the resource integration test. */
+    sbTestRejectedBlobSizes?: number[];
   };
 
-export interface Relationship extends ServerRelationship, SpringBootAddedPropertyProperties, SpringBootProperty, JavaRelationship {}
+export interface Relationship extends ServerRelationship, SpringBootAddedPropertyProperties, SpringBootProperty, JavaRelationship {
+  /**
+   * Name this relationship is indexed under, when a search engine is enabled.
+   * Defaults to the java property name; set it to keep an existing mapping when the property is renamed.
+   */
+  elasticsearchFieldName?: string;
+  /** The relationship name in upper snake case, naming the Neo4j relationship type. */
+  relationshipNameUpperSnakeCase?: string;
+}
 
-export interface Entity<F extends Field = Field, R extends Relationship = Relationship> extends ServerEntity<F, R>, SpringEntity {
-  skipDbChangelog?: boolean;
+export interface Entity<F extends Field = Field, R extends Relationship = Relationship>
+  extends ServerEntity<F, R>, SpringEntity, CommandEntity {
   entityJavaFilterableProperties: any[];
   entityJavaCustomFilters: any[];
 
@@ -183,7 +207,13 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
     springBootBaseRepositoryClass?: string;
     /** Import of springBootBaseRepositoryClass */
     springBootBaseRepositoryImport?: string;
-    springBootDependencies: Record<string, string>;
+    /**
+     * The versions of the Spring Boot BOM, keyed by their property without `.version`, with the ones of the overrides.
+     * Only the version of Spring Boot is given with version placeholders.
+     */
+    springBootDependencies: Pick<SpringBootManagedVersions, 'spring-boot-dependencies'> &
+      Partial<SpringBootManagedVersions> &
+      Record<string, string>;
 
     addSpringMilestoneRepository: boolean;
     addSpringSnapshotRepository: boolean;
@@ -194,13 +224,13 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
 
     databaseMigration: string;
     databaseMigrationLiquibase: boolean;
-    /** Cassandra only: the legacy CQL scripts applied by `ResourceKeyspacePopulator`/the docker migration service. */
+    /** @deprecated The CQL loader of Cassandra was removed, always false. */
     databaseMigrationLoader: boolean;
 
     communicationSpringWebsocket: boolean;
 
-    /** @deprecated Spring Boot 3 is no longer supported, always true. */
-    springBoot4: boolean;
+    /** Whether an entity whose server is generated has a composite primary key, which the sort validator takes as a column. */
+    sortsCompositePrimaryKeys?: boolean;
 
     hibernateNamingPhysicalStrategy?: string;
     hibernateNamingImplicitStrategy?: string;

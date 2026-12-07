@@ -16,12 +16,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { describe, expect, it } from 'esmocha';
+import { describe, expect, it } from 'expect-node';
 
 import { lookupGeneratorsNamespaces } from './lookup-namespaces.ts';
 
 describe('lookupGeneratorsNamespaces', () => {
-  it('should return the correct generator namespaces', () => {
+  it('should return the correct generator namespaces - snapshot', () => {
     expect(lookupGeneratorsNamespaces()).toMatchInlineSnapshot(`
 [
   "angular",
@@ -31,10 +31,13 @@ describe('lookupGeneratorsNamespaces', () => {
   "base",
   "base-application",
   "base-application:bootstrap",
+  "base-application:database-bootstrap",
+  "base-application:database-changelogs",
   "base-core",
   "base-entity-changes",
   "base-simple-application",
   "base-simple-application:bootstrap",
+  "base-simple-application:sonar",
   "base-workspaces",
   "base-workspaces:bootstrap",
   "bootstrap",
@@ -52,12 +55,17 @@ describe('lookupGeneratorsNamespaces', () => {
   "client:common",
   "client:encode-csrf-token",
   "client:i18n",
+  "client:rest-domain",
+  "client:spring-boot",
   "common",
   "common:bootstrap",
   "cypress",
+  "deployment",
   "docker",
   "docker-compose",
   "docker:bootstrap",
+  "e2e:bootstrap",
+  "e2e:common",
   "entities",
   "entity",
   "export-jdl",
@@ -67,7 +75,6 @@ describe('lookupGeneratorsNamespaces', () => {
   "generate-blueprint:standalone",
   "git",
   "heroku",
-  "info",
   "init",
   "java",
   "java-simple-application",
@@ -91,21 +98,27 @@ describe('lookupGeneratorsNamespaces', () => {
   "javascript-simple-application:eslint",
   "javascript-simple-application:husky",
   "javascript-simple-application:prettier",
-  "jdl",
+  "javascript-simple-application:sonar",
   "jdl:bootstrap",
   "kubernetes",
   "kubernetes:bootstrap",
+  "kubernetes:common",
   "kubernetes:helm",
   "kubernetes:knative",
   "languages",
   "languages:bootstrap",
+  "languages:i18n-bootstrap",
   "liquibase",
+  "liquibase:changelog-objects",
+  "liquibase:entity-changes",
+  "playwright",
   "project-name",
   "project-name:bootstrap",
   "react",
   "react:bootstrap",
   "server",
   "server:bootstrap",
+  "server:i18n",
   "spring-boot",
   "spring-boot:bootstrap",
   "spring-boot:cache",

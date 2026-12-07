@@ -17,26 +17,47 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { describe, expect, it } from 'expect-node';
 
 import { lookupCommandsConfigs } from '../command/lookup-commands-configs.ts';
-import type { JDLApplicationConfig } from '../jdl/core/types/parsing.ts';
+import { createImporterFromContent } from '../jdl/jdl-importer.ts';
 
-import { buildJDLApplicationConfig, getDefaultJDLApplicationConfig } from './jhipster-jdl-config.ts';
+import { getDefaultJDLApplicationConfig, getDefaultJDLDeploymentConfig } from './jhipster-jdl-config.ts';
 
-describe('getDefaultJDLApplicationConfig()', () => {
-  let discoveredConfigs: JDLApplicationConfig;
-
-  before(async () => {
-    const configs = await lookupCommandsConfigs();
-    discoveredConfigs = buildJDLApplicationConfig(Object.fromEntries(Object.entries(configs).filter(([_key, value]) => value.jdl)));
+describe('jdl definitions', () => {
+  // Every jdl option a generator declares belongs to one of the two trees: the application definitions are the options
+  // reached from `app`, the deployment ones the options reached from `deployment`. An option declared by a generator
+  // neither reaches is a mistake in a command's `import`s rather than in the definitions.
+  it('should split every jdl option declared by a generator between the application and the deployment definitions', () => {
+    const declared = Object.keys(lookupCommandsConfigs({ filter: config => Boolean(config.jdl) })).sort();
+    const application = Object.keys(getDefaultJDLApplicationConfig().optionsTypes);
+    const deployment = Object.keys(getDefaultJDLDeploymentConfig().optionsTypes);
+    expect([...new Set([...application, ...deployment])].sort()).toEqual(declared);
   });
 
-  it('should return the default JDL application config', async () => {
-    expect(getDefaultJDLApplicationConfig()).toMatchObject(discoveredConfigs);
+  it('should let a keyword be declared by both trees, each with its own definition', () => {
+    // serviceDiscoveryType is declared by spring-boot and by deployment: the two grammars are lexed in modes of their
+    // own, so it is a token of each, and neither tree needs to know what the other declares.
+    const shared = Object.keys(getDefaultJDLApplicationConfig().optionsTypes).filter(
+      name => name in getDefaultJDLDeploymentConfig().optionsTypes,
+    );
+    expect(shared).toEqual(['serviceDiscoveryType']);
   });
 
-  it.skip('should match snapshot', async () => {
+  it.skip('should match snapshot', () => {
     expect(getDefaultJDLApplicationConfig()).toMatchSnapshot();
+  });
+
+  describe('applicationType', () => {
+    it('should accept an application type of a blueprint', () => {
+      const state = createImporterFromContent('application { config { baseName mobile, applicationType expo } }').import();
+      expect(state.exportedApplicationsWithEntities.mobile.config.applicationType).toBe('expo');
+    });
+
+    it('should check the application type with its pattern', () => {
+      expect(() => createImporterFromContent('application { config { baseName mobile, applicationType Expo } }')).toThrow(
+        /applicationType property name must match/,
+      );
+    });
   });
 });

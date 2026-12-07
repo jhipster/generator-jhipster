@@ -18,13 +18,13 @@
  */
 
 import chalk from 'chalk';
-import { camelCase } from 'lodash-es';
 
+import { isOfficialApplicationType } from '../../lib/core/application-types.ts';
+import { camelCase } from '../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import type { Application as CommonApplication, Config as CommonConfig, Entity as CommonEntity } from '../common/types.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
-import { checkNode } from './support/index.ts';
 
 export default class AppGenerator extends BaseApplicationGenerator<CommonEntity, CommonApplication, CommonConfig> {
   async beforeQueue() {
@@ -32,17 +32,28 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
       await this.composeWithBlueprints();
     }
 
-    await this.dependsOnJHipster('javascript-simple-application');
     await this.dependsOnBootstrap('app');
+
+    const { applicationType } = this.jhipsterConfig;
+    if (!isOfficialApplicationType(applicationType)) {
+      this.log.debug(`${applicationType} is not an official application type, its blueprint generates the application.`);
+      this.cancelCancellableTasks();
+      // The base name and the creation timestamp, which javascript-simple-application gives the official ones.
+      await this.dependsOnJHipster('project-name');
+    } else {
+      await this.dependsOnJHipster('javascript-simple-application');
+    }
   }
 
   get initializing() {
     return this.asInitializingTaskGroup({
       validateNode() {
-        if (this.skipChecks) {
-          return;
+        // The supported versions are the engines of package.json, which npm checks on install.
+        if (!this.skipChecks && !process.release.lts) {
+          this.log.warn(
+            'Your Node version is not LTS (Long Term Support), use it at your own risk! JHipster does not support non-LTS releases, so if you encounter a bug, please use a LTS version first.',
+          );
         }
-        checkNode(this.logger);
       },
 
       async checkForNewJHVersion() {
@@ -60,7 +71,7 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
   }
 
   get [BaseApplicationGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get configuring() {
@@ -90,7 +101,7 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
   }
 
   get [BaseApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get composingComponent() {
@@ -121,7 +132,7 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
   }
 
   get [BaseApplicationGenerator.COMPOSING_COMPONENT]() {
-    return this.delegateTasksToBlueprint(() => this.composingComponent);
+    return this.composingComponent;
   }
 
   get writing() {
@@ -131,6 +142,6 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
   }
 
   get [BaseApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 }

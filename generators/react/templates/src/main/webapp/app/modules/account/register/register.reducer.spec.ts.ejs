@@ -17,12 +17,13 @@
  limitations under the License.
 -%>
 
-import axios from 'axios';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { configureStore } from '@reduxjs/toolkit';
 <%_ if (enableTranslation) { _%>
 import { TranslatorContext } from 'react-jhipster';
 <%_ } _%>
+
+import { configureStore } from '@reduxjs/toolkit';
+import axios from 'axios';
 
 import register, { handleRegister, reset } from './register.reducer';
 
@@ -42,9 +43,7 @@ describe('Creating account tests', () => {
 
 <%_ } _%>
   it('should return the initial state', () => {
-    expect(register(undefined, { type: '' })).toEqual({
-      ...initialState,
-    });
+    expect(register(undefined, { type: '' })).toEqual(initialState);
   });
 
   it('should detect a request', () => {
@@ -57,9 +56,7 @@ describe('Creating account tests', () => {
   it('should handle RESET', () => {
     expect(
       register({ loading: true, registrationSuccess: true, registrationFailure: true, errorMessage: '', successMessage: '' }, reset()),
-    ).toEqual({
-      ...initialState,
-    });
+    ).toEqual(initialState);
   });
 
   it('should handle CREATE_ACCOUNT success', () => {
@@ -72,9 +69,9 @@ describe('Creating account tests', () => {
       ...initialState,
       registrationSuccess: true,
 <%_ if (enableTranslation) { _%>
-      successMessage: 'register.messages.success'
+      successMessage: 'register.messages.success',
 <%_ } else { _%>
-      successMessage: 'Registration saved! Please check your email for confirmation.'
+      successMessage: 'Registration saved! Please check your email for confirmation.',
 <%_ } _%>
     });
   });

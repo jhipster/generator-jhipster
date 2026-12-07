@@ -22,12 +22,19 @@ import { SERVER_MAIN_RES_DIR } from '../generator-constants.ts';
 
 import type { Application as TemplateData, Entity as LiquibaseEntity } from './types.ts';
 
+/**
+ * Whether a file of a changelog is written again: a changelog of the changelog objects is written once, the file the project
+ * has kept, written back as it is (override false).
+ */
+const override = (ctx: { writeOnceChangelogs?: boolean; [key: string]: unknown }) => !ctx.writeOnceChangelogs;
+
 export const addEntityFiles = asWriteFilesSection<TemplateData<LiquibaseEntity> & BaseChangelog<LiquibaseEntity>>({
   dbChangelog: [
     {
       path: SERVER_MAIN_RES_DIR,
       templates: [
         {
+          override,
           file: 'config/liquibase/changelog/added_entity.xml',
           renameTo: generator => `config/liquibase/changelog/${generator.changelogDate}_added_entity_${generator.entity.entityClass}.xml`,
         },
@@ -38,6 +45,7 @@ export const addEntityFiles = asWriteFilesSection<TemplateData<LiquibaseEntity> 
       path: SERVER_MAIN_RES_DIR,
       templates: [
         {
+          override,
           file: 'config/liquibase/changelog/added_entity_constraints.xml',
           renameTo: generator =>
             `config/liquibase/changelog/${generator.changelogDate}_added_entity_constraints_${generator.entity.entityClass}.xml`,
@@ -53,9 +61,26 @@ export const updateEntityFiles = asWriteFilesSection<any>({
       path: SERVER_MAIN_RES_DIR,
       templates: [
         {
+          override,
           file: 'config/liquibase/changelog/updated_entity.xml',
           renameTo: generator =>
             `config/liquibase/changelog/${generator.databaseChangelog.changelogDate}_updated_entity_${generator.entity.entityClass}.xml`,
+        },
+      ],
+    },
+  ],
+});
+
+export const removeEntityFiles = asWriteFilesSection<any>({
+  dbChangelog: [
+    {
+      path: SERVER_MAIN_RES_DIR,
+      templates: [
+        {
+          override,
+          file: 'config/liquibase/changelog/removed_entity.xml',
+          renameTo: generator =>
+            `config/liquibase/changelog/${generator.databaseChangelog.changelogDate}_removed_entity_${generator.entity.entityClass}.xml`,
         },
       ],
     },
@@ -68,6 +93,7 @@ export const updateConstraintsFiles = asWriteFilesSection<any>({
       path: SERVER_MAIN_RES_DIR,
       templates: [
         {
+          override,
           file: 'config/liquibase/changelog/updated_entity_constraints.xml',
           renameTo: generator =>
             `config/liquibase/changelog/${generator.databaseChangelog.changelogDate}_updated_entity_constraints_${generator.entity.entityClass}.xml`,
@@ -83,6 +109,7 @@ export const updateMigrateFiles = asWriteFilesSection<any>({
       path: SERVER_MAIN_RES_DIR,
       templates: [
         {
+          override,
           file: 'config/liquibase/changelog/updated_entity_migrate.xml',
           renameTo: generator =>
             `config/liquibase/changelog/${generator.databaseChangelog.changelogDate}_updated_entity_migrate_${generator.entity.entityClass}.xml`,
@@ -98,9 +125,10 @@ export const fakeFiles = asWriteFilesSection<any>({
       path: SERVER_MAIN_RES_DIR,
       templates: [
         {
+          override,
           file: 'config/liquibase/fake-data/table_entity.csv',
           renameTo: generator => {
-            if (!generator.incrementalChangelog || generator.recreateInitialChangelog) {
+            if (!generator.incrementalChangelog) {
               return `config/liquibase/fake-data/${generator.entity.entityTableName}.csv`;
             }
 
@@ -114,6 +142,7 @@ export const fakeFiles = asWriteFilesSection<any>({
       path: SERVER_MAIN_RES_DIR,
       templates: [
         {
+          override,
           file: 'config/liquibase/fake-data/blob/hipster.png',
           transform: false,
         },
@@ -122,7 +151,7 @@ export const fakeFiles = asWriteFilesSection<any>({
     {
       condition: generator => generator.entity.anyFieldHasTextContentType,
       path: SERVER_MAIN_RES_DIR,
-      templates: ['config/liquibase/fake-data/blob/hipster.txt'],
+      templates: [{ override, file: 'config/liquibase/fake-data/blob/hipster.txt' }],
     },
   ],
 });

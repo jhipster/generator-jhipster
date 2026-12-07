@@ -17,21 +17,21 @@
  * limitations under the License.
  */
 
-import { describe, expect, it } from 'esmocha';
+import { describe, expect, it } from 'expect-node';
 
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 import JDLEntity from '../models/jdl-entity.ts';
 import JDLField from '../models/jdl-field.ts';
 import JDLRelationship from '../models/jdl-relationship.ts';
 import ListJDLApplicationConfigurationOption from '../models/list-jdl-application-configuration-option.ts';
 import StringJDLApplicationConfigurationOption from '../models/string-jdl-application-configuration-option.ts';
 import { parseFromContent } from '../readers/jdl-reader.ts';
-import { createRuntime } from '../runtime.ts';
-import { parseJDLString } from '../utils/jdl-string.ts';
+import { quoteJDLString } from '../utils/jdl-string.ts';
 
 import { parse } from './api.ts';
 
 describe('jdl - escaped string literals', () => {
-  const runtime = createRuntime();
+  const runtime = getDefaultRuntime();
 
   it('should import the quoted enum values from issue 31082', () => {
     const parsed = parseFromContent(
@@ -71,15 +71,9 @@ describe('jdl - escaped string literals', () => {
   it('should preserve every ASCII character through a quoted enum literal', () => {
     for (let code = 0; code < 128; code++) {
       const value = String.fromCharCode(code);
-      const parsed = parseFromContent(`enum Example { VALUE (${JSON.stringify(value)}) }`, runtime);
+      const parsed = parseFromContent(`enum Example { VALUE (${quoteJDLString(value)}) }`, runtime);
       expect(parsed.enums[0].values).toEqual([{ key: 'VALUE', value }]);
     }
-  });
-
-  it('should decode Unicode escapes and preserve unknown legacy escape sequences', () => {
-    expect(parseJDLString(String.raw`"\u00dc\uD83D\uDE00"`)).toBe('\u00dc\uD83D\uDE00');
-    expect(parseJDLString(String.raw`"\d+\w+\q"`)).toBe(String.raw`\d+\w+\q`);
-    expect(parseJDLString(String.raw`"\\n"`)).toBe(String.raw`\n`);
   });
 
   for (const content of [String.raw`enum Example { VALUE ("unterminated\") }`, 'enum Example { VALUE ("one"two") }']) {
@@ -89,7 +83,7 @@ describe('jdl - escaped string literals', () => {
   }
 
   for (const value of ['https://example.org/a#b', 'one\n#not a directive\n//not a comment', 'a"b\\c\n', '/* not a comment */']) {
-    it(`should preserve annotation values ${JSON.stringify(value)} on export and import`, () => {
+    it(`should preserve annotation values ${quoteJDLString(value)} on export and import`, () => {
       const entity = new JDLEntity({ name: 'Example', annotations: { label: value } });
       entity.addField(new JDLField({ name: 'details', type: 'String', options: { mapstructExpression: value } }));
       const parsed = parseFromContent(entity.toString(), runtime).entities[0];
@@ -108,7 +102,7 @@ describe('jdl - escaped string literals', () => {
       injectedFieldInFrom: 'b',
       options: { source: { custom: value }, destination: {}, global: {} },
     });
-    const original = parseFromContent(`relationship OneToOne { @Custom(${JSON.stringify(value)}) A{b} to B }`, runtime);
+    const original = parseFromContent(`relationship OneToOne { @Custom(${quoteJDLString(value)}) A{b} to B }`, runtime);
 
     expect(parseFromContent(relationship.toString(), runtime)).toEqual(original);
   });

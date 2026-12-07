@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { after, afterEach, before, beforeEach, describe, esmocha, expect, it, resetAllMocks } from 'esmocha';
+import { after, afterEach, before, beforeEach, describe, exnode, expect, it, resetAllMocks } from 'expect-node';
 import assert from 'node:assert';
 import { fork } from 'node:child_process';
 import { join } from 'node:path';
@@ -28,6 +28,8 @@ import { coerce } from 'semver';
 import type FullEnvironment from 'yeoman-environment';
 
 import type { JHipsterCommandDefinition } from '../generators/index.ts';
+import type { JHipsterConfigs } from '../lib/command/types.ts';
+import type { JDLDefinitions } from '../lib/jdl/core/parsing/index.ts';
 
 import type JHipsterCommand from './jhipster-command.ts';
 import { createProgram } from './program.ts';
@@ -68,8 +70,8 @@ const cliBlueprintFiles = {
     }
   };
 };
-
-export const command = {
+`,
+  'generators/foo/command.js': `export default {
   configs: {
     fooBar: {
       cli: {
@@ -102,8 +104,8 @@ const cliSharedBlueprintFiles = {
     get [BaseGenerator.INITIALIZING]() {}
   };
 };
-
-export const command = {
+`,
+  'generators/bar/command.js': `export default {
   configs: {
     foo: {
       cli: {
@@ -117,15 +119,43 @@ export const command = {
 `,
 };
 
+const argumentGeneratorFiles = {
+  'index.js': `export const createGenerator = async env => {
+  const BaseGenerator = await env.requireGenerator('jhipster:base');
+  return class extends BaseGenerator {
+    get [BaseGenerator.INITIALIZING]() {
+      return {
+        log() {
+          /* eslint-disable no-console */
+          console.log(\`Running with \${this.sampleName}\`);
+        },
+      };
+    }
+  };
+};
+`,
+  'command.js': `export default {
+  configs: {
+    sampleName: {
+      argument: {
+        type: String,
+      },
+      scope: 'generator',
+    },
+  },
+};
+`,
+};
+
 describe('cli', () => {
   const jhipsterCli = join(import.meta.dirname, '..', 'bin', 'jhipster.cjs');
-  const logger = { verboseInfo: esmocha.fn(), warn: esmocha.fn(), fatal: esmocha.fn(), debug: esmocha.fn() };
-  const getCommand = esmocha.fn<typeof actualGetCommand>();
+  const logger = { verboseInfo: exnode.fn(), warn: exnode.fn(), fatal: exnode.fn(), debug: exnode.fn() };
+  const getCommand = exnode.fn<typeof actualGetCommand>();
   let mockCli: (argv: string[], opts?: Record<string, any>) => Promise<JHipsterCommand>;
   let argv: string[];
 
   before(async () => {
-    await esmocha.mock('./utils.ts', { logger, getCommand, CLI_NAME: 'jhipster', done: () => {} });
+    await exnode.mock('./utils.ts', { logger, getCommand, CLI_NAME: 'jhipster', done: () => {} }, { reimport: true });
     const { buildJHipster } = await import('./program.ts');
 
     mockCli = async (argv: string[], opts = {}) => {
@@ -139,7 +169,7 @@ describe('cli', () => {
     };
   });
   after(() => {
-    esmocha.reset();
+    exnode.resetModules();
   });
 
   beforeEach(async () => {
@@ -158,6 +188,11 @@ describe('cli', () => {
   it('--version should run without errors', () => {
     const { stdout } = execaSync`${jhipsterCli} --version`;
     expect(coerce(stdout)).toBeTruthy();
+  });
+
+  it('--install-path should print the install path alone', () => {
+    const { stdout } = execaSync`${jhipsterCli} --install-path`;
+    expect(stdout).toBe(join(import.meta.dirname, '..'));
   });
 
   it('should return error on unknown command', () => {
@@ -224,21 +259,19 @@ describe('cli', () => {
       const BaseGenerator = (await import('../generators/base/index.ts')).default;
       env = await helpers.createTestEnv();
       generator = new (helpers.createDummyGenerator(BaseGenerator))([], { env });
-      env.run = esmocha.fn<typeof env.run>((...args) => {
+      env.run = exnode.fn<typeof env.run>((...args) => {
         runArgs = args;
         return Promise.resolve();
       });
-      const composeWithSpy = esmocha.spyOn(env, 'composeWith');
+      const composeWithSpy = exnode.spyOn(env, 'composeWith');
       composeWithSpy.mockImplementation(async () => undefined as unknown as BaseGenerator);
       const originalGetGeneratorMeta = env.getGeneratorMeta.bind(env);
-      const getGeneratorMetaSpy = esmocha.spyOn(env, 'getGeneratorMeta');
+      const getGeneratorMetaSpy = exnode.spyOn(env, 'getGeneratorMeta');
       getGeneratorMetaSpy.mockImplementation((namespace: string): GeneratorMeta | undefined => {
         if (namespace === 'jhipster:mocked') {
           return {
             namespace,
-            importModule: async () => ({
-              command,
-            }),
+            requireSibling: (name: string) => (name === 'command' ? { default: command } : undefined),
             resolved: import.meta.filename,
             instantiateHelp: <G>() => Promise.resolve(generator as G),
             packageNamespace: undefined,
@@ -271,6 +304,42 @@ describe('cli', () => {
         expect(command).toEqual('jhipster:mocked');
         expect(options.foo).toBe(true);
         expect(options.fooBar).toBe(true);
+      });
+
+      it('should not give the builder of its environment to the command', async () => {
+        await mockCli(argv, { commands, env, createEnvBuilder: exnode.fn<any>() });
+        const [, options] = runArgs;
+        expect(options.createEnvBuilder).toBeUndefined();
+      });
+
+      for (const cliCommand of ['jdl', 'upgrade']) {
+        it(`should give the builder of its environment to the ${cliCommand} command, which runs generators in other environments`, async () => {
+          const createEnvBuilder = exnode.fn<any>();
+          await mockCli(['jhipster', 'jhipster', cliCommand], { env, createEnvBuilder });
+          const [command, options] = runArgs;
+          expect(command).toEqual(`jhipster:${cliCommand}`);
+          expect(options.createEnvBuilder).toBe(createEnvBuilder);
+        });
+      }
+
+      it('should pass the application jdl definitions of the configs of the command', async () => {
+        await mockCli(argv, { commands, env });
+        const [, options] = runArgs;
+        expect(Object.keys(options.jdlDefinitions)).toEqual(['application']);
+        expect(options.jdlDefinitions.application.validatorConfig).toBeDefined();
+      });
+
+      it('should pass the jdl definitions of getJDLDefinitions', async () => {
+        const getJDLDefinitions = exnode.fn(({ defaults }: { defaults: JDLDefinitions; commandsConfigs: JHipsterConfigs }) => ({
+          entity: defaults.entity,
+        }));
+        await mockCli(argv, { commands, env, getJDLDefinitions });
+        const [, options] = runArgs;
+        const [[{ defaults, commandsConfigs }]] = getJDLDefinitions.mock.calls;
+        expect(Object.keys(defaults)).toEqual(expect.arrayContaining(['application', 'deployment', 'entity', 'fieldTypes']));
+        expect(commandsConfigs).toBe(options.commandsConfigs);
+        // The application definitions the cli passes are the JHipster ones.
+        expect(options.jdlDefinitions).toEqual({ entity: defaults.entity, application: defaults.application });
       });
     });
 
@@ -449,8 +518,9 @@ describe('cli', () => {
           expect(() => execaSync`${jhipsterCli} foo --blueprints bar`).toThrow(
             expect.objectContaining({
               exitCode: 1,
-              stdout: expect.stringContaining('No custom commands found within blueprint: generator-jhipster-bar'),
-              stderr: expect.stringContaining('foo is not a known command'),
+              stderr: expect.stringMatching(
+                /No custom commands found within blueprint: generator-jhipster-bar[\s\S]*foo is not a known command/,
+              ),
             }),
           );
         });
@@ -469,8 +539,9 @@ describe('cli', () => {
           expect(() => execaSync`${jhipsterCli} foo --blueprints bar,baz`).toThrow(
             expect.objectContaining({
               exitCode: 1,
-              stdout: expect.stringContaining('No custom commands found within blueprint: generator-jhipster-baz'),
-              stderr: expect.stringContaining('foo is not a known command'),
+              stderr: expect.stringMatching(
+                /No custom commands found within blueprint: generator-jhipster-baz[\s\S]*foo is not a known command/,
+              ),
             }),
           );
         });
@@ -531,13 +602,13 @@ describe('cli', () => {
     describe('loading options', () => {
       describe('using blueprint with cli option', () => {
         let stdout: string;
-        beforeEach(async () => {
+        before(async () => {
           await helpers
             .prepareTemporaryDir()
             .withFiles(createBlueprintFiles('generator-jhipster-cli', { files: cliBlueprintFiles }))
             .commitFiles();
         });
-        beforeEach(done => {
+        before(done => {
           const forked = fork(jhipsterCli, ['foo', '--blueprints', 'cli', '--help'], { stdio: 'pipe' });
           forked.on('exit', () => {
             stdout = forked.stdout?.read().toString();
@@ -556,13 +627,13 @@ describe('cli', () => {
 
       describe('using blueprint with custom generator option', () => {
         let stdout: string;
-        beforeEach(async () => {
+        before(async () => {
           await helpers
             .prepareTemporaryDir()
             .withFiles(createBlueprintFiles('generator-jhipster-cli-shared', { generator: 'foo', files: cliSharedBlueprintFiles }))
             .commitFiles();
         });
-        beforeEach(done => {
+        before(done => {
           const forked = fork(jhipsterCli, ['bar', '--blueprints', 'cli-shared', '--help'], { stdio: 'pipe' });
           forked.on('exit', () => {
             stdout = forked.stdout?.read().toString();
@@ -595,8 +666,9 @@ describe('cli', () => {
       }
     };
   };
-
-export const command = {
+  `,
+                files: {
+                  'generators/app/command.js': `export default {
   configs: {
     fooBar: {
       cli: {
@@ -607,7 +679,8 @@ export const command = {
     },
   },
 };
-  `,
+`,
+                },
               }),
             )
             .commitFiles();
@@ -645,26 +718,241 @@ export const command = {
         it('should print usage', () => {
           expect(stdout).toMatch('Usage: jhipster run jhipster:app [options]');
         });
-        // TODO handle command imports in run command.
-        it.skip('should print options', () => {
+        it('should print options from imported generators', () => {
           expect(stdout).toMatch('--defaults');
+          expect(stdout).toMatch('--client-framework');
+        });
+        it('should exit with code 0', () => {
+          expect(exitCode).toBe(0);
+        });
+      });
+      describe('with option from a blueprint', () => {
+        let stdout: string;
+        let exitCode: number | null;
+        beforeEach(async () => {
+          await helpers
+            .prepareTemporaryDir()
+            .withFiles(
+              createBlueprintFiles('generator-jhipster-bar', {
+                generator: ['app'],
+                generatorContent: `export const createGenerator = async env => {
+    const BaseGenerator = await env.requireGenerator('jhipster:base');
+    return class extends BaseGenerator {
+      get [BaseGenerator.INITIALIZING]() {
+        return {};
+      }
+    };
+  };
+  `,
+                files: {
+                  'generators/app/command.js': `export default {
+  configs: {
+    fooBar: {
+      cli: {
+        description: 'Sample option',
+        type: Boolean,
+      },
+      scope: 'none',
+    },
+  },
+};
+`,
+                },
+              }),
+            )
+            .commitFiles();
+        });
+        beforeEach(done => {
+          const forked = fork(jhipsterCli, ['run', 'jhipster:app', '--blueprints', 'bar', '--help'], { stdio: 'pipe' });
+          forked.on('exit', code => {
+            exitCode = code;
+            stdout = forked.stdout?.read().toString();
+            done();
+          });
+        });
+
+        it('should print the blueprint option', () => {
+          expect(stdout).toMatch('--foo-bar');
+          expect(stdout).toMatch('Sample option (blueprint option: bar)');
         });
         it('should exit with code 0', () => {
           expect(exitCode).toBe(0);
         });
       });
     });
+    describe('running a generator of the dev blueprint by its scoped namespace', () => {
+      let stdout: string;
+      let exitCode: number | null;
+      before(done => {
+        const forked = fork(jhipsterCli, ['run', '@jhipster/jhipster-dev:generate-sample', '--help'], {
+          stdio: 'pipe',
+          env: { ...process.env, JHIPSTER_DEV_BLUEPRINT: 'true' },
+        });
+        forked.on('exit', code => {
+          exitCode = code;
+          stdout = forked.stdout?.read().toString();
+          done();
+        });
+      });
+
+      it('should print usage', () => {
+        expect(stdout).toMatch('Usage: jhipster run @jhipster/jhipster-dev:generate-sample [options]');
+      });
+      it('should print options', () => {
+        expect(stdout).toMatch('--sample-only');
+      });
+      it('should exit with code 0', () => {
+        expect(exitCode).toBe(0);
+      });
+    });
+    describe('a blueprint checkout given by JHIPSTER_DEV_PATH', () => {
+      for (const namespace of ['@scope/jhipster-checkout:foo', '@jhipster/jhipster-dev:bar']) {
+        describe(`running ${namespace}`, () => {
+          let stdout: string;
+          let exitCode: number | null;
+          before(async () => {
+            await helpers
+              .prepareTemporaryDir()
+              .withFiles({
+                'checkout/package.json': { name: '@scope/generator-jhipster-checkout', version: '9.9.9', type: 'module' },
+                'checkout/generators/foo/index.js': cliBlueprintFiles['generators/foo/index.js'],
+                'checkout/generators/foo/command.js': cliBlueprintFiles['generators/foo/command.js'],
+                'checkout/.blueprint/bar/index.js': cliBlueprintFiles['generators/foo/index.js'],
+                'checkout/.blueprint/bar/command.js': cliBlueprintFiles['generators/foo/command.js'],
+              })
+              .commitFiles();
+          });
+          before(done => {
+            const forked = fork(jhipsterCli, ['run', namespace, '--foo-bar'], {
+              stdio: 'pipe',
+              env: { ...process.env, JHIPSTER_DEV_PATH: 'checkout' },
+            });
+            forked.on('exit', code => {
+              exitCode = code;
+              stdout = forked.stdout?.read().toString();
+              done();
+            });
+          });
+
+          it('should print runtime log', () => {
+            expect(stdout).toMatch('Running foo');
+            expect(stdout).toMatch('Running bar');
+          });
+          it('should exit with code 0', () => {
+            expect(exitCode).toBe(0);
+          });
+        });
+      }
+    });
+    describe('running a generator with an argument', () => {
+      let stdout: string;
+      let exitCode: number | null;
+      before(async () => {
+        await helpers
+          .prepareTemporaryDir()
+          .withFiles({
+            'checkout/package.json': { name: 'generator-jhipster-checkout', type: 'module' },
+            ...Object.fromEntries(
+              Object.entries(argumentGeneratorFiles).map(([file, content]) => [`checkout/.blueprint/baz/${file}`, content]),
+            ),
+          })
+          .commitFiles();
+      });
+      before(done => {
+        const forked = fork(jhipsterCli, ['run', '@jhipster/jhipster-dev:baz', 'quux'], {
+          stdio: 'pipe',
+          env: { ...process.env, JHIPSTER_DEV_PATH: 'checkout' },
+        });
+        forked.on('exit', code => {
+          exitCode = code;
+          stdout = forked.stdout?.read().toString();
+          done();
+        });
+      });
+
+      it('should pass the argument to the generator', () => {
+        expect(stdout).toMatch('Running with quux');
+      });
+      it('should exit with code 0', () => {
+        expect(exitCode).toBe(0);
+      });
+    });
+    describe('running a generator of the dev blueprint with a blueprint', () => {
+      let stdout: string;
+      let exitCode: number | null;
+      before(async () => {
+        await helpers
+          .prepareTemporaryDir()
+          .withFiles({
+            'checkout/package.json': { name: 'generator-jhipster-checkout', version: '9.9.9', type: 'module' },
+            'checkout/generators/app/index.js': cliBlueprintFiles['generators/foo/index.js'],
+            'checkout/generators/app/command.js': `export default {
+  configs: {
+    checkoutOption: {
+      cli: {
+        type: Boolean,
+      },
+      jdl: {
+        type: 'boolean',
+        tokenType: 'BOOLEAN',
+      },
+      scope: 'storage',
+    },
+  },
+};
+`,
+            'checkout/.blueprint/baz/index.js': `export const createGenerator = async env => {
+  const BaseGenerator = await env.requireGenerator('jhipster:base');
+  return class extends BaseGenerator {
+    get [BaseGenerator.INITIALIZING]() {
+      return {
+        log() {
+          /* eslint-disable no-console */
+          console.log(\`Blueprint configs: \${'checkoutOption' in this.options.commandsConfigs}\`);
+        },
+      };
+    }
+  };
+};
+`,
+            'checkout/.blueprint/baz/command.js': `export default {
+  configs: {},
+  import: ['app'],
+};
+`,
+          })
+          .commitFiles();
+      });
+      before(done => {
+        const forked = fork(jhipsterCli, ['run', '@jhipster/jhipster-dev:baz', '--blueprints', 'checkout'], {
+          stdio: 'pipe',
+          env: { ...process.env, JHIPSTER_DEV_PATH: 'checkout' },
+        });
+        forked.on('exit', code => {
+          exitCode = code;
+          stdout = forked.stdout?.read().toString();
+          done();
+        });
+      });
+
+      it('should pass the configs of the commands of the blueprint', () => {
+        expect(stdout).toMatch('Blueprint configs: true');
+      });
+      it('should exit with code 0', () => {
+        expect(exitCode).toBe(0);
+      });
+    });
     describe('custom generator', () => {
       describe('--help', () => {
         let stdout: string;
         let exitCode: number | null;
-        beforeEach(async () => {
+        before(async () => {
           await helpers
             .prepareTemporaryDir()
             .withFiles(createBlueprintFiles('generator-jhipster-cli', { files: cliBlueprintFiles }))
             .commitFiles();
         });
-        beforeEach(done => {
+        before(done => {
           const forked = fork(jhipsterCli, ['run', 'cli:foo', '--help'], { stdio: 'pipe' });
           forked.on('exit', code => {
             exitCode = code;
@@ -687,13 +975,13 @@ export const command = {
       describe('running it', () => {
         let stdout: string;
         let exitCode: number | null;
-        beforeEach(async () => {
+        before(async () => {
           await helpers
             .prepareTemporaryDir()
             .withFiles(createBlueprintFiles('generator-jhipster-cli', { files: cliBlueprintFiles }))
             .commitFiles();
         });
-        beforeEach(done => {
+        before(done => {
           const forked = fork(jhipsterCli, ['run', 'cli:foo', '--foo-bar'], { stdio: 'pipe' });
           forked.on('exit', code => {
             exitCode = code;

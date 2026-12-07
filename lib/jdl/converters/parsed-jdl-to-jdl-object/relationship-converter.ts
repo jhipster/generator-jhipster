@@ -17,11 +17,10 @@
  * limitations under the License.
  */
 
-import { lowerFirst } from 'lodash-es';
-
+import { lowerFirst } from '../../../utils/string-utils.ts';
 import { asJdlRelationshipType } from '../../core/basic-types/relationship-types.ts';
 import JDLRelationship from '../../core/models/jdl-relationship.ts';
-import type { ParsedJDLAnnotation, ParsedJDLRelationship } from '../../core/types/parsed.ts';
+import type { ParsedJDLAnnotation, ParsedJDLRelationship } from '../../core/parsing/index.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
 
 export default { convertRelationships };

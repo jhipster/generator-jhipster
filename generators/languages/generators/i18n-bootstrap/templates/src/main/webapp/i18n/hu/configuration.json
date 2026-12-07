@@ -1,0 +1,13 @@
+{
+  "configuration": {
+    "title": "Beállítások",
+    "filter": "Szűrés (prefix alapján)",
+    "table": {
+      "title": "Konfigurációs beállítások",
+      "prefix": "Prefix",
+      "properties": "Beállítások",
+      "property": "Beállítás",
+      "value": "Érték"
+    }
+  }
+}

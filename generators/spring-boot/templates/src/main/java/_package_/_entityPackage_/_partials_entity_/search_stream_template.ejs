@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 <%_ const mapper = `${entityInstance}Mapper`;
-    const entityToDtoReference = `${mapper}::` + 'toDto';
+    const entityToDtoReference = `${mapper}::toDto`;
 _%>
         try {
 <%_ if (viaService) { _%>
@@ -26,7 +26,7 @@ _%>
   <%_ if (reactive) { _%>
             return <%- entityInstance %><%- searchEngineElasticsearch ? 'Search' : '' %>Repository
                 .search(query)
-    <%_ if (dtoMapstruct) { %>
+    <%_ if (dtoMapstruct) { _%>
                 .map(<%- entityToDtoReference %>)
     <%_ } _%>
     <%_ if (fromResource) { _%>
@@ -48,9 +48,9 @@ _%>
   <%_ } _%>
 <%_ } _%>
         } catch (RuntimeException e) {
-    <% if (searchEngineElasticsearch && fromResource) { %>
+<%_ if (searchEngineElasticsearch && fromResource) { _%>
             throw ElasticsearchExceptionMapper.mapException(e);
 <%_ } else { _%>
             throw e;
-    <% } %>
+<%_ } _%>
         }

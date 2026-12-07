@@ -28,7 +28,7 @@
 
 // This function is called when a project is opened or re-opened (e.g. due to
 // the project's config changing)
-import installLogsPrinter from "cypress-terminal-report/src/installLogsPrinter";
+import installLogsPrinter from 'cypress-terminal-report/src/installLogsPrinter';
 <%_ if (cypressAudit) { _%>
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { pa11y, prepareAudit } from 'cypress-audit';
@@ -84,25 +84,21 @@ export default <%- cypressCoverage ? 'async ' : '' %>(on: Cypress.PluginEvents, 
     return launchOptions;
   });
 
-  // Allows logging with cy.task('log', 'message') or cy.task('table', object)
-  on('task', {
-    log(message) {
-      console.log(message);
-      return null;
-    },
-    table(message) {
-      console.table(message);
-      return null;
-    },
-  });
-
 <%_ if (cypressAudit) { _%>
   on('task', {
     // cypress-audit's built-in lighthouse task connects to Cypress's Chrome tab, which crashes Chrome 147+.
     // We use a dedicated Chrome instance via chrome-launcher instead.
     lighthouse: async ({ url, thresholds }: { url: string; thresholds: Record<string, number> }) => {
       const { launch } = await import('chrome-launcher');
-      const lighthouseFn = ((await import('lighthouse')) as unknown as { default: (url: string, options?: Record<string, unknown>, config?: Record<string, unknown>) => Promise<import('lighthouse').RunnerResult> }).default;
+      const lighthouseFn = (
+        (await import('lighthouse')) as unknown as {
+          default: (
+            url: string,
+            options?: Record<string, unknown>,
+            config?: Record<string, unknown>,
+          ) => Promise<import('lighthouse').RunnerResult>;
+        }
+      ).default;
       const { ReportGenerator } = await import('lighthouse/report/generator/report-generator.js');
 
       const chrome = await launch({
@@ -148,4 +144,4 @@ export default <%- cypressCoverage ? 'async ' : '' %>(on: Cypress.PluginEvents, 
   });
 <%_ } _%>
   return config;
-}
+};

@@ -22,12 +22,12 @@
 
         <div class="d-flex justify-content-end">
             <button class="btn btn-info me-2" (click)="load()" [disabled]="isLoading()">
-                <fa-icon icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
+                <fa-icon icon="arrows-rotate" [animation]="isLoading() ? 'spin' : undefined" />
                 <span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.refreshListLabel')</span>
             </button>
 <%_ if (!readOnly) { _%>
 
-            <button id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary jh-create-entity create-<%- entityUrl %>" [routerLink]="['/<%- entityPage %>/new']">
+            <button id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary" [routerLink]="['/<%- entityPage %>/new']">
                 <fa-icon icon="plus" />
                 <span <%- searchEngineAny ? 'class="hidden-sm-down" ' : '' %>>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.createLabel')</span>
             </button>
@@ -47,12 +47,12 @@
                 <input type="text" class="form-control" [(ngModel)]="currentSearch" id="currentSearch" name="currentSearch" placeholder="__jhiTranslatePipe__('<%- i18nKeyPrefix %>.home.search')">
 
                 <button class="btn btn-info" (click)="search(currentSearch())">
-                    <fa-icon icon="search" />
+                    <fa-icon icon="magnifying-glass" />
                 </button>
 
             @if (currentSearch()) {
                 <button class="btn btn-danger" (click)="search('')">
-                    <fa-icon icon="trash-alt" />
+                    <fa-icon icon="trash-can" />
                 </button>
             }
             </div>
@@ -72,7 +72,7 @@
     <div class="table-responsive table-entities" id="entities">
         <table class="table table-striped" aria-describedby="page-heading">
             <thead>
-                <tr <%- jhiPrefix %>Sort [(sortState)]="sortState" (sortChange)="navigateToWithComponentValues($event)">
+                <tr <%- jhiPrefix %>Sort [sortState]="sortState()" (sortStateChange)="sortState.set($event); navigateToWithComponentValues($event)">
 <%_ for (const field of fields.filter(field => !field.hidden && !field.hideListView)) { _%>
   <%_ const { fieldSupportsSortBy } = field; _%>
   <%_ if (builtInUserManagement && field.fieldName === 'activated') { _%>
@@ -115,23 +115,20 @@
             <tbody<%- paginationInfiniteScroll ? ' infinite-scroll (scrolled)="loadNextPage()" [infiniteScrollDisabled]="!hasMorePage()" [infiniteScrollDistance]="0"' : '' %>>
             @for (<%- entityInstance %> of <%- entityInstancePlural %>(); track track<%- primaryKey.nameCapitalized %>(<%- entityInstance %>)) {
                 <tr data-cy="entityTable">
-<%_ const routerLink = ` [routerLink]="['/${entityPage}', ${entityInstance}.${primaryKey.name}, 'view']"`; _%>
+<%_ const routerLink = ` [routerLink]="['/${entityPage}', ${primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ')}, 'view']"`; _%>
 <%_ for (field of fields.filter(field => !field.hidden && !field.hideListView)) { _%>
-  <%_ const { fieldName, fieldType } = field; _%>
-  <%_ if (field.fieldTypeBinary && field.blobContentTypeImage) { _%>
+  <%_ const { fieldName, fieldType, contentTypeFieldName } = field; _%>
+  <%_ if (field.fieldTypeBinary && (field.blobContentTypeImage || field.blobContentTypeAny)) { _%>
                     <td>
                     @if (<%- entityInstance %>.<%- fieldName %>) {
-                        <a (click)="openFile(<%- entityInstance %>.<%- fieldName %>, <%- entityInstance %>.<%- fieldName %>ContentType, 'image')">
-                            <img [src]="'data:' + <%- entityInstance %>.<%- fieldName %>ContentType + ';base64,' + <%- entityInstance %>.<%- fieldName %>" style="max-height: 30px;" alt="<%- entityInstance %>"/>
+    <%_ if (field.blobContentTypeImage) { _%>
+                        <a (click)="openFile(<%- entityInstance %>.<%- fieldName %>, <%- entityInstance %>.<%- contentTypeFieldName %>, 'image')">
+                            <img [src]="'data:' + <%- entityInstance %>.<%- contentTypeFieldName %> + ';base64,' + <%- entityInstance %>.<%- fieldName %>" style="max-height: 30px;" alt="<%- entityInstance %>"/>
                         </a>
-                        <span>{{ <%- entityInstance %>.<%- fieldName %>ContentType }}, {{ byteSize(<%- entityInstance %>.<%- fieldName %>) }}</span>
-                    }
-                    </td>
-  <%_ } else if (field.fieldTypeBinary && field.blobContentTypeAny) { _%>
-                    <td>
-                    @if (<%- entityInstance %>.<%- fieldName %>) {
-                        <a (click)="openFile(<%- entityInstance %>.<%- fieldName %>, <%- entityInstance %>.<%- fieldName %>ContentType)">__jhiTranslateTag__('entity.action.open')</a>
-                        <span>{{ <%- entityInstance %>.<%- fieldName %>ContentType }}, {{ byteSize(<%- entityInstance %>.<%- fieldName %>) }}</span>
+    <%_ } else { _%>
+                        <a (click)="openFile(<%- entityInstance %>.<%- fieldName %>, <%- entityInstance %>.<%- contentTypeFieldName %>)">__jhiTranslateTag__('entity.action.open')</a>
+    <%_ } _%>
+                        <span>{{ <%- entityInstance %>.<%- contentTypeFieldName %> }}, {{ byteSize(<%- entityInstance %>.<%- fieldName %>) }}</span>
                     }
                     </td>
   <%_ } else if (field.collection) { _%>
@@ -188,7 +185,7 @@
       <%_ } else { _%>
                     @if (<%- `${entityInstance}.${relationshipFieldName}` %>) {
                         <div>
-                            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- entityInstance %>.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>, 'view']">{{ <%- entityInstance %>.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
+                            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${entityInstance}.${relationshipFieldName}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- entityInstance %>.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
                         </div>
                     }
       <%_ } _%>
@@ -210,16 +207,16 @@
                             </button>
   <%_ } _%>
 <%_ } _%>
-                            <a [routerLink]="['/<%- entityPage %>', <%- entityInstance %>.<%- primaryKey.name %>, 'view']"
+                            <a [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>, 'view']"
                                class="btn btn-info btn-sm" data-cy="entityDetailsButton">
                                 <fa-icon icon="eye" />
                                 <span class="d-none d-md-inline">__jhiTranslateTag__('entity.action.view')</span>
                             </a>
 <%_ if (!readOnly && updatableEntity) { _%>
 
-                            <a [routerLink]="['/<%- entityPage %>', <%- entityInstance %>.<%- primaryKey.name %>, 'edit']"
+                            <a [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>, 'edit']"
                                class="btn btn-primary btn-sm" data-cy="entityEditButton">
-                                <fa-icon icon="pencil-alt" />
+                                <fa-icon icon="pencil" />
                                 <span class="d-none d-md-inline">__jhiTranslateTag__('entity.action.edit')</span>
                             </a>
 <%_ } _%>
@@ -231,7 +228,7 @@
                                     [disabled]="!currentAccount() || currentAccount()?.login === <%- entityInstance %>.login"
   <%_ } _%>
                                     data-cy="entityDeleteButton">
-                                <fa-icon icon="times" />
+                                <fa-icon icon="trash" />
                                 <span class="d-none d-md-inline">__jhiTranslateTag__('entity.action.delete')</span>
                             </button>
 <%_ } _%>

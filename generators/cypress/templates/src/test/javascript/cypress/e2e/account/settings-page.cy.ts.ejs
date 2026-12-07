@@ -53,11 +53,10 @@ describe('/account/settings', () => {
   });
 
   beforeEach(() => {
+    cy.intercept('POST', '/api/account').as('settingsSave');
     cy.login(username, password);
     cy.visit('/account/settings');
     cy.get(emailSettingsSelector).should('have.value', testUserEmail);
-
-    cy.intercept('POST', '/api/account').as('settingsSave');
   });
 
   afterEach(() => {
@@ -80,7 +79,7 @@ describe('/account/settings', () => {
     cy.get(firstNameSettingsSelector).clear();
     cy.get(firstNameSettingsSelector).type('jhipster');
     cy.get(submitSettingsSelector).click();
-    cy.wait('@settingsSave').then(({ response }) => expect(response?.statusCode).to.equal(200));
+    cy.wait('@settingsSave').its('response.statusCode').should('eq', 200);
   });
 
   it("should be able to change 'user' lastname settings", () => {
@@ -88,7 +87,7 @@ describe('/account/settings', () => {
     cy.get(firstNameSettingsSelector).type('jhipster');
     cy.get(lastNameSettingsSelector).type('retspihj');
     cy.get(submitSettingsSelector).click();
-    cy.wait('@settingsSave').then(({ response }) => expect(response?.statusCode).to.equal(200));
+    cy.wait('@settingsSave').its('response.statusCode').should('eq', 200);
   });
 
   it("should be able to change 'user' email settings", () => {
@@ -96,7 +95,7 @@ describe('/account/settings', () => {
     cy.get(firstNameSettingsSelector).type('jhipster');
     cy.get(emailSettingsSelector).type('user@localhost.fr');
     cy.get(submitSettingsSelector).click();
-    cy.wait('@settingsSave').then(({ response }) => expect(response?.statusCode).to.equal(200));
+    cy.wait('@settingsSave').its('response.statusCode').should('eq', 200);
   });
 
   describe('if there is another user with an email', () => {
@@ -109,7 +108,7 @@ describe('/account/settings', () => {
         originalAdminAccount = account;
 
         // need to modify email because default email does not match regex in some frameworks
-        cy.saveAccount({ ...account, email: testAdminEmail})
+        cy.saveAccount({ ...account, email: testAdminEmail })
           .its('status')
           .should('eq', 200);
       });
@@ -125,7 +124,7 @@ describe('/account/settings', () => {
       cy.get(firstNameSettingsSelector).type('jhipster');
       cy.get(emailSettingsSelector).type(testAdminEmail);
       cy.get(submitSettingsSelector).click();
-      cy.wait('@settingsSave').then(({ response }) => expect(response?.statusCode).to.equal(400));
+      cy.wait('@settingsSave').its('response.statusCode').should('eq', 400);
     });
   });
 });

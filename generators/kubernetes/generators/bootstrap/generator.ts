@@ -20,14 +20,28 @@ import assert from 'node:assert';
 import { randomBytes } from 'node:crypto';
 
 import chalk from 'chalk';
-import { defaults } from 'lodash-es';
+import defaults from 'lodash-es/defaults.js';
 
+import { mutateDefaults, stringHashCode } from '../../../../lib/utils/index.ts';
 import { convertSecretToBase64, createBase64Secret } from '../../../../lib/utils/secret.ts';
+import { createFaker } from '../../../base-application/support/index.ts';
 import BaseWorkspacesGenerator from '../../../base-workspaces/index.ts';
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../../../base-workspaces/internal/docker-dependencies.ts';
-import { checkDocker } from '../../../docker/support/index.ts';
+import { getDeploymentKeycloakRealm } from '../../../docker/support/index.ts';
+import { getJdbcUrl, getR2dbcUrl } from '../../../spring-boot/generators/data-relational/support/index.ts';
 import { BaseKubernetesGenerator } from '../../generator.ts';
+import { spawnCheckCommand } from '../../kubernetes-base.ts';
 import { helmConstants, kubernetesConstants } from '../../support/constants.ts';
+
+/** Consul accepts a gossip key of 16, 24 or 32 bytes, base64 encoded. */
+const validateConsulGossipKey = (key: string) => {
+  const isBase64 = key.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(key);
+  if (!isBase64 || ![16, 24, 32].includes(Buffer.from(key, 'base64').length)) {
+    throw new Error(
+      'consulGossipKey must be a base64 encoded key of 16, 24 or 32 bytes. Generate one with `openssl rand -base64 32`, or remove it from .yo-rc.json to get a random one.',
+    );
+  }
+};
 
 export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerator {
   async beforeQueue() {
@@ -46,51 +60,53 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
       async checkKubernetes() {
         if (this.skipChecks) return;
 
-        try {
-          await this.spawnCommand('kubectl version');
-        } catch {
+        // `--client` reports the kubectl version without contacting the current context's cluster.
+        const { exitCode } = await spawnCheckCommand.call(this, 'kubectl version --client');
+        if (exitCode !== 0) {
           this.log.warn(
-            'kubectl 1.2 or later is not installed on your computer.\n' +
-              'Make sure you have Kubernetes installed. Read https://kubernetes.io/docs/setup/\n',
+            'kubectl is not installed on your computer or does not run.\n' +
+              'Make sure you have kubectl installed. Read https://kubernetes.io/docs/tasks/tools/\n',
           );
         }
       },
-      checkDocker,
     });
   }
 
   get [BaseWorkspacesGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
       setWorkspacesRoot() {
-        this.setWorkspacesRoot(this.destinationPath(this.jhipsterConfig.directoryPath));
+        this.setWorkspacesRoot(this.destinationPath(this.jhipsterConfigWithDefaults.directoryPath, { allowOutsideRoot: true }));
       },
     });
   }
 
   get [BaseWorkspacesGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get configuringWorkspaces() {
     return this.asConfiguringWorkspacesTaskGroup({
-      prepareApplication({ deployment, applications }) {
-        for (const application of applications) {
-          application.dbPeerCount ??= deployment.clusteredDbApps?.includes(application.appFolder!) ? 3 : 1;
-        }
-      },
       generateSecrets() {
         this.jhipsterConfig.jwtSecretKey ??= createBase64Secret(this.options.reproducibleTests);
         this.jhipsterConfig.dbRandomPassword ??= this.options.reproducibleTests ? 'SECRET-PASSWORD' : randomBytes(30).toString('hex');
+        // Only the Consul servers use it, a deployment switched to Consul later gets one then
+        if (this.jhipsterConfigWithDefaults.serviceDiscoveryType === 'consul') {
+          this.jhipsterConfig.consulGossipKey ??= (
+            this.options.reproducibleTests ?
+              Buffer.from('SECRET-GOSSIP-KEY'.padEnd(32, '-'))
+            : randomBytes(32)).toString('base64');
+          validateConsulGossipKey(this.jhipsterConfig.consulGossipKey);
+        }
       },
     });
   }
 
   get [BaseWorkspacesGenerator.CONFIGURING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.configuringWorkspaces);
+    return this.configuringWorkspaces;
   }
 
   get loadingWorkspaces() {
@@ -98,13 +114,17 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
       loadConstants({ deployment }) {
         defaults(deployment, kubernetesConstants, helmConstants);
       },
-      async loadDockerDependenciesTask({ deployment }) {
+      loadDockerDependenciesTask({ deployment }) {
         loadDockerDependenciesTask.call(this, { context: deployment });
         loadDockerElasticsearchVersion.call(this, {
           dockerContainers: deployment.dockerContainers!,
         });
       },
       appsConfigs({ deployment, applications }) {
+        // The deployment config is loaded into the context in this priority, read clusteredDbApps from it.
+        for (const application of applications) {
+          application.dbPeerCount ??= deployment.clusteredDbApps?.includes(application.appFolder!) ? 3 : 1;
+        }
         deployment.appConfigs = applications;
         deployment.gatewayNb = applications.filter(app => app.applicationTypeGateway).length;
         deployment.monolithicNb = applications.filter(app => app.applicationTypeMonolith).length;
@@ -119,16 +139,14 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
   }
 
   get [BaseWorkspacesGenerator.LOADING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.loadingWorkspaces);
+    return this.loadingWorkspaces;
   }
 
   get preparingWorkspaces() {
     return this.asPreparingWorkspacesTaskGroup({
-      derivedProperties({ deployment, applications }) {
+      async derivedProperties({ deployment, applications }) {
+        const faker = await createFaker();
         deployment.deploymentApplicationTypeMicroservice = deployment.deploymentApplicationType === 'microservice';
-        deployment.ingressTypeNginx = deployment.ingressType === 'nginx';
-        deployment.ingressTypeGke = deployment.ingressType === 'gke';
-        deployment.kubernetesServiceTypeIngress = deployment.kubernetesServiceType === 'Ingress';
         deployment.kubernetesNamespaceDefault = deployment.kubernetesNamespace === 'default';
         deployment.generatorTypeK8s = deployment.generatorType === 'k8s';
         deployment.generatorTypeHelm = deployment.generatorType === 'helm';
@@ -136,41 +154,75 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
         deployment.useKafka = applications.some(appConfig => appConfig.messageBroker === 'kafka');
         deployment.usesIngress = deployment.kubernetesServiceType === 'Ingress';
         deployment.useKeycloak = deployment.usesOauth2 && deployment.usesIngress;
-        deployment.keycloakRedirectUris = '';
+        deployment.includesApplicationTypeGateway = applications.some(appConfig => appConfig.applicationTypeGateway);
+        const keycloakWebAppRedirectUris: string[] = [];
+        deployment.keycloakAppSchemes = [...new Set(applications.flatMap(appConfig => appConfig.oauth2AppSchemes ?? []))];
         deployment.entryPort = 8080;
         deployment.adminPassword ??= 'admin';
         deployment.adminPasswordBase64 ??= convertSecretToBase64(deployment.adminPassword);
 
         applications.forEach(appConfig => {
+          if (
+            appConfig.prodDatabaseTypeMysql ||
+            appConfig.prodDatabaseTypeMariadb ||
+            appConfig.prodDatabaseTypePostgresql ||
+            appConfig.prodDatabaseTypeMssql
+          ) {
+            const { prodDatabaseType } = appConfig;
+            const hostname = `${appConfig.baseName.toLowerCase()}-${prodDatabaseType}.${deployment.kubernetesNamespace}.svc.cluster.local`;
+            const databaseName = appConfig.baseName.toLowerCase();
+            mutateDefaults(appConfig, {
+              kubernetesJdbcUrl: () => getJdbcUrl(prodDatabaseType, { hostname, databaseName }),
+              kubernetesDatasourceJdbcUrl: ({ kubernetesJdbcUrl }) =>
+                appConfig.prodDatabaseTypePostgresql ?
+                  getJdbcUrl(prodDatabaseType, { hostname, databaseName: appConfig.baseName })
+                : kubernetesJdbcUrl,
+              kubernetesR2dbcUrl: () => getR2dbcUrl(prodDatabaseType, { hostname, databaseName }),
+            });
+          }
           // Add application configuration
           if (appConfig.applicationType === 'gateway' || appConfig.applicationType === 'monolith') {
             deployment.entryPort = appConfig.composePort!;
-            if (deployment.ingressDomain) {
-              deployment.keycloakRedirectUris += `"http://${appConfig.baseName.toLowerCase()}.${deployment.kubernetesNamespace}.${deployment.ingressDomain}/*",
-            "https://${appConfig.baseName.toLowerCase()}.${deployment.kubernetesNamespace}.${deployment.ingressDomain}/*", `;
-            } else {
-              deployment.keycloakRedirectUris += `"http://${appConfig.baseName.toLowerCase()}:${appConfig.composePort}/*",
-            "https://${appConfig.baseName.toLowerCase()}:${appConfig.composePort}/*", `;
+            if (deployment.keycloakSecrets === undefined && appConfig.authenticationTypeOauth2) {
+              faker.seed(stringHashCode(appConfig.baseName));
+              deployment.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
             }
-
-            deployment.keycloakRedirectUris += `"http://localhost:${appConfig.composePort}/*",
-            "https://localhost:${appConfig.composePort}/*",`;
-
+            const host =
+              deployment.ingressDomain ?
+                `${appConfig.baseName.toLowerCase()}.${deployment.kubernetesNamespace}.${deployment.ingressDomain}`
+              : `${appConfig.baseName.toLowerCase()}:${appConfig.composePort}`;
+            keycloakWebAppRedirectUris.push(
+              `http://${host}/*`,
+              `https://${host}/*`,
+              `http://localhost:${appConfig.composePort}/*`,
+              `https://localhost:${appConfig.composePort}/*`,
+            );
             if (appConfig.devServerPort !== undefined) {
-              deployment.keycloakRedirectUris += `"http://localhost:${appConfig.devServerPort}/*", `;
+              keycloakWebAppRedirectUris.push(`http://localhost:${appConfig.devServerPort}/*`);
             }
             if (appConfig.devServerPortProxy !== undefined) {
-              deployment.keycloakRedirectUris += `"http://localhost:${appConfig.devServerPortProxy}/*", `;
+              keycloakWebAppRedirectUris.push(`http://localhost:${appConfig.devServerPortProxy}/*`);
             }
 
-            this.debug(chalk.red.bold(`${appConfig.baseName} has redirect URIs ${deployment.keycloakRedirectUris}`));
+            this.debug(chalk.red.bold(`${appConfig.baseName} has redirect URIs ${keycloakWebAppRedirectUris.join(', ')}`));
           }
         });
+        deployment.keycloakWebAppRedirectUris = keycloakWebAppRedirectUris;
+        Object.assign(
+          deployment,
+          getDeploymentKeycloakRealm({
+            includesApplicationTypeGateway: deployment.includesApplicationTypeGateway,
+            entryPort: deployment.entryPort,
+            keycloakWebAppRedirectUris,
+            keycloakAppSchemes: deployment.keycloakAppSchemes,
+          }),
+          { keycloakRealmConfigMap: true },
+        );
       },
     });
   }
 
   get [BaseWorkspacesGenerator.PREPARING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.preparingWorkspaces);
+    return this.preparingWorkspaces;
   }
 }

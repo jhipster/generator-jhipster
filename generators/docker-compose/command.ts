@@ -18,8 +18,10 @@
  */
 
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
+import { ALPHABETIC_PATTERN } from '../../lib/constants/jdl.ts';
 
 const command = {
+  import: ['base-workspaces'],
   arguments: {
     appsFolders: {
       type: Array,
@@ -28,6 +30,19 @@ const command = {
     },
   },
   configs: {
+    gatewayType: {
+      description: 'Gateway type',
+      cli: { type: String, hide: true },
+      jdl: {
+        type: 'string',
+        tokenType: 'NAME',
+        tokenValuePattern: ALPHABETIC_PATTERN,
+        deprecated: 'no generator reads it, it will be removed in JHipster v10',
+      },
+      choices: ['SpringCloudGateway'],
+      default: 'SpringCloudGateway',
+      scope: 'storage',
+    },
     jwtSecretKey: {
       cli: {
         type: String,

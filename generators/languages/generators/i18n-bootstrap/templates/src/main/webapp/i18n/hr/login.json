@@ -1,0 +1,20 @@
+{
+  "login": {
+    "title": "Prijava",
+    "form": {
+      "password": "Zaporka",
+      "password.placeholder": "Vaša zaporka",
+      "rememberme": "Zapamti me",
+      "button": "Prijava"
+    },
+    "messages": {
+      "error": {
+        "authentication": "<strong>Greška kod prijave!</strong> Molimo provjerite vaše akreditacije i pokušajte ponovno.",
+        "sessionExpired": "Vaša je sesija istekla. Molimo, ponovno se prijavite."
+      }
+    },
+    "password": {
+      "forgot": "Da li ste zaboravili zaporku?"
+    }
+  }
+}

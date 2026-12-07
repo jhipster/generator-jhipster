@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { binaryOptions } from '../built-in-options/index.ts';
 
@@ -48,7 +48,7 @@ describe('jdl - AbstractJDLOption', () => {
         result = option.resolveEntityNames(['A', 'B', 'C']);
       });
 
-      it("should resolve the option's entity names", () => {
+      it("should resolve the option's entity names - snapshot", () => {
         expect(result).toMatchInlineSnapshot(`
 Set {
   "A",

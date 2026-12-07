@@ -114,44 +114,3 @@ exports[`enum template escaping should generate executable TypeScript enums from
 }
 "
 `;
-
-exports[`enum template escaping should generate valid i18n JSON from legacy storage 1`] = `
-"{
-    "sampleApp": {
-        "CustomEnum" : {
-            "null": "",
-            "UNICODE": "Ü",
-            "SPACES": "two words",
-            "QUOTE": "\\"",
-            "BACKSLASH": "a\\\\nb",
-            "APOSTROPHE": "it's a value",
-            "OTHER": "OTHER"
-        }
-    }
-}
-"
-`;
-
-exports[`enum template escaping should generate valid i18n JSON from structured storage 1`] = `
-"{
-    "sampleApp": {
-        "CustomEnum" : {
-            "null": "",
-            "UNICODE": "Ü",
-            "QUOTE": "\\"",
-            "BACKSLASH": "\\\\",
-            "COMMA": ", ",
-            "DELIMITERS": "a), InjectedEnum(a",
-            "PARENTHESES": "()",
-            "EMPTY": "",
-            "NEWLINES": "a\\r\\nb",
-            "SEPARATORS": "a b c",
-            "CONTROLS": "\\t\\b\\f\\u0000",
-            "APOSTROPHE": "it's a value",
-            "UNICODE_ESCAPE": "\\\\u000a",
-            "OTHER": "OTHER"
-        }
-    }
-}
-"
-`;

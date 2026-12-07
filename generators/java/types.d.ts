@@ -1,4 +1,9 @@
-import type { ExportGeneratorOptionsFromCommand, ExportStoragePropertiesFromCommand } from '../../lib/command/index.ts';
+import type {
+  ExportEntityDerivedPropertiesFromCommand,
+  ExportGeneratorOptionsFromCommand,
+  ExportStoragePropertiesFromCommand,
+} from '../../lib/command/index.ts';
+import type { Application as DatabaseApplication } from '../base-application/generators/database-bootstrap/types.d.ts';
 import type {
   Application as BaseApplicationApplication,
   Config as BaseApplicationConfig,
@@ -24,6 +29,7 @@ import type {
   JavaAddedRelationshipProperties,
   JavaAddedValidatedFieldProperties,
 } from './application.ts';
+import type DomainCommand from './generators/domain/command.ts';
 
 export type {
   ConditionalJavaDefinition,
@@ -40,6 +46,7 @@ export type {
 
 type Property = {
   propertyDtoJavaType?: string;
+  mapstructExpression?: string;
 };
 
 export type Field = BaseApplicationField &
@@ -60,10 +67,10 @@ export interface Relationship extends BaseApplicationRelationship, JavaAddedRela
   ignoreOtherSideProperty?: boolean;
 }
 
-export interface Entity<F extends Field = Field, R extends Relationship = Relationship> extends BaseApplicationEntity<F, R> {
-  dtoMapstruct: boolean;
-  dtoAny: boolean;
+type DomainCommandEntity = ExportEntityDerivedPropertiesFromCommand<typeof DomainCommand>;
 
+export interface Entity<F extends Field = Field, R extends Relationship = Relationship>
+  extends BaseApplicationEntity<F, R>, DomainCommandEntity {
   entityDomainLayer?: boolean;
 
   propertyJavaFilteredType?: string;
@@ -76,7 +83,6 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
   entityJavadoc?: string;
   entityApiDescription?: string;
 
-  entityClass: string;
   entityClassPlural: string;
   entityAbsoluteClass: string;
   /** Entity folder relative to project root */
@@ -101,10 +107,6 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
 export type Config = BaseApplicationConfig & JavaSimpleApplicationConfig & ExportStoragePropertiesFromCommand<typeof GraalvmCommand>;
 
 export type Options = BaseApplicationOptions & JavaSimpleApplicationOptions & ExportGeneratorOptionsFromCommand<typeof GraalvmCommand>;
-
-type DatabaseApplication = {
-  jhiTablePrefix: string;
-};
 
 type SpringApplication = {
   generateSpringAuditor: boolean;

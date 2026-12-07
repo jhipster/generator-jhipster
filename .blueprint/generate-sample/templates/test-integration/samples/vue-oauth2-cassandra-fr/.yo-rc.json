@@ -9,7 +9,6 @@
     "clientTheme": "none",
     "clientThemeVariant": "primary",
     "creationTimestamp": 1594452153587,
-    "databaseMigration": "loader",
     "databaseType": "cassandra",
     "dtoSuffix": "DTO",
     "enableTranslation": true,
@@ -21,6 +20,6 @@
     "packageName": "tech.jhipster.sample",
     "serverPort": "8080",
     "serviceDiscoveryType": "no",
-    "testFrameworks": ["gatling", "cypress"]
+    "testFrameworks": ["gatling", "playwright"]
   }
 }

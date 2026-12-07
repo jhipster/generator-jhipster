@@ -1,0 +1,13 @@
+{
+  "include": [
+    {
+      "name": "ngx-mongodb",
+      "entity": "mongodb",
+      "os": "ubuntu-22.04"
+    },
+    {
+      "name": "ngx-cassandra",
+      "entity": "cassandra"
+    }
+  ]
+}

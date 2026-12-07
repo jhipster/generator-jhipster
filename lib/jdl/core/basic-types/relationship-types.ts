@@ -16,11 +16,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { camelCase, upperFirst } from 'lodash-es';
+import { camelCase, upperFirst } from '../../../utils/string-utils.ts';
+import type { JDLRelationshipType } from '../parsing/index.ts';
 
-import { type JDLRelationshipType, type RelationshipType, relationshipTypes } from './relationships.ts';
+import { type RelationshipType, relationshipTypes } from './relationships.ts';
 
-export const asJdlRelationshipType = (type: RelationshipType): JDLRelationshipType => upperFirst(camelCase(type)) as JDLRelationshipType;
+export const asJdlRelationshipType = (type: RelationshipType | JDLRelationshipType): JDLRelationshipType =>
+  upperFirst(camelCase(type)) as JDLRelationshipType;
 
 export const relationshipTypeExists = (relationship: JDLRelationshipType) => Object.values(relationshipTypes).includes(relationship);
 

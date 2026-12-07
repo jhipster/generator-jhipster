@@ -17,13 +17,13 @@
  * limitations under the License.
  */
 
-import { after, beforeEach, describe, expect, it } from 'esmocha';
+import { after, beforeEach, describe, expect, it } from 'expect-node';
 import fs from 'node:fs';
 
 import helpers from 'yeoman-test';
 
 import { getTestFile, parseFromContent, parseFromFiles } from '../__test-support__/index.ts';
-import type { ParsedJDLApplications } from '../types/parsed.ts';
+import type { ParsedJDLApplications } from '../parsing/index.ts';
 
 describe('jdl - JDLReader', () => {
   beforeEach(async () => {
@@ -92,7 +92,7 @@ describe('jdl - JDLReader', () => {
         it('should fail', () => {
           expect(() => {
             parseFromFiles(['test_file.jdl']);
-          }).toThrow(/but found: 'enity'/);
+          }).toThrow(/^Unknown option: enity\.\n\tat line: 1, column: 1$/);
         });
       });
       describe('when reading a single JDL file', () => {

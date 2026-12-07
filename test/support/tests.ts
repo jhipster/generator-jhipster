@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, esmocha, expect, it } from 'esmocha';
+import { before, describe, exnode, expect, it } from 'expect-node';
 import { existsSync } from 'node:fs';
 
 import { ENTITY_PRIORITY_NAMES, PRIORITY_NAMES, PRIORITY_NAMES_LIST } from '../../generators/base-application/priorities.ts';
@@ -27,13 +27,14 @@ import { WORKSPACES_PRIORITY_NAMES } from '../../generators/base-workspaces/prio
 import { GENERATOR_JHIPSTER } from '../../generators/generator-constants.ts';
 import getGenerator from '../../lib/utils/get-generator.ts';
 
-import { runResult, skipPrettierHelpers as helpers } from '#testing';
+import { defaultHelpers as helpers, runResult } from '#testing';
 
 const workspacesPriorityList = Object.values(WORKSPACES_PRIORITY_NAMES);
 
 const {
   CONFIGURING_EACH_ENTITY,
   LOADING_ENTITIES,
+  POST_LOADING_ENTITIES,
   PREPARING_EACH_ENTITY,
   PREPARING_EACH_ENTITY_FIELD,
   PREPARING_EACH_ENTITY_RELATIONSHIP,
@@ -44,17 +45,6 @@ const {
 
 export const getCommandHelpOutput = async (command?: string) => {
   return helpers.getCommandHelpOutput(command);
-};
-
-export const testOptions = (data: { generatorPath: string; customOptions: Record<string, unknown> }) => {
-  const { generatorPath, customOptions } = data;
-  before(async () => {
-    await helpers.runJHipster(generatorPath).withOptions({ ...customOptions });
-  });
-
-  it('should write options to .yo-rc.json', () => {
-    runResult.assertJsonFileContent('.yo-rc.json', { [GENERATOR_JHIPSTER]: customOptions });
-  });
 };
 
 const skipWritingPriorities = ['writing', 'writingEntities', 'postWriting', 'postWritingEntities'];
@@ -200,12 +190,18 @@ export const basicTests = (data: {
 
 export const testBlueprintSupport = (
   generatorName: string,
-  options: { skipSbsBlueprint?: boolean; entity?: boolean; bootstrapGenerator?: boolean } = {},
+  options: {
+    skipSbsBlueprint?: boolean;
+    entity?: boolean;
+    bootstrapGenerator?: boolean;
+    /** A generator only a side-by-side blueprint complements, which a blueprint replacing it fails. */
+    sbsBlueprintOnly?: boolean;
+  } = {},
 ) => {
   if (typeof options === 'boolean') {
     options = { skipSbsBlueprint: options };
   }
-  const { skipSbsBlueprint = false, entity = false, bootstrapGenerator = false } = options;
+  const { skipSbsBlueprint = false, entity = false, bootstrapGenerator = false, sbsBlueprintOnly = false } = options;
 
   const generatorPath = getGenerator(generatorName);
   if (!existsSync(generatorPath)) {
@@ -214,8 +210,8 @@ export const testBlueprintSupport = (
   const addSpies = (generator: CoreGenerator) => {
     const { taskPrefix = '' } = generator.features;
     const apiPrefix = taskPrefix ? '' : '_';
-    const prioritiesSpy = esmocha.fn();
-    const prioritiesTasks: Record<string, ReturnType<typeof esmocha.fn>> = {};
+    const prioritiesSpy = exnode.fn();
+    const prioritiesTasks: Record<string, ReturnType<typeof exnode.fn>> = {};
     let prioritiesCount = 0;
     [...PRIORITY_NAMES_LIST, ...workspacesPriorityList].forEach(priority => {
       let callback;
@@ -229,7 +225,7 @@ export const testBlueprintSupport = (
       }
       const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(generator), `${apiPrefix}${priority}`);
       if (property) {
-        const task = esmocha.fn();
+        const task = exnode.fn();
         prioritiesTasks[priority] = task;
         if (property.value && typeof property.value === 'function') {
           (generator as any)[`${apiPrefix}${priority}`] = () => {
@@ -250,11 +246,11 @@ export const testBlueprintSupport = (
     });
     return { prioritiesSpy, prioritiesCount, prioritiesTasks };
   };
-  describe('with blueprint', () => {
+  describe.skipIf(sbsBlueprintOnly)('with blueprint', () => {
     let spy: {
-      prioritiesSpy: ReturnType<typeof esmocha.fn>;
+      prioritiesSpy: ReturnType<typeof exnode.fn>;
       prioritiesCount: number;
-      prioritiesTasks: Record<string, ReturnType<typeof esmocha.fn>>;
+      prioritiesTasks: Record<string, ReturnType<typeof exnode.fn>>;
     };
     before(async () => {
       await helpers
@@ -272,24 +268,21 @@ export const testBlueprintSupport = (
     });
     if (bootstrapGenerator) {
       it('should call every priority', () => {
-        expect(spy.prioritiesSpy.mock.calls.length).toBe(spy.prioritiesCount);
+        expect(spy.prioritiesSpy).toHaveBeenCalledTimes(spy.prioritiesCount);
       });
     } else {
       it('should not call any priority', () => {
-        expect(spy.prioritiesSpy.mock.calls.length).toBe(0);
+        expect(spy.prioritiesSpy).not.toHaveBeenCalled();
       });
     }
   });
-  describe('with sbs blueprint', () => {
+  describe.skipIf(skipSbsBlueprint)('with sbs blueprint', () => {
     let spy: {
-      prioritiesSpy: ReturnType<typeof esmocha.fn>;
+      prioritiesSpy: ReturnType<typeof exnode.fn>;
       prioritiesCount: number;
-      prioritiesTasks: Record<string, ReturnType<typeof esmocha.fn>>;
+      prioritiesTasks: Record<string, ReturnType<typeof exnode.fn>>;
     };
-    before(async function () {
-      if (skipSbsBlueprint) {
-        this.skip();
-      }
+    before(async () => {
       const context = helpers
         .runJHipster(generatorName)
         .withMockedJHipsterGenerators()
@@ -339,54 +332,49 @@ export const testBlueprintSupport = (
       await context;
     });
     it(`should compose with jhipster-foo:${generatorName} blueprint once`, () => {
-      expect(runResult.assertGeneratorComposedOnce(`jhipster-foo-sbs:${generatorName}`));
+      runResult.assertGeneratorComposedOnce(`jhipster-foo-sbs:${generatorName}`);
     });
     it('should call every priority', () => {
-      expect(spy.prioritiesSpy.mock.calls.length).toBe(spy.prioritiesCount);
+      expect(spy.prioritiesSpy).toHaveBeenCalledTimes(spy.prioritiesCount);
     });
     [...PRIORITY_NAMES_LIST, ...workspacesPriorityList]
       .filter(priority => !Object.values(ENTITY_PRIORITY_NAMES).includes(priority as any))
       .forEach(priority => {
-        it(`should call ${priority} tasks if implemented`, function () {
+        it(`should call ${priority} tasks if implemented`, ({ skip }) => {
           if (!spy.prioritiesTasks[priority]) {
-            this.skip();
-            return;
+            skip();
           }
-          expect(spy.prioritiesTasks[priority].mock.calls.length).toBe(1);
+          expect(spy.prioritiesTasks[priority]).toHaveBeenCalledTimes(1);
         });
       });
     if (entity) {
-      [LOADING_ENTITIES, WRITING_ENTITIES, POST_WRITING_ENTITIES].forEach(priority => {
-        it(`should call ${priority} tasks once`, function () {
+      [LOADING_ENTITIES, POST_LOADING_ENTITIES, WRITING_ENTITIES, POST_WRITING_ENTITIES].forEach(priority => {
+        it(`should call ${priority} tasks once`, ({ skip }) => {
           if (!spy.prioritiesTasks[priority]) {
-            this.skip();
-            return;
+            skip();
           }
-          expect(spy.prioritiesTasks[priority].mock.calls.length).toBe(1);
+          expect(spy.prioritiesTasks[priority]).toHaveBeenCalledTimes(1);
         });
       });
       [CONFIGURING_EACH_ENTITY, PREPARING_EACH_ENTITY, POST_PREPARING_EACH_ENTITY].forEach(priority => {
-        it(`should call ${priority} tasks twice`, function () {
+        it(`should call ${priority} tasks twice`, ({ skip }) => {
           if (!spy.prioritiesTasks[priority]) {
-            this.skip();
-            return;
+            skip();
           }
-          expect(spy.prioritiesTasks[priority].mock.calls.length).toBe(2);
+          expect(spy.prioritiesTasks[priority]).toHaveBeenCalledTimes(2);
         });
       });
-      it(`should call ${PREPARING_EACH_ENTITY_FIELD} tasks 3 times`, function () {
+      it(`should call ${PREPARING_EACH_ENTITY_FIELD} tasks 3 times`, ({ skip }) => {
         if (!spy.prioritiesTasks[PREPARING_EACH_ENTITY_FIELD]) {
-          this.skip();
-          return;
+          skip();
         }
-        expect(spy.prioritiesTasks[PREPARING_EACH_ENTITY_FIELD].mock.calls.length).toBe(3);
+        expect(spy.prioritiesTasks[PREPARING_EACH_ENTITY_FIELD]).toHaveBeenCalledTimes(3);
       });
-      it(`should call ${PREPARING_EACH_ENTITY_RELATIONSHIP} tasks 3 times`, function () {
+      it(`should call ${PREPARING_EACH_ENTITY_RELATIONSHIP} tasks 3 times`, ({ skip }) => {
         if (!spy.prioritiesTasks[PREPARING_EACH_ENTITY_RELATIONSHIP]) {
-          this.skip();
-          return;
+          skip();
         }
-        expect(spy.prioritiesTasks[PREPARING_EACH_ENTITY_RELATIONSHIP].mock.calls.length).toBe(3);
+        expect(spy.prioritiesTasks[PREPARING_EACH_ENTITY_RELATIONSHIP]).toHaveBeenCalledTimes(3);
       });
     }
   });

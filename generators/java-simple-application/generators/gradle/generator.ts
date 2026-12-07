@@ -77,7 +77,7 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
   }
 
   get [BaseSimpleApplicationGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get preparing() {
@@ -92,7 +92,7 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
           gradleVersion: this.useVersionPlaceholders ? 'GRADLE_VERSION' : this.gradleVersionFromWrapper,
         });
       },
-      async verify({ application }) {
+      verify({ application }) {
         assert.equal(application.buildTool, GRADLE);
       },
       prepareConventionsPlugins({ applicationDefaults }) {
@@ -114,7 +114,7 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
             this.queueTask({
               method: () => {
                 this.editFile(gradleFile, addGradleDependenciesCallback((source as any)._gradleDependencies.sort(sortDependencies)));
-                (source as any)._gradleDependencies = [];
+                source._gradleDependencies = [];
               },
               taskName: '_persiteGradleDependencies',
               once: true,
@@ -175,7 +175,7 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
   }
 
   get [BaseSimpleApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -195,7 +195,7 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
   }
 
   get [BaseSimpleApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -212,6 +212,6 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
   }
 
   get [BaseSimpleApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

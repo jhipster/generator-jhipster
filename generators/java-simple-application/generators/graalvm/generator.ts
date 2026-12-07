@@ -21,6 +21,7 @@ import { extname } from 'node:path';
 import { passthrough } from '@yeoman/transform';
 import { isFileStateDeleted, isFileStateModified } from 'mem-fs-editor/state';
 
+import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import { JavaApplicationGenerator } from '../../../java/generator.ts';
 import { addJavaAnnotation } from '../../../java/support/add-java-annotation.ts';
 import type { Application as LanguagesApplication } from '../../../languages/index.ts';
@@ -36,6 +37,7 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
 
     if (!this.delegateToBlueprint) {
       await this.dependsOnBootstrap('java');
+      await this.dependsOnJHipster('jhipster:java-simple-application:build-tool');
     }
   }
 
@@ -50,7 +52,7 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
       load({ application }) {
         this.loadJavaDependenciesFromGradleCatalog(application.javaDependencies);
       },
-      async packageJson({ application }) {
+      packageJson({ application }) {
         const { buildToolGradle, packageJsonScripts } = application;
         const scripts =
           buildToolGradle ?
@@ -64,7 +66,7 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
               'native-package-dev': './mvnw package -B -ntp -Pnative,dev,webapp -DskipTests',
               'native-start': './target/native-executable --spring.profiles.active=e2e,secret-samples,prod',
             };
-        Object.assign(packageJsonScripts, {
+        mutateDefaults(packageJsonScripts, {
           'native-e2e': 'concurrently -k -s first -n application,e2e -c red,blue npm:native-start npm:e2e:headless',
           ...scripts,
         });
@@ -73,13 +75,13 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get default() {
     return this.asDefaultTaskGroup({
       // workaround for https://github.com/spring-projects/spring-boot/issues/32195
-      async disabledInAotModeAnnotation({ application }) {
+      disabledInAotModeAnnotation({ application }) {
         this.queueTransformStream(
           {
             name: 'adding @DisabledInAotMode annotations',
@@ -104,7 +106,7 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.DEFAULT]() {
-    return this.delegateTasksToBlueprint(() => this.default);
+    return this.default;
   }
 
   get writing() {
@@ -127,12 +129,12 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
-      async customizeGradle({ application, source }) {
+      customizeGradle({ application, source }) {
         const { buildToolGradle, javaDependencies } = application;
         if (!buildToolGradle) return;
 
@@ -146,7 +148,7 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
         source.applyFromGradle!({ script: 'gradle/native.gradle' });
       },
 
-      async customizeMaven({ application, source }) {
+      customizeMaven({ application, source }) {
         const { buildToolMaven, reactive, databaseTypeSql, javaDependencies, graalvmReachabilityMetadata } = application;
         if (!buildToolMaven) return;
         const { nativeLanguageDefinition, languagesDefinition } = application as unknown as LanguagesApplication;
@@ -167,6 +169,6 @@ export default class GraalvmGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

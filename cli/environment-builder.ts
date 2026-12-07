@@ -16,60 +16,82 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import assert from 'node:assert';
 import { existsSync } from 'node:fs';
-import path, { join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { QueuedAdapter } from '@yeoman/adapter';
 import chalk from 'chalk';
-import { cloneDeep, mergeWith } from 'lodash-es';
-import Environment from 'yeoman-environment';
+import cloneDeep from 'lodash-es/cloneDeep.js';
+import mergeWith from 'lodash-es/mergeWith.js';
+import Environment, { type Store } from 'yeoman-environment';
 
 import BaseGenerator from '../generators/base/index.ts';
 import { type Blueprint, mergeBlueprints, parseBlueprintInfo } from '../generators/base/internal/index.ts';
 import { getPackageRoot, getSourceRoot, isDistFolder } from '../lib/index.ts';
+import { GeneratorsResolver, type LookupBlueprintsOptions } from '../lib/resolver/blueprints.ts';
+import { getJHipsterStore } from '../lib/resolver/lookups.ts';
 import { createJHipsterLogger, packageNameToNamespace } from '../lib/utils/index.ts';
 import { readCurrentPathYoRcFile } from '../lib/utils/yo-rc.ts';
 
 import type { CliCommand } from './types.d.ts';
-import { CLI_NAME, logger } from './utils.ts';
+import { logger } from './utils.ts';
 
-const jhipsterDevBlueprintPath =
-  process.env.JHIPSTER_DEV_BLUEPRINT === 'true' ? path.join(import.meta.dirname, '../.blueprint') : undefined;
+/**
+ * The checkout of a blueprint in development, in `JHIPSTER_DEV_PATH`: its generators are looked up, its `.blueprint` is
+ * the dev blueprint. Given by the developer, like `JHIPSTER_DEV_BLUEPRINT`, `--disable-blueprints` does not affect it.
+ */
+const jhipsterDevPath = process.env.JHIPSTER_DEV_PATH ? resolve(process.env.JHIPSTER_DEV_PATH) : undefined;
+/** The dev blueprint: the `.blueprint` of `JHIPSTER_DEV_PATH`, else the one of generator-jhipster with `JHIPSTER_DEV_BLUEPRINT=true`. */
+const getJHipsterDevBlueprintPath = (): string | undefined => {
+  if (jhipsterDevPath) {
+    return join(jhipsterDevPath, '.blueprint');
+  }
+  return process.env.JHIPSTER_DEV_BLUEPRINT === 'true' ? join(import.meta.dirname, '../.blueprint') : undefined;
+};
+const jhipsterDevBlueprintPath = getJHipsterDevBlueprintPath();
 const devBlueprintNamespace = '@jhipster/jhipster-dev';
 const localBlueprintNamespace = '@jhipster/jhipster-local';
-const customizeNestedNamespace = (ns?: string) => ns?.replaceAll(':generators:', ':');
-
-// Support nested generators.
-export const generatorsLookup = ['generators', 'generators/*/generators'];
 // Local and dev blueprints generators.
-const localBlueprintGeneratorsLookup = ['.', './*/generators'];
-// Lookup for source or built generators depending on the files being used.
-export const jhipsterGeneratorsLookup = isDistFolder() ? generatorsLookup.map(lookup => `dist/${lookup}`) : generatorsLookup;
-// Lookup for source and built generators.
-const packagedGeneratorsLookup = generatorsLookup.flatMap(lookup => [`dist/${lookup}`, lookup]);
+const localBlueprintGeneratorsLookup = ['.'];
 
-const defaultLookupOptions = Object.freeze({
-  lookups: packagedGeneratorsLookup,
-  customizeNamespace: customizeNestedNamespace,
-});
+/** The `cli/commands` file a blueprint declares its commands in, if any. */
+const blueprintCommandsFile = (packagePath: string | undefined): string | undefined =>
+  ['.js', '.cjs', '.mjs', '.ts', '.cts', '.mts'].map(extension => `${packagePath}/cli/commands${extension}`).find(file => existsSync(file));
 
 type EnvironmentOptions = ConstructorParameters<typeof Environment>[0];
 
+/**
+ * Options used to lookup and load generators, blueprints and shared options.
+ */
+export type PrepareOptions = {
+  blueprints?: Record<string, string | undefined>;
+  lookups?: Parameters<Environment['lookup']>[0][];
+  devBlueprintPath?: string;
+  /**
+   * Disables the blueprints that come from the working directory: the declared ones and the local `.blueprint`.
+   * The dev blueprint (`JHIPSTER_DEV_BLUEPRINT`) is deliberately not affected — it is the generator's own code
+   * rather than the project's, and CI relies on it.
+   * The CLI resolves this from the `--disable-blueprints` flag and the invoked command; defaults to `false`.
+   */
+  disableBlueprints?: boolean;
+};
+
 const createEnvironment = (options: EnvironmentOptions = {}) => {
   options.adapter ??= new QueuedAdapter({ log: createJHipsterLogger() });
-  return new Environment({
-    ...options,
-    generatorLookupOptions: { ...defaultLookupOptions, ...options.generatorLookupOptions },
-  });
+  // The environment works on a clone of the store, the jhipster store unless the caller passes one.
+  return new Environment({ ...options, store: options.store ?? getJHipsterStore() });
 };
 
 export default class EnvironmentBuilder {
   env: Environment;
+  store: Store;
+  /** Resolves the generators in the store of the environment. */
+  resolver: GeneratorsResolver;
   devBlueprintPath?: string;
   localBlueprintPath?: string;
   localBlueprintExists?: boolean;
+  disableBlueprints?: boolean;
   _blueprintsWithVersion: Record<string, string | undefined> = {};
 
   /**
@@ -96,8 +118,8 @@ export default class EnvironmentBuilder {
   /**
    * Creates a new EnvironmentBuilder with a new Environment and load jhipster, blueprints and sharedOptions.
    */
-  static async createDefaultBuilder(...args: Parameters<typeof EnvironmentBuilder.create>): Promise<EnvironmentBuilder> {
-    return EnvironmentBuilder.create(...args).prepare();
+  static async createDefaultBuilder(options?: EnvironmentOptions, prepareOptions?: PrepareOptions): Promise<EnvironmentBuilder> {
+    return EnvironmentBuilder.create(options).prepare(prepareOptions);
   }
 
   static async run(
@@ -119,29 +141,38 @@ export default class EnvironmentBuilder {
    */
   constructor(env: Environment) {
     this.env = env;
+    // The store the environment works on, a clone of the one it was given: the environment does not expose it.
+    this.store = (env as unknown as { store: Store }).store;
+    this.resolver = new GeneratorsResolver({ store: this.store });
   }
 
-  async prepare({
-    blueprints,
-    lookups,
-    devBlueprintPath = jhipsterDevBlueprintPath,
-  }: {
-    blueprints?: Record<string, string | undefined>;
-    lookups?: Parameters<Environment['lookup']>[0][];
-    devBlueprintPath?: string;
-  } = {}) {
+  /**
+   * The generators store of the environment: jhipster generators, blueprints and whatever else it looked up.
+   */
+  getStore(): Store {
+    return this.store;
+  }
+
+  async prepare({ blueprints, lookups, devBlueprintPath = jhipsterDevBlueprintPath, disableBlueprints = false }: PrepareOptions = {}) {
+    this.disableBlueprints = disableBlueprints;
     const devBlueprintEnabled = devBlueprintPath && existsSync(devBlueprintPath);
     this.env.sharedOptions.devBlueprintEnabled = devBlueprintEnabled;
     this.devBlueprintPath = devBlueprintEnabled ? devBlueprintPath : undefined;
-    this.localBlueprintPath = path.join(process.cwd(), '.blueprint');
-    this.localBlueprintExists = this.localBlueprintPath !== this.devBlueprintPath && existsSync(this.localBlueprintPath);
+    this.localBlueprintPath = join(process.cwd(), '.blueprint');
+    // A local `.blueprint` is code from the working directory that is composed and executed without being
+    // declared anywhere. `--disable-blueprints` must therefore also disable it, not only declared blueprints.
+    this.localBlueprintExists =
+      !this.disableBlueprints && this.localBlueprintPath !== this.devBlueprintPath && existsSync(this.localBlueprintPath);
 
-    await this._lookupJHipster();
-    await this._lookupLocalBlueprint();
-    await this._lookupDevBlueprint();
+    this._lookupJHipster({ onlyMissing: true });
+    this._lookupLocalBlueprint();
+    this._lookupDevBlueprint();
     this._loadBlueprints(blueprints);
-    await this._lookups(lookups);
-    await this._lookupBlueprints();
+    this._lookups(lookups);
+    if (jhipsterDevPath) {
+      this._lookups([{ packagePaths: [jhipsterDevPath] }]);
+    }
+    this._lookupBlueprints();
     await this._loadSharedOptions();
     return this;
   }
@@ -165,29 +196,20 @@ export default class EnvironmentBuilder {
       .join(',');
   }
 
-  async updateJHipsterGenerators() {
-    await this._lookupJHipster();
-    await this._lookupDevBlueprint();
+  updateJHipsterGenerators() {
+    this._lookupJHipster();
+    this._lookupDevBlueprint();
   }
 
   /**
    * @private
    * Lookup current jhipster generators.
    */
-  async _lookupJHipster() {
-    // Register jhipster generators.
-    const generators = await this.env.lookup({
-      packagePaths: [getPackageRoot()],
-      lookups: jhipsterGeneratorsLookup,
-    });
-
-    generators.forEach(generator => {
-      // Verify jhipster generators namespace.
-      assert(
-        generator.namespace.startsWith(`${CLI_NAME}:`),
-        `Error on the registered namespace ${generator.namespace}, make sure your folder is called generator-jhipster.`,
-      );
-    });
+  _lookupJHipster({ onlyMissing = false }: { onlyMissing?: boolean } = {}) {
+    // Register jhipster generators, a clone of the jhipster store has them.
+    if (!onlyMissing || !this.store.getPackagesNS().includes('jhipster')) {
+      this.resolver.lookupJHipster();
+    }
 
     // TODO: remove aliases in JHipster 10
     for (const [alias, gen] of [
@@ -222,36 +244,39 @@ export default class EnvironmentBuilder {
     return this;
   }
 
-  async _lookupLocalBlueprint(): Promise<this> {
+  _lookupLocalBlueprint(): this {
     if (this.localBlueprintExists) {
-      // Register jhipster generators.
-      const generators = await this.env.lookup({
+      // A `.blueprint` folder is named after the local blueprint, even with a package name of its own.
+      const missing = this.resolver.lookupBlueprints([localBlueprintNamespace], {
         packagePaths: [this.localBlueprintPath!],
         lookups: localBlueprintGeneratorsLookup,
-        customizeNamespace: ns => customizeNestedNamespace(ns)?.replace('.blueprint', '@jhipster/jhipster-local'),
+        usePackageName: false,
+        customizeNamespace: ns => ns?.replace('.blueprint', localBlueprintNamespace),
       });
-      if (generators.length > 0) {
+      if (missing.length === 0) {
         this.env.sharedOptions.composeWithLocalBlueprint = true;
       }
     }
     return this;
   }
 
-  async _lookupDevBlueprint(): Promise<this> {
+  _lookupDevBlueprint(): this {
     if (this.devBlueprintPath) {
-      // Register jhipster generators.
-      await this.env.lookup({
+      // Looked up again for the generators it creates, see `updateJHipsterGenerators`.
+      this.resolver.lookupBlueprints([devBlueprintNamespace], {
         packagePaths: [this.devBlueprintPath],
         lookups: localBlueprintGeneratorsLookup,
-        customizeNamespace: ns => customizeNestedNamespace(ns)?.replace('.blueprint', '@jhipster/jhipster-dev'),
+        usePackageName: false,
+        customizeNamespace: ns => ns?.replace('.blueprint', devBlueprintNamespace),
+        force: true,
       });
     }
     return this;
   }
 
-  async _lookups(lookups: Parameters<Environment['lookup']>[0][] = []): Promise<this> {
+  _lookups(lookups: Parameters<Environment['lookup']>[0][] = []): this {
     for (const lookup of lookups) {
-      await this.env.lookup(lookup);
+      this.resolver.lookup(lookup);
     }
     return this;
   }
@@ -261,6 +286,12 @@ export default class EnvironmentBuilder {
    * Load blueprints from argv, .yo-rc.json.
    */
   _loadBlueprints(blueprints: Record<string, string | undefined> | undefined): this {
+    if (this.disableBlueprints) {
+      // Blueprints are executable npm packages: when disabled, none must be loaded, resolved, installed or executed.
+      // This has to short-circuit here, before lookup/install, not only at generator composition time.
+      this._blueprintsWithVersion = {};
+      return this;
+    }
     this._blueprintsWithVersion = {
       ...this._getAllBlueprintsWithVersion(),
       ...blueprints,
@@ -272,28 +303,21 @@ export default class EnvironmentBuilder {
    * @private
    * Lookup current loaded blueprints.
    */
-  async _lookupBlueprints(options: Parameters<Environment['lookup']>[0] = {}) {
-    const missingBlueprints = Object.keys(this._blueprintsWithVersion).filter(
-      blueprint => !this.env.isPackageRegistered(packageNameToNamespace(blueprint)),
-    );
-
-    if (missingBlueprints?.length) {
-      // Lookup for blueprints.
-      await this.env.lookup({
-        ...options,
-        filterPaths: true,
-        packagePatterns: missingBlueprints,
-        lookups: packagedGeneratorsLookup,
-      });
-    }
+  _lookupBlueprints(options: Pick<LookupBlueprintsOptions, 'localOnly' | 'npmPaths'> = {}) {
+    const blueprints = Object.keys(this._blueprintsWithVersion);
+    // The blueprints are declared by their package name.
+    this.resolver.lookupBlueprints(blueprints.map(packageNameToNamespace), {
+      ...options,
+      packagePatterns: blueprints,
+    });
     return this;
   }
 
   /**
    * Lookup for generators.
    */
-  async lookupGenerators(generators: string[], options: Parameters<Environment['lookup']>[0] = {}): Promise<this> {
-    await this.env.lookup({ filterPaths: true, ...options, packagePatterns: generators });
+  lookupGenerators(generators: string[], options: Parameters<Environment['lookup']>[0] = {}): this {
+    this.resolver.lookup({ filterPaths: true, ...options, packagePatterns: generators });
     return this;
   }
 
@@ -319,9 +343,11 @@ export default class EnvironmentBuilder {
     if (this.devBlueprintPath) {
       blueprintsPackagePath ??= [];
       blueprintsPackagePath.push([devBlueprintNamespace, this.devBlueprintPath]);
-      if (this.localBlueprintExists) {
-        blueprintsPackagePath.push([localBlueprintNamespace, this.localBlueprintPath]);
-      }
+    }
+    // The commands the local blueprint of the project declares, with or without the dev blueprint.
+    if (this.localBlueprintExists && blueprintCommandsFile(this.localBlueprintPath)) {
+      blueprintsPackagePath ??= [];
+      blueprintsPackagePath.push([localBlueprintNamespace, this.localBlueprintPath]);
     }
     return this._getBlueprintCommands(blueprintsPackagePath);
   }
@@ -343,9 +369,11 @@ export default class EnvironmentBuilder {
     if (indexOfBlueprintArgv > -1) {
       blueprintNames.push(process.argv[indexOfBlueprintArgv + 1]);
     }
-    const indexOfBlueprintsArgv = process.argv.indexOf('--blueprints');
-    if (indexOfBlueprintsArgv > -1) {
-      blueprintNames.push(...process.argv[indexOfBlueprintsArgv + 1].split(','));
+    for (const option of ['--blueprints', '--global-blueprints']) {
+      const indexOfBlueprintsArgv = process.argv.indexOf(option);
+      if (indexOfBlueprintsArgv > -1) {
+        blueprintNames.push(...process.argv[indexOfBlueprintsArgv + 1].split(','));
+      }
     }
     if (!blueprintNames.length) {
       return [];
@@ -394,7 +422,7 @@ export default class EnvironmentBuilder {
     );
 
     const blueprintsToInstall = Object.entries(blueprints)
-      .filter(([blueprint, _version]) => {
+      .filter(([blueprint]) => {
         const namespace = packageNameToNamespace(blueprint);
         return !this.env.getPackagePath(namespace);
       })
@@ -410,7 +438,7 @@ export default class EnvironmentBuilder {
       await this.env.installLocalGenerators(blueprintsToInstall);
     }
 
-    return Object.entries(blueprints).map(([blueprint, _version]) => {
+    return Object.entries(blueprints).map(([blueprint]) => {
       const namespace = packageNameToNamespace(blueprint);
       const packagePath = this.env.getPackagePath(namespace);
       if (!packagePath) {
@@ -436,15 +464,11 @@ export default class EnvironmentBuilder {
     }
     let result: Record<string, CliCommand> = {};
     for (const [blueprint, packagePath] of blueprintPackagePaths) {
-      let blueprintCommand: Record<string, CliCommand>;
-      const blueprintCommandFile = `${packagePath}/cli/commands`;
-      const blueprintCommandExtension = ['.js', '.cjs', '.mjs', '.ts', '.cts', '.mts'].find(extension =>
-        existsSync(`${blueprintCommandFile}${extension}`),
-      );
-      if (blueprintCommandExtension) {
-        const blueprintCommandsUrl = pathToFileURL(resolve(`${blueprintCommandFile}${blueprintCommandExtension}`));
+      const commandsFile = blueprintCommandsFile(packagePath);
+      if (commandsFile) {
+        const blueprintCommandsUrl = pathToFileURL(resolve(commandsFile));
         try {
-          blueprintCommand = (await import(blueprintCommandsUrl.href)).default;
+          const blueprintCommand: Record<string, CliCommand> = (await import(blueprintCommandsUrl.href)).default;
           const blueprintCommands = cloneDeep(blueprintCommand);
           Object.entries(blueprintCommands).forEach(([_command, commandSpec]) => {
             commandSpec.blueprint ??= blueprint;
@@ -452,13 +476,13 @@ export default class EnvironmentBuilder {
           result = { ...result, ...blueprintCommands };
         } catch {
           const msg = `Error parsing custom commands found within blueprint: ${blueprint} at ${blueprintCommandsUrl}`;
-          /* eslint-disable no-console */
-          console.info(`${chalk.green.bold('INFO!')} ${msg}`);
+          // eslint-disable-next-line no-console
+          console.error(`${chalk.green.bold('INFO!')} ${msg}`);
         }
       } else {
         const msg = `No custom commands found within blueprint: ${blueprint} at ${packagePath}`;
-        /* eslint-disable no-console */
-        console.info(`${chalk.green.bold('INFO!')} ${msg}`);
+        // eslint-disable-next-line no-console
+        console.error(`${chalk.green.bold('INFO!')} ${msg}`);
       }
     }
     return result;
@@ -490,14 +514,15 @@ export default class EnvironmentBuilder {
         const baseExtension = ['.js', '.cjs', '.mjs'].find(extension => existsSync(resolve(`${sharedOptionsBase}${extension}`)));
         if (baseExtension) {
           const { default: opts } = await import(pathToFileURL(resolve(`${sharedOptionsBase}${baseExtension}`)).href);
-          /* eslint-disable no-console */
           if (msg) {
+            // eslint-disable-next-line no-console
             console.info(`${chalk.green.bold('INFO!')} ${msg}`);
           }
           return opts;
         }
       } catch (e) {
         if (errorMsg) {
+          // eslint-disable-next-line no-console
           console.info(`${chalk.green.bold('INFO!')} ${errorMsg}`, e);
         }
       }

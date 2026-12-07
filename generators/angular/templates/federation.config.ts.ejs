@@ -16,7 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { mappingsFromWorkspace, share, shareAll, withNativeFederation } from '@angular-architects/native-federation/config';
+import { fromPackageJson, mappingsFromWorkspace, share, withNativeFederation } from '@angular-architects/native-federation/config';
 
 const singleton = { singleton: true, strictVersion: true, requiredVersion: 'auto', includeSecondaries: false };
 
@@ -33,48 +33,42 @@ const shareDayjs = (locales: string[]) =>
     ),
   );
 
-<%_ if (enableTranslation) { _%>
-// Angular locales are loaded dynamically by the translation loader.
-// Unlike shareAngularLocales(), the entry points are inferred by node resolution, so hoisted node_modules (npm workspaces) work.
+// The Angular locale app.ts registers, and the ones the translation loader loads dynamically. Every subpath of the shared
+// @angular/common is external, so a locale must be shared too; app.ts is not an exposed module, the unused dependencies
+// scan starts from, so the locale opts out of it (keepAll), skipping the secondaries of @angular/common it would expand.
+// The entry points are inferred by node resolution, so hoisted node_modules (npm workspaces) work.
 const shareAngularLocales = (locales: string[]) =>
   share(
     Object.fromEntries(
       locales.map(locale => [
         `@angular/common/locales/${locale}`,
-        singleton,
+        { ...singleton, includeSecondaries: { keepAll: true, skip: [`@angular/common/locales/${locale}/*`] } },
       ]),
     ),
   );
 
-<%_ } _%>
 export default withNativeFederation({
   name: '<%- lowercaseBaseName.replaceAll('-', '_') %>',
 
 <%_ if (applicationTypeMicroservice || exposeMicrofrontend) { _%>
   exposes: {
-    './entity-navbar-items': './<%- this.relativeDir(clientRootDir, clientSrcDir) %>app/entities/entity-navbar-items.ts',
-    './entity-routes': './<%- this.relativeDir(clientRootDir, clientSrcDir) %>app/entities/entity.routes.ts',
+    './entity-navbar-items': './<%- relativeDir(clientRootDir, clientSrcDir) %>app/entities/entity-navbar-items.ts',
+    './entity-routes': './<%- relativeDir(clientRootDir, clientSrcDir) %>app/entities/entity.routes.ts',
   <%_ if (enableTranslation) { _%>
-    './i18n': './<%- this.relativeDir(clientRootDir, clientI18nDir) %>index.ts',
+    './i18n': './<%- relativeDir(clientRootDir, clientI18nDir) %>index.ts',
   <%_ } _%>
     // jhipster-needle-expose
   },
 
 <%_ } _%>
   shared: {
-    ...shareAll(
-      { singleton: true, strictVersion: true, requiredVersion: 'auto' },
-      {
-        overrides: {
-          // includeSecondaries is an opt-out of ignoreUnusedDeps, so all of @angular/core is shared to prevent mismatches.
-          '@angular/core': { singleton: true, strictVersion: true, requiredVersion: 'auto', includeSecondaries: { keepAll: true } },
-        },
-      },
-    ),
+    // includeSecondaries is an opt-out of ignoreUnusedDeps: every Angular package is shared whole, so the gateway and the
+    // microfrontends publish the same entry points and a remote never loads its own Angular for one the build does not import.
+    ...fromPackageJson({ singleton: true, strictVersion: true, requiredVersion: 'auto' })
+      .patch(['@angular/*'], { includeSecondaries: { keepAll: true } })
+      .get(),
     ...shareDayjs([<%- [...new Set(languagesDefinition.map(lang => lang.dayjsLocale))].map(locale => `'${locale}'`).join(', ') %>]),
-<%_ if (enableTranslation) { _%>
-    ...shareAngularLocales([<%- languagesDefinition.filter(lang => lang.angularLocale).map(lang => `'${lang.angularLocale}'`).join(', ') %>]),
-<%_ } _%>
+    ...shareAngularLocales([<%- [angularLocaleId].concat(languagesDefinition.map(lang => lang.angularLocale)).filter((locale, index, locales) => locale && locales.indexOf(locale) === index).map(locale => `'${locale}'`).join(', ') %>]),
   },
 
   // Application modules shared as singletons across the gateway and the microfrontends, see tsconfig.json paths.
@@ -109,5 +103,7 @@ export default withNativeFederation({
     // Application modules are not versioned libraries.
     mappingVersion: false,
     denseChunking: true,
+    // remoteEntry.json lists the entry points of each shared package under the package, which the orchestrator shares as a whole.
+    denseExternals: true,
   },
 });

@@ -16,10 +16,59 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { Application as ClientApplication } from '../client/types.d.ts';
+import type {
+  Application as ClientApplication,
+  Entity as ClientEntity,
+  Field as ClientField,
+  Relationship as ClientRelationship,
+} from '../client/types.d.ts';
 
 import type { VueAddedApplicationProperties } from './application.ts';
 
-export type { Config, Entity, Features, Field, Options, Relationship, Source } from '../client/types.d.ts';
+export type { Config, Features, Options, Relationship, Source } from '../client/types.d.ts';
+
+/** A client constant backing the values of a `clientConstantsAsValues` field. */
+export type VueFieldClientConstant = {
+  /** Import statement of the constant. */
+  vueConstantImport: string;
+  /** Expression that evaluates to the list of values. */
+  vueConstantValues: string;
+};
+
+export type Field = ClientField & {
+  vueFieldClientConstant?: VueFieldClientConstant;
+  /** The validation pattern of the field, as the content of a single-quoted string. */
+  fieldValidateRulesPatternVue?: string;
+  /** A TypeScript expression of a value failing a validation of the field other than required. */
+  vueInvalidValue?: string;
+  /** The rules of the field for useEntityValidation, as a TypeScript object literal. */
+  vueValidationRules?: string;
+};
+
+export interface Entity<F extends ClientField = Field, R extends ClientRelationship = ClientRelationship> extends ClientEntity<F, R> {
+  /** The authorities of the routes that change the entity, as a list of string literals. */
+  entityVueAuthorities?: string;
+  /** The authorities of the routes that read the entity, as a list of string literals. */
+  entityVueReadAuthorities?: string;
+  /** Whether a field of the update form is an Instant or a ZonedDateTime. */
+  vueFormTimeFields?: boolean;
+  /** The fields of the update form whose constants it edits as a collection, with a multiple select. */
+  vueEditableCollectionFields?: F[];
+  /**
+   * The collections the update form edits, the fields of vueEditableCollectionFields and the persistable collection
+   * relationships, each one read by its propertyName: the server gives null for one without values, the form edits an array.
+   */
+  vueEditableCollections?: (F | R)[];
+  /** The relationships the update form shows, validates and loads the options of: the persistable ones, embedded entities left out. */
+  vueFormRelationships?: R[];
+  /** The properties of the update form, its fields and the relationships of vueFormRelationships, whose server errors it shows. */
+  vueServerErrorProperties?: string[];
+  /** The sample with the data of every field, its dates written as the strings of the server like the model types them. */
+  vueTsSampleWithFullData?: string;
+  /** The sample with the data of the required fields, its dates written as the strings of the server. */
+  vueTsSampleWithRequiredData?: string;
+  /** The sample with the data of some fields, its dates written as the strings of the server. */
+  vueTsSampleWithPartialData?: string;
+}
 
 export type Application = ClientApplication & VueAddedApplicationProperties;

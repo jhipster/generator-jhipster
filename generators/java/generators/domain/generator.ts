@@ -58,7 +58,7 @@ export default class DomainGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
@@ -69,15 +69,26 @@ export default class DomainGenerator extends JavaApplicationGenerator {
         }
       },
       prepareEntity({ entity, field }) {
-        if (entity.dtoMapstruct || entity.builtIn) {
+        if (entity.dtoMapstruct || entity.builtInUser || entity.builtInAuthority) {
           field.propertyDtoJavaType = field.fieldTypeBlobContent === 'text' ? 'String' : field.fieldType;
+        }
+      },
+      normalizeMapstructExpression({ field }) {
+        const expression: string | undefined = field.mapstructExpression;
+        if (expression) {
+          // The expression is written inside a java string literal.
+          // A JDL gives the expression as written in java, so its backslashes and quotes are escaped.
+          // An expression with an escaped quote is a java string literal already, as in the entity files of a JDL imported before
+          // the JDL unescaped its strings, or in a copy of `jhipster info`: every quote is escaped exactly once.
+          field.mapstructExpression =
+            expression.includes('\\"') ? expression.replace(/\\*"/g, '\\"') : expression.replace(/[\\"]/g, '\\$&');
         }
       },
     });
   }
 
   get [JavaApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get preparingEachEntityRelationship() {
@@ -97,7 +108,7 @@ export default class DomainGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
   }
 
   get postPreparingEachEntity() {
@@ -115,7 +126,7 @@ export default class DomainGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.postPreparingEachEntity);
+    return this.postPreparingEachEntity;
   }
 
   get writing() {
@@ -134,7 +145,7 @@ export default class DomainGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -176,7 +187,7 @@ export default class DomainGenerator extends JavaApplicationGenerator {
   }
 
   get [JavaApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -186,7 +197,7 @@ export default class DomainGenerator extends JavaApplicationGenerator {
           ruleId: 'S7027-domain',
           ruleKey: 'javaarchitecture:S7027',
           resourceKey: `${application.javaPackageSrcDir}domain/**/*`,
-          comment: 'Rule https://rules.sonarsource.com/java/RSPEC-7027 is ignored for entities',
+          comment: 'Rule java:S7027 is ignored for entities',
         });
 
         // TODO improve comment
@@ -194,13 +205,13 @@ export default class DomainGenerator extends JavaApplicationGenerator {
           ruleId: 'S3437',
           ruleKey: 'squid:S3437',
           resourceKey: `${application.javaPackageSrcDir}**/*`,
-          comment: 'Rule https://rules.sonarsource.com/java/RSPEC-3437 is ignored',
+          comment: 'Rule java:S3437 is ignored',
         });
       },
     });
   }
 
   get [JavaApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

@@ -16,19 +16,39 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import React from 'react';
-import { render } from '@testing-library/react';
-import { Provider } from 'react-redux';
+import { beforeEach, describe, expect, it<%- enableTranslation ? ', onTestFinished' : '' %><%- (applicationTypeGateway && microfrontend) || enableTranslation ? ', vi' : '' %> } from 'vitest';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it<%- applicationTypeGateway && microfrontend ? ', vi' : '' %> } from 'vitest';
+
+import { act, <%- enableTranslation ? 'fireEvent, ' : '' %>render<%- enableTranslation ? ', waitFor' : '' %> } from '@testing-library/react';
+import { Provider } from 'react-redux';
 
 import initStore from 'app/config/store';
+import { hideLoading, showLoading } from 'app/shared/reducers/loading-bar';
+<%_ if (enableTranslation) { _%>
+import { setLocale } from 'app/shared/reducers/locale';
+import { clearStoredLocale, getStoredLocale } from 'app/shared/util/locale-storage';
+<%_ } _%>
+
 import Header from './header';
 <%_ if (applicationTypeGateway && microfrontend) { _%>
 
 vi.mock('@module-federation/runtime', () => ({
   loadRemote: vi.fn(() => Promise.reject(new Error('Test only'))),
   init: vi.fn(),
+}));
+<%_ } _%>
+<%_ if (enableTranslation) { _%>
+
+// Two languages show the menu of the languages, whatever the languages of the application.
+vi.mock('app/config/translation', async importOriginal => ({
+  ...(await importOriginal<typeof import('app/config/translation')>()),
+  languages: { aa: { name: 'Language A' }, bb: { name: 'Language B' } },
+  locales: ['aa', 'bb'],
+}));
+
+vi.mock('app/shared/reducers/locale', async importOriginal => ({
+  ...(await importOriginal<typeof import('app/shared/reducers/locale')>()),
+  setLocale: vi.fn(() => ({ type: 'test/setLocale' })),
 }));
 <%_ } _%>
 
@@ -38,7 +58,7 @@ describe('Header', () => {
     isAuthenticated: true,
     isAdmin: true,
 <%_ if (enableTranslation) { _%>
-    currentLocale: 'en',
+    currentLocale: 'aa',
 <%_ } _%>
     ribbonEnv: 'dev',
     isInProduction: false,
@@ -134,4 +154,56 @@ describe('Header', () => {
     // Find AccountMenu component
     expect(html).toContain('account-menu');
   });
+
+  it('should follow the requests in progress with the loading bar', () => {
+    const store = initStore();
+    store.dispatch(showLoading());
+    const { container } = render(
+      <Provider store={store}>
+        <MemoryRouter>
+          <Header {...prodProps} />
+        </MemoryRouter>
+      </Provider>,
+    );
+    act(() => {
+      store.dispatch(hideLoading());
+    });
+
+    expect(store.getState().loadingBar.count).toBe(0);
+    expect(container.querySelector('.loading-bar')).not.toBeNull();
+  });
+<%_ if (enableTranslation) { _%>
+
+  it('should change the language from the locale menu', async () => {
+    onTestFinished(clearStoredLocale);
+    const { container } = render(
+      <Provider store={initStore()}>
+        <MemoryRouter>
+          <Header {...prodProps} currentLocale="" />
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    fireEvent.click(container.querySelector('[data-cy="languageMenu"] .dropdown-toggle')!);
+    await waitFor(() => expect(container.querySelector('[data-cy="language-aa"]')).not.toBeNull());
+    expect(container.querySelector('[data-cy="language-aa"]')!.textContent).toBe('Language A');
+    expect(container.querySelector('[data-cy="language-bb"]')!.textContent).toBe('Language B');
+    fireEvent.click(container.querySelector('[data-cy="language-bb"]')!);
+
+    expect(getStoredLocale()).toBe('bb');
+    expect(setLocale).toHaveBeenCalledWith('bb');
+  });
+
+  it('should show the name of the current language in the locale menu', () => {
+    const { container } = render(
+      <Provider store={initStore()}>
+        <MemoryRouter>
+          <Header {...prodProps} />
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(container.querySelector('[data-cy="languageMenu"] .dropdown-toggle')!.textContent).toContain('Language A');
+  });
+<%_ } _%>
 });

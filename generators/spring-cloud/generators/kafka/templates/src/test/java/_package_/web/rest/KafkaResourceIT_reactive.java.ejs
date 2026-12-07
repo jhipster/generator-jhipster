@@ -21,7 +21,7 @@ package <%- packageName %>.web.rest;
 import <%- packageName %>.IntegrationTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
-<%_ if (authenticationUsesCsrf) { _%>
+<%_ if (serverUsesCsrf) { _%>
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.csrf;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -53,7 +53,7 @@ import org.springframework.util.MimeTypeUtils;
 @ImportAutoConfiguration(TestChannelBinderConfiguration.class)
 @ActiveProfiles({ "kafka" })
 class <%- upperFirstCamelCaseBaseName %>KafkaResourceIT {
-    private static String KAFKA_API = "/api/<%- dasherizedBaseName %>-kafka/{command}";
+    private static final String KAFKA_API = "/api/<%- dasherizedBaseName %>-kafka/{command}";
 
     @Autowired
     private WebTestClient client;
@@ -63,7 +63,7 @@ class <%- upperFirstCamelCaseBaseName %>KafkaResourceIT {
 
     @Autowired
     private OutputDestination output;
-<%_ if (authenticationUsesCsrf) { _%>
+<%_ if (serverUsesCsrf) { _%>
 
     @BeforeEach
     void setupCsrf() {
@@ -72,7 +72,7 @@ class <%- upperFirstCamelCaseBaseName %>KafkaResourceIT {
 <%_ } _%>
 
     @Test
-    void producesMessages() throws InterruptedException {
+    void producesMessages() {
         client
             .post()
             .uri(uriBuilder -> uriBuilder.path(KAFKA_API).queryParam("message", "value-produce").build("publish"))
@@ -83,7 +83,7 @@ class <%- upperFirstCamelCaseBaseName %>KafkaResourceIT {
     }
 
     @Test
-    void producesPooledMessages() throws Exception {
+    void producesPooledMessages() {
         assertThat(output.receive(1500, "kafkaProducer-out-0").getPayload()).isEqualTo("kafka_producer".getBytes());
     }
 

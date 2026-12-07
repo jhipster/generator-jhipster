@@ -16,12 +16,12 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { Provider } from 'react-redux';
-import { bindActionCreators } from 'redux';
 <%_ if (applicationTypeGateway && microfrontend) { _%>
 import { registerRemotes } from '@module-federation/runtime';
+<%_ } _%>
+import { createRoot } from 'react-dom/client';
+import { Provider } from 'react-redux';
+<%_ if (applicationTypeGateway && microfrontend) { _%>
 
 registerRemotes([
   <%_ for (const remote of microfrontends) { _%>
@@ -49,8 +49,7 @@ const store = getStore();
 await registerLocale(store);
 <%_ } _%>
 
-const actions = bindActionCreators({ clearAuthentication }, store.dispatch);
-setupAxiosInterceptors(() => actions.clearAuthentication('login.error.unauthorized'));
+setupAxiosInterceptors(() => store.dispatch(clearAuthentication('login.messages.error.sessionExpired')));
 
 loadIcons();
 

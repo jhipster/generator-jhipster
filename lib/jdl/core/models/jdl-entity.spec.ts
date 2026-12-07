@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import { JDLEntity } from './index.ts';
 import JDLField from './jdl-field.ts';
@@ -203,6 +203,12 @@ describe('jdl - JDLEntity', () => {
     });
   });
   describe('toString', () => {
+    describe('with a quoted annotation value', () => {
+      it('should escape the quotes and the backslashes', () => {
+        const entity = new JDLEntity({ name: 'Abc', tableName: 'abc', annotations: { expression: String.raw`java("a" + \"b\")` } });
+        expect(entity.toString()).toBe(`${String.raw`@Expression("java(\"a\" + \\\"b\\\")")`}\nentity Abc (abc)`);
+      });
+    });
     describe('without a comment', () => {
       let entity: JDLEntity;
       let args: Record<string, any>;

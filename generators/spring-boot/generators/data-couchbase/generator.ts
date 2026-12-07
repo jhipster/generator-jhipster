@@ -45,7 +45,7 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -65,7 +65,7 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get writingEntities() {
@@ -76,7 +76,7 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.WRITING_ENTITIES]() {
-    return this.delegateTasksToBlueprint(() => this.writingEntities);
+    return this.writingEntities;
   }
 
   get postWriting() {
@@ -96,6 +96,9 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
           { scope: 'test', groupId: 'org.testcontainers', artifactId: 'testcontainers' },
           { scope: 'test', groupId: 'org.testcontainers', artifactId: 'testcontainers-couchbase' },
         ]);
+        if (application.searchEngineCouchbase) {
+          source.addJavaDependencies?.([{ scope: 'test', groupId: 'org.awaitility', artifactId: 'awaitility' }]);
+        }
       },
       blockHound({ application, source }) {
         if (!application.reactive) return;
@@ -106,12 +109,23 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
         });
         source.addAllowBlockingCallsInside!({
           classPath: 'com.github.couchmove.repository.CouchbaseRepositoryImpl',
-          method: ['lambda$query$2', 'lambda$importFtsIndex$1'],
+          method: 'lambda$query$2',
+        });
+        // The migration imports the search indexes at startup, retrying from a parallel scheduler thread.
+        source.addAllowBlockingCallsInside!({
+          classPath: 'com.couchbase.client.java.manager.search.SearchIndexManager',
+          method: 'upsertIndex',
         });
         // The SDK creates its latency metrics lazily on the first response, contending a lock on an io thread.
         source.addAllowBlockingCallsInside!({
           classPath: 'com.couchbase.client.core.deps.org.LatencyUtils.PauseDetector',
           method: 'addListener',
+        });
+        // Opening a bucket parses its topology on io threads, which can contend a lock in the SDK's shaded Jackson.
+        // BlockHound fails the bucket opening then, and the SDK never retries it.
+        source.addAllowBlockingCallsInside!({
+          classPath: 'com.couchbase.client.core.topology.TopologyParser',
+          method: 'parse',
         });
       },
       integrationTest({ application, source }) {
@@ -135,6 +149,6 @@ export default class CouchbaseGenerator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

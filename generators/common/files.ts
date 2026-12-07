@@ -29,11 +29,6 @@ export const commonFiles = {
       templates: ['README.md.jhi', '.editorconfig.jhi'],
     },
   ],
-  sonar: [
-    {
-      templates: ['sonar-project.properties'],
-    },
-  ],
 };
 
 export function writeFiles() {

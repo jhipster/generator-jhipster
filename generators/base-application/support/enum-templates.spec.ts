@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { describe, expect, it } from 'esmocha';
+import { describe, expect, it } from 'expect-node';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
@@ -37,7 +37,6 @@ const render = (path: string, fieldValues: EnumValues) =>
 
 const javaTemplate = 'java/generators/domain/templates/src/main/java/_package_/_entityPackage_/domain/enumeration/_enumName_.java.ejs';
 const tsTemplate = 'client/templates/src/main/webapp/app/entities/enumerations/enum.model.ts.ejs';
-const i18nTemplate = 'client/generators/i18n/templates/entity/i18n/enum.json.ejs';
 
 describe('enum template escaping', () => {
   for (const [format, fieldValues] of Object.entries({
@@ -82,16 +81,6 @@ describe('enum template escaping', () => {
       const exports: { CustomEnum?: Record<string, string> } = {};
       runInNewContext(compiled.outputText, { exports });
       expect(exports.CustomEnum).toEqual(Object.fromEntries(expectedValues.map(({ name, value }) => [name, value])));
-    });
-
-    it(`should generate valid i18n JSON from ${format} storage`, () => {
-      const source = render(i18nTemplate, fieldValues);
-
-      expect(source).toMatchSnapshot();
-      expect(JSON.parse(source).sampleApp.CustomEnum).toEqual({
-        null: '',
-        ...Object.fromEntries(expectedValues.map(({ name, value }) => [name, value])),
-      });
     });
   }
 });

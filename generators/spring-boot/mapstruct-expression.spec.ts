@@ -17,14 +17,13 @@
  * limitations under the License.
  */
 
-import { describe, expect, it } from 'esmocha';
+import { describe, expect, it } from 'expect-node';
 import { readFileSync } from 'node:fs';
 
 import ejs from 'ejs';
-import { uniq, uniqWith, upperFirst } from 'lodash-es';
 
+import { getDefaultRuntime } from '../../lib/jdl-config/jdl-runtime.ts';
 import { parseFromContent } from '../../lib/jdl/core/readers/jdl-reader.ts';
-import { createRuntime } from '../../lib/jdl/core/runtime.ts';
 
 const template = readFileSync(
   new URL('./templates/src/main/java/_package_/_entityPackage_/service/mapper/_entityClass_Mapper.java.ejs', import.meta.url),
@@ -32,7 +31,7 @@ const template = readFileSync(
 );
 
 describe('spring-boot - MapstructExpression escaping', () => {
-  const runtime = createRuntime();
+  const runtime = getDefaultRuntime();
 
   for (const related of [false, true]) {
     it(`should render escaped expressions for ${related ? 'related' : 'direct'} fields`, () => {
@@ -47,10 +46,11 @@ describe('spring-boot - MapstructExpression escaping', () => {
       if (typeof expression !== 'string') {
         throw new Error('Expected a parsed MapstructExpression string.');
       }
-      const expressionField = { propertyName: 'details', mapstructExpression: expression };
+      const expressionField = { propertyName: 'details', propertyNameCapitalized: 'Details', mapstructExpression: expression };
       const otherEntity = {
         entityClass: 'Owner',
         entityInstance: 'owner',
+        entityNameCapitalized: 'Owner',
         persistClass: 'Owner',
         persistInstance: 'owner',
         dtoClass: 'OwnerDTO',
@@ -66,25 +66,21 @@ describe('spring-boot - MapstructExpression escaping', () => {
         otherEntity,
         relatedField: expressionField,
       };
-      const source = ejs.render(
-        template,
-        {
-          entityAbsolutePackage: 'com.example',
-          entityAbsoluteClass: 'com.example.StreamRights',
-          entityClass: 'StreamRights',
-          persistClass: 'StreamRights',
-          dtoClass: 'StreamRightsDTO',
-          dtoInstance: 'streamRightsDTO',
-          embedded: false,
-          fluentMethods: false,
-          primaryKey: { ids: [{ name: 'id' }] },
-          fields: related ? [] : [expressionField],
-          restProperties: related ? [relationship] : [],
-          otherEntities: related ? [otherEntity] : [],
-          relationship,
-        },
-        { context: { _: { uniq, uniqWith, upperFirst } } },
-      );
+      const source = ejs.render(template, {
+        entityAbsolutePackage: 'com.example',
+        entityAbsoluteClass: 'com.example.StreamRights',
+        entityClass: 'StreamRights',
+        persistClass: 'StreamRights',
+        dtoClass: 'StreamRightsDTO',
+        dtoInstance: 'streamRightsDTO',
+        embedded: false,
+        fluentMethods: false,
+        primaryKey: { ids: [{ name: 'id' }] },
+        fields: related ? [] : [expressionField],
+        restProperties: related ? [relationship] : [],
+        otherEntities: related ? [otherEntity] : [],
+        relationship,
+      });
 
       expect(source).toMatchSnapshot();
       const expressionLiteral = /expression = ("(?:[^"\\]|\\.)*")/.exec(source)?.[1];

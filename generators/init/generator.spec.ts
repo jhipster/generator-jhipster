@@ -16,13 +16,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
-
-import { basicTests, getCommandHelpOutput, testBlueprintSupport } from '../../test/support/tests.ts';
 
 import { defaultConfig, requiredConfig } from './config.ts';
 
+import { basicTests, getCommandHelpOutput, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, result } from '#testing';
 
 const generator = basename(import.meta.dirname);
@@ -36,7 +35,7 @@ describe(`generator - ${generator}`, () => {
   });
   describe('blueprint support', () => testBlueprintSupport(generator));
   describe('help', () => {
-    it('should print expected information', async () => {
+    it('should print expected information - snapshot', async () => {
       expect(await getCommandHelpOutput(generator)).toMatchSnapshot();
     });
   });
@@ -53,7 +52,7 @@ describe(`generator - ${generator}`, () => {
         expect(result.getStateSnapshot()).toMatchSnapshot();
       });
 
-      it('should compose with generators', () => {
+      it('should compose with generators - snapshot', () => {
         expect(result.getComposedGenerators()).toMatchInlineSnapshot(`
 [
   "jhipster:git",

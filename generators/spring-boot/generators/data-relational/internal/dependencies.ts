@@ -27,9 +27,11 @@ type DatabaseTypeDependencies = {
 };
 
 export const getTestcontainerSupport = ({
+  baseName,
   databaseType,
   dockerContainers,
 }: {
+  baseName: string;
   databaseType: string;
   dockerContainers: Record<string, string>;
 }): TestcontainerSupport => {
@@ -37,13 +39,13 @@ export const getTestcontainerSupport = ({
     {
       mariadb: {
         testcontainerClass: 'MariaDBContainer',
-        testcontainerClassPackage: 'org.testcontainers.containers',
-        testcontainerClassInitialization: '',
+        testcontainerClassPackage: 'org.testcontainers.mariadb',
+        testcontainerClassInitialization: `.withDatabaseName("${baseName}")`,
         testcontainerDockerImageName: dockerContainers.mariadb,
       },
       mssql: {
         testcontainerClass: 'MSSQLServerContainer',
-        testcontainerClassPackage: 'org.testcontainers.containers',
+        testcontainerClassPackage: 'org.testcontainers.mssqlserver',
         testcontainerClassInitialization: `// You are required to accept EULA license for SQL server containers
                 // Refer to https://java.testcontainers.org/modules/databases/mssqlserver/
                 //.acceptLicense()`,
@@ -51,14 +53,15 @@ export const getTestcontainerSupport = ({
       },
       mysql: {
         testcontainerClass: 'MySQLContainer',
-        testcontainerClassPackage: 'org.testcontainers.containers',
-        testcontainerClassInitialization: '.withConfigurationOverride("conf/mysql")',
+        testcontainerClassPackage: 'org.testcontainers.mysql',
+        testcontainerClassInitialization: `.withDatabaseName("${baseName}")
+                .withConfigurationOverride("conf/mysql")`,
         testcontainerDockerImageName: dockerContainers.mysql,
       },
       postgresql: {
         testcontainerClass: 'PostgreSQLContainer',
         testcontainerClassPackage: 'org.testcontainers.postgresql',
-        testcontainerClassInitialization: '',
+        testcontainerClassInitialization: `.withDatabaseName("${baseName}")`,
         testcontainerDockerImageName: dockerContainers.postgresql,
       },
     }[databaseType] ?? {
@@ -94,7 +97,7 @@ export const javaSqlDatabaseArtifacts = {
     testContainer: { groupId: 'org.testcontainers', artifactId: 'testcontainers-postgresql', scope: 'test' },
   },
   oracle: {
-    jdbc: { groupId: 'com.oracle.database.jdbc', artifactId: 'ojdbc8' },
+    jdbc: { groupId: 'com.oracle.database.jdbc', artifactId: 'ojdbc17' },
     testContainer: { groupId: 'org.testcontainers', artifactId: 'testcontainers-oracle-xe', scope: 'test' },
   },
   h2: {

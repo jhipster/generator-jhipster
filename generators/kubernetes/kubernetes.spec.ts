@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, fn, it } from 'expect-node';
 
 import { defaultHelpers as helpers, runResult } from '#testing';
 
@@ -126,15 +126,16 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files and content', () => {
       runResult.assertFile(expectedFiles.consulregistry);
-      runResult.assertFileContent('./kubernetes/registry-k8s/consul.yml', /a 24 chars base64 encoded string/);
+      runResult.assertFileContent('./kubernetes/registry-k8s/consul.yml', /-bootstrap-expect=3/);
+      runResult.assertNoFile('./kubernetes/registry-k8s/consul-destination-rule.yml');
     });
     it('creates expected gateway files and content', () => {
       runResult.assertFile(expectedFiles.jhgate);
@@ -143,6 +144,197 @@ describe('generator - Kubernetes', () => {
     });
     it('create the apply script', () => {
       runResult.assertFile(expectedFiles.applyScript);
+    });
+  });
+
+  describe('a postgresql microservice with the password of the databases given', () => {
+    before(async () => {
+      const chosenApps = ['03-psql'];
+
+      await helpers
+        .generateDeploymentWorkspaces()
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withOptions({
+          askAnswered: true,
+          dbRandomPassword: 'given-password',
+        })
+        .withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps,
+          adminPassword: 'meetup',
+          dockerRepositoryName: 'jhipsterrepository',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'jhipsternamespace',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          kubernetesUseDynamicStorage: true,
+          kubernetesStorageClassName: '',
+        });
+    });
+
+    it('should store it instead of generating one', () => {
+      runResult.assertJsonFileContent('./kubernetes/.yo-rc.json', { 'generator-jhipster': { dbRandomPassword: 'given-password' } });
+    });
+
+    it('should deploy the databases with it', () => {
+      runResult.assertFileContent(
+        './kubernetes/mspsql-k8s/mspsql-postgresql.yml',
+        `postgresql-password: ${Buffer.from('given-password').toString('base64')}`,
+      );
+    });
+  });
+
+  describe('a gateway with the consul gossip key given', () => {
+    const consulGossipKey = Buffer.from('given-consul-gossip-key'.padEnd(32, '-')).toString('base64');
+    before(async () => {
+      const chosenApps = ['01-gateway'];
+
+      await helpers
+        .generateDeploymentWorkspaces()
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withOptions({
+          askAnswered: true,
+          consulGossipKey,
+        })
+        .withAnswers({
+          deploymentApplicationType: 'gateway',
+          directoryPath: '../',
+          chosenApps,
+          adminPassword: 'meetup',
+          dockerRepositoryName: 'jhipsterrepository',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'jhipsternamespace',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          kubernetesUseDynamicStorage: true,
+          kubernetesStorageClassName: '',
+        });
+    });
+
+    it('should store it instead of generating one', () => {
+      runResult.assertJsonFileContent('./kubernetes/.yo-rc.json', { 'generator-jhipster': { consulGossipKey } });
+    });
+
+    it('should deploy the consul servers with it', () => {
+      runResult.assertFileContent('./kubernetes/registry-k8s/consul.yml', `gossip-key: ${Buffer.from(consulGossipKey).toString('base64')}`);
+    });
+  });
+
+  for (const consulGossipKey of ['', 'not-a-key', Buffer.from('too-short').toString('base64')]) {
+    describe(`a gateway with the invalid consul gossip key '${consulGossipKey}'`, () => {
+      const chosenApps = ['01-gateway'];
+      before(async () => {
+        await helpers
+          .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+          .withWorkspacesSamples(...chosenApps)
+          .withGenerateWorkspaceApplications();
+      });
+
+      it('should fail with a message showing how to generate one', async () => {
+        await expect(
+          helpers
+            .runJHipsterDeployment(GENERATOR_KUBERNETES)
+            .withSpawnMock()
+            .withFiles({
+              'kubernetes/.yo-rc.json': {
+                'generator-jhipster': { deploymentType: 'kubernetes', appsFolders: chosenApps, consulGossipKey },
+              },
+            }),
+        ).rejects.toThrow('consulGossipKey must be a base64 encoded key of 16, 24 or 32 bytes');
+      });
+    });
+  }
+
+  describe('reactive postgresql microservice', () => {
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspaceApplicationAtFolder('reactive-psql', {
+          applicationType: 'microservice',
+          baseName: 'msreactivepsql',
+          prodDatabaseType: 'postgresql',
+          reactive: true,
+          serverPort: 8081,
+        })
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withOptions({
+          askAnswered: true,
+        })
+        .withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps: ['reactive-psql'],
+          dockerRepositoryName: 'jhipster',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'default',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          kubernetesUseDynamicStorage: true,
+          kubernetesStorageClassName: '',
+        });
+    });
+    it('should match deployment snapshot', () => {
+      expect(runResult.getSnapshot('**/msreactivepsql-deployment.yml')).toMatchSnapshot();
+    });
+    it('sets the r2dbc username and no jdbc datasource', () => {
+      runResult.assertFileContent('./kubernetes/msreactivepsql-k8s/msreactivepsql-deployment.yml', /SPRING_R2DBC_USERNAME/);
+      runResult.assertNoFileContent('./kubernetes/msreactivepsql-k8s/msreactivepsql-deployment.yml', /SPRING_DATASOURCE_/);
+    });
+  });
+
+  describe('reactive mssql microservice', () => {
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspaceApplicationAtFolder('reactive-mssql', {
+          applicationType: 'microservice',
+          baseName: 'msreactivemssql',
+          prodDatabaseType: 'mssql',
+          reactive: true,
+          serverPort: 8081,
+        })
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withOptions({
+          askAnswered: true,
+        })
+        .withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps: ['reactive-mssql'],
+          dockerRepositoryName: 'jhipster',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'default',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          kubernetesUseDynamicStorage: true,
+          kubernetesStorageClassName: '',
+        });
+    });
+    it('should match deployment snapshot', () => {
+      expect(runResult.getSnapshot('**/msreactivemssql-deployment.yml')).toMatchSnapshot();
     });
   });
 
@@ -175,15 +367,18 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files and content', () => {
       runResult.assertFile(expectedFiles.eurekaregistry);
       runResult.assertFileContent('./kubernetes/registry-k8s/jhipster-registry.yml', /bWVldHVw/);
+    });
+    it('should not generate a consul gossip key', () => {
+      runResult.assertNoFileContent('./kubernetes/.yo-rc.json', 'consulGossipKey');
     });
     it('creates expected gateway files and content', () => {
       runResult.assertFile(expectedFiles.jhgate);
@@ -224,10 +419,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -273,10 +468,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -322,10 +517,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -372,10 +567,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -427,10 +622,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -482,10 +677,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -505,6 +700,48 @@ describe('generator - Kubernetes', () => {
     });
   });
 
+  describe('mongodb microservice with a clustered database', () => {
+    before(async () => {
+      const chosenApps = ['04-mongo'];
+
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withOptions({
+          askAnswered: true,
+        })
+        .withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps,
+          dockerRepositoryName: 'jhipster',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'default',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: chosenApps,
+          kubernetesUseDynamicStorage: true,
+          kubernetesStorageClassName: '',
+        });
+    });
+    it('should match files snapshot', () => {
+      expect(runResult.getSnapshot()).toMatchSnapshot();
+    });
+    it('creates a mongodb statefulset with three replicas', () => {
+      runResult.assertFileContent('./kubernetes/msmongodb-k8s/msmongodb-mongodb.yml', /replicas: 3/);
+    });
+    it('points the application at the three mongodb peers', () => {
+      runResult.assertFileContent(
+        './kubernetes/msmongodb-k8s/msmongodb-deployment.yml',
+        /mongodb:\/\/msmongodb-mongodb-0\.msmongodb-mongodb\.default:27017,msmongodb-mongodb-1\.msmongodb-mongodb\.default:27017,msmongodb-mongodb-2\.msmongodb-mongodb\.default:27017\/msmongodb/,
+      );
+    });
+  });
   describe('gateway, mysql, psql, mongodb, mariadb, mssql microservices', () => {
     before(async () => {
       const chosenApps = ['01-gateway', '02-mysql', '03-psql', '04-mongo', '07-mariadb', '11-mssql'];
@@ -534,10 +771,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -563,6 +800,41 @@ describe('generator - Kubernetes', () => {
     });
     it('create the apply script', () => {
       runResult.assertFile(expectedFiles.applyScript);
+    });
+  });
+
+  describe('monolith and an application of a type of a blueprint', () => {
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces()
+        .withWorkspaceApplicationAtFolder('mobile', { baseName: 'mobile', applicationType: 'expo' })
+        .withWorkspacesSamples('08-monolith')
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withOptions({
+          askAnswered: true,
+        })
+        .withAnswers({
+          deploymentApplicationType: 'monolith',
+          directoryPath: '../',
+          chosenApps: ['mobile', '08-monolith'],
+          dockerRepositoryName: 'jhipster',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'default',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          kubernetesUseDynamicStorage: true,
+          kubernetesStorageClassName: '',
+        });
+    });
+    it('should deploy the monolith only', () => {
+      runResult.assertFile(expectedFiles.monolith);
+      expect(Object.keys(runResult.getSnapshot()).filter(file => file.startsWith('kubernetes/') && file.includes('mobile'))).toEqual([]);
+      runResult.assertNoFileContent('kubernetes/kubectl-apply.sh', /mobile/);
     });
   });
 
@@ -595,10 +867,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it("doesn't creates registry files", () => {
@@ -642,10 +914,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it("doesn't creates registry files", () => {
@@ -688,10 +960,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -711,6 +983,170 @@ describe('generator - Kubernetes', () => {
     });
   });
 
+  describe('kubectl check', () => {
+    const kubectlCalls = () =>
+      runResult
+        .spawnStub!.mock.calls.map(({ arguments: [method, command, options] }: { arguments: [string, string, unknown] }) => ({
+          method,
+          command,
+          options,
+        }))
+        .filter(({ command }: { command: string }) => command.startsWith('kubectl version'));
+    const kubectlWarnings = () =>
+      (runResult.env.adapter.log as any).warn.mock.calls
+        .map(({ arguments: [message] }: { arguments: [string] }) => message)
+        .filter((message: string) => message.includes('kubectl'));
+
+    describe('with kubectl installed', () => {
+      before(async () => {
+        const chosenApps = ['01-gateway'];
+
+        await helpers
+          .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+          .withWorkspacesSamples(...chosenApps)
+          .withGenerateWorkspaceApplications();
+
+        await helpers.runJHipsterDeployment(GENERATOR_KUBERNETES).withSpawnMock().withOptions({ skipChecks: false }).withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps,
+          dockerRepositoryName: 'jhipster',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'default',
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          kubernetesUseDynamicStorage: true,
+          kubernetesStorageClassName: '',
+        });
+      });
+      it('asks kubectl for its client version only, without failing the generator', () => {
+        expect(kubectlCalls()).toEqual([
+          { method: 'spawnCommand', command: 'kubectl version --client', options: { reject: false, stdio: 'pipe' } },
+        ]);
+      });
+      it('does not warn', () => {
+        expect(kubectlWarnings()).toEqual([]);
+      });
+    });
+
+    describe('with kubectl missing', () => {
+      before(async () => {
+        const chosenApps = ['01-gateway'];
+
+        await helpers
+          .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+          .withWorkspacesSamples(...chosenApps)
+          .withGenerateWorkspaceApplications();
+
+        await helpers
+          .runJHipsterDeployment(GENERATOR_KUBERNETES)
+          .withSpawnMock((method: string, command: string) =>
+            method === 'spawnCommand' && command.startsWith('kubectl version') ?
+              Promise.resolve({ exitCode: undefined, stdout: '', stderr: 'spawn kubectl ENOENT' })
+            : Promise.resolve({ exitCode: 0, stdout: '', stderr: '' }),
+          )
+          .withOptions({ skipChecks: false })
+          .withAnswers({
+            deploymentApplicationType: 'microservice',
+            directoryPath: '../',
+            chosenApps,
+            dockerRepositoryName: 'jhipster',
+            dockerPushCommand: 'docker push',
+            kubernetesNamespace: 'default',
+            kubernetesServiceType: 'LoadBalancer',
+            clusteredDbApps: [],
+            kubernetesUseDynamicStorage: true,
+            kubernetesStorageClassName: '',
+          });
+      });
+      it('warns that kubectl is missing and where to install it', () => {
+        expect(kubectlWarnings()).toEqual([
+          'kubectl is not installed on your computer or does not run.\nMake sure you have kubectl installed. Read https://kubernetes.io/docs/tasks/tools/\n',
+        ]);
+      });
+    });
+  });
+
+  describe('istio ingress domain', () => {
+    const istioIpCommand =
+      'kubectl -n istio-system get svc istio-ingressgateway -o jsonpath={.status.loadBalancer.ingress[0].ip} --request-timeout=5s';
+    let spawnStub: ReturnType<typeof fn>;
+    let ingressDomainQuestion: { message?: string; answer?: string };
+    const runWithIstioIp = async (istioIp: () => unknown) => {
+      const chosenApps = ['01-gateway'];
+
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+
+      ingressDomainQuestion = {};
+      spawnStub = fn((method: string, command: string) => {
+        if (method === 'spawnCommandSync' && command.startsWith('kubectl -n istio-system')) {
+          return istioIp();
+        }
+        const result = { exitCode: 0, stdout: '', stderr: '' };
+        return method.endsWith('Sync') ? result : Promise.resolve(result);
+      });
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock({ stub: spawnStub })
+        .withOptions({ skipChecks: false })
+        .withAnswers(
+          {
+            deploymentApplicationType: 'microservice',
+            directoryPath: '../',
+            chosenApps,
+            dockerRepositoryName: 'jhipster',
+            dockerPushCommand: 'docker push',
+            kubernetesNamespace: 'default',
+            clusteredDbApps: [],
+            istio: true,
+            kubernetesUseDynamicStorage: true,
+            kubernetesStorageClassName: '',
+          },
+          {
+            callback: (answer: any, { question }: { question: any }) => {
+              if (question.name === 'ingressDomain') {
+                ingressDomainQuestion = { message: question.message, answer };
+              }
+              return answer;
+            },
+          },
+        );
+    };
+
+    describe('with an ingress gateway IP address', () => {
+      before(async () => {
+        await runWithIstioIp(() => ({ exitCode: 0, stdout: '1.2.3.4', stderr: '' }));
+      });
+      it('asks kubectl for the IP address without shell quotes and with a timeout', () => {
+        expect(
+          spawnStub.mock.calls
+            .map(([method, command, options]) => ({ method, command, options }))
+            .filter(({ command }) => command.startsWith('kubectl -n istio-system')),
+        ).toEqual([{ method: 'spawnCommandSync', command: istioIpCommand, options: { stdio: 'pipe' } }]);
+      });
+      it('defaults the ingress domain to the IP address', () => {
+        expect(ingressDomainQuestion.answer).toBe('1.2.3.4.nip.io');
+      });
+    });
+
+    describe('with an ingress gateway without an IP address yet', () => {
+      before(async () => {
+        await runWithIstioIp(() => ({ exitCode: 0, stdout: '', stderr: '' }));
+      });
+      it('does not default the ingress domain to an invalid domain', () => {
+        expect(ingressDomainQuestion.answer).toBe('');
+      });
+      it('tells how to find the IP address', () => {
+        expect(ingressDomainQuestion.message).toContain(
+          "Unable to determine Istio Ingress IP address. You can find the Istio Ingress IP address by running the command line:\n    kubectl -n istio-system get svc istio-ingressgateway -o jsonpath='{.status.loadBalancer.ingress[0].ip}'\n",
+        );
+      });
+    });
+  });
+
   describe('gateway with istio routing', () => {
     before(async () => {
       const chosenApps = ['01-gateway'];
@@ -725,6 +1161,8 @@ describe('generator - Kubernetes', () => {
         .withSpawnMock()
         .withOptions({
           askAnswered: true,
+          // Asks kubectl for the Istio Ingress IP address.
+          skipChecks: false,
         })
         .withAnswers({
           deploymentApplicationType: 'microservice',
@@ -740,10 +1178,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -751,6 +1189,9 @@ describe('generator - Kubernetes', () => {
     });
     it('creates expected service gateway files', () => {
       runResult.assertFile(expectedFiles.jhgate);
+    });
+    it('pins each app to one Consul server with a destination rule', () => {
+      runResult.assertFileContent('./kubernetes/registry-k8s/consul-destination-rule.yml', /useSourceIp: true/);
     });
     it('creates expected routing gateway and istio files', () => {
       runResult.assertFile(expectedFiles.jhgategateway);
@@ -789,10 +1230,10 @@ describe('generator - Kubernetes', () => {
           kubernetesStorageClassName: '',
         });
     });
-    it('should match files snapshot', function () {
+    it('should match files snapshot', () => {
       expect(runResult.getSnapshot()).toMatchSnapshot();
     });
-    it('should match spawn calls snapshot', function () {
+    it('should match spawn calls snapshot', () => {
       expect(runResult.getSpawnArgsUsingDefaultImplementation()).toMatchSnapshot();
     });
     it('creates expected registry files', () => {
@@ -828,6 +1269,23 @@ describe('generator - Kubernetes', () => {
     });
     it('create the apply script', () => {
       runResult.assertFile(expectedFiles.applyScript);
+    });
+  });
+
+  describe('with a config holding only the type and the applications', () => {
+    const chosenApps = ['01-gateway', '02-mysql'];
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withFiles({ 'kubernetes/.yo-rc.json': { 'generator-jhipster': { deploymentType: 'kubernetes', appsFolders: chosenApps } } });
+    });
+    it('should generate with the defaults, without asking', () => {
+      expect(runResult.askedQuestions).toEqual([]);
+      runResult.assertFile('kubernetes/kubectl-apply.sh');
     });
   });
 });

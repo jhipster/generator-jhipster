@@ -17,12 +17,17 @@
  * limitations under the License.
  */
 
-import { describe, expect, it } from 'esmocha';
+import { describe, expect, it } from 'expect-node';
 
 import { databaseTypes } from '../../../lib/jhipster/index.ts';
+import {
+  getFKConstraintName,
+  getJoinTableName,
+  getUXConstraintName,
+  hibernateSnakeCase,
+} from '../../base-application/generators/database-bootstrap/support/index.ts';
 
-import { getDBTypeFromDBValue, getFKConstraintName, getJoinTableName, getUXConstraintName } from './database.ts';
-import { hibernateSnakeCase } from './string.ts';
+import { getDBTypeFromDBValue } from './database.ts';
 
 const { CASSANDRA, MONGODB, MYSQL, SQL, POSTGRESQL } = databaseTypes;
 

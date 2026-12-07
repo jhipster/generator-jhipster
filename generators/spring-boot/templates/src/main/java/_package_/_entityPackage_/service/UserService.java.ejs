@@ -16,6 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+<%_ const clearsUserCaches = cacheProviderAny || (authenticationTypeJwt && generateUserManagement); _%>
 package <%- packageName %>.service;
 
 import <%- packageName %>.config.Constants;
@@ -26,16 +27,16 @@ import <%- packageName %>.domain.Authority;
 import <%- user.entityAbsoluteClass %>;
   <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
 import <%- packageName %>.repository.AuthorityRepository;
-    <%_ if (authenticationTypeSession && !reactive) { _%>
+  <%_ } _%>
+  <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
 import <%- packageName %>.repository.PersistentTokenRepository;
-    <%_ } _%>
   <%_ } _%>
 import <%- packageName %>.repository.UserRepository;
   <%_ if (searchEngineElasticsearch) { _%>
 import <%- packageName %>.repository.search.UserSearchRepository;
   <%_ } _%>
-  <%_ if (!authenticationTypeOauth2) { _%>
-import <%- packageName %>.security.AuthoritiesConstants;
+  <%_ if (authenticationTypeJwt && generateUserManagement) { _%>
+import <%- packageName %>.security.JwtCredentialsValidator;
   <%_ } _%>
 import <%- packageName %>.security.SecurityUtils;
 <%_ } _%>
@@ -61,18 +62,24 @@ import org.springframework.cache.annotation.CacheEvict;
 <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
   <%_ if (!reactive) { _%>
 import org.springframework.data.domain.Page;
-    <%_ if (databaseTypeCouchbase) { _%>
-import org.springframework.data.domain.PageImpl;
-    <%_ } _%>
   <%_ } _%>
 import org.springframework.data.domain.Pageable;
-  <%_ if (!authenticationTypeOauth2) { _%>
+  <%_ if (authenticationTypeSession && !reactive) { _%>
 import org.springframework.scheduling.annotation.Scheduled;
   <%_ } _%>
 <%_ } _%>
+<%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
+import <%- packageName %>.security.OpenSessions;
+import org.springframework.security.core.session.SessionInformation;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.context.request.RequestContextHolder;
+<%_ } _%>
 <%_ if (authenticationTypeOauth2) { _%>
+  <%_ if (databaseTypeNo) { _%>
+import <%- packageName %>.security.SecurityUtils;
+  <%_ } _%>
 import org.springframework.security.authentication.AbstractAuthenticationToken;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 <%_ } else { _%>
@@ -94,10 +101,6 @@ import java.time.LocalDate;
 <%_ if (!databaseTypeNo) { _%>
 import java.time.Instant;
 <%_ } _%>
-<%_ if (databaseTypeSql && reactive && !authenticationTypeOauth2) { _%>
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-<%_ } _%>
 <%_ if (!authenticationTypeOauth2) { _%>
 import java.time.temporal.ChronoUnit;
 <%_ } _%>
@@ -118,29 +121,39 @@ public class UserService {
 
     private static final Logger LOG = LoggerFactory.getLogger(UserService.class);
 
-    private final UserRepository userRepository;
+    protected final UserRepository userRepository;
   <%_ if (!authenticationTypeOauth2) { _%>
 
-    private final PasswordEncoder passwordEncoder;
+    protected final PasswordEncoder passwordEncoder;
   <%_ } _%>
   <%_ if (searchEngineElasticsearch) { _%>
 
-    private final UserSearchRepository userSearchRepository;
+    protected final UserSearchRepository userSearchRepository;
+  <%_ } _%>
+  <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
+
+    protected final PersistentTokenRepository persistentTokenRepository;
   <%_ } _%>
   <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
-    <%_ if (authenticationTypeSession && !reactive) { _%>
 
-    private final PersistentTokenRepository persistentTokenRepository;
-    <%_ } _%>
-
-    private final AuthorityRepository authorityRepository;
+    protected final AuthorityRepository authorityRepository;
   <%_ } _%>
   <%_ if (cacheProviderAny) { _%>
 
-    private final CacheManager cacheManager;
+    protected final CacheManager cacheManager;
+  <%_ } _%>
+  <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
+
+    protected final SessionRegistry sessionRegistry;
+
+    protected final OpenSessions openSessions;
+  <%_ } _%>
+  <%_ if (authenticationTypeJwt && generateUserManagement) { _%>
+
+    protected final JwtCredentialsValidator credentialsValidator;
   <%_ } _%>
 
-    public UserService(UserRepository userRepository<%- authenticationTypeOauth2 ? '' : ', PasswordEncoder passwordEncoder' %><%- searchEngineElasticsearch ? ', UserSearchRepository userSearchRepository' : '' %><% if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { %><%- authenticationTypeSession && !reactive ? ', PersistentTokenRepository persistentTokenRepository' : '' %>, AuthorityRepository authorityRepository<% } %><%- cacheProviderAny ? ', CacheManager cacheManager' : '' %>) {
+    public UserService(UserRepository userRepository<%- authenticationTypeOauth2 ? '' : ', PasswordEncoder passwordEncoder' %><%- searchEngineElasticsearch ? ', UserSearchRepository userSearchRepository' : '' %><%- authenticationTypeSession && authenticationUsesRememberMe ? ', PersistentTokenRepository persistentTokenRepository' : '' %><%- databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase ? ', AuthorityRepository authorityRepository' : '' %><%- cacheProviderAny ? ', CacheManager cacheManager' : '' %><%- authenticationTypeSession && generateUserManagement && !reactive ? ', SessionRegistry sessionRegistry, OpenSessions openSessions' : '' %><%- authenticationTypeJwt && generateUserManagement ? ', JwtCredentialsValidator credentialsValidator' : '' %>) {
         this.userRepository = userRepository;
   <%_ if (!authenticationTypeOauth2) { _%>
         this.passwordEncoder = passwordEncoder;
@@ -148,53 +161,24 @@ public class UserService {
   <%_ if (searchEngineElasticsearch) { _%>
         this.userSearchRepository = userSearchRepository;
   <%_ } _%>
-  <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
-    <%_ if (authenticationTypeSession && !reactive) { _%>
+  <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
         this.persistentTokenRepository = persistentTokenRepository;
-    <%_ } _%>
+  <%_ } _%>
+  <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
         this.authorityRepository = authorityRepository;
   <%_ } _%>
   <%_ if (cacheProviderAny) { _%>
         this.cacheManager = cacheManager;
   <%_ } _%>
+  <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
+        this.sessionRegistry = sessionRegistry;
+        this.openSessions = openSessions;
+  <%_ } _%>
+  <%_ if (authenticationTypeJwt && generateUserManagement) { _%>
+        this.credentialsValidator = credentialsValidator;
+  <%_ } _%>
     }
   <%_ if (!authenticationTypeOauth2) { _%>
-
-    <%_ if (databaseTypeSql && reactive) { _%>
-    @Transactional
-    <%_ } _%>
-    public <%- reactive ? 'Mono' : 'Optional' %><<%- user.persistClass %>> activateRegistration(String key) {
-        LOG.debug("Activating user for activation key {}", key);
-        return userRepository.findOneByActivationKey(key)
-            .<%- reactive ? 'flatMap' : 'map' %>(user -> {
-                // activate given user for the registration key.
-                user.setActivated(true);
-                user.setActivationKey(null);
-    <%_ if (reactive) { _%>
-                return saveUser(user);
-            })
-      <%_ if (searchEngineElasticsearch) { _%>
-            .flatMap(user -> userSearchRepository.save(user).thenReturn(user))
-      <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
-            .doOnNext(this::clearUserCaches)
-      <%_ } _%>
-            .doOnNext(user -> LOG.debug("Activated user: {}", user));
-    <%_ } else { _%>
-      <%_ if (databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase || databaseTypeCassandra) { _%>
-                userRepository.save(user);
-      <%_ } _%>
-      <%_ if (searchEngineElasticsearch) { _%>
-                userSearchRepository.save(user);
-      <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
-                this.clearUserCaches(user);
-      <%_ } _%>
-                LOG.debug("Activated user: {}", user);
-                return user;
-            });
-    <%_ } _%>
-    }
 
     <%_ if (databaseTypeSql && reactive) { _%>
     @Transactional
@@ -212,17 +196,23 @@ public class UserService {
                 user.setResetDate(null);
                 return user;
             })
-            .flatMap(this::saveUser)<% if (cacheProviderAny) { %>
+            .flatMap(this::saveUser)<% if (clearsUserCaches) { %>
             .doOnNext(this::clearUserCaches)<% } %>;
     <%_ } else { _%>
             .map(user -> {
                 user.setPassword(passwordEncoder.encode(newPassword));
                 user.setResetKey(null);
                 user.setResetDate(null);
+      <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+                removePersistentTokens(user);
+      <%_ } _%>
+      <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
+                expireSessions(user.getLogin(), false);
+      <%_ } _%>
       <%_ if (databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase || databaseTypeCassandra) { _%>
                 userRepository.save(user);
       <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
                 this.clearUserCaches(user);
       <%_ } _%>
                 return user;
@@ -243,7 +233,7 @@ public class UserService {
                 user.setResetDate(Instant.now());
                 return user;
             })
-            .flatMap(this::saveUser)<% if (cacheProviderAny) { %>
+            .flatMap(this::saveUser)<% if (clearsUserCaches) { %>
             .doOnNext(this::clearUserCaches)<% } %>;
     <%_ } else { _%>
             .map(user -> {
@@ -252,7 +242,7 @@ public class UserService {
       <%_ if (databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase || databaseTypeCassandra) { _%>
                 userRepository.save(user);
       <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
                 this.clearUserCaches(user);
       <%_ } _%>
                 return user;
@@ -263,159 +253,16 @@ public class UserService {
     <%_ if (databaseTypeSql && reactive) { _%>
     @Transactional
     <%_ } _%>
-    public <% if (reactive) { %>Mono<<%- user.persistClass %>><% } else { %><%- user.persistClass %><% } %> registerUser(<%- user.adminUserDto %> userDTO, String password) {
-    <%_ if (reactive) { _%>
-        return userRepository.findOneByLogin(userDTO.getLogin().toLowerCase())
-            .flatMap(existingUser -> {
-                if (!existingUser.isActivated()) {
-      <%_ if (cacheProviderAny) { _%>
-                    this.clearUserCaches(existingUser);
-      <%_ } _%>
-                    return userRepository.delete(existingUser);
-                } else {
-                    return Mono.error(new UsernameAlreadyUsedException());
-                }
-            })
-            .then(userRepository.findOneByEmailIgnoreCase(userDTO.getEmail()))
-            .flatMap(existingUser -> {
-                if (!existingUser.isActivated()) {
-      <%_ if (cacheProviderAny) { _%>
-                    this.clearUserCaches(existingUser);
-      <%_ } _%>
-                    return userRepository.delete(existingUser);
-                } else {
-                    return Mono.error(new EmailAlreadyUsedException());
-                }
-            })
-            .publishOn(Schedulers.boundedElastic())
-            .then(Mono.fromCallable(() -> {
-                <%- user.persistClass %> newUser = new <%- user.persistClass %>();
-      <%_ if (databaseTypeCassandra) { _%>
-                newUser.setId(UUID.randomUUID().toString());
-      <%_ } _%>
-                String encryptedPassword = passwordEncoder.encode(password);
-                newUser.setLogin(userDTO.getLogin().toLowerCase());
-                // new user gets initially a generated password
-                newUser.setPassword(encryptedPassword);
-                newUser.setFirstName(userDTO.getFirstName());
-                newUser.setLastName(userDTO.getLastName());
-                if (userDTO.getEmail() != null) {
-                    newUser.setEmail(userDTO.getEmail().toLowerCase());
-                }
-      <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
-                newUser.setImageUrl(userDTO.getImageUrl());
-      <%_ } _%>
-                newUser.setLangKey(userDTO.getLangKey());
-                // new user is not active
-                newUser.setActivated(false);
-                // new user gets registration key
-                newUser.setActivationKey(RandomUtil.generateActivationKey());
-                return newUser;
-            }))
-            .flatMap(newUser -> {
-                Set<<%- databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j ? 'Authority' : 'String' %>> authorities = new HashSet<>();
-      <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j) { _%>
-                return authorityRepository.findById(AuthoritiesConstants.USER)
-                    .map(authorities::add)
-                    .thenReturn(newUser)
-                    .doOnNext(user -> user.setAuthorities(authorities))
-                    .flatMap(this::saveUser)
-      <%_ } else { _%>
-                authorities.add(AuthoritiesConstants.USER);
-                newUser.setAuthorities(authorities);
-                return saveUser(newUser)
-      <%_ } _%>
-      <%_ if (searchEngineElasticsearch) { _%>
-                    .flatMap(user -> userSearchRepository.save(user).thenReturn(user))
-      <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
-                    .doOnNext(this::clearUserCaches)
-      <%_ } _%>
-                    .doOnNext(user -> LOG.debug("Created Information for User: {}", user));
-            });
-    <%_ } else { /* !reactive */ _%>
-        userRepository.findOneByLogin(userDTO.getLogin().toLowerCase()).ifPresent(existingUser -> {
-            boolean removed = removeNonActivatedUser(existingUser);
-            if (!removed) {
-                throw new UsernameAlreadyUsedException();
-            }
-        });
-        userRepository.findOneByEmailIgnoreCase(userDTO.getEmail()).ifPresent(existingUser -> {
-            boolean removed = removeNonActivatedUser(existingUser);
-            if (!removed) {
-                throw new EmailAlreadyUsedException();
-            }
-        });
-        <%- user.persistClass %> newUser = new <%- user.persistClass %>();
-      <%_ if (databaseTypeCassandra) { _%>
-        newUser.setId(UUID.randomUUID().toString());
-      <%_ } _%>
-        String encryptedPassword = passwordEncoder.encode(password);
-        newUser.setLogin(userDTO.getLogin().toLowerCase());
-        // new user gets initially a generated password
-        newUser.setPassword(encryptedPassword);
-        newUser.setFirstName(userDTO.getFirstName());
-        newUser.setLastName(userDTO.getLastName());
-        if (userDTO.getEmail() != null) {
-            newUser.setEmail(userDTO.getEmail().toLowerCase());
-        }
-      <%_ if (user.hasImageField) { _%>
-        newUser.setImageUrl(userDTO.getImageUrl());
-      <%_ } _%>
-        newUser.setLangKey(userDTO.getLangKey());
-        // new user is not active
-        newUser.setActivated(false);
-        // new user gets registration key
-        newUser.setActivationKey(RandomUtil.generateActivationKey());
-      <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j) { _%>
-        Set<Authority> authorities = new HashSet<>();
-        authorityRepository.findById(AuthoritiesConstants.USER).ifPresent(authorities::add);
-      <%_ } else { _%>
-        Set<String> authorities = new HashSet<>();
-        authorities.add(AuthoritiesConstants.USER);
-      <%_ } _%>
-        newUser.setAuthorities(authorities);
-        userRepository.save(newUser);
-      <%_ if (searchEngineElasticsearch) { _%>
-        userSearchRepository.save(newUser);
-      <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
-        this.clearUserCaches(newUser);
-      <%_ } _%>
-        LOG.debug("Created Information for User: {}", newUser);
-        return newUser;
-    <%_ } _%>
-    }
-
-    <%_ if (!reactive) { _%>
-    private boolean removeNonActivatedUser(<%- user.persistClass %> existingUser) {
-        if (existingUser.isActivated()) {
-            return false;
-        }
-        userRepository.delete(existingUser);
-      <%_ if (databaseTypeSql) { _%>
-        userRepository.flush();
-      <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
-        this.clearUserCaches(existingUser);
-      <%_ } _%>
-        return true;
-    }
-
-    <%_ } _%>
-    <%_ if (databaseTypeSql && reactive) { _%>
-    @Transactional
-    <%_ } _%>
     public <% if (reactive) { %>Mono<<%- user.persistClass %>><% } else { %><%- user.persistClass %><% } %> createUser(<%- user.adminUserDto %> userDTO) {
         <%- user.persistClass %> user = new <%- user.persistClass %>();
     <%_ if (databaseTypeCassandra) { _%>
         user.setId(UUID.randomUUID().toString());
     <%_ } _%>
-        user.setLogin(userDTO.getLogin().toLowerCase());
+        user.setLogin(userDTO.getLogin().toLowerCase(Locale.ENGLISH));
         user.setFirstName(userDTO.getFirstName());
         user.setLastName(userDTO.getLastName());
         if (userDTO.getEmail() != null) {
-            user.setEmail(userDTO.getEmail().toLowerCase());
+            user.setEmail(userDTO.getEmail().toLowerCase(Locale.ENGLISH));
         }
     <%_ if (databaseTypeSql || databaseTypeCouchbase || databaseTypeMongodb || databaseTypeNeo4j) { _%>
         user.setImageUrl(userDTO.getImageUrl());
@@ -448,7 +295,7 @@ public class UserService {
       <%_ if (searchEngineElasticsearch) { _%>
             .flatMap(user1 -> userSearchRepository.save(user1).thenReturn(user1))
       <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
             .doOnNext(this::clearUserCaches)
       <%_ } _%>
             .doOnNext(user1 -> LOG.debug("Created Information for User: {}", user1));
@@ -464,8 +311,7 @@ public class UserService {
                 .getAuthorities()
                 .stream()
                 .map(authorityRepository::findById)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
+                .flatMap(Optional::stream)
                 .collect(Collectors.toSet());
             user.setAuthorities(authorities);
         }
@@ -476,7 +322,7 @@ public class UserService {
       <%_ if (searchEngineElasticsearch) { _%>
         userSearchRepository.index(user);
       <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
         this.clearUserCaches(user);
       <%_ } _%>
         LOG.debug("Created Information for User: {}", user);
@@ -496,16 +342,14 @@ public class UserService {
     public <%- reactive ? 'Mono' : 'Optional' %><<%- user.adminUserDto %>> updateUser(<%- user.adminUserDto %> userDTO) {
     <%_ if (reactive) { _%>
         return userRepository.findById(userDTO.getId())
-      <%_ if (databaseTypeSql || databaseTypeMongodb) { _%>
+      <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j) { _%>
             .flatMap
       <%_ } else { _%>
             .map
-      <%_ } %>(user -> {
+      <%_ } -%>(user -> {
     <%_ } else { _%>
-        return Optional.of(userRepository
-            .findById(userDTO.getId()))
-            .filter(Optional::isPresent)
-            .map(Optional::get)
+        return userRepository
+            .findById(userDTO.getId())
             .map(user -> {
     <%_ } _%>
     <%_ if (databaseTypeCouchbase) { _%>
@@ -513,19 +357,27 @@ public class UserService {
                     userRepository.deleteById(userDTO.getId());
                 }
     <%_ } _%>
-    <%_ if (cacheProviderAny) { _%>
+    <%_ if (clearsUserCaches) { _%>
                 this.clearUserCaches(user);
     <%_ } _%>
-                user.setLogin(userDTO.getLogin().toLowerCase());
+    <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
+                <%- user.adminUserDto %> previousUser = new <%- user.adminUserDto %>(user);
+    <%_ } _%>
+                user.setLogin(userDTO.getLogin().toLowerCase(Locale.ENGLISH));
                 user.setFirstName(userDTO.getFirstName());
                 user.setLastName(userDTO.getLastName());
                 if (userDTO.getEmail() != null) {
-                    user.setEmail(userDTO.getEmail().toLowerCase());
+                    user.setEmail(userDTO.getEmail().toLowerCase(Locale.ENGLISH));
                 }
     <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
                 user.setImageUrl(userDTO.getImageUrl());
     <%_ } _%>
                 user.setActivated(userDTO.isActivated());
+    <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+                if (!userDTO.isActivated()) {
+                    removePersistentTokens(user);
+                }
+    <%_ } _%>
                 user.setLangKey(userDTO.getLangKey());
     <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j) { _%>
                 Set<Authority> managedAuthorities = user.getAuthorities();
@@ -534,7 +386,7 @@ public class UserService {
                 user.setAuthorities(userDTO.getAuthorities());
     <%_ } _%>
     <%_ if (reactive) { _%>
-      <%_ if (databaseTypeSql || databaseTypeMongodb) { _%>
+      <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j) { _%>
         <%_ if (databaseTypeSql) { _%>
                 return userRepository
                     .deleteUserAuthorities(user.getId())
@@ -553,23 +405,34 @@ public class UserService {
       <%_ if (searchEngineElasticsearch) { _%>
             .flatMap(user -> userSearchRepository.save(user).thenReturn(user))
       <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
             .doOnNext(this::clearUserCaches)
       <%_ } _%>
             .doOnNext(user -> LOG.debug("Changed Information for User: {}", user))
     <%_ } else { /* reactive */ _%>
       <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j) { _%>
-                userDTO.getAuthorities().stream()
+                userDTO
+                    .getAuthorities()
+                    .stream()
                     .map(authorityRepository::findById)
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
+                    .flatMap(Optional::stream)
                     .forEach(managedAuthorities::add);
+      <%_ } _%>
+      <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
+                if (
+                    !user.isActivated() ||
+                    !previousUser.getLogin().equals(user.getLogin()) ||
+                    !Objects.equals(previousUser.getAuthorities(), new <%- user.adminUserDto %>(user).getAuthorities())
+                ) {
+                    // The sessions keep the login and the authorities they started with.
+                    expireSessions(previousUser.getLogin(), false);
+                }
       <%_ } _%>
                 userRepository.save(user);
       <%_ if (searchEngineElasticsearch) { _%>
                 userSearchRepository.index(user);
       <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
                 this.clearUserCaches(user);
       <%_ } _%>
                 LOG.debug("Changed Information for User: {}", user);
@@ -580,7 +443,7 @@ public class UserService {
     }
 
     <%_ if (databaseTypeCouchbase && cacheProviderAny) { _%>
-    @CacheEvict(cacheNames =  UserRepository.USERS_BY_LOGIN_CACHE, key = "#login")
+    @CacheEvict(cacheNames = UserRepository.USERS_BY_LOGIN_CACHE, key = "#login")
     <%_ } _%>
     <%_ if (reactive) { _%>
       <%_ if (databaseTypeSql) { _%>
@@ -593,7 +456,7 @@ public class UserService {
       <%_ if (searchEngineElasticsearch) { _%>
             .flatMap(user -> userSearchRepository.delete(user).thenReturn(user))
       <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
             .doOnNext(this::clearUserCaches)
       <%_ } _%>
             .doOnNext(user -> LOG.debug("Deleted User: {}", user))
@@ -602,11 +465,17 @@ public class UserService {
     <%_ } else { _%>
     public void deleteUser(String login) {
         userRepository.findOneByLogin(login).ifPresent(user -> {
+      <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+            removePersistentTokens(user);
+      <%_ } _%>
+      <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
+            expireSessions(user.getLogin(), false);
+      <%_ } _%>
             userRepository.delete(user);
       <%_ if (searchEngineElasticsearch) { _%>
             userSearchRepository.deleteFromIndex(user);
       <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
             this.clearUserCaches(user);
       <%_ } _%>
             LOG.debug("Deleted User: {}", user);
@@ -620,7 +489,7 @@ public class UserService {
      *
      * @param firstName first name of user.
      * @param lastName  last name of user.
-     * @param email     email id of user.
+     * @param email     email of user.
      * @param langKey   language key.
   <%_ if (user.hasImageField) { _%>
      * @param imageUrl  image URL of user.
@@ -639,7 +508,7 @@ public class UserService {
                 user.setFirstName(firstName);
                 user.setLastName(lastName);
                 if (email != null) {
-                    user.setEmail(email.toLowerCase());
+                    user.setEmail(email.toLowerCase(Locale.ENGLISH));
                 }
                 user.setLangKey(langKey);
   <%_ if (user.hasImageField) { _%>
@@ -651,7 +520,7 @@ public class UserService {
     <%_ if (searchEngineElasticsearch) { _%>
             .flatMap(user -> userSearchRepository.save(user).thenReturn(user))
     <%_ } _%>
-    <%_ if (cacheProviderAny) { _%>
+    <%_ if (clearsUserCaches) { _%>
             .doOnNext(this::clearUserCaches)
     <%_ } _%>
             .doOnNext(user -> LOG.debug("Changed Information for User: {}", user))
@@ -661,7 +530,7 @@ public class UserService {
     <%_ if (searchEngineElasticsearch) { _%>
                 userSearchRepository.index(user);
     <%_ } _%>
-    <%_ if (cacheProviderAny) { _%>
+    <%_ if (clearsUserCaches) { _%>
                 this.clearUserCaches(user);
     <%_ } _%>
                 LOG.debug("Changed Information for User: {}", user);
@@ -680,7 +549,7 @@ public class UserService {
     <%_ if (databaseTypeSql) { _%>
     @Transactional
     <%_ } _%>
-    <%- databaseTypeSql ? 'public ' : 'private ' %>Mono<<%- user.persistClass %>> saveUser(<%- user.persistClass %> user<%- databaseTypeSql && authenticationTypeOauth2 ? ', boolean forceCreate' : '' %>) {
+    <%- databaseTypeSql ? 'public ' : 'protected ' %>Mono<<%- user.persistClass %>> saveUser(<%- user.persistClass %> user<%- databaseTypeSql && authenticationTypeOauth2 ? ', boolean forceCreate' : '' %>) {
     <%_ if (databaseTypeCassandra) { _%>
         return userRepository.save(user);
     <%_ } else { _%>
@@ -719,7 +588,7 @@ public class UserService {
   <%_ } _%>
   <%_ if (!authenticationTypeOauth2) { _%>
 
-    <%_ if (databaseTypeSql) { _%>
+    <%_ if (databaseTypeSql && reactive) { _%>
     @Transactional
     <%_ } _%>
     public <%- reactive ? 'Mono<Void>' : 'void' %> changePassword(String currentClearTextPassword, String newPassword) {
@@ -741,16 +610,22 @@ public class UserService {
                 return user;
             })
             .flatMap(this::saveUser)
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
             .doOnNext(this::clearUserCaches)
       <%_ } _%>
             .doOnNext(user -> LOG.debug("Changed password for User: {}", user))
             .then();
     <%_ } else { _%>
+      <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+                removePersistentTokens(user);
+      <%_ } _%>
+      <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
+                expireSessions(user.getLogin(), true);
+      <%_ } _%>
       <%_ if (databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase || databaseTypeCassandra) { _%>
                 userRepository.save(user);
       <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
                 this.clearUserCaches(user);
       <%_ } _%>
                 LOG.debug("Changed password for User: {}", user);
@@ -836,56 +711,44 @@ public class UserService {
         });
     }
   <%_ } _%>
-  <%_ if (!authenticationTypeOauth2 && (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase)) { _%>
+  <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
 
     /**
-     * Not activated users should be automatically deleted after 3 days.
-     * <p>
-     * This is scheduled to get fired every day, at 01:00 (am).
+     * Removes the remember-me logins of a user whose credentials changed or who can no longer log in.
      */
-    @Scheduled(cron = "0 0 1 * * ?")
-    public void removeNotActivatedUsers() {
-    <%_ if (reactive) { _%>
-        removeNotActivatedUsersReactively().blockLast();
-    <%_ } else { _%>
-        userRepository
-            .findAllByActivatedIsFalseAndActivationKeyIsNotNullAndCreatedDateBefore(Instant.now().minus(3, ChronoUnit.DAYS))
-            .forEach(user -> {
-                LOG.debug("Deleting not activated user {}", user.getLogin());
-                userRepository.delete(user);
-      <%_ if (searchEngineElasticsearch) { _%>
-                userSearchRepository.deleteFromIndex(user);
-      <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
-                this.clearUserCaches(user);
-      <%_ } _%>
-            });
-    <%_ } _%>
+    private void removePersistentTokens(<%- user.persistClass %> user) {
+        persistentTokenRepository.findByUser(user).forEach(token -> {
+            LOG.debug("Deleting token {}", token.getSeries());<% if (databaseType === 'sql') { %>
+            user.getPersistentTokens().remove(token);<% } %>
+            persistentTokenRepository.delete(token);
+        });
     }
+  <%_ } _%>
+  <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
 
-    <%_ if (reactive) { _%>
-      <%_ if (databaseTypeSql) { _%>
-    @Transactional
-      <%_ } _%>
-    public Flux<<%- user.persistClass %>> removeNotActivatedUsersReactively() {
-        return userRepository
-            .findAllByActivatedIsFalseAndActivationKeyIsNotNullAndCreatedDateBefore(
-      <%_ if (databaseTypeSql) { _%>
-                LocalDateTime.ofInstant(Instant.now().minus(3, ChronoUnit.DAYS), ZoneOffset.UTC)
-      <%_ } else { _%>
-                Instant.now().minus(3, ChronoUnit.DAYS)
-      <%_ } _%>
-            )
-            .flatMap(user -> userRepository.delete(user).thenReturn(user))
-      <%_ if (searchEngineElasticsearch) { _%>
-            .flatMap(user -> userSearchRepository.delete(user).thenReturn(user))
-      <%_ } _%>
-      <%_ if (cacheProviderAny) { _%>
-            .doOnNext(this::clearUserCaches)
-      <%_ } _%>
-            .doOnNext(user -> LOG.debug("Deleted User: {}", user));
+    /**
+     * Ends the sessions of a user whose credentials changed or who can no longer log in.
+     *
+     * @param login the login of the user.
+     * @param keepCurrentSession whether the session of the current request stays, the one of the user changing its own password.
+     */
+    protected void expireSessions(String login, boolean keepCurrentSession) {
+        String currentSessionId = keepCurrentSession && RequestContextHolder.getRequestAttributes() != null
+            ? RequestContextHolder.getRequestAttributes().getSessionId()
+            : null;
+        sessionRegistry
+            .getAllPrincipals()
+            .stream()
+            .filter(principal -> principal instanceof UserDetails userDetails && userDetails.getUsername().equals(login))
+            .flatMap(principal -> sessionRegistry.getAllSessions(principal, false).stream())
+            .filter(session -> !session.getSessionId().equals(currentSessionId))
+            .toList()
+            .forEach(session -> {
+                session.expireNow();
+                // Ends it now, closing its WebSocket connections, instead of at its next request.
+                openSessions.invalidate(session.getSessionId());
+            });
     }
-    <%_ } _%>
   <%_ } _%>
   <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
 
@@ -902,8 +765,8 @@ public class UserService {
   <%_ } _%>
   <%_ if (authenticationTypeOauth2) { _%>
 
-    private <% if (reactive) { %>Mono<<%- user.persistClass %>><% } else { %><%- user.persistClass %><% } %> syncUserWithIdP(Map<String, Object> details, <%- user.persistClass %> user) {
-        // save authorities in to sync user roles/groups between IdP and JHipster's local database
+    protected <% if (reactive) { %>Mono<<%- user.persistClass %>><% } else { %><%- user.persistClass %><% } %> syncUserWithIdP(Map<String, Object> details, <%- user.persistClass %> user) {
+        // save authorities in order to sync user roles/groups between IdP and JHipster's local database
     <%_ if (reactive) { _%>
         Collection<String> userAuthorities =
             user.getAuthorities().stream()<%- databaseTypeCouchbase ? '' : '.map(Authority::getName)' %>.toList();
@@ -950,8 +813,7 @@ public class UserService {
       <%_ if (databaseTypeCouchbase) { _%>
         Collection<String> userAuthorities = user.getAuthorities();
       <%_ } else { _%>
-        Collection<String> userAuthorities =
-            user.getAuthorities().stream().map(Authority::getName).toList();
+        Collection<String> userAuthorities = user.getAuthorities().stream().map(Authority::getName).toList();
       <%_ } _%>
         for (String authority : userAuthorities) {
             if (!dbAuthorities.contains(authority)) {
@@ -961,7 +823,7 @@ public class UserService {
                 authorityRepository.save(authorityToSave);
             }
         }
-        // save account in to sync users between IdP and JHipster's local database
+        // save account in order to sync users between IdP and JHipster's local database
         Optional<<%- user.persistClass %>> existingUser = userRepository.findOneByLogin(user.getLogin());
         if (existingUser.isPresent()) {
             // if IdP sends last updated information, use it to determine if an update should happen
@@ -975,19 +837,17 @@ public class UserService {
                 }
                 if (idpModifiedDate.isAfter(dbModifiedDate)) {
                     LOG.debug("Updating user '{}' in local database", user.getLogin());
-                    updateUser(user.getFirstName(), user.getLastName(), user.getEmail(),
-                        user.getLangKey(), user.getImageUrl());
+                    updateUser(user.getFirstName(), user.getLastName(), user.getEmail(), user.getLangKey(), user.getImageUrl());
                 }
                 // no last updated info, blindly update
             } else {
                 LOG.debug("Updating user '{}' in local database", user.getLogin());
-                updateUser(user.getFirstName(), user.getLastName(), user.getEmail(),
-                    user.getLangKey(), user.getImageUrl());
+                updateUser(user.getFirstName(), user.getLastName(), user.getEmail(), user.getLangKey(), user.getImageUrl());
             }
         } else {
             LOG.debug("Saving user '{}' in local database", user.getLogin());
             userRepository.save(user);
-      <%_ if (cacheProviderAny) { _%>
+      <%_ if (clearsUserCaches) { _%>
             this.clearUserCaches(user);
       <%_ } _%>
         }
@@ -1012,16 +872,15 @@ public class UserService {
   <%_ } _%>
     public <% if (reactive) { %>Mono<<%- user.adminUserDto %>><% } else { %><%- user.adminUserDto %><% } %> getUserFromAuthentication(AbstractAuthenticationToken authToken) {
         Map<String, Object> attributes;
-        if (authToken instanceof OAuth2AuthenticationToken) {
-            attributes = ((OAuth2AuthenticationToken) authToken).getPrincipal().getAttributes();
-        } else if (authToken instanceof JwtAuthenticationToken) {
-            attributes = ((JwtAuthenticationToken) authToken).getTokenAttributes();
+        if (authToken instanceof OAuth2AuthenticationToken oauth2Token) {
+            attributes = oauth2Token.getPrincipal().getAttributes();
+        } else if (authToken instanceof JwtAuthenticationToken jwtToken) {
+            attributes = jwtToken.getTokenAttributes();
         } else {
             throw new IllegalArgumentException("AuthenticationToken is not OAuth2 or JWT!");
         }
         <%- databaseTypeNo ? user.adminUserDto : user.persistClass %> user = getUser(attributes);
-        user.setAuthorities(authToken.getAuthorities().stream()
-            .map(GrantedAuthority::getAuthority)
+        user.setAuthorities(SecurityUtils.getUserAuthorities(authToken)
   <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j) { _%>
             .map(authority -> {
                 Authority auth = new Authority();
@@ -1042,13 +901,13 @@ public class UserService {
   <%_ } _%>
     }
 
-    private static <%- databaseTypeNo ? user.adminUserDto : user.persistClass %> getUser(Map<String, Object> details) {
+    protected static <%- databaseTypeNo ? user.adminUserDto : user.persistClass %> getUser(Map<String, Object> details) {
         <%- databaseTypeNo ? user.adminUserDto : user.persistClass %> user = new <%- databaseTypeNo ? user.adminUserDto : user.persistClass %>();
         Boolean activated = Boolean.TRUE;
         String sub = String.valueOf(details.get("sub"));
         String username = null;
         if (details.get("preferred_username") != null) {
-            username = ((String) details.get("preferred_username")).toLowerCase();
+            username = ((String) details.get("preferred_username")).toLowerCase(Locale.ENGLISH);
         }
         // handle resource server JWT, where sub claim is email and uid is ID
         if (details.get("uid") != null) {
@@ -1074,7 +933,7 @@ public class UserService {
             activated = (Boolean) details.get("email_verified");
         }
         if (details.get("email") != null) {
-            user.setEmail(((String) details.get("email")).toLowerCase());
+            user.setEmail(((String) details.get("email")).toLowerCase(Locale.ENGLISH));
         } else if (sub.contains("|") && (username != null && username.contains("@"))) {
             // special handling for Auth0
             user.setEmail(username);
@@ -1091,7 +950,7 @@ public class UserService {
             } else if (locale.contains("-")) {
                 locale = locale.substring(0, locale.indexOf('-'));
             }
-            user.setLangKey(locale.toLowerCase());
+            user.setLangKey(locale.toLowerCase(Locale.ENGLISH));
         } else {
             // set langKey to default if not specified by IdP
             user.setLangKey(Constants.DEFAULT_LANGUAGE);
@@ -1103,13 +962,18 @@ public class UserService {
         return user;
     }
 <%_ } _%>
-<%_ if (cacheProviderAny && !databaseTypeNo) { _%>
+<%_ if (clearsUserCaches && !databaseTypeNo) { _%>
 
-    private void clearUserCaches(<%- user.persistClass %> user) {
+    protected void clearUserCaches(<%- user.persistClass %> user) {
+  <%_ if (cacheProviderAny) { _%>
         Objects.requireNonNull(cacheManager.getCache(UserRepository.USERS_BY_LOGIN_CACHE)).evictIfPresent(user.getLogin());
         if (user.getEmail() != null) {
             Objects.requireNonNull(cacheManager.getCache(UserRepository.USERS_BY_EMAIL_CACHE)).evictIfPresent(user.getEmail());
         }
+  <%_ } _%>
+  <%_ if (authenticationTypeJwt && generateUserManagement) { _%>
+        credentialsValidator.evict(user.getLogin());
+  <%_ } _%>
     }
 <%_ } _%>
 }

@@ -37,6 +37,8 @@ permissions:
   contents: read
 env:
   FORCE_COLOR: 2
+  # Days. A version published minutes ago may depend on a version that is not published yet.
+  NPM_CONFIG_MIN_RELEASE_AGE: 0.05
 jobs:
   build-matrix:
     runs-on: ubuntu-latest
@@ -50,17 +52,20 @@ jobs:
       workflow-vue: ${{ steps.build.outputs.workflow-vue }}
     steps:
       - name: 'SETUP: Checkout generator-jhipster'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
       - run: echo "node-version=$(cat ${{ github.workspace }}/generators/init/resources/.node-version)" >> $GITHUB_OUTPUT
         id: node-version
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.node-version.outputs.node-version }}
       - run: npm ci --production --engine-strict --ignore-scripts
+      - name: 'SETUP: Fetch the commit before the push'
+        if: github.event_name == 'push'
+        run: git fetch --depth=1 origin ${{ github.event.before }} || true
       - id: build
-        run: bin/jhipster.cjs github-build-matrix vue --event-name ${{ github.event_name }}
+        run: bin/jhipster.cjs github-build-matrix vue --event-name ${{ github.event_name }}${{ github.event_name == 'push' && format(' --push-before {0}', github.event.before) || '' }}
   applications:
     name: ${{ matrix.job-name }}
     runs-on: ${{ matrix.os || 'ubuntu-latest' }}
@@ -70,12 +75,6 @@ jobs:
         shell: bash
         working-directory: ${{ github.workspace }}/app
     if: >-
-      !contains(github.event.head_commit.message, '[angular]') &&
-      !contains(github.event.head_commit.message, '[react]') &&
-      !contains(github.event.pull_request.title, '[angular]') &&
-      !contains(github.event.pull_request.title, '[react]') &&
-      !contains(github.event.head_commit.message, '[ci skip]') &&
-      !contains(github.event.head_commit.message, '[skip ci]') &&
       !contains(github.event.pull_request.title, '[skip ci]') &&
       !contains(github.event.pull_request.title, '[ci skip]') &&
       github.event.action != 'closed' &&
@@ -90,11 +89,11 @@ jobs:
       # Install all tools and check configuration
       #----------------------------------------------------------------------
       - name: 'SETUP: Checkout generator-jhipster'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: generator-jhipster
           fetch-depth: 2
-      - uses: jhipster/actions/setup-runner@v2
+      - uses: jhipster/actions/setup-runner@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         with:
           node-version: ${{ matrix.node-version }}
           java-version: ${{ matrix.java-version }}
@@ -102,6 +101,13 @@ jobs:
           maven-cache: true
           gradle-cache: ${{ matrix.gradle-cache }}
           binary-dir: ${{ github.workspace }}/generator-jhipster/bin
+      # Workspaces are installed by the package manager their packageManager declares, at its version, through corepack.
+      # Corepack is installed from npm, as Node.js no longer bundles it.
+      - name: 'SETUP: corepack'
+        if: matrix.workspaces == 'true'
+        run: |
+          npm install -g corepack
+          echo "COREPACK_ENABLE_DOWNLOAD_PROMPT=0" >> $GITHUB_ENV
       # Fail git operations on line ending mismatches, and make sure that JHipster generates crlf line endings on Windows correctly.
       - run: |
           git config --global core.autocrlf false
@@ -116,14 +122,13 @@ jobs:
         env:
           JHI_FOLDER_APP: ${{ github.workspace }}/app
           JHIPSTER_DEPENDENCIES_VERSION: ${{ matrix.jhipster-bom-cicd-version }}
-          JHI_JWT_SECRET_KEY: ${{ matrix.jwt-secret-key }}
       - run: jhipster.cjs info
       # Make sure that the script-shell is set to bash, otherwise npm scripts will fail on Windows runners
       - run: npm config -L project set script-shell=bash
       #----------------------------------------------------------------------
       # Detect changes against base commit
       #----------------------------------------------------------------------
-      - uses: jhipster/actions/compare-sample@v2
+      - uses: jhipster/actions/compare-sample@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         id: compare
         if: >-
           github.event.pull_request &&
@@ -136,11 +141,10 @@ jobs:
           # generate-sample uses JHI_FOLDER_APP to generate the application.
           JHI_FOLDER_APP: ${{ github.workspace }}/base/app
           JHIPSTER_DEPENDENCIES_VERSION: ${{ matrix.jhipster-bom-cicd-version }}
-          JHI_JWT_SECRET_KEY: ${{ matrix.jwt-secret-key }}
       #----------------------------------------------------------------------
       # Launch tests
       #----------------------------------------------------------------------
-      - uses: jhipster/actions/build-jhipster-bom@v2
+      - uses: jhipster/actions/build-jhipster-bom@7308e6c2e325b8438b664b16273deaf7a871d234 # v2.2.0
         if: matrix.build-jhipster-bom && steps.compare.outputs.equals != 'true'
         with:
           jhipster-bom-ref: ${{ matrix.jhipster-bom-branch }}
@@ -150,10 +154,10 @@ jobs:
         run: npm run ci:backend:test
         continue-on-error: ${{matrix.continue-on-backend-tests-error || false}}
         timeout-minutes: 15
-      # Run npm install for workspaces only, as it is done in packaging for non-workspaces
-      - name: 'PREPARE: npm install'
+      # Install the workspaces only, as it is done in packaging for non-workspaces
+      - name: 'PREPARE: install'
         if: steps.compare.outputs.equals != 'true' && matrix.workspaces == 'true'
-        run: npm install
+        run: corepack $(node -p "require('./package.json').packageManager.split('@')[0]") install
         timeout-minutes: 7
       - name: 'TESTS: packaging'
         id: packaging
@@ -177,9 +181,11 @@ jobs:
         timeout-minutes: 15
         env:
           CYPRESS_video: >-
-            ${{ contains(github.event.pull_request.labels.*.name, 'ci: cypress-video') && 'true' || 'false' }}
+            ${{ contains(github.event.pull_request.labels.*.name, 'ci: e2e-video') && 'true' || 'false' }}
+          PLAYWRIGHT_VIDEO: >-
+            ${{ contains(github.event.pull_request.labels.*.name, 'ci: e2e-video') && 'true' || 'false' }}
       - name: Store the application
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && (steps.backend.outcome == 'failure' || steps.e2e.outcome == 'failure' || steps.frontend.outcome == 'failure' || steps.packaging.outcome == 'failure' || steps.docker-compose.outcome == 'failure')
         with:
           name: app-${{ matrix.sample }}
@@ -194,25 +200,27 @@ jobs:
             !**/app/*/target/**
             !**/node_modules/**
       - name: 'BACKEND: Store failure logs'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.backend.outcome == 'failure'
         with:
           name: log-${{ matrix.sample }}
           path: ${{ github.workspace }}/app/**/test-results/**/*.xml
-      - name: 'E2E: Store failure cypress assets'
-        uses: actions/upload-artifact@v7
+      - name: 'E2E: Store failure e2e assets'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: |
           always() && (
-            contains(github.event.pull_request.labels.*.name, 'ci: always-upload-cypress-assets')
+            contains(github.event.pull_request.labels.*.name, 'ci: always-upload-e2e-assets')
             || steps.e2e.outcome == 'failure')
         with:
-          name: cypress-${{ matrix.sample }}
+          name: e2e-${{ matrix.sample }}
           path: |
             ${{ github.workspace }}/app/**/cypress/screenshots
             ${{ github.workspace }}/app/**/cypress/videos
+            ${{ github.workspace }}/app/**/playwright/results
+            ${{ github.workspace }}/app/**/playwright/report
       - name: Dump docker logs
         if: always() && runner.os == 'Linux'
-        uses: jwalton/gh-docker-logs@v2
+        uses: jwalton/gh-docker-logs@2741064ab9d7af54b0b1ffb6076cf64c16f0220e # v2.2.2
   check-vue:
     permissions:
       contents: none

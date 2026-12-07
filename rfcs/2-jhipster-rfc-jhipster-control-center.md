@@ -34,7 +34,7 @@ As of JHipster 6.5, the JHipster administrator's management and monitoring UI is
 
 In recent years, the technology landscape has changed significantly for Java and non Java based microservices but JHipster has somehow failed to adapt because we invested too much in maintaining our Eureka based solution: the JHipster registry. Although this solution is great and very productive for developers, it is not a very popular choice nowadays and our support for microservices without Eureka is lacking. Moreover, if we want to support more languages and technologies (.NET, Node.js, Micronaut, Quarkus) and integrate them in the JHipster platform, non portable technologies such as Spring Cloud and Eureka cannot be made mandatory.
 
-In the meantime, our experience with the JHipster Registry has showed that in a microservice architecture, it is very valuable to have an overview of your running applications instances either in development or production. Currently this overview is provided as part of the application itself (for JHipster monoliths) or the JHipster Registry (for JHipster microservices). The goal of this RFC is to describe a solution that provides this overview in a new external application which can be used to cover all current use cases and more.
+In the meantime, our experience with the JHipster Registry has shown that in a microservice architecture, it is very valuable to have an overview of your running applications instances either in development or production. Currently this overview is provided as part of the application itself (for JHipster monoliths) or the JHipster Registry (for JHipster microservices). The goal of this RFC is to describe a solution that provides this overview in a new external application which can be used to cover all current use cases and more.
 
 ## Guide-level explanation
 
@@ -110,13 +110,13 @@ Compared to today's situation, the proposed solution would have the following ad
 - Reduce the generated code as code related to management screens will no longer be generated
 - Faster build times for the front end resulting from less front-end code to compile
 - Stop developing the same management UI with 3 different frontend frameworks (Angular, React and Vue)
-- Improve security as management endpoint will no longer be exposed to the outside but only internally on a separate port. Also the **JHipster Control Center** can have proper authentication (JWT, OAuth) rather than the basic authentication scheme that is present on the JHipster registry (which is the only scheme supported by the Eureka server).
+- Improve security as management endpoints will no longer be exposed to the outside but only internally on a separate port. Also the **JHipster Control Center** can have proper authentication (JWT, OAuth) rather than the basic authentication scheme that is present on the JHipster registry (which is the only scheme supported by the Eureka server).
 
 ## Prior art
 
 [prior-art]: #prior-art
 
-Some existing similar or related solutions :
+Some existing similar or related solutions:
 
 - [JHipster Registry](https://www.jhipster.tech/jhipster-registry/)
 - [Spring Boot Admin](https://docs.spring-boot-admin.com/)
@@ -127,7 +127,7 @@ Some existing similar or related solutions :
 
 [unresolved-questions]: #unresolved-questions
 
-- How do we help transition legacy JHipster applications (version lower than 7.0) to be supported by the **JHipster Control Center** ?
+- How do we help transition legacy JHipster applications (version lower than 7.0) to be supported by the **JHipster Control Center**?
 
 ## Future possibilities
 

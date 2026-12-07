@@ -16,16 +16,16 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import React from 'react';
-import { useLocation, Navigate, PathRouteProps } from 'react-router';
+import type { ReactNode } from 'react';
 import { Translate } from 'react-jhipster';
+import { Navigate, PathRouteProps, useLocation } from 'react-router';
 
 import { useAppSelector } from 'app/config/store';
 import ErrorBoundary from 'app/shared/error/error-boundary';
 
 interface IOwnProps extends PathRouteProps {
   hasAnyAuthorities?: string[];
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 const PrivateRoute = ({ children, hasAnyAuthorities = [], ...rest }: IOwnProps) => {
@@ -59,17 +59,14 @@ const PrivateRoute = ({ children, hasAnyAuthorities = [], ...rest }: IOwnProps) 
 
   return (
     <Navigate
-      to={{
-        pathname: '<%- authenticationTypeOauth2 ? '/sign-in' : '/login' %>',
-        search: pageLocation.search,
-      }}
+      to="<%- authenticationTypeOauth2 ? '/sign-in' : '/login' %>"
       replace
       state={{ from: pageLocation }}
     />
   );
 };
 
-export const hasAnyAuthority = (authorities: string[], hasAnyAuthorities: string[]) => {
+export const hasAnyAuthority = (authorities: string[] | null | undefined, hasAnyAuthorities: string[]) => {
   if (authorities && authorities.length !== 0) {
     if (hasAnyAuthorities.length === 0) {
       return true;

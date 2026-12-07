@@ -99,6 +99,12 @@ export default class Oauth2Generator extends SpringBootApplicationGenerator {
                 renameTo: moveToJavaPackageTestDir,
                 templates: ['security/oauth2/CustomClaimConverterIT.java'],
               },
+              {
+                condition: generator => !generator.reactive && !generator.applicationTypeMicroservice,
+                path: `${SERVER_TEST_SRC_DIR}_package_/`,
+                renameTo: moveToJavaPackageTestDir,
+                templates: ['config/SecurityConfigurationIT.java'],
+              },
             ],
           },
           context: application,
@@ -108,7 +114,7 @@ export default class Oauth2Generator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -139,6 +145,6 @@ export default class Oauth2Generator extends SpringBootApplicationGenerator {
   }
 
   get [SpringBootApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

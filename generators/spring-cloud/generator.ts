@@ -71,19 +71,14 @@ export default class SpringCloudGenerator extends SpringCloudApplicationGenerato
   }
 
   get [BaseApplicationGenerator.COMPOSING]() {
-    return this.delegateTasksToBlueprint(() => this.composing);
+    return this.composing;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
-      async loadJavaDependencies({ application }) {
+      loadJavaDependencies({ application }) {
         const gradleLibsVersions = this.readTemplate(this.fetchFromInstalledJHipster('spring-cloud/resources/gradle/libs.versions.toml'));
-        const applicationJavaDependencies = this.prepareDependencies(
-          {
-            ...getGradleLibsVersionsProperties(gradleLibsVersions),
-          },
-          'java',
-        );
+        const applicationJavaDependencies = this.prepareDependencies(getGradleLibsVersionsProperties(gradleLibsVersions), 'java');
 
         mutateData(application.javaDependencies, applicationJavaDependencies);
       },
@@ -91,7 +86,7 @@ export default class SpringCloudGenerator extends SpringCloudApplicationGenerato
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get postWriting() {
@@ -143,6 +138,6 @@ export default class SpringCloudGenerator extends SpringCloudApplicationGenerato
   }
 
   get [BaseApplicationGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 }

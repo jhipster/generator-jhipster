@@ -16,15 +16,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { defaults, kebabCase } from 'lodash-es';
+import defaults from 'lodash-es/defaults.js';
 
 import { fieldTypesValues } from '../../../lib/jhipster/field-types.ts';
 import { fieldTypes, validations } from '../../../lib/jhipster/index.ts';
 import { type EnumValues, parseEnumValues } from '../../../lib/utils/enum.ts';
 import { mutateData } from '../../../lib/utils/index.ts';
+import { kebabCase, lowerFirst } from '../../../lib/utils/string-utils.ts';
 import type CoreGenerator from '../../base-core/generator.ts';
-import type { DatabaseProperty } from '../../liquibase/types.ts';
-import { mutateField } from '../entity.ts';
+import { type FakeDataOptions, mutateField } from '../entity.ts';
+import type { DatabaseProperty } from '../generators/database-bootstrap/types.d.ts';
+import {
+  type FieldDomainValue,
+  checkFakerTemplate,
+  fileBlobFakeData,
+  formatFakeData,
+  getFieldFakeDataDomain,
+  isFakeDataOfFieldType,
+  toFakeDataOfFieldType,
+} from '../internal/fake-data.ts';
 import type { Entity as BaseApplicationEntity, Field as BaseApplicationField } from '../types.ts';
 
 import type { FakerWithRandexp } from './faker.ts';
@@ -128,24 +138,29 @@ const fakeStringTemplateForFieldName = (columnName: string) => {
   return `{{${fakeTemplate}}}`;
 };
 
+/** The fields whose faker template was told to give a value not of their type, warned once. */
+const fieldsWithInvalidFakerTemplate = new WeakSet<BaseApplicationField>();
+
+/** The fields whose pattern was told to give no value within their length, warned once. */
+const fieldsWithPatternOutOfLength = new WeakSet<BaseApplicationField>();
+
 /**
  * @returns fake value
  */
+/** Draws of a unique value of a domain that cannot be listed, like a pattern. */
+const MAX_UNIQUE_ATTEMPTS = 100;
 function generateFakeDataForField(
   this: CoreGenerator,
   field: BaseApplicationField,
   faker: FakerWithRandexp,
   changelogDate: Date,
-  type: 'csv' | 'cypress' | 'json-serializable' | 'ts' = 'csv',
+  domainValue?: FieldDomainValue,
+  recentDays = 1,
 ) {
   let originalData: string | number | boolean | Date | undefined;
   let data: string | number | boolean | Date | undefined;
-  for (const prop of [
-    'fieldValidateRulesMax',
-    'fieldValidateRulesMin',
-    'fieldValidateRulesMaxlength',
-    'fieldValidateRulesMinlength',
-  ] as const) {
+  // A min and a max may be decimals, read where they are used: only the lengths are whole numbers.
+  for (const prop of ['fieldValidateRulesMaxlength', 'fieldValidateRulesMinlength'] as const) {
     if (prop in field && typeof field[prop] === 'string') {
       try {
         field[prop] = Number.parseInt(field[prop], 10);
@@ -155,23 +170,33 @@ function generateFakeDataForField(
     }
   }
 
-  if (field.fakerTemplate) {
-    originalData = faker.helpers.fake(field.fakerTemplate);
+  // The text of a faker template is a value of the field when the template gives values of its type, like UUIDs for a UUID
+  // field: else the field takes the values of its type.
+  const templateCheck = checkFakerTemplate(field);
+  if (templateCheck && !templateCheck.ofFieldType && !fieldsWithInvalidFakerTemplate.has(field)) {
+    fieldsWithInvalidFakerTemplate.add(field);
+    this.log.warn(
+      `The faker template ${field.fakerTemplate} of the field ${field.fieldName} gives '${templateCheck.value}', which is not a value of the type ${field.fieldType}: its fake data takes values of that type instead.`,
+    );
+  }
+  const templateData = templateCheck?.ofFieldType ? faker.helpers.fake(field.fakerTemplate!) : undefined;
+  // A template of the type may still give a text of another type, like a number out of a pattern.
+  const templateDataOfFieldType = templateData !== undefined && isFakeDataOfFieldType(field, templateData);
+  if (templateDataOfFieldType) {
+    originalData = toFakeDataOfFieldType(field, templateData);
     data = originalData;
   } else if (field.fieldValidate && field.fieldValidateRules?.includes('pattern')) {
     originalData = field.generateFakeDataFromPattern!();
     if (!originalData) {
       return {};
     }
-    if (type === 'csv' || type === 'cypress') {
-      data = originalData.replace(/"/g, '');
-    } else {
-      data = originalData;
-    }
+    data = originalData;
     if (data.length === 0) {
       this.log.warn(`Generated value for pattern ${field.fieldValidateRulesPattern} is not valid.`);
       data = undefined;
     }
+  } else if (domainValue !== undefined) {
+    data = domainValue;
   } else if (field.fieldIsEnum) {
     if (field.enumValues?.length) {
       const { enumValues } = field;
@@ -180,24 +205,24 @@ function generateFakeDataForField(
       this.log.warn(`Enum ${field.fieldType} is not valid`);
       data = undefined;
     }
-  } else if (field.fieldType === DURATION && type === 'cypress') {
+  } else if (field.fieldType === DURATION) {
     data = `PT${faker.number.int({ min: 1, max: 59 })}M`;
 
     // eslint-disable-next-line no-template-curly-in-string
   } else if ([FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL].includes(field.fieldType)) {
     data = faker.number.float({
-      max: field.fieldValidateRulesMax ?? 32767,
-      min: field.fieldValidateRulesMin ?? 0,
+      max: field.fieldFakeDataMax,
+      min: field.fieldFakeDataMin,
       multipleOf: 0.01,
     });
-  } else if (([INTEGER, LONG, DURATION] as string[]).includes(field.fieldType)) {
+  } else if (([INTEGER, LONG] as string[]).includes(field.fieldType)) {
     data = faker.number.int({
-      max: field.fieldValidateRulesMax ?? 32767,
-      min: field.fieldValidateRulesMin ?? 0,
+      max: field.fieldFakeDataMax,
+      min: field.fieldFakeDataMin,
     });
   } else if (([INSTANT, ZONED_DATE_TIME, LOCAL_DATE, LOCAL_TIME] as string[]).includes(field.fieldType)) {
     // Iso: YYYY-MM-DDTHH:mm:ss.sssZ
-    const date = faker.date.recent({ days: 1, refDate: changelogDate });
+    const date = faker.date.recent({ days: recentDays, refDate: changelogDate });
     originalData = date.toISOString();
     if (field.fieldType === LOCAL_DATE) {
       data = originalData.split('T')[0];
@@ -206,20 +231,13 @@ function generateFakeDataForField(
       const timeWithoutMilliseconds = originalData.split('T')[1].split('.')[0];
       // default time input fields are set to support HH:mm. Some databases require :00 during loading of fake data to detect the datatype.
       data = `${timeWithoutMilliseconds.slice(0, timeWithoutMilliseconds.lastIndexOf(':'))}:00`;
-    } else if (type === 'json-serializable') {
-      data = date;
     } else {
-      // Write the date without milliseconds so Java can parse it
-      // See https://stackoverflow.com/a/34053802/150868
-      // YYYY-MM-DDTHH:mm:ss
-      data = originalData.split('.')[0];
-      if (type === 'cypress' || type === 'ts') {
-        // YYYY-MM-DDTHH:mm
-        data = data.slice(0, -3);
-      }
+      // A date and time at the minute, as an input of type datetime-local takes it.
+      date.setUTCSeconds(0, 0);
+      data = date;
     }
   } else if (field.fieldTypeBinary && field.fieldTypeBlobContent !== TEXT) {
-    data = '../fake-data/blob/hipster.png';
+    data = fileBlobFakeData(field);
   } else if (field.fieldTypeBinary && field.fieldTypeBlobContent === TEXT) {
     data = '../fake-data/blob/hipster.txt';
   } else if (field.fieldType === STRING) {
@@ -231,9 +249,7 @@ function generateFakeDataForField(
   } else {
     this.log.warn(`Fake data for field ${field.fieldType} is not supported`);
   }
-  originalData ??= data;
-
-  if (field.fieldType === BYTES && type === 'json-serializable') {
+  if (field.fieldType === BYTES) {
     data = Buffer.from(data as string).toString('base64');
   }
 
@@ -271,16 +287,10 @@ function generateFakeDataForField(
     }
   }
 
-  if (data !== undefined) {
-    // eslint-disable-next-line no-template-curly-in-string
-    if (type === 'ts' && ![BOOLEAN, INTEGER, LONG, FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL].includes(field.fieldType)) {
-      data = `'${typeof data === 'string' ? data.replace(/\\/g, '\\\\').replace(/'/g, String.raw`\'`) : data}'`;
-    } else if (type === 'csv' && field.fieldValidate && field.fieldValidateRules?.includes(PATTERN)) {
-      data = `"${typeof data === 'string' ? data.replace(/"/g, String.raw`\"`) : data}"`;
-    }
-  }
+  // The value as it is written, to tell if it repeats: a max length or a date without its time can make two values equal.
+  const uniqueData = data instanceof Date ? data.toISOString() : data;
 
-  return { data, originalData };
+  return { data, uniqueData };
 }
 
 export function prepareCommonFieldForTemplates(
@@ -300,6 +310,7 @@ export function prepareCommonFieldForTemplates(
       throw new Error(`Field type '${fieldType}' is a reserved keyword and can't be used as an enum name.`);
     }
     field.enumFileName = kebabCase(field.fieldType);
+    field.enumInstance = lowerFirst(field.fieldType);
     field.enumValues = getEnumValuesWithCustomValues(field.fieldValues!, { clientConstants: field.clientConstantsAsValues });
   }
 
@@ -308,11 +319,12 @@ export function prepareCommonFieldForTemplates(
     field.contentTypeFieldName = `${field.fieldName}ContentType`;
   }
 
-  field.fieldValidate = Array.isArray(field.fieldValidateRules) && field.fieldValidateRules.length >= 1;
+  // unique is a constraint of the database, not a validation of the value.
+  field.fieldValidate = Array.isArray(field.fieldValidateRules) && field.fieldValidateRules.some(rule => rule !== UNIQUE);
   defaults(field, {
     nullable: !(field.fieldValidate && field.fieldValidateRules!.includes(REQUIRED)),
   });
-  field.unique = field.fieldValidate && field.fieldValidateRules!.includes(UNIQUE);
+  field.unique = field.fieldValidateRules?.includes(UNIQUE) ?? false;
   if (field.fieldValidate && field.fieldValidateRules!.includes(MAXLENGTH)) {
     field.maxlength = field.fieldValidateRulesMaxlength || 255;
   }
@@ -331,38 +343,62 @@ export function prepareCommonFieldForTemplates(
       generator.log.warn(`Error creating generator for pattern ${field.fieldValidateRulesPattern}`);
       return undefined;
     }
-    // Patterns accepting an empty value (`*`, `?`, ...) may generate one, retry a few times to get a usable value.
-    let value = re.gen();
-    for (let attempt = 0; value.length === 0 && attempt < 10; attempt++) {
-      value = re.gen();
+    // The value is generated within the minlength and the maxlength, or 255, the length of its column, without one:
+    // completing or cutting it would break the pattern.
+    const rules = field.fieldValidateRules ?? [];
+    const min = rules.includes(MINLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMinlength), 10) || 0 : 0;
+    const max = rules.includes(MAXLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMaxlength), 10) || 255 : 255;
+    // Patterns accepting an empty value (`*`, `?`, ...) may generate one, and a back reference out of the sequence of its
+    // group is not measured: retry a few times to get a usable value.
+    const outOfLength = (value: string) => value.length === 0 || value.length < min || value.length > max;
+    let value = re.gen({ min, max });
+    for (let attempt = 0; outOfLength(value) && attempt < 20; attempt++) {
+      value = re.gen({ min, max });
+    }
+    if (value.length > 0 && outOfLength(value) && !fieldsWithPatternOutOfLength.has(field)) {
+      fieldsWithPatternOutOfLength.add(field);
+      generator.log.warn(
+        `The pattern ${field.fieldValidateRulesPattern} of the field ${field.fieldName} gives no value of ${min} to ${max} characters (its minlength, and its maxlength or the 255 characters of its column): its fake data may be dropped or longer than its column.`,
+      );
     }
     return value;
   };
 
   field.uniqueValue = [];
 
-  field.generateFakeData = (type = 'csv') => {
-    let generated = generateFakeDataForField.call(generator, field, faker, entityWithConfig.changelogDateForRecent, type);
+  field.generateFakeData = (
+    type = 'csv',
+    { uniqueValues = field.uniqueValue!, unique = field.unique || field.id }: FakeDataOptions = {},
+  ) => {
+    const generate = (domainValue?: FieldDomainValue, recentDays?: number) =>
+      generateFakeDataForField.call(generator, field, faker, entityWithConfig.changelogDateForRecent, domainValue, recentDays);
+    let generated: Partial<ReturnType<typeof generate>> = generate();
     // manage uniqueness
-    if ((field.fieldValidate && field.fieldValidateRules!.includes(UNIQUE)) || field.id) {
-      let i = 0;
-      while (field.uniqueValue!.includes(generated.originalData)) {
-        if (i++ === 5) {
-          generated = {};
-          break;
+    if (unique) {
+      const domain = getFieldFakeDataDomain(field);
+      if (domain) {
+        // A value of a small domain repeats often: take the next free one, none is left when the domain is used.
+        if (uniqueValues.includes(generated.uniqueData)) {
+          const start = domain.indexOf(generated.uniqueData as FieldDomainValue);
+          const free = [...domain.slice(start), ...domain.slice(0, start)].find(value => !uniqueValues.includes(value));
+          generated = free === undefined ? {} : generate(free);
         }
-        generated = generateFakeDataForField.call(generator, field, faker, entityWithConfig.changelogDateForRecent, type);
+      } else {
+        for (let attempt = 0; generated.data !== undefined && uniqueValues.includes(generated.uniqueData); attempt++) {
+          // A date has few values in the default range: each attempt goes a day further.
+          generated = attempt === MAX_UNIQUE_ATTEMPTS ? {} : generate(undefined, attempt + 2);
+        }
       }
       if (generated.data === undefined) {
         generator.log.warn(`Error generating a unique value field ${field.fieldName} and type ${field.fieldType}`);
       } else {
-        field.uniqueValue!.push(generated.originalData);
+        uniqueValues.push(generated.uniqueData);
       }
     }
     if (generated.data === undefined) {
       generator.log.warn(`Error generating fake data for field ${entityWithConfig.name}.${field.fieldName}`);
     }
-    return generated.data;
+    return formatFakeData(field, generated.data, type);
   };
 
   return field;

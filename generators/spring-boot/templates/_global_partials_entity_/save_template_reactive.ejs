@@ -17,12 +17,12 @@
  limitations under the License.
 -%>
 <%_ const mapper = `${entityInstance}Mapper`;
-    const dtoToEntity = `${mapper}.` + 'toEntity';
-    const entityToDtoReference = `${mapper}::` + 'toDto';
+    const dtoToEntity = `${mapper}.toEntity`;
+    const entityToDtoReference = `${mapper}::toDto`;
 _%>
         return <%- entityInstance %>Repository.save(<% if (dtoMapstruct) { %><%- dtoToEntity %>(<% } %><%- restInstance %><%- dtoMapstruct ? ')' : '' %><%- !saveNewEntityOperation && requiresPersistableImplementation ? '.setIsPersisted()' : '' %>)
-<%_ if (searchEngineElasticsearch) { %>
-            .flatMap(<%- entityInstance %>SearchRepository::save)
+<%_ if (searchEngineElasticsearch) { _%>
+            .flatMap(<%- entityInstance %>SearchRepository::index)
 <%_ } -%>
 <%_ if (dtoMapstruct) { _%>
             .map(<%- entityToDtoReference %>)

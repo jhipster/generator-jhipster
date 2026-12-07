@@ -23,6 +23,9 @@ import <%- entityAbsolutePackage %>.service.dto.<%- dtoClass %>;
 <%_ } else { _%>
 import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
 <%_ } _%>
+<%_ if (primaryKey.composite) { _%>
+import <%- entityAbsolutePackage %>.domain.<%- primaryKey.type %>;
+<%_ } _%>
 <%_ if (jpaMetamodelFiltering && reactive) { _%>
 import <%- entityAbsolutePackage %>.domain.criteria.<%- entityClass %>Criteria;
 <%_ } _%>
@@ -68,14 +71,6 @@ public interface <%- entityClass %>Service {
      * @return the persisted entity.
      */
     <%- reactive ? 'Mono<' : '' %><%- restClass %><%- reactive ? '>' : '' %> update(<%- restClass %> <%- restInstance %>);
-
-    /**
-     * Partially updates a <%- entityInstance %>.
-     *
-     * @param <%- restInstance %> the entity to update partially.
-     * @return the persisted entity.
-     */
-    <%- reactive ? 'Mono' : 'Optional' %><<%- restClass %>> partialUpdate(<%- restClass %> <%- restInstance %>);
 <%_ if (!jpaMetamodelFiltering) { _%>
 
     /**

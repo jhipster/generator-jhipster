@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, fn, it } from 'expect-node';
 
 import { defaultHelpers as helpers, runResult } from '#testing';
 
@@ -149,12 +149,12 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files and content', () => {
         runResult.assertFile(expectedFiles.consulregistry);
-        runResult.assertFileContent('./knative/registry-knative/consul.yml', /a 24 chars base64 encoded string/);
+        runResult.assertFileContent('./knative/registry-knative/consul.yml', /-bootstrap-expect=3/);
       });
       it('creates expected gateway files and content', () => {
         runResult.assertFile(expectedFiles.jhgate);
@@ -192,7 +192,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -236,7 +236,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -281,7 +281,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -322,7 +322,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -339,6 +339,46 @@ describe('generator - Knative', () => {
       });
       it('create the apply script', () => {
         runResult.assertFile(expectedFiles.applyScript);
+      });
+    });
+
+    describe('reactive postgresql microservice', () => {
+      before(async () => {
+        await helpers
+          .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+          .withWorkspaceApplicationAtFolder('reactive-psql', {
+            applicationType: 'microservice',
+            baseName: 'msreactivepsql',
+            prodDatabaseType: 'postgresql',
+            reactive: true,
+            serverPort: 8081,
+          })
+          .withGenerateWorkspaceApplications();
+
+        await helpers
+          .runJHipsterDeployment(GENERATOR_KUBERNETES_KNATIVE)
+          .withOptions({
+            askAnswered: true,
+          })
+          .withAnswers({
+            deploymentApplicationType: 'microservice',
+            directoryPath: '../',
+            chosenApps: ['reactive-psql'],
+            dockerRepositoryName: 'jhipster',
+            dockerPushCommand: 'docker push',
+            kubernetesNamespace: 'default',
+            jhipsterConsole: false,
+            clusteredDbApps: [],
+            generatorType: 'k8s',
+            istio: true,
+          });
+      });
+      it('should match service snapshot', () => {
+        expect(runResult.getSnapshot('**/msreactivepsql-service.yml')).toMatchSnapshot();
+      });
+      it('sets the r2dbc username and no jdbc datasource', () => {
+        runResult.assertFileContent('./knative/msreactivepsql-knative/msreactivepsql-service.yml', /SPRING_R2DBC_USERNAME/);
+        runResult.assertNoFileContent('./knative/msreactivepsql-knative/msreactivepsql-service.yml', /SPRING_DATASOURCE_/);
       });
     });
 
@@ -369,7 +409,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -424,7 +464,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -471,7 +511,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -479,6 +519,9 @@ describe('generator - Knative', () => {
       });
       it('creates expected service gateway files', () => {
         runResult.assertFile(expectedFiles.jhgate);
+      });
+      it('pins each app to one Consul server with a destination rule', () => {
+        runResult.assertFileContent('./knative/registry-knative/consul-destination-rule.yml', /useSourceIp: true/);
       });
       it('creates expected routing gateway and istio files', () => {
         runResult.assertFile(expectedFiles.jhgategateway);
@@ -518,7 +561,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files and content', () => {
@@ -561,7 +604,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -607,7 +650,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -654,7 +697,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -702,7 +745,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -754,7 +797,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -786,6 +829,38 @@ describe('generator - Knative', () => {
       });
     });
 
+    describe('mssql microservice', () => {
+      before(async () => {
+        const chosenApps = ['11-mssql'];
+
+        await helpers
+          .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+          .withWorkspacesSamples(...chosenApps)
+          .withGenerateWorkspaceApplications();
+
+        await helpers
+          .runJHipsterDeployment(GENERATOR_KUBERNETES_KNATIVE)
+          .withOptions({
+            askAnswered: true,
+          })
+          .withAnswers({
+            deploymentApplicationType: 'microservice',
+            directoryPath: '../',
+            chosenApps,
+            dockerRepositoryName: 'jhipster',
+            dockerPushCommand: 'docker push',
+            kubernetesNamespace: 'default',
+            jhipsterConsole: false,
+            clusteredDbApps: [],
+            generatorType: 'helm',
+            istio: false,
+          });
+      });
+      it('should match service snapshot', () => {
+        expect(runResult.getSnapshot('**/msmssqldb-service.yml')).toMatchSnapshot();
+      });
+    });
+
     describe('mysql microservice with custom namespace and jhipster prometheus monitoring', () => {
       before(async () => {
         const chosenApps = ['02-mysql'];
@@ -812,7 +887,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -862,7 +937,7 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('should match files snapshot', function () {
+      it('should match files snapshot', () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
       it('creates expected registry files', () => {
@@ -873,11 +948,126 @@ describe('generator - Knative', () => {
         runResult.assertFile(helmExpectedFiles.jhgate);
         runResult.assertFile(helmExpectedFiles.csvcfiles);
       });
+      it('pins each app to one Consul server with a destination rule', () => {
+        runResult.assertFileContent('./knative/csvc-knative/templates/consul-destination-rule.yml', /useSourceIp: true/);
+      });
       it('creates expected routing gateway and istio files', () => {
         runResult.assertFile(helmExpectedFiles.jhgategateway);
       });
       it('create the apply script', () => {
         runResult.assertFile(helmExpectedFiles.applyScript);
+      });
+    });
+  });
+  describe('knative check', () => {
+    const chosenApps = ['01-gateway'];
+    const knativeCommand = 'kubectl api-resources --api-group=serving.knative.dev --output=name --request-timeout=5s';
+    let spawnStub: ReturnType<typeof fn>;
+    const spawnCalls = (prefix: string) =>
+      spawnStub.mock.calls
+        .map(([method, command, options]) => ({ method, command, options }))
+        .filter(({ command }) => command.startsWith(prefix));
+    const warnings = (text: string) =>
+      (runResult.env.adapter.log as any).warn.mock.calls
+        .map(({ arguments: [message] }: { arguments: [string] }) => message)
+        .filter((message: string) => message.includes(text));
+    const runWithKubectl = async (kubectl: () => unknown, { generatorType = 'k8s' } = {}) => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples(...chosenApps)
+        .withGenerateWorkspaceApplications();
+
+      spawnStub = fn((method: string, command: string) => {
+        if (method === 'spawnCommand' && command === knativeCommand) {
+          return kubectl();
+        }
+        if (method === 'spawnCommand' && command.startsWith('helm ')) {
+          return Promise.resolve({ exitCode: 0, stdout: 'v3.16.1+g5a5449d', stderr: '' });
+        }
+        const result = { exitCode: 0, stdout: '', stderr: '' };
+        return method.endsWith('Sync') ? result : Promise.resolve(result);
+      });
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES_KNATIVE)
+        .withSpawnMock({ stub: spawnStub })
+        .withOptions({ skipChecks: false })
+        .withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps,
+          adminPassword: 'meetup',
+          dockerRepositoryName: 'jhipsterrepository',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'jhipsternamespace',
+          jhipsterConsole: false,
+          clusteredDbApps: [],
+          generatorType,
+          istio: true,
+          ingressDomain: 'example.com',
+        });
+    };
+
+    describe('with Knative Serving installed', () => {
+      before(async () => {
+        await runWithKubectl(() =>
+          Promise.resolve({ exitCode: 0, stdout: 'configurations.serving.knative.dev\nroutes.serving.knative.dev\n', stderr: '' }),
+        );
+      });
+      it('asks the API discovery for Knative Serving with a timeout, without a shell pipeline', () => {
+        expect(spawnCalls('kubectl api-resources')).toEqual([
+          { method: 'spawnCommand', command: knativeCommand, options: { reject: false, stdio: 'pipe' } },
+        ]);
+      });
+      it('does not check helm for the k8s generator type', () => {
+        expect(spawnCalls('helm ')).toEqual([]);
+      });
+      it('does not warn', () => {
+        expect(warnings('Knative Serving')).toEqual([]);
+      });
+    });
+
+    describe('with Knative Serving missing', () => {
+      before(async () => {
+        await runWithKubectl(() => Promise.resolve({ exitCode: 0, stdout: '', stderr: '' }));
+      });
+      it('warns that Knative Serving is missing and where to install it', () => {
+        expect(warnings('Knative Serving')).toEqual([
+          'Knative Serving is not installed in your current Kubernetes cluster.\nMake sure you have Knative and Istio installed. Read https://knative.dev/docs/install/\n',
+        ]);
+      });
+    });
+
+    describe('with an unreachable cluster', () => {
+      before(async () => {
+        await runWithKubectl(() =>
+          Promise.resolve({
+            exitCode: 1,
+            stdout: '',
+            stderr: 'Unable to connect to the server: context deadline exceeded',
+            shortMessage: 'Command failed with exit code 1: kubectl api-resources',
+          }),
+        );
+      });
+      it('warns that Knative Serving could not be checked', () => {
+        expect(warnings('Knative Serving')).toEqual([
+          'Unable to check whether Knative Serving is installed: kubectl could not query your current Kubernetes cluster.\nMake sure the current kubectl context is the cluster you deploy to, with Knative and Istio installed. Read https://knative.dev/docs/install/\n',
+        ]);
+      });
+    });
+
+    describe('with the helm generator type', () => {
+      before(async () => {
+        await runWithKubectl(() => Promise.resolve({ exitCode: 0, stdout: 'services.serving.knative.dev\n', stderr: '' }), {
+          generatorType: 'helm',
+        });
+      });
+      it('checks helm', () => {
+        expect(spawnCalls('helm ')).toEqual([
+          { method: 'spawnCommand', command: 'helm version --short', options: { reject: false, stdio: 'pipe' } },
+        ]);
+      });
+      it('does not warn', () => {
+        expect(warnings('helm')).toEqual([]);
       });
     });
   });

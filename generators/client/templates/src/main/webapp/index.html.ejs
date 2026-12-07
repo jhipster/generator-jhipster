@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 <!DOCTYPE html>
-<html class="no-js" lang="<%- nativeLanguage %>" dir="<%- nativeLanguageDefinition.rtl ? 'rtl' : 'ltr' %>">
+<html lang="<%- nativeLanguage %>" dir="<%- nativeLanguageDefinition.rtl ? 'rtl' : 'ltr' %>">
   <head>
     <meta charset="utf-8" />
     <title><%- baseName %></title>
@@ -25,9 +25,9 @@
 <%_ if (enableTranslation) { _%>
     <meta name="google" content="notranslate" />
 <%_ } _%>
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
-<%_ if (clientFrameworkAngular || clientFrameworkReact) { _%>
+<%_ if (clientFrameworkAngular || clientFrameworkReact || clientFrameworkVue) { _%>
     <base href="/" />
 <%_ } _%>
     <link rel="icon" href="/favicon.ico" />
@@ -111,17 +111,6 @@
     <noscript>
       <h1>You must enable JavaScript to view this page.</h1>
     </noscript>
-    <script type="text/javascript">
-      // show an error message if the app loading takes more than 4 sec
-      window.onload = function () {
-        setTimeout(showError, 4000);
-      };
-      function showError() {
-        const errorElm = document.getElementById('jhipster-error');
-        if (errorElm?.style) {
-          errorElm.style.display = 'block';
-        }
-      }
-    </script>
+    <script type="module" src="/content/js/loading-error.js"></script>
   </body>
 </html>

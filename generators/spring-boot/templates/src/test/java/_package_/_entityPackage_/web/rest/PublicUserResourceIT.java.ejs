@@ -21,9 +21,6 @@ package <%- packageName %>.web.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import <%- packageName %>.IntegrationTest;
-<%_ if (databaseTypeSql && reactive) { _%>
-import <%- packageName %>.config.Constants;
-<%_ } _%>
 import <%- user.entityAbsoluteClass %>;
 import <%- packageName %>.repository.UserRepository;
 <%_ if (!authenticationTypeOauth2) { _%>
@@ -51,10 +48,6 @@ import java.util.Objects;
 import org.springframework.cache.support.NoOpCacheManager;
 <%_ } _%>
 import org.springframework.http.MediaType;
-<%_ if (databaseTypeCouchbase) { _%>
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.test.context.TestSecurityContextHolder;
-<%_ } _%>
 import org.springframework.security.test.context.support.WithMockUser;
 <%_ if (reactive) { _%>
 import <%- packageName %>.service.dto.<%- user.dtoClass %>;
@@ -65,22 +58,13 @@ import org.springframework.test.web.servlet.MockMvc;
 <%_ if (databaseTypeSql && !reactive) { _%>
 import org.springframework.transaction.annotation.Transactional;
 <%_ } _%>
-<%_ if (reactive && searchEngineElasticsearch) { _%>
-import reactor.core.publisher.Mono;
-<%_ } _%>
 
-<%_ if (databaseTypeCassandra || databaseTypeCouchbase) { _%>
-import java.util.stream.Stream;
-<%_ } _%>
-<%_ if (databaseTypeCassandra) { _%>
-import java.util.UUID;
-<%_ } _%>
 import java.util.Set;
 
 <%_ if (reactive && searchEngineElasticsearch) { _%>
 import static org.mockito.Mockito.*;
 <%_ } _%>
-<%_ if (reactive && authenticationUsesCsrf) { _%>
+<%_ if (reactive && serverUsesCsrf) { _%>
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.csrf;
 <%_ } else if (!reactive) { _%>
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -145,7 +129,7 @@ class PublicUserResourceIT {
 <%_ if (!databaseTypeCassandra) { _%>
         numberOfUsers = userRepository.count()<%- reactorBlock %>;
 <%_ } _%>
-<%_ if (reactive && authenticationUsesCsrf) { _%>
+<%_ if (reactive && serverUsesCsrf) { _%>
         webTestClient = webTestClient.mutateWith(csrf());
 <%_ } _%>
         user = UserResourceIT.initTestUser();
@@ -154,7 +138,9 @@ class PublicUserResourceIT {
     @AfterEach
     void cleanupAndCheck() {
 <%_ if (cacheProviderAny) { _%>
-        cacheManager.getCacheNames().stream()
+        cacheManager
+            .getCacheNames()
+            .stream()
             .map(cacheName -> this.cacheManager.getCache(cacheName))
             .filter(Objects::nonNull)
             .forEach(Cache::clear);
@@ -201,7 +187,7 @@ class PublicUserResourceIT {
   <%_ } _%>
             .jsonPath("$.[*].langKey").doesNotHaveJsonPath();
 <%_ } else { _%>
-        restUserMockMvc.perform(get("/api/users<%- databaseTypeSql ? '?sort=id,desc' : '' %>")
+        restUserMockMvc.perform(get("/api/users<%- databaseTypeSql || databaseTypeCouchbase ? '?sort=id,desc' : '' %>")
             .accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
@@ -218,25 +204,51 @@ class PublicUserResourceIT {
 <%_ } _%>
     }
 
-<%_ if (databaseTypeSql && !authenticationTypeOauth2) { _%>
+<%_ if ((databaseTypeSql || databaseTypeCouchbase) && !authenticationTypeOauth2) { _%>
     @Test
-  <%_ if (!reactive) { _%>
+  <%_ if (databaseTypeSql && !reactive) { _%>
     @Transactional
   <%_ } _%>
     void getAllUsersSortedByParameters() throws Exception {
         // Initialize the database
-        userRepository.<%- reactive ? 'save' : 'saveAndFlush' %>(user)<%- reactive ? '.block()' : '' %>;
+        userRepository.<%- reactive || !databaseTypeSql ? 'save' : 'saveAndFlush' %>(user)<%- reactive ? '.block()' : '' %>;
 
   <%_ if (reactive) { _%>
-            webTestClient.get().uri("/api/users?sort=resetKey,desc").accept(MediaType.APPLICATION_JSON).exchange().expectStatus().isBadRequest();
-            webTestClient.get().uri("/api/users?sort=password,desc").accept(MediaType.APPLICATION_JSON).exchange().expectStatus().isBadRequest();
-            webTestClient.get().uri("/api/users?sort=resetKey,desc&sort=id,desc").accept(MediaType.APPLICATION_JSON).exchange().expectStatus().isBadRequest();
-            webTestClient.get().uri("/api/users?sort=id,desc").accept(MediaType.APPLICATION_JSON).exchange().expectStatus().isOk();
+        webTestClient
+            .get()
+            .uri("/api/users?sort=resetKey,desc")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isBadRequest()
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.notsortable");
+        webTestClient
+            .get()
+            .uri("/api/users?sort=password,desc")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+        webTestClient
+            .get()
+            .uri("/api/users?sort=resetKey,desc&sort=id,desc")
+            .accept(MediaType.APPLICATION_JSON)
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+        webTestClient.get().uri("/api/users?sort=id,desc").accept(MediaType.APPLICATION_JSON).exchange().expectStatus().isOk();
   <%_ } else { _%>
-            restUserMockMvc.perform(get("/api/users?sort=resetKey,desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest());
-            restUserMockMvc.perform(get("/api/users?sort=password,desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest());
-            restUserMockMvc.perform(get("/api/users?sort=resetKey,desc&sort=id,desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest());
-            restUserMockMvc.perform(get("/api/users?sort=id,desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isOk());
+        restUserMockMvc
+            .perform(get("/api/users?sort=resetKey,desc").accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.notsortable"));
+        restUserMockMvc.perform(get("/api/users?sort=password,desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest());
+        restUserMockMvc
+            .perform(get("/api/users?sort=resetKey,desc&sort=id,desc").accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isBadRequest());
+        restUserMockMvc.perform(get("/api/users?sort=id,desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isOk());
   <%_ } _%>
     }
 <%_ } _%>

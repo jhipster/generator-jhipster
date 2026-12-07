@@ -18,7 +18,7 @@
  */
 
 import { type EnumValues, serializeEnumValues } from '../../../utils/enum.ts';
-import type { ParsedJDLEnumValue } from '../types/parsed.ts';
+import type { ParsedJDLEnumValue } from '../parsing/index.ts';
 import { merge } from '../utils/object-utils.ts';
 
 import JDLEnumValue from './jdl-enum-value.ts';

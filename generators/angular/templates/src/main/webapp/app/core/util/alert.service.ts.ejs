@@ -16,11 +16,14 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { inject, SecurityContext, Service, signal, Signal, WritableSignal } from '@angular/core';
+import { SecurityContext, Service, Signal, WritableSignal, inject, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
+
 <%_ if (enableTranslation) { _%>
 import { TranslateService } from '@ngx-translate/core';
+<%_ } _%>
 
+<%_ if (enableTranslation) { _%>
 import { translationNotFoundMessage } from 'app/config';
 <%_ } _%>
 
@@ -72,7 +75,7 @@ export class AlertService {
    * Adds alert to alerts array and returns added alert.
    * @param alertToAdd Alert to add. If `timeout`, `toast` or `position` is missing then applying default value.
 <%_ if (enableTranslation) { _%>
-   *                   If `translateKey` is available then it's translation else `message` is used for showing.
+   *                   If `translationKey` is available then its translation else `message` is used for showing.
 <%_ } _%>
    * @param extAlerts  If missing then adding `alert` to `AlertService` internal signal and alerts can be retrieved by `get()`.
    *                   Else adding `alert` to `extAlerts`.

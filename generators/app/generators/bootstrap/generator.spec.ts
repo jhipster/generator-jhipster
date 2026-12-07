@@ -16,14 +16,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
 import { fieldTypes } from '../../../../lib/jhipster/index.ts';
-import { shouldSupportFeatures } from '../../../../test/support/tests.ts';
 
 import Generator from './generator.ts';
 
+import { shouldSupportFeatures } from '#test-support';
 import { defaultHelpers as helpers, result as runResult } from '#testing';
 
 const {
@@ -55,13 +55,19 @@ const expectedEntity = (entity: any) => ({
   resetFakerSeed: expect.any(Function),
 
   otherEntities: expect.any(Array),
-  regularEagerRelations: expect.any(Array),
   reactiveEagerRelations: expect.any(Array),
   reactiveRegularEagerRelations: expect.any(Array),
 
   restProperties: expect.any(Array),
+  restDomainFields: expect.any(Array),
+  // The fields and the relationships the spring-boot bootstrap filters by.
+  entityJavaFilterableProperties: expect.any(Array),
+  entityClientFormFields: expect.any(Array),
+  entityClientListFields: expect.any(Array),
 
   fields: entity?.fields?.map(expectedField),
+  // The fields of the user by their name, which the fields above print.
+  ...(entity?.fieldsByName ? { fieldsByName: expect.any(Object) } : {}),
   relationships: expect.any(Array),
   primaryKey: expectedPrimaryKey(entity.primaryKey),
   reactiveOtherEntities: expect.any(Set),
@@ -75,6 +81,62 @@ describe(`generator - ${generator}`, () => {
   it('bootstrap migration', async () => {
     await helpers.runJHipster('jhipster:bootstrap-application').prepareEnvironment().withMockedGenerators(['jhipster:app:bootstrap']);
     expect(runResult.getComposedGenerators()).toContain('jhipster:app:bootstrap');
+  });
+
+  describe('with skipServer', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withMockedGenerators(['jhipster:server:bootstrap']).withJHipsterConfig({ skipServer: true });
+    });
+
+    it('should not compose the server bootstrap', () => {
+      runResult.assertGeneratorNotComposed('jhipster:server:bootstrap');
+    });
+  });
+
+  describe('with the skipServer option of a first run', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withMockedGenerators(['jhipster:server:bootstrap']).withOptions({ skipServer: true });
+    });
+
+    it('should not compose the server bootstrap', () => {
+      runResult.assertGeneratorNotComposed('jhipster:server:bootstrap');
+    });
+  });
+
+  describe('with skipServer and entities', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedGenerators(['jhipster:server:bootstrap', 'jhipster:base-application:database-bootstrap'])
+        .withJHipsterConfig({ skipServer: true, databaseType: 'mongodb', searchEngine: 'elasticsearch' }, [
+          {
+            name: 'Author',
+            changelogDate: '20200101000000',
+            searchEngine: 'elasticsearch',
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+            relationships: [{ relationshipName: 'book', otherEntityName: 'book', relationshipType: 'one-to-many' }],
+          },
+          { name: 'Book', changelogDate: '20200101000100', fields: [{ fieldName: 'title', fieldType: 'String' }] },
+        ] as any);
+    });
+
+    it('should not compose the database bootstrap', () => {
+      runResult.assertGeneratorNotComposed('jhipster:base-application:database-bootstrap');
+    });
+
+    it('should add the other side of the relationships', () => {
+      expect(runResult.entities!.Book.relationships!.map(({ relationshipName }) => relationshipName)).toEqual(['authorAsBook']);
+    });
+
+    it('should prepare the search of the entities', () => {
+      expect(runResult.entities!.Author).toMatchObject({ searchEngine: 'elasticsearch', searchEngineAny: true });
+    });
+
+    it('should give the entities and the user the default id type', () => {
+      expect((runResult.application as any).defaultIdType).toBe('Long');
+      expect((runResult.entities!.Author as any).primaryKey.type).toBe('Long');
+      expect((runResult.application as any).user.primaryKey.type).toBe('Long');
+    });
   });
 
   describe('with', () => {
@@ -116,7 +178,7 @@ describe(`generator - ${generator}`, () => {
         ]);
       });
 
-      it('should write files', () => {
+      it('should write files - snapshot', () => {
         expect(runResult.getSnapshot('**/{.jhipster/**, entities.json}')).toMatchInlineSnapshot(`
 {
   ".jhipster/EntityA.json": {
@@ -168,21 +230,21 @@ describe(`generator - ${generator}`, () => {
 }
 `);
       });
-      it('should prepare entities', () => {
+      it('should prepare entities - snapshot', () => {
         expect(Object.keys(runResult.entities!)).toMatchInlineSnapshot(`
 [
-  "User",
   "UserManagement",
   "Authority",
   "EntityA",
+  "User",
 ]
 `);
       });
-      it('should prepare User', () => {
+      it('should prepare User - snapshot', () => {
         const entity = runResult.entities!.User;
         expect(entity).toMatchSnapshot(expectedEntity(entity));
       });
-      it('should prepare EntityA', () => {
+      it('should prepare EntityA - snapshot', () => {
         const entity = runResult.entities!.EntityA;
         expect(entity).toMatchSnapshot(expectedEntity(entity));
       });
@@ -212,7 +274,7 @@ describe(`generator - ${generator}`, () => {
         );
       });
 
-      it('should write files', () => {
+      it('should write files - snapshot', () => {
         expect(runResult.getSnapshot('**/{.jhipster/**, entities.json}')).toMatchInlineSnapshot(`
 {
   ".jhipster/EntityA.json": {
@@ -236,14 +298,14 @@ describe(`generator - ${generator}`, () => {
 }
 `);
       });
-      it('should prepare entities', () => {
+      it('should prepare entities - snapshot', () => {
         expect(Object.keys(runResult.entities!)).toMatchInlineSnapshot(`
 [
   "EntityA",
 ]
 `);
       });
-      it('should prepare EntityA', () => {
+      it('should prepare EntityA - snapshot', () => {
         const entity = runResult.entities!.EntityA;
         expect(entity).toMatchSnapshot(expectedEntity(entity));
       });

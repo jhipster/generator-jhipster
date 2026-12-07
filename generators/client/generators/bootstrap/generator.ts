@@ -16,13 +16,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { mutateData } from '../../../../lib/utils/index.ts';
+import { mutateData, mutateDefaults, overrideMutateDataProperty } from '../../../../lib/utils/object.ts';
+import { fieldIsEnum } from '../../../base-application/support/field-utils.ts';
 import { mutateApplication } from '../../application.ts';
 import clientCommand from '../../command.ts';
 import { mutateEntity, mutateField } from '../../entity.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
-import { filterEntitiesForClient, filterEntityPropertiesForClient, preparePostEntityClientDerivedProperties } from '../../support/index.ts';
-import type { Features as ClientFeatures, Options as ClientOptions } from '../../types.d.ts';
+import {
+  filterEntitiesForClient,
+  filterEntityFieldsForClient,
+  filterEntityPropertiesForClient,
+  getRestDomainNewProperties,
+  isClientField,
+  mutateRestDomainField,
+  mutateRestDomainRelationship,
+  preparePostEntityClientDerivedProperties,
+} from '../../support/index.ts';
+import type { Application as ClientApplication, Features as ClientFeatures, Options as ClientOptions } from '../../types.d.ts';
 
 export default class ClientBootstrap extends ClientApplicationGenerator {
   constructor(args?: string[], options?: ClientOptions, features?: ClientFeatures) {
@@ -53,7 +63,7 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
   }
 
   get [ClientApplicationGenerator.COMPOSING_BOOTSTRAP]() {
-    return this.delegateTasksToBlueprint(() => this.composingBootstrap);
+    return this.composingBootstrap;
   }
 
   get preparing() {
@@ -66,6 +76,19 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
           clientThemeVariant: undefined,
         });
       },
+      prettierFolders({ applicationDefaults }) {
+        applicationDefaults({
+          // Waits for clientSrcDir. A folder formatted recursively may hold it already, like the 'src/**/' of java:bootstrap.
+          prettierFolders: overrideMutateDataProperty(({ clientFrameworkAny, clientSrcDir, prettierFolders }: ClientApplication) =>
+            (
+              clientFrameworkAny &&
+              !prettierFolders.some(folder => folder.endsWith('**/') && clientSrcDir.startsWith(folder.slice(0, -'**/'.length)))
+            ) ?
+              [...prettierFolders, `${clientSrcDir}**/`]
+            : prettierFolders,
+          ),
+        });
+      },
     });
   }
 
@@ -75,32 +98,78 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
 
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
-      preparing({ application, entity }) {
-        mutateData(entity, mutateEntity, {
-          __override__: false,
-          entityPage: ({ microserviceName, entityFileName }) =>
-            microserviceName && application.microfrontend && application.applicationTypeMicroservice ?
-              `${microserviceName.toLowerCase()}/${entityFileName}`
-            : entityFileName,
+      preparing({ application, entityDefaults }) {
+        entityDefaults(mutateEntity, {
+          entityPage: ({ microserviceName, entityFileName, adminEntity }) => {
+            if (adminEntity && !application.applicationTypeMicroservice) {
+              // The pages of an entity of the administration are among the administration ones.
+              return `admin/${entityFileName}`;
+            }
+            return microserviceName && application.microfrontend && application.applicationTypeMicroservice ?
+                `${microserviceName.toLowerCase()}/${entityFileName}`
+              : entityFileName;
+          },
+          enumTypeFields: ({ fields }) => {
+            // The enum of a field the clients skip has no file, the forms list no value of it.
+            const enumFields = fields.filter(
+              field => fieldIsEnum(field.fieldType) && !field.clientConstantsAsValues && isClientField(field),
+            );
+            return enumFields.filter((field, index) => enumFields.findIndex(({ fieldType }) => fieldType === field.fieldType) === index);
+          },
+          restDomainTypeName: ({ entityAngularName }) => `${application.restDomainPrefix}${entityAngularName}`,
         });
       },
     });
   }
 
   get [ClientApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
     return this.asPreparingEachEntityFieldTaskGroup({
-      preparing({ field }) {
-        mutateData(field, mutateField);
+      preparing({ fieldDefaults }) {
+        fieldDefaults(mutateField);
+      },
+      prepareRestDomainField({ application, field }) {
+        // The command of the client gives the prefix its default.
+        mutateData(field, mutateRestDomainField({ restDomainPrefix: application.restDomainPrefix! }));
       },
     });
   }
 
   get [ClientApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
+  }
+
+  get postPreparingEachEntity() {
+    return this.asPostPreparingEachEntityTaskGroup({
+      prepareRestDomainRelationships({ entity }) {
+        // The types of the REST API, which client:rest-domain writes, read the other entities once they are prepared.
+        for (const relationship of entity.relationships) {
+          mutateData(relationship, mutateRestDomainRelationship);
+        }
+        entity.restDomainNewProperties ??= getRestDomainNewProperties(entity);
+        // The fields of the JSON: the ones of the client, the content type field of each blob included.
+        entity.restDomainFields ??= entity.fields.filter(field => isClientField(field));
+      },
+      prepareFormAndListFields({ entity }) {
+        const { builtInUserManagement } = entity;
+        // The fields the clients skip, like the content type the server keeps next to a blob, are left out.
+        const clientFields = entity.fields.filter(field => isClientField(field) && !field.hidden);
+        mutateDefaults(entity, {
+          entityClientFormFields: () =>
+            clientFields.filter(
+              field => (!field.id || builtInUserManagement || !field.autoGenerate) && !(builtInUserManagement && field.readonly),
+            ),
+          entityClientListFields: () => clientFields.filter(field => !field.id && !field.hideListView),
+        });
+      },
+    });
+  }
+
+  get [ClientApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
+    return this.postPreparingEachEntity;
   }
 
   get default() {
@@ -108,11 +177,9 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
       addFallback({ application }) {
         application.filterEntitiesForClient ??= filterEntitiesForClient;
         application.filterEntityPropertiesForClient ??= filterEntityPropertiesForClient;
-        application.filterEntitiesAndPropertiesForClient ??= entities => {
-          entities = application.filterEntitiesForClient!(entities);
-          entities.forEach(application.filterEntityPropertiesForClient!);
-          return entities;
-        };
+        application.filterEntitiesAndPropertiesForClient ??= entities =>
+          // The fields the clients skip are left out; the relationships are kept as they are.
+          application.filterEntitiesForClient!(entities).map(filterEntityFieldsForClient);
       },
       postPreparingEntity({ entities }) {
         for (const entity of entities) {

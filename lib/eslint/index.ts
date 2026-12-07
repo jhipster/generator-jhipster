@@ -20,8 +20,12 @@
 import type { Config } from 'eslint/config';
 
 import base from './base.ts';
+import plugin from './plugin.ts';
 import recommended from './recommended.ts';
 
 const configs: { recommended: Config; base: Config } = { recommended, base };
+
+export { plugin };
+export { jsRules } from './base.ts';
 
 export default configs;

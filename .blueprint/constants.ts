@@ -27,10 +27,13 @@ export const testIntegrationRelativeFolder = '.blueprint/generate-sample/templat
 export const testIntegrationFolder = join(packageRoot, testIntegrationRelativeFolder);
 export const samplesFolder = join(testIntegrationFolder, 'samples');
 
-export const jhipsterBin = join(packageRoot, 'bin/jhipster.cjs');
-
 export const jdlSamplesFolder = join(testIntegrationFolder, 'jdl-samples');
 export const dailyBuildsFolder = join(testIntegrationFolder, 'daily-builds');
 export const jdlEntitiesSamplesFolder = join(samplesFolder, 'jdl-entities');
+/** The jdl entity samples `*` does not take, taken by name by the samples whose applications support them. */
+export const optionalJdlEntitiesSamplesFolder = join(samplesFolder, 'jdl-entities-optional');
 
 export const entitiesSamplesDir = join(samplesFolder, '.jhipster');
+
+/** The `github-build-matrix/samples/<group>.ts` files, the samples of the group workflows. */
+export const githubSamplesGroupFolder = join(packageRoot, '.blueprint/github-build-matrix/samples');

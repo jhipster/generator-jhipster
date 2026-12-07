@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, expect, it } from 'esmocha';
+import { before, describe, expect, it } from 'expect-node';
 
 import type { JDLEntity } from '../../core/models/index.ts';
 
@@ -50,7 +50,7 @@ describe('jdl - EntityConverter', () => {
         );
       });
 
-      it('should convert them', () => {
+      it('should convert them - snapshot', () => {
         expect(convertedEntities).toMatchInlineSnapshot(`
 [
   JDLEntity {

@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { after, afterEach, before, beforeEach, describe, esmocha, expect, it } from 'esmocha';
+import { after, afterEach, before, beforeEach, describe, exnode, expect, it } from 'expect-node';
 import assert from 'node:assert';
 import fs from 'node:fs';
 
@@ -57,8 +57,8 @@ const cliBlueprintFiles = {
     }
   };
 };
-
-export const command = {
+`,
+  'generators/foo/command.js': `export default {
   configs: {
     fooBar: {
       cli: {
@@ -91,8 +91,8 @@ const cliSharedBlueprintFiles = {
     get [BaseGenerator.INITIALIZING]() {}
   };
 };
-
-export const command = {
+`,
+  'generators/bar/command.js': `export default {
   configs: {
     foo: {
       cli: {
@@ -119,20 +119,29 @@ describe('cli - EnvironmentBuilder', () => {
       expect(envBuilder.getEnvironment().adapter).toBeDefined();
       expect(envBuilder.getEnvironment().sharedOptions).toBeDefined();
     });
+    it('should expose the store of the environment', () => {
+      const store = envBuilder.getStore();
+      store.add({ namespace: 'store-test:app' }, class {});
+      expect(envBuilder.getEnvironment().getGeneratorMeta('store-test:app')).toBeDefined();
+    });
+    it('should create a store for each environment', () => {
+      const options = {};
+      expect(EnvironmentBuilder.create(options).getStore()).not.toBe(EnvironmentBuilder.create(options).getStore());
+    });
   });
 
   describe('createDefaultBuilder', () => {
-    let createSpy: ReturnType<typeof esmocha.spyOn>;
-    let _lookupJHipsterSpy: ReturnType<typeof esmocha.spyOn>;
-    let _loadBlueprintsSpy: ReturnType<typeof esmocha.spyOn>;
-    let _lookupBlueprintsSpy: ReturnType<typeof esmocha.spyOn>;
+    let createSpy: ReturnType<typeof exnode.spyOn>;
+    let _lookupJHipsterSpy: ReturnType<typeof exnode.spyOn>;
+    let _loadBlueprintsSpy: ReturnType<typeof exnode.spyOn>;
+    let _lookupBlueprintsSpy: ReturnType<typeof exnode.spyOn>;
 
     beforeEach(async () => {
       await helpers.prepareTemporaryDir();
-      createSpy = esmocha.spyOn(EnvironmentBuilder, 'create');
-      _lookupJHipsterSpy = esmocha.spyOn(EnvironmentBuilder.prototype, '_lookupJHipster');
-      _loadBlueprintsSpy = esmocha.spyOn(EnvironmentBuilder.prototype, '_loadBlueprints');
-      _lookupBlueprintsSpy = esmocha.spyOn(EnvironmentBuilder.prototype, '_lookupBlueprints');
+      createSpy = exnode.spyOn(EnvironmentBuilder, 'create');
+      _lookupJHipsterSpy = exnode.spyOn(EnvironmentBuilder.prototype, '_lookupJHipster');
+      _loadBlueprintsSpy = exnode.spyOn(EnvironmentBuilder.prototype, '_loadBlueprints');
+      _lookupBlueprintsSpy = exnode.spyOn(EnvironmentBuilder.prototype, '_lookupBlueprints');
       // Use localOnly to lookup at local node_modules only to improve lookup speed.
       await EnvironmentBuilder.createDefaultBuilder();
     });
@@ -278,6 +287,119 @@ describe('cli - EnvironmentBuilder', () => {
           'generator-jhipster-dotnet': undefined,
           'generator-jhipster-h2g2-answer': '42',
         });
+      });
+    });
+
+    describe('when blueprints are disabled', () => {
+      let oldArgv: string[];
+      let blueprintsWithVersion: typeof envBuilder._blueprintsWithVersion;
+
+      before(async () => {
+        await helpers.prepareTemporaryDir();
+        oldArgv = process.argv;
+        process.argv = ['--blueprints', 'vuejs,dotnet'];
+        const yoRcContent = {
+          'generator-jhipster': {
+            blueprints: [{ name: 'generator-jhipster-h2g2-answer', version: '42' }],
+          },
+        };
+        fs.writeFileSync('.yo-rc.json', JSON.stringify(yoRcContent));
+      });
+      after(() => {
+        process.argv = oldArgv;
+      });
+      beforeEach(() => {
+        const builder = EnvironmentBuilder.create();
+        builder.disableBlueprints = true;
+        // @ts-expect-error testing without prepare()
+        blueprintsWithVersion = builder._loadBlueprints()._blueprintsWithVersion;
+      });
+
+      it('ignores blueprints from both command and .yo-rc.json', () => {
+        expect(blueprintsWithVersion).toEqual({});
+      });
+    });
+
+    describe('when blueprints are disabled through the prepare option', () => {
+      let oldArgv: string[];
+      let blueprintsWithVersion: typeof envBuilder._blueprintsWithVersion;
+
+      before(async () => {
+        await helpers.prepareTemporaryDir();
+        oldArgv = process.argv;
+        // The flag is not in argv, the option is the only source.
+        process.argv = ['--blueprints', 'vuejs,dotnet'];
+        const yoRcContent = {
+          'generator-jhipster': {
+            blueprints: [{ name: 'generator-jhipster-h2g2-answer', version: '42' }],
+          },
+        };
+        fs.writeFileSync('.yo-rc.json', JSON.stringify(yoRcContent));
+      });
+      after(() => {
+        process.argv = oldArgv;
+      });
+      beforeEach(async () => {
+        const builder = await EnvironmentBuilder.createDefaultBuilder(undefined, { disableBlueprints: true });
+        blueprintsWithVersion = builder._blueprintsWithVersion;
+      });
+
+      it('ignores blueprints from both command and .yo-rc.json', () => {
+        expect(blueprintsWithVersion).toEqual({});
+      });
+    });
+
+    describe('when a local .blueprint directory exists', () => {
+      before(async () => {
+        await helpers.prepareTemporaryDir();
+        fs.mkdirSync('.blueprint');
+      });
+
+      it('is registered by default', async () => {
+        const builder = await EnvironmentBuilder.createDefaultBuilder();
+        expect(builder.localBlueprintExists).toBe(true);
+      });
+
+      it('is disabled by disableBlueprints', async () => {
+        const builder = await EnvironmentBuilder.createDefaultBuilder(undefined, { disableBlueprints: true });
+        expect(builder.localBlueprintExists).toBe(false);
+      });
+    });
+
+    describe('when the local .blueprint directory declares commands', () => {
+      before(async () => {
+        await helpers
+          .prepareTemporaryDir()
+          .withFiles({
+            '.blueprint/cli/commands.mjs': "export default { foo: { desc: 'Foo of the local blueprint' } };",
+          })
+          .commitFiles();
+      });
+
+      it('registers them without the dev blueprint, like a JHipster installed from npm', async () => {
+        const builder = await EnvironmentBuilder.createDefaultBuilder(undefined, { devBlueprintPath: 'no-dev-blueprint' });
+        expect(builder.devBlueprintPath).toBeUndefined();
+        expect(await builder.getBlueprintCommands()).toMatchObject({
+          foo: { desc: 'Foo of the local blueprint', blueprint: '@jhipster/jhipster-local' },
+        });
+      });
+    });
+
+    describe('when the local .blueprint directory has a package.json with a name', () => {
+      before(async () => {
+        await helpers
+          .prepareTemporaryDir()
+          .withFiles({
+            '.blueprint/package.json': { name: 'my-blueprint-dev', type: 'module' },
+            '.blueprint/foo/index.js': 'export default class {}',
+          })
+          .commitFiles();
+      });
+
+      it('registers its generators under the local blueprint namespace, not the package name', async () => {
+        const builder = await EnvironmentBuilder.createDefaultBuilder();
+        expect(builder.getStore().getMeta('@jhipster/jhipster-local:foo')).toBeDefined();
+        expect(builder.getEnvironment().sharedOptions.composeWithLocalBlueprint).toBe(true);
       });
     });
   });

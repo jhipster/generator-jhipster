@@ -16,18 +16,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from '../../lib/utils/object.ts';
+import { type MutateDataParam, type MutateDataPropertiesWithRequiredProperties, finalizeDefault } from '../../lib/utils/object.ts';
 
 import type { Application, Entity } from './types.ts';
 
-type UserManagementProperties<Entity> = {
+type UserManagementProperties<Entity extends { fields: unknown[] }> = {
   authenticationTypeUsesRemoteAuthorization: boolean;
   skipUserManagement: boolean;
   generateAuthenticationApi: boolean;
   generateUserManagement: boolean;
+  skipUserRegistration?: boolean;
+  /** Users register and activate their account themselves. */
+  generateUserRegistration: boolean;
   generateBuiltInUserEntity?: boolean;
   generateBuiltInAuthorityEntity: boolean;
-  user?: Entity & { adminUserDto?: string };
+  /** The user entity, with its fields by their name, the source of the validations of the user in every layer. */
+  user?: Entity & { adminUserDto?: string; fieldsByName?: Record<string, Entity['fields'][number]> };
   userManagement?: Entity;
   authority?: Entity;
   anyEntityHasRelationshipWithUser?: boolean;
@@ -41,6 +45,7 @@ export const mutateUserManagementApplication = {
   skipUserManagement: data =>
     !data.generateAuthenticationApi || data.authenticationTypeUsesRemoteAuthorization || data.databaseType === 'no',
   generateUserManagement: data => !data.skipUserManagement && data.generateAuthenticationApi,
+  generateUserRegistration: data => data.generateUserManagement && !data.skipUserRegistration,
 
   syncUserWithIdp: data =>
     Boolean(
@@ -65,6 +70,9 @@ export type BaseApplicationAddedApplicationProperties<E extends Entity> = UserMa
 
   blueprints?: { name: string; version: string }[];
   testFrameworks?: string[];
+
+  /** The type of the ids an entity does not declare, the configured one or the one of the backend. */
+  defaultIdType: string;
 };
 
 export const mutateApplication = {
@@ -73,6 +81,8 @@ export const mutateApplication = {
   javaNodeBuildPaths: (): string[] => [],
   entitySuffix: '',
   dtoSuffix: 'DTO',
+  // A backend sets it first, by its database.
+  defaultIdType: finalizeDefault((data: Application<any>) => (data as { pkType?: string }).pkType ?? 'Long'),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<
   MutateDataParam<Application<any>>,
   BaseApplicationAddedApplicationProperties<Entity>

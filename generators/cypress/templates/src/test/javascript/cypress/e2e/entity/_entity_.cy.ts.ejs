@@ -1,4 +1,3 @@
-<%# eslint-disable @stylistic/indent-binary-ops -%>
 <%#
  Copyright 2013-2026 the original author or authors from the JHipster project.
 
@@ -34,26 +33,10 @@ import {
 } from '../../support/entity';
 <%_ const baseApi = `${entityApi}api/`;
 
-    const entityFakeData = generateFakeData('cypress');
-    const requiredRelationships = relationships.filter(rel => rel.relationshipRequired || rel.id);
-    const requiredOtherEntities = this._.uniq(requiredRelationships.map(rel => rel.otherEntity));
-    const otherEntities = this._.uniq(Object.values(differentRelationships).filter(rels => rels.length > 0).map(rels => rels[0].otherEntity));
     // We cannot generate a required entity with relationship with required relationships.
-    const skipCreateTest
-      = !cypressBootstrapEntities
-    // Cannot create a required relationship with itself.
-      || requiredRelationships.some(rel => rel.otherEntity.builtInUser || rel.otherEntity === this.entity)
-    // Required relationships that contain another required relationship are complex to handle.
-      || requiredOtherEntities.some(otherEntity => otherEntity.relationships.some(rel => rel.relationshipRequired))
-    // Same as above.
-      || requiredOtherEntities.some(otherEntity => otherEntity.primaryKey?.derived)
-    // Cannot generate the required data to test.
-      || !entityFakeData
-      ? '.skip' : '';
+    const skipCreateTest = !cypressBootstrapEntities || e2eSkipCreateTest ? '.skip' : '';
 
     const reason = 'cannot create a required entity with relationship with required relationships.';
-
-    const sampleFields = fields.filter(f => !f.autoGenerate && !f.nullable);
 _%>
 
 describe('<%- entityNameCapitalized %> e2e test', () => {
@@ -62,11 +45,11 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
   let username: string;
   let password: string;
 <%_ if (!readOnly) { _%>
-  <%- skipCreateTest ? '// ' : '' %>const <%- entityInstance %>Sample = <%- JSON.stringify(this.generateTestEntity(sampleFields)) %>;
+  <%- skipCreateTest ? '// ' : '' %>const <%- entityInstance %>Sample = <%- JSON.stringify(e2eTestEntitySample) %>;
 <%_ } _%>
 
   let <%- entityInstance %>;
-<%_ for (otherEntity of requiredOtherEntities) { _%>
+<%_ for (otherEntity of e2eRequiredOtherEntities) { _%>
   <%- skipCreateTest ? '// ' : '' %>let <%- otherEntity.entityInstance %>;
 <%_ } _%>
 
@@ -77,20 +60,23 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
   });
 
   beforeEach(() => {
+    cy.intercept('GET', '/<%- baseApi + entityApiUrl %>+(?*|)').as('entitiesRequest');
+    cy.intercept('POST', '/<%- baseApi + entityApiUrl %>').as('postEntityRequest');
+    cy.intercept('DELETE', '/<%- baseApi + entityApiUrl %><%- primaryKey.fields.map(() => '/*').join('') %>').as('deleteEntityRequest');
     cy.login(username, password);
   });
 
-<%_ if (requiredOtherEntities.length > 0) { _%>
+<%_ if (e2eRequiredOtherEntities.length > 0) { _%>
   <%_ if (skipCreateTest) { _%>
   /* Disabled due to incompatibility
   <%_ } _%>
   beforeEach(() => {
-  <%_ for (otherEntity of requiredOtherEntities) { _%>
+  <%_ for (otherEntity of e2eRequiredOtherEntities) { _%>
     // create an instance at the required relationship entity:
     cy.authenticatedRequest({
       method: 'POST',
       url: '/<%- baseApi + otherEntity.entityApiUrl %>',
-      body: <%- JSON.stringify(this.generateTestEntity(otherEntity.fields.filter(f => !f.autoGenerate))) %>,
+      body: <%- JSON.stringify(otherEntity.e2eTestEntity) %>,
     }).then(({ body }) => {
       <%- otherEntity.entityInstance %> = body;
     });
@@ -101,22 +87,16 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
   <%_ } _%>
 
 <%_ } _%>
-  beforeEach(() => {
-    cy.intercept('GET', '/<%- baseApi + entityApiUrl %>+(?*|)').as('entitiesRequest');
-    cy.intercept('POST', '/<%- baseApi + entityApiUrl %>').as('postEntityRequest');
-    cy.intercept('DELETE', '/<%- baseApi + entityApiUrl %>/*').as('deleteEntityRequest');
-  });
-
-<%_ if (requiredOtherEntities.length > 0) { _%>
+<%_ if (e2eRequiredOtherEntities.length > 0) { _%>
   <%_ if (skipCreateTest) { _%>
   /* Disabled due to incompatibility
   <%_ } _%>
   beforeEach(() => {
-    // Simulate relationships api for better performance and reproducibility.
-  <%_ for (otherEntity of otherEntities) { _%>
+    // Simulate relationships API for better performance and reproducibility.
+  <%_ for (otherEntity of e2eOtherEntities) { _%>
     cy.intercept('GET', '/<%- baseApi + otherEntity.entityApiUrl %>', {
       statusCode: 200,
-      body: [<%- requiredOtherEntities.includes(otherEntity) ? otherEntity.entityInstance : '' %>],
+      body: [<%- e2eRequiredOtherEntities.includes(otherEntity) ? otherEntity.entityInstance : '' %>],
     });
 
   <%_ } _%>
@@ -130,19 +110,19 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
     if (<%- entityInstance %>) {
       cy.authenticatedRequest({
         method: 'DELETE',
-        url: `/<%- baseApi + entityApiUrl %>/${<%- entityInstance %>.<%- primaryKey.name %>}`,
+        url: `/<%- baseApi + entityApiUrl %>/<%- primaryKey.fields.map(field => `\${encodeURIComponent(${entityInstance}.${field.fieldName})}`).join('/') %>`,
       }).then(() => {
         <%- entityInstance %> = undefined;
       });
     }
   });
 
-<%_ if (requiredOtherEntities.length > 0) { _%>
+<%_ if (e2eRequiredOtherEntities.length > 0) { _%>
   <%_ if (skipCreateTest) { _%>
   /* Disabled due to incompatibility
   <%_ } _%>
   afterEach(() => {
-  <%_ for (otherEntity of requiredOtherEntities) { _%>
+  <%_ for (otherEntity of e2eRequiredOtherEntities) { _%>
     if (<%- otherEntity.entityInstance %>) {
       cy.authenticatedRequest({
         method: 'DELETE',
@@ -168,7 +148,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
       } else {
         cy.get(entityTableSelector).should('exist');
       }
-    });;
+    });
     cy.getEntityHeading('<%- entityNameCapitalized %>').should('exist');
     cy.location('pathname').should('eq', <%- entityInstance %>PageUrl);
   });
@@ -194,9 +174,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
         cy.getEntityCreateUpdateHeading('<%- entityNameCapitalized %>');
         cy.get(entityCreateSaveButtonSelector).should('exist');
         cy.get(entityCreateCancelButtonSelector).click();
-        cy.wait('@entitiesRequest').then(({ response }) => {
-          expect(response?.statusCode).to.equal(200);
-        });
+        cy.wait('@entitiesRequest').its('response.statusCode').should('eq', 200);
         cy.location('pathname').should('eq', <%- entityInstance %>PageUrl);
       });
     });
@@ -267,9 +245,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
         cy.get(entityDetailsButtonSelector).first().click();
         cy.getEntityDetailsHeading('<%- entityInstance %>');
         cy.get(entityDetailsBackButtonSelector).click();
-        cy.wait('@entitiesRequest').then(({ response }) => {
-          expect(response?.statusCode).to.equal(200);
-        });
+        cy.wait('@entitiesRequest').its('response.statusCode').should('eq', 200);
         cy.location('pathname').should('eq', <%- entityInstance %>PageUrl);
       });
 
@@ -279,20 +255,16 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
         cy.getEntityCreateUpdateHeading('<%- entityNameCapitalized %>');
         cy.get(entityCreateSaveButtonSelector).should('exist');
         cy.get(entityCreateCancelButtonSelector).click();
-        cy.wait('@entitiesRequest').then(({ response }) => {
-          expect(response?.statusCode).to.equal(200);
-        });
+        cy.wait('@entitiesRequest').its('response.statusCode').should('eq', 200);
         cy.location('pathname').should('eq', <%- entityInstance %>PageUrl);
       });
 
-      <%- (jpaMetamodelFiltering && clientFrameworkVue && requiredRelationships.length) ? '// Reason: jpaMetamodelFiltering with required relationship missbehavior' : '' %>
+      <%- (jpaMetamodelFiltering && clientFrameworkVue && requiredRelationships.length) ? '// Reason: jpaMetamodelFiltering with required relationship misbehavior' : '' %>
       it<%- (jpaMetamodelFiltering && clientFrameworkVue && requiredRelationships.length) ? '.skip' : '' %>('edit button click should load edit <%- entityNameCapitalized %> page and save', () => {
         cy.get(entityEditButtonSelector).first().click();
         cy.getEntityCreateUpdateHeading('<%- entityNameCapitalized %>');
         cy.get(entityCreateSaveButtonSelector).click();
-        cy.wait('@entitiesRequest').then(({ response }) => {
-          expect(response?.statusCode).to.equal(200);
-        });
+        cy.wait('@entitiesRequest').its('response.statusCode').should('eq', 200);
         cy.location('pathname').should('eq', <%- entityInstance %>PageUrl);
       });
 
@@ -300,23 +272,13 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
 <%_ if (!readOnly) { _%>
       <% if (skipCreateTest) { %>// Reason: <%- reason %><% } %>
       it<%- skipCreateTest %>('last delete button click should delete instance of <%- entityNameCapitalized %>', () => {
-  <%_ if (clientFrameworkReact) { _%>
-        cy.intercept('GET', '/<%- baseApi + entityApiUrl %>/*').as('dialogDeleteRequest');
-  <%_ } _%>
         cy.get(entityDeleteButtonSelector).last().click();
-  <%_ if (clientFrameworkReact) { _%>
-        cy.wait('@dialogDeleteRequest');
-  <%_ } _%>
         cy.getEntityDeleteDialogHeading('<%- entityInstance %>').should('exist');
         cy.get(entityConfirmDeleteButtonSelector).click();
-        cy.wait('@deleteEntityRequest').then(({ response }) => {
-          expect(response?.statusCode).to.equal(204);
-        });
-        cy.wait('@entitiesRequest').then(({ response }) => {
-          expect(response?.statusCode).to.equal(200);
-        });
+        cy.wait('@deleteEntityRequest').its('response.statusCode').should('eq', 204);
+        cy.wait('@entitiesRequest').its('response.statusCode').should('eq', 200);
         cy.location('pathname').should('eq', <%- entityInstance %>PageUrl);
-  <% if (cypressBootstrapEntities) { %>
+  <%_ if (cypressBootstrapEntities) { _%>
         <%- entityInstance %> = undefined;
   <%_ } _%>
       });
@@ -334,9 +296,9 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
 
     <% if (skipCreateTest) { %>// Reason: <%- reason %><% } %>
     it<%- skipCreateTest %>('should create an instance of <%- entityNameCapitalized %>', () => {
-  <%_ for (const field of fields.filter(field => (!field.id || !field.autoGenerate) && !field.hidden && !field.readonly)) { _%>
+  <%_ for (const field of e2eCreateTestFields) { _%>
     <%_ const { fieldName, fieldIsEnum } = field;
-        let fieldValue = entityFakeData ? entityFakeData[field.fieldName] : field.generateFakeData('cypress');
+        let fieldValue = e2eFieldsFakeData[field.fieldName];
         if (fieldValue === undefined) {
           continue;
         }
@@ -356,17 +318,17 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
       cy.get(`[data-cy="<%- fieldName %>"]`).select(<%- field.collection ? `['${fieldValue}']` : `'${fieldValue}'` %>);
 
     <%_ } else if (field.fieldTypeString || field.fieldTypeNumeric || field.fieldTypeLocalDate || field.fieldTypeTimed || field.fieldTypeDuration) { _%>
-      cy.get(`[data-cy="<%- fieldName %>"]`).type('<%- fieldValue %>');
+      cy.get(`[data-cy="<%- fieldName %>"]`).type('<%- fieldValue %>', { parseSpecialCharSequences: false });
       <% if (field.fieldTypeLocalDate || field.fieldTypeTimed || field.fieldTypeDuration) { %>cy.get(`[data-cy="<%- fieldName %>"]`).blur();<% } %> cy.get(`[data-cy="<%- fieldName %>"]`).should('have.value', '<%- fieldValue %>');
 
     <%_ } else { _%>
-      cy.get(`[data-cy="<%- fieldName %>"]`).type('<%- fieldValue %>');
-      cy.get(`[data-cy="<%- fieldName %>"]`).invoke('val').should('match', new RegExp('<%- fieldValue %>'));
+      cy.get(`[data-cy="<%- fieldName %>"]`).type('<%- fieldValue %>', { parseSpecialCharSequences: false });
+      cy.get(`[data-cy="<%- fieldName %>"]`).should('have.value', '<%- fieldValue %>');
 
     <%_ } _%>
   <%_ } _%>
   <%_ for (const relationship of requiredRelationships) { _%>
-       cy.get(`[data-cy="<%- relationship.relationshipFieldName %>"]`).select(<%- relationship.collection ? '[0]' : '1' %>);
+      cy.get(`[data-cy="<%- relationship.relationshipFieldName %>"]`).select(<%- relationship.collection ? '[0]' : '1' %>);
   <%_ } _%>
 
   <%_ if (anyFieldHasFileBasedContentType) { _%>
@@ -380,9 +342,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
         expect(response?.statusCode).to.equal(201);
         <%- entityInstance %> = response.body;
       });
-      cy.wait('@entitiesRequest').then(({ response }) => {
-        expect(response?.statusCode).to.equal(200);
-      });
+      cy.wait('@entitiesRequest').its('response.statusCode').should('eq', 200);
       cy.location('pathname').should('eq', <%- entityInstance %>PageUrl);
     });
   });

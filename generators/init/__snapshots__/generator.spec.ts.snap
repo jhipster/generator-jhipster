@@ -1,12 +1,13 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`generator - init help should print expected information 1`] = `
+exports[`generator - init help should print expected information - snapshot 1`] = `
 "Usage: jhipster init [options]
 
 Init project (alpha)
 
 Options:
   --auto-crlf                   Detect line endings (default: false)
+  --export-application          Serialize the generated application instead of writing it to disk
   --skip-git                    Skip git repository initialization
   --force-git                   Force commit to git repository
   --commit-msg <value>          Commit changes (implies forceGit)
@@ -21,12 +22,6 @@ Options:
 exports[`generator - init with default config should write files and match snapshot 1`] = `
 {
   ".editorconfig": {
-    "stateCleared": "modified",
-  },
-  ".gitattributes": {
-    "stateCleared": "modified",
-  },
-  ".gitignore": {
     "stateCleared": "modified",
   },
   ".yo-rc.json": {

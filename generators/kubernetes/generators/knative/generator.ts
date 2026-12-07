@@ -22,20 +22,9 @@ import chalk from 'chalk';
 import { buildToolTypes, kubernetesPlatformTypes } from '../../../../lib/jhipster/index.ts';
 import BaseWorkspacesGenerator from '../../../base-workspaces/index.ts';
 import { checkImages, configureImageNames } from '../../../base-workspaces/internal/docker-base.ts';
-import {
-  askForAdminPassword,
-  askForApps,
-  askForClustersMode,
-  askForDockerPushCommand,
-  askForDockerRepositoryName,
-  askForMonitoring,
-  askForPath,
-  askForServiceDiscovery,
-} from '../../../base-workspaces/internal/docker-prompts.ts';
 import { getJdbcUrl } from '../../../spring-boot/generators/data-relational/support/index.ts';
 import { BaseKubernetesGenerator } from '../../generator.ts';
-import { checkHelm } from '../../kubernetes-base.ts';
-import { askForIngressDomain, askForKubernetesNamespace } from '../../prompts.ts';
+import { checkHelm, spawnCheckCommand } from '../../kubernetes-base.ts';
 
 import {
   applicationHelmFiles,
@@ -45,12 +34,11 @@ import {
   deploymentKnativeFiles,
   deploymentKubernetesFiles,
 } from './files.ts';
-import { askForGeneratorType } from './prompts.ts';
 
 const { GeneratorTypes } = kubernetesPlatformTypes;
 const { MAVEN } = buildToolTypes;
 
-const { K8S } = GeneratorTypes;
+const { K8S, HELM } = GeneratorTypes;
 
 /**
  * @class
@@ -60,6 +48,8 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.dependsOnJHipster('jhipster:kubernetes:bootstrap');
+      const common = await this.dependsOnJHipster('jhipster:kubernetes:common');
+      common.target = 'knative';
       await this.composeWithBlueprints();
     }
   }
@@ -70,16 +60,23 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
         this.log.log(chalk.white(`${chalk.bold('☸')} Welcome to the JHipster Kubernetes Knative Generator ${chalk.bold('☸')}`));
         this.log.log(chalk.white(`Files will be generated in the folder: ${chalk.yellow(this.destinationRoot())}`));
       },
-      checkHelm,
       async checkKnative() {
         if (this.skipChecks) return;
-        try {
-          await this.spawnCommand(
-            String.raw`kubectl get deploy -n knative-serving --label-columns=serving.knative.dev/release | grep -E "v0\.[8-9]{1,3}\.[0-9]*`,
-          );
-        } catch {
+
+        // Asks the API discovery of the current cluster for the Knative Serving resources the manifests use, which needs no
+        // permission on a namespace. The timeout keeps an unreachable cluster from blocking the generator before its prompts.
+        const { exitCode, stdout } = await spawnCheckCommand.call(
+          this,
+          'kubectl api-resources --api-group=serving.knative.dev --output=name --request-timeout=5s',
+        );
+        if (exitCode !== 0) {
           this.log.warn(
-            'Knative 0.8.* or later is not installed on your computer.\n' +
+            'Unable to check whether Knative Serving is installed: kubectl could not query your current Kubernetes cluster.\n' +
+              'Make sure the current kubectl context is the cluster you deploy to, with Knative and Istio installed. Read https://knative.dev/docs/install/\n',
+          );
+        } else if (!stdout.trim()) {
+          this.log.warn(
+            'Knative Serving is not installed in your current Kubernetes cluster.\n' +
               'Make sure you have Knative and Istio installed. Read https://knative.dev/docs/install/\n',
           );
         }
@@ -92,36 +89,21 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
   }
 
   get [BaseWorkspacesGenerator.INITIALIZING]() {
-    return this.delegateTasksToBlueprint(() => this.initializing);
+    return this.initializing;
   }
 
-  get prompting() {
-    return this.asPromptingTaskGroup({
-      askForPath,
-      askForApps,
+  get configuringWorkspaces() {
+    return this.asConfiguringWorkspacesTaskGroup({
+      async checkHelm() {
+        // The generator type is prompted after initializing, and helm is only needed to deploy the helm charts.
+        if (this.jhipsterConfigWithDefaults.generatorType !== HELM) return;
+        await checkHelm.call(this);
+      },
     });
   }
 
-  get [BaseWorkspacesGenerator.PROMPTING]() {
-    return this.delegateTasksToBlueprint(() => this.prompting);
-  }
-
-  get promptingWorkspaces() {
-    return this.asPromptingTaskGroup({
-      askForGeneratorType,
-      askForMonitoring,
-      askForClustersMode,
-      askForServiceDiscovery,
-      askForAdminPassword,
-      askForKubernetesNamespace,
-      askForDockerRepositoryName,
-      askForDockerPushCommand,
-      askForIngressDomain,
-    });
-  }
-
-  get [BaseWorkspacesGenerator.PROMPTING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.promptingWorkspaces);
+  get [BaseWorkspacesGenerator.CONFIGURING_WORKSPACES]() {
+    return this.configuringWorkspaces;
   }
 
   get preparingWorkspaces() {
@@ -131,7 +113,7 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
   }
 
   get [BaseWorkspacesGenerator.PREPARING_WORKSPACES]() {
-    return this.delegateTasksToBlueprint(() => this.preparingWorkspaces);
+    return this.preparingWorkspaces;
   }
 
   get writing() {
@@ -179,7 +161,7 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
   }
 
   get [BaseWorkspacesGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get end() {
@@ -209,13 +191,9 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
           for (const app of applications) {
             let runCommand;
             if (app.buildTool === MAVEN) {
-              runCommand = `./mvnw -ntp -Pprod verify jib:build${
-                process.arch === 'arm64' ? ' -Djib-maven-plugin.architecture=arm64' : ''
-              } -Djib.to.image=${app.targetImageName}`;
+              runCommand = `./mvnw -ntp -Pprod verify jib:build -Djib.to.image=${app.targetImageName}`;
             } else {
-              runCommand = `./gradlew bootJar -Pprod jibBuild${process.arch === 'arm64' ? ' -PjibArchitecture=arm64' : ''} -Djib.to.image=${
-                app.targetImageName
-              }`;
+              runCommand = `./gradlew bootJar -Pprod jib -Djib.to.image=${app.targetImageName}`;
             }
             this.log.log(`${chalk.cyan(runCommand)} in ${this.workspacePath(app.appFolder!)}`);
           }
@@ -233,7 +211,7 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
   }
 
   get [BaseWorkspacesGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 
   /**

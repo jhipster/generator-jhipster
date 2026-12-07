@@ -18,19 +18,13 @@
  */
 
 import { APPLICATION_TYPE_GATEWAY, APPLICATION_TYPE_MICROSERVICE, APPLICATION_TYPE_MONOLITH } from '../core/application-types.ts';
-import type {
-  JDLApplicationConfig,
-  JDLApplicationOptionType,
-  JDLApplicationOptionTypeValue,
-  JDLApplicationOptionValue,
-} from '../jdl/core/types/parsing.ts';
+import type { JDLApplicationOptionValue } from '../jdl/core/parsing/index.ts';
 
 import authenticationTypes from './authentication-types.ts';
 import buildToolTypes from './build-tool-types.ts';
 import cacheTypes from './cache-types.ts';
 import clientFrameworkTypes from './client-framework-types.ts';
 import databaseTypes from './database-types.ts';
-import { builtInConfigPropsValidations } from './jdl-validator-definition.ts';
 import searchEngineTypes from './search-engine-types.ts';
 import serviceDiscoveryTypes from './service-discovery-types.ts';
 import testFrameworkTypes from './test-framework-types.ts';
@@ -45,7 +39,7 @@ const { CAFFEINE, EHCACHE, HAZELCAST, INFINISPAN, MEMCACHED, REDIS } = cacheType
 
 const NO_CACHE_PROVIDER = cacheTypes.NO;
 
-const { CYPRESS, CUCUMBER, GATLING } = testFrameworkTypes;
+const { CYPRESS, PLAYWRIGHT, CUCUMBER, GATLING } = testFrameworkTypes;
 const { ANGULAR, REACT, VUE, SVELTE, NO } = clientFrameworkTypes;
 const { ELASTICSEARCH } = searchEngineTypes;
 
@@ -59,13 +53,6 @@ const NO_SERVICE_DISCOVERY = serviceDiscoveryTypes.NO;
 const { SPRING_WEBSOCKET } = websocketTypes;
 
 const NO_WEBSOCKET = websocketTypes.NO;
-
-const ApplicationOptionTypes: Record<string, JDLApplicationOptionTypeValue> = {
-  STRING: 'string',
-  INTEGER: 'integer',
-  BOOLEAN: 'boolean',
-  LIST: 'list',
-};
 
 const optionNames = {
   APPLICATION_TYPE: 'applicationType',
@@ -87,10 +74,7 @@ const optionNames = {
   ENABLE_SWAGGER_CODEGEN: 'enableSwaggerCodegen',
   ENABLE_TRANSLATION: 'enableTranslation',
   ENTITY_SUFFIX: 'entitySuffix',
-  EXPERIMENTAL: 'experimental',
   GATEWAY_SERVER_PORT: 'gatewayServerPort',
-  I_18_N: 'i18N',
-  INSTALL_MODULES: 'installModules',
   JHI_PREFIX: 'jhiPrefix',
   JHIPSTER_VERSION: 'jhipsterVersion',
   JWT_SECRET_KEY: 'jwtSecretKey',
@@ -108,8 +92,6 @@ const optionNames = {
   SERVER_PORT: 'serverPort',
   SERVICE_DISCOVERY_TYPE: 'serviceDiscoveryType',
   SKIP_CLIENT: 'skipClient',
-  SKIP_GIT: 'skipGit',
-  SKIP_INSTALL: 'skipInstall',
   SKIP_SERVER: 'skipServer',
   SKIP_USER_MANAGEMENT: 'skipUserManagement',
   TEST_FRAMEWORKS: 'testFrameworks',
@@ -177,9 +159,6 @@ export const jhipsterOptionValues = {
   [optionNames.ENABLE_SWAGGER_CODEGEN]: false,
   [optionNames.ENABLE_TRANSLATION]: true,
   [optionNames.ENTITY_SUFFIX]: '',
-  [optionNames.EXPERIMENTAL]: false,
-  [optionNames.I_18_N]: true,
-  [optionNames.INSTALL_MODULES]: false,
   [optionNames.JHI_PREFIX]: 'jhi',
   [optionNames.JHIPSTER_VERSION]: '',
   [optionNames.JWT_SECRET_KEY]: '',
@@ -210,12 +189,11 @@ export const jhipsterOptionValues = {
     [NO_SERVICE_DISCOVERY]: NO_SERVICE_DISCOVERY,
   },
   [optionNames.SKIP_CLIENT]: false,
-  [optionNames.SKIP_GIT]: false,
-  [optionNames.SKIP_INSTALL]: false,
   [optionNames.SKIP_SERVER]: false,
   [optionNames.SKIP_USER_MANAGEMENT]: false,
   [optionNames.TEST_FRAMEWORKS]: {
     [CYPRESS]: CYPRESS,
+    [PLAYWRIGHT]: PLAYWRIGHT,
     [CUCUMBER]: CUCUMBER,
     [GATLING]: GATLING,
   },
@@ -228,76 +206,8 @@ export const jhipsterOptionValues = {
   [optionNames.GRADLE_DEVELOCITY_HOST]: '',
 } as const satisfies Record<string, JDLApplicationOptionValue>;
 
-export const jhipsterOptionTypes: Record<string, JDLApplicationOptionType> = {
-  [optionNames.APPLICATION_TYPE]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.AUTHENTICATION_TYPE]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.BASE_NAME]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.BLUEPRINT]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.BLUEPRINTS]: { type: ApplicationOptionTypes.LIST },
-  [optionNames.BUILD_TOOL]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.CACHE_PROVIDER]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.CLIENT_FRAMEWORK]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.CLIENT_THEME]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.CLIENT_THEME_VARIANT]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.CREATION_TIMESTAMP]: { type: ApplicationOptionTypes.INTEGER },
-  [optionNames.DATABASE_TYPE]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.DEV_DATABASE_TYPE]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.DTO_SUFFIX]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.ENABLE_HIBERNATE_CACHE]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.ENABLE_SWAGGER_CODEGEN]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.ENABLE_TRANSLATION]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.ENTITY_SUFFIX]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.EXPERIMENTAL]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.GATEWAY_SERVER_PORT]: { type: ApplicationOptionTypes.INTEGER },
-  [optionNames.I_18_N]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.INSTALL_MODULES]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.JHI_PREFIX]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.JHIPSTER_VERSION]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.JWT_SECRET_KEY]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.LANGUAGES]: { type: ApplicationOptionTypes.LIST },
-  [optionNames.MICROFRONTEND]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.MICROFRONTENDS]: { type: ApplicationOptionTypes.LIST },
-  [optionNames.NATIVE_LANGUAGE]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.NODE_PACKAGE_MANAGER]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.PACKAGE_NAME]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.PACKAGE_FOLDER]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.PROD_DATABASE_TYPE]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.REACTIVE]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.REMEMBER_ME_KEY]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.SEARCH_ENGINE]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.SERVER_PORT]: { type: ApplicationOptionTypes.INTEGER },
-  [optionNames.SERVICE_DISCOVERY_TYPE]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.SKIP_CLIENT]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.SKIP_GIT]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.SKIP_INSTALL]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.SKIP_SERVER]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.SKIP_USER_MANAGEMENT]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.TEST_FRAMEWORKS]: { type: ApplicationOptionTypes.LIST },
-  [optionNames.WEBSOCKET]: { type: ApplicationOptionTypes.STRING },
-  [optionNames.WITH_ADMIN_UI]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.ENABLE_GRADLE_DEVELOCITY]: { type: ApplicationOptionTypes.BOOLEAN },
-  [optionNames.GRADLE_DEVELOCITY_HOST]: { type: ApplicationOptionTypes.STRING },
-};
-
-export const jhipsterQuotedOptionNames: string[] = [
-  optionNames.JHIPSTER_VERSION,
-  optionNames.REMEMBER_ME_KEY,
-  optionNames.JWT_SECRET_KEY,
-  optionNames.GRADLE_DEVELOCITY_HOST,
-];
-
-export const builtInJDLApplicationConfig: JDLApplicationConfig = {
-  optionsTypes: jhipsterOptionTypes,
-  // Don't validate built-in options.
-  optionsValues: {},
-  quotedOptionNames: jhipsterQuotedOptionNames,
-  validatorConfig: builtInConfigPropsValidations,
-  tokenConfigs: [],
-};
-
 export { optionNames as OptionNames };
 export default {
   OptionNames: optionNames,
   OptionValues: jhipsterOptionValues,
-  QuotedOptionNames: jhipsterQuotedOptionNames,
 };

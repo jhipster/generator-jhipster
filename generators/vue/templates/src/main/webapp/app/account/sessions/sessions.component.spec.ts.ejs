@@ -17,22 +17,16 @@
  limitations under the License.
 -%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
+
 import { shallowMount } from '@vue/test-utils';
 import axios from 'axios';
 
-import { createTestingPinia } from '@pinia/testing';
-import { useStore } from '@/store';
+import { currentAccountKey } from '@/config/injection-keys';
+
 import Sessions from './sessions.vue';
-import router from '@/router';
-<%_ if (enableTranslation) { _%>
-import TranslationService from '@/locale/translation.service';
-<%_ } _%>
 
 type SessionsComponentType = InstanceType<typeof Sessions>;
-
-const pinia = createTestingPinia({ stubActions: false });
-
-const store = useStore();
 
 const axiosStub = {
   get: vi.spyOn(axios, 'get'),
@@ -43,17 +37,14 @@ describe('Sessions Component', () => {
   let sessions: SessionsComponentType;
 
   beforeEach(() => {
-    axiosStub.get.mockReset();
     axiosStub.get.mockResolvedValue({ data: [] });
     axiosStub.delete.mockReset();
 
-    store.setAuthentication({
-      login: 'username',
-    });
-
     const wrapper = shallowMount(Sessions, {
       global: {
-        plugins: [pinia],
+        provide: {
+          [currentAccountKey as symbol]: { authenticated: ref(true), username: ref('username') },
+        },
       },
     });
     sessions = wrapper.vm;

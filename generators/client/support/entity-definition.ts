@@ -18,10 +18,11 @@
  */
 
 import { clientFrameworkTypes, fieldTypes } from '../../../lib/jhipster/index.ts';
+import type { DatabaseProperty } from '../../base-application/generators/database-bootstrap/types.d.ts';
 import type { PrimaryKey, RelationshipWithEntity } from '../../base-application/types.ts';
-import type { DatabaseProperty } from '../../liquibase/types.d.ts';
 import type { Entity as ClientEntity, Field as ClientField, Relationship as ClientRelationship } from '../types.d.ts';
 
+import { isClientField } from './filter-entities.ts';
 import { filterRelevantRelationships } from './template-utils.ts';
 import getTypescriptKeyType from './types-utils.ts';
 
@@ -44,7 +45,7 @@ const {
 
 const TYPE_BYTES = dbTypes.RelationalOnlyDBTypes.BYTES;
 const TYPE_BYTE_BUFFER = dbTypes.RelationalOnlyDBTypes.BYTE_BUFFER;
-const { ANGULAR, VUE } = clientFrameworkTypes;
+const { ANGULAR, REACT, VUE } = clientFrameworkTypes;
 
 /**
  * @private
@@ -60,7 +61,7 @@ const { ANGULAR, VUE } = clientFrameworkTypes;
  * @returns variablesWithTypes: Array
  */
 const generateEntityClientFields = (
-  primaryKey: PrimaryKey,
+  primaryKey: PrimaryKey | undefined,
   fields: ClientField[],
   relationships: RelationshipWithEntity<ClientRelationship, ClientEntity>[],
   _dto: any,
@@ -72,32 +73,37 @@ const generateEntityClientFields = (
   if (!embedded && primaryKey) {
     const tsKeyType = getTypescriptKeyType(primaryKey);
     if (clientFramework === VUE) {
-      variablesWithTypes.push(`id?: ${tsKeyType}`);
+      variablesWithTypes.push(`${primaryKey.name}?: ${tsKeyType}`);
     }
   }
-  fields.forEach(field => {
-    const { fieldType, fieldName } = field;
-    const nullable = !field.id && (field as DatabaseProperty).nullable;
-    let tsType = 'any';
-    if (field.fieldIsEnum) {
-      tsType = `keyof typeof ${fieldType}`;
-    } else if (fieldType === TYPE_BOOLEAN) {
-      tsType = 'boolean';
-    } else if (([TYPE_INTEGER, TYPE_LONG, TYPE_FLOAT, TYPE_DOUBLE, TYPE_BIG_DECIMAL] as string[]).includes(fieldType)) {
-      tsType = 'number';
-    } else if (([TYPE_STRING, TYPE_UUID, TYPE_DURATION, TYPE_BYTES, TYPE_BYTE_BUFFER, TYPE_TIME] as string[]).includes(fieldType)) {
-      tsType = 'string';
-      if (([TYPE_BYTES, TYPE_BYTE_BUFFER] as string[]).includes(fieldType) && field.fieldTypeBlobContent !== 'text') {
-        variablesWithTypes.push(`${fieldName}ContentType?: ${nullable ? 'string | null' : 'string'}`);
+  fields
+    .filter(field => isClientField(field))
+    .forEach(field => {
+      const { fieldType, fieldName } = field;
+      const nullable = !field.id && (field as DatabaseProperty).nullable;
+      let tsType = 'any';
+      if (field.fieldIsEnum && field.clientConstantsAsValues && (clientFramework === VUE || clientFramework === REACT)) {
+        // The values of the field are client constants, no enum is generated.
+        tsType = 'string';
+      } else if (field.fieldIsEnum) {
+        tsType = `keyof typeof ${fieldType}`;
+      } else if (fieldType === TYPE_BOOLEAN) {
+        tsType = 'boolean';
+      } else if (([TYPE_INTEGER, TYPE_LONG, TYPE_FLOAT, TYPE_DOUBLE, TYPE_BIG_DECIMAL] as string[]).includes(fieldType)) {
+        tsType = 'number';
+      } else if (([TYPE_STRING, TYPE_UUID, TYPE_DURATION, TYPE_BYTES, TYPE_BYTE_BUFFER, TYPE_TIME] as string[]).includes(fieldType)) {
+        tsType = 'string';
+      } else if (([TYPE_LOCAL_DATE, TYPE_INSTANT, TYPE_ZONED_DATE_TIME] as string[]).includes(fieldType)) {
+        tsType = customDateType;
       }
-    } else if (([TYPE_LOCAL_DATE, TYPE_INSTANT, TYPE_ZONED_DATE_TIME] as string[]).includes(fieldType)) {
-      tsType = customDateType;
-    }
-    if (nullable) {
-      tsType += ' | null';
-    }
-    variablesWithTypes.push(`${fieldName}?: ${tsType}`);
-  });
+      if (field.collection && (clientFramework === VUE || clientFramework === REACT)) {
+        tsType = tsType.includes(' ') ? `(${tsType})[]` : `${tsType}[]`;
+      }
+      if (nullable) {
+        tsType += ' | null';
+      }
+      variablesWithTypes.push(`${fieldName}?: ${tsType}`);
+    });
 
   const relevantRelationships = filterRelevantRelationships(relationships);
 
@@ -106,11 +112,16 @@ const generateEntityClientFields = (
     let fieldName: string;
     const nullable = !relationship.relationshipRequired;
     const { relationshipType } = relationship;
+    // A relationship serialized as the primary keys of the other entity, like the authorities of the user management.
+    const otherEntityType =
+      relationship.relationshipSerializePrimaryKeyOnly && (clientFramework === VUE || clientFramework === REACT) ?
+        getTypescriptKeyType(relationship.otherEntity.primaryKey!)
+      : `I${relationship.otherEntity.entityAngularName}`;
     if (relationshipType === 'one-to-many' || relationshipType === 'many-to-many') {
-      fieldType = `I${relationship.otherEntity.entityAngularName}[]`;
+      fieldType = `${otherEntityType}[]`;
       fieldName = relationship.relationshipFieldNamePlural;
     } else {
-      fieldType = `I${relationship.otherEntity.entityAngularName}`;
+      fieldType = otherEntityType;
       fieldName = relationship.relationshipFieldName;
     }
     if (nullable) {

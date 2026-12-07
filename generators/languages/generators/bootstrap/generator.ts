@@ -48,10 +48,6 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
     await this.dependsOnBootstrap('javascript-simple-application');
   }
 
-  get supportedLanguages(): Map<string, Language> {
-    return this.getContextData<Map<string, Language>>(CONTEXT_DATA_SUPPORTED_LANGUAGES, { factory: () => new Map() });
-  }
-
   get loading() {
     return this.asLoadingTaskGroup({
       preparing({ applicationDefaults }) {
@@ -66,7 +62,7 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.LOADING]() {
-    return this.delegateTasksToBlueprint(() => this.loading);
+    return this.loading;
   }
 
   get preparing() {
@@ -78,7 +74,7 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get preparingEachEntity() {
@@ -96,30 +92,27 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntity);
+    return this.preparingEachEntity;
   }
 
   get preparingEachEntityField() {
     return this.asPreparingEachEntityFieldTaskGroup({
-      prepareField({ entity, field }) {
-        mutateData(field, {
-          __override__: false,
-          propertyTranslationKey: ({ fieldTranslationKey, fieldName }) => fieldTranslationKey ?? `${entity.i18nKeyPrefix}.${fieldName}`,
-          fieldTranslationKey: ({ propertyTranslationKey }) => propertyTranslationKey,
+      prepareField({ entity, fieldDefaults }) {
+        fieldDefaults({
+          propertyTranslationKey: ({ fieldName }) => `${entity.i18nKeyPrefix}.${fieldName}`,
         });
       },
     });
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_FIELD]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityField);
+    return this.preparingEachEntityField;
   }
 
   get preparingEachEntityRelationship() {
     return this.asPreparingEachEntityRelationshipTaskGroup({
-      prepareRelationship({ entity, relationship }) {
-        mutateData(relationship, {
-          __override__: false,
+      prepareRelationship({ entity, relationshipDefaults }) {
+        relationshipDefaults({
           propertyTranslationKey: ({ relationshipName }) => `${entity.i18nKeyPrefix}.${relationshipName}`,
         });
       },
@@ -127,6 +120,10 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
   }
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
-    return this.delegateTasksToBlueprint(() => this.preparingEachEntityRelationship);
+    return this.preparingEachEntityRelationship;
+  }
+
+  get supportedLanguages(): Map<string, Language> {
+    return this.getContextData<Map<string, Language>>(CONTEXT_DATA_SUPPORTED_LANGUAGES, { factory: () => new Map() });
   }
 }

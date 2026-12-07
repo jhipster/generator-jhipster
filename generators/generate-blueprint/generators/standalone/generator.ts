@@ -21,7 +21,7 @@ import { rm } from 'node:fs/promises';
 import chalk from 'chalk';
 
 import { getPackageRoot } from '../../../../lib/index.ts';
-import { BLUEPRINT_API_VERSION } from '../../../generator-constants.ts';
+import { BLUEPRINT_API_VERSION, ECMASCRIPT_VERSION } from '../../../generator-constants.ts';
 import { GENERATE_SNAPSHOTS } from '../../constants.ts';
 import { GenerateBlueprintBaseGenerator } from '../../generator.ts';
 
@@ -49,22 +49,23 @@ export default class StandaloneBlueprintGenerator extends GenerateBlueprintBaseG
   }
 
   get [GenerateBlueprintBaseGenerator.CONFIGURING]() {
-    return this.delegateTasksToBlueprint(() => this.configuring);
+    return this.configuring;
   }
 
   get preparing() {
     return this.asPreparingTaskGroup({
-      async preparing({ applicationDefaults }) {
+      preparing({ applicationDefaults }) {
         applicationDefaults({
           blueprintCliName: data => `cli.c${data.javascriptBlueprint ? 'j' : 't'}s`,
           typescriptEslint: data => !data.javascriptBlueprint,
+          ecmaVersion: ECMASCRIPT_VERSION,
         });
       },
     });
   }
 
   get [GenerateBlueprintBaseGenerator.PREPARING]() {
-    return this.delegateTasksToBlueprint(() => this.preparing);
+    return this.preparing;
   }
 
   get writing() {
@@ -84,6 +85,12 @@ export default class StandaloneBlueprintGenerator extends GenerateBlueprintBaseG
                 `vitest.config.ts`,
                 `vitest.test-setup.ts`,
                 `.blueprint/cli/commands.${extension}`,
+                `.blueprint/describe-samples/command.${extension}`,
+                `.blueprint/describe-samples/generator.${extension}`,
+                `.blueprint/describe-samples/index.${extension}`,
+                `.blueprint/describe-samples/support.${extension}`,
+                `.blueprint/describe-samples/support/describe-samples.${extension}`,
+                `.blueprint/describe-samples/support/describe-samples.spec.${extension}`,
                 `.blueprint/generate-sample/command.${extension}`,
                 `.blueprint/generate-sample/generator.${extension}`,
                 `.blueprint/generate-sample/index.${extension}`,
@@ -118,7 +125,7 @@ export default class StandaloneBlueprintGenerator extends GenerateBlueprintBaseG
   }
 
   get [GenerateBlueprintBaseGenerator.WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.writing);
+    return this.writing;
   }
 
   get postWriting() {
@@ -179,7 +186,6 @@ export default class StandaloneBlueprintGenerator extends GenerateBlueprintBaseG
             'ejs-lint': mainDependencies['ejs-lint'],
             eslint: mainDependencies.eslint,
             jiti: mainDependencies.jiti,
-            globals: mainDependencies.globals,
             vitest: mainDependencies.vitest,
             prettier: mainDependencies.prettier,
             ...(application.typescriptEslint ? { 'typescript-eslint': mainDependencies['typescript-eslint'] } : {}),
@@ -197,8 +203,6 @@ export default class StandaloneBlueprintGenerator extends GenerateBlueprintBaseG
           this.packageJson.merge({
             devDependencies: {
               typescript: mainDependencies.typescript,
-              '@vitest/browser-preview': mainDependencies['@vitest/browser-preview'],
-              '@vitest/expect': mainDependencies['@vitest/expect'],
             },
           });
         }
@@ -245,7 +249,7 @@ export default class StandaloneBlueprintGenerator extends GenerateBlueprintBaseG
   }
 
   get [GenerateBlueprintBaseGenerator.POST_WRITING]() {
-    return this.delegateTasksToBlueprint(() => this.postWriting);
+    return this.postWriting;
   }
 
   get postInstall() {
@@ -271,10 +275,10 @@ This is a new blueprint, executing '${chalk.yellow('npm run update-snapshot')}' 
             await this.spawn('npm', ['run', 'update-snapshot']);
           } catch (error) {
             if (generateSnapshots !== undefined) {
-              // We are forcing to generate snapshots fail the generation.
+              // Snapshot generation was explicitly requested, fail the generation.
               throw error;
             }
-            this.log.warn('Fail to generate snapshots');
+            this.log.warn('Failed to generate snapshots');
           }
         }
 
@@ -297,14 +301,14 @@ This is a new blueprint, executing '${chalk.yellow('npm run update-snapshot')}' 
   }
 
   get [GenerateBlueprintBaseGenerator.POST_INSTALL]() {
-    return this.delegateTasksToBlueprint(() => this.postInstall);
+    return this.postInstall;
   }
 
   get end() {
     return this.asEndTaskGroup({
       end({ application }) {
         this.log.log(`${chalk.bold.green('##### USAGE #####')}
-To begin to work:
+To start working:
 - launch: ${chalk.yellow.bold('npm install')}
 - link: ${chalk.yellow.bold('npm link')}
 - link JHipster: ${chalk.yellow.bold('npm link generator-jhipster')}
@@ -319,6 +323,6 @@ To begin to work:
   }
 
   get [GenerateBlueprintBaseGenerator.END]() {
-    return this.delegateTasksToBlueprint(() => this.end);
+    return this.end;
   }
 }

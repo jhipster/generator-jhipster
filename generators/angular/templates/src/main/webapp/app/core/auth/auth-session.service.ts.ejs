@@ -16,22 +16,25 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { serverApiUrl } from 'app/config';
-import { inject, Service } from '@angular/core';
 <%_ if (authenticationTypeOauth2) { _%>
 import { Location } from '@angular/common';
 <%_ } _%>
 import { HttpClient<%- authenticationTypeOauth2 ? '' : ', HttpHeaders' %> } from '@angular/common/http';
+import { Service, inject } from '@angular/core';
+
 <%_ if (authenticationTypeOauth2) { _%>
 import { Observable } from 'rxjs';
 <%_ } else { _%>
-import { map, Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 <%_ } _%>
 
+import { serverApiUrl } from 'app/config';
+
+<%_ if (!authenticationTypeOauth2) { _%>
+import { Login } from './login.model';
+<%_ } _%>
 <%_ if (authenticationTypeOauth2) { _%>
 import { Logout } from './logout.model';
-<%_ } else { _%>
-import { Login } from './login.model';
 <%_ } _%>
 
 @Service()
@@ -59,7 +62,9 @@ export class AuthServerProvider {
     const data =
       `username=${encodeURIComponent(credentials.username)}` +
       `&password=${encodeURIComponent(credentials.password)}` +
+  <%_ if (authenticationUsesRememberMe) { _%>
       `&remember-me=${credentials.rememberMe ? 'true' : 'false'}` +
+  <%_ } _%>
       '&submit=Login';
 
     const headers = new HttpHeaders().set('Content-Type', 'application/x-www-form-urlencoded');
@@ -71,7 +76,7 @@ export class AuthServerProvider {
     // logout from the server
     return this.http.post(`${serverApiUrl}api/logout`, {}).pipe(
       map(() => {
-        // to get a new csrf token call the api
+        // to get a new CSRF token call the API
         this.http.get(`${serverApiUrl}api/account`).subscribe({
           error() {
             // Handled by interceptor

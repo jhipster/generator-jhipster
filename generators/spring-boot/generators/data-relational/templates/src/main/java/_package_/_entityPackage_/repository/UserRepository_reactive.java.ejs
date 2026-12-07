@@ -31,9 +31,6 @@ import org.springframework.data.r2dbc.convert.R2dbcConverter;
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.r2dbc.repository.R2dbcRepository;
-import org.springframework.data.relational.core.sql.Column;
-import org.springframework.data.relational.core.sql.Expression;
-import org.springframework.data.relational.core.sql.Table;
 
 import static org.springframework.data.relational.core.query.Criteria.where;
 import static org.springframework.data.relational.core.query.Query.query;
@@ -46,8 +43,8 @@ import reactor.util.function.Tuples;
 <%_ if (!authenticationTypeOauth2) { _%>
 import java.time.LocalDateTime;
 <%_ } _%>
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 <%_ if (user.primaryKey.hasUUID) { _%>
@@ -122,7 +119,7 @@ class UserRepositoryInternalImpl implements UserRepositoryInternal {
 <%_ if (!authenticationTypeOauth2) { _%>
     @Override
     public Mono<<%- user.persistClass %>> findOneWithAuthoritiesByEmailIgnoreCase(String email) {
-        return findOneWithAuthoritiesBy("email", email.toLowerCase());
+        return findOneWithAuthoritiesBy("email", email.toLowerCase(Locale.ENGLISH));
     }
 
 <%_ } _%>
@@ -143,7 +140,7 @@ class UserRepositoryInternalImpl implements UserRepositoryInternal {
             )
             .all()
             .groupBy(t -> t.getT1().getLogin())
-            .flatMap(l -> l.collectList().map(t -> updateUserWithAuthorities(t.get(0).getT1(), t)))
+            .flatMap(l -> l.collectList().map(t -> updateUserWithAuthorities(t.getFirst().getT1(), t)))
             .sort(
                 Sort.Direction.fromString(direction) == Sort.DEFAULT_DIRECTION
                     ? new BeanComparator<>(property)
@@ -182,7 +179,7 @@ class UserRepositoryInternalImpl implements UserRepositoryInternal {
             .all()
             .collectList()
             .filter(l -> !l.isEmpty())
-            .map(l -> updateUserWithAuthorities(l.get(0).getT1(), l));
+            .map(l -> updateUserWithAuthorities(l.getFirst().getT1(), l));
     }
 
     private <%- user.persistClass %> updateUserWithAuthorities(<%- user.persistClass %> user, List<Tuple2<<%- user.persistClass %>, Optional<String>>> tuples) {
