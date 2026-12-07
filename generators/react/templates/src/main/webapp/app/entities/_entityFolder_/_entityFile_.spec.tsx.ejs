@@ -329,6 +329,14 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('page=1')));
     });
 
+    it('should load pages of the default size, whatever the size of the location', async () => {
+      observeIntersection();
+      const { container } = renderPage('?size=5');
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).not.toHaveLength(0));
+
+      expect(vi.mocked(axios.get).mock.calls.map(([url]) => url.includes('size=20'))).not.toContain(false);
+    });
+
     it('should not load more entities without scrolling', async () => {
       const intersect = observeIntersection();
       const { container } = renderPage();

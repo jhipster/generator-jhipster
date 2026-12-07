@@ -39,7 +39,8 @@ export const getSortState = (location: { search: string }, sortField = 'id', sor
 };
 
 /**
- * The page and the sort of a list, from the page and the sort parameters of the location, the first page without a valid one.
+ * The page, the size of the pages and the sort of a list, from the parameters of the location: the first page and the
+ * given size without a valid one.
  */
 export const getPaginationState = (
   location: { search: string },

@@ -90,6 +90,12 @@ export const <%- entityReactName %> = () => {
 <%_ } _%>
 <%_ if (paginationNo) { _%>
   const [sortState, setSortState] = useState(() => getSortState(pageLocation, '<%- primaryKey.name %>'));
+<%_ } else if (paginationInfiniteScroll) { _%>
+  // A list with infinite scroll loads pages of the default size: the size of the location is the one of a list in pages.
+  const [paginationState, setPaginationState] = useState(() => ({
+    ...getPaginationState(pageLocation, ITEMS_PER_PAGE, '<%- primaryKey.name %>'),
+    itemsPerPage: ITEMS_PER_PAGE,
+  }));
 <%_ } else { _%>
   const [paginationState, setPaginationState] = useState(() => getPaginationState(pageLocation, ITEMS_PER_PAGE, '<%- primaryKey.name %>'));
 <%_ } _%>
