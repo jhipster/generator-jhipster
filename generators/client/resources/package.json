@@ -3,7 +3,7 @@
     "dayjs": "1.11.23"
   },
   "devDependencies": {
-    "axios": "1.21.1",
+    "axios": "1.22.0",
     "swagger-ui-dist": "5.36.0"
   },
   "packageManager": "npm@12"
