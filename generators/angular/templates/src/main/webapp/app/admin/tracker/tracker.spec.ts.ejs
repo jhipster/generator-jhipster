@@ -29,8 +29,8 @@ import { TrackerService } from 'app/core/tracker/tracker.service';
 
 import Tracker from './tracker';
 
-// The specs share their modules: the tracker service is loaded with the same mock of the web socket as in its own spec.
-vi.mock('sockjs-client', () => ({ default: vi.fn(() => ({})) }));
+// The specs share their modules: the tracker service keeps the mock of the web socket of the first spec that loads it, so every spec that loads it mocks it the same way.
+vi.mock('sockjs-client', () => ({ default: (url: string) => ({ url }) }));
 
 describe('Tracker', () => {
   let comp: Tracker;
