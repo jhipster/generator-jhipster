@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import { type MutateDataParam, type MutateDataPropertiesWithRequiredProperties, finalizeDefault } from '../../lib/utils/object.ts';
-import { JAVA_DOCKER_DIR } from '../generator-constants.ts';
 
 import type { KeycloakRealm } from './support/keycloak-realm.ts';
 import type { Application as DockerApplication, DockerComposeFile } from './types.ts';
@@ -64,7 +63,7 @@ export const mutateApplicationLoading = {
 
 export const mutateApplicationPreparing = {
   __override__: false,
-  dockerServicesDir: JAVA_DOCKER_DIR,
+  dockerServicesDir: ({ srcMain }) => `${srcMain}docker/`,
   dockerDeploymentServicePrefix: ({ lowercaseBaseName }) => `${lowercaseBaseName}-`,
   // Delayed, so an application preparing its own command keeps it; the server port is prepared by then.
   dockerApplicationHealthcheckCommand: finalizeDefault(

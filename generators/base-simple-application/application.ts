@@ -20,6 +20,7 @@ import { type MutateDataParam, type MutateDataPropertiesWithRequiredProperties, 
 import { kebabCase, upperFirst } from '../../lib/utils/string-utils.ts';
 import packageJson from '../../package.json' with { type: 'json' };
 import type { WriteContext } from '../base-core/api.ts';
+import { MAIN_DIR, TEST_DIR } from '../generator-constants.ts';
 import type { ProjectNameAddedApplicationProperties } from '../project-name/application.ts';
 
 export type BaseSimpleApplicationLoadingAddedApplicationProperties = WriteContext;
@@ -63,6 +64,11 @@ export type BaseSimpleApplicationPreparingAddedApplicationProperties = {
   backendTypeJavaAny: boolean;
   backendTypeSpringBoot: boolean;
   temporaryDir: string;
+
+  /** The folder of the sources of the application: the folders of its Java, resources, webapp and docker files are in it. */
+  srcMain: string;
+  /** The folder of the tests of the application: the folders of its Java, resources and javascript tests are in it. */
+  srcTest: string;
 };
 
 export type BaseSimpleApplicationAddedApplicationProperties = BaseSimpleApplicationLoadingAddedApplicationProperties &
@@ -114,6 +120,9 @@ export const mutateApplicationPreparing = {
     ({ backendTypeSpringBoot }: BaseSimpleApplicationPreparingAddedApplicationProperties) => backendTypeSpringBoot,
   ),
   temporaryDir: finalizeDefault(() => 'temp/'),
+
+  srcMain: MAIN_DIR,
+  srcTest: TEST_DIR,
 } as const satisfies MutateDataPropertiesWithRequiredProperties<
   MutateDataParam<ProjectNameAddedApplicationProperties & BaseSimpleApplicationAddedApplicationProperties>,
   BaseSimpleApplicationPreparingAddedApplicationProperties

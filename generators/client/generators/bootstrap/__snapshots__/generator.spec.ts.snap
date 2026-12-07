@@ -261,6 +261,8 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
   "skipServer": undefined,
   "skipUserManagement": false,
   "skipUserRegistration": undefined,
+  "srcMain": "src/main/",
+  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",

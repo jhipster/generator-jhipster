@@ -23,16 +23,10 @@ import {
 } from '../../lib/utils/object.ts';
 import { normalizePathEnd } from '../../lib/utils/path.ts';
 import {
-  CLIENT_MAIN_SRC_DIR,
-  CLIENT_TEST_SRC_DIR,
   GRAALVM_RECOMMENDED_JAVA_VERSION,
   JAVA_COMPATIBLE_VERSIONS,
   JHIPSTER_DEPENDENCIES_VERSION,
   RECOMMENDED_JAVA_VERSION,
-  SERVER_MAIN_RES_DIR,
-  SERVER_MAIN_SRC_DIR,
-  SERVER_TEST_RES_DIR,
-  SERVER_TEST_SRC_DIR,
 } from '../generator-constants.ts';
 import { getMainClassName } from '../java/support/util.ts';
 
@@ -136,12 +130,12 @@ export const mutateApplicationPreparing = {
   packageName: 'com.mycompany.myapp',
   packageFolder: ({ packageName }) => `${packageName!.replace(/\./g, '/')}/`,
 
-  srcMainJava: SERVER_MAIN_SRC_DIR,
-  srcMainResources: SERVER_MAIN_RES_DIR,
-  srcMainWebapp: CLIENT_MAIN_SRC_DIR,
-  srcTestJava: SERVER_TEST_SRC_DIR,
-  srcTestResources: SERVER_TEST_RES_DIR,
-  srcTestJavascript: CLIENT_TEST_SRC_DIR,
+  srcMainJava: ({ srcMain }) => `${srcMain}java/`,
+  srcMainResources: ({ srcMain }) => `${srcMain}resources/`,
+  srcMainWebapp: ({ srcMain }) => `${srcMain}webapp/`,
+  srcTestJava: ({ srcTest }) => `${srcTest}java/`,
+  srcTestResources: ({ srcTest }) => `${srcTest}resources/`,
+  srcTestJavascript: ({ srcTest }) => `${srcTest}javascript/`,
   serverI18nDir: ({ srcMainResources }) => `${srcMainResources}i18n/`,
   serverI18nTestDir: ({ srcTestResources }) => `${srcTestResources}i18n/`,
 

@@ -18,7 +18,6 @@
  */
 import { type MutateDataParam, type MutateDataPropertiesWithRequiredProperties, finalizeDefault } from '../../lib/utils/object.ts';
 import { RECOMMENDED_NODE_VERSION } from '../generator-constants.ts';
-import { JAVA_JAVASCRIPT_TEST_DIR, JAVA_WEBAPP_SOURCES_DIR } from '../index.ts';
 
 import type { Application as JavascriptSimpleApplicationApplication } from './types.ts';
 
@@ -78,8 +77,8 @@ export const mutateApplicationPreparing = {
 
   clientRootDir: finalizeDefault(() => ''),
   clientDistDir: finalizeDefault(() => 'dist/'),
-  clientTestDir: ({ clientRootDir }) => (clientRootDir === '' ? JAVA_JAVASCRIPT_TEST_DIR : `${clientRootDir}test/`),
-  clientSrcDir: ({ clientRootDir }) => (clientRootDir === '' ? JAVA_WEBAPP_SOURCES_DIR : `${clientRootDir}src/`),
+  clientTestDir: ({ clientRootDir, srcTest }) => (clientRootDir === '' ? `${srcTest}javascript/` : `${clientRootDir}test/`),
+  clientSrcDir: ({ clientRootDir, srcMain }) => (clientRootDir === '' ? `${srcMain}webapp/` : `${clientRootDir}src/`),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<
   MutateDataParam<JavascriptSimpleApplicationApplication>,
   JavascriptSimpleApplicationPreparingAddedApplicationProperties

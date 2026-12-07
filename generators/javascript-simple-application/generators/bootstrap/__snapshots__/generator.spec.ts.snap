@@ -78,6 +78,8 @@ exports[`generator - javascript-simple-application:bootstrap bootstrapping defau
   "serviceDiscoveryType": "no",
   "skipJhipsterDependencies": undefined,
   "skipUserManagement": false,
+  "srcMain": "src/main/",
+  "srcTest": "src/test/",
   "temporaryDir": "temp/",
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",

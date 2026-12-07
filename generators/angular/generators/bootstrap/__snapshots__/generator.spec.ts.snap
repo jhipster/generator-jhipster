@@ -260,6 +260,8 @@ exports[`generator - angular:bootstrap bootstrapping default config should prepa
   "skipServer": undefined,
   "skipUserManagement": false,
   "skipUserRegistration": undefined,
+  "srcMain": "src/main/",
+  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
