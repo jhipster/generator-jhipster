@@ -93,6 +93,10 @@ describe('jdl - JDLEnumValue', () => {
         });
       });
     }
+    it('should reject a lone surrogate, which a JDL file cannot hold', () => {
+      expect(() => new JDLEnumValue('VALUE', '\ud800').toString()).toThrow('lone surrogate');
+    });
+
     for (const name of ['VALUE (a), INJECTED (b)', 'VALUE\n', 'VALUE } entity Unexpected {']) {
       it(`should reject an invalid enum value name ${JSON.stringify(name)}`, () => {
         expect(() => new JDLEnumValue(name).toString()).toThrow('Invalid enum value name');

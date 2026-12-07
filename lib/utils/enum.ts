@@ -27,9 +27,9 @@ type ParseEnumValuesOptions = {
   clientConstants?: boolean;
 };
 
-/** The names of existing entity JSON are not required to be uppercase. */
-export const ENUM_VALUE_NAME_PATTERN = /^[A-Za-z]\w*$/;
-const clientConstantNamePattern = /^[A-Za-z][\w-]*$/;
+/** The names of existing entity JSON are not required to be uppercase, and may start with an underscore. */
+export const ENUM_VALUE_NAME_PATTERN = /^[A-Za-z_]\w*$/;
+const clientConstantNamePattern = /^[A-Za-z_][\w-]*$/;
 
 /**
  * Read entity JSON enum values without treating legacy quotes or backslashes as escapes.

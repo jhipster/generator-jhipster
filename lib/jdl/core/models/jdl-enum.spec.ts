@@ -130,6 +130,15 @@ describe('jdl - JDLEnum', () => {
       expect(parsed.enums[0].values).toEqual([{ key: 'RED', value }]);
     });
 
+    it('should not let a comment terminator in the documentation end the comment', () => {
+      const comment = '*/\nentity Injected { secret String }\n/**';
+      const exported = new JDLEnum({ name: 'Colors', comment, values: [{ key: 'RED' }] }).toString();
+      const parsed = parseFromContent(exported, getDefaultRuntime());
+
+      expect(parsed.entities).toEqual([]);
+      expect(parsed.enums.map(enumDefinition => enumDefinition.name)).toEqual(['Colors']);
+    });
+
     it('should round-trip special characters and injection payloads', () => {
       const runtime = getDefaultRuntime();
       const original = parseFromContent('enum SpecialChars { Ue ("\u00dc"), Injected ("a), InjectedEnum(a") }', runtime);

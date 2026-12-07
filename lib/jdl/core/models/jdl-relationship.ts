@@ -21,7 +21,7 @@ import { relationshipTypeExists } from '../basic-types/relationship-types.ts';
 import type { RelationshipSide } from '../basic-types/relationships.ts';
 import { Validations } from '../built-in-options/index.ts';
 import type { JDLRelationshipType } from '../parsing/index.ts';
-import { quoteJDLString } from '../utils/jdl-string.ts';
+import { escapeJDLComment, quoteJDLString } from '../utils/jdl-string.ts';
 
 const { REQUIRED } = Validations;
 
@@ -142,14 +142,18 @@ export default class JDLRelationship implements JDLRelationshipModel {
 
     string += '\n}';
 
-    return string.replace(/ \n/g, '\n').replace(/ {4}/g, '  ');
+    // Quoted strings are kept as they are.
+    return string
+      .split(/("(?:[^"\\]|\\[\s\S])*")/)
+      .map((part, index) => (index % 2 === 1 ? part : part.replace(/ \n/g, '\n').replace(/ {4}/g, '  ')))
+      .join('');
   }
 
   private formatComment(comment: string | null | undefined): string {
     if (!comment) {
       return '';
     }
-    return `/**\n${comment
+    return `/**\n${escapeJDLComment(comment)
       .split('\n')
       .map(line => `   * ${line}\n`)
       .join('')}   */\n  `;

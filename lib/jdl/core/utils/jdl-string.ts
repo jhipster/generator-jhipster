@@ -17,5 +17,18 @@
  * limitations under the License.
  */
 
-/** Quote a value as a JDL string literal: the parser unescapes `\"` and `\\` only, other characters are kept as they are. */
-export const quoteJDLString = (value: string): string => `"${value.replace(/["\\]/g, String.raw`\$&`)}"`;
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
+/**
+ * Quote a value as a JDL string literal: the parser unescapes `\"` and `\\` only, other characters are kept as they are.
+ * A lone surrogate can't be written in a JDL file, which is UTF-8.
+ */
+export const quoteJDLString = (value: string): string => {
+  if (LONE_SURROGATE.test(value)) {
+    throw new Error(`The value ${JSON.stringify(value)} contains a lone surrogate, which a JDL file can't hold.`);
+  }
+  return `"${value.replace(/["\\]/g, String.raw`\$&`)}"`;
+};
+
+/** The text of a documentation comment, with its terminator escaped so that it can't end the comment early. */
+export const escapeJDLComment = (comment: string): string => comment.replaceAll('*/', String.raw`*\/`);

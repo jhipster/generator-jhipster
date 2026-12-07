@@ -61,8 +61,12 @@ describe('enum values storage', () => {
     }
   });
 
-  it('should accept lowercase names of existing entity JSON', () => {
-    expect(parseEnumValues('active,inactive (off)')).toEqual([{ name: 'active' }, { name: 'inactive', value: 'off' }]);
+  it('should accept lowercase and underscore-prefixed names of existing entity JSON', () => {
+    expect(parseEnumValues('active,inactive (off),_hidden')).toEqual([
+      { name: 'active' },
+      { name: 'inactive', value: 'off' },
+      { name: '_hidden' },
+    ]);
   });
 
   it('should support language tags only for client constants', () => {

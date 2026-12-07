@@ -19,6 +19,7 @@
 
 import { type EnumValues, serializeEnumValues } from '../../../utils/enum.ts';
 import type { ParsedJDLEnumValue } from '../parsing/index.ts';
+import { escapeJDLComment } from '../utils/jdl-string.ts';
 import { merge } from '../utils/object-utils.ts';
 
 import JDLEnumValue from './jdl-enum-value.ts';
@@ -66,7 +67,7 @@ export default class JDLEnum {
   toString(): string {
     let comment = '';
     if (this.comment) {
-      comment += `/**\n * ${this.comment}\n */\n`;
+      comment += `/**\n * ${escapeJDLComment(this.comment)}\n */\n`;
     }
     const values = stringifyValues(this.values);
     return `${comment}enum ${this.name} {\n  ${values.join(',\n  ')}\n}`;

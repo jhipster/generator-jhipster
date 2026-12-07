@@ -101,7 +101,7 @@ describe('jdl - escaped string literals', () => {
   });
 
   it('should preserve relationship annotation values', () => {
-    const value = 'a"b\\c';
+    const value = 'a"b\\c    d  \n';
     const relationship = new JDLRelationship({
       from: 'A',
       to: 'B',
