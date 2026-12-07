@@ -32,6 +32,10 @@ describe('translate', () => {
       global: { title: 'Title', count: 'Showing {{first}} - {{ total }} items', zero: 0, enabled: false },
       'login.messages.error.other': 'Another notice',
       settings: { title: 'User settings for [<strong>{{username}}</strong>]' },
+      html: {
+        tags: '<b onclick="alert(1)">Bold</b><img src="x" onerror="alert(1)"><script>alert(1)</script><u>under</u><!-- note --><br><hr>',
+        link: '<a href="{{ url }}" target="_blank" title="Title">link</a>',
+      },
     });
     TranslatorContext.registerTranslations('fr', { global: { title: 'Titre' } });
   });
@@ -91,6 +95,25 @@ describe('translate', () => {
   it('should give an element rendering the HTML of a translation', () => {
     const { container } = render(<>{translate('settings.title', { username: '<b>admin</b>' })}</>);
     expect(container.innerHTML).toBe('<span>User settings for [<strong>&lt;b&gt;admin&lt;/b&gt;</strong>]</span>');
+  });
+
+  it('should render only the allowed tags of a translation, without their other attributes', () => {
+    const { container } = render(<Translate contentKey="html.tags" />);
+    expect(container.innerHTML).toBe('<span><b>Bold</b>under<br><hr></span>');
+  });
+
+  it('should render a link of a translation with its url and its target', () => {
+    for (const url of ['https://example.test/a?b=1', '/account/settings', 'mailto:user@example.test']) {
+      const { container } = render(<Translate contentKey="html.link" interpolate={{ url }} />);
+      expect(container.innerHTML).toBe(`<span><a href="${url}" target="_blank">link</a></span>`);
+    }
+  });
+
+  it('should leave out the url of a scheme not allowed', () => {
+    for (const url of ['javascript:alert(1)', ' JaVa\tScRiPt:alert(1)', 'data:text/html,<script>alert(1)</script>']) {
+      const { container } = render(<Translate contentKey="html.link" interpolate={{ url }} />);
+      expect(container.innerHTML).toBe('<span><a target="_blank">link</a></span>');
+    }
   });
 
   it('should render a value holding HTML as text in a translation without HTML', () => {

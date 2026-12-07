@@ -31,7 +31,7 @@ export type TranslateProps = {
 };
 
 type Translated = {
-  /** Whether the translation holds HTML, its strings rendered as HTML. */
+  /** Whether the translation holds HTML, its strings rendered with the tags a translation is allowed. */
   html: boolean;
   parts: React.ReactNode[];
 };
@@ -40,7 +40,47 @@ const HTML_TAG = /<[a-z][\s\S]*>/i;
 const EXPRESSION = /{{\s*(\w+)\s*}}/g;
 const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
+/** The tags a translation may hold, with the attributes kept: any other tag is left out, its text kept. */
+const ALLOWED_TAGS: Record<string, string[]> = { a: ['href', 'target'], b: [], br: [], em: [], hr: [], i: [], strong: [] };
+/** The tags left out with their content. */
+const DROPPED_TAGS = new Set(['script', 'style', 'textarea', 'option']);
+const ALLOWED_SCHEMES = new Set(['http', 'https', 'ftp', 'mailto', 'tel']);
+const URL_SCHEME = /^([a-z][a-z0-9+.-]*):/i;
+
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => HTML_ESCAPES[char]);
+
+/** Whether the url is relative or of an allowed scheme, read as a browser does: without its spaces and control characters. */
+const isSafeUrl = (url: string) => {
+  const scheme = URL_SCHEME.exec([...url].filter(char => char > ' ').join(''))?.[1];
+  return !scheme || ALLOWED_SCHEMES.has(scheme.toLowerCase());
+};
+
+/** The nodes of a translation holding HTML as elements, with the allowed tags and attributes only. */
+const renderHtmlNodes = (nodes: NodeListOf<ChildNode>): React.ReactNode[] =>
+  Array.from(nodes, (node, index) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return null;
+    }
+    const element = node as Element;
+    const tag = element.tagName.toLowerCase();
+    if (DROPPED_TAGS.has(tag)) {
+      return null;
+    }
+    const children = renderHtmlNodes(element.childNodes);
+    if (!Object.hasOwn(ALLOWED_TAGS, tag)) {
+      return <React.Fragment key={index}>{children}</React.Fragment>;
+    }
+    const attributes = ALLOWED_TAGS[tag]
+      .map(name => [name, element.getAttribute(name)] as const)
+      .filter(([name, value]) => value !== null && (name !== 'href' || isSafeUrl(value)));
+    return React.createElement(tag, { key: index, ...Object.fromEntries(attributes) }, ...children);
+  });
+
+/** The HTML of a translation as elements: parsed in a document of its own, where no script runs and nothing is loaded. */
+const renderHtml = (html: string): React.ReactNode[] => renderHtmlNodes(new DOMParser().parseFromString(html, 'text/html').body.childNodes);
 
 /** The value of the key parts, the parts joined by dots being a key too, like 'login.messages.error.other' of a flat key. */
 const findTranslation = (translations: unknown, keyParts: string[]): unknown => {
@@ -111,7 +151,7 @@ const translateParts = (
 const renderParts = ({ html, parts }: Translated, component: string): React.ReactNode[] =>
   parts.map((part, index) => {
     if (html && typeof part === 'string') {
-      return React.createElement(component, { key: index, dangerouslySetInnerHTML: { __html: part } });
+      return React.createElement(component, { key: index }, ...renderHtml(part));
     }
     return <React.Fragment key={index}>{part}</React.Fragment>;
   });
