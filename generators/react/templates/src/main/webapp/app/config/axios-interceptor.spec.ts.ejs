@@ -20,7 +20,7 @@ import { describe, expect, it, <%- enableTranslation ? 'onTestFinished, ' : '' %
 
 import axios from 'axios';
 <%_ if (enableTranslation) { _%>
-import { TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 
 <%_ if (authenticationTypeJwt) { _%>

@@ -260,6 +260,7 @@ exports[`generator - ci-cd cli with multiples values should match context snapsh
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
   "indent": "",

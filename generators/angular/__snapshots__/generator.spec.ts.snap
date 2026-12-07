@@ -701,6 +701,24 @@ describe("UserManagement Management Component", () => {
     );
   });
 
+  it("should load the pages of the size of the route, and keep it in the route", () => {
+    // WHEN
+    TestBed.tick();
+    const req = httpMock.expectOne({ method: "GET" });
+    req.flush([{ login: "Ozella.Kertzmann" }]);
+    comp.navigateToPage(2);
+
+    // THEN
+    expect(req.request.params.get("size")).toBe("1");
+    expect(comp.itemsPerPage()).toBe(1);
+    expect(routerNavigateSpy).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ page: 2, size: 1 }),
+      }),
+    );
+  });
+
   it("should cancel previous requests when loading a new page", async () => {
     // WHEN
     TestBed.tick();
@@ -903,7 +921,11 @@ import {
   FormatMediumDatePipe,
   FormatMediumDatetimePipe,
 } from "app/shared/date";
-import { parsePageParam } from "app/shared/jhipster/pagination";
+import {
+  SIZE_PARAM,
+  parsePageParam,
+  parseSizeParam,
+} from "app/shared/jhipster/pagination";
 import { ItemCount } from "app/shared/pagination";
 import {
   SortByDirective,
@@ -1026,6 +1048,7 @@ export class UserManagement {
 
   private fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
     this.page.set(parsePageParam(params.get(PAGE_HEADER)));
+    this.itemsPerPage.set(parseSizeParam(params.get(SIZE_PARAM)));
     this.sortState.set(
       this.sortService.parseSortParam(
         params.get(SORT) ?? data[DEFAULT_SORT_DATA],
@@ -3290,6 +3313,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -4506,6 +4530,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -5941,6 +5966,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -7142,6 +7168,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -8481,6 +8508,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -10100,6 +10128,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -11268,6 +11297,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",

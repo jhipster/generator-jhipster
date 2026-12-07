@@ -21,7 +21,7 @@ import { useEffect
 , useState
 <%_ } _%> } from 'react';
 import { <%- builtInUserManagement ? 'Badge, ' : '' %><%- readOnly ? '' : 'Button, ' %>Col, <%- anyFieldHasDocumentation ? 'OverlayTrigger, ' : '' %>Row<%- anyFieldHasDocumentation ? ', Tooltip' : '' %> } from 'react-bootstrap';
-import { Translate } from 'react-jhipster';
+import { Translate } from 'app/shared/language/translate';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';

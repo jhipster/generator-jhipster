@@ -178,6 +178,7 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -666,6 +667,9 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/shared/jhipster/rest.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/language/translator-context.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/layout/footer/footer.tsx": {
     "stateCleared": "modified",
   },
@@ -1141,6 +1145,7 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -1730,6 +1735,15 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/shared/jhipster/rest.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/language/translate.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/language/translate.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/language/translator-context.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/layout/footer/footer.tsx": {
     "stateCleared": "modified",
   },
@@ -2065,7 +2079,7 @@ exports[`generator - react microfrontend translations should keep the translatio
 {
   "src/main/webapp/app/shared/reducers/locale.spec.ts": {
     "contents": "import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import locale, { addTranslationSourcePrefix, loaded, registerTranslations, setLocale, updateLocale } from 'app/shared/reducers/locale';
 
@@ -2214,7 +2228,7 @@ describe('Locale reducer tests', () => {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/locale.ts": {
-    "contents": "import { TranslatorContext } from 'react-jhipster';
+    "contents": "import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import dayjs from 'dayjs';
@@ -2498,6 +2512,7 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -2986,6 +3001,9 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/shared/jhipster/rest.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/language/translator-context.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/layout/footer/footer.tsx": {
     "stateCleared": "modified",
   },
@@ -3332,6 +3350,8 @@ export default {
       'app/config/constants',
       'app/config/store',
       'app/shared/error/error-boundary-routes',
+      // The translations and the locale of the gateway and of every microfrontend.
+      'app/shared/language/translator-context',
       'app/shared/layout/menus/menu-components',
       'app/shared/layout/menus/menu-item',
       'app/shared/reducers',
@@ -3528,6 +3548,7 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -4081,6 +4102,15 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/language/translate.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translate.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translator-context.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
     "stateCleared": "modified",
   },
@@ -4445,6 +4475,8 @@ export default {
       'app/config/constants',
       'app/config/store',
       'app/shared/error/error-boundary-routes',
+      // The translations and the locale of the gateway and of every microfrontend.
+      'app/shared/language/translator-context',
       'app/shared/layout/menus/menu-components',
       'app/shared/layout/menus/menu-item',
       'app/shared/reducers',
@@ -4642,6 +4674,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -5310,6 +5343,15 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/language/translate.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translate.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translator-context.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
     "stateCleared": "modified",
   },
@@ -5813,6 +5855,7 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -6275,6 +6318,9 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
@@ -6741,6 +6787,7 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -7209,6 +7256,9 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {

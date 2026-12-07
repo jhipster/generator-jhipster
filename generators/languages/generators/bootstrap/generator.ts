@@ -81,7 +81,7 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
     return this.asPreparingEachEntityTaskGroup({
       prepareEntity({ application, entity }) {
         mutateData(entity, languagesMutateEntity, {
-          i18nKeyPrefix: data => data.i18nKeyPrefix ?? `${application.frontendAppName}.${data.entityTranslationKey}`,
+          i18nKeyPrefix: data => data.i18nKeyPrefix ?? `${application.i18nKeyRoot}.${data.entityTranslationKey}`,
           i18nAlertHeaderPrefix: data =>
             (data.i18nAlertHeaderPrefix ?? data.microserviceAppName) ?
               `${data.microserviceAppName}.${data.entityTranslationKey}`
