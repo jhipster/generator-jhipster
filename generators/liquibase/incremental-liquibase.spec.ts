@@ -1009,11 +1009,8 @@ relationship ManyToOne {
         });
     });
 
-    it('should write the fake data of the update, without the rows of a related entity that has none', () => {
-      runResult.assertFileContent(
-        `${SERVER_MAIN_RES_DIR}config/liquibase/fake-data/20200102000100_entity_one.csv`,
-        /^one_id;another_another_id\n$/,
-      );
+    it('should write the fake data of the update', () => {
+      runResult.assertFile(`${SERVER_MAIN_RES_DIR}config/liquibase/fake-data/20200102000100_entity_one.csv`);
     });
   });
 

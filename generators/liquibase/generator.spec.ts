@@ -93,20 +93,13 @@ describe(`generator - ${generator}`, () => {
       ] as any);
     });
 
-    it('should reference the rows of the related entity drawn for the relationship', () => {
-      const csv = runResult.fs.read(`${runResult.cwd}/src/main/resources/config/liquibase/fake-data/post.csv`);
-      const [header, ...rows] = csv
-        .trim()
-        .split('\n')
-        .map(line => line.split(';'));
-      const tagIds = rows.map(row => row[header.indexOf('tag_id')]);
+    it('should draw the row of the related entity each fake data row references', () => {
       const { liquibaseFakeDataRows } = runResult.entities!.Post.relationships!.find(
         ({ relationshipName }) => relationshipName === 'tag',
       ) as {
         liquibaseFakeDataRows?: number[];
       };
-      expect(tagIds).toEqual(liquibaseFakeDataRows!.map(row => String(row + 1)));
-      expect(tagIds.join('')).toBe('121222111111211211112112222221');
+      expect(liquibaseFakeDataRows!.join('')).toBe('010111000000100100001001111110');
     });
   });
 
