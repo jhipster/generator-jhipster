@@ -1,0 +1,60 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+<%- include('/liquibase-changelog-header') -%>
+
+    <!--
+        JHipster 8.0.0 to 9.4.0 mapped a TextBlob field to @Lob String, which Hibernate saves on PostgreSQL as a large object,
+        storing its OID in the text column. These fields are now mapped as text: copy the content of each large object back
+        into its column and delete the large object. Rows that already hold text are left alone. A column that doesn't exist
+        yet at this point, in a new database, has no large objects to move. The column names are the ones of the run that
+        planned this migration, kept in the entity's textBlobLargeObjectsColumns annotation, so a later rename doesn't change it.
+
+        Liquibase must connect as the role that owns the large objects (the one the application saved them with) or as a
+        superuser: with lo_compat_privileges off, other roles get "permission denied for large object". Large objects that
+        no row points to, left by rows updated or deleted before the upgrade, aren't deleted: run vacuumlo to remove them.
+    -->
+<%_ for (const columnName of textBlobColumns) { _%>
+    <changeSet id="<%- changelogDate %>-<%- columnName %>" author="jhipster" dbms="postgresql">
+        <validCheckSum>ANY</validCheckSum>
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="<%- entity.entityTableName %>" columnName="<%- columnName %>"/>
+        </preConditions>
+        <sql splitStatements="false">
+            DO $$
+            DECLARE
+                large_objects oid[];
+            BEGIN
+                SELECT array_agg(DISTINCT m.oid) INTO large_objects
+                FROM <%- entity.entityTableName %> t
+                JOIN pg_largeobject_metadata m
+                  ON m.oid = (CASE WHEN t.<%- columnName %> ~ '^[0-9]{1,10}$' AND t.<%- columnName %>::bigint &lt;= 4294967295
+                                   THEN t.<%- columnName %>::bigint::oid END);
+                IF large_objects IS NULL THEN
+                    RETURN;
+                END IF;
+                UPDATE <%- entity.entityTableName %>
+                SET <%- columnName %> = convert_from(lo_get(<%- columnName %>::bigint::oid), 'UTF8')
+                WHERE (CASE WHEN <%- columnName %> ~ '^[0-9]{1,10}$' AND <%- columnName %>::bigint &lt;= 4294967295
+                            THEN <%- columnName %>::bigint::oid END) = ANY (large_objects);
+                PERFORM lo_unlink(large_object) FROM unnest(large_objects) AS large_object;
+            END $$;
+        </sql>
+    </changeSet>
+<%_ } _%>
+</databaseChangeLog>
