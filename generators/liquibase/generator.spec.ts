@@ -17,8 +17,7 @@
  * limitations under the License.
  */
 import { before, describe, expect, it } from 'expect-node';
-import { writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 
 import Generator from './generator.ts';
 
@@ -26,11 +25,6 @@ import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, runResult } from '#testing';
 
 const generator = basename(import.meta.dirname);
-
-/** Writes the version of JHipster that generated the application to the disk, where an upgrade reads it from. */
-const generatedBy = (cwd: string, jhipsterVersion: string): void => {
-  writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion } }));
-};
 
 const getLiquibaseMavenPlugin = (): string => {
   const pom = runResult.fs.read(`${runResult.cwd}/pom.xml`);
@@ -99,7 +93,8 @@ describe(`generator - ${generator}`, () => {
         await helpers
           .runJHipster(generator)
           .withJHipsterConfig({ skipClient: true, prodDatabaseType: 'postgresql' }, [postEntity])
-          .doInDir(cwd => generatedBy(cwd, '9.4.0'));
+          .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.4.0' } } })
+          .commitFiles();
       });
 
       it('should plan the migration of the large objects in the entity', () => {
@@ -144,7 +139,8 @@ describe(`generator - ${generator}`, () => {
           .withJHipsterConfig({ skipClient: true, prodDatabaseType: 'postgresql' }, [
             { ...postEntity, annotations: { textBlobLargeObjectsChangelogDate: '20261201000000' } },
           ])
-          .doInDir(cwd => generatedBy(cwd, '10.0.0-beta.1'));
+          .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '10.0.0-beta.1' } } })
+          .commitFiles();
       });
 
       it('should keep writing the changelog and adding it to master.xml', () => {
@@ -164,7 +160,8 @@ describe(`generator - ${generator}`, () => {
               annotations: { textBlobLargeObjectsChangelogDate: '20261201000000', textBlobLargeObjectsColumns: 'content,summary' },
             },
           ])
-          .doInDir(cwd => generatedBy(cwd, '10.0.0-beta.1'));
+          .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '10.0.0-beta.1' } } })
+          .commitFiles();
       });
 
       it('should keep the columns of the run that planned the migration', () => {
@@ -191,7 +188,8 @@ describe(`generator - ${generator}`, () => {
         await helpers
           .runJHipster(generator)
           .withJHipsterConfig({ skipClient: true, prodDatabaseType: 'mysql' }, [postEntity])
-          .doInDir(cwd => generatedBy(cwd, '9.4.0'));
+          .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.4.0' } } })
+          .commitFiles();
       });
 
       it('should not plan the migration', () => {
