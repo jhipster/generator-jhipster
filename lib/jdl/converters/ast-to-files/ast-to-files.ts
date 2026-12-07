@@ -94,7 +94,9 @@ function convertField(field: ParsedJDLEntityField, enums: Map<string, ParsedJDLE
 
   const jdlEnum = enums.get(field.type);
   if (jdlEnum) {
-    json.fieldValues = serializeEnumValues(jdlEnum.values.map(({ key, value }) => (value === undefined ? { name: key } : { name: key, value })));
+    json.fieldValues = serializeEnumValues(
+      jdlEnum.values.map(({ key, value }) => (value === undefined ? { name: key } : { name: key, value })),
+    );
     const enumDocumentation = formatComment(jdlEnum.documentation);
     if (enumDocumentation) json.fieldTypeDocumentation = enumDocumentation;
     const javadocs = Object.fromEntries(jdlEnum.values.filter(({ comment }) => comment).map(({ key, comment }) => [key, comment]));
