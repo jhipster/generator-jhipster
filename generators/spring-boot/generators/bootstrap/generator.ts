@@ -313,7 +313,6 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         const otherEntityPkField = primaryKey.fields[0];
         mutateDefaults(relationship, mutateFilterableRelationship, {
           propertyJavaFilterType: otherEntityPkField.propertyJavaFilterType,
-          propertyJavaFilteredType: otherEntityPkField.propertyJavaFilteredType,
         });
       },
     });

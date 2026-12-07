@@ -224,7 +224,6 @@ export function prepareEntityPrimaryKeyForTemplates(
       relationship.derivedPrimaryKey = {
         get derivedFields() {
           return relationship.otherEntity.primaryKey!.fields.map(field => ({
-            originalField: field,
             ...field,
             derived: true,
             derivedEntity: relationship.otherEntity,
@@ -287,9 +286,6 @@ export function prepareEntityPrimaryKeyForTemplates(
       get name() {
         return relationshipId.otherEntity.primaryKey!.name;
       },
-      get hibernateSnakeCaseName() {
-        return hibernateSnakeCase(relationshipId.otherEntity.primaryKey!.name);
-      },
       get nameCapitalized() {
         return relationshipId.otherEntity.primaryKey!.nameCapitalized;
       },
@@ -326,7 +322,6 @@ export function prepareEntityPrimaryKeyForTemplates(
     entityWithConfig.primaryKey = {
       derived: false,
       name: primaryKeyName,
-      hibernateSnakeCaseName: hibernateSnakeCase(primaryKeyName),
       nameCapitalized: upperFirst(primaryKeyName),
       type: primaryKeyType as FieldType,
       tsType: getTypescriptKeyType(primaryKeyType as FieldType),
@@ -461,7 +456,6 @@ function preparePostEntityCommonDerivedPropertiesNotTyped(entity: EntityAll) {
   const types = entity.relationships
     .filter(rel => rel.otherEntity.primaryKey)
     .flatMap(rel => rel.otherEntity.primaryKey!.fields.map(f => f.fieldType));
-  entity.otherEntityPrimaryKeyTypes = [...new Set(types)];
   entity.otherEntityPrimaryKeyTypesIncludesUUID = types.includes(UUID);
 
   entity.relationships.forEach(relationship => {
@@ -484,11 +478,6 @@ function preparePostEntityCommonDerivedPropertiesNotTyped(entity: EntityAll) {
   entity.relationshipsContainEagerLoad = entity.relationships.some(relationship => relationship.relationshipEagerLoad);
   entity.containsBagRelationships = entity.relationships.some(relationship => relationship.bagRelationship);
   entity.eagerRelations = entity.relationships.filter(rel => rel.relationshipEagerLoad);
-  // Deprecated: kept for blueprints, not used by the generator anymore.
-  entity.reactiveEagerRelations = entity.relationships.filter(
-    rel => rel.relationshipType === 'many-to-one' || (rel.relationshipType === 'one-to-one' && rel.ownerSide),
-  );
-  entity.reactiveRegularEagerRelations = entity.reactiveEagerRelations.filter(rel => rel.id !== true);
 }
 
 export async function addFakerToEntity(entityWithConfig: BaseApplicationEntity, nativeLanguage = 'en') {

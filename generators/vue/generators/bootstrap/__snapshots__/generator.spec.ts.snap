@@ -185,8 +185,6 @@ exports[`generator - vue:bootstrap bootstrapping default config should prepare a
   "skipServer": undefined,
   "skipUserManagement": false,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",

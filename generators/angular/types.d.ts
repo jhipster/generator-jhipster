@@ -89,7 +89,5 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
 }
 
 export type Application<E extends Entity = Entity> = {
-  /** @experimental to be replaced with needles */
-  angularEntities?: E[];
   angularLocaleId?: string;
 } & ClientApplication<E>;

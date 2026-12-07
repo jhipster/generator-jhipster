@@ -17,14 +17,11 @@
  * limitations under the License.
  */
 import { type MutateDataParam, type MutateDataPropertiesWithRequiredProperties, finalizeDefault } from '../../lib/utils/object.ts';
-import { LOGIN_REGEX, MAIN_DIR, TEST_DIR } from '../generator-constants.ts';
+import { LOGIN_REGEX } from '../generator-constants.ts';
 
 import type { Application as CommonApplication } from './types.ts';
 
 export type CommonAddedApplicationProperties = {
-  srcMain: string;
-  srcTest: string;
-
   gatewayServicesApiAvailable?: boolean;
 
   endpointPrefix?: string;
@@ -73,8 +70,6 @@ export type CommonAddedApplicationProperties = {
 
 export const mutateApplication = {
   __override__: false,
-  srcMain: MAIN_DIR,
-  srcTest: TEST_DIR,
 
   loginRegex: LOGIN_REGEX,
 

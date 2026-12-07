@@ -55,8 +55,6 @@ const expectedEntity = (entity: any) => ({
   resetFakerSeed: expect.any(Function),
 
   otherEntities: expect.any(Array),
-  reactiveEagerRelations: expect.any(Array),
-  reactiveRegularEagerRelations: expect.any(Array),
 
   restProperties: expect.any(Array),
   restDomainFields: expect.any(Array),
@@ -70,8 +68,6 @@ const expectedEntity = (entity: any) => ({
   ...(entity?.fieldsByName ? { fieldsByName: expect.any(Object) } : {}),
   relationships: expect.any(Array),
   primaryKey: expectedPrimaryKey(entity.primaryKey),
-  reactiveOtherEntities: expect.any(Set),
-  reactiveUniqueEntityTypes: expect.any(Set),
 });
 
 describe(`generator - ${generator}`, () => {

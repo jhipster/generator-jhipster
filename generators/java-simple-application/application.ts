@@ -93,14 +93,10 @@ export type JavaSimpleApplicationPreparingAddedApplicationProperties = {
   addOpenapiGeneratorPlugin: boolean;
   graalvmReachabilityMetadata: string;
 
-  emptyOrReactive: string;
   imperativeOrReactive: string;
   optionalOrMono: string;
-  optionalOrMonoOfNullable: string;
   listOrFlux: string;
-  optionalOrMonoClassPath: string;
   wrapMono: (className: string) => string;
-  listOrFluxClassPath: string;
   reactivePrefix: string;
   reactorBlock: string;
   reactorBlockOptional: string;
@@ -207,17 +203,13 @@ export const mutateApplicationPreparing = {
 
   addOpenapiGeneratorPlugin: true,
 
-  emptyOrReactive: ({ reactive }) => (reactive ? 'Reactive' : ''),
   imperativeOrReactive: ({ reactive }) => (reactive ? 'reactive' : 'imperative'),
   optionalOrMono: ({ reactive }) => (reactive ? 'Mono' : 'Optional'),
-  optionalOrMonoOfNullable: ({ reactive }) => (reactive ? 'Mono.justOrEmpty' : 'Optional.ofNullable'),
-  optionalOrMonoClassPath: ({ reactive }) => (reactive ? 'reactor.core.publisher.Mono' : 'java.util.Optional'),
   wrapMono:
     ctx =>
     (className: string): string =>
       ctx.reactive ? `Mono<${className}>` : className,
   listOrFlux: ({ reactive }) => (reactive ? 'Flux' : 'List'),
-  listOrFluxClassPath: ({ reactive }) => (reactive ? 'reactor.core.publisher.Flux' : 'java.util.List'),
   reactivePrefix: ({ reactive }) => (reactive ? 'Reactive' : ''),
   reactorBlock: ({ reactive }) => (reactive ? '.block()' : ''),
   reactorBlockOptional: ({ reactive }) => (reactive ? '.blockOptional()' : ''),

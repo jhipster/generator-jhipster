@@ -187,8 +187,6 @@ exports[`generator - react:bootstrap bootstrapping default config should prepare
   "skipServer": undefined,
   "skipUserManagement": false,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",

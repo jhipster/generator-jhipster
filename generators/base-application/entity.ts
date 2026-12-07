@@ -36,7 +36,6 @@ type Property = {
   propertyName: string;
 
   propertyNameCapitalized?: string;
-  propertyNameUpperSnakeCase?: string;
   propertyApiDescription?: string;
 
   skipClient?: boolean;
@@ -45,7 +44,6 @@ type Property = {
 
 const mutateProperty = {
   propertyNameCapitalized: ({ propertyName }) => upperFirst(propertyName),
-  propertyNameUpperSnakeCase: ({ propertyName }) => snakeCase(propertyName).toUpperCase(),
 } as const satisfies MutateDataParam<Property>;
 
 type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType', FieldType> &
@@ -199,7 +197,6 @@ export const mutateField = {
 
 export type DerivedField<E extends Entity = Entity, F extends Field = Entity['fields'][number]> = F & {
   derived: true;
-  originalField: F;
   derivedEntity: E;
 };
 
@@ -277,7 +274,6 @@ export type RelationshipWithEntity<R, E extends BaseEntity, F extends BaseField 
 
   derivedPrimaryKey?: {
     derivedFields: (F & {
-      originalField: F;
       derived: boolean;
     })[];
   };
@@ -313,7 +309,6 @@ export type PrimaryKey<F extends Field = Field> = {
    * Name of the Supplier (Getter) method to use to initialize the property.
    */
   propertySupplierName?: string;
-  hibernateSnakeCaseName: string;
   fields: F[];
   relationships: RelationshipWithEntity<Relationship, Entity, F>[];
 
@@ -346,7 +341,6 @@ export type PrimaryKey<F extends Field = Field> = {
   jsonType?: JsonType;
 } & Partial<JsonTypeProperties> & {
     derivedFields?: (F & {
-      originalField: F;
       derived: boolean;
     })[];
     ownFields?: F[];
@@ -367,8 +361,6 @@ type BaseApplicationAddedEntityProperties = {
   entityAuthority?: string;
   entityReadAuthority?: string;
 
-  /** @experimental */
-  auditableEntity?: boolean;
   builtIn?: boolean;
   /** The server properties of the entity are fixed by its templates: the fields and relationships added to it are ignored at the backend. */
   fixedServerProperties?: boolean;

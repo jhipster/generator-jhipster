@@ -30,10 +30,9 @@ import type { Application as LiquibaseApplication, Entity as LiquibaseEntity, Fi
 import formatAsLiquibaseRemarks from './formatting.ts';
 
 const { MYSQL, MARIADB } = databaseTypes;
-const { CommonDBTypes, RelationalOnlyDBTypes, BlobTypes } = fieldTypes;
+const { CommonDBTypes, BlobTypes } = fieldTypes;
 
 const { ZONED_DATE_TIME, INSTANT } = CommonDBTypes;
-const { BYTES } = RelationalOnlyDBTypes;
 const { TEXT } = BlobTypes;
 
 const liquibaseFieldTypeByFieldType = {
@@ -128,7 +127,6 @@ export default function prepareField(application: LiquibaseApplication<Liquibase
       `${liquibaseDefaultValueAttribute ? ` ${liquibaseDefaultValueAttribute}` : ''}${formatAsLiquibaseRemarks(documentation!, true)}`,
     shouldDropDefaultValue: data =>
       !data.liquibaseDefaultValueAttributeValue && (data.fieldType === ZONED_DATE_TIME || data.fieldType === INSTANT),
-    shouldCreateContentType: data => data.fieldType === BYTES && data.fieldTypeBlobContent !== TEXT,
     liquibaseGenerateFakeData: true,
   });
 

@@ -132,8 +132,6 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
         if (!deployment.deploymentApplicationType && deployment.gatewayNb + deployment.microserviceNb > 0) {
           deployment.deploymentApplicationType = 'microservice';
         }
-
-        deployment.portsToBind = deployment.monolithicNb + deployment.gatewayNb;
       },
     });
   }

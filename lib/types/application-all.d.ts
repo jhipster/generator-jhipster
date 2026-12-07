@@ -71,15 +71,12 @@ export interface EntityAll<F extends FieldAll = FieldAll, R extends Relationship
   relationshipsContainEagerLoad?: boolean;
   containsBagRelationships?: boolean;
 
-  otherEntityPrimaryKeyTypes?: string[];
   otherEntityPrimaryKeyTypesIncludesUUID?: boolean;
 
   otherEntities?: this[];
   otherEntitiesWithPersistableRelationship?: this[];
 
   eagerRelations?: RelationshipWithEntity<R, this>[];
-  /** @deprecated use `eagerRelations`, reactive repositories load the relationships according to `relationshipEagerLoad` */
-  reactiveRegularEagerRelations?: RelationshipWithEntity<R, this>[];
   persistableRelationships?: RelationshipWithEntity<R, this>[];
 
   relationshipsByOtherEntity?: Record<string, RelationshipWithEntity<R, this>[]>;

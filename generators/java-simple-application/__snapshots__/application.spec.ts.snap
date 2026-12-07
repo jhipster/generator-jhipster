@@ -10,7 +10,6 @@ exports[`application mutation test expects mutateApplication to match snapshot 1
   "clientSrcDir": "src/main/webapp/",
   "clientTestDir": "src/test/javascript/",
   "domains": [],
-  "emptyOrReactive": "",
   "entityPackages": [],
   "graalvmReachabilityMetadata": Any<String>,
   "graalvmVersion": "25.3",
@@ -26,11 +25,8 @@ exports[`application mutation test expects mutateApplication to match snapshot 1
   "javaVersion": Any<String>,
   "jhipsterDependenciesVersion": Any<String>,
   "listOrFlux": "List",
-  "listOrFluxClassPath": "java.util.List",
   "mainClass": "BaseNameApp",
   "optionalOrMono": "Optional",
-  "optionalOrMonoClassPath": "java.util.Optional",
-  "optionalOrMonoOfNullable": "Optional.ofNullable",
   "packageFolder": "com/mycompany/myapp/",
   "packageInfoJavadocs": [
     {

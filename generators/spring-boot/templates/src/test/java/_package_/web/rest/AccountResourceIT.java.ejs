@@ -380,7 +380,7 @@ class AccountResourceIT {
             .andExpect(status().isBadRequest());
 <%_ } _%>
 
-        assertThat(userRepository.findOneByEmailIgnoreCase("invalid email")<%- reactive ? '.blockOptional()' : '' %>).isNotPresent();
+        assertThat(userRepository.findOneByEmailIgnoreCase("invalid email")<%- reactorBlockOptional %>).isNotPresent();
 
         userService.deleteUser("save-invalid-email")<%- reactorBlock %>;
     }

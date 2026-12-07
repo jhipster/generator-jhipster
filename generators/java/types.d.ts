@@ -73,8 +73,6 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
   extends BaseApplicationEntity<F, R>, DomainCommandEntity {
   entityDomainLayer?: boolean;
 
-  propertyJavaFilteredType?: string;
-
   dtoSuffix?: string;
 
   dtoClass?: string;
