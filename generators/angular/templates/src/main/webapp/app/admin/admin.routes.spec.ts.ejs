@@ -16,10 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { describe, expect, it<%- communicationSpringWebsocket ? ', vi' : '' %> } from 'vitest';
+import { describe, expect, it<%- generateUserTracker ? ', vi' : '' %> } from 'vitest';
 
 import routes from './admin.routes';
-<%_ if (communicationSpringWebsocket) { _%>
+<%_ if (generateUserTracker) { _%>
 
 // The specs share their modules: the tracker service keeps the mock of the web socket of the first spec that loads it, so every spec that loads it mocks it the same way.
 vi.mock('sockjs-client', () => ({ default: (url: string) => ({ url }) }));
