@@ -82,7 +82,7 @@ describe('jdl - escaped string literals', () => {
     });
   }
 
-  for (const value of ['https://example.org/a#b', 'one\n#not a directive\n//not a comment', 'a"b\\c\n', '/* not a comment */']) {
+  for (const value of ['https://example.org/a#b', 'one #not a directive // not a comment', 'a"b\\c', '/* not a comment */']) {
     it(`should preserve annotation values ${quoteJDLString(value)} on export and import`, () => {
       const entity = new JDLEntity({ name: 'Example', annotations: { label: value } });
       entity.addField(new JDLField({ name: 'details', type: 'String', options: { mapstructExpression: value } }));
@@ -92,6 +92,13 @@ describe('jdl - escaped string literals', () => {
       expect(parsed.body?.[0].annotations).toEqual([{ optionName: 'MapstructExpression', optionValue: value, type: 'BINARY' }]);
     });
   }
+
+  it('should preserve the line breaks of an entity annotation value', () => {
+    const value = 'one\n#not a directive\n//not a comment\n';
+    const parsed = parseFromContent(new JDLEntity({ name: 'Example', annotations: { label: value } }).toString(), runtime).entities[0];
+
+    expect(parsed.annotations).toEqual([{ optionName: 'Label', optionValue: value, type: 'BINARY' }]);
+  });
 
   it('should preserve relationship annotation values', () => {
     const value = 'a"b\\c';
