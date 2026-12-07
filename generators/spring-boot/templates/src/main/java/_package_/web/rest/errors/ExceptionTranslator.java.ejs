@@ -417,7 +417,7 @@ _%>
 <%_ } _%>
 <%_ if (!databaseTypeNo) { _%>
         } else if (isDataIntegrityViolation(err)) {
-            return ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
+            return getDataIntegrityViolationMessageKey(err);
 <%_ } _%>
         }
         return null;
@@ -596,6 +596,28 @@ _%>
         }
   <%_ } _%>
         return err instanceof DuplicateKeyException ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+    }
+
+    /**
+     * The message of a data integrity violation: its own for a value another record already has, for a record another
+     * one references, and for a reference to a record that does not exist; the one of a data integrity violation for
+     * any other one, and when the database does not tell which constraint is violated.
+     */
+    private String getDataIntegrityViolationMessageKey(Throwable err) {
+  <%_ if (databaseTypeSql && !reactive) { _%>
+        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
+                return switch (violation.getKind()) {
+                    case UNIQUE -> ErrorConstants.ERR_DUPLICATE_VALUE;
+                    case FOREIGN_KEY -> isDelete(violation.getSQL())
+                        ? ErrorConstants.ERR_RECORD_IN_USE
+                        : ErrorConstants.ERR_MISSING_REFERENCE;
+                    case NOT_NULL, CHECK, OTHER -> ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
+                };
+            }
+        }
+  <%_ } _%>
+        return err instanceof DuplicateKeyException ? ErrorConstants.ERR_DUPLICATE_VALUE : ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
     }
 
   <%_ if (databaseTypeSql && !reactive) { _%>

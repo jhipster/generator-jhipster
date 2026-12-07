@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Another user modified this data at the same time as you. Your changes were rejected.",
     "dataIntegrityViolation": "De gegevens conflicteren met bestaande gegevens of zijn niet geldig. Uw wijzigingen zijn geweigerd.",
+    "duplicateValue": "Er bestaat al een record met deze waarde. Uw wijzigingen zijn geweigerd.",
+    "missingReference": "De gegevens verwijzen naar een record dat niet bestaat. Uw wijzigingen zijn geweigerd.",
+    "recordInUse": "Dit record wordt gebruikt door andere records en kan niet worden verwijderd.",
     "validation": "Validation error on the server."
   }
 }

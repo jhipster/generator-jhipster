@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "他のユーザがあなたと同時にこのデータを変更しました。あなたの変更は拒否されました。",
     "dataIntegrityViolation": "データが既存のデータと競合しているか、有効ではありません。あなたの変更は拒否されました。",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "サーバで検証エラーが発生しました。"
   }
 }

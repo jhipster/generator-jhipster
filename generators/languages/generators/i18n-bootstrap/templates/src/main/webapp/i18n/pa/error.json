@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "ਇਕ ਹੋਰ ਉਪਭੋਗਤਾ ਨੇ ਉਸੇ ਸਮੇਂ ਇਸ ਡੇਟਾ ਨੂੰ ਸੰਸ਼ੋਧਿਤ ਕੀਤਾ। ਤੁਹਾਡੀਆਂ ਤਬਦੀਲੀਆਂ ਰੱਦ ਕਰ ਦਿੱਤੀਆਂ ਗਈਆਂ।",
     "dataIntegrityViolation": "ਇਹ ਡੇਟਾ ਮੌਜੂਦਾ ਡੇਟਾ ਨਾਲ ਟਕਰਾਉਂਦਾ ਹੈ ਜਾਂ ਵੈਧ ਨਹੀਂ ਹੈ। ਤੁਹਾਡੀਆਂ ਤਬਦੀਲੀਆਂ ਰੱਦ ਕਰ ਦਿੱਤੀਆਂ ਗਈਆਂ।",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "ਸਰਵਰ ਉੱਤੇ ਪ੍ਰਮਾਣਿਕਤਾ ਗਲਤੀ ।"
   }
 }

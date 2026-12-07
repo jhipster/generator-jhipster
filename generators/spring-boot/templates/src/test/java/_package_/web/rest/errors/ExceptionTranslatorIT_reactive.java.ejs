@@ -104,7 +104,7 @@ class ExceptionTranslatorIT {
             .contentType(MediaType.APPLICATION_PROBLEM_JSON)
             .expectBody()
             .jsonPath("$.message")
-            .isEqualTo(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION);
+            .isEqualTo(ErrorConstants.ERR_DUPLICATE_VALUE);
     }
 <%_ } _%>
 <%_ if (databaseTypeSql) { _%>

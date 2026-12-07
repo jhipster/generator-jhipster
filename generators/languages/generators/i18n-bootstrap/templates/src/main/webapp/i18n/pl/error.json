@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Inny użytkownik zmodyfikował te same dane chwilę przed Tobą. Twoje zmiany zostały odrzucone.",
     "dataIntegrityViolation": "Dane są w konflikcie z istniejącymi danymi lub są nieprawidłowe. Twoje zmiany zostały odrzucone.",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "Błąd walidacji po stronie serwera."
   }
 }

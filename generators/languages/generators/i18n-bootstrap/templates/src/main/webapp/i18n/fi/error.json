@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Toinen käyttäjä muokkasi samaa sivua samaan aikaan. Tekemäsi muutokset hylättiin.",
     "dataIntegrityViolation": "Tiedot ovat ristiriidassa olemassa olevien tietojen kanssa tai ne eivät kelpaa. Tekemäsi muutokset hylättiin.",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "Palvelimella tapahtui tarkistusvirhe."
   }
 }

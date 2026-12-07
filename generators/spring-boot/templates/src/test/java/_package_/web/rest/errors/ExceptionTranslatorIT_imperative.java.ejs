@@ -78,27 +78,27 @@ class ExceptionTranslatorIT {
             .perform(get("/api/exception-translator-test/duplicate-key"))
             .andExpect(status().isConflict())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION));
+            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DUPLICATE_VALUE));
     }
 
 <%_ } _%>
 <%_ if (databaseTypeSql) { _%>
     @ParameterizedTest
     @CsvSource({
-        "UNIQUE, insert into test, 409",
-        "FOREIGN_KEY, delete from test, 409",
-        "FOREIGN_KEY, /* delete Test */ delete from test, 409",
-        "FOREIGN_KEY, insert into test, 400",
-        "OTHER, insert into test, 400",
-        "NOT_NULL, insert into test, 500",
-        "CHECK, insert into test, 500",
+        "UNIQUE, insert into test, 409, " + ErrorConstants.ERR_DUPLICATE_VALUE,
+        "FOREIGN_KEY, delete from test, 409, " + ErrorConstants.ERR_RECORD_IN_USE,
+        "FOREIGN_KEY, /* delete Test */ delete from test, 409, " + ErrorConstants.ERR_RECORD_IN_USE,
+        "FOREIGN_KEY, insert into test, 400, " + ErrorConstants.ERR_MISSING_REFERENCE,
+        "OTHER, insert into test, 400, " + ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION,
+        "NOT_NULL, insert into test, 500, " + ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION,
+        "CHECK, insert into test, 500, " + ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION,
     })
-    void testConstraintViolation(String kind, String sql, int status) throws Exception {
+    void testConstraintViolation(String kind, String sql, int status, String message) throws Exception {
         mockMvc
             .perform(get("/api/exception-translator-test/constraint-violation").param("kind", kind).param("sql", sql))
             .andExpect(status().is(status))
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION));
+            .andExpect(jsonPath("$.message").value(message));
     }
 
     @Test

@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Another user modified this data at the same time as you. Your changes were rejected.",
     "dataIntegrityViolation": "தரவு ஏற்கனவே உள்ள தரவுடன் முரண்படுகிறது அல்லது செல்லுபடியாகவில்லை. உங்கள் மாற்றங்கள் நிராகரிக்கப்பட்டன.",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "Validation error on the server."
   }
 }

@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "出现并发提交. 您的提交被拒绝.",
     "dataIntegrityViolation": "数据与已有数据冲突或无效. 您的提交被拒绝.",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "服务器校验失败."
   }
 }

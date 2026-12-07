@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Another user modified this data at the same time as you. Your changes were rejected.",
     "dataIntegrityViolation": "हा डेटा विद्यमान डेटाशी विसंगत आहे किंवा वैध नाही. तुमचे बदल नाकारले गेले.",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "Validation error on the server."
   }
 }

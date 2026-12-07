@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Un autre utilisateur a modifié ces données en même temps que vous. Vos changements n'ont pas été sauvegardés.",
     "dataIntegrityViolation": "Les données sont en conflit avec des données existantes ou ne sont pas valides. Vos changements n'ont pas été sauvegardés.",
+    "duplicateValue": "Un enregistrement avec cette valeur existe déjà. Vos changements n'ont pas été sauvegardés.",
+    "missingReference": "Les données font référence à un enregistrement qui n'existe pas. Vos changements n'ont pas été sauvegardés.",
+    "recordInUse": "Cet enregistrement est utilisé par d'autres enregistrements et ne peut pas être supprimé.",
     "validation": "Erreur de validation côté serveur."
   }
 }

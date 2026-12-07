@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Farklı bir kullanıcı bu verileri sizinle aynı anda değiştirdi. Bu yüzden değişiklikleriniz reddedildi.",
     "dataIntegrityViolation": "Veriler mevcut verilerle çakışıyor veya geçerli değil. Bu yüzden değişiklikleriniz reddedildi.",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "Sunucuda doğrulama hatası oluştu."
   }
 }

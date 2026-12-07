@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "其他使用者修改了這筆資料，您的異動已被撤消。",
     "dataIntegrityViolation": "資料與現有資料衝突或無效，您的異動已被拒絕。",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "伺服器端驗證錯誤。"
   }
 }
