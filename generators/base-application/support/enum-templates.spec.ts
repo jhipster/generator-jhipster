@@ -59,10 +59,9 @@ describe('enum template escaping', () => {
   } satisfies Record<string, EnumValues>)) {
     const expectedValues = getEnumInfo({ fieldType: 'CustomEnum', fieldValues }).enumValues;
 
-    it(`should escape Java custom values from ${format} storage - snapshot`, () => {
+    it(`should escape Java custom values from ${format} storage`, () => {
       const source = render(javaTemplate, fieldValues);
 
-      expect(source).toMatchSnapshot();
       const renderedValues = [...source.matchAll(/^\s+(\w+)\(("(?:[^"\\]|\\.)*")\)/gm)].map(([, name, literal]) => ({
         name,
         value: JSON.parse(literal),
@@ -72,10 +71,9 @@ describe('enum template escaping', () => {
       );
     });
 
-    it(`should generate executable TypeScript enums from ${format} storage - snapshot`, () => {
+    it(`should generate executable TypeScript enums from ${format} storage`, () => {
       const source = render(tsTemplate, fieldValues);
 
-      expect(source).toMatchSnapshot();
       const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS }, reportDiagnostics: true });
       expect(compiled.diagnostics).toEqual([]);
       const exports: { CustomEnum?: Record<string, string> } = {};

@@ -56,9 +56,18 @@ describe('enum values storage', () => {
   });
 
   it('should reject ambiguous or malformed legacy strings rather than inventing custom values', () => {
-    for (const value of ['VALUE (a,b)', 'VALUE (a)b)', 'VALUE (unclosed', 'VALUE,', 'VALUE } entity Injected {']) {
+    for (const value of ['VALUE (a,b)', 'VALUE (unclosed', 'VALUE\n(a)', 'VALUE } entity Injected {']) {
       expect(() => parseEnumValues(value)).toThrow('Invalid enum entry');
     }
+  });
+
+  it('should keep reading the legacy strings that earlier versions generated from', () => {
+    expect(parseEnumValues('KEY (a (b)),1VALUE,\u00e9t\u00e9 (x),LAST,')).toEqual([
+      { name: 'KEY', value: 'a (b)' },
+      { name: '1VALUE' },
+      { name: '\u00e9t\u00e9', value: 'x' },
+      { name: 'LAST' },
+    ]);
   });
 
   it('should accept lowercase and underscore-prefixed names of existing entity JSON', () => {

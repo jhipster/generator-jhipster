@@ -38,9 +38,18 @@ describe('entity - enum prompt values', () => {
     expect(parseEnumValuesInput(entries)).toEqual(expected);
   });
 
-  it('should reject malformed input and names', () => {
-    for (const input of ['[]', '[', '[null]', '[{"name":"ONE","value":42}]', 'a-b', '1VALUE', 'VALUE,', 'one,ONE']) {
-      expect(() => parseEnumValuesInput(input)).toThrow();
+  it('should say what is wrong with a malformed input', () => {
+    for (const [input, message] of [
+      ['[]', 'You must specify values'],
+      ['[', 'not a valid JSON array'],
+      ['[null]', 'Each enum entry must be'],
+      ['[{"name":"ONE","value":42}]', 'Each enum entry must be'],
+      ['a-b', 'special characters'],
+      ['1VALUE', 'cannot start with a number'],
+      ['VALUE,', 'cannot be empty'],
+      ['one,ONE', 'duplicates'],
+    ]) {
+      expect(() => parseEnumValuesInput(input)).toThrow(message);
     }
   });
 });

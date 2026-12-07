@@ -65,7 +65,7 @@ describe('base-application - support - enum', () => {
     });
 
     it('rejects malformed entries before rendering templates', () => {
-      for (const fieldValues of [[{ name: 'VALUE,INJECTED' }], [{ name: 'VALUE\n' }], 'VALUE (a)b)']) {
+      for (const fieldValues of [[{ name: 'VALUE,INJECTED' }], [{ name: 'VALUE\n' }]]) {
         expect(() => getEnumInfo({ fieldType: 'CustomEnum', fieldValues })).toThrow('Invalid enum entry');
       }
     });

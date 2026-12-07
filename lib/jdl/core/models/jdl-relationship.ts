@@ -116,13 +116,15 @@ export default class JDLRelationship implements JDLRelationshipModel {
   }
 
   toString() {
+    // The quoted literals are put back after the whitespace is normalized, so that it is kept inside them.
+    const literals: string[] = [];
     let string = `relationship ${this.type} {\n  `;
 
     if (this.commentInFrom) {
       string += this.formatComment(this.commentInFrom);
     }
 
-    string += this.formatOptions(this.options.source);
+    string += this.formatOptions(this.options.source, literals);
 
     string += this.formatEntityWithField(this.from, this.injectedFieldInFrom, this.isInjectedFieldInFromRequired);
 
@@ -134,7 +136,7 @@ export default class JDLRelationship implements JDLRelationshipModel {
       string += ' ';
     }
 
-    string += this.formatOptions(this.options.destination);
+    string += this.formatOptions(this.options.destination, literals);
 
     string += this.formatEntityWithField(this.to, this.injectedFieldInTo, this.isInjectedFieldInToRequired);
 
@@ -142,11 +144,10 @@ export default class JDLRelationship implements JDLRelationshipModel {
 
     string += '\n}';
 
-    // Quoted strings are kept as they are.
     return string
-      .split(/("(?:[^"\\]|\\[\s\S])*")/)
-      .map((part, index) => (index % 2 === 1 ? part : part.replace(/ \n/g, '\n').replace(/ {4}/g, '  ')))
-      .join('');
+      .replace(/ \n/g, '\n')
+      .replace(/ {4}/g, '  ')
+      .replace(/\uE000(\d+)\uE001/g, (_match, index) => literals[Number(index)]);
   }
 
   private formatComment(comment: string | null | undefined): string {
@@ -159,7 +160,7 @@ export default class JDLRelationship implements JDLRelationshipModel {
       .join('')}   */\n  `;
   }
 
-  private formatOptions(options: Record<string, any>): string {
+  private formatOptions(options: Record<string, any>, literals: string[]): string {
     if (Object.keys(options).length === 0) {
       return '';
     }
@@ -167,7 +168,11 @@ export default class JDLRelationship implements JDLRelationshipModel {
       .map(name => {
         const value = options[name];
         const capitalizedName = upperFirst(name);
-        const literal = typeof value === 'string' ? quoteJDLString(value) : value;
+        let literal = value;
+        if (typeof value === 'string') {
+          literals.push(quoteJDLString(value));
+          literal = `\uE000${literals.length - 1}\uE001`;
+        }
         return `@${capitalizedName}${value != null && value !== true ? `(${literal}) ` : ' '}`;
       })
       .join('');

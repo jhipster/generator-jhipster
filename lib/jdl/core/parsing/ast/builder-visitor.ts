@@ -657,5 +657,9 @@ function getSpecialUnaryOptionDeclaration(
 }
 
 function trimComment(comment: string): string {
-  return comment.replace(/^\/\*+ */, '').replace(/ *\*+\/$/, '');
+  // A comment terminator in the text is escaped as `*\/` on export.
+  return comment
+    .replace(/^\/\*+ */, '')
+    .replace(/ *\*+\/$/, '')
+    .replaceAll(String.raw`*\/`, '*/');
 }

@@ -139,6 +139,12 @@ describe('jdl - JDLEnum', () => {
       expect(parsed.enums.map(enumDefinition => enumDefinition.name)).toEqual(['Colors']);
     });
 
+    it('should round-trip a comment terminator in the documentation', () => {
+      const exported = new JDLEnum({ name: 'Colors', comment: 'See a/*b*/c', values: [{ key: 'RED' }] }).toString();
+
+      expect(parseFromContent(exported, getDefaultRuntime()).enums[0].documentation).toBe('See a/*b*/c');
+    });
+
     it('should round-trip special characters and injection payloads', () => {
       const runtime = getDefaultRuntime();
       const original = parseFromContent('enum SpecialChars { Ue ("\u00dc"), Injected ("a), InjectedEnum(a") }', runtime);

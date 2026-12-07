@@ -125,7 +125,6 @@ describe('jdl - JSONToJDLEntityConverter enum export', () => {
   for (const fieldValues of [
     'VALUE (a) }\nentity Unexpected\n enum Tail { Value(a)',
     'VALUE (a,b)',
-    'VALUE (a)b)',
     'VALUE (a\nb)',
     'VALUE (a\rb)',
     'VALUE (a\u2028b)',

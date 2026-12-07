@@ -17,6 +17,10 @@ JDL import retains legacy strings for simple values, including spaces, Unicode a
 
 Use `parseEnumValues` and `serializeEnumValues` from `generator-jhipster/utils` rather than splitting `fieldValues` in generators or blueprints. Legacy strings are not JDL strings: quotes and backslashes are literal characters, not escapes. Ambiguous legacy delimiter sequences cannot be recovered automatically; convert them to structured entries with the intended values.
 
+Legacy strings that don't follow the `NAME` or `NAME (value)` format, such as `KEY (a (b))`, names starting with a digit or a trailing comma, are still read, with a warning that suggests the equivalent structured entries. Names of structured entries are letters, digits and underscores, and JDL export requires them to start with an uppercase letter, like the JDL parser.
+
+**Breaking change for blueprints:** `fieldValues` of a field is `string | { name: string; value?: string }[]`, and `JDLEnum.getValuesAsString()` throws for an enum that needs structured storage. Blueprints should call `parseEnumValues` or read `enumValues` from `getEnumInfo` instead of `field.fieldValues.split(',')`. The `enums` of `getEnumInfo` only holds the names of structured values.
+
 The entity enum prompt also accepts a JSON array for custom values containing special characters. Only enum names are uppercased, not custom values.
 
 ### Quoted JDL strings

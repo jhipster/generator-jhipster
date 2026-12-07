@@ -97,7 +97,7 @@ describe('jdl - JDLEnumValue', () => {
       expect(() => new JDLEnumValue('VALUE', '\ud800').toString()).toThrow('lone surrogate');
     });
 
-    for (const name of ['VALUE (a), INJECTED (b)', 'VALUE\n', 'VALUE } entity Unexpected {']) {
+    for (const name of ['VALUE (a), INJECTED (b)', 'VALUE\n', 'lowercase', '_internal', 'VALUE } entity Unexpected {']) {
       it(`should reject an invalid enum value name ${JSON.stringify(name)}`, () => {
         expect(() => new JDLEnumValue(name).toString()).toThrow('Invalid enum value name');
       });

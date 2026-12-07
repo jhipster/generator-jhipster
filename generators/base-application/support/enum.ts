@@ -82,6 +82,7 @@ export const getEnumInfo = (
 ): EnumValuesData & {
   enumName: string;
   enumInstance: string;
+  /** Prefer `enumValues`: the raw entries are ambiguous, so structured values give only the names, without the custom values. */
   enums: string[];
   enumValues: EnumNameValue[];
   clientRootFolder: string;
@@ -97,7 +98,7 @@ export const getEnumInfo = (
     enums:
       typeof field.fieldValues === 'string' ?
         field.fieldValues.split(',').map(value => value.trim())
-      : entries.map(({ name, value }) => `${name}${value === undefined ? '' : `(${value})`}`),
+      : entries.map(({ name }) => name),
     ...customValuesState,
     enumValues: getEnums(entries, field.fieldValuesJavadocs),
     clientRootFolder: clientRootFolder ? `${clientRootFolder}-` : '',

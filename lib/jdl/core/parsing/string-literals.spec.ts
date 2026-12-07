@@ -120,6 +120,20 @@ describe('jdl - escaped string literals', () => {
     expect(parsed.entities[0].body?.[0].name).toBe('name');
   });
 
+  it('should keep the whitespace of an annotation value when a relationship comment has a quote', () => {
+    const value = 'a    b  \n';
+    const relationship = new JDLRelationship({
+      from: 'A',
+      to: 'B',
+      type: 'OneToOne',
+      injectedFieldInFrom: 'b',
+      commentInFrom: '5" wide',
+      options: { source: {}, destination: { custom: value }, global: {} },
+    });
+
+    expect(relationship.toString()).toContain(`@Custom(${quoteJDLString(value)})`);
+  });
+
   it('should ignore comments and directives only outside string literals', () => {
     const parsed = parseFromContent(
       `# a directive
