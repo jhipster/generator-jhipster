@@ -38,4 +38,4 @@ gatling-gradle = { id = 'io.gatling.gradle', version = '3.16.1' }
 
 gradle-openapi-generator = { id = 'org.openapi.generator', version = '7.28.0' }
 
-gradle-jib = { id = "com.google.cloud.tools.jib", version = "3.5.4" }
+gradle-jib = { id = "com.google.cloud.tools.jib", version = "3.5.5" }
