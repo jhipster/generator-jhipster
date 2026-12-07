@@ -297,6 +297,14 @@ ${comment}
           application.applicationTypeMonolith || isAdminEntity(application, entity) ?
             entity.entityInstance
           : `${application.lowercaseBaseName}.${entity.entityInstance}`;
+        // The authorities of the routes, like Angular and Vue: ROLE_USER when the entity declares none.
+        const asAuthorities = (authorities: string[]): string =>
+          (authorities.length > 0 ? authorities : ['ROLE_USER']).map(authority => `'${authority}'`).join(', ');
+        mutateDefaults(entity, {
+          entityReactAuthorities: () => asAuthorities(entity.entityAuthority?.split(',') ?? []),
+          entityReactReadAuthorities: () =>
+            asAuthorities([...(entity.entityAuthority?.split(',') ?? []), ...(entity.entityReadAuthority?.split(',') ?? [])]),
+        });
       },
     });
   }

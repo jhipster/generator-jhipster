@@ -19,6 +19,7 @@
 import { translate } from 'app/shared/language/translate';
 import { Route } from 'react-router';
 
+import PrivateRoute from 'app/shared/auth/private-route';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
 import PageTitle from 'app/shared/layout/page-title';
 
@@ -28,18 +29,52 @@ import <%- entityReactName %>Detail from './<%- entityFileName %>-detail';
 import <%- entityReactName %>Update from './<%- entityFileName %>-update';
 <%_ } _%>
 
+// The authorities of the routes reading the entity<%- readOnly ? '' : ', and of the ones changing it' %>.
+const readAuthorities = [<%- entityReactReadAuthorities %>];
+<%_ if (!readOnly) { _%>
+const authorities = [<%- entityReactAuthorities %>];
+<%_ } _%>
+
 const <%- entityReactName %>Routes = () => (
   <>
     <PageTitle title={translate('<%- i18nKeyPrefix %>.home.title')} />
     <ErrorBoundaryRoutes>
-      <Route index element={<<%- entityReactName %> />} />
+      <Route
+        index
+        element={
+          <PrivateRoute hasAnyAuthorities={readAuthorities}>
+            <<%- entityReactName %> />
+          </PrivateRoute>
+        }
+      />
 <%_ if (!readOnly) { _%>
-      <Route path="new" element={<<%- entityReactName %>Update />} />
+      <Route
+        path="new"
+        element={
+          <PrivateRoute hasAnyAuthorities={authorities}>
+            <<%- entityReactName %>Update />
+          </PrivateRoute>
+        }
+      />
 <%_ } _%>
       <Route path=":id">
-        <Route index element={<<%- entityReactName %>Detail />} />
+        <Route
+          index
+          element={
+            <PrivateRoute hasAnyAuthorities={readAuthorities}>
+              <<%- entityReactName %>Detail />
+            </PrivateRoute>
+          }
+        />
 <%_ if (!readOnly) { _%>
-        <Route path="edit" element={<<%- entityReactName %>Update />} />
+        <Route
+          path="edit"
+          element={
+            <PrivateRoute hasAnyAuthorities={authorities}>
+              <<%- entityReactName %>Update />
+            </PrivateRoute>
+          }
+        />
 <%_ } _%>
       </Route>
     </ErrorBoundaryRoutes>
