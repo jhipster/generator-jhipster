@@ -83,16 +83,13 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
 
   get configuringEachEntity() {
     return this.asConfiguringEachEntityTaskGroup({
-      configureFields({ entityName, entityConfig }) {
+      configureFields({ application, entityName, entityConfig }) {
         entityConfig.name ??= entityName;
 
         // A JPA readonly field is stored at neither insert nor update, so its column cannot keep a required or unique
         // constraint.
-        const { databaseType, reactive } = this.jhipsterConfigWithDefaults as CommonConfig & {
-          databaseType?: string;
-          reactive?: boolean;
-        };
-        const jpaDatabase = ((entityConfig as { databaseType?: string }).databaseType ?? databaseType) === SQL && !reactive;
+        const jpaDatabase =
+          ((entityConfig as { databaseType?: string }).databaseType ?? application.databaseType) === SQL && !application.reactive;
 
         entityConfig.fields!.forEach((field: CommonField) => {
           const { fieldName, fieldType, fieldValidateRules } = field;
