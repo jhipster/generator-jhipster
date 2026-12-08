@@ -63,6 +63,7 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     enumValues?: { name: string; value: string }[];
 
     // Validation
+    /** The backend validates the value: not by `unique`, a constraint of the database, nor by the default pattern of an id. */
     fieldValidate?: boolean;
     unique?: boolean;
     maxlength?: number;
@@ -77,6 +78,10 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     uniqueValue?: any[];
 
     generateFakeDataFromPattern?: () => string | undefined;
+    /** The pattern was not declared: it is the default one of an id the caller gives, which the clients validate. */
+    fieldValidateRulesPatternDefault?: boolean;
+    /** The pattern has a control character, which the `no-control-regex` rule of eslint refuses in a regular expression. */
+    fieldValidationPatternControlCharacters?: boolean;
 
     generateFakeData?: (type?: 'csv' | 'cypress' | 'json-serializable' | 'ts', options?: FakeDataOptions) => any;
 
@@ -152,6 +157,8 @@ export type FakeDataOptions = {
 /** The range of the fake data of a number field without a min nor a max. */
 const FAKE_DATA_MIN = 0;
 const FAKE_DATA_MAX = 32767;
+/** The escape of a control character in a pattern, `\x00` to `\x1F` or `\u0000` to `\u001F`, as the `no-control-regex` rule of eslint reads it. */
+const CONTROL_CHARACTER_ESCAPE = /\\(?:x[01][\da-f]|u00[01][\da-f]|u\{0*1?[\da-f]\})/i;
 
 export const mutateField = {
   __override__: false,
@@ -195,6 +202,10 @@ export const mutateField = {
   fieldValidationMinLength: ({ fieldValidationMinlength }) => fieldValidationMinlength,
   fieldValidationMinBytes: ({ fieldValidationMinbytes }) => fieldValidationMinbytes,
   fieldValidationMaxBytes: ({ fieldValidationMaxbytes }) => fieldValidationMaxbytes,
+  fieldValidationPatternControlCharacters: ({ fieldValidationPattern, fieldValidateRulesPattern }) =>
+    fieldValidationPattern &&
+    fieldValidateRulesPattern !== undefined &&
+    (CONTROL_CHARACTER_ESCAPE.test(fieldValidateRulesPattern) || [...fieldValidateRulesPattern].some(char => char.codePointAt(0)! < 0x20)),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, BaseApplicationAddedFieldProperties>;
 
 export type DerivedField<E extends Entity = Entity, F extends Field = Entity['fields'][number]> = F & {

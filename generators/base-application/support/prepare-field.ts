@@ -48,6 +48,26 @@ const { BOOLEAN, BIG_DECIMAL, DOUBLE, DURATION, FLOAT, INSTANT, INTEGER, LOCAL_D
   CommonDBTypes;
 const { BYTES, BYTE_BUFFER } = RelationalOnlyDBTypes;
 
+/**
+ * The default pattern of a String id the caller gives: a segment of a path, not empty, not `.` nor `..`, without `/`, `\`, `%`,
+ * `;` nor control characters. Without lookaround and with the backslash as `\x5C`, for the regular expressions of every language.
+ */
+export const ID_PATH_SEGMENT_PATTERN = String.raw`^(?:\.*[^./\x5C%;\x00-\x1F\x7F-\x9F][^/\x5C%;\x00-\x1F\x7F-\x9F]*|\.{3,})$`;
+
+/** The validations of a field without the default pattern of its id, for a field that copies the id of another entity. */
+export const withoutDefaultIdPattern = (field: BaseApplicationField): Partial<BaseApplicationField> => {
+  if (!field.fieldValidateRulesPatternDefault) return {};
+  const fieldValidateRules = field.fieldValidateRules!.filter(rule => rule !== PATTERN);
+  return {
+    fieldValidateRules,
+    fieldValidateRulesPattern: undefined,
+    fieldValidateRulesPatternDefault: undefined,
+    fieldValidationPattern: false,
+    fieldValidationPatternControlCharacters: false,
+    fieldValidate: fieldValidateRules.some(rule => rule !== UNIQUE),
+  };
+};
+
 const fakeStringTemplateForFieldName = (columnName: string) => {
   let fakeTemplate;
   switch (columnName) {
@@ -184,7 +204,7 @@ function generateFakeDataForField(
   if (templateDataOfFieldType) {
     originalData = toFakeDataOfFieldType(field, templateData);
     data = originalData;
-  } else if (field.fieldValidate && field.fieldValidateRules?.includes('pattern')) {
+  } else if (field.fieldValidateRules?.includes('pattern')) {
     originalData = field.generateFakeDataFromPattern!();
     if (!originalData) {
       return {};
@@ -297,6 +317,18 @@ export function prepareCommonFieldForTemplates(
   field: BaseApplicationField,
   generator: CoreGenerator,
 ): BaseApplicationField {
+  // The id of the built-in user comes from the authentication, not from a request creating it.
+  if (
+    field.id &&
+    !field.autoGenerate &&
+    !entityWithConfig.builtInUser &&
+    field.fieldType === STRING &&
+    !field.fieldValidateRules?.includes(PATTERN)
+  ) {
+    field.fieldValidateRules = [...(field.fieldValidateRules ?? []), PATTERN];
+    field.fieldValidateRulesPattern = ID_PATH_SEGMENT_PATTERN;
+    field.fieldValidateRulesPatternDefault = true;
+  }
   mutateData(field, mutateField);
 
   defaults(field, {
@@ -318,8 +350,11 @@ export function prepareCommonFieldForTemplates(
     field.contentTypeFieldName = `${field.fieldName}ContentType`;
   }
 
-  // unique is a constraint of the database, not a validation of the value.
-  field.fieldValidate = Array.isArray(field.fieldValidateRules) && field.fieldValidateRules.some(rule => rule !== UNIQUE);
+  // unique is a constraint of the database, not a validation of the value, and the default pattern of an id is for the
+  // clients: the backend checks that the id it is given is a segment of its url.
+  field.fieldValidate =
+    Array.isArray(field.fieldValidateRules) &&
+    field.fieldValidateRules.some(rule => rule !== UNIQUE && !(rule === PATTERN && field.fieldValidateRulesPatternDefault));
   defaults(field, {
     nullable: !(field.fieldValidate && field.fieldValidateRules!.includes(REQUIRED)),
   });

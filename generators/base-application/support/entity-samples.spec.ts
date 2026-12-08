@@ -26,7 +26,7 @@ import { getFieldFakeDataDomain } from '../internal/fake-data.ts';
 import { formatEntitySample, generateEntitySamples } from './entity-samples.ts';
 import { createFaker } from './faker.ts';
 import prepareEntityForTemplates from './prepare-entity.ts';
-import { prepareCommonFieldForTemplates } from './prepare-field.ts';
+import { ID_PATH_SEGMENT_PATTERN, prepareCommonFieldForTemplates } from './prepare-field.ts';
 
 const config = getConfigWithDefaults();
 
@@ -167,6 +167,15 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     const field = prepareField({ fieldName: 'day', fieldType: 'LocalDate', fieldValidateRules: ['unique'] });
     const values = samples([field], 20).map(sample => sample.day);
     expect(new Set(values).size).toBe(20);
+  });
+
+  it('should draw the values of a String id the caller gives from its default pattern', () => {
+    const field = prepareField({ fieldName: 'code', fieldType: 'String', columnName: 'code', id: true, autoGenerate: false });
+    const pattern = new RegExp(ID_PATH_SEGMENT_PATTERN);
+    const values = samples([field], 20).map(({ code }) => String(code));
+    expect(values.filter(value => !pattern.test(value))).toEqual([]);
+    // Characters a url reserves, which the clients encode.
+    expect(values.some(value => /[^\w-]/.test(value))).toBe(true);
   });
 
   it('should take a value of the type of a field whose faker template gives a text of another type', () => {

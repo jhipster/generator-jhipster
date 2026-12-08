@@ -62,7 +62,8 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
   beforeEach(() => {
     cy.intercept('GET', '/<%- baseApi + entityApiUrl %>+(?*|)').as('entitiesRequest');
     cy.intercept('POST', '/<%- baseApi + entityApiUrl %>').as('postEntityRequest');
-    cy.intercept('DELETE', '/<%- baseApi + entityApiUrl %><%- primaryKey.fields.map(() => '/*').join('') %>').as('deleteEntityRequest');
+    // A glob star does not match an id starting with a dot.
+    cy.intercept('DELETE', /\/<%- (baseApi + entityApiUrl).replaceAll('/', String.raw`\/`) %><%- primaryKey.fields.map(() => String.raw`\/[^/?#]+`).join('') %>$/).as('deleteEntityRequest');
     cy.login(username, password);
   });
 
