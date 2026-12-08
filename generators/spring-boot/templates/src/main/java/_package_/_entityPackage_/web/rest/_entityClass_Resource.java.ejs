@@ -299,7 +299,6 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated <%- instanceName %>,
      * or with status {@code 400 (Bad Request)} if the <%- instanceName %> is not valid,
      * or with status {@code 500 (Internal Server Error)} if the <%- instanceName %> couldn't be updated.
-     * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
     @PutMapping("<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>")
   <%_ if (entitySpringPreAuthorize) { _%>
@@ -310,7 +309,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
         @PathVariable(value = "<%- field.fieldName %>", required = false) final <%- field.javaFieldType %> <%- field.fieldName %>,
   <%_ } _%>
         <%- anyPropertyHasValidation ? '@Valid ' : '' %>@RequestBody <%- restClass %> <%- restInstance %>
-    ) throws URISyntaxException {
+    ) {
   <%_ if (primaryKey.composite) { _%>
         final <%- primaryKey.type %> <%- primaryKey.name %> = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
   <%_ } _%>
@@ -368,7 +367,6 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
      * or with status {@code 400 (Bad Request)} if the <%- instanceName %> is not valid,
      * or with status {@code 404 (Not Found)} if the <%- instanceName %> is not found,
      * or with status {@code 500 (Internal Server Error)} if the <%- instanceName %> couldn't be updated.
-     * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
     @PatchMapping(value = "<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>", consumes = {"application/json", "application/merge-patch+json"})
   <%_ if (entitySpringPreAuthorize) { _%>
@@ -380,7 +378,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
   <%_ } _%>
         @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = <%- instanceType %>.class)))
         @RequestBody ObjectNode <%- instanceName %>
-    ) throws URISyntaxException {
+    ) {
   <%_ if (primaryKey.composite) { _%>
         final <%- primaryKey.type %> <%- primaryKey.name %> = new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>);
   <%_ } _%>
