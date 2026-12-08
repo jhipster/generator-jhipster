@@ -46,7 +46,7 @@ LABEL ALIAS=kafka
 FROM apachepulsar/pulsar:5.0.1
 LABEL ALIAS=pulsar
 
-FROM sonarqube:26.11.0.134175-community
+FROM sonarqube:26.12.0.136340-community
 LABEL ALIAS=sonar
 
 FROM hashicorp/consul:2.1.1
