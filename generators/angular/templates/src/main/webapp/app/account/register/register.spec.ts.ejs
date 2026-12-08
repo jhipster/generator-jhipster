@@ -82,6 +82,25 @@ describe('Register', () => {
     expect(comp.registerForm.confirmPassword().getError('dontMatch')).toBeUndefined();
   });
 
+  it('should reject a password longer than 72 UTF-8 bytes', inject([RegisterService], async (service: RegisterService) => {
+    vi.spyOn(service, 'save');
+    const password = '\u00e9'.repeat(37);
+    comp.registerModel.update(model => ({
+      ...model,
+      ...{
+        login: 'user',
+        email: 'user@example.com',
+        password,
+        confirmPassword: password,
+      },
+    }));
+
+    await submit(comp.registerForm);
+
+    expect(comp.registerForm.password().getError('maxLengthBytes')).toBeDefined();
+    expect(service.save).not.toHaveBeenCalled();
+  }));
+
   it('should update success to true after creating an account', inject(
     [RegisterService<%- enableTranslation ? ', TranslateService' : '' %>],
     async (service: RegisterService<%- enableTranslation ? ', mockTranslateService: TranslateService' : '' %>) => {

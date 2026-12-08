@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Col, Row } from 'react-bootstrap';
 import { ValidatedField, ValidatedForm } from 'app/shared/form/validated-form';
 import { isEmail } from 'app/shared/form/validators';
+import { utf8ByteLength } from 'app/shared/jhipster/data-utils';
 import { Translate, translate } from 'app/shared/language/translate';
 import { Link } from 'react-router';
 
@@ -33,6 +34,9 @@ import { getLoginUrl } from 'app/shared/util/url-utils';
 <%_ } _%>
 
 import { handleRegister, reset } from './register.reducer';
+
+/** The most bytes BCrypt accepts. */
+const PASSWORD_MAX_BYTES = 72;
 
 export const RegisterPage = () => {
   const [password, setPassword] = useState('');
@@ -121,6 +125,7 @@ export const RegisterPage = () => {
                 required: { value: true, message: translate('global.messages.validate.newpassword.required') },
                 minLength: { value: 4, message: translate('global.messages.validate.newpassword.minlength') },
                 maxLength: { value: 50, message: translate('global.messages.validate.newpassword.maxlength') },
+                validate: v => utf8ByteLength(v) <= PASSWORD_MAX_BYTES || translate('entity.validation.maxbytes', { max: PASSWORD_MAX_BYTES }),
               }}
               data-cy="firstPassword"
             />
@@ -134,7 +139,12 @@ export const RegisterPage = () => {
                 required: { value: true, message: translate('global.messages.validate.confirmpassword.required') },
                 minLength: { value: 4, message: translate('global.messages.validate.confirmpassword.minlength') },
                 maxLength: { value: 50, message: translate('global.messages.validate.confirmpassword.maxlength') },
-                validate: v => v === password || translate('global.messages.error.dontmatch'),
+                validate(v) {
+                  if (utf8ByteLength(v) > PASSWORD_MAX_BYTES) {
+                    return translate('entity.validation.maxbytes', { max: PASSWORD_MAX_BYTES });
+                  }
+                  return v === password || translate('global.messages.error.dontmatch');
+                },
               }}
               data-cy="secondPassword"
             />

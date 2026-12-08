@@ -84,6 +84,20 @@ describe('Register Component', () => {
     expect(register.v$.registerAccount.login.$invalid).toBe(true);
   });
 
+  it('should reject a password longer than 72 UTF-8 bytes', async () => {
+    const password = '\u00e9'.repeat(37);
+    register.registerAccount = { ...filledRegisterAccount, password };
+    register.confirmPassword = password;
+    await register.$nextTick();
+
+    expect(register.v$.registerAccount.password.maxLengthBytes.$invalid).toBe(true);
+
+    register.register();
+    await flushPromises();
+
+    expect(axiosStub.post).not.toHaveBeenCalled();
+  });
+
   it('should link to the login page', () => {
     const wrapper = shallowMount(Register, { global: { stubs: { 'router-link': RouterLinkStub } } });
 

@@ -115,6 +115,9 @@
               <small class="form-text text-danger" v-if="v$.registerAccount.password.maxLength.$invalid">{{
                 t$('global.messages.validate.newpassword.maxlength')
               }}</small>
+              <small class="form-text text-danger" v-if="!v$.registerAccount.password.maxLength.$invalid && v$.registerAccount.password.maxLengthBytes.$invalid">{{
+                t$('entity.validation.maxbytes', { max: 72 })
+              }}</small>
             </div>
           </div>
           <div class="mb-3">
@@ -145,6 +148,9 @@
               }}</small>
               <small class="form-text text-danger" v-if="v$.confirmPassword.maxLength.$invalid">{{
                 t$('global.messages.validate.confirmpassword.maxlength')
+              }}</small>
+              <small class="form-text text-danger" v-if="!v$.confirmPassword.maxLength.$invalid && v$.confirmPassword.maxLengthBytes.$invalid">{{
+                t$('entity.validation.maxbytes', { max: 72 })
               }}</small>
               <small class="form-text text-danger" v-if="v$.confirmPassword.sameAsPassword.$invalid">{{
                 t$('global.messages.error.dontmatch')
