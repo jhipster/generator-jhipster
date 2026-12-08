@@ -84,6 +84,8 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     id?: boolean;
     autoGenerate?: boolean;
     readonly?: boolean;
+    /** The max length of the field is the default one: the field declares none. */
+    defaultMaxlength?: boolean;
     /** The field holds a list of values (rendered as a multiple select / badges on clients). */
     collection?: boolean;
     /** Enum-like field whose values come from client constants instead of a generated enum and its translations. */

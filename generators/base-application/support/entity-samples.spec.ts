@@ -359,7 +359,8 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     );
     samples([field], 3);
     samples([field], 3);
-    expect(warnings).toStrictEqual([
+    // The field takes the default max length, which its pattern does not fit: its fake data fails too, each time.
+    expect(warnings.filter(warning => warning.startsWith('The pattern'))).toStrictEqual([
       'The pattern ^[a-z]{300}$ of the field code gives no value of 0 to 255 characters (its minlength, and its maxlength or the 255 characters of its column): its fake data may be dropped or longer than its column.',
     ]);
   });
