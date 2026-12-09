@@ -57,7 +57,7 @@
     "vite-plugin-static-copy": "4.1.1",
     "vitest": "5.1.2",
     "vitest-sonar-reporter": "3.0.0",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.4.0"
   },
   "packageManager": "npm@12"
 }
