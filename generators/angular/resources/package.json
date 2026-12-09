@@ -31,7 +31,7 @@
     "angular-eslint": "22.8.0",
     "deepmerge": "4.3.1",
     "eslint": "10.16.0",
-    "folder-hash": "4.1.4",
+    "folder-hash": "6.0.0",
     "globals": "17.15.0",
     "jiti": "2.7.0",
     "jsdom": "31.0.1",
