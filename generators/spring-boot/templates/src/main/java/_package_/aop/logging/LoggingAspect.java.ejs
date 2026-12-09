@@ -35,11 +35,11 @@ import java.util.Arrays;
 /**
  * Aspect for logging execution of service and repository Spring components.
 <%_ if (reactive) { _%>
- *
+ * <p>
  * Reactive return types ({@link Mono} and {@link Flux}) are logged when they terminate, since the
  * advised method only assembles the pipeline and returns immediately.
 <%_ } _%>
- *
+ * <p>
  * By default, it only runs with the "dev" profile.
  */
 @Aspect
