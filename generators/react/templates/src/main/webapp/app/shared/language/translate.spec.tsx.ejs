@@ -54,6 +54,15 @@ describe('translate', () => {
     expect(translate('login.messages.error.other')).toBe('Another notice');
   });
 
+  it('should tell a key going deeper than a translation as missing', () => {
+    expect(translate('global.title.more')).toBe('translation-not-found[global.title.more]');
+  });
+
+  it('should tell a key as missing without a locale', () => {
+    Object.assign(TranslatorContext.context, { locale: null, defaultLocale: null });
+    expect(translate('global.title')).toBe('translation-not-found[global.title]');
+  });
+
   it('should interpolate the values of the expressions', () => {
     expect(translate('global.count', { first: 1, total: 20 })).toBe('Showing 1 - 20 items');
   });
@@ -65,6 +74,10 @@ describe('translate', () => {
 
   it('should keep the expressions without values', () => {
     expect(translate('global.count')).toBe('Showing {{first}} - {{ total }} items');
+  });
+
+  it('should leave out an expression whose value is missing', () => {
+    expect(translate('global.count', { first: 1 })).toBe('Showing 1 -  items');
   });
 
   it('should tell a missing key, or render its children when the context asks for it', () => {
@@ -124,6 +137,11 @@ describe('translate', () => {
   it('should render an element value', () => {
     const { container } = render(<Translate contentKey="global.count" interpolate={{ first: <b>1</b>, total: 2 }} />);
     expect(container.innerHTML).toBe('<span>Showing <b>1</b> - 2 items</span>');
+  });
+
+  it('should give an element rendering an element value', () => {
+    const { container } = render(<>{translate('global.count', { first: <b>1</b>, total: 2 })}</>);
+    expect(container.innerHTML).toBe('Showing <b>1</b> - 2 items');
   });
 
   it('should merge the translations registered for a locale', () => {
