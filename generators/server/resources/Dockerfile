@@ -36,7 +36,7 @@ FROM neo4j:5.26.34
 FROM hazelcast/management-center:5.12.1
 LABEL ALIAS=hazelcast
 
-FROM memcached:1.6.45-alpine
+FROM memcached:1.6.46-alpine
 
 FROM redis:8.12.0
 
