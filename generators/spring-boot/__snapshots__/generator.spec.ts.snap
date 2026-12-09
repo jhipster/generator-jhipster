@@ -1121,7 +1121,6 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   ],
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
-  "emptyOrReactive": "",
   "enableGradleDevelocity": false,
   "enableHibernateCache": true,
   "enableI18nRTL": false,
@@ -1266,7 +1265,6 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
   "listOrFlux": "List",
-  "listOrFluxClassPath": "java.util.List",
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -1310,8 +1308,6 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "nodeWebappBuildTarget": "webapp:build",
   "oauth2AppSchemes": undefined,
   "optionalOrMono": "Optional",
-  "optionalOrMonoClassPath": "java.util.Optional",
-  "optionalOrMonoOfNullable": "Optional.ofNullable",
   "packageFolder": "com/mycompany/myapp/",
   "packageInfoJavadocs": [
     {
@@ -2076,7 +2072,6 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   ],
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
-  "emptyOrReactive": "",
   "enableGradleDevelocity": false,
   "enableHibernateCache": true,
   "enableI18nRTL": false,
@@ -2221,7 +2216,6 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
   "listOrFlux": "List",
-  "listOrFluxClassPath": "java.util.List",
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -2265,8 +2259,6 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "nodeWebappBuildTarget": "webapp:build",
   "oauth2AppSchemes": undefined,
   "optionalOrMono": "Optional",
-  "optionalOrMonoClassPath": "java.util.Optional",
-  "optionalOrMonoOfNullable": "Optional.ofNullable",
   "packageFolder": "com/mycompany/myapp/",
   "packageInfoJavadocs": [
     {

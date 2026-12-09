@@ -221,7 +221,7 @@ class RegistrationServiceIT {
             .collectList().block()<% } %>;
         assertThat(users).isEmpty();
         registrationService.removeNotActivatedUsers();
-        Optional<<%- user.persistClass %>> maybeDbUser = userRepository.findById(dbUser.getId())<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> maybeDbUser = userRepository.findById(dbUser.getId())<%- reactorBlockOptional %>;
         assertThat(maybeDbUser).contains(dbUser);
 <%_ if (searchEngineElasticsearch) { _%>
 

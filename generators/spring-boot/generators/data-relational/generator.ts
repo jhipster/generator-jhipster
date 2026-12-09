@@ -85,7 +85,6 @@ export default class SqlGenerator extends BaseApplicationGenerator<
               'org.springframework.data.r2dbc.repository.R2dbcRepository'
             : 'org.springframework.data.jpa.repository.JpaRepository',
         });
-        application.devDatabaseExtraOptions = getDBCExtraOption(application.devDatabaseType);
         application.prodDatabaseExtraOptions = getDBCExtraOption(application.prodDatabaseType);
 
         const { baseName, prodDatabaseType, dockerContainers } = application;

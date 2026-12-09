@@ -70,7 +70,6 @@ exports[`mutation object test expects mutateField to match snapshot 1`] = `
   "propertyApiDescription": "documentation",
   "propertyName": "fieldName",
   "propertyNameCapitalized": "FieldName",
-  "propertyNameUpperSnakeCase": "FIELD_NAME",
 }
 `;
 
@@ -79,7 +78,6 @@ exports[`mutation object test expects mutateRelationship to match snapshot 1`] =
   "collection": false,
   "propertyName": "relationshipName",
   "propertyNameCapitalized": "RelationshipName",
-  "propertyNameUpperSnakeCase": "RELATIONSHIP_NAME",
   "relationshipFieldName": "relationshipName",
   "relationshipFieldNamePlural": "relationshipNames",
   "relationshipLeftSide": false,

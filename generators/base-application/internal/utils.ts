@@ -87,7 +87,6 @@ export function createUserEntity(
     entitySearchLayer: false,
     hasImageField: !cassandraOrNoDatabase,
     pagination: cassandraOrNoDatabase ? 'no' : 'pagination',
-    auditableEntity: !cassandraOrNoDatabase,
     i18nKeyPrefix: 'userManagement',
     ...customUserData,
   };

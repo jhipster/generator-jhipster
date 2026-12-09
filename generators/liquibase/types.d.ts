@@ -66,7 +66,6 @@ export type Field = BaseEntityChangesField &
     loadColumnType?: LiquibaseLoadColumnType;
 
     shouldDropDefaultValue?: boolean;
-    shouldCreateContentType?: boolean;
 
     liquibaseAutoIncrement?: boolean;
     liquibaseSequenceGeneratorName?: string;

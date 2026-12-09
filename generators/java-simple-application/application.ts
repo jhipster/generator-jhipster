@@ -22,17 +22,14 @@ import {
   overrideMutateDataProperty,
 } from '../../lib/utils/object.ts';
 import { normalizePathEnd } from '../../lib/utils/path.ts';
+import type { DockerIntegrationApplicationProperties } from '../docker/application.ts';
 import {
-  CLIENT_MAIN_SRC_DIR,
-  CLIENT_TEST_SRC_DIR,
   GRAALVM_RECOMMENDED_JAVA_VERSION,
   JAVA_COMPATIBLE_VERSIONS,
   JHIPSTER_DEPENDENCIES_VERSION,
+  MAIN_DIR,
   RECOMMENDED_JAVA_VERSION,
-  SERVER_MAIN_RES_DIR,
-  SERVER_MAIN_SRC_DIR,
-  SERVER_TEST_RES_DIR,
-  SERVER_TEST_SRC_DIR,
+  TEST_DIR,
 } from '../generator-constants.ts';
 import { getMainClassName } from '../java/support/util.ts';
 
@@ -56,7 +53,7 @@ export type JavaSimpleApplicationLoadingAddedApplicationProperties = {
   javaIntegrationTestExclude: string[];
 };
 
-export type JavaSimpleApplicationPreparingAddedApplicationProperties = {
+export type JavaSimpleApplicationPreparingAddedApplicationProperties = DockerIntegrationApplicationProperties & {
   buildTool: string;
   javaVersion: string;
   graalvmVersion: string;
@@ -64,6 +61,10 @@ export type JavaSimpleApplicationPreparingAddedApplicationProperties = {
 
   packageFolder: string;
 
+  /** The folder of the sources of the application: the folders of its Java, resources, webapp and docker files are in it. */
+  srcMain: string;
+  /** The folder of the tests of the application: the folders of its Java, resources and javascript tests are in it. */
+  srcTest: string;
   srcMainJava: string;
   srcMainResources: string;
   srcMainWebapp: string;
@@ -93,14 +94,10 @@ export type JavaSimpleApplicationPreparingAddedApplicationProperties = {
   addOpenapiGeneratorPlugin: boolean;
   graalvmReachabilityMetadata: string;
 
-  emptyOrReactive: string;
   imperativeOrReactive: string;
   optionalOrMono: string;
-  optionalOrMonoOfNullable: string;
   listOrFlux: string;
-  optionalOrMonoClassPath: string;
   wrapMono: (className: string) => string;
-  listOrFluxClassPath: string;
   reactivePrefix: string;
   reactorBlock: string;
   reactorBlockOptional: string;
@@ -140,12 +137,15 @@ export const mutateApplicationPreparing = {
   packageName: 'com.mycompany.myapp',
   packageFolder: ({ packageName }) => `${packageName!.replace(/\./g, '/')}/`,
 
-  srcMainJava: SERVER_MAIN_SRC_DIR,
-  srcMainResources: SERVER_MAIN_RES_DIR,
-  srcMainWebapp: CLIENT_MAIN_SRC_DIR,
-  srcTestJava: SERVER_TEST_SRC_DIR,
-  srcTestResources: SERVER_TEST_RES_DIR,
-  srcTestJavascript: CLIENT_TEST_SRC_DIR,
+  srcMain: MAIN_DIR,
+  srcTest: TEST_DIR,
+  srcMainJava: ({ srcMain }) => `${srcMain}java/`,
+  srcMainResources: ({ srcMain }) => `${srcMain}resources/`,
+  srcMainWebapp: ({ srcMain }) => `${srcMain}webapp/`,
+  srcTestJava: ({ srcTest }) => `${srcTest}java/`,
+  srcTestResources: ({ srcTest }) => `${srcTest}resources/`,
+  srcTestJavascript: ({ srcTest }) => `${srcTest}javascript/`,
+  dockerServicesDir: ({ srcMain }) => `${srcMain}docker/`,
   serverI18nDir: ({ srcMainResources }) => `${srcMainResources}i18n/`,
   serverI18nTestDir: ({ srcTestResources }) => `${srcTestResources}i18n/`,
 
@@ -207,17 +207,13 @@ export const mutateApplicationPreparing = {
 
   addOpenapiGeneratorPlugin: true,
 
-  emptyOrReactive: ({ reactive }) => (reactive ? 'Reactive' : ''),
   imperativeOrReactive: ({ reactive }) => (reactive ? 'reactive' : 'imperative'),
   optionalOrMono: ({ reactive }) => (reactive ? 'Mono' : 'Optional'),
-  optionalOrMonoOfNullable: ({ reactive }) => (reactive ? 'Mono.justOrEmpty' : 'Optional.ofNullable'),
-  optionalOrMonoClassPath: ({ reactive }) => (reactive ? 'reactor.core.publisher.Mono' : 'java.util.Optional'),
   wrapMono:
     ctx =>
     (className: string): string =>
       ctx.reactive ? `Mono<${className}>` : className,
   listOrFlux: ({ reactive }) => (reactive ? 'Flux' : 'List'),
-  listOrFluxClassPath: ({ reactive }) => (reactive ? 'reactor.core.publisher.Flux' : 'java.util.List'),
   reactivePrefix: ({ reactive }) => (reactive ? 'Reactive' : ''),
   reactorBlock: ({ reactive }) => (reactive ? '.block()' : ''),
   reactorBlockOptional: ({ reactive }) => (reactive ? '.blockOptional()' : ''),

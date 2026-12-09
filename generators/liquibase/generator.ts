@@ -335,7 +335,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
               databaseChangelog: {
                 ...databaseChangelog,
                 changelogData: { ...databaseChangelog.changelogData! },
-                fieldChangelog: true,
                 addedRelationships: [],
                 removedRelationships: [],
                 removedDefaultValueFields: [],
@@ -359,7 +358,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
               databaseChangelog: {
                 ...databaseChangelog,
                 changelogData: { ...databaseChangelog.changelogData! },
-                relationshipChangelog: true,
                 addedFields: [],
                 removedFields: [],
               },

@@ -48,7 +48,6 @@ const { DEFAULT, WRITING_ENTITIES, POST_WRITING_ENTITIES } = PRIORITY_NAMES;
 
 const baseChangelog = (): Omit<BaseEntityChangesChangelog<any>, 'changelogDate' | 'entityName' | 'entity'> => ({
   newEntity: false,
-  changedEntity: false,
   incremental: false,
   previousEntity: undefined,
   addedFields: [],
@@ -274,7 +273,6 @@ export default abstract class BaseEntityChangesGenerator<
         previousEntity: oldConfig,
         entity: newConfig,
         incremental: true,
-        changedEntity: true,
         entityName,
         addedFields,
         removedFields,

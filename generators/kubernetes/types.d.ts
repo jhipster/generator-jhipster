@@ -72,7 +72,6 @@ export type Deployment = Command['Application'] &
     monolithicNb?: number;
     gatewayNb?: number;
     microserviceNb?: number;
-    portsToBind?: number;
 
     deploymentApplicationType?: 'microservice' | 'monolith';
     kubernetesNamespace?: string;
