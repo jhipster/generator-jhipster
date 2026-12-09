@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { isUtf8 } from 'node:buffer';
 import { createReadStream } from 'node:fs';
 
 import { isBinaryFile } from 'isbinaryfile';
@@ -50,6 +51,12 @@ export function detectCrLf(filePath: string): Promise<boolean | undefined> {
   });
 }
 
+/**
+ * Whether the contents are UTF-8 text, the only encoding the line endings are converted in: UTF-16 and UTF-32 text
+ * holds NUL bytes, and a CR byte added before each LF byte would break its code units.
+ */
+const isUtf8Text = (contents: Buffer): boolean => isUtf8(contents) && !contents.includes(0);
+
 const autoCrlfTransform = async (_config: { baseDir?: string } = {}) => {
   return transform(async (file: MemFsEditorFile) => {
     if (!isFileStateModified(file)) {
@@ -71,7 +78,8 @@ const autoCrlfTransform = async (_config: { baseDir?: string } = {}) => {
         attrs.eol === 'crlf' || (!isBinary && attrs.eol !== 'lf')
       : !isBinary && ((await detectCrLf(file.path).catch(() => undefined)) ?? true);
 
-    if (useCrlf) {
+    // Text of another encoding is left as written, whatever told it to be converted.
+    if (useCrlf && isUtf8Text(file.contents!)) {
       file.contents = Buffer.from(normalizeLineEndings(file.contents!.toString(), CRLF));
     }
 
