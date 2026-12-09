@@ -54,7 +54,7 @@ export const addNamedImports =
 
     const statement = `import { ${[...names].sort((a, b) => sortName(a).localeCompare(sortName(b))).join(', ')} } from '${module}';`;
     const imports = [...content.matchAll(IMPORT_STATEMENT)];
-    const before = imports.filter(imported => imported.groups!.module.localeCompare(module) < 0).at(-1);
+    const before = imports.findLast(imported => imported.groups!.module.localeCompare(module) < 0);
     if (before) {
       const end = before.index + before[0].length;
       return `${content.slice(0, end)}\n${statement}${content.slice(end)}`;
