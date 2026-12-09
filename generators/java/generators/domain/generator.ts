@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import { mutateData } from '../../../../lib/utils/index.ts';
-import { getEnumInfo } from '../../../base-application/support/index.ts';
+import { getApplicationEnumInfo, getEnumReferencesToWrite } from '../../../base-application/support/index.ts';
 import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { mutateValidatedField } from '../../application.ts';
 import { JavaApplicationGenerator } from '../../generator.ts';
@@ -27,6 +27,8 @@ import { isReservedJavaKeyword } from '../../support/reserved-keywords.ts';
 import { entityServerFiles, enumFiles } from './entity-files.ts';
 
 export default class DomainGenerator extends JavaApplicationGenerator {
+  declare readonly customObjectNames: readonly ['enums'];
+
   generateEntities!: boolean;
   useJakartaValidation!: boolean;
   useJacksonIdentityInfo!: boolean;
@@ -161,28 +163,6 @@ export default class DomainGenerator extends JavaApplicationGenerator {
           });
         }
       },
-
-      async writeEnumFiles({ application, entities }) {
-        if (!this.generateEnums) return;
-
-        for (const entity of entities.filter(entity => !entity.skipServer)) {
-          for (const field of entity.fields.filter(field => field.fieldIsEnum && !field.skipServer)) {
-            const enumInfo = {
-              ...application,
-              ...getEnumInfo(field, entity.clientRootFolder),
-              frontendAppName: application.frontendAppName,
-              packageName: application.packageName,
-              javaPackageSrcDir: application.javaPackageSrcDir,
-              entityJavaPackageFolder: entity.entityJavaPackageFolder,
-              entityAbsolutePackage: entity.entityAbsolutePackage || application.packageName,
-            };
-            await this.writeFiles({
-              sections: enumFiles,
-              context: enumInfo,
-            });
-          }
-        }
-      },
     });
   }
 
@@ -213,5 +193,42 @@ export default class DomainGenerator extends JavaApplicationGenerator {
 
   get [JavaApplicationGenerator.POST_WRITING]() {
     return this.postWriting;
+  }
+
+  get writingObjects() {
+    return this.asWritingObjectsTaskGroup({
+      async writeEnumFiles({ application, enums }) {
+        if (!this.generateEnums) return;
+
+        // The enums of the entities written, every entity without the entities option.
+        const { entities: entitiesToWrite } = this.options;
+        for (const applicationEnum of enums) {
+          // Written once in the package of each entity using it on the server.
+          const entitiesByPackage = new Map<string, (typeof applicationEnum.references)[number]['entity']>();
+          for (const { entity, field } of getEnumReferencesToWrite(applicationEnum, entitiesToWrite)) {
+            if (entity.skipServer || field.skipServer) continue;
+            const entityAbsolutePackage = entity.entityAbsolutePackage || application.packageName!;
+            if (!entitiesByPackage.has(entityAbsolutePackage)) {
+              entitiesByPackage.set(entityAbsolutePackage, entity);
+            }
+          }
+          for (const [entityAbsolutePackage, entity] of entitiesByPackage) {
+            await this.writeFiles({
+              sections: enumFiles,
+              context: {
+                ...application,
+                ...getApplicationEnumInfo(applicationEnum, entity.clientRootFolder),
+                entityJavaPackageFolder: entity.entityJavaPackageFolder,
+                entityAbsolutePackage,
+              },
+            });
+          }
+        }
+      },
+    });
+  }
+
+  get [JavaApplicationGenerator.WRITING_OBJECTS]() {
+    return this.writingObjects;
   }
 }

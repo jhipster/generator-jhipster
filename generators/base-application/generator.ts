@@ -37,9 +37,12 @@ import {
   CONTEXT_DATA_APPLICATION_ENTITIES_KEY,
   CONTEXT_DATA_APPLICATION_ENTITIES_TO_LOAD_KEY,
   CONTEXT_DATA_APPLICATION_ENTITY_STORAGES_KEY,
+  CONTEXT_DATA_APPLICATION_ENUMS_KEY,
   CONTEXT_DATA_APPLICATION_OBJECTS_KEY,
   CONTEXT_DATA_APPLICATION_OBJECTS_STORAGE_KEY,
+  enumsCustomObject,
   getEntitiesFromDir,
+  loadApplicationEnums,
 } from './support/index.ts';
 import type {
   ConfiguringEachEntityTaskParam,
@@ -53,6 +56,7 @@ import type {
   Application as BaseApplication,
   Config as BaseApplicationConfig,
   Entity as BaseApplicationEntity,
+  Enum,
   Features as BaseApplicationFeatures,
   Options as BaseApplicationOptions,
   Source as BaseApplicationSource,
@@ -181,7 +185,12 @@ export default class BaseApplicationGenerator<
   static readonly POST_WRITING_ENTITIES = asPriority(POST_WRITING_ENTITIES);
 
   constructor(args?: string[], options?: Options, features?: Features) {
-    super(args, options, { ...features, customPriorities: [...CUSTOM_PRIORITIES, ...(features?.customPriorities ?? [])] } as Features);
+    super(args, options, {
+      ...features,
+      customPriorities: [...CUSTOM_PRIORITIES, ...(features?.customPriorities ?? [])],
+      // The enums of the application, prepared once before the entities, for every generator of the application.
+      customObjects: [enumsCustomObject, ...(features?.customObjects ?? [])],
+    } as Features);
 
     if (this.options.help) {
       return;
@@ -196,6 +205,19 @@ export default class BaseApplicationGenerator<
     this.on('before:render', (sourceBasename, context) => {
       const seed = `${context.entityClass}-${sourceBasename}${context.fakerSeed ?? ''}`;
       this.resetEntitiesFakeData(seed);
+    });
+  }
+
+  /**
+   * The enums of the application (the \`enums\` custom object), loaded from the fields of the entities once they are
+   * loaded, shared by the generators: read from the loading of the enums on.
+   */
+  get enums(): Enum<Entity, Entity['fields'][number]>[] {
+    return this.getContextData(CONTEXT_DATA_APPLICATION_ENUMS_KEY, {
+      factory: () => {
+        this.#syncLoadedEntities();
+        return loadApplicationEnums([...this.#entities.values()]) as Enum<Entity, Entity['fields'][number]>[];
+      },
     });
   }
 

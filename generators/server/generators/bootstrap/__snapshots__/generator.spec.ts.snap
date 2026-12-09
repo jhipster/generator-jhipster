@@ -3306,6 +3306,7 @@ exports[`generator - server:bootstrap bootstrapping default config should prepar
         "columnRequired": false,
         "defaultValue": "en",
         "entity": Any<Object>,
+        "enum": Any<Object>,
         "enumFileName": "languages",
         "enumInstance": "languages",
         "enumValues": Any<Array>,

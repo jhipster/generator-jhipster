@@ -19,7 +19,6 @@
 
 import { startCase } from '../../../../../lib/utils/string-utils.ts';
 import { isContentTypeField } from '../../../../base-application/internal/content-type-fields.ts';
-import { getEnumInfo } from '../../../../base-application/support/enum.ts';
 import type { Entity as LanguagesEntity } from '../../../types.ts';
 
 /** The names of an entity in a translation. */
@@ -143,25 +142,6 @@ export const getEntityTranslationContext = <const E extends LanguagesEntity>(
     lang: languageTag,
   };
 };
-
-/**
- * The translation of each enum of an entity whose values are translated, its file prefixed with the client root folder of the
- * entity.
- */
-export const getEntityEnumTranslations = (entity: LanguagesEntity, i18nKeyRoot: string) =>
-  entity.fields
-    .filter(field => field.fieldIsEnum && !field.clientConstantsAsValues)
-    .map(field => {
-      const { clientRootFolder, enumInstance, enumName, enumValues } = getEnumInfo(field, entity.clientRootFolder);
-      return {
-        file: `${clientRootFolder}${enumInstance}`,
-        translation: {
-          [i18nKeyRoot]: {
-            [enumName]: { null: '', ...Object.fromEntries(enumValues.map(({ name, value }) => [name, value])) },
-          },
-        },
-      };
-    });
 
 /** The label of the menu entry of an entity, in the entities menu. */
 export const getEntityMenuTranslationValue = (entity: LanguagesEntity) =>

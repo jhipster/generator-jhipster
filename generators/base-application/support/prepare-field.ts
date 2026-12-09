@@ -20,7 +20,7 @@ import defaults from 'lodash-es/defaults.js';
 
 import { fieldTypesValues } from '../../../lib/jhipster/field-types.ts';
 import { fieldTypes, validations } from '../../../lib/jhipster/index.ts';
-import { mutateData } from '../../../lib/utils/index.ts';
+import { mutateData, mutateDefaults } from '../../../lib/utils/index.ts';
 import { kebabCase, lowerFirst } from '../../../lib/utils/string-utils.ts';
 import type CoreGenerator from '../../base-core/generator.ts';
 import { type FakeDataOptions, mutateField } from '../entity.ts';
@@ -308,9 +308,13 @@ export function prepareCommonFieldForTemplates(
     if ((Object.values(fieldTypesValues) as string[]).includes(fieldType)) {
       throw new Error(`Field type '${fieldType}' is a reserved keyword and can't be used as an enum name.`);
     }
-    field.enumFileName = kebabCase(field.fieldType);
-    field.enumInstance = lowerFirst(field.fieldType);
-    field.enumValues = getEnumValuesWithCustomValues(field.fieldValues!);
+    // The enum of the application, prepared once for the fields using it; a field prepared alone has none.
+    const { enum: fieldEnum } = field;
+    mutateDefaults(field, {
+      enumFileName: () => fieldEnum?.enumFileName ?? kebabCase(field.fieldType),
+      enumInstance: () => fieldEnum?.enumInstance ?? lowerFirst(field.fieldType),
+      enumValues: () => fieldEnum?.enumValues ?? getEnumValuesWithCustomValues(field.fieldValues!),
+    });
   }
 
   field.fieldWithContentType = (fieldType === BYTES || fieldType === BYTE_BUFFER) && field.fieldTypeBlobContent !== TEXT;

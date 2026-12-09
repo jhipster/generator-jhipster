@@ -21,10 +21,11 @@ import { clientFrameworkTypes, testFrameworkTypes } from '../../lib/jhipster/ind
 import { mutateData } from '../../lib/utils/object.ts';
 import { upperFirst } from '../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
+import { getApplicationEnumInfo, getEnumEntitiesToWrite, getEnumReferencesToWrite } from '../base-application/support/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
+import { CLIENT_MAIN_SRC_DIR } from '../generator-constants.ts';
 import { isReservedTypescriptKeyword } from '../javascript-simple-application/support/reserved-words.ts';
 
-import { addEnumerationFiles } from './entity-files.ts';
 import { writeFiles as writeCommonFiles } from './files-common.ts';
 import { filterEntitiesAndPropertiesForClient } from './support/filter-entities.ts';
 import type {
@@ -48,6 +49,8 @@ export class ClientApplicationGenerator<
 > extends BaseApplicationGenerator<Entity, Application, Config, Options, Source> {}
 
 export default class ClientGenerator extends ClientApplicationGenerator {
+  declare readonly customObjectNames: readonly ['enums'];
+
   constructor(args?: string[], options?: ClientOptions, features?: ClientFeatures) {
     super(args, options, { skipLoadCommand: true, ...features });
   }
@@ -248,23 +251,6 @@ export default class ClientGenerator extends ClientApplicationGenerator {
     return this.writing;
   }
 
-  get writingEntities() {
-    return this.asWritingEntitiesTaskGroup({
-      async writeEnumerationFiles({ application, entities }) {
-        if (!application.webappEnumerationsDir || !application.clientFrameworkBuiltIn) {
-          return;
-        }
-        for (const entity of (application.filterEntitiesAndPropertiesForClient ?? filterEntitiesAndPropertiesForClient)(entities)) {
-          await addEnumerationFiles.call(this, { application, entity });
-        }
-      },
-    });
-  }
-
-  get [ClientApplicationGenerator.WRITING_ENTITIES]() {
-    return this.writingEntities;
-  }
-
   get postWriting() {
     return this.asPostWritingTaskGroup({
       sonarSources({ application, source }) {
@@ -315,5 +301,45 @@ export default class ClientGenerator extends ClientApplicationGenerator {
 
   get [ClientApplicationGenerator.POST_WRITING]() {
     return this.postWriting;
+  }
+
+  get writingObjects() {
+    return this.asWritingObjectsTaskGroup({
+      async writeEnumerationFiles({ application, enums }) {
+        if (!application.webappEnumerationsDir || !application.clientFrameworkBuiltIn) {
+          return;
+        }
+        const { entities: entitiesToWrite } = this.options;
+        const clientEntities = (application.filterEntitiesAndPropertiesForClient ?? filterEntitiesAndPropertiesForClient)(
+          getEnumEntitiesToWrite(enums, entitiesToWrite),
+        );
+        const clientFields = new Set(clientEntities.flatMap(entity => entity.fields));
+        for (const applicationEnum of enums) {
+          // Written once, when a field of the client uses it as an enum, not as the values of constants.
+          const reference = getEnumReferencesToWrite(applicationEnum, entitiesToWrite).find(
+            ({ field }) => clientFields.has(field) && !field.clientConstantsAsValues,
+          );
+          if (!reference) continue;
+          await this.writeFiles({
+            templates: [
+              {
+                sourceFile: `${CLIENT_MAIN_SRC_DIR}app/entities/enumerations/enum.model.ts`,
+                destinationFile: `${application.webappEnumerationsDir}${applicationEnum.enumFileName}.model.ts`,
+              },
+            ],
+            context: {
+              ...getApplicationEnumInfo(applicationEnum, reference.entity.clientRootFolder),
+              frontendAppName: application.frontendAppName,
+              packageName: application.packageName,
+              webappEnumerationsDir: application.webappEnumerationsDir,
+            },
+          });
+        }
+      },
+    });
+  }
+
+  get [ClientApplicationGenerator.WRITING_OBJECTS]() {
+    return this.writingObjects;
   }
 }

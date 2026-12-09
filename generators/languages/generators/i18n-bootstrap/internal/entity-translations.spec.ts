@@ -26,7 +26,6 @@ import type { Entity as LanguagesEntity } from '../../../types.ts';
 import {
   type EntityTranslationTexts,
   buildEntityTranslation,
-  getEntityEnumTranslations,
   getEntityMenuTranslationValue,
   getEntityTranslationContext,
   getEntityTranslations,
@@ -158,24 +157,6 @@ describe('generator - languages:i18n-bootstrap - internal - getEntityTranslation
       lang: 'fr',
     });
     expect(context.fields).toEqual([{ fieldName: 'photo' }]);
-  });
-});
-
-describe('generator - languages:i18n-bootstrap - internal - getEntityEnumTranslations', () => {
-  it('should give the translation of each enum whose values are translated, in the client root folder of the entity', () => {
-    expect(
-      getEntityEnumTranslations(
-        entity({
-          clientRootFolder: 'blog',
-          fields: [
-            { fieldName: 'name', fieldType: 'String' },
-            { fieldName: 'language', fieldIsEnum: true, fieldType: 'Language', fieldValues: 'FRENCH (fr),ENGLISH' },
-            { fieldName: 'status', fieldIsEnum: true, fieldType: 'Status', fieldValues: 'ON,OFF', clientConstantsAsValues: true },
-          ],
-        }),
-        'sampleApp',
-      ),
-    ).toEqual([{ file: 'blog-language', translation: { sampleApp: { Language: { null: '', FRENCH: 'fr', ENGLISH: 'ENGLISH' } } } }]);
   });
 });
 
