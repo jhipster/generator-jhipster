@@ -33,5 +33,5 @@ export const ALPHABETIC_DASH_LOWER_PATTERN = /^[a-z][a-z-]*$/;
 export const PATH_PATTERN = /^"([^/]+).*"$/;
 export const ALPHABETIC_PATTERN = /^[A-Za-z]+$/;
 export const ALPHANUMERIC_SPACE_PATTERN = /^"?[A-Za-z][A-Za-z0-9- ]*"?$/;
-export const REPONAME_PATTERN = /^"((?:https?:\/\/)?(?:[\w-]+\.)+[\w-]+(?:[:/?#][\w\-._~:/?#[\]@!$&'()*+,;=]*)?|[a-zA-Z0-9]+)"$/;
+export const REPONAME_PATTERN = /^"((?:https?:\/\/)?(?:[\w-]+\.)+[\w-]+(?:[:/?#][\w\-.~:/?#[\]@!$&'()*+,;=]*)?|[a-zA-Z0-9]+)"$/;
 export const KUBERNETES_STORAGE_CLASS_NAME_PATTERN = /^"[A-Za-z]*"$/;
