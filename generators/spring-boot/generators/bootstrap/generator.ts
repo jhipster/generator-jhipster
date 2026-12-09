@@ -28,7 +28,7 @@ import databaseData from '../../../base-application/generators/database-bootstra
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
-import { generateEntitySamples } from '../../../base-application/support/index.ts';
+import { generateEntitySamples, getEntityAuthorities } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
 import { javaValue } from '../../../java/support/index.ts';
 import { compositeIdFieldTypes, getJavaValueGeneratorForType, getSpecificationBuildForType } from '../../../server/support/index.ts';
@@ -226,11 +226,8 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         mutateDefaults(entity, getEntityDerivedPropertyMutations(command.entity), {
           entityPersistenceLayer: true,
           entityRestLayer: true,
-          entitySpringPreAuthorize: hasAnyAuthority(entity.entityAuthority?.split(',') ?? []),
-          entitySpringReadPreAuthorize: hasAnyAuthority([
-            ...(entity.entityAuthority?.split(',') ?? []),
-            ...(entity.entityReadAuthority?.split(',') ?? []),
-          ]),
+          entitySpringPreAuthorize: hasAnyAuthority(getEntityAuthorities(entity).authorities),
+          entitySpringReadPreAuthorize: hasAnyAuthority(getEntityAuthorities(entity).readAuthorities),
           serviceClass: ({ service }) => service === 'serviceClass',
           serviceImpl: ({ service }) => service === 'serviceImpl',
           serviceNo: ({ service }) => service === 'no',

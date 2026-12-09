@@ -22,3 +22,20 @@ import type { Entity as BaseApplicationEntity } from '../types.ts';
 
 export const findEntityInEntities = (entityName: string, entities: BaseApplicationEntity[]): BaseApplicationEntity | undefined =>
   entities.find(entity => upperFirst(entity.name) === upperFirst(entityName));
+
+/** The authorities an entity declares in one of its options, none when the option is empty. */
+const declaredAuthorities = (authorities?: string): string[] => authorities?.split(',').filter(Boolean) ?? [];
+
+/**
+ * The authorities of the REST resource and of the routes of an entity: the ones writing it (`entityAuthority`, ROLE_USER
+ * when the entity declares none), and the ones reading it, those with its `entityReadAuthority`. An empty option asks for
+ * no authority, an authenticated user only: empty writing ones leave the reading ones to the `entityReadAuthority`.
+ */
+export const getEntityAuthorities = (entity: {
+  entityAuthority?: string;
+  entityReadAuthority?: string;
+}): { authorities: string[]; readAuthorities: string[] } => {
+  const authorities = declaredAuthorities(entity.entityAuthority);
+  const readAuthorities = entity.entityReadAuthority === '' ? [] : [...authorities, ...declaredAuthorities(entity.entityReadAuthority)];
+  return { authorities, readAuthorities };
+};
