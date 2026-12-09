@@ -16,9 +16,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import type { Field } from '../../../lib/jhipster/types/field.d.ts';
+import { type EnumValue, parseEnumValues } from '../../../lib/utils/enum.ts';
 import { lowerFirst } from '../../../lib/utils/string-utils.ts';
 import { formatDocAsJavaDoc } from '../../java/support/doc.ts';
-import type { Field as BaseApplicationField } from '../types.d.ts';
+
+type EnumField = Pick<Field, 'fieldType' | 'fieldValues' | 'fieldValuesJavadocs' | 'fieldTypeDocumentation'> & {
+  enumInstance?: string;
+  clientConstantsAsValues?: boolean;
+};
 
 type EnumValuesData = {
   withoutCustomValues: boolean;
@@ -32,15 +38,13 @@ type EnumNameValue = {
   comment?: string;
 };
 
-const doesTheEnumValueHaveACustomValue = (enumValue: string) => enumValue.includes('(');
-
-const getCustomValuesState = (enumValues: string[]): EnumValuesData => {
+const getCustomValuesState = (enumValues: EnumValue[]): EnumValuesData => {
   const state = {
     withoutCustomValue: 0,
     withCustomValue: 0,
   };
   enumValues.forEach(enumValue => {
-    if (doesTheEnumValueHaveACustomValue(enumValue)) {
+    if (enumValue.value !== undefined) {
       state.withCustomValue++;
     } else {
       state.withoutCustomValue++;
@@ -53,39 +57,17 @@ const getCustomValuesState = (enumValues: string[]): EnumValuesData => {
   };
 };
 
-const getEnums = (enums: string[], customValuesState: EnumValuesData, comments?: Record<string, string>): EnumNameValue[] => {
-  if (customValuesState.withoutCustomValues) {
-    return enums.map(enumValue => ({
-      name: enumValue,
-      value: enumValue,
-      comment: comments?.[enumValue] && formatDocAsJavaDoc(comments[enumValue], 4),
-    }));
-  }
-  return enums.map(enumValue => {
-    if (!doesTheEnumValueHaveACustomValue(enumValue)) {
-      return {
-        name: enumValue.trim(),
-        value: enumValue.trim(),
-        comment: comments?.[enumValue] && formatDocAsJavaDoc(comments[enumValue], 4),
-      };
-    }
+const getEnums = (enums: EnumValue[], comments?: Record<string, string>): EnumNameValue[] =>
+  enums.map(({ name, value }) => ({
+    name,
+    value: value ?? name,
+    comment: comments?.[name] && formatDocAsJavaDoc(comments[name], 4),
+  }));
 
-    const matched = /\s*(.+?)\s*\((.+?)\)/.exec(enumValue);
-    return {
-      name: matched![1],
-      value: matched![2],
-      comment: comments?.[matched![1]] && formatDocAsJavaDoc(comments[matched![1]], 4),
-    };
-  });
-};
-
-const extractEnumInstance = (field: Pick<BaseApplicationField, 'fieldType'>): string => {
+const extractEnumInstance = (field: Pick<EnumField, 'fieldType'>): string => {
   const { fieldType } = field;
   return lowerFirst(fieldType);
 };
-
-const extractEnumEntries = (field: Pick<BaseApplicationField, 'fieldValues'>): string[] =>
-  field.fieldValues!.split(',').map((fieldValue: string) => fieldValue.trim());
 
 /**
  * Build an enum object
@@ -95,25 +77,29 @@ const extractEnumEntries = (field: Pick<BaseApplicationField, 'fieldValues'>): s
  */
 
 export const getEnumInfo = (
-  field: Pick<BaseApplicationField, 'enumInstance' | 'fieldType' | 'fieldValues' | 'fieldValuesJavadocs' | 'fieldTypeDocumentation'>,
+  field: EnumField,
   clientRootFolder?: string,
 ): EnumValuesData & {
   enumName: string;
   enumInstance: string;
+  /** Prefer `enumValues`: the raw entries are ambiguous, so structured values give only the names, without the custom values. */
   enums: string[];
   enumValues: EnumNameValue[];
   clientRootFolder: string;
   enumJavadoc?: string;
 } => {
-  const enums = extractEnumEntries(field);
-  const customValuesState = getCustomValuesState(enums);
+  const entries = parseEnumValues(field.fieldValues, { clientConstants: field.clientConstantsAsValues });
+  const customValuesState = getCustomValuesState(entries);
+  const enumInstance = field.enumInstance ?? extractEnumInstance(field);
+  const legacyEntries = typeof field.fieldValues === 'string' ? field.fieldValues.split(',') : [];
+  const enums = legacyEntries.length > 0 ? legacyEntries.map(value => value.trim()) : entries.map(({ name }) => name);
   return {
     enumName: field.fieldType,
     enumJavadoc: field.fieldTypeDocumentation && formatDocAsJavaDoc(field.fieldTypeDocumentation),
-    enumInstance: field.enumInstance ?? extractEnumInstance(field),
+    enumInstance,
     enums,
     ...customValuesState,
-    enumValues: getEnums(enums, customValuesState, field.fieldValuesJavadocs),
+    enumValues: getEnums(entries, field.fieldValuesJavadocs),
     clientRootFolder: clientRootFolder ? `${clientRootFolder}-` : '',
   };
 };

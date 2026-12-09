@@ -414,7 +414,7 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         prop.value = context.enumPropValue[0].image;
       }
       if (context.enumPropValueWithQuotes) {
-        prop.value = context.enumPropValueWithQuotes[0].image.replace(/"/g, '');
+        prop.value = parseStringLiteral(context.enumPropValueWithQuotes[0].image);
       }
       return setLocation(setKind(prop, 'EnumValue'), this.location);
     }
@@ -657,5 +657,9 @@ function getSpecialUnaryOptionDeclaration(
 }
 
 function trimComment(comment: string): string {
-  return comment.replace(/^\/\*+ */, '').replace(/ *\*+\/$/, '');
+  // A comment terminator in the text is escaped as `*\/` on export.
+  return comment
+    .replace(/^\/\*+ */, '')
+    .replace(/ *\*+\/$/, '')
+    .replaceAll(String.raw`*\/`, '*/');
 }

@@ -21,6 +21,7 @@ import { describe, expect, it } from 'expect-node';
 
 import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 import { parse, performJDLPostParsingTasks } from '../../core/parsing/index.ts';
+import { quoteJDLString } from '../../core/utils/jdl-string.ts';
 
 import { astToFiles, convertAstToFiles } from './ast-to-files.ts';
 
@@ -199,6 +200,18 @@ enum Kind {
 }
 `);
   });
+
+  it('should keep the legacy string of the enum values whose custom values it can represent', () => {
+    const { files } = convert('entity A { kind Kind }\nenum Kind { SPECIAL ("\u00dc"), SPACE ("two words"), PLAIN }');
+    expect(files['.jhipster/A.json'].fields[0].fieldValues).toBe('SPECIAL (\u00dc),SPACE (two words),PLAIN');
+  });
+
+  for (const value of ['"', 'a), InjectedEnum(a', 'a) }\nentity Unexpected\n enum Tail { Value(a', ', ', '()', '', 'a\r\nb', 'a\u2028b']) {
+    it(`should store the enum custom value ${JSON.stringify(value)} as a structured entry`, () => {
+      const { files } = convert(`entity A { kind Kind }\nenum Kind { VALUE (${quoteJDLString(value)}), OTHER }`);
+      expect(files['.jhipster/A.json'].fields[0].fieldValues).toEqual([{ name: 'VALUE', value }, { name: 'OTHER' }]);
+    });
+  }
 
   it('should make a relationship without injected field bidirectional - snapshot', () => {
     const { files } = convert('entity A\nentity B\nrelationship OneToMany { A to B }');

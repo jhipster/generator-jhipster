@@ -1,6 +1,46 @@
 # JHipster development
 
 - [Generator development setup](#setup)
+- [Entity enum values](#entity-enum-values)
+
+## Entity enum values
+
+An entity's `fieldValues` accepts either the legacy raw string (`"FIRST,SECOND (two words)"`) or an array of entries:
+
+```json
+[{ "name": "FIRST" }, { "name": "SECOND", "value": "a), other(a" }, { "name": "EMPTY", "value": "" }]
+```
+
+Entity field definitions are stored in `.jhipster/<Entity>.json`. `.yo-rc.json` contains application configuration and entity names, not embedded enum field definitions.
+
+JDL import retains legacy strings for simple values, including spaces, Unicode and literal backslashes. It uses structured entries when custom values contain quotes, commas, parentheses or line breaks, or are empty. An omitted `value` means no custom value; `""` is an explicitly empty custom value.
+
+Use `parseEnumValues` and `serializeEnumValues` from `generator-jhipster/utils` rather than splitting `fieldValues` in generators or blueprints. Legacy strings are not JDL strings: quotes and backslashes are literal characters, not escapes. Ambiguous legacy delimiter sequences cannot be recovered automatically; convert them to structured entries with the intended values.
+
+Legacy strings that don't follow the `NAME` or `NAME (value)` format, such as `KEY (a (b))`, names starting with a digit or a trailing comma, are still read, with a warning that suggests the equivalent structured entries. Names of structured entries are letters, digits and underscores, and JDL export requires them to start with an uppercase letter, like the JDL parser.
+
+**Breaking change for blueprints:** `fieldValues` of a field is `string | { name: string; value?: string }[]`, and `JDLEnum.getValuesAsString()` throws for an enum that needs structured storage. Blueprints should call `parseEnumValues` or read `enumValues` from `getEnumInfo` instead of `field.fieldValues.split(',')`. The `enums` of `getEnumInfo` only holds the names of structured values.
+
+The entity enum prompt also accepts a JSON array for custom values containing special characters. Only enum names are uppercased, not custom values.
+
+### Quoted JDL strings
+
+In a quoted JDL string, `\"` is a quote and `\\` is a backslash, as in JSON. Any other backslash is kept, like the `\d` of a regular expression. Newlines, Unicode characters, and comment and directive markers (`//`, `#`) inside a quoted string are data, not JDL syntax. For example:
+
+```jdl
+enum SpecialChars {
+  QUOTES ("\"")
+  BACKSLASH ("\\")
+  COMMA_SPACE (", ")
+}
+
+entity StreamRights {
+  @MapstructExpression("java(s.getId() + \" | \" + s.getName())")
+  details String
+}
+```
+
+Export escapes the quotes and the backslashes of the string values, and generated Java, TypeScript and translation JSON escape them for their target languages.
 
 ## <a name="setup"></a> Generator development setup
 
