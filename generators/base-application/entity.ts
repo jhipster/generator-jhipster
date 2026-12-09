@@ -361,7 +361,12 @@ type BaseApplicationAddedEntityProperties = {
    * `<frontendAppName>.<entityAlertName>.created`: the same for every backend.
    */
   entityAlertName: string;
+  /**
+   * The authorities writing the entity, separated by commas: ROLE_USER when it declares none (ROLE_ADMIN for an entity of
+   * the administration), none when it declares an empty one, an authenticated user being enough.
+   */
   entityAuthority?: string;
+  /** The authorities reading the entity besides the writing ones, separated by commas: none when it declares an empty one. */
   entityReadAuthority?: string;
 
   builtIn?: boolean;
@@ -459,7 +464,7 @@ export const mutateEntity = {
   entityNamePluralizedAndSpinalCased: ({ name }) => kebabCase(pluralize(name, { force: false })),
   entityInstance: ({ name }) => lowerFirst(name),
   entityInstancePlural: ({ entityNamePlural }) => lowerFirst(entityNamePlural),
-  entityAuthority: ({ adminEntity }) => (adminEntity ? 'ROLE_ADMIN' : undefined),
+  entityAuthority: ({ adminEntity }) => (adminEntity ? 'ROLE_ADMIN' : 'ROLE_USER'),
   entityAlertName: ({ clientRootFolder, skipUiGrouping, entityClass, entityInstance }) =>
     clientRootFolder && !skipUiGrouping ? camelCase(`${clientRootFolder}${entityClass}`) : entityInstance,
 

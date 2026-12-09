@@ -24,6 +24,7 @@ import { isFileStateModified } from 'mem-fs-editor/state';
 import { clientFrameworkTypes, fieldTypes } from '../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/generator.ts';
+import { getEntityAuthorities } from '../base-application/support/index.ts';
 import type { Field } from '../base-application/types.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
 import {
@@ -420,13 +421,13 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
         const formRelationships = entity.relationships.filter(
           relationship => relationship.persistableRelationship && !relationship.otherEntity.embedded,
         );
-        // The authorities of the routes, like Angular: ROLE_USER when the entity declares none.
-        const asAuthorities = (authorities: string[]): string =>
-          (authorities.length > 0 ? authorities : ['ROLE_USER']).map(authority => `'${authority}'`).join(', ');
+        // The authorities of the routes, unset when they ask for none.
+        const asAuthorities = (authorities: string[]): string | undefined =>
+          authorities.length > 0 ? authorities.map(authority => `'${authority}'`).join(', ') : undefined;
+        const { authorities, readAuthorities } = getEntityAuthorities(entity);
         mutateDefaults(entity, {
-          entityVueAuthorities: () => asAuthorities(entity.entityAuthority?.split(',') ?? []),
-          entityVueReadAuthorities: () =>
-            asAuthorities([...(entity.entityAuthority?.split(',') ?? []), ...(entity.entityReadAuthority?.split(',') ?? [])]),
+          entityVueAuthorities: () => asAuthorities(authorities),
+          entityVueReadAuthorities: () => asAuthorities(readAuthorities),
           entityClientFields: () =>
             this.generateEntityClientFields(
               entity.primaryKey,

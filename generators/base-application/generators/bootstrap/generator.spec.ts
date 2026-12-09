@@ -77,6 +77,43 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with entities of an older version', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
+          { name: 'Bar', annotations: { changelogDate: '20200101000200', entityAuthority: 'ROLE_EDITOR' }, fields: [] } as any,
+        ])
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.5.0' } } })
+        .commitFiles()
+        .withSkipWritingPriorities();
+    });
+
+    it('should keep an entity declaring no authority for an authenticated user only', () => {
+      result.assertJsonFileContent('.jhipster/Foo.json', { annotations: { entityAuthority: '' } });
+    });
+
+    it('should keep the authority an entity declares', () => {
+      result.assertJsonFileContent('.jhipster/Bar.json', { annotations: { entityAuthority: 'ROLE_EDITOR' } });
+    });
+  });
+
+  describe('with an entity of a new application', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
+        ])
+        .withSkipWritingPriorities();
+    });
+
+    it('should declare no authority, ROLE_USER being the default', () => {
+      result.assertNoFileContent('.jhipster/Foo.json', 'entityAuthority');
+    });
+  });
+
   describe('with relationships written by an older version', () => {
     const publisher = {
       relationshipName: 'publisher',

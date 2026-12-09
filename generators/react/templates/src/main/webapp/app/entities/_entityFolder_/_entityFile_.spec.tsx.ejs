@@ -100,8 +100,9 @@ const sampleWithoutContentType = {
 };
 <%_ } _%>
 
-// A user with the authority of every route of the entity, unless other ones are given.
-const renderPage = (path = '', authorities = [<%- entityReactAuthorities %>]) =>
+// A user with the authorities of every route of the entity, unless other ones are given: an entity without authorities only
+// asks for an authenticated user, who has some authority.
+const renderPage = (path = '', authorities = [<%- entityReactReadAuthorities ?? entityReactAuthorities ?? "'ROLE_USER'" %>]) =>
   renderWithStore(
     <Routes>
       <Route path={`${page}/*`} element={<<%- entityReactName %>Routes />} />
@@ -199,20 +200,36 @@ describe('<%- entityReactName %> screens', () => {
 
 <%_ } _%>
   describe('authorities', () => {
+<%_ if (entityReactReadAuthorities) { _%>
     it('should refuse the list to a user without the authorities of the entity', () => {
       const { container } = renderPage('', ['ROLE_NONE']);
 
       expect(container.querySelector('.insufficient-authority')).not.toBeNull();
       expect(heading()).toBeNull();
     });
+<%_ } else { _%>
+    it('should show the list to an authenticated user of any authority', () => {
+      const { container } = renderPage('', ['ROLE_NONE']);
+
+      expect(container.querySelector('.insufficient-authority')).toBeNull();
+    });
+<%_ } _%>
 <%_ if (!readOnly) { _%>
 
+  <%_ if (entityReactAuthorities) { _%>
     it('should refuse the form to a user without the authorities changing the entity', () => {
       const { container } = renderPage('/new', ['ROLE_NONE']);
 
       expect(container.querySelector('.insufficient-authority')).not.toBeNull();
       expect(document.querySelector('#save-entity')).toBeNull();
     });
+  <%_ } else { _%>
+    it('should show the form to an authenticated user of any authority', () => {
+      const { container } = renderPage('/new', ['ROLE_NONE']);
+
+      expect(container.querySelector('.insufficient-authority')).toBeNull();
+    });
+  <%_ } _%>
 <%_ } _%>
   });
 

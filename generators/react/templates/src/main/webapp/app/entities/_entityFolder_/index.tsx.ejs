@@ -29,12 +29,16 @@ import <%- entityReactName %>Detail from './<%- entityFileName %>-detail';
 import <%- entityReactName %>Update from './<%- entityFileName %>-update';
 <%_ } _%>
 
-// The authorities of the routes reading the entity<%- readOnly ? '' : ', and of the ones changing it' %>.
+<%_ if (entityReactReadAuthorities) { _%>
+// The authorities of the routes reading the entity.
 const readAuthorities = [<%- entityReactReadAuthorities %>];
-<%_ if (!readOnly) { _%>
-const authorities = [<%- entityReactAuthorities %>];
-<%_ } _%>
 
+<%_ } _%>
+<%_ if (!readOnly && entityReactAuthorities) { _%>
+// The authorities of the routes changing the entity.
+const authorities = [<%- entityReactAuthorities %>];
+
+<%_ } _%>
 const <%- entityReactName %>Routes = () => (
   <>
     <PageTitle title={translate('<%- i18nKeyPrefix %>.home.title')} />
@@ -42,7 +46,7 @@ const <%- entityReactName %>Routes = () => (
       <Route
         index
         element={
-          <PrivateRoute hasAnyAuthorities={readAuthorities}>
+          <PrivateRoute<%- entityReactReadAuthorities ? ' hasAnyAuthorities={readAuthorities}' : '' %>>
             <<%- entityReactName %> />
           </PrivateRoute>
         }
@@ -51,7 +55,7 @@ const <%- entityReactName %>Routes = () => (
       <Route
         path="new"
         element={
-          <PrivateRoute hasAnyAuthorities={authorities}>
+          <PrivateRoute<%- entityReactAuthorities ? ' hasAnyAuthorities={authorities}' : '' %>>
             <<%- entityReactName %>Update />
           </PrivateRoute>
         }
@@ -61,7 +65,7 @@ const <%- entityReactName %>Routes = () => (
         <Route
           index
           element={
-            <PrivateRoute hasAnyAuthorities={readAuthorities}>
+            <PrivateRoute<%- entityReactReadAuthorities ? ' hasAnyAuthorities={readAuthorities}' : '' %>>
               <<%- entityReactName %>Detail />
             </PrivateRoute>
           }
@@ -70,7 +74,7 @@ const <%- entityReactName %>Routes = () => (
         <Route
           path="edit"
           element={
-            <PrivateRoute hasAnyAuthorities={authorities}>
+            <PrivateRoute<%- entityReactAuthorities ? ' hasAnyAuthorities={authorities}' : '' %>>
               <<%- entityReactName %>Update />
             </PrivateRoute>
           }

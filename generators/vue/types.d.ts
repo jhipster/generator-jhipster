@@ -46,9 +46,9 @@ export type Field = ClientField & {
 };
 
 export interface Entity<F extends ClientField = Field, R extends ClientRelationship = ClientRelationship> extends ClientEntity<F, R> {
-  /** The authorities of the routes that change the entity, as a list of string literals. */
+  /** The authorities of the routes that change the entity, as a list of string literals, unset when they ask for none. */
   entityVueAuthorities?: string;
-  /** The authorities of the routes that read the entity, as a list of string literals. */
+  /** The authorities of the routes that read the entity, as a list of string literals, unset when they ask for none. */
   entityVueReadAuthorities?: string;
   /** Whether a field of the update form is an Instant or a ZonedDateTime. */
   vueFormTimeFields?: boolean;

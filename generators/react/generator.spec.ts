@@ -357,6 +357,7 @@ describe(`generator - ${clientFramework}`, () => {
             annotations: { entityAuthority: 'ROLE_EDITOR', entityReadAuthority: 'ROLE_VIEWER' },
             fields: [{ fieldName: 'name', fieldType: 'String' }],
           },
+          { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
         ]);
     });
 
@@ -372,6 +373,10 @@ describe(`generator - ${clientFramework}`, () => {
         entityReactAuthorities: "'ROLE_USER'",
         entityReactReadAuthorities: "'ROLE_USER'",
       });
+    });
+
+    it('should prepare no authorities for the routes of an entity declaring empty ones', () => {
+      expect(runResult.entities!.Open).toMatchObject({ entityReactAuthorities: undefined, entityReactReadAuthorities: undefined });
     });
   });
 
