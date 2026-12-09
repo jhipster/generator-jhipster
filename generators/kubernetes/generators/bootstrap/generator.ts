@@ -183,7 +183,7 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
             deployment.entryPort = appConfig.composePort!;
             if (deployment.keycloakSecrets === undefined && appConfig.authenticationTypeOauth2) {
               faker.seed(stringHashCode(appConfig.baseName));
-              deployment.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
+              deployment.keycloakSecrets = Array.from({ length: 6 }, () => faker.string.uuid());
             }
             const host =
               deployment.ingressDomain ?
