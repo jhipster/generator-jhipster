@@ -226,25 +226,31 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
-  describe('with the spring-boot backend type', () => {
-    before(async () => {
-      await helpers.runJHipster(generator).withJHipsterConfig({ backendType: 'spring-boot' }).withSkipWritingPriorities();
-    });
+  for (const backendType of ['spring-boot', 'java']) {
+    describe(`with the ${backendType} backend type`, () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({ backendType }).withSkipWritingPriorities();
+      });
 
-    it('should prepare the Java backend type', () => {
-      const { backendType, backendTypeSpringBoot } = result.application!;
-      expect({ backendType, backendTypeSpringBoot }).toEqual({ backendType: 'Java', backendTypeSpringBoot: true });
-    });
+      it('should keep the backend type and prepare it as Spring Boot', () => {
+        const { backendType: preparedBackendType, backendTypeSpringBoot, backendTypeJavaAny } = result.application!;
+        expect({ backendType: preparedBackendType, backendTypeSpringBoot, backendTypeJavaAny }).toEqual({
+          backendType,
+          backendTypeSpringBoot: true,
+          backendTypeJavaAny: true,
+        });
+      });
 
-    it('should prepare the domain, persistence and REST layers of the Authority entity', () => {
-      const { entityDomainLayer, entityPersistenceLayer, entityRestLayer } = result.entities!.Authority as SpringBootEntity;
-      expect({ entityDomainLayer, entityPersistenceLayer, entityRestLayer }).toEqual({
-        entityDomainLayer: true,
-        entityPersistenceLayer: true,
-        entityRestLayer: true,
+      it('should prepare the domain, persistence and REST layers of the Authority entity', () => {
+        const { entityDomainLayer, entityPersistenceLayer, entityRestLayer } = result.entities!.Authority as SpringBootEntity;
+        expect({ entityDomainLayer, entityPersistenceLayer, entityRestLayer }).toEqual({
+          entityDomainLayer: true,
+          entityPersistenceLayer: true,
+          entityRestLayer: true,
+        });
       });
     });
-  });
+  }
 
   it('should generate an application of the spring-boot backend type', async () => {
     await helpers.runJHipster('app').withJHipsterConfig({ skipClient: true, backendType: 'spring-boot' });

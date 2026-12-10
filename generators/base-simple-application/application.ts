@@ -109,7 +109,8 @@ export const mutateApplicationPreparing = {
   commandName: undefined,
 
   backendType: finalizeDefault(() => 'Java'),
-  backendTypeSpringBoot: ({ backendType }) => backendType === 'Java',
+  // The server generator composes Spring Boot for these backend types, whatever their letter case.
+  backendTypeSpringBoot: ({ backendType }) => ['spring-boot', 'java'].includes(backendType.toLowerCase()),
   backendTypeJavaAny: finalizeDefault(
     ({ backendTypeSpringBoot }: BaseSimpleApplicationPreparingAddedApplicationProperties) => backendTypeSpringBoot,
   ),
