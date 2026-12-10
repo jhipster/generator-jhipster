@@ -113,6 +113,27 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with an entity of 10.0.0-beta.0, a version main shares with the prerelease', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
+        ])
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '10.0.0-beta.0' } } })
+        .commitFiles()
+        .withSkipWritingPriorities();
+    });
+
+    it('should not migrate an entity declaring no authority', () => {
+      result.assertNoFileContent('.jhipster/Foo.json', 'entityAuthority');
+    });
+
+    it('should prepare the ROLE_USER default', () => {
+      expect(result.entities!.Foo).toMatchObject({ entityAuthority: 'ROLE_USER' });
+    });
+  });
+
   describe('with an entity of a new application', () => {
     before(async () => {
       await helpers
