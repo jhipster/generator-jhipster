@@ -181,15 +181,14 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
   }
 
   async commitTask() {
+    // The transforms the generators add to the commit apply whatever its destination: the disk, the archive or the parent.
+    const transforms: FileTransform<MemFsEditorFile>[] = this.env.findFeature('commitTransformFactory').flatMap(({ feature }) => feature());
     if (this.deferCommit) {
-      await this.deferSharedFs();
+      await this.deferSharedFs(...transforms);
     } else if (this.exportApplication) {
-      await this.exportSharedFs();
+      await this.exportSharedFs(...transforms);
     } else {
-      await this.commitSharedFs(
-        { refresh: this.refreshOnCommit },
-        ...this.env.findFeature('commitTransformFactory').flatMap(({ feature }) => feature()),
-      );
+      await this.commitSharedFs({ refresh: this.refreshOnCommit }, ...transforms);
     }
     this.logLateTemplates();
   }
@@ -219,9 +218,9 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
    * attacker-controlled paths onto the host filesystem: every generated path becomes a zip entry (data),
    * not a real file write.
    */
-  async exportSharedFs() {
+  async exportSharedFs(...transforms: FileTransform<MemFsEditorFile>[]) {
     const entries: Record<string, Uint8Array> = {};
-    await this.commitSharedFs({ exportFiles: entries });
+    await this.commitSharedFs({ exportFiles: entries }, ...transforms);
     const archivePath = this.destinationPath('export-application.zip');
     await writeFile(archivePath, zipSync(entries));
     this.log.ok(`application exported to ${archivePath} (${Object.keys(entries).length} files)`);
@@ -233,8 +232,8 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
    * A parent generator running the application in a child environment (`jhipster jdl` with multiple applications) then
    * copies the pending files to its own mem-fs and exports them along with the rest of the workspace.
    */
-  async deferSharedFs() {
-    await this.commitSharedFs({ defer: true });
+  async deferSharedFs(...transforms: FileTransform<MemFsEditorFile>[]) {
+    await this.commitSharedFs({ defer: true }, ...transforms);
   }
 
   /**
