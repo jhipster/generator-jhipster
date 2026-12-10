@@ -79,6 +79,11 @@ type BuildJHipsterOptions = Partial<BuildCommands> & {
   blueprints?: Record<string, string>;
   lookups?: LookupOptions[];
   devBlueprintPath?: string;
+  /**
+   * The command line arguments, `process.argv` by default; the cli prepares its environment from them (the blueprint
+   * options, `--disable-blueprints`).
+   */
+  argv?: string[];
 };
 
 export const printJHipsterLogo = () => {
@@ -376,6 +381,7 @@ export const buildJHipster = async ({
   commands,
   devBlueprintPath,
   env,
+  argv = process.argv,
   ...buildOptions
 }: BuildJHipsterOptions = {}) => {
   createEnvBuilder ??= async (options, prepareOptions) =>
@@ -383,7 +389,7 @@ export const buildJHipster = async ({
   if (env) {
     commands = { ...SUB_GENERATORS, ...commands };
   } else {
-    envBuilder ??= await createEnvBuilder(undefined, { disableBlueprints: shouldDisableBlueprints() });
+    envBuilder ??= await createEnvBuilder(undefined, { argv, disableBlueprints: shouldDisableBlueprints(argv) });
     env ??= envBuilder.getEnvironment();
     commands = { ...SUB_GENERATORS, ...(await envBuilder.getBlueprintCommands()), ...commands };
   }
@@ -400,9 +406,9 @@ export const buildJHipster = async ({
   return program;
 };
 
-export const runJHipster = async (args: { argv?: string[] } & BuildJHipsterOptions = {}) => {
+export const runJHipster = async (args: BuildJHipsterOptions = {}) => {
   const { argv = process.argv, ...buildJHipsterOptions } = args;
-  const jhipsterProgram = await buildJHipster(buildJHipsterOptions);
+  const jhipsterProgram = await buildJHipster({ ...buildJHipsterOptions, argv });
   return jhipsterProgram.parseAsync(argv);
 };
 

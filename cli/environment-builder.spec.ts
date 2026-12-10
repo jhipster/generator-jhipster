@@ -206,6 +206,51 @@ describe('cli - EnvironmentBuilder', () => {
       });
     });
 
+    describe('when blueprints were passed by command with an equals sign', () => {
+      let oldArgv: string[];
+      let blueprintsWithVersion: typeof envBuilder._blueprintsWithVersion;
+
+      before(async () => {
+        await helpers.prepareTemporaryDir();
+        oldArgv = process.argv;
+        process.argv = ['--blueprints=vuejs,dotnet', '--global-blueprints=kotlin@1.0.0'];
+        assert(!fs.existsSync('.yo-rc.json'));
+      });
+      after(() => {
+        process.argv = oldArgv;
+      });
+      beforeEach(() => {
+        blueprintsWithVersion = envBuilder._blueprintsWithVersion;
+      });
+
+      it('returns the blueprints of both options', () => {
+        expect(blueprintsWithVersion).toEqual({
+          'generator-jhipster-vuejs': undefined,
+          'generator-jhipster-dotnet': undefined,
+          'generator-jhipster-kotlin': '1.0.0',
+        });
+      });
+    });
+
+    describe('when the blueprints option is the last argument, without a value', () => {
+      let oldArgv: string[];
+
+      before(async () => {
+        await helpers.prepareTemporaryDir();
+        oldArgv = process.argv;
+        process.argv = ['node', 'jhipster', 'app', '--blueprints'];
+        assert(!fs.existsSync('.yo-rc.json'));
+      });
+      after(() => {
+        process.argv = oldArgv;
+      });
+
+      it('prepares an environment without blueprints', async () => {
+        const builder = await EnvironmentBuilder.create().prepare();
+        expect(builder._blueprintsWithVersion).toEqual({});
+      });
+    });
+
     describe('when there are no blueprints on .yo-rc.json', () => {
       let blueprintsWithVersion: typeof envBuilder._blueprintsWithVersion;
 

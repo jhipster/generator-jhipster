@@ -17,11 +17,12 @@
  * limitations under the License.
  */
 
-import { beforeEach, describe, expect, it } from 'expect-node';
+import { beforeEach, describe, exnode, expect, it } from 'expect-node';
 
-import { createProgram, shouldDisableBlueprints } from './program.ts';
+import EnvironmentBuilder from './environment-builder.ts';
+import { createProgram, runJHipster, shouldDisableBlueprints } from './program.ts';
 
-import { defaultHelpers as helpers } from '#testing';
+import { createBlueprintFiles, defaultHelpers as helpers } from '#testing';
 
 describe('cli - program', () => {
   beforeEach(async () => {
@@ -69,6 +70,51 @@ describe('cli - program', () => {
     it('when executing with --no-skip-yo-resolve should set insight to false', async () => {
       const command = await createProgram().parseAsync(['jhipster', 'jhipster', '--no-skip-yo-resolve']);
       expect(command.opts().skipYoResolve).toBe(false);
+    });
+  });
+
+  describe('runJHipster', () => {
+    /** The options the command gives to its generator; installing a blueprint from npm fails. */
+    const optionsOf = async (argv: string[]) => {
+      const run = exnode.fn<EnvironmentBuilder['env']['run']>(() => Promise.resolve());
+      await runJHipster({
+        argv,
+        program: createProgram().exitOverride(),
+        silent: true,
+        createEnvBuilder: async (envOptions, prepareOptions) => {
+          const envBuilder = EnvironmentBuilder.create(envOptions);
+          Object.assign(envBuilder.getEnvironment(), { run, installLocalGenerators: () => Promise.reject(new Error('install')) });
+          return envBuilder.prepare(prepareOptions);
+        },
+      });
+      expect(run).toHaveBeenCalledTimes(1);
+      return run.mock.calls[0][1];
+    };
+
+    describe('with an installed blueprint', () => {
+      beforeEach(async () => {
+        await helpers
+          .prepareTemporaryDir()
+          .withFiles(createBlueprintFiles('generator-jhipster-foo', { generator: ['app'] }))
+          .commitFiles();
+      });
+
+      for (const blueprintsArgv of [['--blueprints', 'foo'], ['--blueprints=foo']]) {
+        it(`should give the blueprint of ${blueprintsArgv.join(' ')} to the generator`, async () => {
+          expect(await optionsOf(['node', 'jhipster', 'app', ...blueprintsArgv])).toMatchObject({ blueprints: 'generator-jhipster-foo' });
+        });
+      }
+    });
+
+    it('should not install the blueprints of .yo-rc.json with --disable-blueprints', async () => {
+      await helpers
+        .prepareTemporaryDir()
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { blueprints: [{ name: 'generator-jhipster-foo' }] } } })
+        .commitFiles();
+      expect(await optionsOf(['node', 'jhipster', 'app', '--disable-blueprints'])).toMatchObject({
+        blueprints: '',
+        disableBlueprints: true,
+      });
     });
   });
 });
