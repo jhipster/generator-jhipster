@@ -151,6 +151,9 @@ exports[`generator - common:bootstrap bootstrapping default config should prepar
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": Any<Object>,
   "userManagement": Any<Object>,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "websocket": "no",
   "websocketAny": false,
 }

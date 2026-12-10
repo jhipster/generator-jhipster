@@ -148,6 +148,11 @@
             <small class="form-text text-danger"
             >__jhiTranslateTag__('global.messages.validate.newpassword.maxlength')</small>
           }
+
+          @if (!passwordRef.getError('maxLength') && passwordRef.getError('maxLengthBytes')) {
+            <small class="form-text text-danger"
+            >__jhiTranslateValidationTag__('entity.validation.maxbytes', { "max": <%- userPasswordMaxBytes %> })</small>
+          }
           </div>
         }
 
@@ -182,6 +187,11 @@
           @if (confirmPasswordRef.getError('maxLength')) {
             <small class="form-text text-danger"
             >__jhiTranslateTag__('global.messages.validate.confirmpassword.maxlength')</small>
+          }
+
+          @if (!confirmPasswordRef.getError('maxLength') && confirmPasswordRef.getError('maxLengthBytes')) {
+            <small class="form-text text-danger"
+            >__jhiTranslateValidationTag__('entity.validation.maxbytes', { "max": <%- userPasswordMaxBytes %> })</small>
           }
 
           @if (confirmPasswordRef.getError('dontMatch')) {

@@ -111,6 +111,8 @@
       "maxlength": "Dit veld kan niet langer zijn dan {{max}} tekens.",
       "min": "Dit veld moet minstens {{min}} zijn.",
       "max": "Dit veld kan niet langer zijn dan {{max}}.",
+      "minbytes": "Dit veld moet minstens {{min}} bytes lang zijn.",
+      "maxbytes": "Dit veld kan niet meer dan {{max}} bytes lang zijn.",
       "pattern": "Dit veld zou het patroon moeten volgen {{pattern}}.",
       "number": "Dit veld zou een getal moeten zijn.",
       "datetimelocal": "Dit veld zou een datum en tijd moeten zijn.",

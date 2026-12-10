@@ -673,7 +673,7 @@ class AccountResourceIT {
 <%_ } _%>
         userRepository.save<%- databaseTypeSql && !reactive ? 'AndFlush' : '' %>(user)<%- reactive ? '.block()' : '' %>;
 
-        String newPassword = RandomStringUtils.insecure().next(ManagedUserVM.PASSWORD_MAX_LENGTH + 1);
+        String newPassword = RandomStringUtils.insecure().next(ManagedUserVM.PASSWORD_MAX_BYTES + 1);
 
 <%_ if (reactive) { _%>
         accountWebTestClient
@@ -701,6 +701,56 @@ class AccountResourceIT {
         assertThat(updatedUser.getPassword()).isEqualTo(user.getPassword());
 
         userService.deleteUser("change-password-too-long")<%- reactorBlock %>;
+    }
+
+    @Test
+<%_ if (databaseTypeSql && !reactive) { _%>
+    @Transactional
+<%_ } _%>
+    @WithMockUser("change-password-too-long-in-bytes")
+    void testChangePasswordTooLongInBytes() throws Exception {
+        <%- user.persistClass %> user = new <%- user.persistClass %>();
+<%_ if (databaseTypeCassandra) { _%>
+        user.setId(UUID.randomUUID().toString());
+<%_ } _%>
+        String currentPassword = RandomStringUtils.insecure().nextAlphanumeric(60);
+        user.setPassword(passwordEncoder.encode(currentPassword));
+        user.setLogin("change-password-too-long-in-bytes");
+        user.setEmail("change-password-too-long-in-bytes@example.com");
+<%_ if (databaseTypeSql && reactive) { _%>
+        user.setCreatedBy(Constants.SYSTEM);
+<%_ } _%>
+        userRepository.save<%- databaseTypeSql && !reactive ? 'AndFlush' : '' %>(user)<%- reactive ? '.block()' : '' %>;
+
+        // 37 characters but 74 UTF-8 bytes: BCrypt accepts at most 72.
+        String newPassword = "\u00E9".repeat(37);
+
+<%_ if (reactive) { _%>
+        accountWebTestClient
+            .post()
+            .uri("/api/account/change-password")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(new PasswordChangeDTO(currentPassword, newPassword)))
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+<%_ } else { _%>
+        restAccountMockMvc
+            .perform(
+                post("/api/account/change-password")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(new PasswordChangeDTO(currentPassword, newPassword)))
+  <%_ if (serverUsesCsrf) { _%>
+                    .with(csrf())
+  <%_ } _%>
+            )
+            .andExpect(status().isBadRequest());
+<%_ } _%>
+
+        <%- user.persistClass %> updatedUser = userRepository.findOneByLogin("change-password-too-long-in-bytes")<%- reactiveBlockOrElseNull %>;
+        assertThat(updatedUser.getPassword()).isEqualTo(user.getPassword());
+
+        userService.deleteUser("change-password-too-long-in-bytes")<%- reactorBlock %>;
     }
 
     @Test
@@ -1179,6 +1229,54 @@ class AccountResourceIT {
         assertThat(passwordEncoder.matches(keyAndPassword.getNewPassword(), updatedUser.getPassword())).isFalse();
 
         userService.deleteUser("finish-password-reset-too-small")<%- reactorBlock %>;
+    }
+
+    @Test
+<%_ if (databaseTypeSql && !reactive) { _%>
+    @Transactional
+<%_ } _%>
+    void testFinishPasswordResetTooLongInBytes() throws Exception {
+        <%- user.persistClass %> user = new <%- user.persistClass %>();
+<%_ if (databaseTypeCassandra) { _%>
+        user.setId(UUID.randomUUID().toString());
+<%_ } _%>
+        user.setPassword(RandomStringUtils.insecure().nextAlphanumeric(60));
+        user.setLogin("finish-password-reset-too-long-in-bytes");
+        user.setEmail("finish-password-reset-too-long-in-bytes@example.com");
+        user.setResetDate(Instant.now().plusSeconds(60));
+        user.setResetKey("reset key");
+<%_ if (databaseTypeSql && reactive) { _%>
+        user.setCreatedBy(Constants.SYSTEM);
+<%_ } _%>
+        userRepository.save<%- databaseTypeSql && !reactive ? 'AndFlush' : '' %>(user)<%- reactive ? '.block()' : '' %>;
+
+        KeyAndPasswordVM keyAndPassword = new KeyAndPasswordVM();
+        keyAndPassword.setKey(user.getResetKey());
+        // 37 characters but 74 UTF-8 bytes: BCrypt accepts at most 72.
+        keyAndPassword.setNewPassword("\u00E9".repeat(37));
+
+<%_ if (reactive) { _%>
+        accountWebTestClient
+            .post()
+            .uri("/api/account/reset-password/finish")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(keyAndPassword))
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+<%_ } else { _%>
+        restAccountMockMvc.perform(
+            post("/api/account/reset-password/finish")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsBytes(keyAndPassword))<% if (serverUsesCsrf) { %>
+                .with(csrf())<% } %>)
+            .andExpect(status().isBadRequest());
+<%_ } _%>
+
+        <%- user.persistClass %> updatedUser = userRepository.findOneByLogin(user.getLogin())<%- reactiveBlockOrElseNull %>;
+        assertThat(passwordEncoder.matches(keyAndPassword.getNewPassword(), updatedUser.getPassword())).isFalse();
+
+        userService.deleteUser("finish-password-reset-too-long-in-bytes")<%- reactorBlock %>;
     }
 
     @Test

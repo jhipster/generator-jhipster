@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Col, Row } from 'react-bootstrap';
 import { ValidatedField, ValidatedForm } from 'app/shared/form/validated-form';
 import { isEmail } from 'app/shared/form/validators';
+import { utf8ByteLength } from 'app/shared/jhipster/data-utils';
 import { Translate, translate } from 'app/shared/language/translate';
 import { Link } from 'react-router';
 
@@ -119,8 +120,11 @@ export const RegisterPage = () => {
               onChange={updatePassword}
               validate={{
                 required: { value: true, message: translate('global.messages.validate.newpassword.required') },
-                minLength: { value: 4, message: translate('global.messages.validate.newpassword.minlength') },
-                maxLength: { value: 50, message: translate('global.messages.validate.newpassword.maxlength') },
+                minLength: { value: <%- userPasswordMinLength %>, message: translate('global.messages.validate.newpassword.minlength') },
+                maxLength: { value: <%- userPasswordMaxLength %>, message: translate('global.messages.validate.newpassword.maxlength') },
+                validate: v =>
+                  utf8ByteLength(v) <= <%- userPasswordMaxBytes %> ||
+                  translate('entity.validation.maxbytes', { max: <%- userPasswordMaxBytes %> }),
               }}
               data-cy="firstPassword"
             />
@@ -132,9 +136,14 @@ export const RegisterPage = () => {
               type="password"
               validate={{
                 required: { value: true, message: translate('global.messages.validate.confirmpassword.required') },
-                minLength: { value: 4, message: translate('global.messages.validate.confirmpassword.minlength') },
-                maxLength: { value: 50, message: translate('global.messages.validate.confirmpassword.maxlength') },
-                validate: v => v === password || translate('global.messages.error.dontmatch'),
+                minLength: { value: <%- userPasswordMinLength %>, message: translate('global.messages.validate.confirmpassword.minlength') },
+                maxLength: { value: <%- userPasswordMaxLength %>, message: translate('global.messages.validate.confirmpassword.maxlength') },
+                validate(v) {
+                  if (utf8ByteLength(v) > <%- userPasswordMaxBytes %>) {
+                    return translate('entity.validation.maxbytes', { max: <%- userPasswordMaxBytes %> });
+                  }
+                  return v === password || translate('global.messages.error.dontmatch');
+                },
               }}
               data-cy="secondPassword"
             />
