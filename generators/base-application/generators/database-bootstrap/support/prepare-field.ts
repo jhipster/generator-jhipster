@@ -37,7 +37,7 @@ export function prepareFieldColumnForDatabase({
   field,
   log,
 }: {
-  application: { jhiTablePrefix?: string; databaseType?: string; prodDatabaseType?: string };
+  application: { jhiTablePrefix?: string; databaseType?: string; prodDatabaseType?: string; skipCheckLengthOfIdentifier?: boolean };
   entity: DatabaseEntity;
   field: DatabaseField;
   log: { warn: (message: string) => void };
@@ -69,6 +69,7 @@ export function prepareFieldColumnForDatabase({
   if (field.unique) {
     field.uniqueConstraintName = getUXConstraintName(entity.entityTableName, field.columnName, {
       prodDatabaseType: application.prodDatabaseType,
+      skipCheckLengthOfIdentifier: application.skipCheckLengthOfIdentifier,
     }).value;
   }
 }
