@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Ein neues Passwort wird benötigt.",
-          "minlength": "Das neue Passwort muss mindestens 4 Zeichen lang sein",
-          "maxlength": "Das neue Passwort darf nicht länger als 50 Zeichen sein",
+          "minlength": "Das neue Passwort muss mindestens {{ min }} Zeichen lang sein",
+          "maxlength": "Das neue Passwort darf nicht länger als {{ max }} Zeichen sein",
           "strength": "Passwortstärke:"
         },
         "confirmpassword": {
           "required": "Sie müssen das Passwort bestätigen.",
-          "minlength": "Das bestätigte Passwort muss mindestens 4 Zeichen lang sein",
-          "maxlength": "Das bestätigte Passwort darf nicht länger als 50 Zeichen sein"
+          "minlength": "Das bestätigte Passwort muss mindestens {{ min }} Zeichen lang sein",
+          "maxlength": "Das bestätigte Passwort darf nicht länger als {{ max }} Zeichen sein"
         },
         "email": {
           "required": "Ihre Email Adresse wird benötigt.",

@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Salasana on pakollinen.",
-          "minlength": "Salasanan tulee olla vähintään 4 merkin pituinen.",
-          "maxlength": "Salasana ei voi olla pitempi kuin 50 merkkiä.",
+          "minlength": "Salasanan tulee olla vähintään {{ min }} merkin pituinen.",
+          "maxlength": "Salasana ei voi olla pitempi kuin {{ max }} merkkiä.",
           "strength": "Salasanan vahvuus:"
         },
         "confirmpassword": {
           "required": "Salasana on pakollinen.",
-          "minlength": "Salasanan tulee olla vähintään 4 merkin pituinen.",
-          "maxlength": "Salasana ei voi olla pitempi kuin 50 merkkiä."
+          "minlength": "Salasanan tulee olla vähintään {{ min }} merkin pituinen.",
+          "maxlength": "Salasana ei voi olla pitempi kuin {{ max }} merkkiä."
         },
         "email": {
           "required": "Sähköposti on pakollinen.",

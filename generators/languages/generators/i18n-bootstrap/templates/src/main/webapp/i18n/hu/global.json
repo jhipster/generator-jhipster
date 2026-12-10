@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "A jelszó kötelező.",
-          "minlength": "A jelszó legalább 4 karakterből kell, hogy álljon",
-          "maxlength": "A jelszó nem lehet hosszabb mint 50 karakter",
+          "minlength": "A jelszó legalább {{ min }} karakterből kell, hogy álljon",
+          "maxlength": "A jelszó nem lehet hosszabb mint {{ max }} karakter",
           "strength": "A jelszó bonyolultsága:"
         },
         "confirmpassword": {
           "required": "A jelszó megerősítés kötelező.",
-          "minlength": "A jelszó megerősítés legalább 4 betűből kell, hogy álljon",
-          "maxlength": "A jelszó megerősítés nem lehet hosszabb mint 50 betű"
+          "minlength": "A jelszó megerősítés legalább {{ min }} betűből kell, hogy álljon",
+          "maxlength": "A jelszó megerősítés nem lehet hosszabb mint {{ max }} betű"
         },
         "email": {
           "required": "Az email cím kötelező.",
