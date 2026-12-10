@@ -116,7 +116,8 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
                 this.editFile(gradleFile, addGradleDependenciesCallback((source as any)._gradleDependencies.sort(sortDependencies)));
                 source._gradleDependencies = [];
               },
-              taskName: '_persiteGradleDependencies',
+              // Once per folder: a task whose name is already queued is dropped, and the environment may run several applications.
+              taskName: `${this.destinationRoot()}#_persiteGradleDependencies`,
               once: true,
               queueName: PRE_CONFLICTS_QUEUE,
             });
