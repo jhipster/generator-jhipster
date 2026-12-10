@@ -361,6 +361,16 @@ describe(`generator - ${generator}`, () => {
         .withOptions({ skipChecks: false });
       await expect(run).resolves.toBeDefined();
     });
+
+    it('should accept the entity of an application without a server', async () => {
+      const run = helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipServer: true }, [readonlyRequiredEntity()])
+        .withSkipWritingPriorities()
+        .withMockedJHipsterGenerators()
+        .withOptions({ skipChecks: false });
+      await expect(run).resolves.toBeDefined();
+    });
   });
 
   describe('with an entity that has a readonly field that is unique', () => {
@@ -407,6 +417,16 @@ describe(`generator - ${generator}`, () => {
       const run = helpers
         .runJHipster(generator)
         .withJHipsterConfig({ reactive: true }, [readonlyUniqueEntity()])
+        .withSkipWritingPriorities()
+        .withMockedJHipsterGenerators()
+        .withOptions({ skipChecks: false });
+      await expect(run).resolves.toBeDefined();
+    });
+
+    it('should accept the entity of an application without a server', async () => {
+      const run = helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipServer: true }, [readonlyUniqueEntity()])
         .withSkipWritingPriorities()
         .withMockedJHipsterGenerators()
         .withOptions({ skipChecks: false });

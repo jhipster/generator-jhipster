@@ -88,7 +88,7 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
 
         // A JPA readonly field is stored at neither insert nor update, so its column cannot keep a required or unique
         // constraint.
-        const jpaDatabase = application.databaseType === SQL && !application.reactive;
+        const jpaDatabase = !application.skipServer && application.databaseType === SQL && !application.reactive;
 
         entityConfig.fields!.forEach((field: CommonField) => {
           const { fieldName, fieldType, fieldValidateRules } = field;
