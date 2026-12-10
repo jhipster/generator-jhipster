@@ -17,7 +17,9 @@
  * limitations under the License.
  */
 import { before, describe, expect, fn, it } from 'expect-node';
-import { basename } from 'node:path';
+import { readdirSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, sep } from 'node:path';
 
 import { simpleGit } from 'simple-git';
 
@@ -208,6 +210,38 @@ describe(`generator - ${generator}`, () => {
         ],
         expect.any(Object),
       );
+    });
+  });
+
+  describe('cleanUp', () => {
+    let destinationRoot: string;
+
+    before(async () => {
+      await helpers
+        .prepareTemporaryDir()
+        .withFiles({
+          '.gitignore': '.idea/\n.settings/\n/target/\n*.iml\n',
+          '.idea/workspace.xml': '<project/>',
+          '.idea/codeStyles/codeStyleConfig.xml': '<component/>',
+          '.settings/org.eclipse.core.resources.prefs': 'eclipse.preferences.version=1',
+          'target/classes/application.yml': 'spring:',
+          'app.iml': '<module/>',
+          'README.md': '# app',
+          'src/main/java/App.java': 'class App {}',
+          '.yo-rc.json': { 'generator-jhipster': {} },
+        })
+        .commitFiles();
+      const upgradeGenerator = await helpers.instantiateDummyGenerator(Generator);
+      destinationRoot = upgradeGenerator.destinationRoot();
+      // cleanUp removes every entry of the destination root that it does not keep, so it runs in a temporary folder only.
+      expect(destinationRoot.startsWith(`${realpathSync(tmpdir())}${sep}`)).toBe(true);
+      // An ignored folder may hold a tracked file.
+      await simpleGit(destinationRoot).init().add(['--force', '.idea/codeStyles/codeStyleConfig.xml']);
+      await upgradeGenerator.cleanUp();
+    });
+
+    it('should keep the entries git ignores and remove the others', () => {
+      expect(readdirSync(destinationRoot).sort()).toEqual(['.git', '.idea', '.settings', '.yo-rc.json', 'app.iml', 'target']);
     });
   });
 });
