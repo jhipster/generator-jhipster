@@ -673,7 +673,7 @@ class AccountResourceIT {
 <%_ } _%>
         userRepository.save<%- databaseTypeSql && !reactive ? 'AndFlush' : '' %>(user)<%- reactive ? '.block()' : '' %>;
 
-        String newPassword = RandomStringUtils.insecure().next(ManagedUserVM.PASSWORD_MAX_LENGTH + 1);
+        String newPassword = RandomStringUtils.insecure().next(ManagedUserVM.PASSWORD_MAX_BYTES + 1);
 
 <%_ if (reactive) { _%>
         accountWebTestClient
