@@ -223,11 +223,12 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
         const hasAnyAuthority = (authorities: string[]): string | undefined =>
           authorities.length > 0 ? `hasAnyAuthority(${authorities.map(auth => `'${auth}'`).join(',')})` : undefined;
+        const { authorities, readAuthorities } = getEntityAuthorities(entity);
         mutateDefaults(entity, getEntityDerivedPropertyMutations(command.entity), {
           entityPersistenceLayer: true,
           entityRestLayer: true,
-          entitySpringPreAuthorize: hasAnyAuthority(getEntityAuthorities(entity).authorities),
-          entitySpringReadPreAuthorize: hasAnyAuthority(getEntityAuthorities(entity).readAuthorities),
+          entitySpringPreAuthorize: hasAnyAuthority(authorities),
+          entitySpringReadPreAuthorize: hasAnyAuthority(readAuthorities),
           serviceClass: ({ service }) => service === 'serviceClass',
           serviceImpl: ({ service }) => service === 'serviceImpl',
           serviceNo: ({ service }) => service === 'no',

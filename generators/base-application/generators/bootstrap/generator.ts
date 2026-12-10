@@ -182,8 +182,7 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           (entityConfig as { entityAuthority?: string }).entityAuthority === undefined &&
           entityConfig.annotations!.entityAuthority === undefined
         ) {
-          entityConfig.annotations!.entityAuthority = '';
-          entityStorage.save();
+          entityConfig.annotations = { ...entityConfig.annotations, entityAuthority: '' };
         }
         // Older versions named the back reference of a relationship without a name after the entity, kept for the existing fields and columns.
         if (hasLegacyBackReferenceNames(control)) {
