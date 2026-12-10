@@ -28,7 +28,8 @@ _%>
 <%_ const anyFieldHasTypeLocalDate = fields.some(field => !field.hidden && field.fieldTypeLocalDate); _%>
 <%_ const editableId = !primaryKey.autoGenerate && !builtInUserManagement; _%>
 <%_ const usesServerError = angularServerErrorProperties.length > 0; _%>
-<%_ const usesSelectOptions = fields.some(field => field.clientConstantsAsValues && field.collection) || relationships.some(rel => rel.relationshipSerializePrimaryKeyOnly || rel.persistableRelationship); _%>
+<%# The form renders selects only for the relationships to entities with a primary key -%>
+<%_ const usesSelectOptions = fields.some(field => field.clientConstantsAsValues && field.collection) || relationships.some(rel => rel.otherEntity.primaryKey && (rel.relationshipSerializePrimaryKeyOnly || rel.persistableRelationship)); _%>
 <%_ const clientConstants = [...new Map(fields.filter(field => field.angularFieldClientConstant).map(field => [field.angularFieldClientConstant.angularConstantName, field.angularFieldClientConstant])).values()]; _%>
 import { HttpResponse } from '@angular/common/http';
 import { Component, OnInit<%- anyFieldHasImageContentType ? ', ElementRef' : '' %>, <%- builtInUserManagement ? 'computed, ' : '' %>inject, signal } from '@angular/core';
