@@ -422,6 +422,20 @@ export const duplicatedApplication: JDLSemanticRule = {
   },
 };
 
+/** A deployment is converted to the folder named after its type: a second deployment of that type would replace the first. */
+export const duplicatedDeployment: JDLSemanticRule = {
+  id: 'duplicated-deployment',
+  check: ast => {
+    const seen = new Set<string>();
+    return ast.deployments
+      .filter(({ deploymentType }) => deploymentType !== undefined && (seen.has(deploymentType) || !seen.add(deploymentType)))
+      .map(deployment => ({
+        message: `The ${deployment.deploymentType} deployment is declared more than once.`,
+        location: deployment.location,
+      }));
+  },
+};
+
 export const duplicatedConfigKey: JDLSemanticRule = {
   id: 'duplicated-config-key',
   check: ast => [
@@ -523,6 +537,7 @@ export const semanticRules: JDLSemanticRule[] = [
   duplicatedEnum,
   duplicatedField,
   duplicatedApplication,
+  duplicatedDeployment,
   duplicatedApplicationStatement,
   duplicatedConfigKey,
   fieldType,
