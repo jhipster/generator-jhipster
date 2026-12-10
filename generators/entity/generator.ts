@@ -163,7 +163,7 @@ export default class EntityGenerator extends BaseApplicationGenerator<EntityEnti
     return this.asPostPreparingTaskGroup({
       isBuiltInEntity({ application }) {
         if (
-          (application.generateBuiltInUserEntity && this.entityData.name.toLowerCase() === 'user)') ||
+          (application.generateBuiltInUserEntity && this.entityData.name.toLowerCase() === 'user') ||
           (application.generateBuiltInAuthorityEntity && this.entityData.name.toLowerCase() === 'authority')
         ) {
           throw new Error(`Is not possible to override built in ${this.entityData.name}`);
