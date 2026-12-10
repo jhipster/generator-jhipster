@@ -359,6 +359,21 @@ entity A`),
     });
   });
 
+  describe('undeclared-constant', () => {
+    it('reports an undeclared constant at the validation', () => {
+      expect(check('entity A {\n  name String maxlength(MAX_NAME)\n}')).toEqual([
+        {
+          ruleId: 'undeclared-constant',
+          message: 'The constant MAX_NAME in the maxlength validation of the field name in the entity A is not declared.',
+          at: 'maxlength(MAX_NAME)',
+        },
+      ]);
+    });
+    it('accepts a declared constant, wherever it is declared', () => {
+      expect(check('entity A {\n  name String maxlength(MAX_NAME)\n}\nMAX_NAME = 20')).toEqual([]);
+    });
+  });
+
   describe('required-reflexive-relationship', () => {
     it('reports a required relationship to the same entity, on either side', () => {
       expect(

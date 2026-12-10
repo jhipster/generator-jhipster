@@ -262,6 +262,21 @@ export const decimalValidationValue: JDLSemanticRule = {
     ),
 };
 
+export const undeclaredConstant: JDLSemanticRule = {
+  id: 'undeclared-constant',
+  check: ast =>
+    ast.entities.flatMap(entity =>
+      (entity.body ?? []).flatMap(field =>
+        field.validations
+          .filter(validation => validation.constant && !Object.hasOwn(ast.constants, validation.value as string))
+          .map(validation => ({
+            message: `The constant ${validation.value} in the ${validation.key} validation of the field ${field.name} in the entity ${entity.name} is not declared.`,
+            location: validation.location,
+          })),
+      ),
+    ),
+};
+
 export const requiredReflexiveRelationship: JDLSemanticRule = {
   id: 'required-reflexive-relationship',
   check: ast =>
@@ -528,6 +543,7 @@ export const semanticRules: JDLSemanticRule[] = [
   fieldType,
   validationForFieldType,
   decimalValidationValue,
+  undeclaredConstant,
   requiredReflexiveRelationship,
   oneToOneDirection,
   optionValue,
