@@ -156,6 +156,11 @@ public class ExceptionTranslatorTestController {
         throw new BadRequestAlertException("test bad request", "entity", "testkey");
     }
 
+    @GetMapping("/not-found-alert")
+    public void notFoundAlert() {
+        throw new NotFoundAlertException("test not found", "entity", "testkey");
+    }
+
     @GetMapping("/response-status-exception")
     public void responseStatusException() {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND);

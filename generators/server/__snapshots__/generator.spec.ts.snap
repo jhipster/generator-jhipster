@@ -77,6 +77,9 @@ exports[`generator - server composing databaseType option no with jwt should mat
   "src/main/java/com/mycompany/myapp/web/rest/errors/FieldErrorVM.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/resources/banner.txt": {
     "stateCleared": "modified",
   },
@@ -250,6 +253,9 @@ exports[`generator - server composing databaseType option no with oauth2 should 
   "src/main/java/com/mycompany/myapp/web/rest/errors/FieldErrorVM.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/resources/banner.txt": {
     "stateCleared": "modified",
   },
@@ -421,6 +427,9 @@ exports[`generator - server composing databaseType option no with session should
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/rest/errors/FieldErrorVM.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/resources/banner.txt": {
@@ -840,6 +849,9 @@ exports[`generator - server with entities should match files snapshot 1`] = `
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/rest/errors/LoginAlreadyUsedException.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/rest/errors/package-info.java": {

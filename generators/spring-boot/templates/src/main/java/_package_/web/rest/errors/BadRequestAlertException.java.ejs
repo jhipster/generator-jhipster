@@ -41,14 +41,10 @@ public class BadRequestAlertException extends ErrorResponseException {
     }
 
     public BadRequestAlertException(URI type, String defaultMessage, String entityName, String errorKey) {
-        this(HttpStatus.BAD_REQUEST, type, defaultMessage, entityName, errorKey);
-    }
-
-    private BadRequestAlertException(HttpStatus status, URI type, String defaultMessage, String entityName, String errorKey) {
         super(
-            status,
+            HttpStatus.BAD_REQUEST,
             ProblemDetailWithCauseBuilder.instance()
-                .withStatus(status.value())
+                .withStatus(HttpStatus.BAD_REQUEST.value())
                 .withType(type)
                 .withTitle(defaultMessage)
                 .withProperty("message", "error." + errorKey)
@@ -80,14 +76,12 @@ public class BadRequestAlertException extends ErrorResponseException {
         return new BadRequestAlertException("Invalid id", entityName, "idnull");
     }
 
+    /**
+     * @deprecated an entity that does not exist is not found, use {@link NotFoundAlertException#idnotfound(String)}.
+     */
+    @Deprecated(forRemoval = true)
     public static BadRequestAlertException idnotfound(String entityName) {
-        return new BadRequestAlertException(
-            HttpStatus.NOT_FOUND,
-            ErrorConstants.DEFAULT_TYPE,
-            "Entity not found",
-            entityName,
-            "idnotfound"
-        );
+        return new BadRequestAlertException("Entity not found", entityName, "idnotfound");
     }
 
     public static BadRequestAlertException idexists(String entityName) {
