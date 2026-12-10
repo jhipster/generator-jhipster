@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { upperFirst } from '../../../utils/string-utils.ts';
+import { formatJDLAnnotations } from '../utils/jdl-value-writer.ts';
 import { merge } from '../utils/object-utils.ts';
 
 import type AbstractJDLOption from './abstract-jdl-option.ts';
@@ -82,14 +82,8 @@ export default class JDLField {
         .join('')} */\n`;
     }
     Object.entries(this.options ?? {}).forEach(([key, value]) => {
-      key = upperFirst(key);
-      if (value === true) {
-        string += `@${key}\n`;
-      } else if (typeof value === 'string') {
-        // Escaped as the parser unescapes it, so that the value comes back as it is.
-        string += `@${key}("${value.replace(/["\\]/g, String.raw`\$&`)}")\n`;
-      } else {
-        string += `@${key}(${value})\n`;
+      for (const annotation of formatJDLAnnotations(key, value)) {
+        string += `${annotation}\n`;
       }
     });
     string += `${this.name} ${this.type}`;

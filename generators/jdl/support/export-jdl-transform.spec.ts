@@ -33,15 +33,28 @@ const yoRcPath = join(destinationPath, '.yo-rc.json');
 
 const toFile = (path: string, contents: string) => ({ path, contents: Buffer.from(contents) }) as MemFsEditorFile;
 
-/** The `.yo-rc.json` after a generation with a jdl store: exported to the jdl store, then imported from it. */
-const roundTrip = async (yoRc: Record<string, unknown>) => {
-  const exported: MemFsEditorFile[] = await Readable.from([toFile(yoRcPath, JSON.stringify(yoRc))])
+/** The files after a generation with a jdl store: exported to the jdl store, then imported from it. */
+const roundTripFiles = async (yoRc: Record<string, unknown>, entities: Record<string, unknown>[] = []) => {
+  const entityFiles = entities.map(entity => toFile(join(destinationPath, '.jhipster', `${entity.name}.json`), JSON.stringify(entity)));
+  const exported: MemFsEditorFile[] = await Readable.from([toFile(yoRcPath, JSON.stringify(yoRc)), ...entityFiles])
     .compose(exportJDLTransform({ destinationPath, jdlStorePath }))
     .toArray();
   const imported: MemFsEditorFile[] = await Readable.from(exported)
     .compose(importJDLTransform({ destinationPath, jdlStorePath }))
     .toArray();
-  return JSON.parse(imported.find(file => file.path === yoRcPath)!.contents!.toString());
+  return Object.fromEntries(imported.map(file => [file.path, file.contents!.toString()]));
+};
+
+/** The `.yo-rc.json` after a generation with a jdl store. */
+const roundTrip = async (yoRc: Record<string, unknown>) => JSON.parse((await roundTripFiles(yoRc))[yoRcPath]);
+
+/** An entity as the import writes it: in the application, with its annotations. */
+const asImported = (entity: Record<string, unknown>) => ({ annotations: {}, ...entity, applications: ['jhipster'] });
+
+/** The entities after a generation with a jdl store. */
+const roundTripEntities = async (entities: Record<string, unknown>[]) => {
+  const files = await roundTripFiles({ 'generator-jhipster': { jdlStore: 'app.jdl', baseName: 'jhipster' } }, entities);
+  return entities.map(entity => JSON.parse(files[join(destinationPath, '.jhipster', `${entity.name}.json`)]));
 };
 
 describe('generator - jdl - exportJDLTransform', () => {
@@ -58,6 +71,67 @@ describe('generator - jdl - exportJDLTransform', () => {
     expect(await roundTrip({ 'generator-jhipster': application, 'generator-jhipster-foo': blueprintConfig })).toMatchObject({
       'generator-jhipster': { baseName: 'jhipster' },
       'generator-jhipster-foo': blueprintConfig,
+    });
+  });
+
+  describe('keeps the entities', () => {
+    it('keeps the skipClient and skipServer options', async () => {
+      const entities = [{ name: 'Product', fields: [], relationships: [], skipClient: true, skipServer: true }];
+      expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
+    });
+
+    it('keeps the value of an enum with spaces', async () => {
+      const entities = [
+        {
+          name: 'Product',
+          fields: [{ fieldName: 'status', fieldType: 'Status', fieldValues: 'IN_STOCK (in stock),SOLD_OUT (sold-out),GONE' }],
+          relationships: [],
+        },
+      ];
+      expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
+    });
+
+    it('keeps the options of a field, a repeated one and a string in quotes', async () => {
+      const entities = [
+        {
+          name: 'Product',
+          fields: [{ fieldName: 'name', fieldType: 'String', options: { key: ['a', 'b c'], level: 2, flag: true, off: false } }],
+          relationships: [],
+        },
+      ];
+      expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
+    });
+
+    it('keeps the options of a relationship, a repeated one and a string with a space', async () => {
+      const entities = [
+        {
+          name: 'Order',
+          fields: [],
+          relationships: [
+            {
+              relationshipSide: 'left',
+              relationshipType: 'many-to-one',
+              otherEntityName: 'customer',
+              relationshipName: 'customer',
+              options: { onDelete: 'SET NULL', onUpdate: 'CASCADE', key: ['a', 'b'], level: 2 },
+            },
+          ],
+        },
+        { name: 'Customer', fields: [], relationships: [] },
+      ];
+      expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
+    });
+
+    it('keeps the annotations of an entity', async () => {
+      const entities = [
+        {
+          name: 'Product',
+          fields: [],
+          relationships: [],
+          annotations: { changelogDate: '20240101000000', level: 2, flag: true, label: 'a "b"' },
+        },
+      ];
+      expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
     });
   });
 });

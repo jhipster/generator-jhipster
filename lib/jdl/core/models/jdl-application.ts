@@ -120,7 +120,7 @@ export default class JDLApplication {
   toString(): string {
     let stringifiedApplication = `application {
 ${this.config.toString(2)}
-${this.namespaceConfigs.map(config => `${config.toString(2)}\n`).join()}`;
+${this.namespaceConfigs.map(config => `${config.toString(2)}\n`).join('')}`;
     if (this.entityNames.size() !== 0) {
       stringifiedApplication += `\n${this.entityNames.toString(2)}\n`;
     }

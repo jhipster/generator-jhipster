@@ -32,7 +32,11 @@ export default class JDLEnumValue {
   }
 
   toString() {
-    const value = this.value ? ` (${this.value})` : '';
+    // A value that is not a name, like one with spaces, is written in quotes; the parser drops every quote of a value.
+    let value = '';
+    if (this.value) {
+      value = /^[A-Za-z]\w*$/.test(this.value) ? ` (${this.value})` : ` ("${this.value}")`;
+    }
     return `${this.name}${value}`;
   }
 }
