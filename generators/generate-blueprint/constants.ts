@@ -23,7 +23,13 @@ import { PRIORITY_NAMES_LIST } from '../base-application/priorities.ts';
 
 import { lookupGeneratorsNamespaces } from './internal/lookup-namespaces.ts';
 
-const prioritiesForSub = (_subGen: string) => PRIORITY_NAMES_LIST;
+/**
+ * Priorities that a generated generator can implement, the ones with an `as<Priority>TaskGroup` helper and a priority
+ * constant in the base application generator: `loadingTranslations` has neither.
+ */
+export const BLUEPRINT_PRIORITY_NAMES_LIST = PRIORITY_NAMES_LIST.filter(priority => priority !== 'loadingTranslations');
+
+const prioritiesForSub = (_subGen: string) => BLUEPRINT_PRIORITY_NAMES_LIST;
 
 export const GENERATE_SNAPSHOTS = 'generateSnapshots';
 export const LINK_JHIPSTER_DEPENDENCY = 'linkJhipsterDependency';
