@@ -45,6 +45,13 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
 
 const changelogDir = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog`;
 const fakeDataDir = `${SERVER_MAIN_RES_DIR}config/liquibase/fake-data`;
+
+/**
+ * The files the run wrote in a folder whose name matches, by their path relative to the destination: matched on the relative
+ * path, as a glob is matched against the absolute one and finds nothing below a folder starting with a dot.
+ */
+const writtenFiles = (folder: string, fileName: RegExp): string[] =>
+  Object.keys(runResult.getSnapshot()).filter(file => file.startsWith(`${folder}/`) && fileName.test(file.slice(folder.length + 1)));
 const masterXml = `${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`;
 
 const jdlApplication = (config = '') => `
@@ -170,7 +177,7 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
       runResult.assertNoFileContent(`${changelogDir}/20200102000100_updated_entity_Customer.xml`, 'dropColumn');
     });
     it('should not write the changelog creating the entity again', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/20200101000100_added_entity_Customer.xml`)).toEqual({});
+      expect(writtenFiles(changelogDir, /^20200101000100_added_entity_Customer\.xml$/)).toEqual([]);
     });
     it('should write the fake data of the field in its own file', () => {
       runResult.assertFile(`${fakeDataDir}/20200102000100_entity_customer.csv`);
@@ -178,7 +185,7 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
         `${changelogDir}/20200102000100_updated_entity_migrate_Customer.xml`,
         'file="../fake-data/20200102000100_entity_customer.csv"',
       );
-      expect(runResult.getSnapshot(`**/${fakeDataDir}/customer.csv`)).toEqual({});
+      expect(writtenFiles(fakeDataDir, /^customer\.csv$/)).toEqual([]);
     });
   });
 
@@ -235,7 +242,7 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should write the changelog dropping its foreign key and its column', () => {
-      const changelog = Object.keys(runResult.getSnapshot(`**/${changelogDir}/*_updated_entity_CustomerOrder.xml`))[0];
+      const changelog = writtenFiles(changelogDir, /_updated_entity_CustomerOrder\.xml$/)[0];
       runResult.assertFileContent(changelog, 'dropForeignKeyConstraint baseTableName="customer_order"');
       runResult.assertFileContent(changelog, 'dropColumn tableName="customer_order"');
       runResult.assertFileContent(changelog, 'column name="customer_id"');
@@ -375,7 +382,7 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should write the changelog dropping its join table, then its table', () => {
-      const changelog = Object.values(runResult.getSnapshot(`**/${changelogDir}/*_removed_entity_Customer.xml`))[0].contents!;
+      const changelog = runResult.getSnapshot()[writtenFiles(changelogDir, /_removed_entity_Customer\.xml$/)[0]].contents!;
       const joinTable = changelog.indexOf('<dropTable tableName="rel_customer__order"/>');
       expect(joinTable).toBeGreaterThan(-1);
       expect(changelog.indexOf('<dropTable tableName="customer"/>')).toBeGreaterThan(joinTable);
@@ -393,7 +400,7 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should not write the changelog dropping its table again', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/*_removed_entity_*`)).toEqual({});
+      expect(writtenFiles(changelogDir, /_removed_entity_/)).toEqual([]);
     });
     it('should keep the changelogs of the entity in master.xml', () => {
       runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200101000100_added_entity_Customer.xml');
@@ -520,7 +527,7 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should not write the changelog of the field again', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/*_updated_entity_*`)).toEqual({});
+      expect(writtenFiles(changelogDir, /_updated_entity_/)).toEqual([]);
     });
     it('should add every changelog its objects record to master.xml', () => {
       runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200101000100_added_entity_Customer.xml');
@@ -619,7 +626,7 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
       runResult.assertFileContent(`${changelogDir}/20200103000100_updated_entity_Customer.xml`, 'column name="foo" type="varchar(255)"');
     });
     it('should not write the changelog creating the entity again', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/*_added_entity_*`)).toEqual({});
+      expect(writtenFiles(changelogDir, /_added_entity_/)).toEqual([]);
     });
   });
 
@@ -640,7 +647,7 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should write no changelog', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/*_entity_*`)).toEqual({});
+      expect(writtenFiles(changelogDir, /_entity_/)).toEqual([]);
     });
     it('should record the files of the creation, then the ones of the former update, in the changelog creating the entity', () => {
       expect(changelogObjects()).toMatchObject([
