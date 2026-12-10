@@ -629,11 +629,11 @@ function getOptionFromContext(
   visitor: ICstVisitor<any, any>,
 ) {
   const { entityList, excluded } = getEntityListFromContext(context, visitor);
-  const value = context.method?.[0] ?? context.methodPath?.[0];
+  const value = context.method?.[0].image ?? (context.methodPath ? parseStringLiteral(context.methodPath[0].image) : undefined);
   return setKeyLocations(
     {
       optionName: context.option[0].image,
-      ...(value ? { optionValue: value.image } : {}),
+      ...(value !== undefined ? { optionValue: value } : {}),
       list: entityList,
       excluded,
     },
