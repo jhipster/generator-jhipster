@@ -87,7 +87,8 @@ MAX_PRICE = 999.99
 ```
 
 A constant holds an integer or a decimal and can be used as the value of a numeric validation: `minlength(DEFAULT_MIN_LENGTH)`.
-Constants cannot be used anywhere else.
+Constants cannot be used anywhere else. A validation that uses a constant declared nowhere in the JDL is an error; the
+declaration may come before or after the use.
 
 ## Applications
 
