@@ -27,7 +27,6 @@ const TEMPLATE_LITERAL_PATTERN = /\$\{[^}]*\}/g;
  * the string, so the loop always terminates.
  */
 const stripTemplateLiteral = (value: string): string => {
-  if (typeof value !== 'string') return value;
   let previousValue;
   let newValue = value;
   do {
