@@ -40,35 +40,27 @@ export default
         path: '<%- entityPath %>',
         name: '<%- entity.entityAngularName %>',
         component: <%- entity.entityAngularName %>,
-  <%_ if (entity.entityVueReadAuthorities) { _%>
         meta: { authorities: [<%- entity.entityVueReadAuthorities %>] },
-  <%_ } _%>
       },
   <%_ if (!entity.readOnly) { _%>
       {
         path: '<%- entityPath %>/new',
         name: '<%- entity.entityAngularName %>Create',
         component: <%- entity.entityAngularName %>Update,
-    <%_ if (entity.entityVueAuthorities) { _%>
         meta: { authorities: [<%- entity.entityVueAuthorities %>] },
-    <%_ } _%>
       },
       {
         path: '<%- entityPath %>/:<%- entity.entityInstance %>Id/edit',
         name: '<%- entity.entityAngularName %>Edit',
         component: <%- entity.entityAngularName %>Update,
-    <%_ if (entity.entityVueAuthorities) { _%>
         meta: { authorities: [<%- entity.entityVueAuthorities %>] },
-    <%_ } _%>
       },
   <%_ } _%>
       {
         path: '<%- entityPath %>/:<%- entity.entityInstance %>Id/view',
         name: '<%- entity.entityAngularName %>View',
         component: <%- entity.entityAngularName %>Details,
-  <%_ if (entity.entityVueReadAuthorities) { _%>
         meta: { authorities: [<%- entity.entityVueReadAuthorities %>] },
-  <%_ } _%>
       },
 <%_ } _%>
       // jhipster-needle-add-entity-to-router - JHipster will add entities to the router here

@@ -421,9 +421,8 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
         const formRelationships = entity.relationships.filter(
           relationship => relationship.persistableRelationship && !relationship.otherEntity.embedded,
         );
-        // The authorities of the routes, unset when they ask for none.
-        const asAuthorities = (authorities: string[]): string | undefined =>
-          authorities.length > 0 ? authorities.map(authority => `'${authority}'`).join(', ') : undefined;
+        // The authorities of the routes, empty when they ask for none: the guard then asks for an authenticated user.
+        const asAuthorities = (authorities: string[]): string => authorities.map(authority => `'${authority}'`).join(', ');
         const { authorities, readAuthorities } = getEntityAuthorities(entity);
         mutateDefaults(entity, {
           entityVueAuthorities: () => asAuthorities(authorities),
