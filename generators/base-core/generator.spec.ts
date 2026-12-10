@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, beforeEach, describe, expect, it } from 'expect-node';
+import { before, beforeEach, describe, exnode, expect, it } from 'expect-node';
 
 import { createJHipsterLogger, finalizeMutations, mutateData } from '../../lib/utils/index.ts';
 
@@ -139,6 +139,62 @@ describe('generator - base-core', () => {
 
     it('should give relativeDir to the templates', () => {
       expect(runResult.memFs.get(runResult.generator.destinationPath('relative.txt')).contents?.toString()).toBe('b/');
+    });
+  });
+
+  describe('writeFiles to a folder containing .ejs', () => {
+    const EjsFolderGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING]() {
+        await this.writeFiles({
+          blocks: [{ to: 'my.ejs-app', templates: ['file.txt'] }],
+          rootTemplatesPath: this.destinationPath('templates'),
+        });
+      },
+    });
+
+    before(async () => {
+      await helpers
+        .run('dummy')
+        .withGenerators([[EjsFolderGenerator, { namespace: 'dummy' }]])
+        .withFiles({ 'templates/file.txt.ejs': 'content' })
+        .commitFiles();
+    });
+
+    it('should keep .ejs of the folder in the destination', () => {
+      expect(runResult.memFs.get(runResult.generator.destinationPath('my.ejs-app/file.txt')).contents?.toString()).toBe('content');
+      expect(runResult.memFs.existsInMemory(runResult.generator.destinationPath('my-app/file.txt'))).toBe(false);
+    });
+  });
+
+  describe('writeFiles time taken', () => {
+    const debug = exnode.fn();
+    const TimedGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING]() {
+        Object.assign(this.log, { debug });
+        // 200 ms crossing a second.
+        const now = exnode.spyOn(performance, 'now').mockReturnValueOnce(10_900).mockReturnValueOnce(11_100);
+        try {
+          await this.writeFiles({
+            blocks: [{ templates: ['timed.txt'] }],
+            rootTemplatesPath: this.destinationPath('templates'),
+          });
+        } finally {
+          now.mockRestore();
+        }
+      },
+    });
+
+    before(async () => {
+      debug.mockReset();
+      await helpers
+        .run('dummy')
+        .withGenerators([[TimedGenerator, { namespace: 'dummy' }]])
+        .withFiles({ 'templates/timed.txt.ejs': 'content' })
+        .commitFiles();
+    });
+
+    it('should log the time taken to write the files', () => {
+      expect(debug).toHaveBeenCalledWith('Time taken to write files: 200ms');
     });
   });
 
