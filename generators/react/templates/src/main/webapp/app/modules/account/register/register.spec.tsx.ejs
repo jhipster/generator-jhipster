@@ -77,9 +77,14 @@ describe('RegisterPage', () => {
     fillRegisterForm(container, '\u00e9'.repeat(37));
     fireEvent.click(screen.getByRole('button'));
 
+<%_ if (enableTranslation) { _%>
     await waitFor(() =>
       expect(container.textContent).toContain('This field cannot be more than <%- userPasswordMaxBytes %> bytes.'),
     );
+<%_ } else { _%>
+    // Without i18n the message is embedded in the application language; it still carries the byte limit.
+    await waitFor(() => expect(container.textContent).toContain('<%- userPasswordMaxBytes %>'));
+<%_ } _%>
     expect(axiosPost).not.toHaveBeenCalled();
   });
 });
