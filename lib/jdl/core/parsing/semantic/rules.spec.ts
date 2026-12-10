@@ -212,6 +212,22 @@ describe('jdl - semantic rules', () => {
     });
   });
 
+  describe('duplicated-deployment', () => {
+    it('reports every deployment declared again with the same type', () => {
+      expect(
+        check(`deployment { deploymentType docker-compose appsFolders [app1] }
+deployment { deploymentType kubernetes appsFolders [app1] }
+deployment { deploymentType docker-compose appsFolders [app2] }`),
+      ).toEqual([
+        {
+          ruleId: 'duplicated-deployment',
+          message: 'The docker-compose deployment is declared more than once.',
+          at: 'deployment { deploymentType docker-compose appsFolders [app2] }',
+        },
+      ]);
+    });
+  });
+
   describe('duplicated-config-key', () => {
     it('reports an option written again in a config, a namespace config or a deployment', () => {
       expect(

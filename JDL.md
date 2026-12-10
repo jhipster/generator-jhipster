@@ -518,5 +518,6 @@ deployment {
 ```
 
 `deployment { key value ... }` with one entry per line and an optional comma after each. Several deployments may be
-declared. As with the application config, an unknown key, a value of the wrong kind, or a value the key does not allow is an
+declared, each of a different `deploymentType`: a second deployment of the same type is an error. As with the application
+config, an unknown key, a value of the wrong kind, or a value the key does not allow is an
 error.
