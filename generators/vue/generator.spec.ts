@@ -24,6 +24,7 @@ import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../generator-constants.ts';
 
 import Generator from './index.ts';
+import type { Application as VueApplication } from './types.ts';
 
 import { checkEnforcements, shouldSupportFeatures, testBlueprintSupport } from '#test-support';
 import {
@@ -191,6 +192,7 @@ describe(`generator - ${clientFramework}`, () => {
           prettierExtensions: expect.any(Array),
           prettierFolders: expect.any(Array),
           supportedLanguages: expect.any(Array),
+          vueEntities: expect.any(Array),
           ...(application?.generateBuiltInUserEntity ?
             {
               user: expect.any(Object),
@@ -363,6 +365,26 @@ describe(`generator - ${clientFramework}`, () => {
         `${CLIENT_MAIN_SRC_DIR}app/entities/relationship-with-embedded/relationship-with-embedded-details.vue`,
         'embeddedRelationship',
       );
+    });
+  });
+
+  describe('with some entities of the application written, as jhipster entities does', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework }, [
+          { name: 'One', changelogDate: '20200101000100', fields: [] },
+          { name: 'Two', changelogDate: '20200101000200', fields: [] },
+        ])
+        .withOptions({ entities: ['Two'] })
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should prepare every client entity of the application for the entities routes, menu and component', () => {
+      const { vueEntities } = runResult.application as unknown as VueApplication;
+      expect(vueEntities?.map(entity => entity.name)).toEqual(['UserManagement', 'Authority', 'One', 'Two']);
     });
   });
 });
