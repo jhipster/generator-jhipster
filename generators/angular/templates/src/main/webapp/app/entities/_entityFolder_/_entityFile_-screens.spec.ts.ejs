@@ -30,7 +30,7 @@
     // The properties of the update form whose messages of validation the screen shows.
     const validatedProperties = [
       ...fields.filter(field => field.fieldValidate && !field.hidden && !(builtInUserManagement && field.readonly) && !(field.id && field.autoGenerate)).map(field => field.fieldName),
-      ...relationships.filter(relationship => relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
+      ...relationships.filter(relationship => relationship.otherEntity.primaryKey && relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
 _%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -351,6 +351,10 @@ describe('<%- entityAngularName %> screens', () => {
       // Touched, not changed, with an error no message reads: the messages of the validators of the fields only.
       editForm().reset();
       await showErrors(['other']);
+
+      const errorKinds = fields.map(field => field().errors()).flatMap(errors => [...new Set(errors.map(error => error.kind))]);
+      const messages = fixture.nativeElement.querySelectorAll('small.text-danger:not([hidden])');
+      expect(messages).toHaveLength(errorKinds.filter(kind => kind !== 'other').length);
     });
 
   <%_ } _%>
