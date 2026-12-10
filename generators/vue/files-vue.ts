@@ -279,7 +279,8 @@ export const writeEntitiesFiles = asWritingEntitiesTask<ClientEntity, ClientAppl
   application,
   entities,
 }) {
-  entities = entities.filter(entity => !entity.skipClient && !entity.builtInUser);
+  // Entities with the client model only have no pages, routes, menu items or services.
+  entities = entities.filter(entity => !entity.skipClient && !entity.builtInUser && !entity.entityClientModelOnly);
   await this.writeFiles({
     sections: entitiesFiles,
     context: {

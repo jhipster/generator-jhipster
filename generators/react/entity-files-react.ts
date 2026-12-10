@@ -23,7 +23,7 @@ import type { Application as ClientApplication, Entity as ClientEntity } from '.
 export const reactFiles = asWriteFilesSection({
   client: [
     {
-      condition: generator => !generator.embedded,
+      condition: generator => !generator.embedded && !generator.entityClientModelOnly,
       ...clientApplicationTemplatesBlock(),
       templates: [
         'entities/_entityFolder_/_entityFile_-detail.tsx',
@@ -38,14 +38,14 @@ export const reactFiles = asWriteFilesSection({
       templates: ['entities/_entityFolder_/_entityModel_.model.ts'],
     },
     {
-      condition: generator => !generator.readOnly && !generator.embedded,
+      condition: generator => !generator.readOnly && !generator.embedded && !generator.entityClientModelOnly,
       ...clientApplicationTemplatesBlock(),
       templates: ['entities/_entityFolder_/_entityFile_-delete-dialog.tsx', 'entities/_entityFolder_/_entityFile_-update.tsx'],
     },
   ],
   test: [
     {
-      condition: generator => !generator.embedded,
+      condition: generator => !generator.embedded && !generator.entityClientModelOnly,
       ...clientApplicationTemplatesBlock(),
       templates: ['entities/_entityFolder_/_entityFile_-reducer.spec.ts', 'entities/_entityFolder_/_entityFile_.spec.tsx'],
     },
@@ -70,7 +70,7 @@ export const postWriteEntitiesFiles = asPostWritingEntitiesTask<ClientEntity, Cl
   source,
 }) {
   const clientEntities = (application.filterEntitiesForClient ?? filterEntitiesForClient)(entities).filter(
-    entity => !entity.builtInUser && !entity.embedded,
+    entity => !entity.builtInUser && !entity.embedded && !entity.entityClientModelOnly,
   );
   source.addEntitiesToClient({ application, entities: clientEntities });
 });

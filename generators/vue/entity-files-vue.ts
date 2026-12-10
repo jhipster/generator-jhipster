@@ -26,7 +26,7 @@ export const entityFiles = asWriteFilesSection({
       templates: ['entities/_entityFolder_/_entityFile_.model.ts'],
     }),
     {
-      condition: generator => !generator.embedded,
+      condition: generator => !generator.embedded && !generator.entityClientModelOnly,
       ...clientApplicationTemplatesBlock(),
       templates: [
         'entities/_entityFolder_/_entityFile_-details.vue',
@@ -38,7 +38,7 @@ export const entityFiles = asWriteFilesSection({
       ],
     },
     {
-      condition: generator => !generator.readOnly && !generator.embedded,
+      condition: generator => !generator.readOnly && !generator.embedded && !generator.entityClientModelOnly,
       ...clientApplicationTemplatesBlock(),
       templates: ['entities/_entityFolder_/_entityFile_-update.vue', 'entities/_entityFolder_/_entityFile_-update.component.spec.ts'],
     },
@@ -67,7 +67,7 @@ export const postWriteEntityFiles = asPostWritingEntitiesTask<ClientEntity, Clie
   source.addEntitiesToClient({
     application,
     entities: (application.filterEntitiesForClient ?? (entities => entities))(entities).filter(
-      entity => !entity.builtInUser && !entity.embedded,
+      entity => !entity.builtInUser && !entity.embedded && !entity.entityClientModelOnly,
     ),
   });
 });
