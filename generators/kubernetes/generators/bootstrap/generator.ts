@@ -168,13 +168,11 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
           ) {
             const { prodDatabaseType } = appConfig;
             const hostname = `${appConfig.baseName.toLowerCase()}-${prodDatabaseType}.${deployment.kubernetesNamespace}.svc.cluster.local`;
-            const databaseName = appConfig.baseName.toLowerCase();
+            // PostgreSQL creates the database named after its user, the base name, as in the docker compose files of the application.
+            const databaseName = appConfig.prodDatabaseTypePostgresql ? appConfig.baseName : appConfig.baseName.toLowerCase();
             mutateDefaults(appConfig, {
               kubernetesJdbcUrl: () => getJdbcUrl(prodDatabaseType, { hostname, databaseName }),
-              kubernetesDatasourceJdbcUrl: ({ kubernetesJdbcUrl }) =>
-                appConfig.prodDatabaseTypePostgresql ?
-                  getJdbcUrl(prodDatabaseType, { hostname, databaseName: appConfig.baseName })
-                : kubernetesJdbcUrl,
+              kubernetesDatasourceJdbcUrl: ({ kubernetesJdbcUrl }) => kubernetesJdbcUrl,
               kubernetesR2dbcUrl: () => getR2dbcUrl(prodDatabaseType, { hostname, databaseName }),
             });
           }
