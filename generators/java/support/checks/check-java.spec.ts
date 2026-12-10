@@ -19,11 +19,10 @@
 
 import { after, afterEach, before, describe, exnode, expect, it, resetAllMocks } from 'expect-node';
 
-import type * as Execa from 'execa';
-
 import type checkJava from './check-java.ts';
 
-const { execaSync } = await exnode.mock<typeof Execa>('execa', undefined, { reimport: true });
+// Typed as a plain function: the execa overloads make `mockReturnValue` costly to type-check, and the result is cast to `any` anyway.
+const { execaSync } = await exnode.mock<{ execaSync: (...args: unknown[]) => unknown }>('execa', undefined, { reimport: true });
 
 const baseResult = {
   cwd: '',
