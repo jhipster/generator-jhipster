@@ -255,7 +255,7 @@ describe(`generator - ${generator}`, () => {
               }
 
               async beforeQueue() {
-                await super.beforeQueue();
+                super.beforeQueue();
                 // The version of the blueprint that generated the project, as storeBlueprintVersion records it.
                 this.getContextData('oldVersion:generator-jhipster-foo', { replacement: '1.0.0' });
                 // Composed like a side by side blueprint: its tasks are queued after the ones of this generator.
@@ -305,7 +305,7 @@ describe(`generator - ${generator}`, () => {
               }
 
               async beforeQueue() {
-                await super.beforeQueue();
+                super.beforeQueue();
                 this.getContextData('oldVersion:generator-jhipster-foo', { replacement: '1.0.0' });
                 this.getContextData('oldVersion:generator-jhipster-bar', { replacement: '2.0.0' });
                 await this.composeWithJHipster('jhipster-foo:blueprint');
