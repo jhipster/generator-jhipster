@@ -2897,6 +2897,16 @@ describe("UserManagement screens", () => {
       // Touched, not changed, with an error no message reads: the messages of the validators of the fields only.
       editForm().reset();
       await showErrors(["other"]);
+
+      const errorKinds = fields
+        .map((field) => field().errors())
+        .flatMap((errors) => [...new Set(errors.map((error) => error.kind))]);
+      const messages = fixture.nativeElement.querySelectorAll(
+        "small.text-danger:not([hidden])",
+      );
+      expect(messages).toHaveLength(
+        errorKinds.filter((kind) => kind !== "other").length,
+      );
     });
 
     it("should save the form", async () => {
