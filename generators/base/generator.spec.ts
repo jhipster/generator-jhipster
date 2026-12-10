@@ -17,7 +17,8 @@
  * limitations under the License.
  */
 import { before, describe, exnode, expect, it } from 'expect-node';
-import { basename } from 'node:path';
+import { existsSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import { passthrough } from '@yeoman/transform';
 
@@ -26,7 +27,7 @@ import EnvironmentBuilder from '../../cli/environment-builder.ts';
 import BaseGenerator from './index.ts';
 
 import { getCommandHelpOutput, shouldSupportFeatures } from '#test-support';
-import { defaultHelpers as helpers, result } from '#testing';
+import { defaultHelpers as helpers, result, skipPrettierHelpers } from '#testing';
 
 const generator = basename(import.meta.dirname);
 
@@ -364,18 +365,122 @@ describe(`generator - ${generator}`, () => {
     "stateCleared": "modified",
   },
   "diskFileToBeRemoved1.txt": {
-    "state": "deleted",
-    "stateCleared": "modified",
+    "stateCleared": "deleted",
   },
   "diskFileToBeRemoved2.txt": {
-    "state": "deleted",
-    "stateCleared": "modified",
+    "stateCleared": "deleted",
   },
   "memFsFileToBeRemoved1.txt": {
     "state": "deleted",
   },
 }
 `);
+      });
+    });
+  });
+
+  describe('legacy removals', () => {
+    class RemoveLegacyGenerator extends BaseGenerator {
+      get [BaseGenerator.WRITING]() {
+        return this.asWritingTaskGroup({
+          async removeLegacyFiles({ control }) {
+            this.writeDestination('conflicting.txt', 'generated');
+            this.removeFile('legacy-file.txt');
+            this.removeFile('.legacy-file');
+            // With a trailing separator.
+            this.removeFolder('legacy-folder/');
+            await control.removeFiles({ removedInVersion: '1.0.1' }, 'legacy-control-file.txt');
+          },
+        });
+      }
+    }
+
+    const legacyPaths = [
+      'legacy-file.txt',
+      '.legacy-file',
+      'legacy-folder/legacy.txt',
+      'legacy-folder/nested/.legacy',
+      'legacy-control-file.txt',
+    ];
+    // The generator changes the conflicting file, the conflicter asks about it when not forced.
+    const projectFiles = Object.fromEntries(['conflicting.txt', ...legacyPaths].map(path => [path, 'legacy']));
+    const pathsOnDisk = (paths: string[]) => paths.filter(path => existsSync(join(result.cwd, path)));
+
+    describe('committing to disk', () => {
+      before(async () => {
+        await skipPrettierHelpers
+          // Not forced, as the cli, the conflicter asks about the files that changed.
+          .run(RemoveLegacyGenerator, undefined, { force: false })
+          .withJHipsterConfig({ jhipsterVersion: '1.0.0' })
+          .withFiles(projectFiles)
+          .commitFiles()
+          .withAnswers({ action: 'write' })
+          .withJHipsterGenerators();
+      });
+
+      it('should remove the legacy files from the disk', () => {
+        expect(pathsOnDisk(legacyPaths)).toEqual([]);
+      });
+
+      it('should remove the legacy folder, left empty', () => {
+        expect(pathsOnDisk(['legacy-folder'])).toEqual([]);
+      });
+
+      it('should ask about the conflicting file only', () => {
+        expect(result.askedQuestions).toEqual([{ name: 'action', answer: 'write' }]);
+      });
+    });
+
+    for (const [title, helpersOfTheRun, options] of [
+      ['with a dry run', helpers, {}],
+      ['exporting the application', skipPrettierHelpers, { exportApplication: true }],
+      ['deferring the commit', skipPrettierHelpers, { deferCommit: true }],
+    ] as const) {
+      describe(title, () => {
+        before(async () => {
+          await helpersOfTheRun
+            .run(RemoveLegacyGenerator)
+            .withJHipsterConfig({ jhipsterVersion: '1.0.0' })
+            .withFiles(projectFiles)
+            .commitFiles()
+            .withOptions(options)
+            .withJHipsterGenerators();
+        });
+
+        it('should keep the legacy files on the disk', () => {
+          expect(pathsOnDisk(legacyPaths)).toEqual(legacyPaths);
+        });
+
+        it('should remove them from the mem-fs', () => {
+          result.assertNoFile(legacyPaths);
+        });
+      });
+    }
+
+    describe('logs', () => {
+      const messages: string[] = [];
+
+      class LogRemovalsGenerator extends BaseGenerator {
+        get [BaseGenerator.WRITING]() {
+          return this.asWritingTaskGroup({
+            removeLegacyFiles() {
+              const record = (message: string) => messages.push(message);
+              Object.defineProperty(this, 'log', { value: Object.assign(record, { info: record, log: record }) });
+              this.removeFile('legacy-file.txt');
+              this.removeFile('missing-file.txt');
+              this.removeFolder('legacy-folder');
+              this.removeFolder('missing-folder');
+            },
+          });
+        }
+      }
+
+      before(async () => {
+        await helpers.run(LogRemovalsGenerator).withFiles(projectFiles).commitFiles().withJHipsterGenerators();
+      });
+
+      it('should tell the removal of the legacy file and folder found only', () => {
+        expect(messages).toEqual(['Removing legacy file legacy-file.txt', 'Removing legacy folder legacy-folder']);
       });
     });
   });

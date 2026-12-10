@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { rm, writeFile } from 'node:fs/promises';
+import { readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { createConflicterTransform, createYoResolveTransform, forceYoFiles } from '@yeoman/conflicter';
@@ -24,7 +24,7 @@ import { transform } from '@yeoman/transform';
 import { zipSync } from 'fflate';
 import type { FileTransform, PipelineOptions } from 'mem-fs';
 import type { MemFsEditorFile, VinylMemFsEditorFile } from 'mem-fs-editor';
-import { isFilePending, isFileStateModified } from 'mem-fs-editor/state';
+import { isFilePending, isFileStateDeleted, isFileStateModified } from 'mem-fs-editor/state';
 import { createCommitTransform } from 'mem-fs-editor/transform';
 import type { Options as PrettierOptions } from 'prettier';
 import type { GeneratorPipelineOptions } from 'yeoman-generator';
@@ -33,6 +33,7 @@ import { isWin32 } from '../../lib/utils/index.ts';
 import BaseGenerator, { CommandBaseGenerator } from '../base/index.ts';
 import type { Features as BaseFeatures, Options as BaseOptions } from '../base/types.d.ts';
 import { PRIORITY_NAMES, QUEUES } from '../base-application/priorities.ts';
+import type { EditorMetadata } from '../base-core/api.d.ts';
 import { createNeedleTransform } from '../base-core/support/needles.ts';
 import { PRETTIER_EXTENSIONS } from '../generator-constants.ts';
 
@@ -57,6 +58,27 @@ const PRE_CONFLICTS_PRIORITY = BaseGenerator.asPriority(PRE_CONFLICTS);
 
 // Zip entries always use forward slashes, regardless of the host platform.
 const toArchiveEntry = (filePath: string) => filePath.split(sep).join('/');
+
+/**
+ * Removes the folder, and the folders below it, left empty.
+ * @returns whether the folder was removed
+ */
+const removeEmptyFolders = async (folder: string): Promise<boolean> => {
+  const entries = await readdir(folder, { withFileTypes: true }).catch(() => undefined);
+  if (!entries) {
+    // Already removed, or not a folder.
+    return false;
+  }
+  // Links are entries, not folders to look into.
+  const removed = await Promise.all(entries.map(async entry => entry.isDirectory() && removeEmptyFolders(join(folder, entry.name))));
+  if (!removed.every(Boolean)) {
+    return false;
+  }
+  return rmdir(folder).then(
+    () => true,
+    () => false,
+  );
+};
 
 export default class BootstrapGenerator extends CommandBaseGenerator<typeof command> {
   static readonly MULTISTEP_TRANSFORM = MULTISTEP_TRANSFORM_PRIORITY;
@@ -308,6 +330,8 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
     const exportMode = Boolean(exportFiles);
     // Neither export nor defer write to disk, the disk only transforms must be skipped in both.
     const diskMode = !exportMode && !defer;
+    // The legacy folders of the files the commit removes, removed once left empty, see `removeFolder` at base-core.
+    const legacyFolders = new Set<string>();
     const { autoCrlf = isWin32, devBlueprintEnabled, skipYoResolve } = this.options;
     const pipelineOptions: GeneratorPipelineOptions = {
       refresh: false,
@@ -396,6 +420,14 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       } else {
         transformStreams.push(
           createConflicterTransform(this.env.adapter, { ...this.env.conflicterOptions, customizeActions }),
+          // The commit removes the files of the deletions the conflicter didn't skip, collect their legacy folders.
+          transform((file: MemFsEditorFile) => {
+            const { legacyFolder } = (file.editorMetadata ?? {}) as EditorMetadata;
+            if (legacyFolder && isFileStateDeleted(file)) {
+              legacyFolders.add(legacyFolder);
+            }
+            return file;
+          }),
           createCommitTransform(),
         );
       }
@@ -425,6 +457,9 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       ...(await createTransformStreams()),
     );
     if (diskMode) {
+      for (const legacyFolder of legacyFolders) {
+        await removeEmptyFolders(legacyFolder);
+      }
       this.log.ok(log ?? 'files committed to disk');
     }
   }

@@ -17,10 +17,11 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import { existsSync, rmSync, statSync } from 'node:fs';
-import { basename, extname, isAbsolute, join, join as joinPath, relative, resolve } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
+import { basename, extname, isAbsolute, join, join as joinPath, relative, resolve, sep } from 'node:path';
 import { relative as posixRelative } from 'node:path/posix';
 
+import { setConflicterStatus } from '@yeoman/conflicter';
 import { requireNamespace } from '@yeoman/namespace';
 import chalk from 'chalk';
 import latestVersion from 'latest-version';
@@ -969,40 +970,54 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
   }
 
   /**
-   * Remove File
+   * Removes a legacy file of the project.
+   * The file is deleted in the mem-fs with the conflicter status forced: the commit removes it from the disk without
+   * asking, while a dry run, an exported application and a deferred commit keep it.
    */
   removeFile(...path: string[]): string {
     const destinationFile = this.destinationPath(...path);
-    const relativePath = relative(this.env.logCwd, destinationFile);
-    // Delete from memory fs to keep updated.
-    this.fs.delete(destinationFile);
-    try {
-      if (destinationFile && statSync(destinationFile).isFile()) {
-        this.log.info(`Removing legacy file ${relativePath}`);
-        rmSync(destinationFile, { force: true });
-      }
-    } catch {
-      this.log.info(`Could not remove legacy file ${relativePath}`);
-    }
+    this.removeLegacyFiles([destinationFile]);
     return destinationFile;
   }
 
   /**
-   * Remove Folder
-   * @param path
+   * Removes a legacy folder of the project.
+   * Its files, dotfiles included, are removed like {@link removeFile} does, and the commit removes the folders they
+   * leave empty.
    */
   removeFolder(...path: string[]): void {
-    const destinationFolder = this.destinationPath(...path);
-    const relativePath = relative(this.env.logCwd, destinationFolder);
-    // Delete from memory fs to keep updated.
-    this.fs.delete(`${destinationFolder}/**`);
-    try {
-      if (statSync(destinationFolder).isDirectory()) {
-        this.log.info(`Removing legacy folder ${relativePath}`);
-        rmSync(destinationFolder, { recursive: true });
+    // Without a trailing separator, to match the paths of its files.
+    const destinationFolder = resolve(this.destinationPath(...path));
+    if (statSync(destinationFolder, { throwIfNoEntry: false })?.isDirectory()) {
+      this.log.info(`Removing legacy folder ${relative(this.env.logCwd, destinationFolder)}`);
+    }
+    // Links are neither followed nor removed: the files of a linked folder are not part of the folder.
+    this.fs.delete(`${destinationFolder}/**`, { globOptions: { dot: true, followSymbolicLinks: false } });
+    const folderPrefix = `${destinationFolder}${sep}`;
+    for (const file of this.fs.store.all()) {
+      if (file.path.startsWith(folderPrefix) && isFileStateDeleted(file)) {
+        setConflicterStatus(file, 'force');
+        file.editorMetadata = { ...file.editorMetadata, legacyFolder: destinationFolder } satisfies EditorMetadata;
       }
-    } catch {
-      this.log.log(`Could not remove folder ${destinationFolder}`);
+    }
+  }
+
+  /**
+   * Deletes legacy files in the mem-fs, see {@link removeFile}.
+   * @param filePaths absolute paths of the files
+   */
+  protected removeLegacyFiles(filePaths: string[]): void {
+    this.fs.delete(filePaths);
+    for (const filePath of filePaths) {
+      if (statSync(filePath, { throwIfNoEntry: false })?.isFile()) {
+        this.log.info(`Removing legacy file ${relative(this.env.logCwd, filePath)}`);
+      }
+      if (this.fs.store.existsInMemory(filePath)) {
+        const file = this.fs.store.get(filePath);
+        if (isFileStateDeleted(file)) {
+          setConflicterStatus(file, 'force');
+        }
+      }
     }
   }
 
