@@ -105,6 +105,22 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
     return this.initializing;
   }
 
+  get configuring() {
+    return this.asConfiguringTaskGroup({
+      normalizeBackendType() {
+        const { backendType } = this.jhipsterConfig;
+        // Spring Boot is composed for java or spring-boot in any case, while backendTypeSpringBoot checks Java: store them as Java.
+        if (backendType && backendType !== 'Java' && ['java', 'spring-boot'].includes(backendType.toLowerCase())) {
+          this.jhipsterConfig.backendType = 'Java';
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.CONFIGURING]() {
+    return this.configuring;
+  }
+
   get loading() {
     return this.asLoadingTaskGroup({
       loadConfig({ applicationDefaults }) {
