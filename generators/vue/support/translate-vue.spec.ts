@@ -103,10 +103,10 @@ t$('msg', {  exp:foo,num : 1 , str  :  'a'  }).toString();
         }),
       ).toMatchInlineSnapshot(`
 "
-'getWebappTranslation('msg')';
+'getWebappTranslation(\\'msg\\')';
 \`getWebappTranslation('msg', { exp: '\${foo}' })\`;
-'getWebappTranslation('msg', { num: 1 })';
-'getWebappTranslation('msg', { str: 'a' })';
+'getWebappTranslation(\\'msg\\', { num: 1 })';
+'getWebappTranslation(\\'msg\\', { str: \\'a\\' })';
 \`getWebappTranslation('msg', { exp: '\${foo}', num: 1, str: 'a' })\`;
 "
 `);
@@ -134,6 +134,47 @@ getWebappTranslation('msg', { exp: '{{ foo }}', num: 1, str: 'a' })
 "
 `);
     });
+
+    describe('with the delimiters of a literal in the translation', () => {
+      const translations: Record<string, string> = {
+        'error.http.404': "La page n'existe pas.",
+        'global.path': String.raw`C:\temp`,
+        'entity.validation.min': 'This field should be at least {{ min }}.',
+        'foo.created': `Foo {{ param }} bilan qo\`shildi, \${param}`,
+      };
+      const getTranslation: GetWebappTranslationCallback = (key, data) =>
+        translations[key].replace(/{{\s*(\w+)\s*}}/g, (_placeholder, name: string) => String(data?.[name]));
+
+      it('should escape the quote and the backslash of a string', () => {
+        expect(
+          replaceTranslations({
+            type: 'ts',
+            getWebappTranslation: getTranslation,
+            content: "t$('error.http.404').toString(); t$('global.path').toString();",
+          }),
+        ).toBe(String.raw`'La page n\'existe pas.'; 'C:\\temp';`);
+      });
+
+      it('should interpolate a decimal and a negative number as text', () => {
+        expect(
+          replaceTranslations({
+            type: 'ts',
+            getWebappTranslation: getTranslation,
+            content: "t$('entity.validation.min', { min: 0.01 }).toString(); t$('entity.validation.min', { min: -5 }).toString();",
+          }),
+        ).toBe("'This field should be at least 0.01.'; 'This field should be at least -5.';");
+      });
+
+      it('should escape the backtick and the interpolation of a template literal, not the expressions it interpolates', () => {
+        expect(
+          replaceTranslations({
+            type: 'ts',
+            getWebappTranslation: getTranslation,
+            content: "t$('foo.created', { param: id }).toString()",
+          }),
+        ).toBe(`\`Foo \${id} bilan qo\\\`shildi, \\\${param}\``);
+      });
+    });
   });
   describe('replaceVueTranslations', () => {
     it('should translate the script of a component written with script setup', () => {
@@ -153,6 +194,16 @@ const message = t$('entity.validation.required').toString();
 const message = 'translated entity.validation.required';
 </script>
 `);
+    });
+
+    it('should write the double quote of a translated attribute as an entity', () => {
+      expect(
+        replaceVueTranslations({
+          body: String.raw`<b-form-input :placeholder="t$('global.form[\'email.placeholder\']')" />`,
+          enableTranslation: false,
+          getWebappTranslation: () => 'הזן את כתובת הדוא"ל שלך',
+        }),
+      ).toBe('<b-form-input placeholder="הזן את כתובת הדוא&quot;ל שלך" />');
     });
 
     describe('with nested tag', () => {

@@ -272,6 +272,19 @@ title: 'translated-value-activate.title2-1',
         });
       });
 
+      describe('a translation with a backslash and quotes', () => {
+        it('should escape them for the quotes of the title', () => {
+          const replaceTranslations = createTranslationReplacer(() => String.raw`C:\l'"été`, {
+            jhiPrefix: 'jhi',
+            enableTranslation: false,
+          });
+          expect(replaceTranslations(`title: 'error.title',\ntitle: "error.title",`, '.routes.ts')).toBe(
+            String.raw`title: 'C:\\l\'"été',
+title: "C:\\l'\"été",`,
+          );
+        });
+      });
+
       describe('.module.ts files', () => {
         const extension = '.module.ts';
 

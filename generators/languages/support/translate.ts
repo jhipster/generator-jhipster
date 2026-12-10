@@ -23,7 +23,69 @@ const TRANSLATE_FUNCTION_ARGS = /\(\s*'(?<key>[^']+)'(?:,\s*(?<interpolate>\{(?:
 export const escapeHtmlTranslationValue = (translation: string) =>
   translation.replace(/'/g, '&apos;').replace(/"/g, '&quot;').replace(/@/g, '&#64;');
 
-export const escapeTsTranslationValue = (translation: string) => translation.replace(/'/g, String.raw`\'`).replace(/\\/g, '\\\\');
+/**
+ * The literal of the generated code a translation is written in: a string of TypeScript between single (`'`) or double
+ * (`"`) quotes, a template literal (`` ` ``), or the value of an html or jsx attribute between double quotes.
+ */
+export type TranslationLiteral = "'" | '"' | '`' | 'attribute';
+
+const LITERAL_DELIMITERS: Record<TranslationLiteral, string> = { "'": "'", '"': '"', '`': '`', attribute: '"' };
+
+const LITERAL_ESCAPED_CHARACTERS: Record<Exclude<TranslationLiteral, 'attribute'>, RegExp> = {
+  "'": /[\\']/g,
+  '"': /[\\"]/g,
+  // The dollar sign that starts an interpolation, braces without it being text.
+  '`': /[\\`]|\$(?=\{)/g,
+};
+
+/**
+ * Escapes a translated text for a literal of the generated code: in a string, the backslash and the quote; in a template
+ * literal, the backslash, the backtick and the start of an interpolation; in an attribute, where a backslash escapes
+ * nothing, the double quote, written as an entity.
+ */
+export const escapeTranslationLiteral = (text: string, literal: TranslationLiteral): string =>
+  literal === 'attribute' ?
+    text.replaceAll('"', '&quot;')
+  : text.replace(LITERAL_ESCAPED_CHARACTERS[literal], character => `\\${character}`);
+
+export const escapeTsTranslationValue = (translation: string) => escapeTranslationLiteral(translation, "'");
+
+/**
+ * Parses an interpolated value written in the code as a number, like `-5` or `0.01`, undefined for any other value: the
+ * translation interpolates the number, as the application does at runtime.
+ */
+export const parseInterpolatedNumber = (value: string): number | undefined => {
+  const number = value.trim() ? Number(value) : Number.NaN;
+  return Number.isFinite(number) ? number : undefined;
+};
+
+// Private use characters, which no translation contains, mark where a value written as code is interpolated.
+const CODE_PLACEHOLDER = /\uE000(\d+)\uE001/g;
+
+/**
+ * Writes the translation of a key as a literal of the generated code, delimiters included. The text of the translation
+ * is escaped for the literal, an interpolated number is written as text, and an interpolated string is code written as
+ * it is, like the interpolation of an expression by a template literal or a string already escaped for the literal.
+ */
+export const translateLiteral = (
+  getWebappTranslation: GetWebappTranslationCallback,
+  key: string,
+  data: Record<string, number | string> | undefined,
+  literal: TranslationLiteral,
+): string => {
+  const codes: string[] = [];
+  const placeholders =
+    data &&
+    Object.fromEntries(
+      Object.entries(data).map(([name, value]) => [name, typeof value === 'number' ? value : `\uE000${codes.push(value) - 1}\uE001`]),
+    );
+  const text = escapeTranslationLiteral(getWebappTranslation(key, placeholders), literal).replace(
+    CODE_PLACEHOLDER,
+    (_placeholder, index: string) => codes[Number(index)],
+  );
+  const delimiter = LITERAL_DELIMITERS[literal];
+  return `${delimiter}${text}${delimiter}`;
+};
 
 export type TranslationReplaceOptions = {
   keyPattern?: string;

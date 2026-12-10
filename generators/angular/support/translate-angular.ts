@@ -29,6 +29,7 @@ import {
   createJhiTransformTranslateStringifyReplacer,
   createJhiTranslateReplacer,
   escapeHtmlTranslationValue,
+  escapeTranslationLiteral,
   escapeTsTranslationValue,
 } from '../../languages/support/index.ts';
 
@@ -87,7 +88,8 @@ function replaceJSTranslation(getWebappTranslation: GetWebappTranslationCallback
     content,
     String.raw`${jsKey}\s?:\s?['|"]([a-zA-Z0-9.\-_]+\.[a-zA-Z0-9.\-_]+)['|"]`,
     {
-      escape: (translation, match) => translation.replaceAll(match[0].slice(-1), `\\${match[0].slice(-1)}`),
+      // The translation is written between the quotes of the key.
+      escape: (translation, match) => escapeTranslationLiteral(translation, match[0].endsWith('"') ? '"' : "'"),
     },
   );
 }
