@@ -251,7 +251,6 @@ function applicationFile(application: JDLApplicationDeclaration, entities: strin
     const type = applicationDefinition.getTypeForOption(name);
     config[name] = type === 'list' || type === 'quotedList' ? [...new Set(value as string[])] : value;
   }
-  if (config.creationTimestamp !== undefined) config.creationTimestamp = Number.parseInt(config.creationTimestamp, 10);
   if (config.blueprints) config.blueprints = config.blueprints.map((name: string) => ({ name }));
   if (config.microfrontends) config.microfrontends = config.microfrontends.map((baseName: string) => ({ baseName }));
   config.entities = entities;
