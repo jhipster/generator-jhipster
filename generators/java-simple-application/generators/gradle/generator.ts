@@ -161,11 +161,11 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
 
         source.addGradleBuildSrcDependency = dependency =>
           source.addGradleDependencies!([dependency], { gradleFile: `${gradleBuildSrc}/build.gradle` });
-        source.addGradleBuildSrcDependencyCatalogVersion = version =>
-          source.addGradleDependencyCatalogVersions!([version], {
+        source.addGradleBuildSrcDependencyCatalogVersions = versions =>
+          source.addGradleDependencyCatalogVersions!(versions, {
             gradleVersionCatalogFile: `${gradleBuildSrc}/gradle/libs.versions.toml`,
           });
-        source.addGradleBuildSrcDependencyCatalogVersions = versions => source.addGradleDependencyCatalogVersions!(versions);
+        source.addGradleBuildSrcDependencyCatalogVersion = version => source.addGradleBuildSrcDependencyCatalogVersions!([version]);
         source.addGradleBuildSrcDependencyCatalogLibraries = libs =>
           source.addGradleDependencyCatalogLibraries!(libs, {
             gradleFile: `${gradleBuildSrc}/build.gradle`,
