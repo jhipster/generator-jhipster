@@ -3,7 +3,7 @@
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-prettier": "5.5.7",
     "husky": "9.1.7",
-    "lint-staged": "17.6.3",
+    "lint-staged": "17.7.0",
     "sonarqube-scanner": "5.1.0"
   },
   "packageManager": "npm@12"
