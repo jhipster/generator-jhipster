@@ -163,7 +163,6 @@
     "minimatch": "11.0.10",
     "os-locale": "8.0.0",
     "p-transform": "5.0.1",
-    "parse-gitignore": "2.0.0",
     "piscina": "5.4.0",
     "pluralize": "8.0.0",
     "prettier": "3.10.2",
