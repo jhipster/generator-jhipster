@@ -2095,8 +2095,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       <%_ } _%>
     <%_ } _%>
 
-        // The sorts read the stored values too.
-    <%_ for (const field of readonlyFieldsToTest) { _%>
+        // The sorts read the stored values too. A UUID is only a sortable column when it is the id.
+    <%_ for (const field of readonlyFieldsToTest.filter(field => !field.fieldTypeUUID)) { _%>
         rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "?sort=<%- field.fieldName %>,asc"))
             .andExpect(status().isOk())
       <%_ for (const { path, value } of idJsonPaths) { _%>
