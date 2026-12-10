@@ -340,7 +340,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
       applications.map(async application => {
         const rootCwd = this.destinationPath();
         const cwd = application.folder ? this.destinationPath(application.folder) : rootCwd;
-        const adapter = this.env.adapter.newAdapter();
+        const adapter = this.env.adapter.newAdapter?.() ?? this.env.adapter;
         const envOptions: any = { cwd, logCwd: rootCwd, sharedFs: application.sharedFs, adapter };
         // Each application uses the blueprints its jdl declares, stored in its own .yo-rc.json, not the ones of the cli.
         const generatorOptions: any = { ...optionsForAnotherProject(this.options), ...options, skipPriorities: ['prompting'] };
