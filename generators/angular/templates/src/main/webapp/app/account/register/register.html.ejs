@@ -151,7 +151,7 @@
 
           @if (!passwordRef.getError('maxLength') && passwordRef.getError('maxLengthBytes')) {
             <small class="form-text text-danger"
-            >__jhiTranslateValidationTag__('entity.validation.maxbytes', { "max": 72 })</small>
+            >__jhiTranslateValidationTag__('entity.validation.maxbytes', { "max": <%- userPasswordMaxBytes %> })</small>
           }
           </div>
         }
@@ -191,7 +191,7 @@
 
           @if (!confirmPasswordRef.getError('maxLength') && confirmPasswordRef.getError('maxLengthBytes')) {
             <small class="form-text text-danger"
-            >__jhiTranslateValidationTag__('entity.validation.maxbytes', { "max": 72 })</small>
+            >__jhiTranslateValidationTag__('entity.validation.maxbytes', { "max": <%- userPasswordMaxBytes %> })</small>
           }
 
           @if (confirmPasswordRef.getError('dontMatch')) {

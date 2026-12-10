@@ -35,9 +35,6 @@ import PasswordStrengthBar from '../password/password-strength-bar/password-stre
 
 import { RegisterService } from './register.service';
 
-/** The most bytes BCrypt accepts. */
-const PASSWORD_MAX_BYTES = 72;
-
 @Component({
   selector: '<%- jhiPrefixDashed %>-register',
   imports: [
@@ -73,18 +70,18 @@ export default class Register implements AfterViewInit {
       maxLength(path.email, <%- user.fieldsByName.email.fieldValidateRulesMaxlength %>);
       email(path.email);
       required(path.password);
-      minLength(path.password, 4);
-      maxLength(path.password, <%- user.fieldsByName.login.fieldValidateRulesMaxlength %>);
-      // BCrypt only uses the first 72 bytes, the server rejects a longer password.
+      minLength(path.password, <%- userPasswordMinLength %>);
+      maxLength(path.password, <%- userPasswordMaxLength %>);
+      // A password longer than the bytes BCrypt accepts is rejected by the server.
       validate(path.password, ({ value }) =>
-        utf8ByteLength(value()) > PASSWORD_MAX_BYTES ? { kind: 'maxLengthBytes' } : undefined,
+        utf8ByteLength(value()) > <%- userPasswordMaxBytes %> ? { kind: 'maxLengthBytes' } : undefined,
       );
       required(path.confirmPassword);
-      minLength(path.confirmPassword, 4);
-      maxLength(path.confirmPassword, <%- user.fieldsByName.login.fieldValidateRulesMaxlength %>);
-      // BCrypt only uses the first 72 bytes, the server rejects a longer password.
+      minLength(path.confirmPassword, <%- userPasswordMinLength %>);
+      maxLength(path.confirmPassword, <%- userPasswordMaxLength %>);
+      // A password longer than the bytes BCrypt accepts is rejected by the server.
       validate(path.confirmPassword, ({ value }) =>
-        utf8ByteLength(value()) > PASSWORD_MAX_BYTES ? { kind: 'maxLengthBytes' } : undefined,
+        utf8ByteLength(value()) > <%- userPasswordMaxBytes %> ? { kind: 'maxLengthBytes' } : undefined,
       );
       // The confirmation is the password: an empty one is left to the required validator.
       validate(path.confirmPassword, ({ value, valueOf }) =>

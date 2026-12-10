@@ -46,7 +46,7 @@ export const accountValidations = {
 };
 
 /** The most bytes BCrypt accepts. */
-const PASSWORD_MAX_LENGTH_BYTES = 72;
+export const PASSWORD_MAX_BYTES = <%- userPasswordMaxBytes %>;
 
 /** The value fits the UTF-8 byte limit the server enforces. */
 const maxLengthBytes = (max: number) => (value: string | null) => !value || utf8ByteLength(value) <= max;
@@ -54,7 +54,7 @@ const maxLengthBytes = (max: number) => (value: string | null) => !value || utf8
 /** The rules of a password, as the other clients validate it. */
 export const passwordValidations = {
   required,
-  minLength: minLength(4),
-  maxLength: maxLength(50),
-  maxLengthBytes: maxLengthBytes(PASSWORD_MAX_LENGTH_BYTES),
+  minLength: minLength(<%- userPasswordMinLength %>),
+  maxLength: maxLength(<%- userPasswordMaxLength %>),
+  maxLengthBytes: maxLengthBytes(PASSWORD_MAX_BYTES),
 };

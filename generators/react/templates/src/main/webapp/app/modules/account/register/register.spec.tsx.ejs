@@ -16,148 +16,70 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-/* import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { configureStore } from '@reduxjs/toolkit';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
-import { shallow } from 'enzyme';
-import { sandbox, spy } from 'sinon';
 
-import { RegisterPage } from 'app/modules/account/register/register';
-import { EMAIL_ALREADY_USED_TYPE, LOGIN_ALREADY_USED_TYPE } from 'app/shared/jhipster/constants';
+import { TranslatorContext } from 'app/shared/language/translator-context';
+import { renderWithStore } from 'app/shared/util/test-utils';
 
-describe('RegisterComponent', () => {
-  describe('RegisterPage', () => {
-    let mountedWrapper;
-    let localSandbox;
-    const handleRegisterSpy = spy();
+import RegisterPage from './register';
 
-    const wrapper = () => {
-      localSandbox = sandbox.create();
-      const initialState = {};
-      // const store = configureStore({ reducer: () => ({ initialState }) });
-      const props = {
-        handleRegister: handleRegisterSpy,
-        reset: spy(),
-        registrationSuccess: false,
-        registrationFailure: false,
-        errorMessage: '',
-        currentLocale: 'en'
-      };
+/** Fills the register form, typing the same password in both password fields. */
+const fillRegisterForm = (container: HTMLElement, password: string) => {
+  fireEvent.change(container.querySelector('[name="username"]')!, { target: { value: 'new-user' } });
+  fireEvent.change(container.querySelector('[name="email"]')!, { target: { value: 'new-user@example.com' } });
+  fireEvent.change(container.querySelector('[name="firstPassword"]')!, { target: { value: password } });
+  fireEvent.change(container.querySelector('[name="secondPassword"]')!, { target: { value: password } });
+};
 
-      if (!mountedWrapper) {
-        mountedWrapper = shallow(
-          <RegisterPage {...props}/>
-        );
-      }
+describe('RegisterPage', () => {
+  const axiosPost = vi.spyOn(axios, 'post');
 
-      return mountedWrapper;
-    };
+  const renderRegister = () => renderWithStore(<RegisterPage />, '/account/register');
 
-    const defaultInput = {
-      username: 'testUsername',
-      email: 'test@email.com',
-      firstPassword: 'pa$$word',
-      secondPassword: 'pa$$word'
-    };
-
-    const fillForm = (wrappedRegister, values = defaultInput) => {
-      wrappedRegister.find({ name: 'username' }).simulate('change', { target: { value: values.username } });
-      wrappedRegister.find({ name: 'email' }).simulate('change', { target: { value: values.email } });
-      wrappedRegister.find({ name: 'firstPassword' }).simulate('change', { target: { value: values.firstPassword } });
-      wrappedRegister.find({ name: 'secondPassword' }).simulate('change', { target: { value: values.secondPassword } });
-    };
-
-    beforeEach(() => {
-      mountedWrapper = undefined;
+  beforeEach(() => {
+    axiosPost.mockReset();
+    TranslatorContext.registerTranslations('en', {
+      'entity.validation.maxbytes': 'This field cannot be more than {{ max }} bytes.',
     });
+    TranslatorContext.setLocale('en');
+  });
 
-    it('should ensure the two passwords entered match', async () => {
-      const register = wrapper();
-      const values = {
-        ...defaultInput,
-        secondPassword: 'otherpassword'
-      };
+  it('should render the register form', () => {
+    const { container } = renderRegister();
 
-      fillForm(register, values);
-      register.find('#register-submit').simulate('click');
+    expect(container.querySelector('#register-title')).not.toBeNull();
+    expect(container.querySelector('[name="firstPassword"]')).not.toBeNull();
+    expect(container.querySelector('[name="secondPassword"]')).not.toBeNull();
+  });
 
-      // Both should be false since you can't submit an invalid form.
-      expect(handleRegisterSpy.called).toEquals(false);
-    });
+  it('should register with a valid password', async () => {
+    axiosPost.mockResolvedValue({ status: 201 });
+    const { container } = renderRegister();
 
-    it('should update registration success to true after creating an account', async () => {
-      const register = wrapper();
-      fillForm(register);
-      const resolved = new Promise(r => r({ status: 201 }));
-      localSandbox.stub(axios, 'get').returns(resolved);
+    fillRegisterForm(container, 'password1');
+    fireEvent.click(screen.getByRole('button'));
 
-      register.find('#register-submit').simulate('click');
+    await waitFor(() =>
+      expect(axiosPost).toHaveBeenCalledWith(
+        'api/register',
+        expect.objectContaining({ login: 'new-user', email: 'new-user@example.com', password: 'password1' }),
+      ),
+    );
+  });
 
-      expect(handleRegisterSpy.called).toEquals(true);
-      // expect(register.props().registrationSuccess).toEqual(true);
-      // expect(register.props().registrationFailure).toEqual(false);
-    });
+  it('should reject a password longer than <%- userPasswordMaxBytes %> UTF-8 bytes', async () => {
+    const { container } = renderRegister();
 
-    it('should notify of user existence upon 400/login already in use', () => {
-      const register = wrapper();
-      fillForm(register);
-      const resolved = new Promise(r => r({ status: 400, data: {
-          'entityName' : 'userManagement',
-          'errorKey' : 'userexists',
-          'type' : LOGIN_ALREADY_USED_TYPE,
-          'title' : 'Login name already used!',
-          'status' : 400,
-          'message' : 'error.userexists',
-          'params' : 'userManagement'
-        }
-      }));
-      localSandbox.stub(axios, 'get').returns(resolved);
+    // 37 characters but 74 UTF-8 bytes: BCrypt accepts at most <%- userPasswordMaxBytes %>.
+    fillRegisterForm(container, '\u00e9'.repeat(37));
+    fireEvent.click(screen.getByRole('button'));
 
-      register.dive().find('#register-submit').simulate('click');
-
-      expect(register.props().registrationSuccess).to.be.equals(false);
-      expect(register.props().registrationFailure).to.be.equals(true);
-      expect(register.props().errorMessage).to.be.equals('userexists');
-    });
-
-    it('should notify of email existence upon 400/email address already in use', () => {
-      const register = wrapper();
-      fillForm(register);
-      const resolved = new Promise(r => r({ status: 400, data: {
-          'entityName' : 'userManagement',
-          'errorKey' : 'emailexists',
-          'type' : EMAIL_ALREADY_USED_TYPE,
-          'title' : 'Email is already in use!',
-          'status' : 400,
-          'message' : 'error.emailexists',
-          'params' : 'userManagement'
-        }
-      }));
-      localSandbox.stub(axios, 'get').returns(resolved);
-
-      register.dive().find('#register-submit').simulate('click');
-
-      expect(register.props().registrationSuccess).to.be.equals(false);
-      expect(register.props().registrationFailure).to.be.equals(true);
-      expect(register.props().errorMessage).to.be.equals('emailexists');
-    });
-
-    it('should notify of generic error', () => {
-      // Add a sandbox to simulate a generic error.
-      const register = wrapper();
-      fillForm(register);
-      const resolved = new Promise(r => r({ status: 503 }));
-      sandbox.stub(axios, 'get').returns(resolved);
-
-      register.dive().find('#register-submit').simulate('click');
-
-      expect(register.props().registrationSuccess).to.be.equals(false);
-      expect(register.props().registrationFailure).to.be.equals(true);
-      expect(register.props().errorMessage).to.be.equals(undefined);
-    });
-
+    await waitFor(() =>
+      expect(container.textContent).toContain('This field cannot be more than <%- userPasswordMaxBytes %> bytes.'),
+    );
+    expect(axiosPost).not.toHaveBeenCalled();
   });
 });
- */
