@@ -28,10 +28,22 @@ export type MutateDataCallbackOptions<Data extends object> = {
   data: Data;
 };
 
+/**
+ * The readonly keys of the data, which a mutation cannot set. `ReadonlyKeysOf` checks each key separately, which is costly on
+ * the large application types, so a single comparison of the whole data first returns none when the data has no readonly
+ * property, as most data does.
+ */
+type MutationReadonlyKeys<T extends object> =
+  // A mapped type over an array yields an array and drops its readonly members other than the elements, so arrays take the per-key check.
+  T extends readonly unknown[] ? ReadonlyKeysOf<T>
+  : (<G>() => G extends { [Key in keyof T]: T[Key] } ? 1 : 2) extends <G>() => G extends { -readonly [Key in keyof T]: T[Key] } ? 1 : 2 ?
+    never
+  : ReadonlyKeysOf<T>;
+
 export type MutateDataParam<T extends object> = Simplify<
   OmitIndexSignature<{
     [Key in keyof (T & { __override__?: boolean })]?: Key extends '__override__' ? boolean
-    : Key extends ReadonlyKeysOf<T> ? never
+    : Key extends MutationReadonlyKeys<T> ? never
     : Key extends keyof T ?
       T[Key] extends (...args: any[]) => any ?
         (ctx: T, opts: MutateDataCallbackOptions<T>) => T[Key] | typeof DelayedMutation | typeof UndefinedMutation
