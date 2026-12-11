@@ -71,4 +71,11 @@ export interface Entity<F extends ClientField = Field, R extends ClientRelations
   vueTsSampleWithPartialData?: string;
 }
 
-export type Application = ClientApplication & VueAddedApplicationProperties;
+export type Application = ClientApplication &
+  VueAddedApplicationProperties & {
+    /**
+     * The client entities of the application, except the built-in User, that entities.routes.ts, entities-menu.vue and entities.vue list.
+     * It holds all of them, even in a run that writes only some entities (the entities option).
+     */
+    vueEntities?: Entity[];
+  };

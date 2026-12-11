@@ -21,6 +21,8 @@ import { asWriteFilesSection, asWritingEntitiesTask, asWritingTask } from '../ba
 import { clientApplicationTemplatesBlock, clientRootTemplatesBlock, clientSrcTemplatesBlock } from '../client/support/files.ts';
 import type { Application as ClientApplication, Entity as ClientEntity } from '../client/types.ts';
 
+import type { Application as VueApplication, Entity as VueEntity } from './types.ts';
+
 export const vueFiles = asWriteFilesSection({
   common: [
     clientRootTemplatesBlock({
@@ -275,16 +277,13 @@ export const writeFiles = asWritingTask<ClientEntity, ClientApplication>(async f
   });
 });
 
-export const writeEntitiesFiles = asWritingEntitiesTask<ClientEntity, ClientApplication>(async function writeEntitiesFiles({
-  application,
-  entities,
-}) {
-  entities = entities.filter(entity => !entity.skipClient && !entity.builtInUser);
+export const writeEntitiesFiles = asWritingEntitiesTask<VueEntity, VueApplication>(async function writeEntitiesFiles({ application }) {
   await this.writeFiles({
     sections: entitiesFiles,
     context: {
       ...application,
-      entities,
+      // Every client entity of the application, including the ones that a run of some entities does not write.
+      entities: application.vueEntities!,
     },
   });
 });

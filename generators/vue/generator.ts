@@ -476,6 +476,12 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
           entity.vueTsSampleWithPartialData = toVueSample(entity.tsSampleWithPartialData);
         }
       },
+      prepareVueEntities({ application, entities }) {
+        // Prepared at the default priority, whose entities are all the ones of the application. The writing of entities gets only the
+        // entities of the entities option, so the files listing every entity would lose the others in a run of some entities, like
+        // jhipster entities Foo.
+        application.vueEntities = entities.filter(entity => !entity.skipClient && !entity.builtInUser);
+      },
       queueTranslateTransform({ application }) {
         const { clientI18nDir, enableTranslation, getWebappTranslation } = application;
 
