@@ -212,6 +212,13 @@ describe(`generator - ${generator}`, () => {
       ]);
     });
 
+    it('should draw the fields the partial update test sends', () => {
+      const drawnFields = runResult
+        .entities!.Measure.fields!.filter(field => (field as { sbTestPartialPatchIncluded?: boolean }).sbTestPartialPatchIncluded)
+        .map(({ fieldName }) => fieldName);
+      expect(drawnFields.join(' ')).toBe('label count total price code reference active unit day moment zoned hour');
+    });
+
     it('should test the resource with two values of each field from the entity samples', () => {
       runResult.assertFileContent(resourceIT, 'DEFAULT_LABEL = "conseque";');
       runResult.assertFileContent(resourceIT, 'UPDATED_LABEL = "glaring ";');

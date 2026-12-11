@@ -376,6 +376,23 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
           }
         }
       },
+      prepareFakeDataRelationshipRows() {
+        // The row of the related entity each fake data row references: the same row, or a random one when the related entity has
+        // fewer rows, drawn once every entity has its fake data. An update changelog writes the relationships it adds.
+        for (const { entity, changelogData } of this.databaseChangelogs) {
+          const relationships = changelogData?.relationships ?? changelogData?.addedRelationships ?? [];
+          if (changelogData?.skipFakeData || relationships.length === 0) continue;
+          entity.resetFakerSeed!('liquibase-relationships');
+          for (const relationship of relationships.filter(relationship => relationship.liquibaseGenerateFakeData)) {
+            const { fakeDataCount } = relationship.otherEntity;
+            relationship.liquibaseFakeDataRows = Array.from({ length: entity.fakeDataCount }, (_, row) =>
+              fakeDataCount > 0 && row >= fakeDataCount && !relationship.unique ?
+                entity.faker!.number.int({ min: 0, max: fakeDataCount - 1 })
+              : row,
+            );
+          }
+        }
+      },
     });
   }
 

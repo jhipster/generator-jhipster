@@ -987,6 +987,33 @@ entity Customer {
     });
   });
 
+  describe('when adding a required relationship', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlApplicationWithEntities)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(
+          `${jdlApplicationWithEntities}
+relationship ManyToOne {
+  One{another required} to Another,
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should write the fake data of the update', () => {
+      runResult.assertFile(`${SERVER_MAIN_RES_DIR}config/liquibase/fake-data/20200102000100_entity_one.csv`);
+    });
+  });
+
   describe('when adding a many-to-many relationship', () => {
     before(async () => {
       await helpers

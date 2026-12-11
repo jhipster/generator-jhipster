@@ -341,6 +341,14 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           });
         }
       },
+      preparePartialPatchTestFields({ entity }) {
+        // The fields the partial update test sends are drawn here: the faker of the entity is reseeded before each template, so a
+        // draw of a template depends on the templates rendered with it.
+        entity.resetFakerSeed!('partial-update');
+        for (const field of entity.fields.filter(field => !field.id && !field.autoGenerate && !field.transient)) {
+          field.sbTestPartialPatchIncluded = entity.faker!.datatype.boolean();
+        }
+      },
       prepareTestValues({ entity }) {
         type TestField = (typeof entity.fields)[number];
         type TestValue = string | number | boolean;
