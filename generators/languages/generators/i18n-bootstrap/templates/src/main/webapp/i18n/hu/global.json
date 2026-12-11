@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "A levelezési beállítások nem érhetők el.",
+      "passwordundefined": "A levelezőkiszolgáló jelszava nincs megadva.",
+      "authunsupported": "A levelezőkiszolgáló nem támogatja a hitelesítést.",
+      "sendfailed": "Az e-mailt nem sikerült elküldeni."
     }
   },
   "footer": "Ez a lábléc."

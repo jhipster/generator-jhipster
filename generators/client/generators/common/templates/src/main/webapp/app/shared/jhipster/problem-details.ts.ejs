@@ -45,6 +45,8 @@ export type ProblemDetails = {
 export type JHipsterProblem = ProblemDetails & {
   /** Translation message key */
   message?: string;
+  /** The translation of the message key by the server, in the language of the request, when the server has one */
+  localizedMessage?: string;
   /** Request path */
   path?: string;
 };

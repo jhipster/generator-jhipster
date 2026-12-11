@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Ei saanud faili eraldada",
       "not.image": "Ootasime, et fail on pilt, aga faili tüüp on \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "Posti seaded pole saadaval.",
+      "passwordundefined": "Postiserveri parool pole määratud.",
+      "authunsupported": "Postiserver ei toeta autentimist.",
+      "sendfailed": "E-kirja ei õnnestunud saata."
     }
   },
   "footer": "See on teie jalus"

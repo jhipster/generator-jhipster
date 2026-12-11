@@ -203,6 +203,9 @@ exports[`generator - server - support - needles generated project should match s
   "src/main/java/com/mycompany/myapp/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/service/MailService.java": {
     "stateCleared": "modified",
   },

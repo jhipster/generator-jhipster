@@ -140,6 +140,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "De e-mailinstellingen zijn niet beschikbaar.",
+      "passwordundefined": "Het wachtwoord van de mailserver is niet ingesteld.",
+      "authunsupported": "De mailserver ondersteunt de authenticatie niet.",
+      "sendfailed": "De e-mail kon niet worden verzonden."
     }
   },
   "footer": "Dit is uw voettekst"

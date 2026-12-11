@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "मेल सेटिंग्स उपलब्ध नहीं हैं।",
+      "passwordundefined": "मेल सर्वर का पासवर्ड परिभाषित नहीं है।",
+      "authunsupported": "मेल सर्वर प्रमाणीकरण का समर्थन नहीं करता।",
+      "sendfailed": "ईमेल नहीं भेजा जा सका।"
     }
   },
   "footer": "यह आपके पाद लेख है"

@@ -1554,6 +1554,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/main/java/com/mycompany/myapp/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/service/MailService.java": {
     "stateCleared": "modified",
   },

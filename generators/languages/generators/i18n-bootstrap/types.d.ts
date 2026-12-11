@@ -63,6 +63,11 @@ export type Application = {
    * gives, rendered with the entity, else built from the texts of the language, entity/i18n/<language>.json.
    */
   getEntityTranslation: (languageTag: string, entity: Record<string, any>) => Record<string, any>;
+  /**
+   * A translation file of the webapp in a language, like the client writes it, `undefined` when the language has none: the
+   * one loaded, else read from the templates, for an application without client, or a language it does not translate.
+   */
+  getWebappTranslationFile: (languageTag: string, file: string) => Record<string, any> | undefined;
   /** Writes loaded translation files of each of the translated languages, when the application is translated. */
   writeTranslationFiles: (arg: { files: string[]; destinationFile: (languageTag: string, file: string) => string }) => void;
 };

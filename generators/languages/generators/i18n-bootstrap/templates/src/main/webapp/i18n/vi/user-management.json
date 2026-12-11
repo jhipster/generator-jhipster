@@ -7,6 +7,7 @@
       "createOrEditLabel": "Tạo hoặc sửa tài khoản"
     },
     "created": "Một tài khoản mới đã được tạo với định danh {{ param }}",
+    "createdWithoutEmail": "Người dùng đã được tạo, nhưng email tạo tài khoản chưa được gửi. {{ param }}",
     "updated": "Một tài khoản đã được cập nhật với định danh {{ param }}",
     "deleted": "Một tài khoản đã bị xóa với định danh {{ param }}",
     "delete": {

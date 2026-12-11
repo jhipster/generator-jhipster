@@ -183,6 +183,11 @@ spring:
   mail:
     host: localhost
     port: 25
+    properties:
+      # The creation email of a user is sent within the request of the administrator: a mail server that does not answer fails it
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 <%_ } _%>
   messages:
     cache-duration: PT1S # 1 second, see the ISO 8601 standard

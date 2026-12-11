@@ -142,6 +142,12 @@
     "file": {
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
+    },
+    "mail": {
+      "settingsunavailable": "मेल सेटिंग्ज उपलब्ध नाहीत.",
+      "passwordundefined": "मेल सर्व्हरचा पासवर्ड परिभाषित केलेला नाही.",
+      "authunsupported": "मेल सर्व्हर प्रमाणीकरणास समर्थन देत नाही.",
+      "sendfailed": "ईमेल पाठवता आला नाही."
     }
   },
   "footer": "हे आपल्या तळटीप आहे"

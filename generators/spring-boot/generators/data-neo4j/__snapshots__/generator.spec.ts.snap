@@ -119,6 +119,9 @@ exports[`generator - neo4j gateway-jwt-reactive(false)-maven-enableTranslation(f
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -2060,6 +2063,9 @@ exports[`generator - neo4j monolith-jwt-reactive(false)-maven-enableTranslation(
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -3353,6 +3359,9 @@ exports[`generator - neo4j monolith-session-reactive(false)-maven-enableTranslat
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/service/MailService.java": {

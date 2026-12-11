@@ -691,6 +691,11 @@ ${classProperties
           classPath: 'org.springframework.validation.beanvalidation.MethodValidationAdapter',
           method: 'invokeValidatorForArguments',
         });
+        // The localized message of a problem loads the messages bundle of its language at its first error.
+        source.addAllowBlockingCallsInside!({
+          classPath: `${application.packageName}.web.rest.errors.ExceptionTranslator`,
+          method: 'setLocalizedMessage',
+        });
         source.addAllowBlockingCallsInside!({
           classPath: `${application.packageName}.service.MailService`,
           method: 'sendEmailFromTemplate',
