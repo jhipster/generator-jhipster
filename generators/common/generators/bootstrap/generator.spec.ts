@@ -207,5 +207,49 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a microservice entity related to an entity without microserviceName', () => {
+    // The entity sub-generator stores the microserviceName, an entity of a JDL may have none.
+    const entities = (microserviceName: string) => [
+      { name: 'Reference', changelogDate: '20200101000000' },
+      {
+        name: 'CustomerOrder',
+        changelogDate: '20200101000100',
+        microserviceName,
+        relationships: [{ relationshipName: 'reference', otherEntityName: 'reference', relationshipType: 'many-to-one' as const }],
+      },
+    ];
+
+    describe('of the same microservice', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withSharedApplication({})
+          .withJHipsterConfig({ baseName: 'orders', applicationType: 'microservice' }, entities('orders'));
+      });
+
+      it('should give the microserviceName of the application to the entity without one', () => {
+        expect((result.entities!.Reference as Record<string, any>).microserviceName).toBe('orders');
+        expect((result.entities!.CustomerOrder as Record<string, any>).microserviceName).toBe('orders');
+      });
+    });
+
+    describe('of another microservice', () => {
+      it('should reject the relationship', async () => {
+        await expect(
+          helpers
+            .runJHipster(generator)
+            .withMockedJHipsterGenerators()
+            .withMockedSource()
+            .withSharedApplication({})
+            .withJHipsterConfig({ baseName: 'orders', applicationType: 'microservice' }, entities('invoices')),
+        ).rejects.toThrow(
+          "Microservice entities cannot have relationships with entities from other microservice: 'CustomerOrder.reference'",
+        );
+      });
+    });
+  });
+
   testBootstrapEntities(generator);
 });
