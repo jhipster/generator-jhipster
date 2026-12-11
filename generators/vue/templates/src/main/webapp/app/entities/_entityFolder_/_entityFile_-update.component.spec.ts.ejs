@@ -43,7 +43,7 @@ import { <%- relationship.otherEntity.entityInstance %>ServiceKey } from '@/enti
 <%_ } _%>
 import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
 import { CONSTRAINT_VIOLATION_TYPE } from '@/shared/jhipster/error.constants';
-import { contentStub, modelInputStub, triggerAll } from '@/testing/stubs';
+import { triggerAll } from '@/testing/stubs';
 <%_ if (vueFormTimeFields) { _%>
 import { DATE_TIME_LONG_FORMAT } from '@/composables/date-format';
 <%_ } _%>
@@ -115,10 +115,6 @@ describe('Component Tests', () => {
       mountOptions = {
         stubs: {
           'font-awesome-icon': true,
-          'b-input-group': contentStub,
-          'b-input-group-prepend': contentStub,
-          'b-form-datepicker': modelInputStub,
-          'b-form-input': modelInputStub,
         },
         provide: {
           [alertServiceKey as symbol]: alertService,
@@ -450,7 +446,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ const blurredField = fields.find(field => !field.hidden && !field.id && !field.readonly && !field.fieldTypeLocalDate && !field.fieldTypeBinary); _%>
+<%_ const blurredField = fields.find(field => !field.hidden && !field.id && !field.readonly && !field.fieldTypeBinary); _%>
 <%_ if (blurredField) { _%>
       it('Should mark a field once it is left', async () => {
         // GIVEN
@@ -797,25 +793,8 @@ _%>
         // THEN
         expect(wrapper.vm.<%- entityInstance %>Service()).toBeInstanceOf(<%- entityAngularName %>Service);
         expect(wrapper.vm.alertService).toBeInstanceOf(AlertService);
-<%_ if (anyFieldIsLocalDate) { _%>
-        expect(wrapper.vm.currentLanguage).toBe(navigator.language);
-<%_ } _%>
         get.mockRestore();
       });
-<%_ if (anyFieldIsLocalDate) { _%>
-
-      it('Should default to the native language', () => {
-        // GIVEN
-        const language = vi.spyOn(navigator, 'language', 'get').mockReturnValue(undefined as unknown as string);
-
-        // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
-
-        // THEN
-        expect(wrapper.vm.currentLanguage).toBe('<%- nativeLanguage %>');
-        language.mockRestore();
-      });
-<%_ } _%>
     });
   });
 });

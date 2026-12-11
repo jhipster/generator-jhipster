@@ -96,16 +96,3 @@ export const contentStub = defineComponent({
     return () => h('div', slots.default?.());
   },
 });
-
-/** An input bound by v-model, like a b-form-input or a b-form-datepicker. */
-export const modelInputStub = defineComponent({
-  props: { modelValue: { type: null, default: undefined } },
-  emits: ['update:modelValue'],
-  setup(props, { emit }) {
-    return () =>
-      h('input', {
-        value: props.modelValue,
-        onInput: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).value),
-      });
-  },
-});
