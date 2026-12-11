@@ -77,6 +77,7 @@ describe('generator - base-application:database-bootstrap - prepare-relationship
       relationshipName = 'authorizationRequestDocumentAsSupportingAttachmentFilesHistory',
       otherEntityRelationshipName = 'supportingAttachmentFilesHistory',
       backReferenceNameDerived = true,
+      skipCheckLengthOfIdentifier = undefined as boolean | undefined,
     } = {}) => {
       const warnings: string[] = [];
       const entity = { name: 'Attachment', entityTableName: 'attachment', primaryKey: primaryKeyOf('id') } as unknown as DatabaseEntity;
@@ -90,7 +91,7 @@ describe('generator - base-application:database-bootstrap - prepare-relationship
         otherEntity: { entityTableName: 'authorization_request_document', primaryKey: primaryKeyOf('id') },
       } as unknown as DatabaseRelationship;
       prepareRelationshipForDatabase({
-        application: { databaseTypeSql: true, prodDatabaseType },
+        application: { databaseTypeSql: true, prodDatabaseType, skipCheckLengthOfIdentifier },
         entity,
         relationship,
         log: { warn: message => warnings.push(message) },
@@ -133,6 +134,19 @@ describe('generator - base-application:database-bootstrap - prepare-relationship
       expect(warnings).toEqual([
         'The column name "authorization_request_document_as_supporting_attachment_files_history_id" of Attachment.authorizationRequestDocumentAsSupportingAttachmentFilesHistory is too long for MySQL (which has a 64 character limit). Use a shorter relationship name.',
       ]);
+    });
+
+    it('should keep the column of a derived back reference whole, without a warning, with skipCheckLengthOfIdentifier', () => {
+      const { relationship, warnings } = prepareManyToOne({ skipCheckLengthOfIdentifier: true });
+      expect(relationship.columnName).toBe('authorization_request_document_as_supporting_attachment_files_history');
+      expect(relationship.columnNameTruncated).toBe(false);
+      expect(warnings).toEqual([]);
+    });
+
+    it('should keep the column of a relationship named by the user without a warning, with skipCheckLengthOfIdentifier', () => {
+      const { relationship, warnings } = prepareManyToOne({ backReferenceNameDerived: false, skipCheckLengthOfIdentifier: true });
+      expect(relationship.columnName).toBe('authorization_request_document_as_supporting_attachment_files_history');
+      expect(warnings).toEqual([]);
     });
 
     it('should keep a column within the limit', () => {

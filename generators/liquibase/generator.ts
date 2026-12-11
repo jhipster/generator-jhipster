@@ -912,10 +912,14 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     { idRelationship = false }: { idRelationship?: boolean } = {},
   ) {
     const { entityTableName } = entity;
-    const { prodDatabaseType } = application as { prodDatabaseType: string };
+    const { prodDatabaseType, skipCheckLengthOfIdentifier } = application as {
+      prodDatabaseType: string;
+      skipCheckLengthOfIdentifier?: boolean;
+    };
     if (relationship.shouldWriteRelationship) {
       mutateDefaults(relationship, {
-        liquibaseForeignKeyName: () => this.getFKConstraintName(entityTableName, relationship.relationshipName, prodDatabaseType, false),
+        liquibaseForeignKeyName: () =>
+          this.getFKConstraintName(entityTableName, relationship.relationshipName, prodDatabaseType, false, skipCheckLengthOfIdentifier),
       });
     }
     if (
@@ -930,7 +934,13 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
           Object.fromEntries(
             [...new Set([...fields, ...(ownFields ?? [])])].map(idField => [
               idField.columnName,
-              this.getUXConstraintName(entityTableName, `${relationship.columnName}_${idField.columnName}`, prodDatabaseType, false),
+              this.getUXConstraintName(
+                entityTableName,
+                `${relationship.columnName}_${idField.columnName}`,
+                prodDatabaseType,
+                false,
+                skipCheckLengthOfIdentifier,
+              ),
             ]),
           ),
       });
@@ -1149,9 +1159,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
    * @param {string} relationshipName - name of the related entity
    * @param {string} prodDatabaseType - database type
    * @param {boolean} noSnakeCase - do not convert names to snakecase
+   * @param {boolean} [skipCheckLengthOfIdentifier] - keep a name longer than the database allows
    */
-  getFKConstraintName(entityName: string, relationshipName: string, prodDatabaseType: string, noSnakeCase: boolean): string {
-    const result = getFKConstraintName(entityName, relationshipName, { prodDatabaseType, noSnakeCase });
+  getFKConstraintName(
+    entityName: string,
+    relationshipName: string,
+    prodDatabaseType: string,
+    noSnakeCase: boolean,
+    skipCheckLengthOfIdentifier?: boolean,
+  ): string {
+    const result = getFKConstraintName(entityName, relationshipName, { prodDatabaseType, noSnakeCase, skipCheckLengthOfIdentifier });
     this.validateResult(result);
     return result.value;
   }
@@ -1164,9 +1181,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
    * @param {string} columnName - name of the column
    * @param {string} prodDatabaseType - database type
    * @param {boolean} noSnakeCase - do not convert names to snakecase
+   * @param {boolean} [skipCheckLengthOfIdentifier] - keep a name longer than the database allows
    */
-  getUXConstraintName(entityName: string, columnName: string, prodDatabaseType: string, noSnakeCase: boolean): string {
-    const result = getUXConstraintName(entityName, columnName, { prodDatabaseType, noSnakeCase });
+  getUXConstraintName(
+    entityName: string,
+    columnName: string,
+    prodDatabaseType: string,
+    noSnakeCase: boolean,
+    skipCheckLengthOfIdentifier?: boolean,
+  ): string {
+    const result = getUXConstraintName(entityName, columnName, { prodDatabaseType, noSnakeCase, skipCheckLengthOfIdentifier });
     this.validateResult(result);
     return result.value;
   }
