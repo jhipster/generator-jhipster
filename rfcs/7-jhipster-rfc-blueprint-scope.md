@@ -20,8 +20,8 @@ generates.
 [motivation]: #motivation
 
 A deployment whose `.yo-rc.json` lists a blueprint stored that blueprint in the `.yo-rc.json` of every application of the
-workspace, and the next generation of each application composed it: a Spring Boot gateway deployed with the NodeJS
-blueprint was generated with the NodeJS blueprint afterwards. The `jdl` generator did the same with the applications of a
+workspace, and the next generation of each application composed it: a Spring Boot gateway deployed with the Node.js
+blueprint was generated with the Node.js blueprint afterwards. The `jdl` generator did the same with the applications of a
 jdl, each one getting the blueprints of the folder the jdl was run from, besides the ones its jdl declares.
 
 Three mechanisms combine:
