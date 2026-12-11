@@ -1163,10 +1163,8 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
           }
         }
         sourceFileFrom = existingTemplates.shift()!;
-      } else if (typeof rootTemplatesAbsolutePath === 'string') {
-        sourceFileFrom = this.templatePath(rootTemplatesAbsolutePath, sourceFile);
       } else {
-        sourceFileFrom = this.templatePath(sourceFile);
+        sourceFileFrom = this.templatePath(rootTemplatesAbsolutePath, sourceFile);
       }
 
       const file = customizeTemplatePath.call(this, { sourceFile, resolvedSourceFile: sourceFileFrom, destinationFile: targetFile });
