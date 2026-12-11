@@ -279,6 +279,14 @@ filter B
     expect(files['.jhipster/B.json']).toMatchObject({ searchEngine: 'elasticsearch', service: 'no', jpaMetamodelFiltering: true });
   });
 
+  it('should take the value of an option written in quotes without its quotes', () => {
+    const { files } = convert(`
+entity Product
+clientRootFolder Product with "../shared"
+`);
+    expect(files['.jhipster/Product.json'].clientRootFolder).toBe('../shared');
+  });
+
   it('should give each application its own entities, with the options of the jdl then its own', () => {
     const { files } = convert(`
 application {

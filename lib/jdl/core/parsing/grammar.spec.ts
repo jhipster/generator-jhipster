@@ -2109,7 +2109,7 @@ relationship OneToMany {
           it('should parse it - snapshot', () => {
             expect(parsedOption).toMatchInlineSnapshot(`
 {
-  ""../../toto"": {
+  "../../toto": {
     "excluded": [],
     "list": [
       "*",
