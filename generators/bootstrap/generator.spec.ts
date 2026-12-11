@@ -20,6 +20,7 @@ import { before, beforeEach, describe, exnode, expect, it } from 'expect-node';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
+import { transform } from '@yeoman/transform';
 import { unzipSync } from 'fflate';
 
 import BaseGenerator from '../base/index.ts';
@@ -186,6 +187,62 @@ describe(`generator - ${generator}`, () => {
 
     it('leaves the file in the shared mem-fs', () => {
       expect(result.getStateSnapshot()).toMatchObject({ 'deferred.txt': { state: 'modified' } });
+    });
+  });
+
+  describe('a transform a generator adds to the commit', () => {
+    class TransformGenerator extends BaseGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, features);
+        this.setFeatures({
+          commitTransformFactory: () =>
+            transform((file: any) => {
+              if (file.path.endsWith('transformed.txt')) {
+                file.contents = Buffer.from(`${file.contents.toString()}transformed\n`);
+              }
+              return file;
+            }),
+        });
+      }
+
+      get [BaseGenerator.WRITING]() {
+        return this.asWritingTaskGroup({
+          write() {
+            this.writeDestination('transformed.txt', 'content\n');
+          },
+        });
+      }
+    }
+
+    describe('committing to disk', () => {
+      before(async () => {
+        await skipPrettierHelpers.run(TransformGenerator).withJHipsterGenerators();
+      });
+
+      it('is applied to the file written', () => {
+        expect(readFileSync(join(result.cwd, 'transformed.txt'), 'utf8')).toBe('content\ntransformed\n');
+      });
+    });
+
+    describe('with exportApplication', () => {
+      before(async () => {
+        await skipPrettierHelpers.run(TransformGenerator).withOptions({ exportApplication: true }).withJHipsterGenerators();
+      });
+
+      it('is applied to the file of the archive', () => {
+        const archive = unzipSync(readFileSync(join(result.cwd, 'export-application.zip')));
+        expect(Buffer.from(archive['transformed.txt']).toString('utf8')).toBe('content\ntransformed\n');
+      });
+    });
+
+    describe('with deferCommit', () => {
+      before(async () => {
+        await skipPrettierHelpers.run(TransformGenerator).withOptions({ deferCommit: true }).withJHipsterGenerators();
+      });
+
+      it('is applied to the file left in the shared mem-fs', () => {
+        expect(result.getSnapshot()['transformed.txt'].contents).toBe('content\ntransformed\n');
+      });
     });
   });
 
