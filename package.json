@@ -138,7 +138,7 @@
     "@yeoman/conflicter": "4.4.0",
     "@yeoman/namespace": "2.1.0",
     "@yeoman/transform": "3.0.0",
-    "@yeoman/types": "1.14.0",
+    "@yeoman/types": "1.15.0",
     "chalk": "6.0.1",
     "chevrotain": "13.2.0",
     "commander": "15.1.0",
