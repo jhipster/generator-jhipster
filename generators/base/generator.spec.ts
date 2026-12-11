@@ -416,6 +416,69 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
+  describe('configChanges', () => {
+    const configChangesOfTasks: unknown[] = [];
+
+    class ConfigChangesGenerator extends BaseGenerator {
+      get [BaseGenerator.CONFIGURING]() {
+        return this.asConfiguringTaskGroup({
+          changeConfig() {
+            Object.assign(this.jhipsterConfig, {
+              baseName: 'changed',
+              languages: ['en', 'fr', 'de'],
+              counts: [1, 0],
+              newArray: ['x'],
+              objects: [{ a: 1 }],
+            });
+            this.config.delete('removedKey' as never);
+          },
+        });
+      }
+
+      get [BaseGenerator.WRITING]() {
+        return this.asWritingTaskGroup({
+          first({ configChanges }) {
+            configChangesOfTasks.push(configChanges);
+          },
+          second({ configChanges }) {
+            configChangesOfTasks.push(configChanges);
+          },
+        });
+      }
+    }
+
+    before(async () => {
+      configChangesOfTasks.length = 0;
+      await helpers
+        .run(ConfigChangesGenerator)
+        .withJHipsterConfig({
+          baseName: 'original',
+          languages: ['en', 'fr'],
+          counts: [1, 2],
+          objects: [{ a: 1 }],
+          unchanged: 'same',
+          removedKey: 'removed',
+        } as never)
+        .commitFiles()
+        .withJHipsterGenerators({ useDefaultMocks: true });
+    });
+
+    it('should provide the changes of the config since the last run', () => {
+      expect(configChangesOfTasks[0]).toEqual({
+        baseName: { newValue: 'changed', oldValue: 'original' },
+        languages: { newValue: ['en', 'fr', 'de'], oldValue: ['en', 'fr'] },
+        counts: { newValue: [1, 0], oldValue: [1, 2] },
+        newArray: { newValue: ['x'], oldValue: undefined },
+        removedKey: { newValue: undefined, oldValue: 'removed' },
+      });
+    });
+
+    it('should compute the changes once', () => {
+      expect(configChangesOfTasks).toHaveLength(2);
+      expect(configChangesOfTasks[0]).toBeDefined();
+      expect(configChangesOfTasks[1]).toBe(configChangesOfTasks[0]);
+    });
+  });
   describe('nextTimestamp', () => {
     // A future timestamp, the next one is a second after it.
     const last = Math.floor((Date.now() + 86_400_000) / 1000) * 1000;
