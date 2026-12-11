@@ -365,4 +365,56 @@ describe(`generator - ${clientFramework}`, () => {
       );
     });
   });
+
+  describe('entity without rest layer', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework }, [
+          { name: 'WithRest', changelogDate: '20220129000100', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'ModelOnly',
+            changelogDate: '20220129000200',
+            // An entity option the server generator declares.
+            ...{ entityRestLayer: false },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+        ])
+        // The server bootstrap tells which entities have the client model only, like the application does.
+        .withTask('composing', async function () {
+          await this.dependsOnBootstrap('server');
+        })
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should generate the client model only', () => {
+      runResult.assertFile(`${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.model.ts`);
+      runResult.assertNoFile([
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.component.spec.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-details.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-details.component.spec.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-update.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-update.component.spec.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.service.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.service.spec.ts`,
+      ]);
+    });
+
+    it('should generate the pages of the entity with rest layer', () => {
+      runResult.assertFile([
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.model.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.service.ts`,
+      ]);
+    });
+
+    it('should add only the entity with rest layer to the client', () => {
+      expect(runResult.sourceCallsArg.addEntitiesToClient).toEqual([
+        { application: 'Application[jhipster]', entities: ['Entity[UserManagement]', 'Entity[Authority]', 'Entity[WithRest]'] },
+      ]);
+    });
+  });
 });
