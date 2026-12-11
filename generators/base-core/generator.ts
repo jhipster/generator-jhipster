@@ -1059,7 +1059,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
     // The templates get the utilities they call in their data.
     let templateData: DataType = { ...templateUtilities, ...(options.context as object | undefined) } as DataType;
     const { rootTemplatesPath, customizeTemplatePath = file => file, transform: methodTransform = [] } = options;
-    const startTime = new Date().getMilliseconds();
+    const startTime = performance.now();
     const { customizeTemplatePaths: contextCustomizeTemplatePaths = [] } = templateData as WriteContext;
 
     const { jhipster7Migration } = this.features;
@@ -1092,7 +1092,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
       );
     }
 
-    const normalizeEjs = (file: string) => file.replace('.ejs', '');
+    const normalizeEjs = (file: string) => file.replace(/\.ejs$/, '');
     const { reproducibleTests } = this.options as { reproducibleTests?: boolean };
     const { templateContext } = this.features;
     const jhipsterGenerator = this.options.namespace?.startsWith('jhipster:');
@@ -1345,7 +1345,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
     }
 
     const files = parsedTemplates.map(template => renderTemplate(template)).filter(Boolean) as string[];
-    this.log.debug(`Time taken to write files: ${new Date().getMilliseconds() - startTime}ms`);
+    this.log.debug(`Time taken to write files: ${Math.round(performance.now() - startTime)}ms`);
     return files.filter(Boolean);
   }
 
