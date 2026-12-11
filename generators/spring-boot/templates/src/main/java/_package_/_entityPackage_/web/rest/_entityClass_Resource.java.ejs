@@ -57,6 +57,9 @@ import <%- entityAbsolutePackage %>.service.<%- entityClass %>Service;
 import <%- entityAbsolutePackage %>.repository.UserRepository;
 <%_ } _%>
 import <%- packageName %>.web.rest.errors.BadRequestAlertException;
+<%_ if (!readOnly && updatableEntity) { _%>
+import <%- packageName %>.web.rest.errors.NotFoundAlertException;
+<%_ } _%>
 <%_ if (searchEngineElasticsearch) { _%>
 import <%- packageName %>.web.rest.errors.ElasticsearchExceptionMapper;
 <%_ } _%>
@@ -298,6 +301,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
      * @param <%- instanceName %> the <%- instanceName %> to update.
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated <%- instanceName %>,
      * or with status {@code 400 (Bad Request)} if the <%- instanceName %> is not valid,
+     * or with status {@code 404 (Not Found)} if the <%- instanceName %> is not found,
      * or with status {@code 500 (Internal Server Error)} if the <%- instanceName %> couldn't be updated.
      */
     @PutMapping("<%- primaryKey.fields.map(field => `/{${field.fieldName}}`).join('') %>")
@@ -321,11 +325,11 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
             .existsById(<%- primaryKey.name %>)
             .flatMap(exists -> {
                 if (!exists) {
-                    return Mono.error(BadRequestAlertException.idnotfound(ENTITY_NAME));
+                    return Mono.error(NotFoundAlertException.idnotfound(ENTITY_NAME));
                 }
   <%_ } else { _%>
         if (!<%- entityInstance %>Repository.existsById(<%- primaryKey.name %>)) {
-            throw BadRequestAlertException.idnotfound(ENTITY_NAME);
+            throw NotFoundAlertException.idnotfound(ENTITY_NAME);
         }
   <%_ } _%>
 
@@ -468,7 +472,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
             .map(<%- mapper %>::toDto)
   <%_ } _%>
   <%_ if (reactive) { _%>
-            .switchIfEmpty(Mono.error(BadRequestAlertException.idnotfound(ENTITY_NAME)))
+            .switchIfEmpty(Mono.error(NotFoundAlertException.idnotfound(ENTITY_NAME)))
   <%_ } _%>
             .map(res ->
                 ResponseEntity.ok()
@@ -476,7 +480,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
                     .body(res)
             )
   <%_ if (!reactive) { _%>
-            .orElseThrow(() -> BadRequestAlertException.idnotfound(ENTITY_NAME))
+            .orElseThrow(() -> NotFoundAlertException.idnotfound(ENTITY_NAME))
   <%_ } _%>
         ;
     }
