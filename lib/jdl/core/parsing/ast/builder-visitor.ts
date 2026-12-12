@@ -414,7 +414,7 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         prop.value = context.enumPropValue[0].image;
       }
       if (context.enumPropValueWithQuotes) {
-        prop.value = context.enumPropValueWithQuotes[0].image.replace(/"/g, '');
+        prop.value = parseStringLiteral(context.enumPropValueWithQuotes[0].image);
       }
       return setLocation(setKind(prop, 'EnumValue'), this.location);
     }
