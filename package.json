@@ -172,7 +172,7 @@
     "randexp": "0.7.0",
     "ret": "0.7.0",
     "semver": "7.8.6",
-    "simple-git": "4.2.1",
+    "simple-git": "4.3.0",
     "smol-toml": "1.9.1",
     "sort-keys": "6.0.1",
     "tinyglobby": "0.2.17",
