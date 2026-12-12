@@ -549,9 +549,14 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
 
     applicationConfigDeclaration(context: Record<'NAME', IToken[]> & Record<'configValue', CstNode[]>) {
       const key = context.NAME[0].image;
-      const value = this.visit(context.configValue);
+      const optionType = runtime.applicationDefinition.optionTypes[key];
+      let value = this.visit(context.configValue);
+      // An integer option takes a number, as it does from the command line.
+      if (optionType?.type === 'integer' && context.configValue[0].children.INTEGER) {
+        value = Number.parseInt(value, 10);
+      }
 
-      warnIfDeprecated(key, runtime.applicationDefinition.optionTypes[key], 'application', this.location);
+      warnIfDeprecated(key, optionType, 'application', this.location);
 
       return { key, value, location: this.location };
     }

@@ -287,6 +287,21 @@ clientRootFolder Product with "../shared"
     expect(files['.jhipster/Product.json'].clientRootFolder).toBe('../shared');
   });
 
+  it('should write the integer options of an application as numbers', () => {
+    const { files } = convert(`
+application {
+  config { baseName shop serverPort 8091 gatewayServerPort 8092 creationTimestamp 1700000000000 }
+}
+`);
+    expect(files['shop/.yo-rc.json']['generator-jhipster']).toEqual({
+      baseName: 'shop',
+      serverPort: 8091,
+      gatewayServerPort: 8092,
+      creationTimestamp: 1700000000000,
+      entities: [],
+    });
+  });
+
   it('should give each application its own entities, with the options of the jdl then its own', () => {
     const { files } = convert(`
 application {
