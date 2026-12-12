@@ -21,18 +21,12 @@ import defaultCommands from '../../cli/commands.ts';
 import type { CliCommand } from '../../cli/types.ts';
 import { GeneratorsResolver } from '../resolver/blueprints.ts';
 import { resolveDefaultCommand } from '../resolver/default-command.ts';
-import {
-  type GeneratorsStore,
-  JHIPSTER_NAMESPACE_PREFIX,
-  lookupGeneratorCommands,
-  readUsage,
-  toCommandNamespace,
-} from '../resolver/generator-commands.ts';
+import { type GeneratorsStore, lookupGeneratorCommands, readUsage, toCommandNamespace } from '../resolver/generator-commands.ts';
 import { type GeneratorDependency, resolveCommandDependencies, resolveGeneratorDependencies } from '../resolver/generator-dependencies.ts';
-import { packageNameToNamespace } from '../utils/namespace.ts';
 
 import { convertConfigToCliOption, convertConfigToOption, extractArgumentsFromConfigs, formatOptionFlags } from './converter.ts';
 import { getCommandDerivedPropertyMutations } from './mutations.ts';
+import { findCommandGenerator } from './resolve-command.ts';
 import type { JHipsterConfig } from './types.ts';
 
 export type ConfigDescription = {
@@ -229,19 +223,12 @@ export const describeGenerator = (
   }
   const commands: Record<string, CliCommand> = { ...defaultCommands, ...blueprintCommands };
   const command = commands[generator] ?? commands[toCommandNamespace(generator)];
-  const candidates =
-    command?.blueprint ?
-      [`${packageNameToNamespace(command.blueprint)}:${generator}`]
-    : [`${JHIPSTER_NAMESPACE_PREFIX}${generator}`, generator];
-  const registeredNamespace = candidates.find(candidate => getGeneratorMeta(candidate));
-  const meta = registeredNamespace && getGeneratorMeta(registeredNamespace);
-  if (!meta) {
+  const commandGenerator = findCommandGenerator({ command: generator, blueprint: command?.blueprint }, getGeneratorMeta);
+  if (!commandGenerator) {
     return undefined;
   }
-  // The dependencies are resolved from a generator without the prefix, which the blueprints can override, or from the
-  // namespace of a nested generator.
-  const commandNamespace = toCommandNamespace(registeredNamespace);
-  const namespace = commandNamespace.includes(':') ? registeredNamespace : commandNamespace;
+  const { meta, namespace } = commandGenerator;
+  const commandNamespace = toCommandNamespace(namespace);
   const resolveOptions = { getGeneratorMeta, blueprintNamespaces: resolver.blueprints, onMissing };
   // The generators the cli registers the options of, or the command alone.
   const dependencies =

@@ -20,7 +20,7 @@
 import type { StoreGeneratorMeta } from 'yeoman-environment';
 
 import { requireGeneratorCommand } from '../resolver/generator-command.ts';
-import { JHIPSTER_NAMESPACE_PREFIX } from '../resolver/generator-commands.ts';
+import { JHIPSTER_NAMESPACE_PREFIX, toCommandNamespace } from '../resolver/generator-commands.ts';
 import {
   type GeneratorDependency,
   type ResolveGeneratorDependenciesOptions,
@@ -29,6 +29,35 @@ import {
 import { packageNameToNamespace } from '../utils/namespace.ts';
 
 import type { JHipsterCommandDefinition, JHipsterConfigs } from './types.ts';
+
+export type CommandGenerator = {
+  meta: StoreGeneratorMeta;
+  /**
+   * The generator the dependencies are resolved from: a top-level jhipster generator without the prefix, which the
+   * blueprints can override (`app`), else its namespace (`jhipster:kubernetes:helm`, `jhipster-foo:app`).
+   */
+  namespace: string;
+};
+
+/**
+ * Find the generator of a command, as the cli and `jhipster describe` name it: the generator of the blueprint providing
+ * the command, else the jhipster generator (`app`, `kubernetes:helm`), else the generator of the namespace given
+ * (`jhipster-foo:app`). Undefined for a generator that is not registered.
+ */
+export const findCommandGenerator = (
+  { command, blueprint }: { command: string; blueprint?: string },
+  getGeneratorMeta: ResolveGeneratorDependenciesOptions['getGeneratorMeta'],
+): CommandGenerator | undefined => {
+  const candidates = blueprint ? [`${packageNameToNamespace(blueprint)}:${command}`] : [`${JHIPSTER_NAMESPACE_PREFIX}${command}`, command];
+  for (const candidate of candidates) {
+    const meta = getGeneratorMeta(candidate);
+    if (meta) {
+      const commandNamespace = toCommandNamespace(meta.namespace);
+      return { meta, namespace: commandNamespace.includes(':') ? meta.namespace : commandNamespace };
+    }
+  }
+  return undefined;
+};
 
 export type ResolvedCommand = {
   /** The generator of the command, and its command. */
@@ -48,10 +77,9 @@ export const resolveCommand = (
   { command, blueprint, entrypointGenerator }: { command: string; blueprint?: string; entrypointGenerator?: string },
   options: ResolveGeneratorDependenciesOptions,
 ): ResolvedCommand | undefined => {
-  const generator = blueprint ? `${packageNameToNamespace(blueprint)}:${command}` : command;
-  const namespace = generator.includes(':') ? generator : `${JHIPSTER_NAMESPACE_PREFIX}${generator}`;
-  const meta = options.getGeneratorMeta(namespace);
-  if (!meta) return undefined;
+  const commandGenerator = findCommandGenerator({ command, blueprint }, options.getGeneratorMeta);
+  if (!commandGenerator) return undefined;
+  const { meta, namespace: generator } = commandGenerator;
   const dependencies = resolveCommandDependencies({ command, generator, entrypointGenerator }, options);
   const blueprintsLast = [
     ...dependencies.filter(({ blueprintNamespace }) => !blueprintNamespace),
