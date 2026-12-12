@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Uw wachtwoord is vereist.",
-          "minlength": "Uw wachtwoord moet minstens 4 tekens lang zijn.",
-          "maxlength": "Uw wachtwoord kan niet langer zijn dan 50 tekens.",
+          "minlength": "Uw wachtwoord moet minstens {{ min }} tekens lang zijn.",
+          "maxlength": "Uw wachtwoord kan niet langer zijn dan {{ max }} tekens.",
           "strength": "Wachtwoord sterkte:"
         },
         "confirmpassword": {
           "required": "Uw wachtwoord bevestiging is vereist.",
-          "minlength": "Uw wachtwoord bevestiging moet minstens 4 tekens lang zijn.",
-          "maxlength": "Uw wachtwoord bevestiging kan niet langer zijn dan 50 tekens."
+          "minlength": "Uw wachtwoord bevestiging moet minstens {{ min }} tekens lang zijn.",
+          "maxlength": "Uw wachtwoord bevestiging kan niet langer zijn dan {{ max }} tekens."
         },
         "email": {
           "required": "Uw email is vereist.",

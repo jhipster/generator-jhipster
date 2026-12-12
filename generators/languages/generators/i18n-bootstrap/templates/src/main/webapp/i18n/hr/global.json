@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Potrebna je vaša zaporka.",
-          "minlength": "Vaša zaporka treba imati najmanje 4 znaka.",
-          "maxlength": "Vaša zaporka ne može biti duža od 50 znakova.",
+          "minlength": "Vaša zaporka treba imati najmanje {{ min }} znaka.",
+          "maxlength": "Vaša zaporka ne može biti duža od {{ max }} znakova.",
           "strength": "Jačina zaporke:"
         },
         "confirmpassword": {
           "required": "Potrebna je potvrda zaporke.",
-          "minlength": "Potvrda vaše zaporke mora imati najmanje 4 znaka.",
-          "maxlength": "Potvrda vaše zaporke ne može biti duža od 50 znakova."
+          "minlength": "Potvrda vaše zaporke mora imati najmanje {{ min }} znaka.",
+          "maxlength": "Potvrda vaše zaporke ne može biti duža od {{ max }} znakova."
         },
         "email": {
           "required": "Potrebna je adresa vaše e-pošte.",

@@ -43,6 +43,7 @@ describe('RegisterPage', () => {
     axiosPost.mockReset();
     TranslatorContext.registerTranslations('en', {
       'entity.validation.maxbytes': 'This field cannot be more than {{ max }} bytes.',
+      'global.messages.validate.newpassword.minlength': 'Your password is required to be at least {{ min }} characters.',
     });
     TranslatorContext.setLocale('en');
   });
@@ -70,11 +71,28 @@ describe('RegisterPage', () => {
     );
   });
 
+  it('should reject a password shorter than <%- userPasswordMinLength %> characters', async () => {
+    const { container } = renderRegister();
+
+    fillRegisterForm(container, 'a'.repeat(<%- userPasswordMinLength - 1 %>));
+    fireEvent.click(screen.getByRole('button'));
+
+<%_ if (enableTranslation) { _%>
+    await waitFor(() =>
+      expect(container.textContent).toContain('Your password is required to be at least <%- userPasswordMinLength %> characters.'),
+    );
+<%_ } else { _%>
+    // Without i18n the message is embedded in the application language; it still carries the length limit.
+    await waitFor(() => expect(container.textContent).toContain('<%- userPasswordMinLength %>'));
+<%_ } _%>
+    expect(axiosPost).not.toHaveBeenCalled();
+  });
+
   it('should reject a password longer than <%- userPasswordMaxBytes %> UTF-8 bytes', async () => {
     const { container } = renderRegister();
 
-    // 37 characters but 74 UTF-8 bytes: BCrypt accepts at most <%- userPasswordMaxBytes %>.
-    fillRegisterForm(container, '\u00e9'.repeat(37));
+    // An é takes two UTF-8 bytes: within the characters a password accepts, but over the bytes BCrypt accepts.
+    fillRegisterForm(container, '\u00e9'.repeat(<%- Math.floor(userPasswordMaxBytes / 2) + 1 %>));
     fireEvent.click(screen.getByRole('button'));
 
 <%_ if (enableTranslation) { _%>

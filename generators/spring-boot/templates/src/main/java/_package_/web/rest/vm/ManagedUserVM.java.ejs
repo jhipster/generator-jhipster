@@ -37,7 +37,7 @@ public class ManagedUserVM extends <%- user.adminUserDto %> {
     // The most bytes BCrypt accepts
     public static final int PASSWORD_MAX_BYTES = <%- userPasswordMaxBytes %>;
 
-    @Size(min = PASSWORD_MIN_LENGTH, max = PASSWORD_MAX_BYTES)
+    @Size(min = PASSWORD_MIN_LENGTH, max = PASSWORD_MAX_LENGTH)
     private String password;
 <%_ } _%>
 

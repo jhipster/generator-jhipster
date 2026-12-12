@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "La password è obbligatoria.",
-          "minlength": "La password deve essere di almeno 4 caratteri",
-          "maxlength": "La password non può contenere più di 50 caratteri",
+          "minlength": "La password deve essere di almeno {{ min }} caratteri",
+          "maxlength": "La password non può contenere più di {{ max }} caratteri",
           "strength": "Robustezza della password:"
         },
         "confirmpassword": {
           "required": "La password di conferma è obbligatoria.",
-          "minlength": "La tua password deve essere di almeno 4 caratteri",
-          "maxlength": "La tua password non può contenere più di 50 caratteri"
+          "minlength": "La tua password deve essere di almeno {{ min }} caratteri",
+          "maxlength": "La tua password non può contenere più di {{ max }} caratteri"
         },
         "email": {
           "required": "L'indirizzo email è obbligatorio.",
