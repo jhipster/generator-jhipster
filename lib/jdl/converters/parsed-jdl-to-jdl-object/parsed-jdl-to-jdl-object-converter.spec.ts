@@ -950,6 +950,14 @@ skipClient D
         });
       });
     });
+    describe('when parsing an annotation repeated on an entity', () => {
+      it('should read its values as a list', () => {
+        const jdlObject = parseFromConfigurationObject({
+          parsedContent: parseFromContent('@Foo("a")\n@Foo("b c")\n@Bar\nentity A'),
+        });
+        expect(jdlObject.entities.A.annotations).toEqual({ foo: ['a', 'b c'], bar: true });
+      });
+    });
     describe('when writing back an application with blueprint configs', () => {
       it('should write jdl that parses to the same configs', () => {
         const jdl = `application {

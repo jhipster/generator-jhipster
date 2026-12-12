@@ -91,6 +91,17 @@ describe('generator - jdl - exportJDLTransform', () => {
       expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
     });
 
+    it('keeps the value of an enum with quotes and backslashes', async () => {
+      const entities = [
+        {
+          name: 'Product',
+          fields: [{ fieldName: 'status', fieldType: 'Status', fieldValues: String.raw`QUOTE (say "hi"),SLASH (a \ b),GONE` }],
+          relationships: [],
+        },
+      ];
+      expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
+    });
+
     it('reads the values of an enum written with spaces after the commas', async () => {
       const field = { fieldName: 'status', fieldType: 'Status' };
       const entity = { name: 'Product', relationships: [] };
@@ -137,7 +148,7 @@ describe('generator - jdl - exportJDLTransform', () => {
           name: 'Product',
           fields: [],
           relationships: [],
-          annotations: { changelogDate: '20240101000000', level: 2, flag: true, label: 'a "b"' },
+          annotations: { changelogDate: '20240101000000', level: 2, flag: true, label: 'a "b"', key: ['a', 'b c'] },
         },
       ];
       expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
