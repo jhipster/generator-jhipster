@@ -17,9 +17,7 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
-import { relative } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 
 import chalk from 'chalk';
 import isEqual from 'lodash-es/isEqual.js';
@@ -320,22 +318,7 @@ export default class BaseGenerator<
               return;
             }
 
-            const absolutePaths = files.map(file => generator.destinationPath(file));
-            // Delete from memory fs to keep updated.
-            generator.fs.delete(absolutePaths);
-            await Promise.all(
-              absolutePaths.map(async file => {
-                const relativePath = relative(generator.env.logCwd, file);
-                try {
-                  if (statSync(file).isFile()) {
-                    generator.log.info(`Removing legacy file ${relativePath}`);
-                    await rm(file, { force: true });
-                  }
-                } catch {
-                  generator.log.info(`Could not remove legacy file ${relativePath}`);
-                }
-              }),
-            );
+            generator.removeLegacyFiles(files.map(file => generator.destinationPath(file)));
           },
           async cleanupFiles(oldVersionOrCleanup: string | CleanupArgumentType, cleanup?: CleanupArgumentType) {
             if (!this.jhipsterOldVersion) return;

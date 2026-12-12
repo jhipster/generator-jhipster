@@ -28,6 +28,8 @@ export type EditorMetadata = {
   mergedFiles?: string[];
   /** The namespace of the generator that wrote the file. */
   namespace?: string;
+  /** The legacy folder removed with the file, see `removeFolder`: the commit removes it once left empty. */
+  legacyFolder?: string;
 };
 
 export type CascadedEditFileCallback<Generator = CoreGenerator> = (
