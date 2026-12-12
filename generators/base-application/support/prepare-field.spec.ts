@@ -67,6 +67,35 @@ describe('generator - base-application - support - prepareField', () => {
     });
   });
 
+  describe('fieldValidationPatternControlCharacters', () => {
+    const controlCharacters = (fieldValidateRulesPattern: string) =>
+      (
+        prepareCommonFieldForTemplates(
+          defaultEntity,
+          { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern } as any,
+          defaultGenerator as any,
+        ) as any
+      ).fieldValidationPatternControlCharacters;
+
+    it('is true for a control character, raw or escaped as the no-control-regex rule of eslint reads it', () => {
+      expect([String.raw`[\x1F]`, String.raw`[\u0000]`, String.raw`\u{1}`, 'a\tb'].map(controlCharacters)).toEqual([
+        true,
+        true,
+        true,
+        true,
+      ]);
+    });
+
+    it('is false for a pattern without one', () => {
+      expect(['^[a-z]+$', String.raw`^[^\x20]+$`, String.raw`^[\x7F-\x9F]$`, String.raw`\n\t`].map(controlCharacters)).toEqual([
+        false,
+        false,
+        false,
+        false,
+      ]);
+    });
+  });
+
   describe('getEnumValuesWithCustomValues', () => {
     describe('when not passing anything', () => {
       it('should fail', () => {

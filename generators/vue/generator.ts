@@ -96,7 +96,8 @@ const validationRules = (field: VueField, login: boolean): string => {
     field.fieldValidationMin && `min: ${field.fieldValidateRulesMin}`,
     field.fieldValidationMax && `max: ${field.fieldValidateRulesMax}`,
     field.fieldValidationPattern &&
-      `pattern: { regex: new RegExp('${field.fieldValidateRulesPatternVue}'), name: '${field.fieldNameHumanized}'${login ? ', login: true' : ''} }`,
+      // The comment disabling no-control-regex takes a line of its own, before the regular expression.
+      `pattern: { ${field.fieldValidationPatternControlCharacters ? '\n// eslint-disable-next-line no-control-regex\n' : ''}regex: new RegExp('${field.fieldValidateRulesPatternVue}'), name: '${field.fieldNameHumanized}'${login ? ', login: true' : ''} }`,
   ].filter(Boolean);
   return rules.length > 0 ? `{ ${rules.join(', ')} }` : '{}';
 };
