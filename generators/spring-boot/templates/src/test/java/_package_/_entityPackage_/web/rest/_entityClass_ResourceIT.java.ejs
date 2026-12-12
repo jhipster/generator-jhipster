@@ -32,7 +32,34 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     const freeOneToOneRelationships = databaseTypeSql && reactive ? relationships.filter(rel =>
       rel.relationshipOneToOne && !rel.ownerSide && !rel.otherEntity.builtInUser && !rel.otherEntity.primaryKey?.derived
       && !rel.otherEntity.anyRelationshipIsRequired && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
-    const fieldsToTest = fields.filter(field => !field.id && !field.autoGenerate && !field.transient);
+    // A readonly field of a JPA entity is stored by neither the entity nor a request: the generic tests would write and
+    // read values the database does not hold. The readonly test seeds its column and covers the reads too.
+    const fieldsToTest = fields.filter(
+      field =>
+        !field.id
+        && !field.autoGenerate
+        && !field.transient
+        && !(field.readonly && databaseTypeSql && !reactive),
+    );
+    // The readonly fields of a JPA entity: their columns are updated by neither the entity nor a request, a generated
+    // test seeds them and checks a request leaves them unchanged.
+    const readonlyFieldsToTest
+      = databaseTypeSql && !reactive && !readOnly && updatableEntity && !primaryKey.derived && primaryKey.ids.length === 1
+        ? fields.filter(
+            field =>
+              field.readonly
+              && !field.id
+              && !field.autoGenerate
+              && !field.transient
+              && !field.fieldTypeBinary
+              && field.sbTestDefaultValue !== undefined
+              && field.sbTestUpdatedValue !== undefined
+              // The database can change a BigDecimal's scale and a ZonedDateTime's zone, and the test needs two different values.
+              && !field.fieldTypeBigDecimal
+              && !field.fieldTypeZonedDateTime
+              && field.sbTestDefaultValue !== field.sbTestUpdatedValue,
+          )
+        : [];
     // Fields a request may not set to null. Each is patched to null by the same test.
     const requiredFields = fieldsToTest.filter(field => field.fieldValidate && field.fieldValidationRequired);
     // Owner side relationships whose related entity has a field that can be observed after a request carrying a
@@ -51,7 +78,12 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
       .map(relationship => ({
         relationship,
         observedField: relationship.otherEntity.fields.find(
-          field => !field.id && !field.transient && !field.mapstructExpression && (field.fieldTypeString || field.fieldTypeInteger || field.fieldTypeLong || field.fieldTypeUUID),
+          field =>
+            !field.id
+            && !field.transient
+            && !field.mapstructExpression
+            && !(field.readonly && databaseTypeSql && !reactive)
+            && (field.fieldTypeString || field.fieldTypeInteger || field.fieldTypeLong || field.fieldTypeUUID),
         ),
       }))
       .filter(({ observedField }) => observedField);
@@ -186,6 +218,9 @@ import <%- entityAbsolutePackage %>.service.mapper.<%- entityClass %>Mapper;
 import <%- entityAbsolutePackage %>.service.criteria.<%- entityClass %>Criteria;
 <%_ } _%>
 import tools.jackson.databind.ObjectMapper;
+<%_ if (readonlyFieldsToTest.length > 0) { _%>
+import tools.jackson.databind.JsonNode;
+<%_ } _%>
 <%_ if ((updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0) { _%>
 import tools.jackson.databind.node.ObjectNode;
 <%_ } _%>
@@ -239,6 +274,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.reactive.server.WebTestClient;
 <%_ } else { _%>
 import org.springframework.test.web.servlet.MockMvc;
+  <%_ if (readonlyFieldsToTest.length > 0) { _%>
+import org.springframework.test.web.servlet.MvcResult;
+  <%_ } _%>
   <%_ if (databaseTypeSql) { _%>
     <%_ if (searchEngineElasticsearch) { _%>
 import org.springframework.test.context.transaction.TestTransaction;
@@ -370,6 +408,11 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     private static final <%- field.javaFieldType %> <%- smallerValueName %> = <%- field.sbTestSmallerValue %>;
     <%_ } _%>
   <%_ } _%>
+<%_ } _%>
+<%_ for (const field of readonlyFieldsToTest) { _%>
+
+    private static final <%- field.javaFieldType %> STORED_<%- field.fieldNameUnderscored.toUpperCase() %> = <%- field.sbTestDefaultValue %>;
+    private static final <%- field.javaFieldType %> CLIENT_<%- field.fieldNameUnderscored.toUpperCase() %> = <%- field.sbTestUpdatedValue %>;
 <%_ } _%>
 
     private static final String ENTITY_API_URL = "/api/<%- entityApiUrl %>";
@@ -2005,6 +2048,104 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       });
   <%_ } _%>
     }
+  <%_ if (readonlyFieldsToTest.length > 0) { _%>
+
+    @Test<%- transactionalAnnotation %>
+    void put<%- entityClass %>DoesNotWriteReadonlyFields() throws Exception {
+        // Initialize the database
+    <%_ if (!primaryKey.derived) { _%>
+      <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+        <%- primaryKeySetter %>;
+      <%_ } _%>
+    <%_ } _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+
+        // The database holds a value in the readonly columns, which the entity does not write.
+    <%_ for (const field of readonlyFieldsToTest) { _%>
+        em.createQuery("update <%- persistClass %> e set e.<%- field.fieldName %> = :value where e.<%- primaryKey.name %> = :id")
+            .setParameter("value", STORED_<%- field.fieldNameUnderscored.toUpperCase() %>)
+            .setParameter("id", <%- persistInstance %>.<%- primaryKey.propertySupplierName %>())
+            .executeUpdate();
+    <%_ } _%>
+        em.clear();
+
+        // The API returns the stored values.
+        MvcResult getResult = rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL_ID, <%- persistInstance %>.<%- primaryKey.propertySupplierName %>()))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode getBody = om.readTree(getResult.getResponse().getContentAsString());
+    <%_ for (const field of readonlyFieldsToTest) { _%>
+        assertThat(getBody.get("<%- field.fieldName %>").toString()).isEqualTo(om.valueToTree(STORED_<%- field.fieldNameUnderscored.toUpperCase() %>).toString());
+    <%_ } _%>
+
+        MvcResult listResult = rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode listBody = om.readTree(listResult.getResponse().getContentAsString());
+    <%_ for (const field of readonlyFieldsToTest) { _%>
+        assertThat(listBody.get(0).get("<%- field.fieldName %>").toString()).isEqualTo(om.valueToTree(STORED_<%- field.fieldNameUnderscored.toUpperCase() %>).toString());
+    <%_ } _%>
+
+    <%_ const filterableReadonlyFields = readonlyFieldsToTest.filter(field => field.filterableField); _%>
+    <%_ if (jpaMetamodelFiltering && filterableReadonlyFields.length > 0) { _%>
+        // The filters read the stored values too.
+      <%_ for (const field of filterableReadonlyFields) { _%>
+        default<%- entityClass %>ShouldBeFound("<%- field.fieldName %>.equals", STORED_<%- field.fieldNameUnderscored.toUpperCase() %>);
+        default<%- entityClass %>ShouldNotBeFound("<%- field.fieldName %>.equals", CLIENT_<%- field.fieldNameUnderscored.toUpperCase() %>);
+      <%_ } _%>
+    <%_ } _%>
+
+        // The sorts read the stored values too. A UUID is only a sortable column when it is the id.
+    <%_ for (const field of readonlyFieldsToTest.filter(field => !field.fieldTypeUUID)) { _%>
+        rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "?sort=<%- field.fieldName %>,asc"))
+            .andExpect(status().isOk())
+      <%_ for (const { path, value } of idJsonPaths) { _%>
+            .andExpect(jsonPath("$.[*].<%- path %>").value(hasItem(<%- value %>)))
+      <%_ } _%>
+            ;
+    <%_ } _%>
+
+        // The client sends other values for them, which the API ignores.
+        <%- persistClass %> updated<%- persistClass %> = <%- entityInstance %>Repository
+            .findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>())
+            .orElseThrow();
+    <%_ if (fluentMethods) { _%>
+        updated<%- persistClass %><% for (const field of readonlyFieldsToTest) { %>
+            .<%- field.fieldName %>(CLIENT_<%- field.fieldNameUnderscored.toUpperCase() %>)<% } %>;
+    <%_ } else { _%>
+      <%_ for (const field of readonlyFieldsToTest) { _%>
+        updated<%- persistClass %>.<%- field.propertyConsumerName %>(CLIENT_<%- field.fieldNameUnderscored.toUpperCase() %>);
+      <%_ } _%>
+    <%_ } _%>
+    <%_ if (dtoMapstruct) { _%>
+        <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(updated<%- persistClass %>);
+    <%_ } _%>
+        // The API receives a detached entity: the persistence context of the test does not hide the stored values.
+        em.detach(updated<%- persistClass %>);
+
+        MvcResult result = rest<%- entityClass %>MockMvc.perform(put(ENTITY_API_URL_ID, <%- dtoMapstruct ? dtoInstance : `updated${persistClass}` %>.<%- primaryKey.propertySupplierName %>())<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(om.writeValueAsBytes(<%- dtoMapstruct ? dtoInstance : `updated${persistClass}` %>)))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        // The readonly columns are unchanged.
+        em.flush();
+        em.clear();
+        <%- persistClass %> test<%- entityClass %> = <%- entityInstance %>Repository
+            .findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>())
+            .orElseThrow();
+    <%_ for (const field of readonlyFieldsToTest) { _%>
+        assertThat(test<%- entityClass %>.<%- field.propertySupplierName %>()).isEqualTo(STORED_<%- field.fieldNameUnderscored.toUpperCase() %>);
+    <%_ } _%>
+
+        // The response carries the stored values, not the ones the client sent.
+        JsonNode responseBody = om.readTree(result.getResponse().getContentAsString());
+    <%_ for (const field of readonlyFieldsToTest) { _%>
+        assertThat(responseBody.get("<%- field.fieldName %>").toString()).isEqualTo(om.valueToTree(STORED_<%- field.fieldNameUnderscored.toUpperCase() %>).toString());
+    <%_ } _%>
+    }
+  <%_ } _%>
 
     @Test<%- transactionalAnnotation %>
     void putNonExisting<%- entityClass %>() throws Exception {

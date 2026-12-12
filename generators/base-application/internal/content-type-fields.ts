@@ -18,6 +18,7 @@
  */
 import { fieldTypes } from '../../../lib/jhipster/index.ts';
 import type { Field } from '../../../lib/jhipster/types/field.ts';
+import { isReadonlyField } from '../support/field-utils.ts';
 
 import { getBlobContentType, isBlobType } from './types/field-types.ts';
 
@@ -34,6 +35,8 @@ export type ContentTypeField = Field & {
   hidden: true;
   /** Stored in no column, like its blob. */
   transient?: true;
+  /** Only read from the API and the database, like its blob when the blob is readonly. */
+  readonly?: true;
   fakerTemplate: string;
 };
 
@@ -71,6 +74,8 @@ export const withContentTypeFields = <F extends Field>(fields: F[]): (F | Conten
         ...(isTransient(field) ? { transient: true } : {}),
         // The clients have it with its blob.
         ...(isSkipClient(field) ? { skipClient: true } : {}),
+        // A readonly blob keeps its content type readonly too.
+        ...(isReadonlyField(field) ? { readonly: true } : {}),
         // The content type of the image the fake data has.
         fakerTemplate: 'image/png',
       };
