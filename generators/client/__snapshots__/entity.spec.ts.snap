@@ -18,6 +18,7 @@ exports[`mutation object test expects mutateEntity to match snapshot 1`] = `
 exports[`mutation object test expects mutateField to match snapshot 1`] = `
 {
   "clientFormRequired": false,
+  "clientFormValidate": "fieldValidate",
   "htmlInputType": "select",
   "tsType": "fieldType",
 }

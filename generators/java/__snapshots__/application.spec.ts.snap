@@ -43,7 +43,6 @@ exports[`application mutation test expects mutateValidatedField to match snapsho
     @Size(min = fieldValidateRulesMinlength, max = fieldValidateRulesMaxlength)
     @DecimalMin(value = "fieldValidateRulesMin")
     @DecimalMax(value = "fieldValidateRulesMax")
-    @Pattern(regexp = "fieldValidateRulesPatternJava")
 ",
 }
 `;
