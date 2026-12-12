@@ -17,6 +17,8 @@
  * limitations under the License.
  */
 
+import { quoteJDLString } from '../utils/jdl-value-writer.ts';
+
 import JDLApplicationConfigurationOption from './jdl-application-configuration-option.ts';
 
 export default class StringJDLApplicationConfigurationOption extends JDLApplicationConfigurationOption<string> {
@@ -28,8 +30,7 @@ export default class StringJDLApplicationConfigurationOption extends JDLApplicat
   }
 
   toString(): string {
-    // Escaped as the parser unescapes it, so that the value comes back as it is.
-    const value = this.quoted ? `"${this.value.replace(/["\\]/g, String.raw`\$&`)}"` : this.value;
+    const value = this.quoted ? quoteJDLString(this.value) : this.value;
     return `${this.name} ${value}`;
   }
 }

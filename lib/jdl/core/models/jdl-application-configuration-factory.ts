@@ -76,7 +76,8 @@ function createUnknownJDLConfigurationOption(
   } else if (Array.isArray(value)) {
     type = 'list';
   } else if (typeof value === 'string') {
-    type = 'string';
+    // A string of any value is written in quotes, so that it comes back as it is.
+    return new StringJDLApplicationConfigurationOption(name, value, true);
   } else {
     throw new TypeError(`Unknown value type for option ${name}`);
   }

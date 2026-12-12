@@ -16,11 +16,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { upperFirst } from '../../../utils/string-utils.ts';
 import { relationshipTypeExists } from '../basic-types/relationship-types.ts';
 import type { RelationshipSide } from '../basic-types/relationships.ts';
 import { Validations } from '../built-in-options/index.ts';
 import type { JDLRelationshipType } from '../parsing/index.ts';
+import { formatJDLAnnotations } from '../utils/jdl-value-writer.ts';
 
 const { REQUIRED } = Validations;
 
@@ -158,12 +158,9 @@ export default class JDLRelationship implements JDLRelationshipModel {
     if (Object.keys(options).length === 0) {
       return '';
     }
-    return Object.keys(options)
-      .map(name => {
-        const value = options[name];
-        const capitalizedName = upperFirst(name);
-        return `@${capitalizedName}${value != null && value !== true ? `(${value}) ` : ' '}`;
-      })
+    return Object.entries(options)
+      .flatMap(([name, value]) => formatJDLAnnotations(name, value))
+      .map(annotation => `${annotation} `)
       .join('');
   }
 

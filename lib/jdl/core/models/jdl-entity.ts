@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { upperFirst } from '../../../utils/string-utils.ts';
+import { formatJDLAnnotations } from '../utils/jdl-value-writer.ts';
 import { merge } from '../utils/object-utils.ts';
 
 import type JDLField from './jdl-field.ts';
@@ -72,14 +72,8 @@ export default class JDLEntity {
         .join('')} */\n`;
     }
     Object.entries(this.annotations).forEach(([key, value]) => {
-      key = upperFirst(key);
-      if (value === true) {
-        stringifiedEntity += `@${key}\n`;
-      } else if (typeof value === 'string') {
-        // Escaped as the parser unescapes it, so that the value comes back as it is.
-        stringifiedEntity += `@${key}("${value.replace(/["\\]/g, String.raw`\$&`)}")\n`;
-      } else {
-        stringifiedEntity += `@${key}(${value})\n`;
+      for (const annotation of formatJDLAnnotations(key, value)) {
+        stringifiedEntity += `${annotation}\n`;
       }
     });
     stringifiedEntity += `entity ${this.name}`;

@@ -35,7 +35,7 @@ import JDLValidation from '../core/models/jdl-validation.ts';
 import type { JSONEntity, JSONField, JSONRelationship } from '../core/types/json-config.ts';
 
 const { BUILT_IN_ENTITY } = relationshipOptions;
-const { FILTER, NO_FLUENT_METHOD, READ_ONLY, EMBEDDED } = unaryOptions;
+const { FILTER, NO_FLUENT_METHOD, READ_ONLY, EMBEDDED, SKIP_CLIENT, SKIP_SERVER } = unaryOptions;
 const { ANGULAR_SUFFIX, CLIENT_ROOT_FOLDER, DTO, MICROSERVICE, PAGINATION, SEARCH, SERVICE } = binaryOptions.Options;
 
 export default {
@@ -137,14 +137,9 @@ function addEnumsToJDL(entity: JSONEntity): void {
 function getEnumValuesFromString(valuesAsString: string): any[] {
   return valuesAsString.split(',').map(fieldValue => {
     // if fieldValue looks like ENUM_VALUE (something)
-    if (fieldValue.includes('(')) {
-      const [key, value] = fieldValue
-        .replace(/^(\w+)\s\((\w+)\)$/, (_match, matchedKey, matchedValue) => `${matchedKey},${matchedValue}`)
-        .split(',');
-      return {
-        key,
-        value,
-      };
+    const match = /^(\w+)\s*\((.*)\)$/.exec(fieldValue);
+    if (match) {
+      return { key: match[1], value: match[2] };
     }
     return { key: fieldValue };
   });
@@ -314,6 +309,12 @@ function addEntityOptionsToJDL(entity: JSONEntity, entityName: string): void {
   }
   if (entity.embedded) {
     addUnaryOptionToJDL(EMBEDDED, entityName);
+  }
+  if (entity.skipClient) {
+    addUnaryOptionToJDL(SKIP_CLIENT, entityName);
+  }
+  if (entity.skipServer) {
+    addUnaryOptionToJDL(SKIP_SERVER, entityName);
   }
   if (entity.clientRootFolder) {
     addBinaryOptionToJDL(CLIENT_ROOT_FOLDER, entity.clientRootFolder, entityName);

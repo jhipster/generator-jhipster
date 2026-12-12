@@ -960,5 +960,20 @@ skipClient D
         });
       });
     });
+    describe('when writing back an application with blueprint configs', () => {
+      it('should write jdl that parses to the same configs', () => {
+        const jdl = `application {
+  config { baseName app blueprints [foo, bar] }
+  config(foo) { text "a \\"b\\" c" name some.value count 2 enabled true items [x, y] }
+  config(bar) { other "1.0" }
+}`;
+        const parse = (content: string) => parseFromConfigurationObject({ parsedContent: parseFromContent(content) });
+        const reparsed = parseFromContent(parse(jdl).toString());
+        expect(reparsed.applications[0].namespaceConfigs).toEqual({
+          foo: { text: 'a "b" c', name: 'some.value', count: '2', enabled: true, items: ['x', 'y'] },
+          bar: { other: '1.0' },
+        });
+      });
+    });
   });
 });

@@ -67,7 +67,7 @@ export default class JDLApplicationConfiguration {
 
   toString(indent = 0): string {
     const spaceBeforeConfigKeyword = ' '.repeat(indent);
-    const namespace = this.namespace ? `:${this.namespace}` : '';
+    const namespace = this.namespace ? `(${this.namespace})` : '';
     if (Object.keys(this.options).length === 0) {
       return `${spaceBeforeConfigKeyword}config${namespace} {}`;
     }
