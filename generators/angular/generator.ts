@@ -25,6 +25,7 @@ import pluralize from 'pluralize';
 import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
+import { getEntityAuthorities } from '../base-application/support/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
 import { generateEntityClientEnumImports as getClientEnumImportsFormat } from '../client/support/index.ts';
 import { defaultLanguage } from '../languages/support/index.ts';
@@ -279,12 +280,10 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       prepareEntity({ entity }) {
         const asAuthorities = (authorities: string[]): string | undefined =>
           authorities.length > 0 ? authorities.map(auth => `'${auth}'`).join(', ') : undefined;
+        const { authorities, readAuthorities } = getEntityAuthorities(entity);
         mutateData(entity, {
-          entityAngularAuthorities: asAuthorities(entity.entityAuthority?.split(',') ?? []),
-          entityAngularReadAuthorities: asAuthorities([
-            ...(entity.entityAuthority?.split(',') ?? []),
-            ...(entity.entityReadAuthority?.split(',') ?? []),
-          ]),
+          entityAngularAuthorities: asAuthorities(authorities),
+          entityAngularReadAuthorities: asAuthorities(readAuthorities),
         });
       },
     });

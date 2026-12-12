@@ -397,6 +397,41 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('entity authorities', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedSource()
+        .withJHipsterConfig({ clientFramework, skipServer: true }, [
+          { name: 'Plain', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'Guarded',
+            annotations: { entityAuthority: 'ROLE_EDITOR', entityReadAuthority: 'ROLE_VIEWER' },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+          { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ]);
+    });
+
+    it('should prepare the authorities of the routes of an entity, the ones reading it with the ones writing it', () => {
+      expect(runResult.entities!.Guarded).toMatchObject({
+        entityReactAuthorities: "'ROLE_EDITOR'",
+        entityReactReadAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
+      });
+    });
+
+    it('should prepare ROLE_USER for the routes of an entity without authorities', () => {
+      expect(runResult.entities!.Plain).toMatchObject({
+        entityReactAuthorities: "'ROLE_USER'",
+        entityReactReadAuthorities: "'ROLE_USER'",
+      });
+    });
+
+    it('should prepare no authorities for the routes of an entity declaring empty ones', () => {
+      expect(runResult.entities!.Open).toMatchObject({ entityReactAuthorities: undefined, entityReactReadAuthorities: undefined });
+    });
+  });
+
   describe('oauth2 login url', () => {
     before(async () => {
       await helpers

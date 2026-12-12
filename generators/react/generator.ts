@@ -21,6 +21,7 @@ import { isFileStateModified } from 'mem-fs-editor/state';
 
 import { clientFrameworkTypes, fieldTypes } from '../../lib/jhipster/index.ts';
 import { mutateDefaults } from '../../lib/utils/index.ts';
+import { getEntityAuthorities } from '../base-application/support/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
 import { ClientApplicationGenerator } from '../client/generator.ts';
 import {
@@ -297,6 +298,14 @@ ${comment}
           application.applicationTypeMonolith || isAdminEntity(application, entity) ?
             entity.entityInstance
           : `${application.lowercaseBaseName}.${entity.entityInstance}`;
+        // The authorities of the routes, unset when they ask for none.
+        const asAuthorities = (authorities: string[]): string | undefined =>
+          authorities.length > 0 ? authorities.map(authority => `'${authority}'`).join(', ') : undefined;
+        const { authorities, readAuthorities } = getEntityAuthorities(entity);
+        mutateDefaults(entity, {
+          entityReactAuthorities: () => asAuthorities(authorities),
+          entityReactReadAuthorities: () => asAuthorities(readAuthorities),
+        });
       },
     });
   }

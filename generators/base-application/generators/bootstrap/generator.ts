@@ -173,6 +173,19 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
             entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
           }
         }
+        // Up to the 10.0.0-beta.0 prerelease, an entity declaring no authority required an authenticated user only, which an
+        // empty authority keeps: ROLE_USER is the default of the entities created since. The built-in entities keep theirs.
+        // Only the versions before 10.0.0-beta.0 are migrated, as main generates that version too, with ROLE_USER, until the
+        // next release: the entities of the prerelease get ROLE_USER.
+        if (
+          control.isJhipsterVersionLessThan('10.0.0-beta.0') &&
+          !['User', 'UserManagement', 'Authority'].includes(entityName) &&
+          !(entityConfig as { adminEntity?: boolean }).adminEntity &&
+          (entityConfig as { entityAuthority?: string }).entityAuthority === undefined &&
+          entityConfig.annotations!.entityAuthority === undefined
+        ) {
+          entityConfig.annotations = { ...entityConfig.annotations, entityAuthority: '' };
+        }
         // Older versions named the back reference of a relationship without a name after the entity, kept for the existing fields and columns.
         if (hasLegacyBackReferenceNames(control)) {
           // The relationships of the entity file on the disk, the ones the older version generated: a jdl imported in this run

@@ -321,6 +321,40 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('entity authorities', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework, skipServer: true }, [
+          { name: 'Plain', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'Guarded',
+            annotations: { entityAuthority: 'ROLE_EDITOR', entityReadAuthority: 'ROLE_VIEWER' },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+          { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should prepare the authorities of the routes of an entity, the ones reading it with the ones writing it', () => {
+      expect(runResult.entities!.Guarded).toMatchObject({
+        entityVueAuthorities: "'ROLE_EDITOR'",
+        entityVueReadAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
+      });
+    });
+
+    it('should prepare ROLE_USER for the routes of an entity without authorities', () => {
+      expect(runResult.entities!.Plain).toMatchObject({ entityVueAuthorities: "'ROLE_USER'", entityVueReadAuthorities: "'ROLE_USER'" });
+    });
+
+    it('should prepare no authorities for the routes of an entity declaring empty ones', () => {
+      expect(runResult.entities!.Open).toMatchObject({ entityVueAuthorities: '', entityVueReadAuthorities: '' });
+    });
+  });
+
   describe('entity with a relationship to an embedded entity', () => {
     before(async () => {
       await helpers

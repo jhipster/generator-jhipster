@@ -24,7 +24,8 @@ import { type AccountStore } from '@/stores';
 
 import { createAuthorityGuard } from './authority-guard';
 
-const route = (path: string, authorities?: string[]) => ({ path, fullPath: path, meta: { authorities } }) as unknown as RouteLocationNormalized;
+const route = (path: string, authorities?: string[]) =>
+  ({ path, fullPath: path, meta: { authorities } }) as unknown as RouteLocationNormalized;
 
 describe('authority guard', () => {
   let accountService: { loadAccount: ReturnType<typeof vi.fn>; hasAnyAuthorityAndCheckAuth: ReturnType<typeof vi.fn> };
@@ -63,6 +64,18 @@ describe('authority guard', () => {
     accountService.hasAnyAuthorityAndCheckAuth.mockReturnValue(false);
 
     expect(await guard(route('/admin/health', ['ROLE_ADMIN']), route('/'))).toEqual({ path: '/forbidden' });
+  });
+
+  it('should let an authenticated user in a route asking for no authority', async () => {
+    store.authenticated = true;
+
+    expect(await guard(route('/open', []), route('/'))).toBe(true);
+
+    expect(accountService.hasAnyAuthorityAndCheckAuth).not.toHaveBeenCalled();
+  });
+
+  it('should refuse an anonymous user a route asking for no authority', async () => {
+    expect(await guard(route('/open', []), route('/'))).toEqual(<%- authenticationTypeOauth2 ? "{ path: '/forbidden' }" : "{ path: '/login', query: { redirect: '/open' } }" %>);
   });
 
   it('should stay when coming from the forbidden page', async () => {

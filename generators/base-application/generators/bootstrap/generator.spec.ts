@@ -77,6 +77,78 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with entities of an older version', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
+          { name: 'Bar', annotations: { changelogDate: '20200101000200', entityAuthority: 'ROLE_EDITOR' }, fields: [] } as any,
+          // An entity file written by hand, or by a much older version: its options out of the annotations, and no date.
+          { name: 'Baz', entityAuthority: 'ROLE_EDITOR', fields: [] } as any,
+          // The date is saved by the same task, after the authority.
+          { name: 'Qux', fields: [] } as any,
+        ])
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.5.0' } } })
+        .commitFiles()
+        .withSkipWritingPriorities();
+    });
+
+    it('should keep an entity declaring no authority for an authenticated user only', () => {
+      result.assertJsonFileContent('.jhipster/Foo.json', { annotations: { changelogDate: '20200101000100', entityAuthority: '' } });
+    });
+
+    it('should keep the authority an entity declares', () => {
+      result.assertJsonFileContent('.jhipster/Bar.json', { annotations: { entityAuthority: 'ROLE_EDITOR' } });
+    });
+
+    it('should keep the authority an entity declares out of its annotations', () => {
+      result.assertJsonFileContent('.jhipster/Baz.json', { entityAuthority: 'ROLE_EDITOR' });
+      result.assertNoFileContent('.jhipster/Baz.json', '"entityAuthority": ""');
+    });
+
+    it('should save the empty authority with the date the entity gets', () => {
+      const { annotations } = result.fs.readJSON(join(result.cwd, '.jhipster/Qux.json')) as { annotations: Record<string, unknown> };
+      expect(annotations).toEqual({ entityAuthority: '', changelogDate: expect.any(String) });
+    });
+  });
+
+  describe('with an entity of 10.0.0-beta.0, a version main shares with the prerelease', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
+        ])
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '10.0.0-beta.0' } } })
+        .commitFiles()
+        .withSkipWritingPriorities();
+    });
+
+    it('should not migrate an entity declaring no authority', () => {
+      result.assertNoFileContent('.jhipster/Foo.json', 'entityAuthority');
+    });
+
+    it('should prepare the ROLE_USER default', () => {
+      expect(result.entities!.Foo).toMatchObject({ entityAuthority: 'ROLE_USER' });
+    });
+  });
+
+  describe('with an entity of a new application', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
+        ])
+        .withSkipWritingPriorities();
+    });
+
+    it('should declare no authority, ROLE_USER being the default', () => {
+      result.assertNoFileContent('.jhipster/Foo.json', 'entityAuthority');
+    });
+  });
+
   describe('with relationships written by an older version', () => {
     const publisher = {
       relationshipName: 'publisher',
