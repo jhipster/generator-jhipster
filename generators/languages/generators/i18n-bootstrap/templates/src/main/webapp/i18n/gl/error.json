@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Another user modified this data at the same time as you. Your changes were rejected.",
     "dataIntegrityViolation": "Os datos entran en conflito con datos existentes ou non son válidos. Os teus cambios foron rexeitados.",
+    "duplicateValue": "Xa existe un rexistro con este valor. Os teus cambios foron rexeitados.",
+    "missingReference": "Os datos fan referencia a un rexistro que non existe. Os teus cambios foron rexeitados.",
+    "recordInUse": "Este rexistro é usado por outros rexistros e non se pode eliminar.",
     "validation": "Validation error on the server."
   }
 }

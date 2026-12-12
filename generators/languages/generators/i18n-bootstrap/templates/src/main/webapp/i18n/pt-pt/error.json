@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Outro utilizador modificou esses dados ao mesmo tempo que você. Suas alterações foram rejeitadas.",
     "dataIntegrityViolation": "Os dados entram em conflito com dados existentes ou não são válidos. As suas alterações foram rejeitadas.",
+    "duplicateValue": "Já existe um registo com esse valor. As suas alterações foram rejeitadas.",
+    "missingReference": "Os dados referem-se a um registo que não existe. As suas alterações foram rejeitadas.",
+    "recordInUse": "Este registo é usado por outros registos e não pode ser eliminado.",
     "validation": "Erro de validação no servidor."
   }
 }

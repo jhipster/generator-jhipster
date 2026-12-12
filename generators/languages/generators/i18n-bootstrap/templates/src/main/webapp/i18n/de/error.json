@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Ein anderer Benutzer hat diese Daten zeitgleich mit Ihnen geändert. Ihre Änderungen wurden abgelehnt.",
     "dataIntegrityViolation": "Die Daten stehen im Konflikt mit vorhandenen Daten oder sind ungültig. Ihre Änderungen wurden abgelehnt.",
+    "duplicateValue": "Ein Datensatz mit diesem Wert ist bereits vorhanden. Ihre Änderungen wurden abgelehnt.",
+    "missingReference": "Die Daten verweisen auf einen Datensatz, der nicht existiert. Ihre Änderungen wurden abgelehnt.",
+    "recordInUse": "Dieser Datensatz wird von anderen Datensätzen verwendet und kann nicht gelöscht werden.",
     "validation": "Validierungsfehler auf dem Server."
   }
 }

@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Pengguna lain melakukan modifikasi data ini disaat bersamaan. Perubahan anda ditolak.",
     "dataIntegrityViolation": "Data bertentangan dengan data yang sudah ada atau tidak valid. Perubahan anda ditolak.",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "Kesalahan validasi pada server."
   }
 }

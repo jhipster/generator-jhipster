@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Другой пользователь изменил эти данные одновременно с вами. Ваши изменения были отклонены.",
     "dataIntegrityViolation": "Данные конфликтуют с существующими данными или недопустимы. Ваши изменения были отклонены.",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "Ошибка валидации на сервере."
   }
 }

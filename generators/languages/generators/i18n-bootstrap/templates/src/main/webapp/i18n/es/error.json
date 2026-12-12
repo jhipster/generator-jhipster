@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Otro usuario ha modificado estos datos al mismo tiempo que tú. Tus cambios fueron rechazados.",
     "dataIntegrityViolation": "Los datos entran en conflicto con datos existentes o no son válidos. Tus cambios fueron rechazados.",
+    "duplicateValue": "Ya existe un registro con este valor. Tus cambios fueron rechazados.",
+    "missingReference": "Los datos hacen referencia a un registro que no existe. Tus cambios fueron rechazados.",
+    "recordInUse": "Este registro es usado por otros registros y no se puede eliminar.",
     "validation": "Error de validación en el servidor."
   }
 }

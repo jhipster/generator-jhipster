@@ -35,6 +35,7 @@ import org.springframework.dao.ConcurrencyFailureException;
 <%_ if (!databaseTypeNo) { _%>
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.transaction.TransactionException;
 <%_ } _%>
@@ -45,7 +46,9 @@ import io.r2dbc.spi.R2dbcException;
 import org.springframework.stereotype.Component;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
+import org.hibernate.PropertyValueException;
 import org.hibernate.TransientObjectException;
+import org.hibernate.exception.DataException;
 import org.hibernate.query.sqm.UnknownPathException;
 import org.springframework.orm.ObjectRetrievalFailureException;
 <%_ } _%>
@@ -147,6 +150,14 @@ _%>
         "\\b)|\\b[a-z_][\\w$]*+(?:\\.[a-z_][\\w$]*+)*+\\.[A-Z]"
     );
 
+<%_ if (databaseTypeSql && !reactive) { _%>
+    /** A delete statement, after the comment Hibernate can start a statement with. */
+    private static final Pattern DELETE_STATEMENT = Pattern.compile(
+        "^\\s*(?:/\\*.*?\\*/\\s*)?delete\\b",
+        Pattern.CASE_INSENSITIVE | Pattern.DOTALL
+    );
+
+<%_ } _%>
     private static final Logger LOG = LoggerFactory.getLogger(ExceptionTranslator.class);
 
     @Value("${jhipster.clientApp.name:<%- camelizedBaseName %>}")
@@ -413,7 +424,7 @@ _%>
 <%_ } _%>
 <%_ if (!databaseTypeNo) { _%>
         } else if (isDataIntegrityViolation(err)) {
-            return ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
+            return getDataIntegrityViolationMessageKey(err);
 <%_ } _%>
         }
         return null;
@@ -484,7 +495,7 @@ _%>
         if (err instanceof OpenApiResourceNotFoundException) return HttpStatus.NOT_FOUND;
 <%_ if (!databaseTypeNo) { _%>
         if (isInvalidSortProperty(err)) return HttpStatus.BAD_REQUEST;
-        if (isDataIntegrityViolation(err)) return HttpStatus.BAD_REQUEST;
+        if (isDataIntegrityViolation(err)) return getDataIntegrityViolationStatus(err);
 <%_ } _%>
         return null;
     }
@@ -573,6 +584,80 @@ _%>
         return err instanceof DataIntegrityViolationException;
     }
 
+    /**
+     * The status of a data integrity violation: a conflict with the data of the database, like a duplicate key (409), a
+     * value the database refused where the validation of the entity should have (500), else data of the request (400).
+     * The server error keeps the message of a data integrity violation: the application misses a validation, and the
+     * request may still be fixed.
+     */
+    private HttpStatus getDataIntegrityViolationStatus(Throwable err) {
+  <%_ if (databaseTypeSql && !reactive) { _%>
+        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
+                return switch (violation.getKind()) {
+                    case UNIQUE -> HttpStatus.CONFLICT;
+                    // The delete of an entity another one still references; any other statement references an unknown entity.
+                    case FOREIGN_KEY -> isDelete(violation.getSQL()) ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+                    case NOT_NULL, CHECK -> HttpStatus.INTERNAL_SERVER_ERROR;
+                    // The database does not tell which constraint is violated.
+                    case OTHER -> HttpStatus.BAD_REQUEST;
+                };
+            }
+            // A missing value found by Hibernate, or a data exception (class 22 of the SQL states), like a value too long.
+            if (cause instanceof PropertyValueException || cause instanceof DataException) return HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+  <%_ } _%>
+  <%_ if (databaseTypeSql && reactive) { _%>
+        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof R2dbcException r2dbcException && isUnvalidatedValue(r2dbcException.getSqlState())) {
+                return HttpStatus.INTERNAL_SERVER_ERROR;
+            }
+        }
+  <%_ } _%>
+        return err instanceof DuplicateKeyException ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+    }
+
+    /**
+     * The message of a data integrity violation: its own for a value another record already has, for a record another
+     * one references, and for a reference to a record that does not exist; the one of a data integrity violation for
+     * any other one, and when the database does not tell which constraint is violated.
+     */
+    private String getDataIntegrityViolationMessageKey(Throwable err) {
+  <%_ if (databaseTypeSql && !reactive) { _%>
+        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
+                return switch (violation.getKind()) {
+                    case UNIQUE -> ErrorConstants.ERR_DUPLICATE_VALUE;
+                    case FOREIGN_KEY -> isDelete(violation.getSQL())
+                        ? ErrorConstants.ERR_RECORD_IN_USE
+                        : ErrorConstants.ERR_MISSING_REFERENCE;
+                    case NOT_NULL, CHECK, OTHER -> ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
+                };
+            }
+        }
+  <%_ } _%>
+        return err instanceof DuplicateKeyException ? ErrorConstants.ERR_DUPLICATE_VALUE : ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
+    }
+
+  <%_ if (databaseTypeSql && !reactive) { _%>
+    private boolean isDelete(@Nullable String sql) {
+        return sql != null && DELETE_STATEMENT.matcher(sql).find();
+    }
+
+  <%_ } _%>
+  <%_ if (databaseTypeSql && reactive) { _%>
+    /**
+     * A missing value (23502), a value refused by a check (23514, 23513 for H2) or a data exception (class 22), like a
+     * value too long. A driver that only reports a violated constraint (23000) does not tell them.
+     */
+    private boolean isUnvalidatedValue(@Nullable String sqlState) {
+        return (
+            sqlState != null &&
+            (sqlState.startsWith("22") || sqlState.equals("23502") || sqlState.equals("23513") || sqlState.equals("23514"))
+        );
+    }
+
+  <%_ } _%>
 <%_ } _%>
     /**
      * An authentication that failed for another reason than the credentials or the state of the user: the authentication

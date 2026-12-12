@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Fərqli bir istifadəçi bu məlumatları sizinlə eyni vaxtda dəyişdirdi. Bu səbəbdən dəyişiklikləriniz qeyd alınmadı.",
     "dataIntegrityViolation": "The data conflicts with existing data or is not valid. Your changes were rejected.",
+    "duplicateValue": "A record with this value already exists. Your changes were rejected.",
+    "missingReference": "The data refers to a record that does not exist. Your changes were rejected.",
+    "recordInUse": "This record is used by other records and cannot be deleted.",
     "validation": "Serverdə validasiya xətası baş verdi."
   }
 }

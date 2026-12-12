@@ -10,6 +10,9 @@
     },
     "concurrencyFailure": "Another user modified this data at the same time as you. Your changes were rejected.",
     "dataIntegrityViolation": "Les dades entren en conflicte amb dades existents o no són vàlides. Els vostres canvis han estat rebutjats.",
+    "duplicateValue": "Ja existeix un registre amb aquest valor. Els vostres canvis han estat rebutjats.",
+    "missingReference": "Les dades fan referència a un registre que no existeix. Els vostres canvis han estat rebutjats.",
+    "recordInUse": "Aquest registre és utilitzat per altres registres i no es pot eliminar.",
     "validation": "Validation error on the server."
   }
 }
