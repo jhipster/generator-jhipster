@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { asWriteFilesSection, asWritingEntitiesTask, asWritingTask } from '../base-application/support/index.ts';
+import { asWriteFilesSection, asWritingTask } from '../base-application/support/index.ts';
 import { clientApplicationTemplatesBlock, clientRootTemplatesBlock, clientSrcTemplatesBlock } from '../client/support/files.ts';
 import type { Application as ClientApplication, Entity as ClientEntity } from '../client/types.ts';
 
@@ -253,6 +253,7 @@ export const vueFiles = asWriteFilesSection({
   ],
 });
 
+/** The files that list the entities, written once for the application: the entities are added to them by needles. */
 export const entitiesFiles = {
   entities: [
     {
@@ -270,22 +271,7 @@ export const entitiesFiles = {
 
 export const writeFiles = asWritingTask<ClientEntity, ClientApplication>(async function writeFiles({ application }) {
   await this.writeFiles({
-    sections: vueFiles,
+    sections: { ...vueFiles, ...entitiesFiles },
     context: application,
-  });
-});
-
-export const writeEntitiesFiles = asWritingEntitiesTask<ClientEntity, ClientApplication>(async function writeEntitiesFiles({
-  application,
-  entities,
-}) {
-  // Entities with the client model only have no pages, routes, menu items or services.
-  entities = entities.filter(entity => !entity.skipClient && !entity.builtInUser && !entity.entityClientModelOnly);
-  await this.writeFiles({
-    sections: entitiesFiles,
-    context: {
-      ...application,
-      entities,
-    },
   });
 });

@@ -36,7 +36,7 @@ import type { Field as ClientField } from '../client/types.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntityFiles, writeEntityFiles } from './entity-files-vue.ts';
-import { writeEntitiesFiles, writeFiles } from './files-vue.ts';
+import { writeFiles } from './files-vue.ts';
 import {
   addAdminRoute,
   addIconImport,
@@ -266,17 +266,21 @@ export default class VueGenerator extends VueApplicationGenerator {
             // The pages of an entity of the administration are among the administration ones.
             const adminPage = Boolean(entity.adminEntity && !application.applicationTypeMicroservice);
 
+            // The path of the route is relative to the one of the entities, the base name of a microservice included.
+            const entityPath = adminPage ? entityPage : entityFileName;
+
             this.editFile(
               `${application.clientSrcDir}/app/entities/entities.routes.ts`,
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-to-router-import',
-                contentToAdd: `const ${entityAngularName} = () => import('@/entities/${entityFolderName}/${entityFileName}.vue');
-const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}/${entityFileName}-details.vue');${
+                contentToAdd: `const ${entityAngularName} = () => import('@/entities/${entityFolderName}/${entityFileName}.vue');${
                   readOnly ? '' : (
                     `
 const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/${entityFileName}-update.vue');`
                   )
-                }`,
+                }
+const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}/${entityFileName}-details.vue');
+`,
                 contentToCheck: `import('@/entities/${entityFolderName}/${entityFileName}.vue');`,
               }),
             );
@@ -286,34 +290,34 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-to-router',
                 contentToAdd: `{
-  path: '${entityPage}',
+  path: '${entityPath}',
   name: '${entityAngularName}',
   component: ${entityAngularName},
-  meta: { authorities: [${entityVueReadAuthorities}] }
-},
-{
-  path: '${entityPage}/:${entityInstance}Id/view',
-  name: '${entityAngularName}View',
-  component: ${entityAngularName}Details,
-  meta: { authorities: [${entityVueReadAuthorities}] }
+  meta: { authorities: [${entityVueReadAuthorities}] },
 },${
                   readOnly ? '' : (
                     `
 {
-  path: '${entityPage}/new',
+  path: '${entityPath}/new',
   name: '${entityAngularName}Create',
   component: ${entityAngularName}Update,
-  meta: { authorities: [${entityVueAuthorities}] }
+  meta: { authorities: [${entityVueAuthorities}] },
 },
 {
-  path: '${entityPage}/:${entityInstance}Id/edit',
+  path: '${entityPath}/:${entityInstance}Id/edit',
   name: '${entityAngularName}Edit',
   component: ${entityAngularName}Update,
-  meta: { authorities: [${entityVueAuthorities}] }
+  meta: { authorities: [${entityVueAuthorities}] },
 },`
                   )
-                }`,
-                contentToCheck: `path: '${adminPage ? entityPage : entityFileName}'`,
+                }
+{
+  path: '${entityPath}/:${entityInstance}Id/view',
+  name: '${entityAngularName}View',
+  component: ${entityAngularName}Details,
+  meta: { authorities: [${entityVueReadAuthorities}] },
+},`,
+                contentToCheck: `path: '${entityPath}'`,
               }),
             );
 
@@ -321,7 +325,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
               `${application.clientSrcDir}/app/entities/entities.vue`,
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-service-to-entities-component-import',
-                contentToAdd: "import { provide } from 'vue';",
+                contentToAdd: "import { provide } from 'vue';\n",
                 contentToCheck: /import \{[^}]*\bprovide\b[^}]*\} from 'vue'/,
               }),
               createNeedleCallback({
@@ -596,7 +600,6 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   get writingEntities() {
     return this.asWritingEntitiesTaskGroup({
       cleanupEntitiesFiles,
-      writeEntitiesFiles,
       writeEntityFiles,
     });
   }

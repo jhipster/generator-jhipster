@@ -417,4 +417,31 @@ describe(`generator - ${clientFramework}`, () => {
       ]);
     });
   });
+
+  describe('with some entities of the application written, as jhipster entities does', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework }, [
+          { name: 'One', changelogDate: '20200101000100', fields: [] },
+          { name: 'Two', changelogDate: '20200101000200', fields: [] },
+        ])
+        .withOptions({ entities: ['Two'], skipPriorities: ['writing', 'postWriting'] })
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should write the pages of the entity', () => {
+      runResult.assertFile(`${CLIENT_MAIN_SRC_DIR}app/entities/two/two.vue`);
+    });
+
+    it('should leave the files that list every entity to their needles', () => {
+      runResult.assertNoFile([
+        `${CLIENT_MAIN_SRC_DIR}app/entities/entities.routes.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/entities-menu.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/entities.vue`,
+      ]);
+    });
+  });
 });
