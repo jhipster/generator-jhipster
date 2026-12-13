@@ -21,7 +21,7 @@ import type { GetWebappTranslationCallback } from '../../client/translation.ts';
 const TRANSLATE_FUNCTION_ARGS = /\(\s*'(?<key>[^']+)'(?:,\s*(?<interpolate>\{(?:(?!\}\))[\s\S])*\}))?\)/gs.source;
 
 export const escapeHtmlTranslationValue = (translation: string) =>
-  translation.replace(/'/g, '&apos;').replace(/"/g, '&quot;').replace(/@/g, '&#64;');
+  translation.replaceAll("'", '&apos;').replaceAll('"', '&quot;').replaceAll('@', '&#64;');
 
 /**
  * The literal of the generated code a translation is written in: a string of TypeScript between single (`'`) or double
