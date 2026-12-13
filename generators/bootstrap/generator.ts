@@ -363,11 +363,11 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
         createNeedleTransform({ filter: file => Boolean(file.editorMetadata?.removeNeedles) }),
       );
 
+      const ignoreErrors = this.options.ignoreErrors || this.upgradeCommand;
+      if (!this.skipEslint) {
+        transformStreams.push(await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath() }));
+      }
       if (!this.skipPrettier) {
-        const ignoreErrors = this.options.ignoreErrors || this.upgradeCommand;
-        if (!this.skipEslint) {
-          transformStreams.push(await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath() }));
-        }
         transformStreams.push(
           await createPrettierTransform.call(this, {
             ignoreErrors,

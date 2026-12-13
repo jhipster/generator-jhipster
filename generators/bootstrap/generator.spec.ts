@@ -131,6 +131,51 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('skipPrettier and skipEslint', () => {
+    const unformatted = "import { unused } from 'unused';\n\nexport const value   =   1;\n";
+
+    class TypeScriptGenerator extends BaseGenerator {
+      get [BaseGenerator.WRITING]() {
+        return this.asWritingTaskGroup({
+          write() {
+            this.writeDestination('file.ts', unformatted);
+          },
+        });
+      }
+    }
+
+    describe('with skipPrettier only', () => {
+      before(async () => {
+        await skipPrettierHelpers.run(TypeScriptGenerator).withOptions({ skipEslint: false }).withJHipsterGenerators();
+      });
+
+      it('lints the file with eslint without formatting it with prettier', () => {
+        result.assertEqualsFileContent('file.ts', '\nexport const value   =   1;\n');
+      });
+    });
+
+    describe('with basicHelpers', () => {
+      before(async () => {
+        await basicHelpers.run(TypeScriptGenerator).withJHipsterGenerators();
+      });
+
+      it('lints the file with eslint and formats it with prettier', () => {
+        result.assertEqualsFileContent('file.ts', 'export const value = 1;\n');
+      });
+    });
+
+    describe('with skipEslint only', () => {
+      before(async () => {
+        await basicHelpers.run(TypeScriptGenerator).withOptions({ skipEslint: true }).withJHipsterGenerators();
+      });
+
+      it('formats the file with prettier without linting it with eslint', () => {
+        // Prettier without a config of the project uses double quotes.
+        result.assertEqualsFileContent('file.ts', 'import { unused } from "unused";\n\nexport const value = 1;\n');
+      });
+    });
+  });
+
   describe('exportApplication', () => {
     class WriteGenerator extends BaseGenerator {
       get [BaseGenerator.WRITING]() {

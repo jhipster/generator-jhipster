@@ -812,17 +812,17 @@ const helpersPresets: Record<Presets | 'jhipster', MergeableHelperOptions> = {
         reproducibleTests: true,
         fakeKeytool: true,
         skipGit: true,
-        skipEslint: true,
       } as any,
     },
   },
   default: {
-    generatorOptions: { skipPrettier: true },
+    generatorOptions: { skipPrettier: true, skipEslint: true },
     environmentOptions: { dryRun: true },
   },
+  // Formats the generated files like a generation does: prettier and eslint.
   basic: {},
-  skipPrettier: { generatorOptions: { skipPrettier: true } },
-  dryRun: { environmentOptions: { dryRun: true } },
+  skipPrettier: { generatorOptions: { skipPrettier: true, skipEslint: true } },
+  dryRun: { generatorOptions: { skipEslint: true }, environmentOptions: { dryRun: true } },
 };
 
 const mergeHelperOptions = (...opts: MergeableHelperOptions[]): Required<MergeableHelperOptions> => {
