@@ -114,13 +114,11 @@ import org.springframework.data.couchbase.core.mapping.Field;
 <&_ if (fragment.relationship<%- relationship.relationshipNameCapitalized %>CustomAddSection) { -&>
     public <%- persistClass %> add<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
         this.<%- relationship.relationshipFieldNamePlural %>.add(<%- relationship.otherEntityName %>);
-  <%_ if (!relationship.otherEntity.embedded || embedded && relationship.ownerSide) { _%>
-    <%_ if (relationship.otherRelationship) { _%>
-      <%_ if (!relationship.otherRelationship.collection) { _%>
+  <%_ if ((!relationship.otherEntity.embedded || embedded && relationship.ownerSide) && relationship.otherRelationship) { _%>
+    <%_ if (!relationship.otherRelationship.collection) { _%>
         <%- relationship.otherEntityName %>.<%- relationship.otherRelationship.propertyConsumerName %>(this);
-      <%_ } else if (relationship.otherRelationship.relationshipNamePlural && !relationship.otherEntityUser) { _%>
+    <%_ } else if (relationship.otherRelationship.relationshipNamePlural && !relationship.otherEntityUser) { _%>
         <%- relationship.otherEntityName %>.<%- relationship.otherRelationship.propertySupplierName %>().add(this);
-      <%_ } _%>
     <%_ } _%>
   <%_ } _%>
         return this;
@@ -132,13 +130,11 @@ import org.springframework.data.couchbase.core.mapping.Field;
 <&_ if (fragment.relationship<%- relationship.relationshipNameCapitalized %>CustomRemoveSection) { -&>
     public <%- persistClass %> remove<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
         this.<%- relationship.relationshipFieldNamePlural %>.remove(<%- relationship.otherEntityName %>);
-  <%_ if (!relationship.otherEntity.embedded || embedded && relationship.ownerSide) { _%>
-    <%_ if (relationship.otherRelationship) { _%>
-      <%_ if (!relationship.otherRelationship.collection) { _%>
+  <%_ if ((!relationship.otherEntity.embedded || embedded && relationship.ownerSide) && relationship.otherRelationship) { _%>
+    <%_ if (!relationship.otherRelationship.collection) { _%>
         <%- relationship.otherEntityName %>.<%- relationship.otherRelationship.propertyConsumerName %>(null);
-      <%_ } else if (!relationship.otherEntityUser) { _%>
+    <%_ } else if (!relationship.otherEntityUser) { _%>
         <%- relationship.otherEntityName %>.<%- relationship.otherRelationship.propertySupplierName %>().remove(this);
-      <%_ } _%>
     <%_ } _%>
   <%_ } _%>
         return this;

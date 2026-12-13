@@ -82,10 +82,8 @@ public class <%- dtoClass %> implements Serializable {
       const relationship = property.relationshipName ? property : undefined;
       const required = field?.fieldValidate && field.fieldValidationRequired;
   _%>
-  <%_ if (field) { _%>
-    <%_ if (property.fieldValidate) { _%>
+  <%_ if (field && property.fieldValidate) { _%>
     <%- field.javaFieldValidatorsPartial %>
-    <%_ } _%>
   <%_ } _%>
   <%_ if (relationship && relationship.relationshipRequired) { _%>
     @<%- relationship.collection && relationship.ownerSide ? 'NotEmpty' : 'NotNull' %>
