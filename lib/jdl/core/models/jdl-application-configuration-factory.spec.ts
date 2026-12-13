@@ -22,7 +22,9 @@ import { before, describe, expect, it } from 'expect-node';
 import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
 import applicationOptions from '../../../jhipster/application-options.ts';
 
-import createApplicationConfigurationFromObject from './jdl-application-configuration-factory.ts';
+import createApplicationConfigurationFromObject, {
+  createApplicationNamespaceConfigurationFromObject,
+} from './jdl-application-configuration-factory.ts';
 import type JDLApplicationConfiguration from './jdl-application-configuration.ts';
 
 const { OptionNames } = applicationOptions;
@@ -156,6 +158,23 @@ JDLApplicationConfiguration {
 `);
         });
       });
+    });
+  });
+  describe('createApplicationNamespaceConfigurationFromObject', () => {
+    it('should write a safe integer as it is and any other number as a string', () => {
+      const [config] = createApplicationNamespaceConfigurationFromObject(
+        { foo: { integer: 2, negative: -5, text: '7', zeros: '007', decimal: 1.5, big: 1e21, unsafe: 2 ** 53 + 2 } },
+        runtime,
+      );
+      expect(config.toString()).toBe(`config(foo) {
+big "1e+21"
+decimal "1.5"
+integer 2
+negative -5
+text 7
+unsafe "9007199254740994"
+zeros "007"
+}`);
     });
   });
 });
