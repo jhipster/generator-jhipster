@@ -951,11 +951,18 @@ skipClient D
       });
     });
     describe('when parsing an annotation repeated on an entity', () => {
-      it('should read its values as a list', () => {
+      it('should refuse it with different values', () => {
+        expect(() =>
+          parseFromConfigurationObject({
+            parsedContent: parseFromContent('@Dto(mapstruct)\n@Dto(no)\nentity A'),
+          }),
+        ).toThrow('The annotation @Dto of entity A is repeated with different values, it accepts only one.');
+      });
+      it('should accept it with the same value', () => {
         const jdlObject = parseFromConfigurationObject({
-          parsedContent: parseFromContent('@Foo("a")\n@Foo("b c")\n@Bar\nentity A'),
+          parsedContent: parseFromContent('@Foo("a")\n@Foo("a")\n@Bar\nentity A'),
         });
-        expect(jdlObject.entities.A.annotations).toEqual({ foo: ['a', 'b c'], bar: true });
+        expect(jdlObject.entities.A.annotations).toEqual({ foo: 'a', bar: true });
       });
     });
     describe('when writing back an application with blueprint configs', () => {

@@ -36,7 +36,7 @@ import {
   type ParsedJDLRelationshipSide,
   getStatements,
 } from '../../core/parsing/index.ts';
-import { annotationsToOptions } from '../../core/utils/annotation-utils.ts';
+import { annotationsToOptions, entityAnnotationsToOptions } from '../../core/utils/annotation-utils.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
 
 import { jhipsterCustomizations } from './jhipster-customizations.ts';
@@ -110,7 +110,7 @@ function convertEntity(entity: ParsedJDLEntity, enums: Map<string, ParsedJDLEnum
   if (documentation) json.documentation = documentation;
   if (entity.tableName) json.entityTableName = entity.tableName;
   if (entity.annotations?.length) {
-    json.annotations = annotationsToOptions(entity.annotations);
+    json.annotations = entityAnnotationsToOptions(entity);
   }
   return json;
 }

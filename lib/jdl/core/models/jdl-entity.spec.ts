@@ -203,6 +203,12 @@ describe('jdl - JDLEntity', () => {
     });
   });
   describe('toString', () => {
+    describe('with an annotation with a list of values', () => {
+      it('should refuse it', () => {
+        const entity = new JDLEntity({ name: 'Abc', annotations: { dto: ['mapstruct', 'no'] as any } });
+        expect(() => entity.toString()).toThrow('The annotation dto of entity Abc has a list of values, it accepts only one.');
+      });
+    });
     describe('with a quoted annotation value', () => {
       it('should escape the quotes and the backslashes', () => {
         const entity = new JDLEntity({ name: 'Abc', tableName: 'abc', annotations: { expression: String.raw`java("a" + \"b\")` } });

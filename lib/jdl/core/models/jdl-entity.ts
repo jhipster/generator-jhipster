@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+import { ENTITY_ANNOTATIONS_WITH_MULTIPLE_VALUES } from '../utils/annotation-utils.ts';
 import { formatJDLAnnotations } from '../utils/jdl-value-writer.ts';
 import { merge } from '../utils/object-utils.ts';
 
@@ -72,6 +73,9 @@ export default class JDLEntity {
         .join('')} */\n`;
     }
     Object.entries(this.annotations).forEach(([key, value]) => {
+      if (Array.isArray(value) && !ENTITY_ANNOTATIONS_WITH_MULTIPLE_VALUES.has(key)) {
+        throw new Error(`The annotation ${key} of entity ${this.name} has a list of values, it accepts only one.`);
+      }
       for (const annotation of formatJDLAnnotations(key, value)) {
         stringifiedEntity += `${annotation}\n`;
       }

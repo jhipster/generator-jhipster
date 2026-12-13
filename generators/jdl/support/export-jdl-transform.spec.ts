@@ -148,7 +148,7 @@ describe('generator - jdl - exportJDLTransform', () => {
           name: 'Product',
           fields: [],
           relationships: [],
-          annotations: { changelogDate: '20240101000000', level: 2, flag: true, label: 'a "b"', key: ['a', 'b c'] },
+          annotations: { changelogDate: '20240101000000', level: 2, flag: true, label: 'a "b"' },
         },
       ];
       expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));

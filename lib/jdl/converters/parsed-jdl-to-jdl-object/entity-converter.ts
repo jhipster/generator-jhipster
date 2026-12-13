@@ -20,7 +20,7 @@
 import { JDLEntity } from '../../core/models/index.ts';
 import type JDLField from '../../core/models/jdl-field.ts';
 import type { ParsedJDLEntity } from '../../core/parsing/index.ts';
-import { annotationsToOptions } from '../../core/utils/annotation-utils.ts';
+import { entityAnnotationsToOptions } from '../../core/utils/annotation-utils.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
 
 export default { convertEntities };
@@ -43,7 +43,7 @@ export function convertEntities(
       name: parsedEntity.name,
       tableName: parsedEntity.tableName,
       comment: formatComment(parsedEntity.documentation),
-      annotations: annotationsToOptions(parsedEntity.annotations),
+      annotations: entityAnnotationsToOptions(parsedEntity),
     });
     const jdlFields = jdlFieldGetterFunction(parsedEntity);
     jdlEntity.addFields(jdlFields);
