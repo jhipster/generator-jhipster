@@ -17,8 +17,9 @@
  limitations under the License.
 -%>
 <%_ const baseApi = `${entityApi}api/`; _%>
-import { type Locator, type Page, type Response, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
+import type { SelectOptions } from '../entity';
 import type { JHipster } from '../fixtures';
 
 // How the e2e tests reach the <%- entityNameCapitalized %> instances: through the REST API. The tests of every entity go
@@ -26,11 +27,17 @@ import type { JHipster } from '../fixtures';
 
 const <%- entityInstance %>ApiUrl = '/<%- baseApi + entityApiUrl %>';
 
-/** Waits for the request listing the <%- entityNamePlural %>. */
-export const <%- entityInstance %>ListRequest = (page: Page): Promise<Response> =>
-  page.waitForResponse(
+/**
+ * Waits for the page to load the list of the <%- entityNamePlural %>, returning it while it can still be read: Chrome drops
+ * the body of the response once the page navigates.
+ */
+export const <%- entityInstance %>ListLoaded = async (page: Page): Promise<unknown[] | undefined> => {
+  const response = await page.waitForResponse(
     response => new URL(response.url()).pathname === <%- entityInstance %>ApiUrl && response.request().method() === 'GET',
   );
+  expect(response.status()).toBe(200);
+  return (await response.json().catch(() => undefined)) as unknown[] | undefined;
+};
 
 /** Lists the given instances to the page, once, in place of the server. */
 export const mock<%- entityNameCapitalized %>List = async (page: Page, instances: any[]): Promise<void> => {
@@ -74,11 +81,11 @@ export const delete<%- entityNameCapitalized %> = async (jhi: JHipster, instance
 };
 
 /** Selects an instance of <%- entityNameCapitalized %> at the select of a relationship. */
-export const select<%- entityNameCapitalized %> = (select: Locator, collection = false): Promise<string[]> =>
+export const select<%- entityNameCapitalized %> = (select: Locator, { collection = false }: SelectOptions = {}): Promise<string[]> =>
   // The options are the mocked instances, after the empty option of a single relationship.
   select.selectOption(collection ? { index: 0 } : { index: 1 });
 
-/** Creates an instance of <%- entityNameCapitalized %>, returning it. */
+/** Creates an instance of <%- entityNameCapitalized %>, returning it: an object, even without its id, for the test to delete. */
 export const create<%- entityNameCapitalized %> = async (jhi: JHipster, body: Record<string, any>): Promise<any> =>
   (
     await jhi.authenticatedRequest({
@@ -88,7 +95,7 @@ export const create<%- entityNameCapitalized %> = async (jhi: JHipster, body: Re
     })
   ).json();
 
-/** Waits for the page to create an instance of <%- entityNameCapitalized %>, returning its id. */
+/** Waits for the page to create an instance of <%- entityNameCapitalized %>, returning its id: an object, for the test to delete. */
 export const waitFor<%- entityNameCapitalized %>Create = async (page: Page): Promise<any> => {
   const postResponse = await page.waitForResponse(
     response => new URL(response.url()).pathname === <%- entityInstance %>ApiUrl && response.request().method() === 'POST',

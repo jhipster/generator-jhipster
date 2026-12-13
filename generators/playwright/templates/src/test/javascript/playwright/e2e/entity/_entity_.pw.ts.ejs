@@ -27,7 +27,7 @@
     const createTestUsesFixture = createTestBinaryFields.some(field => e2eFieldsFakeData[field.fieldName] !== undefined);
 
     // The helpers the test uses, by the file of their entity.
-    const helperImports = { [entityFileName]: [`${entityInstance}ListRequest`, `delete${entityNameCapitalized}`] };
+    const helperImports = { [entityFileName]: [`${entityInstance}ListLoaded`, `delete${entityNameCapitalized}`] };
     if (readOnly || skipCreateTest) {
       helperImports[entityFileName].push(`list${entityNameCapitalized}`);
     }
@@ -139,12 +139,12 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
 
 <%_ } _%>
   test('<%- entityNamePlural %> menu should load <%- entityNamePlural %> page', async ({ page, jhi }) => {
-    const response = <%- entityInstance %>ListRequest(page);
+    const response = <%- entityInstance %>ListLoaded(page);
     await page.goto('/');
     await jhi.navbar.clickOn<%- adminEntity && !applicationTypeMicroservice ? 'Admin' : 'Entity' %>MenuItem('<%- entityPage %>');
     // Chrome drops the response body once the page navigates, so the table assertion is only made when
     // the payload is still readable.
-    const body = (await (await response).json().catch(() => undefined)) as unknown[] | undefined;
+    const body = await response;
     if (Array.isArray(body)) {
       if (body.length === 0) {
         await expect(page.locator(entityTableSelector)).toHaveCount(0);
@@ -168,7 +168,7 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
 <%_ if (!readOnly) { _%>
     test.describe('create button click', () => {
       test.beforeEach(async ({ page }) => {
-        const response = <%- entityInstance %>ListRequest(page);
+        const response = <%- entityInstance %>ListLoaded(page);
         await page.goto(<%- entityInstance %>PageUrl);
         await response;
       });
@@ -178,9 +178,9 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
         await expect(page).toHaveURL(url => url.pathname === `${<%- entityInstance %>PageUrl}/new`);
         await expect(jhi.entity.getEntityCreateUpdateHeading('<%- entityNameCapitalized %>')).toBeVisible();
         await expect(page.locator(entityCreateSaveButtonSelector)).toBeVisible();
-        const response = <%- entityInstance %>ListRequest(page);
+        const response = <%- entityInstance %>ListLoaded(page);
         await page.locator(entityCreateCancelButtonSelector).click();
-        expect((await response).status()).toBe(200);
+        await response;
         await expect(page).toHaveURL(url => url.pathname === <%- entityInstance %>PageUrl);
       });
     });
@@ -206,7 +206,7 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
         await mock<%- entityNameCapitalized %>List(page, [<%- entityInstance %>]);
 
         // Wait for the stubbed request; without it the test can act before the row is rendered.
-        const stubbedRequest = <%- entityInstance %>ListRequest(page);
+        const stubbedRequest = <%- entityInstance %>ListLoaded(page);
         await page.goto(<%- entityInstance %>PageUrl);
         await stubbedRequest;
       });
@@ -220,7 +220,7 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
         // Chrome may drop the body of the page's list response, so ask the API directly whether an instance exists.
         const existing = await list<%- entityNameCapitalized %>(jhi);
         test.skip(existing.length === 0, 'no existing <%- entityNameCapitalized %> to exercise');
-        const response = <%- entityInstance %>ListRequest(page);
+        const response = <%- entityInstance %>ListLoaded(page);
         await page.goto(<%- entityInstance %>PageUrl);
         await response;
       });
@@ -229,9 +229,9 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
       test('detail button click should load details <%- entityNameCapitalized %> page', async ({ page, jhi }) => {
         await page.locator(entityDetailsButtonSelector).first().click();
         await expect(jhi.entity.getEntityDetailsHeading('<%- entityInstance %>')).toBeVisible();
-        const response = <%- entityInstance %>ListRequest(page);
+        const response = <%- entityInstance %>ListLoaded(page);
         await page.locator(entityDetailsBackButtonSelector).click();
-        expect((await response).status()).toBe(200);
+        await response;
         await expect(page).toHaveURL(url => url.pathname === <%- entityInstance %>PageUrl);
       });
 
@@ -240,9 +240,9 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
         await page.locator(entityEditButtonSelector).first().click();
         await expect(jhi.entity.getEntityCreateUpdateHeading('<%- entityNameCapitalized %>')).toBeVisible();
         await expect(page.locator(entityCreateSaveButtonSelector)).toBeVisible();
-        const response = <%- entityInstance %>ListRequest(page);
+        const response = <%- entityInstance %>ListLoaded(page);
         await page.locator(entityCreateCancelButtonSelector).click();
-        expect((await response).status()).toBe(200);
+        await response;
         await expect(page).toHaveURL(url => url.pathname === <%- entityInstance %>PageUrl);
       });
 
@@ -250,9 +250,9 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
       test<%- (jpaMetamodelFiltering && clientFrameworkVue && requiredRelationships.length) ? '.skip' : '' %>('edit button click should load edit <%- entityNameCapitalized %> page and save', async ({ page, jhi }) => {
         await page.locator(entityEditButtonSelector).first().click();
         await expect(jhi.entity.getEntityCreateUpdateHeading('<%- entityNameCapitalized %>')).toBeVisible();
-        const response = <%- entityInstance %>ListRequest(page);
+        const response = <%- entityInstance %>ListLoaded(page);
         await page.locator(entityCreateSaveButtonSelector).click();
-        expect((await response).status()).toBe(200);
+        await response;
         await expect(page).toHaveURL(url => url.pathname === <%- entityInstance %>PageUrl);
       });
 
@@ -261,12 +261,12 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
       <% if (skipCreateTest) { %>// Reason: <%- reason %><% } %>
       test<%- skipCreateTest %>('last delete button click should delete instance of <%- entityNameCapitalized %>', async ({ page, jhi }) => {
         const deleteRequest = waitFor<%- entityNameCapitalized %>Delete(page);
-        const listRequest = <%- entityInstance %>ListRequest(page);
+        const listRequest = <%- entityInstance %>ListLoaded(page);
         await page.locator(entityDeleteButtonSelector).last().click();
         await expect(jhi.entity.getEntityDeleteDialogHeading('<%- entityInstance %>')).toBeVisible();
         await page.locator(entityConfirmDeleteButtonSelector).click();
         await deleteRequest;
-        expect((await listRequest).status()).toBe(200);
+        await listRequest;
         await expect(page).toHaveURL(url => url.pathname === <%- entityInstance %>PageUrl);
   <%_ if (playwrightBootstrapEntities) { _%>
         <%- entityInstance %> = undefined;
@@ -318,7 +318,7 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
     <%_ } _%>
   <%_ } _%>
   <%_ for (const relationship of requiredRelationships) { _%>
-      await select<%- relationship.otherEntity.entityNameCapitalized %>(page.locator(`[data-cy="<%- relationship.relationshipFieldName %>"]`)<%- relationship.collection ? ', true' : '' %>);
+      await select<%- relationship.otherEntity.entityNameCapitalized %>(page.locator(`[data-cy="<%- relationship.relationshipFieldName %>"]`), { <%- relationship.collection ? 'collection: true, ' : '' %>field: '<%- relationship.otherEntityField %>' });
   <%_ } _%>
 
   <%_ if (anyFieldHasFileBasedContentType) { _%>
@@ -327,12 +327,12 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
       await expect(page.locator(entityCreateSaveButtonSelector)).toBeEnabled();
   <%_ } _%>
       const createRequest = waitFor<%- entityNameCapitalized %>Create(page);
-      const listRequest = <%- entityInstance %>ListRequest(page);
+      const listRequest = <%- entityInstance %>ListLoaded(page);
       await page.locator(entityCreateSaveButtonSelector).click();
 
       // The id of the instance, to delete it again in afterEach.
       <%- entityInstance %> = await createRequest;
-      expect((await listRequest).status()).toBe(200);
+      await listRequest;
       await expect(page).toHaveURL(url => url.pathname === <%- entityInstance %>PageUrl);
     });
   });
