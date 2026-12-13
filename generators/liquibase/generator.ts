@@ -26,6 +26,8 @@ import {
 } from '../base-application/entity.ts';
 import { getJdbcUrl } from '../base-application/generators/database-bootstrap/support/database-url.ts';
 import { getFKConstraintName, getUXConstraintName } from '../base-application/generators/database-bootstrap/support/index.ts';
+import type DatabaseFakeDataGenerator from '../base-application/generators/database-fake-data/generator.ts';
+import { DEFAULT_FAKE_DATA_ROWS } from '../base-application/generators/database-fake-data/generator.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import {
   formatEntitySample,
@@ -91,6 +93,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   LiquibaseSource
 > {
   #masterXml?: string;
+  #fakeDataGenerator?: DatabaseFakeDataGenerator;
+  #numberOfRows?: number;
   databaseChangelogs: LiquibaseDatabaseChangelog[] = [];
   injectBuildTool = true;
   injectLogs = true;
@@ -103,7 +107,10 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     await this.dependsOnBootstrap('java');
     await this.dependsOnBootstrap('server');
     // The fake data rows the changelogs load.
-    await this.dependsOnJHipster('jhipster:base-application:database-fake-data');
+    this.#fakeDataGenerator = await this.dependsOnJHipster('jhipster:base-application:database-fake-data');
+    if (this.#numberOfRows !== undefined) {
+      this.#fakeDataGenerator.numberOfRows = this.#numberOfRows;
+    }
     // The changes of the entities, whose changelogs this generator writes, from the entity files or the changelog objects.
     await this.dependsOnJHipster(
       this.jhipsterConfigWithDefaults.liquibaseChangelogs === 'objects' ?
@@ -270,10 +277,20 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     return this.asDefaultTaskGroup({
       prepareLiquibaseFakeData({ entities }) {
         // The rows of the database fake data, written as the values of a CSV.
-        for (const entity of entities.filter(entity => entity.databaseFakeData)) {
+        const fakeDataEntities = entities.filter(entity => entity.databaseFakeData);
+        for (const entity of fakeDataEntities) {
           const fields = entity.fields.filter(field => !field.transient);
           entity.liquibaseFakeData = entity.databaseFakeData!.map(row => formatEntitySample(fields, row, 'csv'));
           Object.defineProperty(entity, 'fakeDataCount', { get: () => entity.databaseFakeDataCount, configurable: true });
+        }
+        // The id of the row of the other entity each row references, none past the rows the other entity loads.
+        for (const entity of fakeDataEntities) {
+          for (const relationship of entity.relationships.filter(relationship => relationship.databaseFakeDataRows)) {
+            const { otherEntity } = relationship;
+            relationship.liquibaseFakeDataReferences = relationship.databaseFakeDataRows!.map(row =>
+              row < (otherEntity.databaseFakeDataCount ?? 0) ? otherEntity.liquibaseFakeData[row][otherEntity.primaryKey!.name] : undefined,
+            );
+          }
         }
       },
       calculateChangelogs({ application }) {
@@ -944,6 +961,21 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             ]),
           ),
       });
+    }
+  }
+
+  /**
+   * The fake data rows generated for each entity.
+   * @deprecated set numberOfRows of the jhipster:base-application:database-fake-data generator, which prepares the rows.
+   */
+  get numberOfRows(): number {
+    return this.#fakeDataGenerator?.numberOfRows ?? this.#numberOfRows ?? DEFAULT_FAKE_DATA_ROWS;
+  }
+
+  set numberOfRows(numberOfRows: number) {
+    this.#numberOfRows = numberOfRows;
+    if (this.#fakeDataGenerator) {
+      this.#fakeDataGenerator.numberOfRows = numberOfRows;
     }
   }
 

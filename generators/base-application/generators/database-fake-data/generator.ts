@@ -110,15 +110,26 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
           return row;
         });
 
+        let counting = false;
         Object.defineProperty(entity, 'databaseFakeDataCount', {
           // Each row of a required unique relationship references a row of its own of the other entity.
-          get: () =>
-            min([
-              entity.databaseFakeData!.length,
-              ...entity.relationships
-                .filter(relationship => isUniqueRelationship(relationship) && (relationship.columnRequired || relationship.id))
-                .map(relationship => relationship.otherEntity.databaseFakeDataCount),
-            ]),
+          get: () => {
+            if (counting) {
+              // A cycle of required unique relationships: the entity limits none of them.
+              return undefined;
+            }
+            counting = true;
+            try {
+              return min([
+                entity.databaseFakeData!.length,
+                ...entity.relationships
+                  .filter(relationship => isUniqueRelationship(relationship) && (relationship.columnRequired || relationship.id))
+                  .map(relationship => relationship.otherEntity.databaseFakeDataCount),
+              ]);
+            } finally {
+              counting = false;
+            }
+          },
           enumerable: true,
           configurable: true,
         });

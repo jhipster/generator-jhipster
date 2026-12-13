@@ -35,7 +35,8 @@ export interface DatabaseFakeDataEntity<
   /**
    * The fake data rows of the entity, the value of each persisted field by its name, serializable to JSON: each consumer
    * writes them in its own format, like formatEntitySample does. A numeric id is the number of the row, and a derived field
-   * the value of the same row of its entity. None for an entity without backend, the built-in user aside.
+   * the value of the same row of its entity. None for an entity without backend nor for a built-in entity, the built-in user
+   * aside.
    */
   databaseFakeData?: EntitySample[];
   /** The rows of databaseFakeData to load: fewer when a required unique relationship has fewer rows to reference. */

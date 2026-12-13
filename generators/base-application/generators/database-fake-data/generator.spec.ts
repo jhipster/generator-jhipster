@@ -132,6 +132,47 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a cycle of required unique relationships', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Husband',
+          changelogDate: '20200101000100',
+          fields: [{ fieldName: 'name', fieldType: 'String' }],
+          relationships: [
+            {
+              relationshipName: 'wife',
+              otherEntityName: 'wife',
+              relationshipType: 'one-to-one',
+              relationshipSide: 'left',
+              relationshipValidateRules: 'required',
+            },
+          ],
+        },
+        {
+          name: 'Wife',
+          changelogDate: '20200101000200',
+          // Two values of a required unique field: two rows.
+          fields: [{ fieldName: 'active', fieldType: 'Boolean', fieldValidateRules: ['required', 'unique'] }],
+          relationships: [
+            {
+              relationshipName: 'husband',
+              otherEntityName: 'husband',
+              relationshipType: 'one-to-one',
+              relationshipSide: 'left',
+              relationshipValidateRules: 'required',
+            },
+          ],
+        },
+      ] as any[]);
+    });
+
+    it('limits the rows by the other entities of the cycle', () => {
+      expect(entity('Husband').databaseFakeDataCount).toBe(2);
+      expect(entity('Wife').databaseFakeDataCount).toBe(2);
+    });
+  });
+
   describe('with a derived id', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({}, [

@@ -51,10 +51,9 @@
       }
 
       for (relationship of relationships.filter(relationship => relationship.liquibaseGenerateFakeData)) {
-        const otherLiquibaseFakeData = relationship.otherEntity.liquibaseFakeData;
-        const relationshipRow = relationship.databaseFakeDataRows[lineNb];
-        if (relationshipRow < relationship.otherEntity.databaseFakeDataCount) {
-          line.push(otherLiquibaseFakeData[relationshipRow][relationship.otherEntity.primaryKey.name]);
+        const reference = relationship.liquibaseFakeDataReferences[lineNb];
+        if (reference !== undefined) {
+          line.push(reference);
         }
       }
       if (line.length === header.length) {
