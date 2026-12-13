@@ -130,12 +130,9 @@ import <%- entityAbsolutePackage %>.domain.<%- primaryKey.type %>;
 <%_ } _%>
 <%_ const imported = [entityNameCapitalized]; _%>
 <%_ for (relationship of relationships) { _%>
-  <%_ // import entities in required relationships
-      const { relationshipValidate } = relationship;
-      const isUsingMapsIdL1 = relationship.id;
-  _%>
+  <%_ // import entities in required relationships _%>
   <%_ if (!imported.includes(relationship.otherEntity.entityNameCapitalized)) { _%>
-    <%_ if ((relationshipValidate !== null && relationshipValidate === true) || jpaMetamodelFiltering || (isUsingMapsIdL1 === true)) { _%>
+    <%_ if (relationship.relationshipValidate || jpaMetamodelFiltering || relationship.id) { _%>
 import <%- relationship.otherEntity.entityAbsolutePackage %>.domain.<%- relationship.otherEntity.persistClass %>;
       <%_ imported.push(relationship.otherEntity.entityNameCapitalized); _%>
     <%_ } _%>
@@ -491,9 +488,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ const { otherEntity, relationshipValidate, otherEntityName } = relationship;
         const mapsIdUse = relationship.id;
     _%>
-    <%_ if ((relationshipValidate !== null && relationshipValidate && !relationship.otherEntity.hasCyclicRequiredRelationship) || mapsIdUse) { _%>
+    <%_ if ((relationshipValidate && !relationship.otherEntity.hasCyclicRequiredRelationship) || mapsIdUse) { _%>
         // Add required entity
-      <%_ if (alreadyGeneratedEntities.indexOf(otherEntityName) === -1) { _%>
+      <%_ if (!alreadyGeneratedEntities.includes(otherEntityName)) { _%>
         <%_ if (relationship.otherEntityUser) { /* TODO or other entity has no unique fields */ _%>
         <%- relationship.otherEntity.persistClass %> <%- otherEntityName %> = <%- createEntityPrefix %><%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity(<%- (databaseTypeSql && otherEntity.anyRelationshipIsRequired) ? entityManagerVariable : '' %>)<%- createEntityPostfix %>;
           <%_ if (databaseTypeSql && !reactive) { _%>
@@ -1095,7 +1092,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       _%>
       <%_ if (mapsIdUse) { _%>
         // Add a new parent entity
-        <%_ if (alreadyGeneratedEntities.indexOf(otherEntityName) === -1) { _%>
+        <%_ if (!alreadyGeneratedEntities.includes(otherEntityName)) { _%>
         <%- relationship.otherEntity.persistClass %> <%- otherEntityName %> = <%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.create<%- relationship.otherEntityUser ? '' : 'Updated' %>Entity(<%- (databaseTypeSql && otherEntity.anyRelationshipIsRequired) ? entityManagerVariable : '' %>);
           <%_ if (databaseTypeSql && !reactive) { _%>
         em.persist(<%- otherEntityName %>);

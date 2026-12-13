@@ -17,8 +17,8 @@
  limitations under the License.
 -%>
 services:
-<%_ for (let i = 0; i < appConfigs.length; i++) { _%>
-<%- appsYaml[i] %>
+<%_ for (const appYaml of appsYaml) { _%>
+<%- appYaml %>
 <%_ } _%>
 <%_ if (useKafka) { _%>
   kafka:
