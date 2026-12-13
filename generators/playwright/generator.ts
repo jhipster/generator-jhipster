@@ -22,7 +22,7 @@ import BaseApplicationGenerator from '../base-application/index.ts';
 import { createFaker } from '../base-application/support/index.ts';
 import type { Source as JavaSource } from '../java/types.d.ts';
 
-import { playwrightEntityFiles, playwrightFiles } from './files.ts';
+import { playwrightEntityFiles, playwrightEntityHelperFiles, playwrightFiles } from './files.ts';
 import type {
   Application as PlaywrightApplication,
   Config as PlaywrightConfig,
@@ -158,12 +158,26 @@ export default class PlaywrightGenerator extends BaseApplicationGenerator<Playwr
       async writePlaywrightEntityFiles({ application, entities }) {
         // The fields the clients skip are left out, like the client entity files.
         const clientEntities = application.filterEntitiesAndPropertiesForClient?.(entities) ?? entities;
-        for (const entity of clientEntities.filter(
+        const testedEntities = clientEntities.filter(
           entity => entity.generateEntityPlaywright && !entity.embedded && !entity.builtInUser && !entity.entityClientModelOnly,
-        )) {
+        );
+        for (const entity of testedEntities) {
           const context = { ...application, ...entity };
           await this.writeFiles({
             sections: playwrightEntityFiles,
+            context,
+          });
+        }
+        // The helpers reaching the instances of each entity the tests use: the tested entity and its other entities.
+        const helperEntities = new Map(
+          testedEntities
+            .flatMap(entity => [entity, ...(entity.e2eOtherEntities ?? []).filter(otherEntity => !otherEntity.embedded)])
+            .map(entity => [entity.name, entity]),
+        );
+        for (const entity of helperEntities.values()) {
+          const context = { ...application, ...entity };
+          await this.writeFiles({
+            sections: playwrightEntityHelperFiles,
             context,
           });
         }

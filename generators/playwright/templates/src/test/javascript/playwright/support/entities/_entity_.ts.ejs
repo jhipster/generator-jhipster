@@ -1,0 +1,113 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+<%_ const baseApi = `${entityApi}api/`; _%>
+import { type Locator, type Page, type Response, expect } from '@playwright/test';
+
+import type { JHipster } from '../fixtures';
+
+// How the e2e tests reach the <%- entityNameCapitalized %> instances: through the REST API. The tests of every entity go
+// through these helpers, so an application reaching its entities in another way only replaces this file.
+
+const <%- entityInstance %>ApiUrl = '/<%- baseApi + entityApiUrl %>';
+
+/** Waits for the request listing the <%- entityNamePlural %>. */
+export const <%- entityInstance %>ListRequest = (page: Page): Promise<Response> =>
+  page.waitForResponse(
+    response => new URL(response.url()).pathname === <%- entityInstance %>ApiUrl && response.request().method() === 'GET',
+  );
+
+/** Lists the given instances to the page, once, in place of the server. */
+export const mock<%- entityNameCapitalized %>List = async (page: Page, instances: any[]): Promise<void> => {
+  await page.route(
+    url => url.pathname === <%- entityInstance %>ApiUrl,
+    route =>
+      route.fulfill({
+        status: 200,
+<%_ if (!paginationNo) { _%>
+        headers: {
+          link: '<http://localhost/<%- baseApi + entityApiUrl %>?page=0&size=20>; rel="last",<http://localhost/<%- baseApi + entityApiUrl %>?page=0&size=20>; rel="first"',
+        },
+<%_ } _%>
+        json: instances,
+      }),
+    { times: 1 },
+  );
+};
+
+/** Gives the given instances as the options of the relationships to <%- entityNameCapitalized %>, for better performance and reproducibility. */
+export const mock<%- entityNameCapitalized %>Options = async (page: Page, instances: any[]): Promise<void> => {
+  await page.route(
+    url => url.pathname === <%- entityInstance %>ApiUrl,
+    route => route.fulfill({ status: 200, json: instances }),
+  );
+};
+
+/** Lists the <%- entityNamePlural %>. */
+export const list<%- entityNameCapitalized %> = async (jhi: JHipster): Promise<any[]> => {
+  const response = await jhi.authenticatedRequest({ url: <%- entityInstance %>ApiUrl });
+  expect(response.status()).toBe(200);
+  return (await response.json()) as any[];
+};
+
+/** Deletes an instance of <%- entityNameCapitalized %>. */
+export const delete<%- entityNameCapitalized %> = async (jhi: JHipster, instance: any): Promise<void> => {
+  await jhi.authenticatedRequest({
+    method: 'DELETE',
+    url: `${<%- entityInstance %>ApiUrl}/<%- primaryKey.fields.map(field => `\${encodeURIComponent(instance.${field.fieldName})}`).join('/') %>`,
+  });
+};
+
+/** Selects an instance of <%- entityNameCapitalized %> at the select of a relationship. */
+export const select<%- entityNameCapitalized %> = (select: Locator, collection = false): Promise<string[]> =>
+  // The options are the mocked instances, after the empty option of a single relationship.
+  select.selectOption(collection ? { index: 0 } : { index: 1 });
+
+/** Creates an instance of <%- entityNameCapitalized %>, returning it. */
+export const create<%- entityNameCapitalized %> = async (jhi: JHipster, body: Record<string, any>): Promise<any> =>
+  (
+    await jhi.authenticatedRequest({
+      method: 'POST',
+      url: <%- entityInstance %>ApiUrl,
+      body,
+    })
+  ).json();
+
+/** Waits for the page to create an instance of <%- entityNameCapitalized %>, returning its id. */
+export const waitFor<%- entityNameCapitalized %>Create = async (page: Page): Promise<any> => {
+  const postResponse = await page.waitForResponse(
+    response => new URL(response.url()).pathname === <%- entityInstance %>ApiUrl && response.request().method() === 'POST',
+  );
+  expect(postResponse.status()).toBe(201);
+  // The id of the instance from the Location header: Chrome can drop the body of the response once the save
+  // navigates to the list page.
+  const { location } = postResponse.headers();
+  expect(location).toBeTruthy();
+  // The location has a segment by part of the id.
+  const [<%- primaryKey.fields.map(field => field.fieldName).join(', ') %>] = new URL(location, page.url()).pathname.split('/').slice(-<%- primaryKey.fields.length %>).map(part => decodeURIComponent(part));
+  return { <%- primaryKey.fields.map(field => field.fieldName).join(', ') %> };
+};
+
+/** Waits for the page to delete an instance of <%- entityNameCapitalized %>. */
+export const waitFor<%- entityNameCapitalized %>Delete = async (page: Page): Promise<void> => {
+  const deleteResponse = await page.waitForResponse(
+    response =>
+      new URL(response.url()).pathname.startsWith(`${<%- entityInstance %>ApiUrl}/`) && response.request().method() === 'DELETE',
+  );
+  expect(deleteResponse.status()).toBe(204);
+};
