@@ -210,6 +210,7 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:spring-boot:liquibase',
   'liquibase',
   'jhipster:liquibase:entity-changes',
+  'jhipster:base-application:database-fake-data',
 ];
 
 describe('generator - app - --incremental-changelog', () => {
@@ -984,6 +985,33 @@ entity Customer {
     });
     it('should match snapshot', () => {
       expect(runResult.getSnapshot('**/src/main/resources/config/liquibase/**')).toMatchSnapshot();
+    });
+  });
+
+  describe('when adding a required relationship', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlApplicationWithEntities)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(
+          `${jdlApplicationWithEntities}
+relationship ManyToOne {
+  One{another required} to Another,
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should write the fake data of the update', () => {
+      runResult.assertFile(`${SERVER_MAIN_RES_DIR}config/liquibase/fake-data/20200102000100_entity_one.csv`);
     });
   });
 
