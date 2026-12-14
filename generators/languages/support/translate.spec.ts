@@ -18,10 +18,17 @@
  */
 import { beforeEach, describe, exnode, expect, it } from 'expect-node';
 
+import type { GetWebappTranslationCallback } from '../../client/translation.ts';
+
 import {
   createJhiTransformTranslateReplacer,
   createJhiTransformTranslateStringifyReplacer,
   createJhiTranslateReplacer,
+  escapeTranslationLiteral,
+  escapeTsTranslationValue,
+  parseInterpolatedNumber,
+  translateLiteral,
+  unescapeStringLiteral,
 } from './translate.ts';
 
 describe('generator - languages - translate', () => {
@@ -34,6 +41,100 @@ describe('generator - languages - translate', () => {
         interpolation = `-${JSON.stringify(interpolation)}`;
       }
       return `${key}${interpolation}-translated-"-'-value-${value++}`;
+    });
+  });
+
+  describe('escapeTsTranslationValue', () => {
+    it('should escape the backslash and the single quote', () => {
+      expect(escapeTsTranslationValue(String.raw`C:\l'été`)).toBe(String.raw`C:\\l\'été`);
+    });
+  });
+
+  describe('escapeTranslationLiteral', () => {
+    const text = String.raw`C:\l'été "x" &Egrave;`;
+
+    it('should escape the backslash and the quote of a string', () => {
+      expect([escapeTranslationLiteral(text, "'"), escapeTranslationLiteral(text, '"')]).toEqual([
+        String.raw`C:\\l\'été "x" &Egrave;`,
+        String.raw`C:\\l'été \"x\" &Egrave;`,
+      ]);
+    });
+
+    it('should escape the backslash, the backtick and the interpolation of a template literal', () => {
+      expect(escapeTranslationLiteral(`C:\\ qo\`shildi \${id} $5 {x}`, '`')).toBe(`C:\\\\ qo\\\`shildi \\\${id} $5 {x}`);
+    });
+
+    it('should write the double quote of an attribute as an entity and the other characters as they are', () => {
+      expect(escapeTranslationLiteral(text, 'attribute')).toBe(String.raw`C:\l'été &quot;x&quot; &Egrave;`);
+    });
+  });
+
+  describe('parseInterpolatedNumber', () => {
+    it('should parse a number', () => {
+      expect(['0.01', '-5', '20', '1e3'].map(value => parseInterpolatedNumber(value))).toEqual([0.01, -5, 20, 1000]);
+    });
+
+    it('should not parse another value', () => {
+      expect(['', ' ', 'id', "'5'", 'Infinity'].map(value => parseInterpolatedNumber(value))).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    });
+  });
+
+  describe('translateLiteral', () => {
+    const getTranslation: GetWebappTranslationCallback = (key, data) => `${key}'s "${typeof data?.value}" ${data?.value}`;
+
+    it('should write the translation between the delimiters of the literal, its text escaped', () => {
+      expect(
+        (["'", '"', '`', 'attribute'] as const).map(literal => translateLiteral(getTranslation, 'it', { value: -1.5 }, literal)),
+      ).toEqual([
+        String.raw`'it\'s "number" -1.5'`,
+        String.raw`"it's \"number\" -1.5"`,
+        '`it\'s "number" -1.5`',
+        '"it\'s &quot;number&quot; -1.5"',
+      ]);
+    });
+
+    it('should interpolate a string as code written as it is', () => {
+      expect(translateLiteral(getTranslation, 'it', { value: `\${id}` }, '`')).toBe(`\`it's "string" \${id}\``);
+    });
+
+    it('should write a translation without interpolation', () => {
+      expect(translateLiteral(getTranslation, 'it', undefined, "'")).toBe(String.raw`'it\'s "undefined" undefined'`);
+    });
+
+    it('should escape an interpolated text with the translation', () => {
+      const data = { value: { text: 'a\'"\\' } };
+      expect((["'", '"', '`', 'attribute'] as const).map(literal => translateLiteral(getTranslation, 'it', data, literal))).toEqual([
+        String.raw`'it\'s "string" a\'"\\'`,
+        String.raw`"it's \"string\" a'\"\\"`,
+        '`it\'s "string" a\'"\\\\`',
+        String.raw`"it's &quot;string&quot; a'&quot;\"`,
+      ]);
+    });
+  });
+
+  describe('unescapeStringLiteral', () => {
+    it('should undo the escapes of a string', () => {
+      expect(unescapeStringLiteral(String.raw`it\'s \"x\" C:\\d \n\t \x41\u0042\u{1F600} \q`)).toBe(`it's "x" C:\\d \n\t AB\u{1F600} q`);
+    });
+
+    it('should drop the backslash of a line continuation', () => {
+      expect(unescapeStringLiteral('a\\\nb')).toBe('ab');
+    });
+  });
+
+  describe('escapeTranslationLiteral with a line break', () => {
+    it('should escape it in a string and keep it in a template literal', () => {
+      expect((["'", '"', '`'] as const).map(literal => escapeTranslationLiteral('a\nb\r', literal))).toEqual([
+        String.raw`a\nb\r`,
+        String.raw`a\nb\r`,
+        'a\nb\r',
+      ]);
     });
   });
 
