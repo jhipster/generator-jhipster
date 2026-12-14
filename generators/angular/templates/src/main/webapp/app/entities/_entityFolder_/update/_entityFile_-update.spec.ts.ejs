@@ -31,7 +31,7 @@
     const requiredDataFormValid = !relationships.some(relationship => relationship.persistableRelationship && relationship.relationshipRequired);
     // The required blobs of a file with a size to validate, which the sample may not have.
     // A property the server refuses, a relationship when the entity has no field to edit.
-    const refusedProperty = fields.find(field => !field.id && !field.hidden && !field.readonly && !field.transient && !field.autoGenerate)?.fieldName
+    const refusedProperty = fields.find(field => !field.id && !field.hidden && !field.readonly && field.restAccessReadWrite && !field.autoGenerate)?.fieldName
       ?? relationships.find(rel => rel.otherEntity.primaryKey && rel.persistableRelationship)?.propertyName;
     // A property of the form that shows no error of the server, a read-only field or an auto-generated id, which a server error must not mark.
     const unshownProperty = fields.find(field => !field.hidden && (field.readonly || (field.id && field.autoGenerate)))?.fieldName;
