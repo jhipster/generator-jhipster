@@ -134,10 +134,10 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should keep the readonly fields and the content type of a readonly blob out of the writes of the REST API', () => {
-      const restReadonly = Object.fromEntries(
-        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { restReadonly?: boolean }).restReadonly]),
+      const restAccessReadOnly = Object.fromEntries(
+        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { restAccessReadOnly?: boolean }).restAccessReadOnly]),
       );
-      expect(restReadonly).toEqual({ id: false, title: false, isbn: true, cover: true, coverContentType: true, note: false });
+      expect(restAccessReadOnly).toEqual({ id: false, title: false, isbn: true, cover: true, coverContentType: true, note: false });
     });
   });
 
@@ -168,8 +168,8 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should accept it, as the REST API has no create', () => {
-      const isbn = runResult.entities!.Book.fields!.find(field => field.fieldName === 'isbn') as { restReadonly?: boolean };
-      expect(isbn.restReadonly).toBe(true);
+      const isbn = runResult.entities!.Book.fields!.find(field => field.fieldName === 'isbn') as { restAccessReadOnly?: boolean };
+      expect(isbn.restAccessReadOnly).toBe(true);
     });
   });
 

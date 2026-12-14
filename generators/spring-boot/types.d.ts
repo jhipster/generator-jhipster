@@ -82,7 +82,7 @@ export type Field = ServerField &
      * it. The readonly fields that are not ids, generated or transient, with the content type of a readonly blob, but in
      * a built-in entity.
      */
-    restReadonly?: boolean;
+    restAccessReadOnly?: boolean;
 
     requiresPersistableImplementation?: boolean;
     fieldNameAsDatabaseColumn?: string;

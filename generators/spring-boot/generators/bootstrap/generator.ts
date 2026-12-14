@@ -262,15 +262,15 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           field.readonly = true;
         }
       },
-      prepareRestReadonly({ entity, field }) {
+      prepareRestAccessReadOnly({ entity, field }) {
         // The content type of a blob is readonly like its blob. A built-in entity has its own APIs.
         const { contentTypeOf } = field as { contentTypeOf?: string };
         const readonly = contentTypeOf ? entity.fields.find(other => other.fieldName === contentTypeOf)?.readonly : field.readonly;
         mutateDefaults(field, {
-          restReadonly: !entity.builtIn && Boolean(readonly) && !field.id && !field.autoGenerate && !field.transient,
+          restAccessReadOnly: !entity.builtIn && Boolean(readonly) && !field.id && !field.autoGenerate && !field.transient,
         });
         // A read only entity has no create, which would leave the field empty.
-        if (field.restReadonly && !entity.readOnly && field.fieldValidateRules?.includes(REQUIRED)) {
+        if (field.restAccessReadOnly && !entity.readOnly && field.fieldValidateRules?.includes(REQUIRED)) {
           throw new Error(`The REST API can't create the readonly field ${field.fieldName} of ${entity.name}, so it can't be required`);
         }
       },
