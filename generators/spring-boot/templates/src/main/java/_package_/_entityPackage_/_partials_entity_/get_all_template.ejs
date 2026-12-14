@@ -39,7 +39,7 @@ _%>
           ResponseEntity.ok()
               .headers(
                   PaginationUtil.generatePaginationHttpHeaders(
-                      ForwardedHeaderUtils.adaptFromForwardedHeaders(request.getURI(), request.getHeaders()),
+                      request.getHeaders().containsHeader("Forwarded") ? ForwardedHeaderUtils.parseStandardHeader(request.getURI(), request.getHeaders()).uriComponentsBuilder() : ForwardedHeaderUtils.parseXForwardedHeaders(request.getURI(), request.getHeaders()).uriComponentsBuilder(),
                       new PageImpl<>(countWithEntities.getT2(), pageable, countWithEntities.getT1())
                   )
               ).body(countWithEntities.getT2())
@@ -109,7 +109,7 @@ _%>
                     ResponseEntity.ok()
                         .headers(
                             PaginationUtil.generatePaginationHttpHeaders(
-                                ForwardedHeaderUtils.adaptFromForwardedHeaders(request.getURI(), request.getHeaders()),
+                                request.getHeaders().containsHeader("Forwarded") ? ForwardedHeaderUtils.parseStandardHeader(request.getURI(), request.getHeaders()).uriComponentsBuilder() : ForwardedHeaderUtils.parseXForwardedHeaders(request.getURI(), request.getHeaders()).uriComponentsBuilder(),
                                 new PageImpl<>(countWithEntities.getT2(), pageable, countWithEntities.getT1())
                             )
                         ).body(countWithEntities.getT2())
