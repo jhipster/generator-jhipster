@@ -392,7 +392,8 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
       const values = this.visit(context.enumPropList);
       let documentation: string | null = null;
       if (context.JAVADOC) {
-        documentation = trimComment(context.JAVADOC[0].image);
+        // Remove only the wrapper added by JDLEnum.toString(), not the content of the comment.
+        documentation = trimComment(context.JAVADOC[0].image).replace(/^\r?\n \* ([\s\S]*?)\r?\n$/, '$1');
       }
 
       return setLocation(setKind({ name, values, documentation }, 'Enum'), this.location);
@@ -666,5 +667,5 @@ function trimComment(comment: string): string {
   return comment
     .replace(/^\/\*+ */, '')
     .replace(/ *\*+\/$/, '')
-    .replaceAll(String.raw`*\/`, '*/');
+    .replace(/\*\\(\\*)\//g, '*$1/');
 }

@@ -23,6 +23,9 @@ import { formatDocAsApiDescription, formatDocAsJavaDoc } from './doc.ts';
 
 describe('generator - server - support - doc', () => {
   describe('formatDocAsJavaDoc', () => {
+    it('keeps comment terminators inside the documentation', () => {
+      expect(formatDocAsJavaDoc('See a/*b*/c and */')).toBe('/**\n * See a/*b*&#47;c and *&#47;\n */');
+    });
     describe('when passing a negative or nil increment', () => {
       it('returns the comment with no increment', () => {
         expect(formatDocAsJavaDoc('whatever', -42)).toBe('/**\n * whatever\n */');

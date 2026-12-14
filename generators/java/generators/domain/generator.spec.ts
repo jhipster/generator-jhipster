@@ -40,7 +40,12 @@ describe(`generator - ${generator}`, () => {
           name: 'Foo',
           fields: [
             { fieldName: 'name', documentation: 'My Name', fieldType: 'String', fieldValidateRules: ['required'] },
-            { fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH,ENGLISH', fieldTypeDocumentation: 'Enum Doc' },
+            {
+              fieldName: 'myEnum',
+              fieldType: 'MyEnum',
+              fieldValues: [{ name: 'FRENCH', value: 'a, "b"\\c\n' }, { name: 'ENGLISH' }],
+              fieldTypeDocumentation: 'Enum Doc */ example',
+            },
           ],
         },
         {
@@ -75,7 +80,11 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should generate enum javadoc', () => {
-      result.assertFileContent('src/main/java/com/mycompany/myapp/domain/enumeration/MyEnum.java', '* Enum Doc');
+      result.assertFileContent('src/main/java/com/mycompany/myapp/domain/enumeration/MyEnum.java', '* Enum Doc *&#47; example');
+    });
+
+    it('should escape a structured custom value as one Java literal', () => {
+      result.assertFileContent('src/main/java/com/mycompany/myapp/domain/enumeration/MyEnum.java', String.raw`FRENCH("a, \"b\"\\c\n")`);
     });
 
     it('should have options defaults set', () => {

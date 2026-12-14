@@ -31,4 +31,4 @@ export const quoteJDLString = (value: string): string => {
 };
 
 /** The text of a documentation comment, with its terminator escaped so that it can't end the comment early. */
-export const escapeJDLComment = (comment: string): string => comment.replaceAll('*/', String.raw`*\/`);
+export const escapeJDLComment = (comment: string): string => comment.replace(/\*(\\*)\//g, '*$1\\/');

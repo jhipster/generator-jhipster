@@ -139,11 +139,15 @@ describe('jdl - JDLEnum', () => {
       expect(parsed.enums.map(enumDefinition => enumDefinition.name)).toEqual(['Colors']);
     });
 
-    it('should round-trip a comment terminator in the documentation', () => {
-      const exported = new JDLEnum({ name: 'Colors', comment: 'See a/*b*/c', values: [{ key: 'RED' }] }).toString();
+    for (const comment of ['See a/*b*/c', String.raw`Literal *\/ and */`, 'First line\nSecond line']) {
+      it(`should round-trip ${JSON.stringify(comment)} without growing the documentation`, () => {
+        const exported = new JDLEnum({ name: 'Colors', comment, values: [{ key: 'RED' }] }).toString();
+        const [parsed] = parseFromContent(exported, getDefaultRuntime()).enums;
 
-      expect(parseFromContent(exported, getDefaultRuntime()).enums[0].documentation).toContain('See a/*b*/c');
-    });
+        expect(parsed.documentation).toBe(comment);
+        expect(new JDLEnum({ name: parsed.name, comment: parsed.documentation!, values: parsed.values }).toString()).toBe(exported);
+      });
+    }
 
     it('should round-trip special characters and injection payloads', () => {
       const runtime = getDefaultRuntime();

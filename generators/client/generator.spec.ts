@@ -183,7 +183,11 @@ describe(`generator - ${generator}`, () => {
     const writtenEnums: string[] = [];
 
     before(async () => {
-      const myEnum = { fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH,ENGLISH' };
+      const myEnum = {
+        fieldName: 'myEnum',
+        fieldType: 'MyEnum',
+        fieldValues: [{ name: 'FRENCH', value: 'a, "b"\\c\n' }, { name: 'ENGLISH' }],
+      };
       const hiddenField = { fieldName: 'hidden', fieldType: 'Hidden', fieldValues: 'A,B', skipClient: true };
       await helpers
         .runJHipster(generator)
@@ -201,6 +205,10 @@ describe(`generator - ${generator}`, () => {
             return writeFiles(options);
           };
         });
+    });
+
+    it('should escape a shared custom value as one TypeScript literal', () => {
+      result.assertFileContent('src/main/webapp/app/entities/enumerations/my-enum.model.ts', String.raw`FRENCH = "a, \"b\"\\c\n"`);
     });
 
     it('should write the model of each enum of the client once', () => {
