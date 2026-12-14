@@ -70,13 +70,13 @@ function createUnknownJDLConfigurationOption(
   let type: JDLApplicationOptionTypeValue;
   if (typeof value === 'boolean') {
     type = 'boolean';
-  } else if (/^\d+$/.test(value as string)) {
-    value = Number.parseInt(value as string, 10);
+  } else if (Number.isSafeInteger(value)) {
     type = 'integer';
   } else if (Array.isArray(value)) {
     type = 'list';
-  } else if (typeof value === 'string') {
-    type = 'string';
+  } else if (typeof value === 'string' || typeof value === 'number') {
+    // A string, a decimal and a number too big for an integer are written in quotes, so that they come back as strings.
+    return new StringJDLApplicationConfigurationOption(name, String(value), true);
   } else {
     throw new TypeError(`Unknown value type for option ${name}`);
   }

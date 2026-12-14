@@ -53,5 +53,10 @@ describe('jdl - JDLEnumValue', () => {
         expect(enumValue.toString()).toBe('FRENCH (frenchy)');
       });
     });
+    describe('with a value that is not a name', () => {
+      it('should write it as a string, its quotes and backslashes escaped', () => {
+        expect(new JDLEnumValue('A', String.raw`say "hi" \ there`).toString()).toBe(String.raw`A ("say \"hi\" \\ there")`);
+      });
+    });
   });
 });

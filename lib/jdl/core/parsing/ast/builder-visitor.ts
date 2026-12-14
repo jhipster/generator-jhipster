@@ -414,7 +414,7 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         prop.value = context.enumPropValue[0].image;
       }
       if (context.enumPropValueWithQuotes) {
-        prop.value = context.enumPropValueWithQuotes[0].image.replace(/"/g, '');
+        prop.value = parseStringLiteral(context.enumPropValueWithQuotes[0].image);
       }
       return setLocation(setKind(prop, 'EnumValue'), this.location);
     }
@@ -525,7 +525,10 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         return this.visit(context.quotedList);
       }
       if (context.INTEGER) {
-        return context.INTEGER[0].image;
+        // An integer is a number when it reads back the same: `007` and a number too big for an integer keep their text.
+        const [{ image }] = context.INTEGER;
+        const integer = Number.parseInt(image, 10);
+        return Number.isSafeInteger(integer) && String(integer) === image ? integer : image;
       }
       if (context.STRING) {
         return parseStringLiteral(context.STRING[0].image);

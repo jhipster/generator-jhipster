@@ -25,7 +25,6 @@ import {
   type JDLApplicationStatement,
   type JDLRuntime,
   type JDLStatement,
-  type ParsedJDLAnnotation,
   type ParsedJDLApplication,
   type ParsedJDLApplications,
   type ParsedJDLDeployment,
@@ -37,6 +36,7 @@ import {
   type ParsedJDLRelationshipSide,
   getStatements,
 } from '../../core/parsing/index.ts';
+import { annotationsToOptions, entityAnnotationsToOptions } from '../../core/utils/annotation-utils.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
 
 import { jhipsterCustomizations } from './jhipster-customizations.ts';
@@ -70,21 +70,6 @@ type JSONEntity = Record<string, any> & { name: string; relationships: Record<st
 
 /** An option statement, a `use` statement being one statement for each of its values. */
 type OptionStatement = ParsedJDLOptionConfig & { optionName: string; optionValue?: string };
-
-/** The options of an annotation list: an annotation repeated with different values gives a list. */
-function annotationsToOptions(annotations: ParsedJDLAnnotation[] = []): Record<string, any> {
-  const result: Record<string, any> = {};
-  for (const annotation of annotations) {
-    const name = lowerFirst(annotation.optionName);
-    const value = annotation.optionValue ?? true;
-    if (!(name in result)) {
-      result[name] = value;
-    } else if (!(Array.isArray(result[name]) ? result[name] : [result[name]]).includes(value)) {
-      result[name] = [result[name], value].flat();
-    }
-  }
-  return result;
-}
 
 function convertField(field: ParsedJDLEntityField, enums: Map<string, ParsedJDLEnum>, constants: Record<string, string>) {
   const json: Record<string, any> = { fieldName: customCamelCase(lowerFirst(field.name)), fieldType: field.type };
@@ -125,12 +110,7 @@ function convertEntity(entity: ParsedJDLEntity, enums: Map<string, ParsedJDLEnum
   if (documentation) json.documentation = documentation;
   if (entity.tableName) json.entityTableName = entity.tableName;
   if (entity.annotations?.length) {
-    json.annotations = Object.fromEntries(
-      entity.annotations.map(annotation => [
-        lowerFirst(annotation.optionName),
-        annotation.type === 'UNARY' ? true : annotation.optionValue,
-      ]),
-    );
+    json.annotations = entityAnnotationsToOptions(entity);
   }
   return json;
 }
@@ -237,7 +217,6 @@ function applyOption(entities: Map<string, JSONEntity>, statement: OptionStateme
 
 /** A namespace config value has no declared type: a number is written as an integer, a list keeps each item once. */
 function convertNamespaceValue(value: unknown): unknown {
-  if (typeof value === 'string' && /^\d+$/.test(value)) return Number.parseInt(value, 10);
   return Array.isArray(value) ? [...new Set(value)] : value;
 }
 
