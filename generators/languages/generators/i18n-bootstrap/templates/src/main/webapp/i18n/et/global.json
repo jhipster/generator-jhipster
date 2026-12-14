@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Salasõna on kohustuslik.",
-          "minlength": "Salasõna pikkus peab olema vähemalt 4 sümbolit.",
-          "maxlength": "Salasõna ei tohi olla pikem kui 50 sümbolit.",
+          "minlength": "Salasõna pikkus peab olema vähemalt {{ min }} sümbolit.",
+          "maxlength": "Salasõna ei tohi olla pikem kui {{ max }} sümbolit.",
           "strength": "Salasõna tugevus:"
         },
         "confirmpassword": {
           "required": "Salasõna kordus on kohustuslik.",
-          "minlength": "Salasõna kordus peab olema vähemalt 4 sümbolit.",
-          "maxlength": "Salasõna kordus ei tohi olla pikem kui 50 sümbolit."
+          "minlength": "Salasõna kordus peab olema vähemalt {{ min }} sümbolit.",
+          "maxlength": "Salasõna kordus ei tohi olla pikem kui {{ max }} sümbolit."
         },
         "email": {
           "required": "E-posti aadress on kohustuslik.",

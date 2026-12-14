@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Lozinka je obavezna.",
-          "minlength": "Korisničko ime mora imati najmanje 4 karaktera.",
-          "maxlength": "Lozinka ne može biti duže od 50 karaktera.",
+          "minlength": "Korisničko ime mora imati najmanje {{ min }} karaktera.",
+          "maxlength": "Lozinka ne može biti duže od {{ max }} karaktera.",
           "strength": "Jačina lozinke:"
         },
         "confirmpassword": {
           "required": "Potvrda lozinke je obavezna.",
-          "minlength": "Potvrda lozinke mora imati najmanje 4 karaktera.",
-          "maxlength": "Potvrda lozinke ne može biti duža od 50 karaktera."
+          "minlength": "Potvrda lozinke mora imati najmanje {{ min }} karaktera.",
+          "maxlength": "Potvrda lozinke ne može biti duža od {{ max }} karaktera."
         },
         "email": {
           "required": "Vaš email je obavezan.",

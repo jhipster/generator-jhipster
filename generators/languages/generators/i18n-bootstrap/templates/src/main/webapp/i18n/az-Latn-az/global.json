@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Şifrə məcburidir.",
-          "minlength": "Şifrəniz ən az 4 hərfdən ibarət olmalıdır",
-          "maxlength": "Şifrəniz 50 hərfdən uzun ola bilməz",
+          "minlength": "Şifrəniz ən az {{ min }} hərfdən ibarət olmalıdır",
+          "maxlength": "Şifrəniz {{ max }} hərfdən uzun ola bilməz",
           "strength": "Şifrə çətinliyi:"
         },
         "confirmpassword": {
           "required": "Şifrə təsdiqi məcburidir.",
-          "minlength": "Şifrə təsdiqi ən az 4 hərfdən ibarət olmalıdır",
-          "maxlength": "Şifrə təsdiqi 50 hərfdən uzun ola bilməz"
+          "minlength": "Şifrə təsdiqi ən az {{ min }} hərfdən ibarət olmalıdır",
+          "maxlength": "Şifrə təsdiqi {{ max }} hərfdən uzun ola bilməz"
         },
         "email": {
           "required": "E-poçt adresiniz zorunludur.",

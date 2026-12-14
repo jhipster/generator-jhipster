@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Password anda diperlukan.",
-          "minlength": "Password anda diperlukan setidaknya minimal 4 karakter.",
-          "maxlength": "Password anda tidak boleh lebih dari 50 karakter.",
+          "minlength": "Password anda diperlukan setidaknya minimal {{ min }} karakter.",
+          "maxlength": "Password anda tidak boleh lebih dari {{ max }} karakter.",
           "strength": "Ukuran keamanan password:"
         },
         "confirmpassword": {
           "required": "Konfirmasi password anda diperlukan.",
-          "minlength": "Konfirmasi Password anda diperlukan setidaknya minimal 4 karakter.",
-          "maxlength": "Konfirmasi Password anda tidak boleh lebih dari 50 karakter."
+          "minlength": "Konfirmasi Password anda diperlukan setidaknya minimal {{ min }} karakter.",
+          "maxlength": "Konfirmasi Password anda tidak boleh lebih dari {{ max }} karakter."
         },
         "email": {
           "required": "Email anda diperlukan.",

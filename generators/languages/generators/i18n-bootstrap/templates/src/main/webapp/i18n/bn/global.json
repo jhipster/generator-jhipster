@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Your password is required.",
-          "minlength": "Your password is required to be at least 4 characters.",
-          "maxlength": "Your password cannot be longer than 50 characters.",
+          "minlength": "Your password is required to be at least {{ min }} characters.",
+          "maxlength": "Your password cannot be longer than {{ max }} characters.",
           "strength": "Password strength:"
         },
         "confirmpassword": {
           "required": "Your confirmation password is required.",
-          "minlength": "Your confirmation password is required to be at least 4 characters.",
-          "maxlength": "Your confirmation password cannot be longer than 50 characters."
+          "minlength": "Your confirmation password is required to be at least {{ min }} characters.",
+          "maxlength": "Your confirmation password cannot be longer than {{ max }} characters."
         },
         "email": {
           "required": "Your email is required.",

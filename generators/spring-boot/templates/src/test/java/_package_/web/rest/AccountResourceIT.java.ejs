@@ -673,7 +673,8 @@ class AccountResourceIT {
 <%_ } _%>
         userRepository.save<%- databaseTypeSql && !reactive ? 'AndFlush' : '' %>(user)<%- reactive ? '.block()' : '' %>;
 
-        String newPassword = RandomStringUtils.insecure().next(ManagedUserVM.PASSWORD_MAX_BYTES + 1);
+        // Within the bytes BCrypt accepts, but over the characters a password accepts.
+        String newPassword = RandomStringUtils.insecure().nextAlphanumeric(ManagedUserVM.PASSWORD_MAX_LENGTH + 1);
 
 <%_ if (reactive) { _%>
         accountWebTestClient
@@ -722,8 +723,8 @@ class AccountResourceIT {
 <%_ } _%>
         userRepository.save<%- databaseTypeSql && !reactive ? 'AndFlush' : '' %>(user)<%- reactive ? '.block()' : '' %>;
 
-        // 37 characters but 74 UTF-8 bytes: BCrypt accepts at most 72.
-        String newPassword = "\u00E9".repeat(37);
+        // An é takes two UTF-8 bytes: within the characters a password accepts, but over the bytes BCrypt accepts.
+        String newPassword = "\u00E9".repeat(ManagedUserVM.PASSWORD_MAX_BYTES / 2 + 1);
 
 <%_ if (reactive) { _%>
         accountWebTestClient
@@ -1252,8 +1253,8 @@ class AccountResourceIT {
 
         KeyAndPasswordVM keyAndPassword = new KeyAndPasswordVM();
         keyAndPassword.setKey(user.getResetKey());
-        // 37 characters but 74 UTF-8 bytes: BCrypt accepts at most 72.
-        keyAndPassword.setNewPassword("\u00E9".repeat(37));
+        // An é takes two UTF-8 bytes: within the characters a password accepts, but over the bytes BCrypt accepts.
+        keyAndPassword.setNewPassword("\u00E9".repeat(ManagedUserVM.PASSWORD_MAX_BYTES / 2 + 1));
 
 <%_ if (reactive) { _%>
         accountWebTestClient

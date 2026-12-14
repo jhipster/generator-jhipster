@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Parol kiritilishi zarur.",
-          "minlength": "Parol uzunligi kamida 4 harfdan iborat bo`lsin",
-          "maxlength": "Parol 50 harfdan uzun bo`lmasin",
+          "minlength": "Parol uzunligi kamida {{ min }} harfdan iborat bo`lsin",
+          "maxlength": "Parol {{ max }} harfdan uzun bo`lmasin",
           "strength": "Parol murakkabligi:"
         },
         "confirmpassword": {
           "required": "Parol tasdig`i kiritilishi zarur.",
-          "minlength": "Parol tasdig`i uzunligi kamida 4 harfdan iborat bo`lsin",
-          "maxlength": "Parol tasdig`i 50 harfdan uzun bo`lmasin"
+          "minlength": "Parol tasdig`i uzunligi kamida {{ min }} harfdan iborat bo`lsin",
+          "maxlength": "Parol tasdig`i {{ max }} harfdan uzun bo`lmasin"
         },
         "email": {
           "required": "Email kiritilishi zarur.",

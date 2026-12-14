@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Parol kiritiliwi zárúr.",
-          "minlength": "Parol uzınlıǵı keminde 4 háripten ibarat bolsın ",
-          "maxlength": "Parol 50 háripten uzın bolmasın",
+          "minlength": "Parol uzınlıǵı keminde {{ min }} háripten ibarat bolsın ",
+          "maxlength": "Parol {{ max }} háripten uzın bolmasın",
           "strength": "Parol quramalılıǵı :"
         },
         "confirmpassword": {
           "required": "Parol tastıyıǵı kiritiliwi zárúr.",
-          "minlength": "Parol tastıyıǵı uzınlıǵı keminde 4 háripten ibarat bolsın ",
-          "maxlength": "Parol tastıyıǵı 50 háripten uzın bolmasın"
+          "minlength": "Parol tastıyıǵı uzınlıǵı keminde {{ min }} háripten ibarat bolsın ",
+          "maxlength": "Parol tastıyıǵı {{ max }} háripten uzın bolmasın"
         },
         "email": {
           "required": "Email kiritiliwi zárúr.",

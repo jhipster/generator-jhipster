@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Kërkohet fjalëkalimi juaj.",
-          "minlength": "Fjalëkalimi juaj duhet të jetë të paktën 4 gërma.",
-          "maxlength": "Fjalëkalimi jauj nuk mund të jetë më i gjatë se 50 gërma.",
+          "minlength": "Fjalëkalimi juaj duhet të jetë të paktën {{ min }} gërma.",
+          "maxlength": "Fjalëkalimi jauj nuk mund të jetë më i gjatë se {{ max }} gërma.",
           "strength": "Fuqia e fjalëkalimit:"
         },
         "confirmpassword": {
           "required": "Kërkohet konfirmimi i fjalëkalimit tuaj.",
-          "minlength": "Konfirmimi i fjalëkalimit tuaj duhet të jetë të paktën 4 gërma.",
-          "maxlength": "Konfirmimi i fjalëkalimit tuaj nuk mund të jetë më i gjatë se 50 gërma."
+          "minlength": "Konfirmimi i fjalëkalimit tuaj duhet të jetë të paktën {{ min }} gërma.",
+          "maxlength": "Konfirmimi i fjalëkalimit tuaj nuk mund të jetë më i gjatë se {{ max }} gërma."
         },
         "email": {
           "required": "Kërkohet emaili juaj.",

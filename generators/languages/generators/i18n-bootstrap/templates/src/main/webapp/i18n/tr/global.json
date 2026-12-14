@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Şifre zorunlu alandır.",
-          "minlength": "Şifreniz en az 4 karakter olmak zorundadır",
-          "maxlength": "Şifreniz 50 karakterden uzun olamaz",
+          "minlength": "Şifreniz en az {{ min }} karakter olmak zorundadır",
+          "maxlength": "Şifreniz {{ max }} karakterden uzun olamaz",
           "strength": "Şifre karmaşıklığı:"
         },
         "confirmpassword": {
           "required": "Doğrulama şifresi zorunludur.",
-          "minlength": "Doğrulama şifreniz en az 4 karakter olmalıdır",
-          "maxlength": "Doğrulama şifreniz 50 karakterden uzun olamaz"
+          "minlength": "Doğrulama şifreniz en az {{ min }} karakter olmalıdır",
+          "maxlength": "Doğrulama şifreniz {{ max }} karakterden uzun olamaz"
         },
         "email": {
           "required": "E-posta adresiniz zorunludur.",

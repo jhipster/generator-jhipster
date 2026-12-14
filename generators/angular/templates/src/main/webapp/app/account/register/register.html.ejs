@@ -141,12 +141,12 @@
 
           @if (passwordRef.getError('minLength')) {
             <small class="form-text text-danger"
-            >__jhiTranslateTag__('global.messages.validate.newpassword.minlength')</small>
+            >__jhiTranslateValidationTag__('global.messages.validate.newpassword.minlength', { "min": <%- userPasswordMinLength %> })</small>
           }
 
           @if (passwordRef.getError('maxLength')) {
             <small class="form-text text-danger"
-            >__jhiTranslateTag__('global.messages.validate.newpassword.maxlength')</small>
+            >__jhiTranslateValidationTag__('global.messages.validate.newpassword.maxlength', { "max": <%- userPasswordMaxLength %> })</small>
           }
 
           @if (!passwordRef.getError('maxLength') && passwordRef.getError('maxLengthBytes')) {
@@ -181,12 +181,12 @@
 
           @if (confirmPasswordRef.getError('minLength')) {
             <small class="form-text text-danger"
-            >__jhiTranslateTag__('global.messages.validate.confirmpassword.minlength')</small>
+            >__jhiTranslateValidationTag__('global.messages.validate.confirmpassword.minlength', { "min": <%- userPasswordMinLength %> })</small>
           }
 
           @if (confirmPasswordRef.getError('maxLength')) {
             <small class="form-text text-danger"
-            >__jhiTranslateTag__('global.messages.validate.confirmpassword.maxlength')</small>
+            >__jhiTranslateValidationTag__('global.messages.validate.confirmpassword.maxlength', { "max": <%- userPasswordMaxLength %> })</small>
           }
 
           @if (!confirmPasswordRef.getError('maxLength') && confirmPasswordRef.getError('maxLengthBytes')) {

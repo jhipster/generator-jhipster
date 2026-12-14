@@ -220,8 +220,8 @@ class RegistrationResourceIT {
     void testRegisterPasswordTooLongInBytes() throws Exception {
         ManagedUserVM invalidUser = new ManagedUserVM();
         invalidUser.setLogin("test-register-password-too-long");
-        // 37 characters but 74 UTF-8 bytes: BCrypt accepts at most 72.
-        invalidUser.setPassword("\u00E9".repeat(37));
+        // An é takes two UTF-8 bytes: within the characters a password accepts, but over the bytes BCrypt accepts.
+        invalidUser.setPassword("\u00E9".repeat(ManagedUserVM.PASSWORD_MAX_BYTES / 2 + 1));
         invalidUser.setFirstName("Alice");
         invalidUser.setLastName("Test");
         invalidUser.setEmail("test-register-password-too-long@example.com");
