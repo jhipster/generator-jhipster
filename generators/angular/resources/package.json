@@ -25,7 +25,7 @@
     "@softarc/native-federation-orchestrator": "4.11.0",
     "@stylistic/eslint-plugin": "6.1.0",
     "@types/folder-hash": "4.0.5",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@types/sockjs-client": "1.5.4",
     "@vitest/eslint-plugin": "1.6.28",
     "angular-eslint": "22.8.0",
