@@ -22,6 +22,7 @@ import { basename, extname, isAbsolute, join, join as joinPath, relative, resolv
 import { relative as posixRelative } from 'node:path/posix';
 
 import { setConflicterStatus } from '@yeoman/conflicter';
+import { createEjsFormat } from '@yeoman/ejs-format';
 import { requireNamespace } from '@yeoman/namespace';
 import chalk from 'chalk';
 import latestVersion from 'latest-version';
@@ -133,6 +134,9 @@ const relativeDir = (from: string, to: string) => {
  */
 const templateUtilities = { relativeDir };
 
+/** The format editor of the JHipster generators: their EJS templates rendered by `@yeoman/ejs-format`. */
+const jhipsterFormatEditor = { renderEditors: { '*.ejs': createEjsFormat() } };
+
 /**
  * This is the base class for a generator for every generator.
  */
@@ -222,6 +226,11 @@ export default class CoreGenerator<
       allowTemplatesOutsideRoot: true,
       // The config of a package installed under an alias, like a blueprint published under a scope, is the one of its alias.
       rootGeneratorNameFromNamespace: true,
+      // The JHipster generators render their EJS templates with the EJS format, which reads only the template data: the
+      // same condition as the templateContext below. Blueprints keep the editor of mem-fs-editor and their context.
+      ...(options?.namespace?.startsWith('jhipster:') && features?.templateContext === undefined ?
+        { formatEditor: jhipsterFormatEditor }
+      : {}),
       ...features,
       // Registered by yeoman-generator, after the queues they reference: the ones of a class before the ones of its
       // subclasses, which come in the features, so a subclass priority added before the same queue runs after them, and

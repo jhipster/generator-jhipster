@@ -240,7 +240,8 @@ describe('generator - base-core', () => {
         .commitFiles();
 
     it('should not give the generator to the templates of a JHipster generator', async () => {
-      await expect(runWithNamespace('jhipster:dummy')).rejects.toThrow('reads this.options');
+      // The EJS format of the JHipster generators renders a template with its data only.
+      await expect(runWithNamespace('jhipster:dummy')).rejects.toThrow("Cannot read properties of undefined (reading 'namespace')");
     });
 
     it('should give the generator to the templates of a blueprint', async () => {
