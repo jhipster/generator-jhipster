@@ -30,6 +30,8 @@ import type { Source as CommonSource } from '../common/types.ts';
 import { ADD_SPRING_MILESTONE_REPOSITORY } from '../generator-constants.ts';
 import { addJavaImport, createKeyStore, javaBeanCase } from '../java/support/index.ts';
 import type { JavaArtifactType } from '../java-simple-application/types.ts';
+import { findTranslationSource } from '../languages/generators/i18n-bootstrap/support/index.ts';
+import type { Application as I18nApplication } from '../languages/generators/i18n-bootstrap/types.d.ts';
 import { compositeIdFieldTypes, insertContentIntoApplicationProperties } from '../server/support/index.ts';
 
 import cleanupTask from './cleanup.ts';
@@ -455,6 +457,17 @@ ${classProperties
 
   get postPreparing() {
     return this.asPostPreparingTaskGroup({
+      mergeMailMessages({ application }) {
+        // The reasons a creation email is not sent, which the server translates for the administrator creating the user.
+        const { backendTranslationLanguages, mergeBackendTranslation } = application as unknown as Partial<I18nApplication>;
+        // Merged into the messages of the backend the i18n bootstrap loads, which server:i18n composes.
+        if (!application.generateUserManagement || !backendTranslationLanguages || !mergeBackendTranslation) return;
+        for (const { languageTag } of backendTranslationLanguages) {
+          const source = findTranslationSource(this.jhipsterTemplatesFolders, `backend/i18n/${languageTag}/messages.json`);
+          if (!source) continue;
+          mergeBackendTranslation({ languageTag, translation: this.fs.readJSON(source.path) as Record<string, any> });
+        }
+      },
       packageJsonScripts({ application }) {
         // Tries the application, in a demonstration: builds the jar of the production profile, then runs it with the sample secrets.
         // Cleans first, so the only jar is the one to run: e2e builds and older versions would match the wildcard too.

@@ -1,0 +1,8 @@
+{
+  "error": {
+    "mail": {
+      "authunsupported": "Postiserver ei toeta autentimist.",
+      "sendfailed": "E-kirja ei õnnestunud saata."
+    }
+  }
+}

@@ -23,6 +23,9 @@ import axios, { type AxiosResponse } from 'axios';
 import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
 import { type RequestOptions } from '@/composables';
 import { entityUrl } from '@/shared/jhipster/entity-url';
+<%_ if (builtInUserManagement && !readOnly) { _%>
+import { type HeaderMessage, getMessageFromHeaders } from '@/shared/jhipster/headers';
+<%_ } _%>
 import buildPaginationQueryOpts, { type PaginationQuery } from '@/utils/sorts';
 
 const baseApiUrl = '<%- entityApi %>api/<%- entityApiUrl %>';
@@ -53,10 +56,21 @@ export default class <%- entityAngularName %>Service {
     return axios.delete(entityUrl(baseApiUrl, <%- primaryKey.name %>));
   }
 
+  <%_ if (builtInUserManagement) { _%>
+  /**
+   * Creates a user, giving the alert of the server to onAlert: it tells when the creation email of the user was not sent.
+   */
+  async create(entity: I<%- entityAngularName %>, onAlert?: (alert: HeaderMessage) => void) : Promise<I<%- entityAngularName %>> {
+    const res = await axios.post(baseApiUrl, entity);
+    onAlert?.(getMessageFromHeaders(res.headers));
+    return res.data;
+  }
+  <%_ } else { _%>
   async create(entity: I<%- entityAngularName %>) : Promise<I<%- entityAngularName %>> {
     const res = await axios.post(baseApiUrl, entity);
     return res.data;
   }
+  <%_ } _%>
 
   async update(entity: I<%- entityAngularName %>) : Promise<I<%- entityAngularName %>> {
     const res = await axios.put(entityUrl(baseApiUrl, entity.<%- primaryKey.name %>!), entity);

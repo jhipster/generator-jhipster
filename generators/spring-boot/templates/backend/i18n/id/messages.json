@@ -1,0 +1,8 @@
+{
+  "error": {
+    "mail": {
+      "authunsupported": "Server email tidak mendukung autentikasi.",
+      "sendfailed": "Email tidak dapat dikirim."
+    }
+  }
+}

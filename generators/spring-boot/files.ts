@@ -118,6 +118,7 @@ const userManagementFiles = asWriteFilesSection<SpringBootApplication>({
         'service/MailService.java',
         'service/dto/PasswordChangeDTO.java',
         'service/EmailAlreadyUsedException.java',
+        'service/MailNotSentException.java',
         'service/InvalidPasswordException.java',
         'service/UsernameAlreadyUsedException.java',
         'web/rest/vm/KeyAndPasswordVM.java',

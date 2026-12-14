@@ -1,0 +1,8 @@
+{
+  "error": {
+    "mail": {
+      "authunsupported": "De mailserver ondersteunt de authenticatie niet.",
+      "sendfailed": "De e-mail kon niet worden verzonden."
+    }
+  }
+}

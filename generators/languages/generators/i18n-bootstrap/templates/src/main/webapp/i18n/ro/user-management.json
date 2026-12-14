@@ -7,6 +7,7 @@
       "createOrEditLabel": "Creare sau editare utilizator"
     },
     "created": "A fost creat un utilizator nou cu identificatorul {{ param }}",
+    "createdWithoutEmail": "Utilizatorul a fost creat, dar emailul de creare nu a fost trimis. {{ param }}",
     "updated": "Utilizatorul cu identificatorul {{ param }} a fost actualizat",
     "deleted": "Utilizatorul cu identificatorul {{ param }} a fost șters",
     "delete": {

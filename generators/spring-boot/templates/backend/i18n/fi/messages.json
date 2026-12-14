@@ -1,0 +1,8 @@
+{
+  "error": {
+    "mail": {
+      "authunsupported": "Sähköpostipalvelin ei tue todennusta.",
+      "sendfailed": "Sähköpostia ei voitu lähettää."
+    }
+  }
+}

@@ -7,6 +7,7 @@
       "createOrEditLabel": "Skapa eller ändra en användare"
     },
     "created": "En ny användare är skapad med ID {{ param }}",
+    "createdWithoutEmail": "Användaren har skapats, men dess skapandemejl skickades inte. {{ param }}",
     "updated": "En användare är uppdaterad med ID {{ param }}",
     "deleted": "En användare är bortagen med ID {{ param }}",
     "delete": {

@@ -48,6 +48,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 <%_ if (reactive) { _%>
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 <%_ } else { _%>
@@ -80,8 +81,20 @@ import jakarta.persistence.EntityManager;
 <%_ } _%>
 import java.util.*;
 import java.util.function.Consumer;
+<%_ if (!authenticationTypeOauth2) { _%>
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+<%_ } _%>
 
 import static org.assertj.core.api.Assertions.assertThat;
+<%_ if (!authenticationTypeOauth2) { _%>
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
+<%_ } _%>
 <%_ if (reactive && searchEngineElasticsearch) { _%>
 import static org.mockito.Mockito.*;
 <%_ } _%>
@@ -146,6 +159,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     private static final String UPDATED_LANGKEY = "fr";
 <%_ } _%>
 
+    @Value("${jhipster.clientApp.name:<%- camelizedBaseName %>}")
+    private String applicationName;
+
     @Autowired
     private ObjectMapper om;
 
@@ -169,6 +185,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
     @Autowired
     private UserMapper userMapper;
+<%_ if (!authenticationTypeOauth2) { _%>
+
+    /** The mail server of the creation email, which the creation of a user sends within the request. */
+    @MockitoBean
+    private JavaMailSender javaMailSender;
+<%_ } _%>
 <%_ if (databaseTypeSql) { _%>
 
     @Autowired
@@ -248,6 +270,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 <%_ } _%>
 <%_ if (reactive && serverUsesCsrf) { _%>
         webTestClient = webTestClient.mutateWith(csrf());
+<%_ } _%>
+<%_ if (!authenticationTypeOauth2) { _%>
+        when(javaMailSender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
 <%_ } _%>
         user = initTestUser();
     }
@@ -333,6 +358,59 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         assertThat(convertedUser.getImageUrl()).isEqualTo(DEFAULT_IMAGEURL);
   <%_ } _%>
         assertThat(convertedUser.getLangKey()).isEqualTo(DEFAULT_LANGKEY);
+    }
+
+    @Test
+  <%_ if (databaseTypeSql && !reactive) { _%>
+    @Transactional
+  <%_ } _%>
+    void createUserWithoutTheCreationEmail() throws Exception {
+        doThrow(new MailSendException("test mail server down")).when(javaMailSender).send(any(MimeMessage.class));
+        <%- user.adminUserDto %> userDTO = new <%- user.adminUserDto %>();
+        userDTO.setLogin(DEFAULT_LOGIN);
+        userDTO.setEmail(DEFAULT_EMAIL);
+        userDTO.setActivated(true);
+        userDTO.setLangKey(DEFAULT_LANGKEY);
+        userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
+
+        // The user is created without its creation email: the alert tells the administrator why it was not sent
+  <%_ if (reactive) { _%>
+        webTestClient
+            .post()
+            .uri("/api/admin/users")
+            .header("Accept-Language", "en")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(userDTO))
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .expectHeader()
+    <%_ if (enableTranslation) { _%>
+            .valueEquals("X-" + applicationName + "-alert", "userManagement.createdWithoutEmail")
+            .expectHeader()
+            .valueEquals("X-" + applicationName + "-params", "The+email+could+not+be+sent.");
+    <%_ } else { _%>
+            .valueEquals("X-" + applicationName + "-alert", "The user is created, but its creation email was not sent. The mail server did not send the email.");
+    <%_ } _%>
+        assertThat(userRepository.findOneByLogin(DEFAULT_LOGIN).blockOptional()).isPresent();
+  <%_ } else { _%>
+        restUserMockMvc
+            .perform(
+                post("/api/admin/users")
+                    .header("Accept-Language", "en")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(userDTO))<% if (serverUsesCsrf) { %>
+                    .with(csrf())<% } %>
+            )
+            .andExpect(status().isCreated())
+    <%_ if (enableTranslation) { _%>
+            .andExpect(header().string("X-" + applicationName + "-alert", "userManagement.createdWithoutEmail"))
+            .andExpect(header().string("X-" + applicationName + "-params", "The+email+could+not+be+sent."));
+    <%_ } else { _%>
+            .andExpect(header().string("X-" + applicationName + "-alert", "The user is created, but its creation email was not sent. The mail server did not send the email."));
+    <%_ } _%>
+        assertThat(userRepository.findOneByLogin(DEFAULT_LOGIN)).isPresent();
+  <%_ } _%>
     }
 
     @Test

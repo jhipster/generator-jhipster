@@ -1,0 +1,8 @@
+{
+  "error": {
+    "mail": {
+      "authunsupported": "Serverul de e-mail nu acceptă autentificarea.",
+      "sendfailed": "E-mailul nu a putut fi trimis."
+    }
+  }
+}

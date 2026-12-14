@@ -7,6 +7,7 @@
       "createOrEditLabel": "Krijo ose përpuno një përdorues"
     },
     "created": "Një përdorues me identifikimin {{ param }} u krijua",
+    "createdWithoutEmail": "Përdoruesi u krijua, por email-i i krijimit nuk u dërgua. {{ param }}",
     "updated": "Një përdorues me identifikimin {{ param }} u përditësua",
     "deleted": "Një përdorues me identifikimin {{ param }} u fshi",
     "delete": {

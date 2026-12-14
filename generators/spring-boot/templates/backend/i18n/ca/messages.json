@@ -1,0 +1,8 @@
+{
+  "error": {
+    "mail": {
+      "authunsupported": "El servidor de correu no admet l'autenticació.",
+      "sendfailed": "No s'ha pogut enviar el correu electrònic."
+    }
+  }
+}

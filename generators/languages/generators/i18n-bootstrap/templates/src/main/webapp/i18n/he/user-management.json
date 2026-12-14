@@ -7,6 +7,7 @@
       "createOrEditLabel": "צור או ערוך משתמש"
     },
     "created": "נוצר משתמש חדש עם מזהה {{ param }}",
+    "createdWithoutEmail": "המשתמש נוצר, אך הודעת הדוא\"ל על יצירתו לא נשלחה. {{ param }}",
     "updated": "משתמש עודכן עם מזהה {{ param }}",
     "deleted": "משתמש נמחק עם מזהה {{ param }}",
     "delete": {

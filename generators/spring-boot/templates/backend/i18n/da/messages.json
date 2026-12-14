@@ -1,0 +1,8 @@
+{
+  "error": {
+    "mail": {
+      "authunsupported": "Mailserveren understøtter ikke godkendelsen.",
+      "sendfailed": "E-mailen kunne ikke sendes."
+    }
+  }
+}

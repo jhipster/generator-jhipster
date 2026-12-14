@@ -1,0 +1,8 @@
+{
+  "error": {
+    "mail": {
+      "authunsupported": "E-postservern stöder inte autentiseringen.",
+      "sendfailed": "E-postmeddelandet kunde inte skickas."
+    }
+  }
+}

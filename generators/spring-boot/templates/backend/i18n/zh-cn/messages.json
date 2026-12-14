@@ -1,0 +1,8 @@
+{
+  "error": {
+    "mail": {
+      "authunsupported": "邮件服务器不支持该身份验证。",
+      "sendfailed": "无法发送电子邮件。"
+    }
+  }
+}
