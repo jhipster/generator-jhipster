@@ -165,6 +165,47 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('entity helpers of a tested entity that is an other entity of another', () => {
+    const helperFieldNames: Record<string, string[]> = {};
+    const skippedField = { fieldName: 'secret', fieldType: 'String', skipClient: true };
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework: VUE, testFrameworks: [PLAYWRIGHT] }, [
+          {
+            name: 'Alpha',
+            changelogDate: '20220129025419',
+            relationships: [{ relationshipName: 'beta', otherEntityName: 'Beta', relationshipType: 'many-to-one' }],
+          },
+          {
+            name: 'Beta',
+            changelogDate: '20220129025420',
+            fields: [{ fieldName: 'name', fieldType: 'String' }, skippedField],
+          },
+        ])
+        .onGenerator(generator => {
+          const playwright = generator as unknown as {
+            writeFiles: (options: { context?: { entityFileName?: string; fields?: { fieldName: string }[] } }) => Promise<unknown>;
+          };
+          const writeFiles = playwright.writeFiles.bind(playwright);
+          playwright.writeFiles = async options => {
+            const { context } = options;
+            if (context?.entityFileName && context.fields) {
+              helperFieldNames[context.entityFileName] = context.fields.map(field => field.fieldName);
+            }
+            return writeFiles(options);
+          };
+        });
+    });
+
+    it('should write the helpers from the entity without the fields the clients skip', () => {
+      runResult.assertFile('src/test/javascript/playwright/support/entities/beta.ts');
+      expect(helperFieldNames.beta).toContain('name');
+      expect(helperFieldNames.beta).not.toContain('secret');
+    });
+  });
+
   describe('entity helpers with an embedded other entity', () => {
     before(async () => {
       await helpers

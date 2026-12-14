@@ -169,11 +169,17 @@ export default class PlaywrightGenerator extends BaseApplicationGenerator<Playwr
           });
         }
         // The helpers reaching the instances of each entity the tests use: the tested entity and its other entities.
-        const helperEntities = new Map(
-          testedEntities
-            .flatMap(entity => [entity, ...(entity.e2eOtherEntities ?? []).filter(otherEntity => !otherEntity.embedded)])
-            .map(entity => [entity.name, entity]),
-        );
+        // The tested entities come first, so their copies, with the fields the clients skip left out, are kept.
+        const usedEntities = [
+          ...testedEntities,
+          ...testedEntities.flatMap(entity => (entity.e2eOtherEntities ?? []).filter(otherEntity => !otherEntity.embedded)),
+        ];
+        const helperEntities = new Map<string, (typeof usedEntities)[number]>();
+        for (const entity of usedEntities) {
+          if (!helperEntities.has(entity.name)) {
+            helperEntities.set(entity.name, entity);
+          }
+        }
         for (const entity of helperEntities.values()) {
           const context = { ...application, ...entity };
           await this.writeFiles({

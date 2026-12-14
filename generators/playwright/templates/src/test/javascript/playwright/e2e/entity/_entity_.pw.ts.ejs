@@ -217,7 +217,7 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
 <%_ } _%>
 <%_ if (readOnly || skipCreateTest) { _%>
       test.beforeEach(async ({ page, jhi }) => {
-        // Chrome may drop the body of the page's list response, so ask the API directly whether an instance exists.
+        // Chrome may drop the body of the page's list response, so list the instances directly to know whether one exists.
         const existing = await list<%- entityNameCapitalized %>(jhi);
         test.skip(existing.length === 0, 'no existing <%- entityNameCapitalized %> to exercise');
         const response = <%- entityInstance %>ListLoaded(page);
