@@ -86,9 +86,9 @@ export class VueApplicationGenerator extends BaseApplicationGenerator<
 
 /** The rules of the field for useEntityValidation, as a TypeScript object literal. */
 const validationRules = (field: VueField, login: boolean): string => {
-  if (!field.fieldValidate && !field.formRequired) return '{}';
+  if (!field.fieldValidate && !field.clientFormRequired) return '{}';
   const rules = [
-    (field.fieldValidationRequired || field.formRequired) && 'required: true',
+    (field.fieldValidationRequired || field.clientFormRequired) && 'required: true',
     field.fieldValidationEmail && 'email: true',
     field.fieldValidationMinLength && `minLength: ${field.fieldValidateRulesMinlength}`,
     field.fieldValidationMaxLength && `maxLength: ${field.fieldValidateRulesMaxlength}`,

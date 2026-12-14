@@ -98,15 +98,17 @@ describe(`generator - ${generator}`, () => {
       ]);
     });
 
-    const formRequired = (entityName: string) =>
-      Object.fromEntries((runResult.entities![entityName] as ClientEntity).fields.map(field => [field.fieldName, field.formRequired]));
+    const clientFormRequired = (entityName: string) =>
+      Object.fromEntries(
+        (runResult.entities![entityName] as ClientEntity).fields.map(field => [field.fieldName, field.clientFormRequired]),
+      );
 
     it('should require an id the application does not generate and a required field but a boolean', () => {
-      expect(formRequired('Code')).toEqual({ code: true, name: true, active: false, notes: false });
+      expect(clientFormRequired('Code')).toEqual({ code: true, name: true, active: false, notes: false });
     });
 
     it('should not require an id the application generates', () => {
-      expect(formRequired('Generated')).toEqual({ id: false, name: false });
+      expect(clientFormRequired('Generated')).toEqual({ id: false, name: false });
     });
   });
 

@@ -43,7 +43,7 @@ type ClientAddedFieldProperties = {
    * The update form requires a value of the field: a required field but a boolean, which is false unchecked, and an id the
    * application does not generate.
    */
-  formRequired: boolean;
+  clientFormRequired: boolean;
 };
 
 const htmlInputTypeForTsType: Record<string, string> = {
@@ -67,7 +67,7 @@ export const mutateField = {
     }
     return htmlInputTypeForTsType[tsType] ?? 'text';
   },
-  formRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
+  clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
     Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
 
   // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),

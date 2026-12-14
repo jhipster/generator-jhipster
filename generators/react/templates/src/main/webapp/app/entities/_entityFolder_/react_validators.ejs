@@ -17,9 +17,9 @@
  limitations under the License.
 -%>
 <%# Returns a string of all react validators required for the input field. -%>
-<%_ if (field.fieldValidate || field.formRequired) { _%>
+<%_ if (field.fieldValidate || field.clientFormRequired) { _%>
         validate={{
-  <%_ if (field.formRequired) { _%>
+  <%_ if (field.clientFormRequired) { _%>
           required: { value: true, message: translate('entity.validation.required') },
   <%_ } _%>
   <%_ if (field.fieldValidationMinLength) { _%>
