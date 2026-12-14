@@ -68,17 +68,14 @@ function createUnknownJDLConfigurationOption(
   runtime: JDLRuntime,
 ): JDLApplicationConfigurationOption<any> {
   let type: JDLApplicationOptionTypeValue;
-  const integer = typeof value === 'string' ? Number.parseInt(value, 10) : value;
   if (typeof value === 'boolean') {
     type = 'boolean';
-  } else if (typeof integer === 'number' && Number.isSafeInteger(integer) && String(integer) === String(value)) {
-    // A value is an integer only when it reads back the same: `007`, a decimal and a number too big for an integer are not.
-    value = integer;
+  } else if (Number.isSafeInteger(value)) {
     type = 'integer';
   } else if (Array.isArray(value)) {
     type = 'list';
   } else if (typeof value === 'string' || typeof value === 'number') {
-    // Any other string or number is written as a string in quotes, so that it comes back as it is.
+    // A string, a decimal and a number too big for an integer are written in quotes, so that they come back as strings.
     return new StringJDLApplicationConfigurationOption(name, String(value), true);
   } else {
     throw new TypeError(`Unknown value type for option ${name}`);

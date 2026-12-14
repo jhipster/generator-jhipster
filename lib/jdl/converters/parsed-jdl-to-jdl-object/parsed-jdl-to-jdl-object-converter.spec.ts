@@ -979,13 +979,13 @@ skipClient D
       it('should write jdl that parses to the same configs', () => {
         const jdl = `application {
   config { baseName app blueprints [foo, bar] }
-  config(foo) { text "a \\"b\\" c" name some.value count 2 enabled true items [x, y] }
+  config(foo) { text "a \\"b\\" c" name some.value count 2 negative -5 digits "8" enabled true items [x, y] }
   config(bar) { other "1.0" code 007 big 12345678901234567890 }
 }`;
         const parse = (content: string) => parseFromConfigurationObject({ parsedContent: parseFromContent(content) });
         const reparsed = parseFromContent(parse(jdl).toString());
         expect(reparsed.applications[0].namespaceConfigs).toEqual({
-          foo: { text: 'a "b" c', name: 'some.value', count: '2', enabled: true, items: ['x', 'y'] },
+          foo: { text: 'a "b" c', name: 'some.value', count: 2, negative: -5, digits: '8', enabled: true, items: ['x', 'y'] },
           bar: { other: '1.0', code: '007', big: '12345678901234567890' },
         });
       });

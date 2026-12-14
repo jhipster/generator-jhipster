@@ -95,7 +95,7 @@ entity B
     });
 
     it('should keep the config of every namespace, the first one of each', () => {
-      expect(application.namespaceConfigs).toEqual({ foo: { a: '1' }, bar: { b: '2' } });
+      expect(application.namespaceConfigs).toEqual({ foo: { a: 1 }, bar: { b: 2 } });
     });
   });
 });

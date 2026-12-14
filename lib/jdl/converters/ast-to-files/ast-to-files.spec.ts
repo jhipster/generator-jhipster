@@ -367,6 +367,23 @@ application {
     });
   });
 
+  it('should read an integer of a blueprint config as a number and a string in quotes as a string', () => {
+    const { files } = convert(`
+application {
+  config { baseName shop blueprints [foo] }
+  config(foo) { count 8 negative -5 digits "8" zeros "007" code 007 big 12345678901234567890 }
+}
+`);
+    expect(files['shop/.yo-rc.json']['generator-jhipster-foo']).toEqual({
+      count: 8,
+      negative: -5,
+      digits: '8',
+      zeros: '007',
+      code: '007',
+      big: '12345678901234567890',
+    });
+  });
+
   it('should name a scoped blueprint and its namespace config after its package', () => {
     const { files } = convert(`
 application {

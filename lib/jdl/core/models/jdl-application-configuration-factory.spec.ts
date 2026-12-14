@@ -161,7 +161,7 @@ JDLApplicationConfiguration {
     });
   });
   describe('createApplicationNamespaceConfigurationFromObject', () => {
-    it('should write a safe integer as it is and any other number as a string', () => {
+    it('should write a safe integer as it is and a string or any other number in quotes', () => {
       const [config] = createApplicationNamespaceConfigurationFromObject(
         { foo: { integer: 2, negative: -5, text: '7', zeros: '007', decimal: 1.5, big: 1e21, unsafe: 2 ** 53 + 2 } },
         runtime,
@@ -171,7 +171,7 @@ big "1e+21"
 decimal "1.5"
 integer 2
 negative -5
-text 7
+text "7"
 unsafe "9007199254740994"
 zeros "007"
 }`);

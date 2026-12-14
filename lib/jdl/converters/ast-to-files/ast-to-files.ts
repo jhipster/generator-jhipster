@@ -217,7 +217,6 @@ function applyOption(entities: Map<string, JSONEntity>, statement: OptionStateme
 
 /** A namespace config value has no declared type: a number is written as an integer, a list keeps each item once. */
 function convertNamespaceValue(value: unknown): unknown {
-  if (typeof value === 'string' && /^\d+$/.test(value)) return Number.parseInt(value, 10);
   return Array.isArray(value) ? [...new Set(value)] : value;
 }
 
