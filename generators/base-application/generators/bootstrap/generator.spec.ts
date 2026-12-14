@@ -20,6 +20,8 @@ import { before, describe, expect, it } from 'expect-node';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
+import type { Entity as SpringBootEntity } from '../../../spring-boot/types.ts';
+
 import Generator from './generator.ts';
 
 import { shouldSupportFeatures } from '#test-support';
@@ -222,6 +224,36 @@ describe(`generator - ${generator}`, () => {
         blobContentTypeText: false,
       });
     });
+  });
+
+  for (const backendType of ['spring-boot', 'java']) {
+    describe(`with the ${backendType} backend type`, () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({ backendType }).withSkipWritingPriorities();
+      });
+
+      it('should keep the backend type and prepare it as Spring Boot', () => {
+        const { backendType: preparedBackendType, backendTypeSpringBoot, backendTypeJavaAny } = result.application!;
+        expect({ backendType: preparedBackendType, backendTypeSpringBoot, backendTypeJavaAny }).toEqual({
+          backendType,
+          backendTypeSpringBoot: true,
+          backendTypeJavaAny: true,
+        });
+      });
+
+      it('should prepare the domain, persistence and REST layers of the Authority entity', () => {
+        const { entityDomainLayer, entityPersistenceLayer, entityRestLayer } = result.entities!.Authority as SpringBootEntity;
+        expect({ entityDomainLayer, entityPersistenceLayer, entityRestLayer }).toEqual({
+          entityDomainLayer: true,
+          entityPersistenceLayer: true,
+          entityRestLayer: true,
+        });
+      });
+    });
+  }
+
+  it('should generate an application of the spring-boot backend type', async () => {
+    await helpers.runJHipster('app').withJHipsterConfig({ skipClient: true, backendType: 'spring-boot' });
   });
 
   describe('security hardening', () => {
