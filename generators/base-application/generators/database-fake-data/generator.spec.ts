@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'expect-node';
+import { before, describe, exnode, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
 import { generateEntitySamples } from '../../support/entity-samples.ts';
@@ -129,6 +129,47 @@ describe(`generator - ${generator}`, () => {
 
     it('gives the built-in user the rows of the users the application creates', () => {
       expect(entity('User').databaseFakeData).toEqual([{ id: 1 }, { id: 2 }]);
+    });
+  });
+
+  describe('with UUID ids', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ pkType: 'UUID' }, entities);
+    });
+
+    it('keeps the ids of the users the application creates, data of every environment', () => {
+      expect(entity('User').databaseFakeData).toEqual([
+        { id: '4717f667-3762-449b-9db7-14a94e6bcc76' },
+        { id: '7a96a786-3dce-4b4c-827a-bb8a8ec5a536' },
+      ]);
+    });
+  });
+
+  describe('with numberOfRows', () => {
+    let fakeDataGenerator: Generator;
+    let warn: ReturnType<typeof exnode.spyOn>;
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({}, entities)
+        .onGenerator(generator => {
+          fakeDataGenerator = generator as Generator;
+          fakeDataGenerator.numberOfRows = 5;
+          warn = exnode.spyOn(generator.log, 'warn');
+        });
+    });
+
+    it('generates that number of rows, set before they are drawn without a warning', () => {
+      expect(entity('City').databaseFakeData).toHaveLength(5);
+      expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('number of fake data rows'));
+    });
+
+    it('warns when set after the rows are drawn', () => {
+      fakeDataGenerator.numberOfRows = 10;
+      expect(warn).toHaveBeenCalledWith(
+        'The number of fake data rows was set to 10 after the rows were drawn, so it changes none of them: set it before the post preparing each entity priority.',
+      );
     });
   });
 

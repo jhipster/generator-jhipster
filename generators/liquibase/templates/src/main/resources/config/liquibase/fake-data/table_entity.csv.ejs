@@ -51,7 +51,7 @@
       }
 
       for (relationship of relationships.filter(relationship => relationship.liquibaseGenerateFakeData)) {
-        const reference = relationship.liquibaseFakeDataReferences[lineNb];
+        const reference = relationship.liquibaseFakeDataReferences?.[lineNb];
         if (reference !== undefined) {
           line.push(reference);
         }

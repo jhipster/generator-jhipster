@@ -255,6 +255,25 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
       postPrepareEntity,
+      prepareLiquibaseFakeData({ entity }) {
+        // The rows of the database fake data, written as the values of a CSV once drawn, from this priority on.
+        let liquibaseFakeData: LiquibaseEntity['liquibaseFakeData'] | undefined;
+        Object.defineProperty(entity, 'liquibaseFakeData', {
+          get: () => {
+            if (!liquibaseFakeData && entity.databaseFakeData) {
+              const fields = entity.fields.filter(field => !field.transient);
+              liquibaseFakeData = entity.databaseFakeData.map(row => formatEntitySample(fields, row, 'csv'));
+            }
+            return liquibaseFakeData;
+          },
+          set: (value: LiquibaseEntity['liquibaseFakeData']) => {
+            liquibaseFakeData = value;
+          },
+          enumerable: true,
+          configurable: true,
+        });
+        Object.defineProperty(entity, 'fakeDataCount', { get: () => entity.databaseFakeDataCount, enumerable: true, configurable: true });
+      },
       planTextBlobLargeObjectsColumns({ entity, entityName }) {
         // Keep the columns of the run that planned the migration, so a later rename of a field leaves its changelog as it was written.
         const annotations = entity.annotations ?? {};
@@ -275,20 +294,15 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
   get default() {
     return this.asDefaultTaskGroup({
-      prepareLiquibaseFakeData({ entities }) {
-        // The rows of the database fake data, written as the values of a CSV.
-        const fakeDataEntities = entities.filter(entity => entity.databaseFakeData);
-        for (const entity of fakeDataEntities) {
-          const fields = entity.fields.filter(field => !field.transient);
-          entity.liquibaseFakeData = entity.databaseFakeData!.map(row => formatEntitySample(fields, row, 'csv'));
-          Object.defineProperty(entity, 'fakeDataCount', { get: () => entity.databaseFakeDataCount, configurable: true });
-        }
-        // The id of the row of the other entity each row references, none past the rows the other entity loads.
-        for (const entity of fakeDataEntities) {
+      prepareLiquibaseFakeDataReferences({ entities }) {
+        // The id of the row of the other entity each row references, none past the rows the other entity loads, and none
+        // of an entity without changelog, whose table no fake data fills.
+        for (const entity of entities.filter(entity => entity.databaseFakeData)) {
           for (const relationship of entity.relationships.filter(relationship => relationship.databaseFakeDataRows)) {
             const { otherEntity } = relationship;
+            const otherCount = otherEntity.skipDbChangelog ? 0 : (otherEntity.databaseFakeDataCount ?? 0);
             relationship.liquibaseFakeDataReferences = relationship.databaseFakeDataRows!.map(row =>
-              row < (otherEntity.databaseFakeDataCount ?? 0) ? otherEntity.liquibaseFakeData[row][otherEntity.primaryKey!.name] : undefined,
+              row < otherCount ? otherEntity.liquibaseFakeData[row][otherEntity.primaryKey!.name] : undefined,
             );
           }
         }

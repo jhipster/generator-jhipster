@@ -53,8 +53,8 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
   DatabaseFakeDataEntity,
   BaseApplicationApplication<DatabaseFakeDataEntity>
 > {
-  /** The fake data rows to generate for each entity. */
-  numberOfRows = DEFAULT_FAKE_DATA_ROWS;
+  #numberOfRows = DEFAULT_FAKE_DATA_ROWS;
+  #rowsDrawn = false;
 
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -71,7 +71,8 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
         if (!entity.builtInUser || !entity.primaryKey) return;
         // The users the application creates, admin and user, when it manages them.
         const idField = entity.primaryKey.fields[0];
-        entity.resetFakerSeed!(`${application.baseName}-${entity.entityClass}-fake-data`);
+        // The ids continue the faker of the entity, without a seed of their own: the users are data of every
+        // environment, so their ids must not change.
         entity.databaseFakeData =
           application.generateUserManagement ?
             [1, 2].map(rowNumber => ({
@@ -82,6 +83,7 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
       },
       prepareFakeData({ application, entity }) {
         if (entity.builtIn || entity.skipServer) return;
+        this.#rowsDrawn = true;
 
         const fields = entity.fields.filter(field => !field.transient);
         // The id fields are generated first, so the values of the other fields do not change their ones.
@@ -153,5 +155,19 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
         }
       },
     });
+  }
+
+  /** The fake data rows to generate for each entity, set before the rows are drawn at the post preparing each entity priority. */
+  get numberOfRows(): number {
+    return this.#numberOfRows;
+  }
+
+  set numberOfRows(numberOfRows: number) {
+    if (this.#rowsDrawn && numberOfRows !== this.#numberOfRows) {
+      this.log.warn(
+        `The number of fake data rows was set to ${numberOfRows} after the rows were drawn, so it changes none of them: set it before the post preparing each entity priority.`,
+      );
+    }
+    this.#numberOfRows = numberOfRows;
   }
 }
