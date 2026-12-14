@@ -70,8 +70,8 @@ export default class AccountService {
 
     const promise = this.retrieveAccount();
     this.store.authenticate(promise);
-    promise.then(() => this.store.authenticate(null));
     await promise;
+    this.store.authenticate(null);
   }
 
   hasAnyAuthorityAndCheckAuth(authorities: string | string[]): boolean {

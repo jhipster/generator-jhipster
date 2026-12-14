@@ -23,7 +23,7 @@ import { loadRemote } from '@module-federation/<%- clientBundlerVite ? '' : 'enh
 <%_ } _%>
 
 const Home = () => import('@/home/home.vue');
-const Error = () => import('@/layouts/error/error.vue');
+const ErrorPage = () => import('@/layouts/error/error.vue');
 <%_ if (!authenticationTypeOauth2) { _%>
 const Login = () => import('@/account/login-form/login-form.vue');
 <%_ } _%>
@@ -45,13 +45,13 @@ export const createRouter = () => createVueRouter({
     {
       path: '/forbidden',
       name: 'Forbidden',
-      component: Error,
+      component: ErrorPage,
       meta: { error403: true }
     },
     {
       path: '/not-found',
       name: 'NotFound',
-      component: Error,
+      component: ErrorPage,
       meta: { error404: true }
     },
 <%_ if (!authenticationTypeOauth2) { _%>
@@ -95,7 +95,8 @@ export const lazyRoutes = Promise.all([
     .then(<%- remote.moduleFederationName %>Router => {
       router.addRoute(<%- remote.moduleFederationName %>Router!.default);
       return <%- remote.moduleFederationName %>Router!.default;
-    }).catch(error => {
+    })
+    .catch(error => {
       // eslint-disable-next-line no-console
       console.log(`Error loading <%- remote.moduleFederationName %> menus. Make sure it's up. ${error}`);
     }),

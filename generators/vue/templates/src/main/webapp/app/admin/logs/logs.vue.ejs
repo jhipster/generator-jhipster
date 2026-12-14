@@ -101,14 +101,20 @@ const filteredLoggers = computed(() =>
 );
 
 const init = (): void => {
-  logsService.findAll().then(found => {
-    loggers.value = found;
-  });
+  logsService
+    .findAll()
+    .then(found => {
+      loggers.value = found;
+    })
+    .catch(() => undefined);
 };
 const updateLevel = (name: string, level: Level): void => {
-  logsService.changeLevel(name, level).then(() => {
-    init();
-  });
+  logsService
+    .changeLevel(name, level)
+    .then(() => {
+      init();
+    })
+    .catch(() => undefined);
 };
 const changeOrder = (prop: string): void => {
   orderProp.value = prop;

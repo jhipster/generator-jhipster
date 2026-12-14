@@ -95,9 +95,12 @@ const sections = computed(() =>
 );
 
 const init = (): void => {
-  configurationService.loadConfiguration().then(res => {
-    allSections.value = res;
-  });
+  configurationService
+    .loadConfiguration()
+    .then(res => {
+      allSections.value = res;
+    })
+    .catch(() => undefined);
 };
 
 const changeOrder = (prop: string): void => {
