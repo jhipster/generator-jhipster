@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { quoteJDLString } from '../utils/jdl-value-writer.ts';
+import { escapeJDLComment, quoteJDLString } from '../utils/jdl-value-writer.ts';
 
 export default class JDLEnumValue {
   name: string;
@@ -39,6 +39,7 @@ export default class JDLEnumValue {
     if (this.value) {
       value = /^[A-Za-z]\w*$/.test(this.value) ? ` (${this.value})` : ` (${quoteJDLString(this.value)})`;
     }
-    return `${this.name}${value}`;
+    const comment = this.comment ? `/** ${escapeJDLComment(this.comment)} */ ` : '';
+    return `${comment}${this.name}${value}`;
   }
 }

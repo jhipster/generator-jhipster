@@ -22,6 +22,9 @@ import { upperFirst } from '../../../utils/string-utils.ts';
 /** A string as a JDL string: in quotes, a quote and a backslash escaped, as the parser unescapes them. */
 export const quoteJDLString = (value: string): string => `"${value.replace(/["\\]/g, String.raw`\$&`)}"`;
 
+/** The text of a documentation comment, with its terminator escaped so that it cannot end the comment early. */
+export const escapeJDLComment = (comment: string): string => comment.replace(/\*\//g, String.raw`*\/`);
+
 /**
  * The annotations of an option, as the parser reads them back: `@Name` for `true` or no value, `@Name(value)` with a
  * string in quotes, and one annotation for each item of a list, an annotation repeated being read as a list.

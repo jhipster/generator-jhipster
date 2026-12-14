@@ -58,5 +58,13 @@ describe('jdl - JDLEnumValue', () => {
         expect(new JDLEnumValue('A', String.raw`say "hi" \ there`).toString()).toBe(String.raw`A ("say \"hi\" \\ there")`);
       });
     });
+    describe('with a documentation comment', () => {
+      it('should write it before the value', () => {
+        expect(new JDLEnumValue('FRENCH', 'frenchy', 'The language.').toString()).toBe('/** The language. */ FRENCH (frenchy)');
+      });
+      it('should escape the comment terminator', () => {
+        expect(new JDLEnumValue('A', undefined, String.raw`ends */ here`).toString()).toBe(String.raw`/** ends *\/ here */ A`);
+      });
+    });
   });
 });
