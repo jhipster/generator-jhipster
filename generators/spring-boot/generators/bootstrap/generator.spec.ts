@@ -62,5 +62,26 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with an entity declaring only the authority reading it', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withSharedApplication({})
+        .withJHipsterConfig({}, [
+          { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ]);
+    });
+
+    it('should require the default authority writing it and the declared one alone reading it', () => {
+      expect(result.entities!.Viewed).toMatchObject({
+        entitySpringPreAuthorize: "hasAnyAuthority('ROLE_USER')",
+        entitySpringReadPreAuthorize: "hasAnyAuthority('ROLE_VIEWER')",
+        entitySpringMockUserAuthorities: '"ROLE_USER", "ROLE_VIEWER"',
+      });
+    });
+  });
+
   testBootstrapEntities(generator, { skipClient: true });
 });

@@ -305,6 +305,7 @@ ${comment}
         mutateDefaults(entity, {
           entityReactAuthorities: () => asAuthorities(authorities),
           entityReactReadAuthorities: () => asAuthorities(readAuthorities),
+          entityReactRoutesAuthorities: () => asAuthorities([...new Set([...authorities, ...readAuthorities])]),
         });
       },
     });

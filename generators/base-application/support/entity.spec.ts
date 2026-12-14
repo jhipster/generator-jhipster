@@ -43,6 +43,31 @@ describe('generator - base-application - support - entity', () => {
       });
     });
 
+    it('should read with the default writing ones alone', () => {
+      expect(getEntityAuthorities({ entityAuthority: 'ROLE_USER', entityAuthorityFromDefault: true })).toEqual({
+        authorities: ['ROLE_USER'],
+        readAuthorities: ['ROLE_USER'],
+      });
+    });
+
+    it('should keep the reading to the declared reading ones with default writing ones', () => {
+      expect(
+        getEntityAuthorities({ entityAuthority: 'ROLE_USER', entityAuthorityFromDefault: true, entityReadAuthority: 'ROLE_VIEWER' }),
+      ).toEqual({
+        authorities: ['ROLE_USER'],
+        readAuthorities: ['ROLE_VIEWER'],
+      });
+    });
+
+    it('should read with the declared writing ones equal to the default', () => {
+      expect(
+        getEntityAuthorities({ entityAuthority: 'ROLE_USER', entityAuthorityFromDefault: false, entityReadAuthority: 'ROLE_VIEWER' }),
+      ).toEqual({
+        authorities: ['ROLE_USER'],
+        readAuthorities: ['ROLE_USER', 'ROLE_VIEWER'],
+      });
+    });
+
     it('should ask for no authority with empty writing ones alone', () => {
       expect(getEntityAuthorities({ entityAuthority: '' })).toEqual({ authorities: [], readAuthorities: [] });
     });

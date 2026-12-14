@@ -55,6 +55,11 @@ export type SpringEntity = {
   entityRestLayer?: boolean;
   entitySpringPreAuthorize?: string;
   entitySpringReadPreAuthorize?: string;
+  /**
+   * The authorities of the user of the tests of the REST resource, the ones writing the entity with the ones reading it, as
+   * a list of string literals, unset when they ask for none.
+   */
+  entitySpringMockUserAuthorities?: string;
   entityR2dbcRepository?: boolean;
 
   serviceClass: boolean;

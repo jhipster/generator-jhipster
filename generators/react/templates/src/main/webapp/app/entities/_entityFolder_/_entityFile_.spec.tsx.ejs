@@ -106,7 +106,7 @@ const sampleWithoutContentType = {
 
 // A user with the authorities of every route of the entity, unless other ones are given: an entity without authorities only
 // asks for an authenticated user, who has some authority.
-const renderPage = (path = '', authorities = [<%- entityReactReadAuthorities ?? entityReactAuthorities ?? "'ROLE_USER'" %>]) =>
+const renderPage = (path = '', authorities = [<%- entityReactRoutesAuthorities ?? "'ROLE_USER'" %>]) =>
   renderWithStore(
     <Routes>
       <Route path={`${page}/*`} element={<<%- entityReactName %>Routes />} />

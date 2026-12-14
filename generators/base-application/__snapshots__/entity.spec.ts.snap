@@ -5,6 +5,7 @@ exports[`mutation object test expects mutateEntity to match snapshot 1`] = `
   "clientRootFolder": "",
   "entityAlertName": "name",
   "entityAuthority": "ROLE_ADMIN",
+  "entityAuthorityFromDefault": false,
   "entityClass": "Name",
   "entityInstance": "name",
   "entityInstancePlural": "names",

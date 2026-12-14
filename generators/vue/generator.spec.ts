@@ -333,6 +333,7 @@ describe(`generator - ${clientFramework}`, () => {
             fields: [{ fieldName: 'name', fieldType: 'String' }],
           },
           { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
         ])
         .withSharedApplication({ getWebappTranslation: () => 'translations' })
         .withMockedSource()
@@ -348,6 +349,13 @@ describe(`generator - ${clientFramework}`, () => {
 
     it('should prepare ROLE_USER for the routes of an entity without authorities', () => {
       expect(runResult.entities!.Plain).toMatchObject({ entityVueAuthorities: "'ROLE_USER'", entityVueReadAuthorities: "'ROLE_USER'" });
+    });
+
+    it('should prepare the reading authorities alone for the routes reading an entity declaring only them', () => {
+      expect(runResult.entities!.Viewed).toMatchObject({
+        entityVueAuthorities: "'ROLE_USER'",
+        entityVueReadAuthorities: "'ROLE_VIEWER'",
+      });
     });
 
     it('should prepare no authorities for the routes of an entity declaring empty ones', () => {

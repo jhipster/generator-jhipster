@@ -410,6 +410,7 @@ describe(`generator - ${clientFramework}`, () => {
             fields: [{ fieldName: 'name', fieldType: 'String' }],
           },
           { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
         ]);
     });
 
@@ -417,6 +418,7 @@ describe(`generator - ${clientFramework}`, () => {
       expect(runResult.entities!.Guarded).toMatchObject({
         entityReactAuthorities: "'ROLE_EDITOR'",
         entityReactReadAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
+        entityReactRoutesAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
       });
     });
 
@@ -424,6 +426,14 @@ describe(`generator - ${clientFramework}`, () => {
       expect(runResult.entities!.Plain).toMatchObject({
         entityReactAuthorities: "'ROLE_USER'",
         entityReactReadAuthorities: "'ROLE_USER'",
+      });
+    });
+
+    it('should prepare the reading authorities alone for the routes reading an entity declaring only them', () => {
+      expect(runResult.entities!.Viewed).toMatchObject({
+        entityReactAuthorities: "'ROLE_USER'",
+        entityReactReadAuthorities: "'ROLE_VIEWER'",
+        entityReactRoutesAuthorities: "'ROLE_USER', 'ROLE_VIEWER'",
       });
     });
 

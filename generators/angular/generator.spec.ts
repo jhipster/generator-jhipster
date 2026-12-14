@@ -241,6 +241,7 @@ describe(`generator - ${clientFramework}`, () => {
             fields: [{ fieldName: 'name', fieldType: 'String' }],
           },
           { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
         ])
         .withSharedApplication({ getWebappTranslation: () => 'translated-value' })
         .withMockedSource()
@@ -258,6 +259,13 @@ describe(`generator - ${clientFramework}`, () => {
       expect(runResult.entities!.Plain).toMatchObject({
         entityAngularAuthorities: "'ROLE_USER'",
         entityAngularReadAuthorities: "'ROLE_USER'",
+      });
+    });
+
+    it('should prepare the reading authorities alone for the routes reading an entity declaring only them', () => {
+      expect(runResult.entities!.Viewed).toMatchObject({
+        entityAngularAuthorities: "'ROLE_USER'",
+        entityAngularReadAuthorities: "'ROLE_VIEWER'",
       });
     });
 

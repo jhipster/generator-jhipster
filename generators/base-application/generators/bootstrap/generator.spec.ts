@@ -149,6 +149,44 @@ describe(`generator - ${generator}`, () => {
     it('should declare no authority, ROLE_USER being the default', () => {
       result.assertNoFileContent('.jhipster/Foo.json', 'entityAuthority');
     });
+
+    it('should prepare the writing authority as the default', () => {
+      expect(result.entities!.Foo).toMatchObject({ entityAuthority: 'ROLE_USER', entityAuthorityFromDefault: true });
+    });
+  });
+
+  describe('with entities declaring their authorities', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', annotations: { changelogDate: '20200101000100', entityReadAuthority: 'ROLE_VIEWER' }, fields: [] } as any,
+          { name: 'Bar', annotations: { changelogDate: '20200101000200', entityAuthority: 'ROLE_USER' }, fields: [] } as any,
+          {
+            name: 'Baz',
+            adminEntity: true,
+            annotations: { changelogDate: '20200101000300', entityReadAuthority: 'ROLE_VIEWER' },
+            fields: [],
+          } as any,
+        ])
+        .withSkipWritingPriorities();
+    });
+
+    it('should prepare the default writing authority of an entity declaring only the reading one', () => {
+      expect(result.entities!.Foo).toMatchObject({
+        entityAuthority: 'ROLE_USER',
+        entityAuthorityFromDefault: true,
+        entityReadAuthority: 'ROLE_VIEWER',
+      });
+    });
+
+    it('should keep the ROLE_ADMIN default of an entity of the administration reading it', () => {
+      expect(result.entities!.Baz).toMatchObject({ entityAuthority: 'ROLE_ADMIN', entityAuthorityFromDefault: false });
+    });
+
+    it('should prepare a declared writing authority equal to the default as declared', () => {
+      expect(result.entities!.Bar).toMatchObject({ entityAuthority: 'ROLE_USER', entityAuthorityFromDefault: false });
+    });
   });
 
   describe('with relationships written by an older version', () => {

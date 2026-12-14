@@ -229,6 +229,10 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           entityRestLayer: true,
           entitySpringPreAuthorize: hasAnyAuthority(authorities),
           entitySpringReadPreAuthorize: hasAnyAuthority(readAuthorities),
+          entitySpringMockUserAuthorities: () => {
+            const userAuthorities = [...new Set([...authorities, ...readAuthorities])];
+            return userAuthorities.length > 0 ? userAuthorities.map(authority => `"${authority}"`).join(', ') : undefined;
+          },
           serviceClass: ({ service }) => service === 'serviceClass',
           serviceImpl: ({ service }) => service === 'serviceImpl',
           serviceNo: ({ service }) => service === 'no',
