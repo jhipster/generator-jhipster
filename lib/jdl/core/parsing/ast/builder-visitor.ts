@@ -392,7 +392,8 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
       const values = this.visit(context.enumPropList);
       let documentation: string | null = null;
       if (context.JAVADOC) {
-        documentation = trimComment(context.JAVADOC[0].image);
+        // Remove only the wrapper added by JDLEnum.toString(), not the content of the comment.
+        documentation = trimComment(context.JAVADOC[0].image).replace(/^\r?\n \* ([\s\S]*?)\r?\n$/, '$1');
       }
 
       return setLocation(setKind({ name, values, documentation }, 'Enum'), this.location);
@@ -414,7 +415,7 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         prop.value = context.enumPropValue[0].image;
       }
       if (context.enumPropValueWithQuotes) {
-        prop.value = context.enumPropValueWithQuotes[0].image.replace(/"/g, '');
+        prop.value = parseStringLiteral(context.enumPropValueWithQuotes[0].image);
       }
       return setLocation(setKind(prop, 'EnumValue'), this.location);
     }
@@ -662,5 +663,9 @@ function getSpecialUnaryOptionDeclaration(
 }
 
 function trimComment(comment: string): string {
-  return comment.replace(/^\/\*+ */, '').replace(/ *\*+\/$/, '');
+  // A comment terminator in the text is escaped as `*\/` on export.
+  return comment
+    .replace(/^\/\*+ */, '')
+    .replace(/ *\*+\/$/, '')
+    .replace(/\*\\(\\*)\//g, '*$1/');
 }

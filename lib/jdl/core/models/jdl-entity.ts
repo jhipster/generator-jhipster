@@ -18,6 +18,7 @@
  */
 
 import { upperFirst } from '../../../utils/string-utils.ts';
+import { escapeJDLComment } from '../utils/jdl-string.ts';
 import { merge } from '../utils/object-utils.ts';
 
 import type JDLField from './jdl-field.ts';
@@ -66,7 +67,7 @@ export default class JDLEntity {
   toString() {
     let stringifiedEntity = '';
     if (this.comment) {
-      stringifiedEntity += `/**\n${this.comment
+      stringifiedEntity += `/**\n${escapeJDLComment(this.comment)
         .split('\n')
         .map(line => ` * ${line}\n`)
         .join('')} */\n`;

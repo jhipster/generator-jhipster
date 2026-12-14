@@ -18,6 +18,7 @@
  */
 import { type CstElement, type CstNode, type ICstVisitor, type IToken, type TokenType, tokenMatcher as matchesToken } from 'chevrotain';
 
+import { ENUM_PROP_NAME_PATTERN } from '../../../../constants/jdl.ts';
 import type { JDLOptionsDefinition, JDLValidatorOptionType } from '../types/parsing.ts';
 import type { JDLRuntime } from '../types/runtime.ts';
 
@@ -26,7 +27,6 @@ const ENTITY_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
 const FIELD_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9]*$/;
 const TYPE_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
 const ENUM_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/;
-const ENUM_PROP_NAME_PATTERN = /^[A-Z]\w*$/;
 const ENUM_PROP_VALUE_PATTERN = /^[A-Za-z]\w*$/;
 const METHOD_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9-_]*$/;
 const PATH_PATTERN = /^"([^/]+).*"$/;

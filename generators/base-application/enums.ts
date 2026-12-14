@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { type EnumValue, type EnumValues, parseEnumValues } from '../../lib/utils/enum.ts';
 import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from '../../lib/utils/object.ts';
 import { kebabCase, lowerFirst } from '../../lib/utils/string-utils.ts';
 import { formatDocAsJavaDoc } from '../java/support/doc.ts';
@@ -35,8 +36,8 @@ export type EnumReference<E = any, F = any> = {
 export type Enum<E = any, F = any> = {
   /** The name of the enum, the type of the fields using it. */
   name: string;
-  /** The values as the fields declare them: `A,B (b)`. */
-  values: string;
+  /** The values as declared in the entity JSON. */
+  values: EnumValues;
   /** The documentation of the enum (`fieldTypeDocumentation` of the fields). */
   documentation?: string;
   /** The documentation of each value, by its name (`fieldValuesJavadocs` of the fields). */
@@ -55,7 +56,9 @@ type EnumAddedProperties = EnumValuesData & {
   enumName: string;
   /** The documentation of the enum, as a Javadoc. */
   enumJavadoc: string | undefined;
-  /** The values as declared, each one trimmed: `B (b)`. */
+  /** Parsed once, before resolving absent custom values to their names. */
+  entries: EnumValue[];
+  /** Trimmed legacy entries, or just the names for structured values. */
   enums: string[];
   /** The values of the enum, with their custom value, the name when they have none, and the Javadoc of their documentation. */
   enumValues: EnumNameValue[];
@@ -67,10 +70,17 @@ export const mutateEnum = {
   enumInstance: ({ name }) => lowerFirst(name),
   enumName: ({ name }) => name,
   enumJavadoc: ({ documentation }) => documentation && formatDocAsJavaDoc(documentation),
+  entries: ({ values, references }) => {
+    const [first] = references;
+    return parseEnumValues(values, {
+      clientConstants: references.length > 0 && references.every(({ field }) => field.clientConstantsAsValues),
+      fieldPath: first && `${first.entity.name}.${first.field.fieldName}`,
+    });
+  },
   enums: ({ values }) => splitEnumValues(values),
-  withoutCustomValues: ({ enums }) => getCustomValuesState(enums!).withoutCustomValues,
-  withSomeCustomValues: ({ enums }) => getCustomValuesState(enums!).withSomeCustomValues,
-  withCustomValues: ({ enums }) => getCustomValuesState(enums!).withCustomValues,
-  enumValues: ({ enums, withoutCustomValues, valuesDocumentation }) =>
-    getEnumNameValues(enums!, { withoutCustomValues: withoutCustomValues! }, valuesDocumentation),
+  withoutCustomValues: ({ entries }) => getCustomValuesState(entries!).withoutCustomValues,
+  withSomeCustomValues: ({ entries }) => getCustomValuesState(entries!).withSomeCustomValues,
+  withCustomValues: ({ entries }) => getCustomValuesState(entries!).withCustomValues,
+  enumValues: ({ entries, withoutCustomValues, valuesDocumentation }) =>
+    getEnumNameValues(entries!, { withoutCustomValues: withoutCustomValues! }, valuesDocumentation),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Enum>, EnumAddedProperties>;

@@ -64,6 +64,17 @@ So regenerate every file ignoring `.yo-resolve` executing `jhipster generate-blu
 If the blueprint uses exact versions too, duplicated dependencies with different versions will be added to `node_modules`.
 For this reason try to _avoid exact version at blueprint dependencies_ and disable auto updates since dependencies will be updated every time the blueprint is regenerated using `generate-blueprint`.
 
+### Migrating enum readers
+
+**Breaking change:** `field.fieldValues` and the application enum's `values` can be a string or an array of
+`{ name: string; value?: string }` entries. See [entity JSON compatibility](JDL.md#compatibility-of-enum-values-in-entity-json).
+Replace `field.fieldValues.split(',')` with `parseEnumValues(field.fieldValues)` from `generator-jhipster/utils`.
+Use `serializeEnumValues` to write the result. For a `JDLEnum`, use `getValues()` instead of `getValuesAsString()`,
+which throws if the values cannot be represented by the legacy format.
+
+When rendering a prepared enum, use `enumValues` for names and resolved custom values. `enums` contains only the names
+for structured values.
+
 ### Upgrading from v7 to v8
 
 - `entity-*` generators were dropped and the replacements are entity's specific priorities at the technology specific generator (server, angular, spring-data-relational, ...).

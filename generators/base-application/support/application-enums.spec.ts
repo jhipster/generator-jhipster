@@ -66,6 +66,15 @@ describe('generator - base-application - support - loadApplicationEnums', () => 
     ).toThrow('The enum Language of Bar.spoken declares other values or documentation than the one of Foo.language.');
   });
 
+  it('identifies the malformed declaration when comparing shared enums', () => {
+    expect(() =>
+      loadApplicationEnums([
+        { name: 'Foo', fields: [enumField('language')] },
+        { name: 'Bar', fields: [enumField('spoken', 'FRENCH,FRENCH')] },
+      ]),
+    ).toThrow('Bar.spoken: Duplicate enum value name "FRENCH"');
+  });
+
   it('refuses an enum whose fields declare another documentation', () => {
     expect(() =>
       loadApplicationEnums([

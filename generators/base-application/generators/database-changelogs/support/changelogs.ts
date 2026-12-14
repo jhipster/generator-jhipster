@@ -19,6 +19,7 @@
 import { existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 
+import { parseEnumValues } from '../../../../../lib/utils/enum.ts';
 import type BaseApplicationGenerator from '../../../index.ts';
 import { CONTEXT_DATA_APPLICATION_ENTITIES_KEY } from '../../../support/constants.ts';
 import { getEntitiesFromDir } from '../../../support/index.ts';
@@ -151,7 +152,14 @@ const changelogProjection = (entity: EntityConfig): EntityConfig => ({
   fields: (entity.fields ?? [])
     .filter(field => !field.transient)
     .map(field => ({
-      ...pickProperties(field, FIELD_CHANGELOG_PROPERTIES),
+      ...pickProperties(field, FIELD_CHANGELOG_PROPERTIES, property =>
+        property === 'fieldValues' && field.fieldValues ?
+          parseEnumValues(field.fieldValues, {
+            clientConstants: field.clientConstantsAsValues,
+            fieldPath: `${entity.name}.${field.fieldName}`,
+          })
+        : field[property],
+      ),
       ...(field.fieldValidateRules?.includes('maxlength') ? { maxlength: field.fieldValidateRulesMaxlength } : {}),
     })),
   relationships: (entity.relationships ?? []).map(relationship => ({
@@ -159,6 +167,24 @@ const changelogProjection = (entity: EntityConfig): EntityConfig => ({
     ...joinTableProjection(relationship.joinTable),
   })),
 });
+
+/** Compare pre-upgrade string values with the parsed entries without rewriting the recorded schema. */
+const comparablePreviousEntity = (generator: Generator, entityName: string, entity: EntityConfig): EntityConfig => {
+  if (!entity.fields?.some(field => typeof field.fieldValues === 'string')) return entity;
+  const fields = entity.fields.map(field => {
+    if (typeof field.fieldValues !== 'string' || !field.fieldValues) return field;
+    try {
+      // Saved fields omit clientConstantsAsValues. Only the current declaration can enforce that restriction.
+      const fieldValues = parseEnumValues(field.fieldValues, { clientConstants: true, fieldPath: `${entityName}.${field.fieldName}` });
+      return { ...field, fieldValues };
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      generator.log.warn(`Cannot normalize a previous changelog: ${error.message} Comparing the saved value as written.`);
+      return field;
+    }
+  });
+  return { ...entity, fields };
+};
 
 /** The properties of an entity that record a changelog, its fields and its relationships aside, that differ between two of its states. */
 const changedEntityProperties = (before: EntityConfig, after: EntityConfig): string[] =>
@@ -275,9 +301,10 @@ const recordChangelogs = (generator: Generator): EntityChangelogObject[] => {
         changelogDate: last ? nextChangelogDate(generator, last) : changelogDateOf(generator, prepared),
         entity,
       });
-    } else if (!isDeepStrictEqual(last.entity, entity)) {
+    } else {
       // Only a change of the database schema records a changelog.
-      const before = last.entity!;
+      const before = comparablePreviousEntity(generator, name, last.entity!);
+      if (isDeepStrictEqual(before, entity)) continue;
       const changedProperties = changedEntityProperties(before, entity);
       const fields = diffItems(before.fields, entity.fields, 'fieldName');
       const relationships = diffItems(before.relationships, entity.relationships, 'relationshipName');

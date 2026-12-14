@@ -19,7 +19,13 @@
 
 import { before, describe, expect, it } from 'expect-node';
 
+import { getDefaultRuntime } from '../../../jdl-config/jdl-runtime.ts';
+import { parseFromContent } from '../readers/jdl-reader.ts';
+import { quoteJDLString } from '../utils/jdl-string.ts';
+
 import JDLEnumValue from './jdl-enum-value.ts';
+
+const runtime = getDefaultRuntime();
 
 describe('jdl - JDLEnumValue', () => {
   describe('new', () => {
@@ -53,5 +59,48 @@ describe('jdl - JDLEnumValue', () => {
         expect(enumValue.toString()).toBe('FRENCH (frenchy)');
       });
     });
+    for (const [value, literal] of [
+      ['frenchy', 'frenchy'],
+      ['value_123', 'value_123'],
+      ['entity', 'entity'],
+      ['\u00dc', '"\u00dc"'],
+      ['two words', '"two words"'],
+      ['a), InjectedEnum(a', '"a), InjectedEnum(a"'],
+      ['a) }\nentity Unexpected\n enum Tail { Value(a', '"a) }\nentity Unexpected\n enum Tail { Value(a"'],
+      ['123', '"123"'],
+      ['_value', '"_value"'],
+      ['a-b', '"a-b"'],
+      ['a.b', '"a.b"'],
+      ['value\n', '"value\n"'],
+      [' value ', '" value "'],
+      ['a\\b', '"a\\\\b"'],
+      ['"', '"\\""'],
+      ['a"b', '"a\\"b"'],
+      ['a\\"b', '"a\\\\\\"b"'],
+      ['a"), InjectedEnum("a', '"a\\"), InjectedEnum(\\"a"'],
+      ['', '""'],
+    ]) {
+      describe(`with value ${JSON.stringify(value)}`, () => {
+        it('should emit a valid enum value literal', () => {
+          expect(new JDLEnumValue('VALUE', value).toString()).toBe(`VALUE (${literal})`);
+        });
+
+        it('should round-trip without introducing JDL declarations', () => {
+          const original = parseFromContent(`enum Example { VALUE (${quoteJDLString(value)}) }`, runtime);
+          const exported = `enum Example { ${new JDLEnumValue('VALUE', value)} }`;
+
+          expect(parseFromContent(exported, runtime)).toEqual(original);
+        });
+      });
+    }
+    it('should reject a lone surrogate, which a JDL file cannot hold', () => {
+      expect(() => new JDLEnumValue('VALUE', '\ud800').toString()).toThrow('lone surrogate');
+    });
+
+    for (const name of ['VALUE (a), INJECTED (b)', 'VALUE\n', 'lowercase', '_internal', 'VALUE } entity Unexpected {']) {
+      it(`should reject an invalid enum value name ${JSON.stringify(name)}`, () => {
+        expect(() => new JDLEnumValue(name).toString()).toThrow('Invalid enum value name');
+      });
+    }
   });
 });

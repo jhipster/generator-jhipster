@@ -17,6 +17,9 @@
  * limitations under the License.
  */
 
+import { ALPHANUMERIC_UNDERSCORE_PATTERN, ENUM_PROP_NAME_PATTERN } from '../../../constants/jdl.ts';
+import { quoteJDLString } from '../utils/jdl-string.ts';
+
 export default class JDLEnumValue {
   name: string;
   value?: string;
@@ -32,7 +35,15 @@ export default class JDLEnumValue {
   }
 
   toString() {
-    const value = this.value ? ` (${this.value})` : '';
-    return `${this.name}${value}`;
+    if (!ENUM_PROP_NAME_PATTERN.test(this.name)) {
+      throw new Error(`Invalid enum value name ${JSON.stringify(this.name)}. JDL enum values must start with an uppercase letter.`);
+    }
+    if (this.value === undefined) {
+      return this.name;
+    }
+    // Bare values must also satisfy the enum validator, which is stricter than the NAME token.
+    const unquotedValue = this.value.match(ALPHANUMERIC_UNDERSCORE_PATTERN)?.[0];
+    const value = unquotedValue === this.value ? this.value : quoteJDLString(this.value);
+    return `${this.name} (${value})`;
   }
 }

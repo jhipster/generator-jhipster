@@ -293,6 +293,30 @@ is imported into `.jhipster/Product.json` and `.jhipster/Order.json` with the sa
 }
 ```
 
+### Compatibility of enum values in entity JSON
+
+JHipster keeps the comma-separated `fieldValues` string for simple values. Quotes and backslashes in an existing
+string are literal, not JDL escapes. For an empty custom value or one containing quotes, commas, parentheses or line
+breaks, import writes **all** the values of that enum as an array instead. For example, `enum Label { COMMA (", "), EMPTY (""), OTHER }` produces:
+
+```json
+{
+  "fieldValues": [{ "name": "COMMA", "value": ", " }, { "name": "EMPTY", "value": "" }, { "name": "OTHER" }]
+}
+```
+
+An omitted `value` is different from an empty string. **Older generators and blueprints that expect a string cannot
+read the array.** Upgrade them before regenerating. If a legacy string has ambiguous delimiters, recover the intended
+values from the original JDL and update every field using the enum.
+
+**Check existing quotes and backslashes when upgrading.** Older templates inserted custom values into Java and
+TypeScript source directly, so the compilers could interpret escapes. For example, `"fieldValues": "EURO (\\u20AC)"`
+now produces the six literal characters `\u20AC` at runtime, not `€`. If you intended the symbol, use
+`"fieldValues": "EURO (€)"`. The generator warns rather than decoding a backslash that may be intentional.
+
+Generation still accepts legacy lowercase names, but JDL export requires names matching `[A-Z]\w*`. Rename incompatible
+constants and their references before exporting; export does not change their case automatically.
+
 ## Relationships
 
 ```jdl

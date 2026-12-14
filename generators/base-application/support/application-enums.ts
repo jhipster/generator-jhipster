@@ -19,7 +19,6 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Entity as BaseEntity } from '../../../lib/jhipster/types/entity.ts';
-import type { Field as BaseField } from '../../../lib/jhipster/types/field.ts';
 import type { Enum } from '../enums.ts';
 import type { Entity as BaseApplicationEntity, Field as BaseApplicationField } from '../types.d.ts';
 
@@ -38,10 +37,19 @@ export const enumsCustomObject = { name: ENUMS_CUSTOM_OBJECT, before: 'preparing
 export const CONTEXT_DATA_APPLICATION_ENUMS_KEY = 'jhipster:application:enums';
 
 /** How a field declares its enum: two fields of an enum declare it the same way. */
-const enumDeclaration = ({ fieldValues, fieldTypeDocumentation, fieldValuesJavadocs }: BaseField) => ({
-  values: getEnumValuesWithCustomValues(fieldValues!),
-  documentation: fieldTypeDocumentation,
-  valuesDocumentation: fieldValuesJavadocs,
+const enumDeclaration = (
+  entityName: string,
+  field: Pick<
+    BaseApplicationField,
+    'fieldName' | 'fieldValues' | 'fieldTypeDocumentation' | 'fieldValuesJavadocs' | 'clientConstantsAsValues'
+  >,
+) => ({
+  values: getEnumValuesWithCustomValues(field.fieldValues!, {
+    clientConstants: field.clientConstantsAsValues,
+    fieldPath: `${entityName}.${field.fieldName}`,
+  }),
+  documentation: field.fieldTypeDocumentation,
+  valuesDocumentation: field.fieldValuesJavadocs,
 });
 
 /**
@@ -58,7 +66,7 @@ export const loadApplicationEnums = (entities: BaseEntity[]): Enum<BaseApplicati
       let fieldEnum = enums.get(name);
       if (fieldEnum) {
         const [{ entity: otherEntity, field: otherField }] = fieldEnum.references;
-        if (!isDeepStrictEqual(enumDeclaration(field), enumDeclaration(otherField))) {
+        if (!isDeepStrictEqual(enumDeclaration(entity.name, field), enumDeclaration(otherEntity.name, otherField))) {
           throw new Error(
             `The enum ${name} of ${entity.name}.${field.fieldName} declares other values or documentation than the one of ${otherEntity.name}.${otherField.fieldName}.`,
           );

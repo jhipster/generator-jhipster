@@ -20,6 +20,7 @@ import defaults from 'lodash-es/defaults.js';
 
 import { fieldTypesValues } from '../../../lib/jhipster/field-types.ts';
 import { fieldTypes, validations } from '../../../lib/jhipster/index.ts';
+import { type EnumValues, parseEnumValues } from '../../../lib/utils/enum.ts';
 import { mutateData, mutateDefaults } from '../../../lib/utils/index.ts';
 import { kebabCase, lowerFirst } from '../../../lib/utils/string-utils.ts';
 import type CoreGenerator from '../../base-core/generator.ts';
@@ -313,7 +314,12 @@ export function prepareCommonFieldForTemplates(
     mutateDefaults(field, {
       enumFileName: () => fieldEnum?.enumFileName ?? kebabCase(field.fieldType),
       enumInstance: () => fieldEnum?.enumInstance ?? lowerFirst(field.fieldType),
-      enumValues: () => fieldEnum?.enumValues ?? getEnumValuesWithCustomValues(field.fieldValues!),
+      enumValues: () =>
+        fieldEnum?.enumValues ??
+        getEnumValuesWithCustomValues(field.fieldValues!, {
+          clientConstants: field.clientConstantsAsValues,
+          fieldPath: `${entityWithConfig.name}.${field.fieldName}`,
+        }),
     });
   }
 
@@ -408,22 +414,14 @@ export function prepareCommonFieldForTemplates(
 }
 
 /**
- * From an enum's values (with or without custom values), returns the enum's values without custom values.
- * @param {String} [enumValues] - an enum's values.
- * @return {Array<String>} the formatted enum's values.
+ * Resolve each enum value, falling back to its name only when no custom value is present.
  */
-export function getEnumValuesWithCustomValues(enumValues: string): { name: string; value: string }[] {
+export function getEnumValuesWithCustomValues(
+  enumValues: EnumValues,
+  options: Parameters<typeof parseEnumValues>[1] = {},
+): { name: string; value: string }[] {
   if (!enumValues || enumValues === '') {
     throw new Error('Enumeration values must be passed to get the formatted values.');
   }
-  return enumValues.split(',').map(enumValue => {
-    if (!enumValue.includes('(')) {
-      return { name: enumValue.trim(), value: enumValue.trim() };
-    }
-    const matched = /\s*(.+?)\s*\((.+?)\)/.exec(enumValue);
-    return {
-      name: matched![1],
-      value: matched![2],
-    };
-  });
+  return parseEnumValues(enumValues, options).map(({ name, value }) => ({ name, value: value ?? name }));
 }

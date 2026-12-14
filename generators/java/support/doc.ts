@@ -39,7 +39,7 @@ export const formatDocAsJavaDoc = (text: string, indentSize = 0): string => {
   if (!text) {
     text = '';
   }
-  text = escapeDoubleQuotes(text);
+  text = escapeDoubleQuotes(text).replaceAll('*/', '*&#47;');
   const indent = ' '.repeat(indentSize);
   const rows = ['/**', ...text.split(String.raw`\n`).map(row => ` * ${row}`), ' */'].map(row => `${indent}${row}`);
   return rows.join('\n');

@@ -17,6 +17,8 @@
  * limitations under the License.
  */
 
+import { ENUM_PROP_NAME_PATTERN } from '../../constants/jdl.ts';
+import { parseEnumValues } from '../../utils/enum.ts';
 import { lowerFirst, upperFirst } from '../../utils/string-utils.ts';
 import { asJdlRelationshipType } from '../core/basic-types/relationship-types.ts';
 import type { JDLOptionName } from '../core/built-in-options/binary-options.ts';
@@ -73,7 +75,7 @@ function addEntities(): void {
 
 function addEntity(entity: JSONEntity, entityName: string): void {
   jdlObject.addEntity(convertJSONToJDLEntity(entity, entityName));
-  addEnumsToJDL(entity);
+  addEnumsToJDL(entity, entityName);
   addEntityOptionsToJDL(entity, entityName);
 }
 
@@ -120,33 +122,24 @@ function convertJSONToJDLValidation(rule: string, field: JSONField): JDLValidati
   });
 }
 
-function addEnumsToJDL(entity: JSONEntity): void {
+function addEnumsToJDL(entity: JSONEntity, entityName: string): void {
   entity?.fields?.forEach((field: JSONField) => {
     if (field.fieldValues !== undefined) {
+      const entries = parseEnumValues(field.fieldValues, { fieldPath: `${entityName}.${field.fieldName}` });
+      const invalidNames = entries.filter(({ name }) => !ENUM_PROP_NAME_PATTERN.test(name)).map(({ name }) => name);
+      if (invalidNames.length) {
+        throw new Error(
+          `Cannot export ${field.fieldType} from ${entityName}.${field.fieldName}: rename ${invalidNames.join(', ')} and their references. JDL enum values must start with A-Z and contain only letters, digits and underscores.`,
+        );
+      }
       jdlObject.addEnum(
         new JDLEnum({
           name: field.fieldType,
-          values: getEnumValuesFromString(field.fieldValues),
+          values: entries.map(({ name: key, value }) => (value === undefined ? { key } : { key, value })),
           comment: field.fieldTypeDocumentation,
         }),
       );
     }
-  });
-}
-
-function getEnumValuesFromString(valuesAsString: string): any[] {
-  return valuesAsString.split(',').map(fieldValue => {
-    // if fieldValue looks like ENUM_VALUE (something)
-    if (fieldValue.includes('(')) {
-      const [key, value] = fieldValue
-        .replace(/^(\w+)\s\((\w+)\)$/, (_match, matchedKey, matchedValue) => `${matchedKey},${matchedValue}`)
-        .split(',');
-      return {
-        key,
-        value,
-      };
-    }
-    return { key: fieldValue };
   });
 }
 

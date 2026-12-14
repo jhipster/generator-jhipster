@@ -17,7 +17,9 @@
  * limitations under the License.
  */
 
+import { type EnumValues, serializeEnumValues } from '../../../utils/enum.ts';
 import type { ParsedJDLEnumValue } from '../parsing/index.ts';
+import { escapeJDLComment } from '../utils/jdl-string.ts';
 import { merge } from '../utils/object-utils.ts';
 
 import JDLEnumValue from './jdl-enum-value.ts';
@@ -39,8 +41,17 @@ export default class JDLEnum {
     );
   }
 
+  /** Legacy-only storage. Use getValues() when writing entity JSON with arbitrary custom values. */
   getValuesAsString(): string {
-    return stringifyValues(this.values).join(',');
+    const values = this.getValues();
+    if (typeof values !== 'string') {
+      throw new Error(`The enum ${this.name} requires structured entity JSON values. Use getValues() instead.`);
+    }
+    return values;
+  }
+
+  getValues(): EnumValues {
+    return serializeEnumValues(Array.from(this.values.values(), ({ name, value }) => (value === undefined ? { name } : { name, value })));
   }
 
   getValueJavadocs(): Record<string, string> {
@@ -56,7 +67,7 @@ export default class JDLEnum {
   toString(): string {
     let comment = '';
     if (this.comment) {
-      comment += `/**\n * ${this.comment}\n */\n`;
+      comment += `/**\n * ${escapeJDLComment(this.comment)}\n */\n`;
     }
     const values = stringifyValues(this.values);
     return `${comment}enum ${this.name} {\n  ${values.join(',\n  ')}\n}`;
