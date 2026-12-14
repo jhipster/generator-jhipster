@@ -46,6 +46,103 @@ describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
 
+  describe('with fake data', () => {
+    const fakeDataEntities: any[] = [
+      {
+        name: 'Country',
+        changelogDate: '20200101000100',
+        // Two values of a required unique field: two rows.
+        fields: [{ fieldName: 'active', fieldType: 'Boolean', fieldValidateRules: ['required', 'unique'] }],
+        relationships: [],
+      },
+      {
+        name: 'City',
+        changelogDate: '20200101000200',
+        fields: [{ fieldName: 'name', fieldType: 'String' }],
+        relationships: [
+          {
+            relationshipName: 'country',
+            otherEntityName: 'country',
+            relationshipType: 'many-to-one',
+            relationshipSide: 'left',
+            relationshipValidateRules: 'required',
+          },
+        ],
+      },
+    ];
+    const cityCountry = () =>
+      (result.entities!.City as any).relationships.find((relationship: any) => relationship.relationshipName === 'country');
+
+    describe('by default', () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, fakeDataEntities);
+      });
+
+      it('references the id of the row of the other entity drawn for each row', () => {
+        const { databaseFakeDataRows, liquibaseFakeDataReferences } = cityCountry();
+        expect(liquibaseFakeDataReferences).toHaveLength(30);
+        expect(liquibaseFakeDataReferences).toEqual(databaseFakeDataRows.map((row: number) => row + 1));
+      });
+    });
+
+    describe('with numberOfRows set', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true }, fakeDataEntities)
+          .onGenerator(generator => {
+            (generator as Generator).numberOfRows = 5;
+          });
+      });
+
+      it('generates that number of rows', () => {
+        expect((result.entities!.City as any).databaseFakeData).toHaveLength(5);
+      });
+    });
+
+    describe('with the other entity without changelog', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true }, [{ ...fakeDataEntities[0], skipDbChangelog: true }, fakeDataEntities[1]]);
+      });
+
+      it('references no row of it, its table having no fake data', () => {
+        const { databaseFakeDataRows, liquibaseFakeDataReferences } = cityCountry();
+        expect(databaseFakeDataRows).toHaveLength(30);
+        expect(liquibaseFakeDataReferences).toEqual(Array.from({ length: 30 }, () => undefined));
+      });
+    });
+
+    describe('at the post preparing each entity priority', () => {
+      let userFakeData: unknown;
+
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true }, fakeDataEntities)
+          .onGenerator(generator => {
+            // The task groups of a blueprint of liquibase run after the ones of liquibase.
+            const { postPreparingEachEntity } = generator as Generator;
+            Object.defineProperty(generator, 'postPreparingEachEntity', {
+              value: {
+                ...postPreparingEachEntity,
+                readUserFakeData({ entity }: { entity: any }) {
+                  if (entity.builtInUser) {
+                    userFakeData = entity.liquibaseFakeData;
+                  }
+                },
+              },
+            });
+          });
+      });
+
+      it('has the rows of the built-in user', () => {
+        expect(userFakeData).toEqual([{ id: 1 }, { id: 2 }]);
+      });
+    });
+  });
+
   describe('with names of constraints longer than the database allows', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, prodDatabaseType: 'postgresql' }, [

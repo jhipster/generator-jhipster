@@ -1,10 +1,6 @@
 import type { CommandTypeMap } from '../../lib/command/types.ts';
-import type {
-  DatabaseEntity,
-  DatabaseField,
-  DatabaseProperty,
-  DatabaseRelationship,
-} from '../base-application/generators/database-bootstrap/types.d.ts';
+import type { DatabaseField, DatabaseProperty } from '../base-application/generators/database-bootstrap/types.d.ts';
+import type { DatabaseFakeDataEntity, DatabaseFakeDataRelationship } from '../base-application/generators/database-fake-data/types.d.ts';
 import type {
   Config as BaseEntityChangesConfig,
   Entity as BaseEntityChangesEntity,
@@ -42,7 +38,7 @@ type Property = {
   liquibaseGenerateFakeData?: boolean;
 } & DatabaseProperty;
 
-export interface Relationship extends BaseEntityChangesRelationship, DatabaseRelationship, Property {
+export interface Relationship extends BaseEntityChangesRelationship, DatabaseFakeDataRelationship, Property {
   columnDataType?: string;
 
   onDelete?: string;
@@ -52,6 +48,8 @@ export interface Relationship extends BaseEntityChangesRelationship, DatabaseRel
 
   unique?: boolean;
 
+  /** The id of the row of the other entity each fake data row references, none past the rows the other entity loads. */
+  liquibaseFakeDataReferences?: unknown[];
   /** The name of the foreign key constraint of a relationship written in the table of the entity. */
   liquibaseForeignKeyName?: string;
   /** The names of the unique constraints of a one-to-one relationship, by the column name of the id field it references. */
@@ -82,11 +80,13 @@ export type Field = BaseEntityChangesField &
   };
 
 export interface Entity<F extends Field = Field, R extends Relationship = Relationship>
-  extends BaseEntityChangesEntity<F, R>, JavaEntity<F, R>, DatabaseEntity<F, R> {
+  extends BaseEntityChangesEntity<F, R>, JavaEntity<F, R>, DatabaseFakeDataEntity<F, R> {
   anyRelationshipIsOwnerSide: boolean;
   /** The remarks attribute of the table, with a leading space, empty without documentation. */
   liquibaseRemarksAttribute?: string;
+  /** The rows of databaseFakeData, written as the values of a CSV. */
   liquibaseFakeData: Record<string, any>[];
+  /** @deprecated use databaseFakeDataCount */
   fakeDataCount: number;
 }
 
