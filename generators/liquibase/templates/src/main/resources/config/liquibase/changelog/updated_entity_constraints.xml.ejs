@@ -44,7 +44,7 @@
   <%_ } _%>
     </changeSet>
 <%_ } _%>
-<%_ if (removedDefaultValueFields && removedDefaultValueFields.length) { _%>
+<%_ if (removedDefaultValueFields?.length) { _%>
     <!--
         Removed the default value for the fields for entity <%- entityClass %>.
     -->
@@ -56,7 +56,7 @@
   <%_ } _%>
     </changeSet>
 <%_ } _%>
-<%_ if (addedDefaultValueFields && addedDefaultValueFields.length) { _%>
+<%_ if (addedDefaultValueFields?.length) { _%>
     <!--
         Added the default value for the fields for entity <%- entityClass %>.
     -->
@@ -92,7 +92,7 @@
   <%_ } _%>
     </changeSet>
 <%_ } _%>
-<%_ if (addedRelationships && addedRelationships.length) { _%>
+<%_ if (addedRelationships?.length) { _%>
 
     <!--
         Added the relationship constraints for entity <%- entityClass %>.

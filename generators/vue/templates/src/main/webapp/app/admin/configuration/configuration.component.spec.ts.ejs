@@ -24,6 +24,7 @@ import axios from 'axios';
 import { configurationEndpoints, toConfiguration } from '@/shared/jhipster/configuration';
 import { type ConfigurationSection } from '@/shared/jhipster/configuration.model';
 import JhiSortHeader from '@/components/jhi-sort-header.vue';
+import { alertServiceKey } from '@/shared/alert/alert.service';
 
 import Configuration from './configuration.vue';
 
@@ -50,6 +51,8 @@ const axiosStub = {
   get: vi.spyOn(axios, 'get'),
 };
 
+const alertService = { showHttpError: vi.fn() };
+
 describe('Configuration Component', () => {
   let configuration: ConfigurationComponentType;
 
@@ -58,6 +61,7 @@ describe('Configuration Component', () => {
     axiosStub.get.mockImplementation(respond);
     const wrapper = shallowMount(Configuration, {
       global: {
+        provide: { [alertServiceKey as symbol]: alertService },
         stubs: {
           'jhi-sort-header': JhiSortHeader,
           'font-awesome-icon': true,
@@ -83,6 +87,21 @@ describe('Configuration Component', () => {
         expect(axiosStub.get).toHaveBeenCalledWith(endpoint);
       }
     });
+
+    it('should keep the configuration when it fails to load', async () => {
+      // GIVEN
+      await flushPromises();
+      alertService.showHttpError.mockClear();
+      axiosStub.get.mockRejectedValue(Object.assign(new Error('failed'), { response: { status: 500 } }));
+
+      // WHEN
+      configuration.init();
+      await flushPromises();
+
+      // THEN
+      expect(configuration.allSections).toEqual(sections);
+      expect(alertService.showHttpError).toHaveBeenCalledWith({ status: 500 });
+    });
   });
 
   describe('changeOrder function', () => {
@@ -106,7 +125,12 @@ describe('Configuration view', () => {
     vi.mocked(toConfiguration).mockReturnValue(sections);
     vi.spyOn(axios, 'get').mockImplementation(respond);
     const [{ key }] = sections[0].rows;
-    const wrapper = shallowMount(Configuration, { global: { stubs: { 'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true } } });
+    const wrapper = shallowMount(Configuration, {
+      global: {
+        provide: { [alertServiceKey as symbol]: alertService },
+        stubs: { 'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true },
+      },
+    });
     await flushPromises();
 
     // WHEN

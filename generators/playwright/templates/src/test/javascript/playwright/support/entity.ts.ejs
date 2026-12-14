@@ -41,6 +41,12 @@ export const entityConfirmDeleteButtonSelector = '[data-cy="entityConfirmDeleteB
 // End Specific Selector Attributes
 // ***********************************************
 
+/** How to select an instance at the select of a relationship: a collection or not, and the field of the instance the options show. */
+export interface SelectOptions {
+  collection?: boolean;
+  field?: string;
+}
+
 const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
 
 export class EntityHelper {

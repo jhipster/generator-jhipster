@@ -80,7 +80,7 @@ public class <%- dtoClass %> implements Serializable {
   <%_ } _%>
   <%_ const field = property.fieldName ? property : undefined;
       const relationship = property.relationshipName ? property : undefined;
-      const required = field && field.fieldValidate && field.fieldValidationRequired;
+      const required = field?.fieldValidate && field.fieldValidationRequired;
   _%>
   <%_ if (field) { _%>
     <%_ if (property.fieldValidate) { _%>

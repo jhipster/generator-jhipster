@@ -41,6 +41,7 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:liquibase:changelog-objects',
   'jhipster:liquibase:entity-changes',
   'jhipster:base-application:database-changelogs',
+  'jhipster:base-application:database-fake-data',
 ];
 
 const changelogDir = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog`;
