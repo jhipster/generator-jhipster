@@ -18,7 +18,7 @@
  */
 import assert from 'node:assert';
 
-import { type FileTransformRecord, createParallelFileTransform } from '@yeoman/conflicter/commit';
+import { type FileTransformRecord, createFileTransform } from '@yeoman/conflicter/commit';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 
 import { escapeRegExp, kebabCase } from '../../../lib/utils/string-utils.ts';
@@ -405,7 +405,7 @@ export const createNeedleTransform = ({
   filter,
   record,
 }: { filter?: (file: MemFsEditorFile) => boolean; record?: FileTransformRecord } = {}) =>
-  createParallelFileTransform<MemFsEditorFile>(
+  createFileTransform<MemFsEditorFile>(
     'needles',
     file => {
       let contentAsString = file.contents!.toString();

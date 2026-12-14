@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { type FileTransformRecord, createParallelFileTransform } from '@yeoman/conflicter/commit';
+import { type FileTransformRecord, createFileTransform } from '@yeoman/conflicter/commit';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 import { Minimatch } from 'minimatch';
 import sortKeys from 'sort-keys';
@@ -29,7 +29,7 @@ export default function createSortConfigFilesTransform(
   { record }: { record?: FileTransformRecord } = {},
 ) {
   const minimatch = new Minimatch(pattern);
-  return createParallelFileTransform<MemFsEditorFile>(
+  return createFileTransform<MemFsEditorFile>(
     'sort-config-files',
     file => {
       file.contents = sortJsonFileContent(file.contents!);

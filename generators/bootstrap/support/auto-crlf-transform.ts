@@ -19,7 +19,7 @@
 import { isUtf8 } from 'node:buffer';
 import { createReadStream } from 'node:fs';
 
-import { type FileTransformRecord, createParallelFileTransform } from '@yeoman/conflicter/commit';
+import { type FileTransformRecord, createFileTransform } from '@yeoman/conflicter/commit';
 import { isBinary } from '@yeoman/file-util';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 import { simpleGit } from 'simple-git';
@@ -57,7 +57,7 @@ export function detectCrLf(filePath: string): Promise<boolean | undefined> {
 const isUtf8Text = (contents: Buffer): boolean => isUtf8(contents) && !contents.includes(0);
 
 const autoCrlfTransform = async ({ record }: { baseDir?: string; record?: FileTransformRecord } = {}) => {
-  return createParallelFileTransform<MemFsEditorFile>(
+  return createFileTransform<MemFsEditorFile>(
     'auto-crlf',
     async file => {
       // The generator that wrote the file registered the repository root as `gitRoot` metadata, trust it.

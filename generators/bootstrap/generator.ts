@@ -20,7 +20,7 @@ import { readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { createConflicterTransform, createYoResolveTransform, forceYoFiles } from '@yeoman/conflicter';
-import { createCommitTransform, createParallelFileTransform } from '@yeoman/conflicter/commit';
+import { createCommitTransform, createFileTransform } from '@yeoman/conflicter/commit';
 import { zipSync } from 'fflate';
 import type { FileTransform, PipelineOptions } from 'mem-fs';
 import type { MemFsEditorFile, VinylMemFsEditorFile } from 'mem-fs-editor';
@@ -298,7 +298,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
    */
   private createExportTransform(entries: Record<string, Uint8Array>): FileTransform<MemFsEditorFile> {
     const root = this.destinationPath();
-    return createParallelFileTransform<MemFsEditorFile>(
+    return createFileTransform<MemFsEditorFile>(
       'export',
       file => {
         const entry = this.exportEntryName(root, file.path);
@@ -374,7 +374,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
 
     // Holds back the files that are not pending, which the commit has nothing to do with.
     const createPendingFilesFilter = () =>
-      createParallelFileTransform<MemFsEditorFile>('pending-files', file => isFilePending(file), { modifiedOnly: false });
+      createFileTransform<MemFsEditorFile>('pending-files', file => isFilePending(file), { modifiedOnly: false });
 
     const createTransformStreams = async () => {
       const transformStreams: FileTransform<MemFsEditorFile>[] = [];
@@ -425,7 +425,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
         transformStreams.push(
           createConflicterTransform(this.env.adapter, { ...this.env.conflicterOptions, customizeActions }),
           // The commit removes the files of the deletions the conflicter didn't skip, collect their legacy folders.
-          createParallelFileTransform<MemFsEditorFile>(
+          createFileTransform<MemFsEditorFile>(
             'legacy-folders',
             file => {
               const { legacyFolder } = (file.editorMetadata ?? {}) as EditorMetadata;
