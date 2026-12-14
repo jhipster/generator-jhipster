@@ -62,7 +62,9 @@ import { computed, inject, onMounted, ref } from 'vue';
 <%_ if (enableTranslation) { _%>
 import { useI18n } from 'vue-i18n';
 <%_ } _%>
+import { type AxiosError } from 'axios';
 
+import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
 import { orderAndFilterBy } from '@/utils';
 import { type ConfigurationSection } from '@/shared/jhipster/configuration.model';
 import { type Label } from '@/shared/jhipster/label';
@@ -75,6 +77,7 @@ defineOptions({ name: '<%- jhiPrefixCapitalized %>Configuration' });
 const { t: t$, te } = useI18n();
 <%_ } _%>
 const configurationService = inject(configurationServiceKey, () => new ConfigurationService(), true);
+const alertService = inject(alertServiceKey, () => useAlertService(), true);
 
 <%_ if (enableTranslation) { _%>
 const labelText = ({ text, translationKey }: Label): string => (translationKey && te(translationKey) ? t$(translationKey) : text);
@@ -100,7 +103,9 @@ const init = (): void => {
     .then(res => {
       allSections.value = res;
     })
-    .catch(() => undefined);
+    .catch((error: AxiosError) => {
+      alertService.showHttpError(error.response);
+    });
 };
 
 const changeOrder = (prop: string): void => {

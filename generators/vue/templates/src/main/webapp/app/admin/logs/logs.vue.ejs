@@ -75,7 +75,9 @@ import { computed, inject, onMounted, ref } from 'vue';
 <%_ if (enableTranslation) { _%>
 import { useI18n } from 'vue-i18n';
 <%_ } _%>
+import { type AxiosError } from 'axios';
 
+import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
 import { orderAndFilterBy } from '@/utils';
 import { type Level, type Log } from '@/shared/jhipster/logs.model';
 
@@ -87,6 +89,7 @@ defineOptions({ name: '<%- jhiPrefixCapitalized %>Logs' });
 const { t: t$ } = useI18n();
 <%_ } _%>
 const logsService = inject(logsServiceKey, () => new LogsService(), true);
+const alertService = inject(alertServiceKey, () => useAlertService(), true);
 
 const loggers = ref<Log[]>([]);
 const filtered = ref('');
@@ -106,7 +109,9 @@ const init = (): void => {
     .then(found => {
       loggers.value = found;
     })
-    .catch(() => undefined);
+    .catch((error: AxiosError) => {
+      alertService.showHttpError(error.response);
+    });
 };
 const updateLevel = (name: string, level: Level): void => {
   logsService
@@ -114,7 +119,9 @@ const updateLevel = (name: string, level: Level): void => {
     .then(() => {
       init();
     })
-    .catch(() => undefined);
+    .catch((error: AxiosError) => {
+      alertService.showHttpError(error.response);
+    });
 };
 const changeOrder = (prop: string): void => {
   orderProp.value = prop;
