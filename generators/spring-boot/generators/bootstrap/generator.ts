@@ -22,7 +22,7 @@ import uniqBy from 'lodash-es/uniqBy.js';
 
 import { getEntityDerivedPropertyMutations } from '../../../../lib/command/mutations.ts';
 import type { FieldType } from '../../../../lib/jhipster/field-types.ts';
-import { fieldTypes } from '../../../../lib/jhipster/index.ts';
+import { fieldTypes, validations } from '../../../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../../../lib/utils/object.ts';
 import databaseData from '../../../base-application/generators/database-bootstrap/support/database-data.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
@@ -42,6 +42,7 @@ import command from '../../command.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
 
 const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
+const { REQUIRED } = validations.Validations;
 
 export default class BootstrapGenerator extends SpringBootApplicationGenerator {
   async beforeQueue() {
@@ -259,6 +260,17 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           );
           // Disable update form.
           field.readonly = true;
+        }
+      },
+      prepareRestReadonly({ entity, field }) {
+        // The content type of a blob is readonly like its blob.
+        const { contentTypeOf } = field as { contentTypeOf?: string };
+        const readonly = contentTypeOf ? entity.fields.find(other => other.fieldName === contentTypeOf)?.readonly : field.readonly;
+        mutateDefaults(field, {
+          restReadonly: Boolean(readonly) && !field.id && !field.autoGenerate && !field.transient && !field.mapstructExpression,
+        });
+        if (field.restReadonly && field.fieldValidateRules?.includes(REQUIRED)) {
+          throw new Error(`The REST API can't create the readonly field ${field.fieldName} of ${entity.name}, so it can't be required`);
         }
       },
       prepareFilters({ field }) {

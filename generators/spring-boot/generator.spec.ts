@@ -117,6 +117,44 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with readonly fields', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          fields: [
+            { fieldName: 'title', fieldType: 'String' },
+            { fieldName: 'isbn', fieldType: 'String', options: { readonly: true } },
+            { fieldName: 'cover', fieldType: 'ImageBlob', options: { readonly: true } },
+            { fieldName: 'note', fieldType: 'String', options: { readonly: true, transient: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should keep the readonly fields and the content type of a readonly blob out of the writes of the REST API', () => {
+      const restReadonly = Object.fromEntries(
+        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { restReadonly?: boolean }).restReadonly]),
+      );
+      expect(restReadonly).toEqual({ id: false, title: false, isbn: true, cover: true, coverContentType: true, note: false });
+    });
+  });
+
+  describe('with a required readonly field', () => {
+    it('should reject it, as the REST API does not create it', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'Book',
+            changelogDate: '20220129025420',
+            fields: [{ fieldName: 'isbn', fieldType: 'String', fieldValidateRules: ['required'], options: { readonly: true } }],
+          },
+        ]),
+      ).rejects.toThrow("The REST API can't create the readonly field isbn of Book, so it can't be required");
+    });
+  });
+
   describe('with a field of a pattern of two values', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
