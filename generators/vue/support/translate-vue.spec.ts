@@ -141,6 +141,7 @@ getWebappTranslation('msg', { exp: '{{ foo }}', num: 1, str: 'a' })
         'global.path': String.raw`C:\temp`,
         'entity.validation.min': 'This field should be at least {{ min }}.',
         'foo.created': `Foo {{ param }} bilan qo\`shildi, \${param}`,
+        'global.two': '{{ first }} {{ second }}',
       };
       const getTranslation: GetWebappTranslationCallback = (key, data) =>
         translations[key].replace(/{{\s*(\w+)\s*}}/g, (_placeholder, name: string) => String(data?.[name]));
@@ -173,6 +174,26 @@ getWebappTranslation('msg', { exp: '{{ foo }}', num: 1, str: 'a' })
             content: "t$('foo.created', { param: id }).toString()",
           }),
         ).toBe(`\`Foo \${id} bilan qo\\\`shildi, \\\${param}\``);
+      });
+
+      it('should escape an interpolated string for a string', () => {
+        expect(
+          replaceTranslations({
+            type: 'ts',
+            getWebappTranslation: getTranslation,
+            content: String.raw`t$('entity.validation.min', { min: "l'été C:\\x" }).toString()`,
+          }),
+        ).toBe(String.raw`'This field should be at least l\'été C:\\x.'`);
+      });
+
+      it('should escape an interpolated string for a template literal', () => {
+        expect(
+          replaceTranslations({
+            type: 'ts',
+            getWebappTranslation: getTranslation,
+            content: "t$('global.two', { first: id, second: 'it\\'s `x`' }).toString()",
+          }),
+        ).toBe(`\`\${id} it's \\\`x\\\`\``);
       });
     });
   });

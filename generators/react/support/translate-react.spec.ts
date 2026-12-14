@@ -117,8 +117,8 @@ translate('global', { pattern: '^[a-z$&{|}~]+$' })
 
         it('should write the quotes of an interpolated string for a double quoted translation', () => {
           const body = String.raw`translate('global', { pattern: '^[a-z\'"]+$' })`;
-          // The translation of the spec is the data as JSON, whose quotes are escaped like any text of a translation.
-          expect(replaceReactTranslations(body, extension)).toBe(String.raw`"global-{\"pattern\":\"^[a-z'\"]+$\"}-translated-value-0"`);
+          // The translation of the spec is the data as JSON, its backslashes and quotes escaped like any text of a translation.
+          expect(replaceReactTranslations(body, extension)).toBe(String.raw`"global-{\"pattern\":\"^[a-z'\\\"]+$\"}-translated-value-0"`);
         });
 
         it('should replace wrapped translate function with interpolation - snapshot', () => {
@@ -173,6 +173,18 @@ translate('global', { pattern: '^[a-z$&{|}~]+$' })
             expect(
               replaceTranslations(`<Translate contentKey="global.item-count" interpolate={{ first, second, total }}>Count</Translate>`),
             ).toBe('Showing {first} - {second} of {total} items.');
+          });
+
+          it('should write an interpolated string in a JSX attribute as text, its double quote as an entity', () => {
+            expect(replaceTranslations(String.raw`<TextField label={translate('entity.validation.min', { min: 'a "b" C:\\x' })} />`)).toBe(
+              String.raw`<TextField label="This field should be at least a &quot;b&quot; C:\x." />`,
+            );
+          });
+
+          it('should escape an interpolated string for a string', () => {
+            expect(replaceTranslations(String.raw`message: translate('entity.validation.min', { min: 'it\'s "x" C:\\x' })`)).toBe(
+              String.raw`message: "This field should be at least it's \"x\" C:\\x."`,
+            );
           });
         });
 

@@ -21,7 +21,13 @@ import type { MemFsEditorFile } from 'mem-fs-editor';
 import { Minimatch } from 'minimatch';
 
 import type { GetWebappTranslationCallback } from '../../client/translation.ts';
-import { type TranslationLiteral, parseInterpolatedNumber, translateLiteral } from '../../languages/support/index.ts';
+import {
+  type InterpolatedText,
+  type TranslationLiteral,
+  parseInterpolatedNumber,
+  translateLiteral,
+  unescapeStringLiteral,
+} from '../../languages/support/index.ts';
 
 const TRANSLATE_IMPORT_1 = /import { ?[Tt]ranslate(?:, ?[Tt]ranslate)? ?} from '(?:react-jhipster|app\/shared\/language\/translate)';?/
   .source; // Translate imports
@@ -40,7 +46,7 @@ const TRANSLATE_TAG = String.raw`<Translate\s*(?:(?:${COMPONENT_ATTRIBUTE}|${INT
 type Options = {
   keyPattern?: string;
   interpolatePattern?: string;
-  /** The literal the translation is written as, the strings it interpolates being written for double quotes. */
+  /** The literal the translation is written as. */
   literal?: Extract<TranslationLiteral, '"' | 'attribute'>;
   escapeHtml?: boolean;
 };
@@ -70,23 +76,21 @@ const replaceTranslationKeysWithText = (
       interpolate = interpolateMatch?.groups?.interpolate;
     }
 
-    let data: Record<string, number | string> | undefined;
+    let data: Record<string, InterpolatedText | number | string> | undefined;
     if (interpolate) {
       const interpolateMatches = interpolate.matchAll(/(?<field>[^{\s:,}]+)(?::\s*(?<value>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|[^,}]+))?/g);
       data = {};
       for (const interpolateMatch of interpolateMatches) {
         const field = interpolateMatch?.groups?.field;
         // A shorthand property interpolates the variable of its name.
-        let value: string | number = (interpolateMatch?.groups?.value ?? field!).trim();
+        let value: InterpolatedText | number | string = (interpolateMatch?.groups?.value ?? field!).trim();
         const number = parseInterpolatedNumber(value);
         if (number !== undefined) {
           value = number;
         } else if (/^'.*'$/.test(value) || /^".*"$/.test(value)) {
-          // extract string value, the translation is written in double quotes
-          value = value.slice(1, -1).replaceAll(String.raw`\'`, "'");
-          if (literal) {
-            value = value.replace(/(?<!\\)"/g, String.raw`\"`);
-          }
+          // The text of a string is escaped with the translation, for the literal it is written in.
+          const text = unescapeStringLiteral(value.slice(1, -1));
+          value = literal ? { text } : text;
         } else {
           // wrap expression
           value = `{${value}}`;
