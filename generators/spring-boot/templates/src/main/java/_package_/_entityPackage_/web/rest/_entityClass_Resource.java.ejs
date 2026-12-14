@@ -34,7 +34,7 @@ _%>
 <%_ for (const { classPath } of injectVariables) { _%>
 import <%- classPath %>;
 <%_ } _%>
-<%_ if (!dtoMapstruct || serviceNo || !paginationNo || (!reactive && restReadonlyFields.length > 0)) { _%>
+<%_ if (!dtoMapstruct || serviceNo || !paginationNo || (!reactive && !readOnly && updatableEntity && restReadonlyFields.length > 0)) { _%>
 import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
 <%_ } _%>
 <%_ if (!paginationNo && entityAbsolutePackage !== packageName) { _%>

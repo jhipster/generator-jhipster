@@ -155,6 +155,24 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a required readonly field of a read only entity', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          readOnly: true,
+          fields: [{ fieldName: 'isbn', fieldType: 'String', fieldValidateRules: ['required'], options: { readonly: true } }],
+        },
+      ]);
+    });
+
+    it('should accept it, as the REST API has no create', () => {
+      const isbn = runResult.entities!.Book.fields!.find(field => field.fieldName === 'isbn') as { restReadonly?: boolean };
+      expect(isbn.restReadonly).toBe(true);
+    });
+  });
+
   describe('with a field of a pattern of two values', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [

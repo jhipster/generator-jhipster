@@ -79,7 +79,8 @@ export type Field = ServerField &
     autoGenerateByRepository?: boolean;
     /**
      * The REST API reads the field, but writes it neither at create nor at update: the other code of the application sets
-     * it. The readonly fields that are not ids, generated or transient, with the content type of a readonly blob.
+     * it. The readonly fields that are not ids, generated or transient, with the content type of a readonly blob, but in
+     * a built-in entity.
      */
     restReadonly?: boolean;
 
