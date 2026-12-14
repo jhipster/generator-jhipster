@@ -27,7 +27,7 @@
   <%_ const { fieldName, fieldNameHumanized, fieldType, fieldTypeBlobContent, contentTypeFieldName } = field; _%>
 
             <% if (field.autoGenerate) { %>@if (editForm.<%- field.fieldName %>().value() !== <%- field.fieldTypeNumeric || field.fieldTypeBoolean ? 'null' : "''" %>) {<% } %>
-                <% if (field.fieldTypeBinary && !field.blobContentTypeText || field.fieldValidate) { %>@let <%- fieldName %>Ref = editForm.<%- fieldName %>();<% } %>
+                <% if (field.fieldTypeBinary && !field.blobContentTypeText || field.fieldValidate || field.formRequired) { %>@let <%- fieldName %>Ref = editForm.<%- fieldName %>();<% } %>
   <%_ const documentationTooltip = enableTranslation ? ` [ngbTooltip]="'${i18nKeyPrefix}.help.${fieldName}' | translate"` : ` ngbTooltip="${field.documentation}"`; _%>
   <%_ const labelTooltip = field.documentation ? documentationTooltip : ''; _%>
                 <div class="mb-3<%- field.fieldTypeBoolean ? ' form-check' : '' %>">
@@ -106,10 +106,10 @@
   <%_ if (field.angularShowsServerError) { _%>
                 <<%- jhiPrefixDashed %>-server-error [field]="editForm.<%- fieldName %>" />
   <%_ } _%>
-  <%_ if (field.fieldValidate) { _%>
+  <%_ if (field.fieldValidate || field.formRequired) { _%>
                 @if (<%- fieldName %>Ref.invalid() && (<%- fieldName %>Ref.dirty() || <%- fieldName %>Ref.touched())) {
                     <div>
-    <%_ if (field.fieldValidationRequired) { _%>
+    <%_ if (field.fieldValidationRequired || field.formRequired) { _%>
                     @if (<%- fieldName %>Ref.getError('required')) {
                         <small class="form-text text-danger">__jhiTranslateTag__('entity.validation.required')</small>
                     }

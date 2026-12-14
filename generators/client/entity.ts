@@ -39,6 +39,11 @@ type ClientAddedFieldProperties = {
   restDomainNullable?: boolean;
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
+  /**
+   * The update form requires a value of the field: a required field but a boolean, which is false unchecked, and an id the
+   * application does not generate.
+   */
+  formRequired: boolean;
 };
 
 const htmlInputTypeForTsType: Record<string, string> = {
@@ -62,6 +67,8 @@ export const mutateField = {
     }
     return htmlInputTypeForTsType[tsType] ?? 'text';
   },
+  formRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
+    Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
 
   // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedFieldProperties>;

@@ -46,7 +46,7 @@
     if (fields.some(field => field.fieldValidationMin)) signalFormsImports.push('min');
     if (fields.some(field => field.fieldValidationMinLength)) signalFormsImports.push('minLength');
     if (fields.some(field => field.fieldValidationPattern)) signalFormsImports.push('pattern');
-    if (fields.some(field => (field.fieldValidationRequired && !field.fieldTypeBoolean) || (field.id && !field.autoGenerate)) || formRelationships.some(relationship => !relationship.collection && relationship.relationshipRequired)) signalFormsImports.push('required');
+    if (fields.some(field => field.formRequired) || formRelationships.some(relationship => !relationship.collection && relationship.relationshipRequired)) signalFormsImports.push('required');
     // The blobs of a file with a size to validate, the one of its bytes.
     const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
     if (sizedFileFields.length > 0) signalFormsImports.push('validate');
@@ -164,7 +164,7 @@ export class <%- entityAngularName %>FormService {
   <%_ } else if (field.readonly) { _%>
         readonly(path.<%- fieldName %>);
   <%_ } _%>
-  <%_ if ((field.fieldValidationRequired && !field.fieldTypeBoolean) || (field.id && !field.autoGenerate)) { _%>
+  <%_ if (field.formRequired) { _%>
         required(path.<%- fieldName %>);
   <%_ } _%>
   <%_ if (field.fieldValidationEmail) { _%>
