@@ -127,14 +127,8 @@ describe(`generator - ${generator}`, () => {
       ).conflicterHistory?.at(-1)?.passes;
 
     it('should record the passes of the commit transforms', () => {
-      expect(getCommittedPasses('file.txt')).toEqual([
-        { name: 'pending-files', changed: false },
-        { name: 'needles', changed: true },
-      ]);
-      expect(getCommittedPasses('.yo-rc.json')).toEqual([
-        { name: 'pending-files', changed: false },
-        { name: 'sort-config-files', changed: false },
-      ]);
+      expect(getCommittedPasses('file.txt')).toEqual([{ name: 'needles', changed: true }]);
+      expect(getCommittedPasses('.yo-rc.json')).toEqual([{ name: 'sort-config-files', changed: false }]);
     });
   });
 

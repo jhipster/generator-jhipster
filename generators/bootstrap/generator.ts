@@ -336,7 +336,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
     const { autoCrlf = isWin32, devBlueprintEnabled, skipYoResolve } = this.options;
     const pipelineOptions: GeneratorPipelineOptions = {
       refresh: false,
-      // Let pending files pass through.
+      // Every file passes through, the transforms of the commit act on the pending ones only.
       pendingFiles: false,
       ...options,
       // Disable progress since it blocks stdin.
@@ -380,13 +380,6 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
     const conflicter = new Conflicter(this.env.adapter, { ...conflicterOptions, customizeActions });
     // The options of the conflicter for the file transforms of the commit, like how they record their pass in the file state.
     const fileTransformOptions = conflicter.getTransformOptions();
-
-    // Holds back the files that are not pending, which the commit has nothing to do with.
-    const createPendingFilesFilter = () =>
-      createFileTransform<MemFsEditorFile>('pending-files', file => isFilePending(file), {
-        ...fileTransformOptions,
-        modifiedOnly: false,
-      });
 
     const createTransformStreams = async () => {
       const transformStreams: FileTransform<MemFsEditorFile>[] = [];
@@ -445,7 +438,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
                 legacyFolders.add(legacyFolder);
               }
             },
-            { ...fileTransformOptions, modifiedOnly: false, filter: file => isFileStateDeleted(file) },
+            { ...fileTransformOptions, modifiedOnly: false, filter: file => isFileStateDeleted(file) && isFilePending(file) },
           ),
           createCommitTransform(),
         );
@@ -462,19 +455,11 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
           filter: file => isGitConfigFilePath(file.path),
         },
         ...transforms,
-        // Filter out pending files.
-        createPendingFilesFilter(),
         ...(await createTransformStreams()),
       );
     }
 
-    await this.pipeline(
-      pipelineOptions,
-      ...transforms,
-      // Filter out pending files.
-      createPendingFilesFilter(),
-      ...(await createTransformStreams()),
-    );
+    await this.pipeline(pipelineOptions, ...transforms, ...(await createTransformStreams()));
     if (diskMode) {
       for (const legacyFolder of legacyFolders) {
         await removeEmptyFolders(legacyFolder);
