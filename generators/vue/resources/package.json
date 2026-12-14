@@ -33,7 +33,7 @@
     "@stylistic/eslint-plugin": "6.1.0",
     "@tsconfig/node24": "24.0.6",
     "@types/js-cookie": "3.0.6",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@types/sockjs-client": "1.5.4",
     "@vitejs/plugin-vue": "6.1.1",
     "@vitest/eslint-plugin": "1.6.28",
