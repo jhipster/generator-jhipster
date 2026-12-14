@@ -499,15 +499,25 @@ _%>
     }
 
     private HttpHeaders buildHeaders(Throwable err) {
-        return err instanceof BadRequestAlertException badRequestAlertException
-            ? HeaderUtil.createFailureAlert(
-                  applicationName,
-                  true,
-                  badRequestAlertException.getEntityName(),
-                  badRequestAlertException.getErrorKey(),
-                  badRequestAlertException.getMessage()
-              )
-            : null;
+        if (err instanceof BadRequestAlertException badRequestAlertException) {
+            return HeaderUtil.createFailureAlert(
+                applicationName,
+                true,
+                badRequestAlertException.getEntityName(),
+                badRequestAlertException.getErrorKey(),
+                badRequestAlertException.getMessage()
+            );
+        }
+        if (err instanceof NotFoundAlertException notFoundAlertException) {
+            return HeaderUtil.createFailureAlert(
+                applicationName,
+                true,
+                notFoundAlertException.getEntityName(),
+                notFoundAlertException.getErrorKey(),
+                notFoundAlertException.getMessage()
+            );
+        }
+        return null;
     }
 <%_ if (reactive) { _%>
     private HttpHeaders updateContentType(HttpHeaders headers) {

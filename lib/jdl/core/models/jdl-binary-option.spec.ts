@@ -268,5 +268,14 @@ describe('jdl - JDLBinaryOption', () => {
       });
       expect(option.toString()).toBe(`paginate * with ${binaryOptions.Values.pagination.PAGINATION}`);
     });
+
+    it('should quote a value that is not a name', () => {
+      option = new JDLBinaryOption({
+        name: binaryOptions.Options.CLIENT_ROOT_FOLDER,
+        value: String.raw`../sh"ared\x`,
+        entityNames: ['A'],
+      });
+      expect(option.toString()).toBe(String.raw`clientRootFolder A with "../sh\"ared\\x"`);
+    });
   });
 });

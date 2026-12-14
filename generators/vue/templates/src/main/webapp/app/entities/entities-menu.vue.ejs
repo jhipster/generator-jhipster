@@ -1,27 +1,27 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
 <template>
   <div>
-<%_ for (entity of entities.filter(entity => !entity.embedded && !entity.adminEntity)) { _%>
-    <b-dropdown-item to="/<%- entity.entityPage %>">
-      <font-awesome-icon icon="asterisk" />
-      <span>{{ t$('global.menu.entities.<%- entity.entityTranslationKeyMenu %>') }}</span>
-    </b-dropdown-item>
-<%_ } _%>
     <!-- jhipster-needle-add-entity-to-menu - JHipster will add entities to the menu here -->
   </div>
 </template>
 
 <script setup lang="ts">
-<%_ if (enableTranslation) { _%>
-import { useI18n } from 'vue-i18n';
-
-<%_ } _%>
 defineOptions({ name: 'EntitiesMenu' });
-<%_ if (enableTranslation) { _%>
-
-  <%_ if (!entities.some(entity => !entity.embedded && !entity.adminEntity)) { _%>
-// The entities the needle adds to the menu translate with it.
-// eslint-disable-next-line no-unused-vars
-  <%_ } _%>
-const { t: t$ } = useI18n();
-<%_ } _%>
 </script>

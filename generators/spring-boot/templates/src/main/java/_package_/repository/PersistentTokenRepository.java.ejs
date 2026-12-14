@@ -38,8 +38,6 @@ import <%- packageName %>.domain.PersistentToken;
 import <%- user.entityAbsoluteClass %>;
 <%_ if (!databaseTypeCassandra) { _%>
 import java.time.LocalDate;
-<%_ } _%>
-<%_ if (!databaseTypeCassandra) { _%>
 import <%- springBootBaseRepositoryImport %>;
 <%_ } _%>
 <%_ if (databaseTypeCassandra) { _%>

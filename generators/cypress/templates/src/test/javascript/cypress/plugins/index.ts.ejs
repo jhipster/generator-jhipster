@@ -126,8 +126,7 @@ export default <%- cypressCoverage ? 'async ' : '' %>(on: Cypress.PluginEvents, 
 
         const errors: string[] = [];
         const results: string[] = [];
-        for (const [key, threshold] of Object.entries(thresholds)) {
-          if (!VALID_CATEGORIES.has(key)) continue;
+        for (const [key, threshold] of Object.entries(thresholds).filter(([category]) => VALID_CATEGORIES.has(category))) {
           const score = (lhr.categories[key]?.score ?? 0) * 100;
           if (threshold > score) {
             errors.push(`${key} record is ${score} and is under the ${threshold} threshold`);

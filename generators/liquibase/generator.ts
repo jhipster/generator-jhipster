@@ -16,9 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import min from 'lodash-es/min.js';
 
-import { fieldTypes } from '../../lib/jhipster/index.ts';
 import type { EntityAll } from '../../lib/types/application-all.d.ts';
 import { mutateData, mutateDefaults } from '../../lib/utils/object.ts';
 import { escape } from '../../lib/utils/string-utils.ts';
@@ -28,16 +26,16 @@ import {
 } from '../base-application/entity.ts';
 import { getJdbcUrl } from '../base-application/generators/database-bootstrap/support/database-url.ts';
 import { getFKConstraintName, getUXConstraintName } from '../base-application/generators/database-bootstrap/support/index.ts';
+import type DatabaseFakeDataGenerator from '../base-application/generators/database-fake-data/generator.ts';
+import { DEFAULT_FAKE_DATA_ROWS } from '../base-application/generators/database-fake-data/generator.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import {
   formatEntitySample,
-  generateEntitySamples,
   prepareCommonFieldForTemplates,
   prepareEntity,
   prepareEntityPrimaryKeyForTemplates,
   prepareRelationship,
 } from '../base-application/support/index.ts';
-import type { DerivedField } from '../base-application/types.ts';
 import type { BaseChangelogData } from '../base-entity-changes/types.ts';
 import { mutateField as commonMutateField } from '../common/entity.ts';
 import type { Field as CommonField } from '../common/types.ts';
@@ -83,10 +81,6 @@ import type {
   Source as LiquibaseSource,
 } from './types.ts';
 
-const {
-  CommonDBTypes: { LONG: TYPE_LONG, INTEGER: TYPE_INTEGER },
-} = fieldTypes;
-
 /** The columns of the TextBlob fields of an entity. */
 const textBlobColumns = (entity: LiquibaseEntity): string[] =>
   entity.fields.filter(field => !field.transient && field.fieldTypeBytes && field.blobContentTypeText).map(field => field.columnName!);
@@ -99,7 +93,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   LiquibaseSource
 > {
   #masterXml?: string;
-  numberOfRows!: number;
+  #fakeDataGenerator?: DatabaseFakeDataGenerator;
+  #numberOfRows?: number;
   databaseChangelogs: LiquibaseDatabaseChangelog[] = [];
   injectBuildTool = true;
   injectLogs = true;
@@ -111,6 +106,11 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
     await this.dependsOnBootstrap('java');
     await this.dependsOnBootstrap('server');
+    // The fake data rows the changelogs load.
+    this.#fakeDataGenerator = await this.dependsOnJHipster('jhipster:base-application:database-fake-data');
+    if (this.#numberOfRows !== undefined) {
+      this.#fakeDataGenerator.numberOfRows = this.#numberOfRows;
+    }
     // The changes of the entities, whose changelogs this generator writes, from the entity files or the changelog objects.
     await this.dependsOnJHipster(
       this.jhipsterConfigWithDefaults.liquibaseChangelogs === 'objects' ?
@@ -163,7 +163,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             });
           },
         });
-        this.numberOfRows = 30;
       },
       addNeedles({ source, application }) {
         source.addLiquibaseChangelog = changelog =>
@@ -256,6 +255,25 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
       postPrepareEntity,
+      prepareLiquibaseFakeData({ entity }) {
+        // The rows of the database fake data, written as the values of a CSV once drawn, from this priority on.
+        let liquibaseFakeData: LiquibaseEntity['liquibaseFakeData'] | undefined;
+        Object.defineProperty(entity, 'liquibaseFakeData', {
+          get: () => {
+            if (!liquibaseFakeData && entity.databaseFakeData) {
+              const fields = entity.fields.filter(field => !field.transient);
+              liquibaseFakeData = entity.databaseFakeData.map(row => formatEntitySample(fields, row, 'csv'));
+            }
+            return liquibaseFakeData;
+          },
+          set: (value: LiquibaseEntity['liquibaseFakeData']) => {
+            liquibaseFakeData = value;
+          },
+          enumerable: true,
+          configurable: true,
+        });
+        Object.defineProperty(entity, 'fakeDataCount', { get: () => entity.databaseFakeDataCount, enumerable: true, configurable: true });
+      },
       planTextBlobLargeObjectsColumns({ entity, entityName }) {
         // Keep the columns of the run that planned the migration, so a later rename of a field leaves its changelog as it was written.
         const annotations = entity.annotations ?? {};
@@ -276,6 +294,19 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
   get default() {
     return this.asDefaultTaskGroup({
+      prepareLiquibaseFakeDataReferences({ entities }) {
+        // The id of the row of the other entity each row references, none past the rows the other entity loads, and none
+        // of an entity without changelog, whose table no fake data fills.
+        for (const entity of entities.filter(entity => entity.databaseFakeData)) {
+          for (const relationship of entity.relationships.filter(relationship => relationship.databaseFakeDataRows)) {
+            const { otherEntity } = relationship;
+            const otherCount = otherEntity.skipDbChangelog ? 0 : (otherEntity.databaseFakeDataCount ?? 0);
+            relationship.liquibaseFakeDataReferences = relationship.databaseFakeDataRows!.map(row =>
+              row < otherCount ? otherEntity.liquibaseFakeData[row][otherEntity.primaryKey!.name] : undefined,
+            );
+          }
+        }
+      },
       calculateChangelogs({ application }) {
         const { entityChanges } = this.#entityChanges;
         if (!application.databaseTypeSql || this.options.skipDbChangelog) {
@@ -912,10 +943,14 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     { idRelationship = false }: { idRelationship?: boolean } = {},
   ) {
     const { entityTableName } = entity;
-    const { prodDatabaseType } = application as { prodDatabaseType: string };
+    const { prodDatabaseType, skipCheckLengthOfIdentifier } = application as {
+      prodDatabaseType: string;
+      skipCheckLengthOfIdentifier?: boolean;
+    };
     if (relationship.shouldWriteRelationship) {
       mutateDefaults(relationship, {
-        liquibaseForeignKeyName: () => this.getFKConstraintName(entityTableName, relationship.relationshipName, prodDatabaseType, false),
+        liquibaseForeignKeyName: () =>
+          this.getFKConstraintName(entityTableName, relationship.relationshipName, prodDatabaseType, false, skipCheckLengthOfIdentifier),
       });
     }
     if (
@@ -930,10 +965,31 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
           Object.fromEntries(
             [...new Set([...fields, ...(ownFields ?? [])])].map(idField => [
               idField.columnName,
-              this.getUXConstraintName(entityTableName, `${relationship.columnName}_${idField.columnName}`, prodDatabaseType, false),
+              this.getUXConstraintName(
+                entityTableName,
+                `${relationship.columnName}_${idField.columnName}`,
+                prodDatabaseType,
+                false,
+                skipCheckLengthOfIdentifier,
+              ),
             ]),
           ),
       });
+    }
+  }
+
+  /**
+   * The fake data rows generated for each entity.
+   * @deprecated set numberOfRows of the jhipster:base-application:database-fake-data generator, which prepares the rows.
+   */
+  get numberOfRows(): number {
+    return this.#fakeDataGenerator?.numberOfRows ?? this.#numberOfRows ?? DEFAULT_FAKE_DATA_ROWS;
+  }
+
+  set numberOfRows(numberOfRows: number) {
+    this.#numberOfRows = numberOfRows;
+    if (this.#fakeDataGenerator) {
+      this.#fakeDataGenerator.numberOfRows = numberOfRows;
     }
   }
 
@@ -981,53 +1037,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     } else {
       entityChanges.addedFields = databaseChangelog.addedFields.filter(field => !field.transient);
       entityChanges.removedFields = databaseChangelog.removedFields.filter(field => !field.transient);
-    }
-
-    const seed = `${entity.entityClass}-liquibase`;
-
-    entity.liquibaseFakeData = [];
-
-    // fakeDataCount must be limited to the size of required unique relationships.
-    Object.defineProperty(entity, 'fakeDataCount', {
-      get: () => {
-        const uniqueRelationships = entity.relationships.filter(rel => rel.unique && (rel.columnRequired || rel.id));
-        return min([entity.liquibaseFakeData.length, ...uniqueRelationships.map(rel => rel.otherEntity.fakeDataCount)]);
-      },
-      configurable: true,
-    });
-
-    const fields: LiquibaseField[] =
-      databaseChangelog.newEntity ?
-        // generate id fields first to improve reproducibility
-        [...entityChanges.fields.filter(f => f.id), ...entityChanges.fields.filter(f => !f.id)]
-      : [...entityChanges.allFields.filter(f => f.id), ...entityChanges.addedFields.filter(f => !f.id)];
-    const isDerived = (field: LiquibaseField) => 'derived' in field && Boolean(field.derived);
-    // A numeric id is the number of the row, a derived field the value of the row of its entity.
-    const isRowNumber = (field: LiquibaseField) => field.id && ([TYPE_INTEGER, TYPE_LONG] as string[]).includes(field.fieldType);
-    const sampleFields = fields.filter(field => !isDerived(field) && !isRowNumber(field));
-    const [samples] = generateEntitySamples(entity, {
-      seed: `${application.baseName}-${seed}`,
-      batches: [{ fields: sampleFields, count: this.numberOfRows }],
-    });
-
-    for (const [rowNumber, sample] of samples.entries()) {
-      const rowData = formatEntitySample(sampleFields, sample, 'csv');
-      for (const field of fields.filter(field => isRowNumber(field))) {
-        rowData[field.fieldName] = rowNumber + 1;
-      }
-      for (const field of fields.filter(field => isDerived(field))) {
-        const derivedField = field as DerivedField<LiquibaseEntity, LiquibaseField>;
-        Object.defineProperty(rowData, field.fieldName, {
-          get: () => {
-            if (!derivedField.derivedEntity.liquibaseFakeData || rowNumber >= derivedField.derivedEntity.liquibaseFakeData.length) {
-              return undefined;
-            }
-            return derivedField.derivedEntity.liquibaseFakeData[rowNumber][field.fieldName];
-          },
-        });
-      }
-
-      entity.liquibaseFakeData.push(rowData);
     }
 
     if (databaseChangelog.newEntity) {
@@ -1149,9 +1158,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
    * @param {string} relationshipName - name of the related entity
    * @param {string} prodDatabaseType - database type
    * @param {boolean} noSnakeCase - do not convert names to snakecase
+   * @param {boolean} [skipCheckLengthOfIdentifier] - keep a name longer than the database allows
    */
-  getFKConstraintName(entityName: string, relationshipName: string, prodDatabaseType: string, noSnakeCase: boolean): string {
-    const result = getFKConstraintName(entityName, relationshipName, { prodDatabaseType, noSnakeCase });
+  getFKConstraintName(
+    entityName: string,
+    relationshipName: string,
+    prodDatabaseType: string,
+    noSnakeCase: boolean,
+    skipCheckLengthOfIdentifier?: boolean,
+  ): string {
+    const result = getFKConstraintName(entityName, relationshipName, { prodDatabaseType, noSnakeCase, skipCheckLengthOfIdentifier });
     this.validateResult(result);
     return result.value;
   }
@@ -1164,9 +1180,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
    * @param {string} columnName - name of the column
    * @param {string} prodDatabaseType - database type
    * @param {boolean} noSnakeCase - do not convert names to snakecase
+   * @param {boolean} [skipCheckLengthOfIdentifier] - keep a name longer than the database allows
    */
-  getUXConstraintName(entityName: string, columnName: string, prodDatabaseType: string, noSnakeCase: boolean): string {
-    const result = getUXConstraintName(entityName, columnName, { prodDatabaseType, noSnakeCase });
+  getUXConstraintName(
+    entityName: string,
+    columnName: string,
+    prodDatabaseType: string,
+    noSnakeCase: boolean,
+    skipCheckLengthOfIdentifier?: boolean,
+  ): string {
+    const result = getUXConstraintName(entityName, columnName, { prodDatabaseType, noSnakeCase, skipCheckLengthOfIdentifier });
     this.validateResult(result);
     return result.value;
   }

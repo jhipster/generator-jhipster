@@ -63,7 +63,7 @@ describe('<%- entityAngularName %> Form Service', () => {
           ]),
         );
       });
-<%_ if (timedFields.filter(field => !field.fieldTsDefaultValue).length > 0) { _%>
+<%_ if (timedFields.some(field => !field.fieldTsDefaultValue)) { _%>
 
       it('should leave the dates and times of a new entity empty', () => {
         const model = service.create<%- entityAngularName %>FormModel();

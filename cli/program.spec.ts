@@ -117,4 +117,24 @@ describe('cli - program', () => {
       });
     });
   });
+
+  describe('running a nested command', () => {
+    it('should accept the options of the generators of the command', async () => {
+      const run = exnode.fn<EnvironmentBuilder['env']['run']>(() => Promise.resolve());
+      await runJHipster({
+        argv: ['node', 'jhipster', 'ci-cd:github', '--export-application'],
+        program: createProgram().exitOverride(),
+        silent: true,
+        createEnvBuilder: async (envOptions, prepareOptions) => {
+          const envBuilder = EnvironmentBuilder.create(envOptions);
+          envBuilder.getEnvironment().run = run;
+          return envBuilder.prepare(prepareOptions);
+        },
+      });
+      expect(run).toHaveBeenCalledTimes(1);
+      const [[generator, options]] = run.mock.calls;
+      expect(generator).toBe('jhipster:ci-cd:github');
+      expect(options).toMatchObject({ commandName: 'ci-cd:github', exportApplication: true });
+    });
+  });
 });

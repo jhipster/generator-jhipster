@@ -127,13 +127,19 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
     if (infiniteScroll) {
       links.value = {};
       if (unchanged) {
-        retrieveItems();
+        void retrieveItems();
       }
     }
   };
 
   /** Loads the list again, from its first page with the infinite scroll. */
-  const reload = () => (infiniteScroll ? clear() : retrieveItems());
+  const reload = (): void => {
+    if (infiniteScroll) {
+      clear();
+    } else {
+      void retrieveItems();
+    }
+  };
 
   const submitSearch = (text: string) => {
     if (!text) {
@@ -141,7 +147,7 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
     }
     // The same search loads again.
     if (page.value === 1 && searchQuery.value === text) {
-      retrieveItems();
+      void retrieveItems();
     }
     // The results start at their first page.
     page.value = 1;

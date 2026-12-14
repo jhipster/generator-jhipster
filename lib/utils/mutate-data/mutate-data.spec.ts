@@ -89,6 +89,11 @@ _shouldAcceptNumberProperties.nr satisfies
   readonly: 'baz',
 }) satisfies MutateDataParam<{ readonly readonly: string }>;
 
+({
+  // @ts-expect-error readonly properties of an intersection should be removed
+  readonly: 'baz',
+}) satisfies MutateDataParam<{ readonly readonly: string } & { str: string }>;
+
 // Readonly properties should be accessible in the callback context
 ({
   str: ctx => ctx.readonly,

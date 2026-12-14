@@ -104,3 +104,13 @@ export const playwrightEntityFiles = asWriteFilesSection({
     },
   ],
 });
+
+export const playwrightEntityHelperFiles = asWriteFilesSection({
+  testsPlaywright: [
+    {
+      path: PLAYWRIGHT_TEMPLATE_SOURCE_DIR,
+      renameTo: ctx => `${ctx.playwrightDir}support/entities/${ctx.entityFileName}.ts`,
+      templates: ['support/entities/_entity_.ts'],
+    },
+  ],
+});

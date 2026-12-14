@@ -19,7 +19,7 @@
 import { isUtf8 } from 'node:buffer';
 import { createReadStream } from 'node:fs';
 
-import { isBinaryFile } from 'isbinaryfile';
+import { isBinary } from '@yeoman/file-util';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 import { isFileStateModified } from 'mem-fs-editor/state';
 import { transform } from 'p-transform';
@@ -68,15 +68,15 @@ const autoCrlfTransform = async (_config: { baseDir?: string } = {}) => {
     const attrs = typeof gitRoot === 'string' ? await checkAttributes(gitRoot, file.path) : undefined;
 
     // An explicit `binary` attribute wins (`set`, or `unset` for `-binary`); otherwise, and without a repository
-    // (Storage writes like `.yo-rc.json`, `--skip-git`, failed initialization), binary files are detected from
-    // their contents. Only explicit `eol` values drive the decision: `unset` (`-eol`), `unspecified`, `native`
+    // (Storage writes like `.yo-rc.json`, `--skip-git`, failed initialization), binary files are detected by
+    // their extension, then by their contents, like the conflicter does. Only explicit `eol` values drive the decision: `unset` (`-eol`), `unspecified`, `native`
     // and anything unexpected are treated as unspecified, line endings are best effort and must not abort the
     // commit. Without attributes, existing files keep the line endings found on disk and new files get CRLF.
-    const isBinary = attrs?.binary === 'set' || (attrs?.binary !== 'unset' && (await isBinaryFile(file.contents!)));
+    const binary = attrs?.binary === 'set' || (attrs?.binary !== 'unset' && isBinary(file.path, file.contents));
     const useCrlf =
       attrs ?
-        attrs.eol === 'crlf' || (!isBinary && attrs.eol !== 'lf')
-      : !isBinary && ((await detectCrLf(file.path).catch(() => undefined)) ?? true);
+        attrs.eol === 'crlf' || (!binary && attrs.eol !== 'lf')
+      : !binary && ((await detectCrLf(file.path).catch(() => undefined)) ?? true);
 
     // Text of another encoding is left as written, whatever told it to be converted.
     if (useCrlf && isUtf8Text(file.contents!)) {

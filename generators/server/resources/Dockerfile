@@ -31,14 +31,14 @@ FROM cassandra:6.0
 FROM mcr.microsoft.com/mssql/server:2025-latest
 LABEL ALIAS=mssql
 
-FROM neo4j:5.26.34
+FROM neo4j:5.26.35
 
 FROM hazelcast/management-center:5.12.1
 LABEL ALIAS=hazelcast
 
 FROM memcached:1.6.46-alpine
 
-FROM redis:8.12.0
+FROM redis:8.12.2
 
 FROM apache/kafka-native:4.3.1
 LABEL ALIAS=kafka
@@ -61,7 +61,7 @@ LABEL ALIAS=prometheus-alertmanager
 FROM quay.io/coreos/prometheus-operator:v0.42.1
 LABEL ALIAS=prometheus-operator
 
-FROM grafana/grafana:13.3.2
+FROM grafana/grafana:13.4.0
 LABEL ALIAS=grafana
 
 FROM quay.io/coreos/grafana-watcher:v0.0.8

@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 <%- include('/liquibase-changelog-header') -%>
-<%_ if (addedFields && addedFields.length) { _%>
+<%_ if (addedFields?.length) { _%>
 
     <!--
         Added columns to the entity <%- entity.entityClass %>.
@@ -36,7 +36,7 @@
   <%_ } _%>
     </changeSet>
 <%_ } _%>
-<%_ if (removedFields && removedFields.length) { _%>
+<%_ if (removedFields?.length) { _%>
 
     <!--
         Dropped columns to the entity <%- entity.entityClass %>.
@@ -49,7 +49,7 @@
         </dropColumn>
     </changeSet>
 <%_ } _%>
-<%_ if (addedRelationships && addedRelationships.length > 0) { _%>
+<%_ if (addedRelationships?.length) { _%>
   <%_ let hasRelationShips = false;
       let hasJoinRelationShips = false;
       let hasRelationshipWithFieldUpdates = false;
@@ -110,7 +110,7 @@
   <%_ } _%>
 <%_ } _%>
 <%_ /* ======== Start removed relationships exists ======== */ _%>
-<%_ if (removedRelationships && removedRelationships.length) { _%>
+<%_ if (removedRelationships?.length) { _%>
   <%_ let hasRelationShips = false;
       let hasJoinRelationShips = false;
       let hasRelationshipWithFieldUpdates = false;

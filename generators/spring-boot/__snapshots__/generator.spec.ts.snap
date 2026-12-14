@@ -581,6 +581,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/main/java/com/mycompany/myapp/web/rest/errors/LoginAlreadyUsedException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/web/rest/errors/package-info.java": {
     "stateCleared": "modified",
   },
@@ -1620,6 +1623,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/main/java/com/mycompany/myapp/web/rest/errors/LoginAlreadyUsedException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/web/rest/vm/KeyAndPasswordVM.java": {
     "stateCleared": "modified",
   },
@@ -2505,6 +2511,9 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/rest/errors/FieldErrorVM.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/resources/banner.txt": {

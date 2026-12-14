@@ -93,5 +93,8 @@ import vitest from '@vitest/eslint-plugin';
   {
     files: ['<%- relativeDir(clientRootDir, clientSrcDir) %>**/*.spec.ts'],
     extends: [vitest.configs.recommended],
+    rules: {
+      'vue/one-component-per-file': 'off',
+    },
   },
 <&_ } -&>

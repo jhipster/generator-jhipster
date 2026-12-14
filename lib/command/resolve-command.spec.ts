@@ -31,6 +31,21 @@ describe('resolveCommand', () => {
     expect(resolved?.configs).toHaveProperty('baseName');
   });
 
+  it('gives the generator of a nested command and the generators contributing options', () => {
+    const resolved = resolveCommand({ command: 'ci-cd:github' }, { getGeneratorMeta });
+    expect(resolved?.meta.namespace).toBe('jhipster:ci-cd:github');
+    expect(resolved?.dependencies.map(({ namespace }) => namespace)).toEqual([
+      'bootstrap',
+      'jhipster:ci-cd:github',
+      'jhipster:ci-cd',
+      'jhipster:ci-cd:common',
+    ]);
+    expect(resolveCommand({ command: 'kubernetes:helm' }, { getGeneratorMeta })?.dependencies.map(({ namespace }) => namespace)).toEqual([
+      'bootstrap',
+      'jhipster:kubernetes:helm',
+    ]);
+  });
+
   it('gives undefined for a generator that is not registered', () => {
     expect(resolveCommand({ command: 'foo', blueprint: 'generator-jhipster-bar' }, { getGeneratorMeta })).toBeUndefined();
   });

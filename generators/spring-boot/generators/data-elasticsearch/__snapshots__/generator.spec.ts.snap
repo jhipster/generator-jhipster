@@ -230,6 +230,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/main/java/tech/jhipster/web/rest/errors/LoginAlreadyUsedException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/web/rest/errors/NotFoundAlertException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/web/rest/errors/QuerySyntaxException.java": {
     "stateCleared": "modified",
   },
@@ -646,6 +649,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
   "src/main/java/com/mycompany/web/rest/errors/FieldErrorVM.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/errors/NotFoundAlertException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/errors/QuerySyntaxException.java": {
     "stateCleared": "modified",
   },
@@ -1023,6 +1029,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/main/java/com/mycompany/web/rest/errors/FieldErrorVM.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/errors/NotFoundAlertException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/errors/QuerySyntaxException.java": {
     "stateCleared": "modified",
   },
@@ -1353,6 +1362,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/web/rest/errors/FieldErrorVM.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/web/rest/errors/QuerySyntaxException.java": {
@@ -1708,6 +1720,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
   "src/main/java/com/mycompany/web/rest/errors/FieldErrorVM.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/errors/NotFoundAlertException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/errors/QuerySyntaxException.java": {
     "stateCleared": "modified",
   },
@@ -2056,6 +2071,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/web/rest/errors/FieldErrorVM.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/web/rest/errors/QuerySyntaxException.java": {
@@ -2433,6 +2451,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/web/rest/errors/LoginAlreadyUsedException.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/web/rest/errors/QuerySyntaxException.java": {
@@ -2845,6 +2866,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
   "src/main/java/com/mycompany/web/rest/errors/FieldErrorVM.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/errors/NotFoundAlertException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/errors/QuerySyntaxException.java": {
     "stateCleared": "modified",
   },
@@ -3175,6 +3199,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/web/rest/errors/FieldErrorVM.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/web/rest/errors/QuerySyntaxException.java": {
@@ -3543,6 +3570,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/web/rest/errors/FieldErrorVM.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/web/rest/errors/QuerySyntaxException.java": {
@@ -3965,6 +3995,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/web/rest/errors/LoginAlreadyUsedException.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/web/rest/errors/QuerySyntaxException.java": {
@@ -4399,6 +4432,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/web/rest/errors/FieldErrorVM.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/web/rest/errors/QuerySyntaxException.java": {

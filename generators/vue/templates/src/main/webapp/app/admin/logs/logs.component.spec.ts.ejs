@@ -24,6 +24,7 @@ import axios from 'axios';
 import { loggersEndpoint, toLevelChange, toLogs } from '@/shared/jhipster/logs';
 import { type Log } from '@/shared/jhipster/logs.model';
 import JhiSortHeader from '@/components/jhi-sort-header.vue';
+import { alertServiceKey } from '@/shared/alert/alert.service';
 import { bButtonStub, contentStub } from '@/testing/stubs';
 
 import Logs from './logs.vue';
@@ -47,6 +48,8 @@ const axiosStub = {
   post: vi.spyOn(axios, 'post'),
 };
 
+const alertService = { showHttpError: vi.fn() };
+
 describe('Logs Component', () => {
   let logs: LogsComponentType;
 
@@ -55,8 +58,10 @@ describe('Logs Component', () => {
     axiosStub.get.mockResolvedValue({});
     const wrapper = shallowMount(Logs, {
       global: {
+        provide: { [alertServiceKey as symbol]: alertService },
         stubs: {
-          'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true,
+          'jhi-sort-header': JhiSortHeader,
+          'font-awesome-icon': true,
           BButton: true,
           BButtonGroup: true,
         },
@@ -80,6 +85,26 @@ describe('Logs Component', () => {
       // THEN
       expect(axiosStub.get).toHaveBeenCalledWith(loggersEndpoint);
     });
+
+    it('should keep the loggers when they fail to load', async () => {
+      // GIVEN
+      vi.mocked(toLogs).mockReturnValue(loggers.map(logger => ({ ...logger })));
+      axiosStub.get.mockResolvedValue({ data: loggersResponse });
+      logs.init();
+      await flushPromises();
+      const loaded = logs.filteredLoggers;
+      alertService.showHttpError.mockClear();
+      axiosStub.get.mockRejectedValue(Object.assign(new Error('failed'), { response: { status: 500 } }));
+
+      // WHEN
+      logs.init();
+      await flushPromises();
+
+      // THEN
+      expect(loaded).not.toHaveLength(0);
+      expect(logs.filteredLoggers).toEqual(loaded);
+      expect(alertService.showHttpError).toHaveBeenCalledWith({ status: 500 });
+    });
   });
 
   describe('change log level', () => {
@@ -94,6 +119,22 @@ describe('Logs Component', () => {
       const { url, body } = toLevelChange('main', 'ERROR');
       expect(axiosStub.post).toHaveBeenCalledWith(url, body);
       expect(axiosStub.get).toHaveBeenCalledWith(loggersEndpoint);
+    });
+
+    it('should not load the loggers again when the level fails to change', async () => {
+      // GIVEN
+      await flushPromises();
+      axiosStub.get.mockClear();
+      alertService.showHttpError.mockClear();
+      axiosStub.post.mockRejectedValue(Object.assign(new Error('failed'), { response: { status: 400 } }));
+
+      // WHEN
+      logs.updateLevel('main', 'ERROR');
+      await flushPromises();
+
+      // THEN
+      expect(axiosStub.get).not.toHaveBeenCalled();
+      expect(alertService.showHttpError).toHaveBeenCalledWith({ status: 400 });
     });
   });
 
@@ -119,8 +160,10 @@ describe('Logs view', () => {
     const post = vi.spyOn(axios, 'post').mockResolvedValue({});
     const wrapper = shallowMount(Logs, {
       global: {
+        provide: { [alertServiceKey as symbol]: alertService },
         stubs: {
-          'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true,
+          'jhi-sort-header': JhiSortHeader,
+          'font-awesome-icon': true,
           BButton: bButtonStub,
           BButtonGroup: contentStub,
         },
@@ -147,7 +190,12 @@ describe('Logs view', () => {
     const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: loggersResponse });
 
     // WHEN
-    shallowMount(Logs, { global: { stubs: { 'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true, BButton: true, BButtonGroup: true } } });
+    shallowMount(Logs, {
+      global: {
+        provide: { [alertServiceKey as symbol]: alertService },
+        stubs: { 'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true, BButton: true, BButtonGroup: true },
+      },
+    });
     await flushPromises();
 
     // THEN
