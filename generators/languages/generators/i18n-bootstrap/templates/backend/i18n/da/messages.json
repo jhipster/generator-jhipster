@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Din forespørgsel kan ikke behandles",
+    "subtitle": "Beklager, der er opstået en fejl.",
+    "status": "Tilstand:",
+    "message": "Besked:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} kontoaktivering",
+      "greeting": "Kære {0}",
+      "text1": "Din {baseName} konto er blevet oprettet, klik venligst på linket nedenfor for at aktivere den:",
+      "text2": "Med venlig hilsen,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "{baseName} password reset",
+      "greeting": "Dear {0}",
+      "text1": "For your {baseName} account a password reset was requested, please click on the URL below to reset it:",
+      "text2": "Regards,"
+    }
+  }
+}

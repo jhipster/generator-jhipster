@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Vaš zahtjev se ne može obraditi",
+    "subtitle": "Na žalost, dogodila se pogreška.",
+    "status": "Status:",
+    "message": "Poruka:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} aktivacija korisničkog računa",
+      "greeting": "Dragi/draga {0}",
+      "text1": "Vaš {baseName} korisnički račun je kreiran, kliknite na donji URL da bi ga aktivirali:",
+      "text2": "Pozdrav,"
+    },
+    "signature": "{baseName} tim.",
+    "creation": {
+      "text1": "Vaš {baseName} korisnički račun je kreiran, kliknite na donji URL da bi mu pristupili:"
+    },
+    "reset": {
+      "title": "{baseName} reset zaporke",
+      "greeting": "Dragi/draga {0}",
+      "text1": "Za vaš {baseName} korisnički račun zatražen je reset zaporke, kliknite na donji URL da bi resetirali zaporku:",
+      "text2": "Pozdrav,"
+    }
+  }
+}

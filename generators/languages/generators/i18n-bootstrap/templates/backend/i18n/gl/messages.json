@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "O seu pedido non pode ser procesado",
+    "subtitle": "Sentímolo, ocorreu un erro.",
+    "status": "Estado:",
+    "message": "Mensaxe:"
+  },
+  "email": {
+    "activation": {
+      "title": "Activación de {baseName}",
+      "greeting": "Estimado {0}",
+      "text1": "A súa conta de {baseName} foi creada, prema na seguinte ligazón para activala:",
+      "text2": "Saúdos,"
+    },
+    "signature": "Equipo de {baseName}.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "Reinicio de contrasinal de {baseName}",
+      "greeting": "Estimado {0}",
+      "text1": "Solicitouse o reinicio de contrasinal para a súa conta de {baseName}, por favor faga clic na ligazón de abaixo para reiniciala:",
+      "text2": "Saúdos,"
+    }
+  }
+}

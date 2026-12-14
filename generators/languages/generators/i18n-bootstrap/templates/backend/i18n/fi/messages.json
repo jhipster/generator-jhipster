@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Pyyntöäsi ei voitu toteuttaa",
+    "subtitle": "Pahoittelumme, on tapahtunut virhe.",
+    "status": "Status:",
+    "message": "Viesti:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} tilin aktivointi",
+      "greeting": "Hyvä {0}",
+      "text1": "Sinun {baseName} tilisi on luotu, aktivoi se klikkaamalla alla olevaa URLia :",
+      "text2": "Terveisin,"
+    },
+    "signature": "{baseName} Tiimi.",
+    "creation": {
+      "text1": "Sinun {baseName} tilisi on luotu, siirry siihen klikkaamalla alla olevaa URLia :"
+    },
+    "reset": {
+      "title": "{baseName} salasanan resetointi",
+      "greeting": "Hyvä {0}",
+      "text1": "Sinun {baseName} käyttäjätilisi salasanan resetointia on pyydetty, klikkaa alla olevaa URLia resetoidaksesi sen:",
+      "text2": "Terveisin,"
+    }
+  }
+}

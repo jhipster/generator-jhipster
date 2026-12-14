@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "आपका अनुरोध संसाधित नहीं किया जा सकता",
+    "subtitle": "क्षमा करें, कोई त्रुटि हो गई है।",
+    "status": "स्थिति:",
+    "message": "संदेश:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} खाता सक्रियण",
+      "greeting": "प्रिय  {0}",
+      "text1": "आपका  {baseName} खाता बनाया गया है, यूआरएल पर नीचे इसे सक्रिय करने के लिए क्लिक करें:",
+      "text2": "सादर,"
+    },
+    "signature": "{baseName} टीम.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "{baseName} पासवर्ड रीसेट",
+      "greeting": "प्रिय {0}",
+      "text1": "अपने {baseName} खाता पासवर्ड रीसेट अनुरोध किया गया था, नीचे इसे फिर से कायम करने के लिए यूआरएल पर क्लिक करें:",
+      "text2": "सादर,"
+    }
+  }
+}

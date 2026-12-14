@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Teie päringut pole võimalik töödelda",
+    "subtitle": "Vabandame, tekkis viga.",
+    "status": "Staatus:",
+    "message": "Teade:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} konto aktiveerimine",
+      "greeting": "Austatud {0}",
+      "text1": "Teie {baseName} konto on loodud, konto aktiveerimiseks palun klikkige alloleval lingil:",
+      "text2": "Parimate soovidega,"
+    },
+    "signature": "{baseName} meeskond.",
+    "creation": {
+      "text1": "Teie {baseName} konto on loodud, palun klikkige alloleval lingil selle kasutamiseks:"
+    },
+    "reset": {
+      "title": "{baseName} uus salasõna",
+      "greeting": "Austatud {0}",
+      "text1": "Teie {baseName} kontole telliti uus salasõna, palun klikkige alloleval lingil salasõna muutmiseks:",
+      "text2": "Parimate soovidega,"
+    }
+  }
+}
