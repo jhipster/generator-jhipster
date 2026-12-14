@@ -62,7 +62,6 @@ export type TestcontainerSupport = {
 export type Application<E extends BaseApplicationEntity = Entity> = SpringBootApplication<E> &
   TestcontainerSupport &
   CommandTypes['Application'] & {
-    devDatabaseExtraOptions: string;
     prodDatabaseExtraOptions: string;
 
     enableHibernateCache: boolean;

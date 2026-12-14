@@ -38,10 +38,12 @@ import org.springframework.transaction.annotation.Transactional;
  * Integration tests for verifying the behavior of Hibernate in the context of storing various date and time types across different databases.
  * The tests focus on ensuring that the stored values are correctly transformed and stored according to the configured timezone.
  * Timezone is environment specific, and can be adjusted according to your needs.
- *
+ * <p>
  * For more context, refer to:
- * - GitHub Issue: https://github.com/jhipster/generator-jhipster/issues/22579
- * - Pull Request: https://github.com/jhipster/generator-jhipster/pull/22946
+ * <ul>
+ *   <li><a href="https://github.com/jhipster/generator-jhipster/issues/22579">GitHub Issue #22579</a></li>
+ *   <li><a href="https://github.com/jhipster/generator-jhipster/pull/22946">Pull Request #22946</a></li>
+ * </ul>
  */
 @IntegrationTest
 class HibernateTimeZoneIT {

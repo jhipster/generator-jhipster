@@ -18,7 +18,7 @@
 -%>
 import { describe, expect, it } from 'vitest';
 
-import { buildSortParam, parsePageParam, parseSortParam } from './pagination';
+import { buildSortParam, parsePageParam, parseSizeParam, parseSortParam } from './pagination';
 
 describe('pagination', () => {
   describe('parseSortParam', () => {
@@ -68,6 +68,18 @@ describe('pagination', () => {
       expect(parsePageParam('-2')).toBe(1);
       expect(parsePageParam('1.5')).toBe(1);
       expect(parsePageParam('x')).toBe(1);
+    });
+  });
+
+  describe('parseSizeParam', () => {
+    it('should read a positive size', () => {
+      expect(parseSizeParam('5')).toBe(5);
+    });
+
+    it('should read the default size otherwise', () => {
+      expect(['', '0', '-2', '1.5', 'x'].map(size => parseSizeParam(size))).toEqual([20, 20, 20, 20, 20]);
+      expect(parseSizeParam(undefined)).toBe(20);
+      expect(parseSizeParam(null, 50)).toBe(50);
     });
   });
 });

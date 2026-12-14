@@ -28,6 +28,7 @@ import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from
 import { camelCase, kebabCase, lowerFirst, pluralize, snakeCase, startCase, upperFirst } from '../../lib/utils/string-utils.ts';
 import { formatDocAsApiDescription } from '../java/support/doc.ts';
 
+import type { Enum } from './enums.ts';
 import { restNumberLimit, ruleNumber } from './internal/number-limits.ts';
 import { isFieldEnumType } from './internal/types/field-types.ts';
 import type { FakerWithRandexp } from './support/faker.ts';
@@ -36,7 +37,6 @@ type Property = {
   propertyName: string;
 
   propertyNameCapitalized?: string;
-  propertyNameUpperSnakeCase?: string;
   propertyApiDescription?: string;
 
   skipClient?: boolean;
@@ -45,7 +45,6 @@ type Property = {
 
 const mutateProperty = {
   propertyNameCapitalized: ({ propertyName }) => upperFirst(propertyName),
-  propertyNameUpperSnakeCase: ({ propertyName }) => snakeCase(propertyName).toUpperCase(),
 } as const satisfies MutateDataParam<Property>;
 
 type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType', FieldType> &
@@ -55,12 +54,12 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     fieldNameCapitalized: string;
     fieldNameHumanized: string;
     fieldNameUnderscored: string;
-    /** @deprecated use propertyTranslationKey */
-    fieldTranslationKey?: string;
     propertyTranslationKey?: string;
 
     fieldApiDescription: string | undefined;
 
+    /** The enum of the field, prepared once for the fields using it. */
+    enum?: Enum;
     enumFileName?: string;
     enumValues?: { name: string; value: string }[];
 
@@ -79,6 +78,8 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     uniqueValue?: any[];
 
     generateFakeDataFromPattern?: () => string | undefined;
+    /** The pattern has a control character, which the `no-control-regex` rule of eslint refuses in a regular expression. */
+    fieldValidationPatternControlCharacters?: boolean;
 
     generateFakeData?: (type?: 'csv' | 'cypress' | 'json-serializable' | 'ts', options?: FakeDataOptions) => any;
 
@@ -154,6 +155,8 @@ export type FakeDataOptions = {
 /** The range of the fake data of a number field without a min nor a max. */
 const FAKE_DATA_MIN = 0;
 const FAKE_DATA_MAX = 32767;
+/** The escape of a control character in a pattern, `\x00` to `\x1F` or `\u0000` to `\u001F`, as the `no-control-regex` rule of eslint reads it. */
+const CONTROL_CHARACTER_ESCAPE = /\\(?:x[01][\da-f]|u00[01][\da-f]|u\{0*1?[\da-f]\})/i;
 
 export const mutateField = {
   __override__: false,
@@ -197,11 +200,14 @@ export const mutateField = {
   fieldValidationMinLength: ({ fieldValidationMinlength }) => fieldValidationMinlength,
   fieldValidationMinBytes: ({ fieldValidationMinbytes }) => fieldValidationMinbytes,
   fieldValidationMaxBytes: ({ fieldValidationMaxbytes }) => fieldValidationMaxbytes,
+  fieldValidationPatternControlCharacters: ({ fieldValidationPattern, fieldValidateRulesPattern }) =>
+    fieldValidationPattern &&
+    fieldValidateRulesPattern !== undefined &&
+    (CONTROL_CHARACTER_ESCAPE.test(fieldValidateRulesPattern) || [...fieldValidateRulesPattern].some(char => char.codePointAt(0)! < 0x20)),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, BaseApplicationAddedFieldProperties>;
 
 export type DerivedField<E extends Entity = Entity, F extends Field = Entity['fields'][number]> = F & {
   derived: true;
-  originalField: F;
   derivedEntity: E;
 };
 
@@ -279,7 +285,6 @@ export type RelationshipWithEntity<R, E extends BaseEntity, F extends BaseField 
 
   derivedPrimaryKey?: {
     derivedFields: (F & {
-      originalField: F;
       derived: boolean;
     })[];
   };
@@ -315,7 +320,6 @@ export type PrimaryKey<F extends Field = Field> = {
    * Name of the Supplier (Getter) method to use to initialize the property.
    */
   propertySupplierName?: string;
-  hibernateSnakeCaseName: string;
   fields: F[];
   relationships: RelationshipWithEntity<Relationship, Entity, F>[];
 
@@ -325,7 +329,14 @@ export type PrimaryKey<F extends Field = Field> = {
   javaValueGenerator?: string;
   javaBuildSpecification?: string;
 
+  /** The value of the first field of the primary key of each sample value, the key itself when it has a single field. */
   tsSampleValues?: (string | number)[];
+  /** The properties of the primary key of the first two sample values, as a TypeScript object literal like `{ orderId: 123, lineCode: 'ABC' }`. */
+  tsSampleParams?: string[];
+  /** The properties of the primary key of the first two sample values, as the properties of a TypeScript object literal like `orderId: 123, lineCode: 'ABC'`. */
+  tsSampleProperties?: string[];
+  /** The identifier of the first two sample values in the client, as a TypeScript string literal like `'123/ABC'`. */
+  tsSampleIdentifiers?: string[];
   javaSampleValues?: string[];
 
   hasUUID?: boolean;
@@ -341,7 +352,6 @@ export type PrimaryKey<F extends Field = Field> = {
   jsonType?: JsonType;
 } & Partial<JsonTypeProperties> & {
     derivedFields?: (F & {
-      originalField: F;
       derived: boolean;
     })[];
     ownFields?: F[];
@@ -362,8 +372,6 @@ type BaseApplicationAddedEntityProperties = {
   entityAuthority?: string;
   entityReadAuthority?: string;
 
-  /** @experimental */
-  auditableEntity?: boolean;
   builtIn?: boolean;
   /** The server properties of the entity are fixed by its templates: the fields and relationships added to it are ignored at the backend. */
   fixedServerProperties?: boolean;

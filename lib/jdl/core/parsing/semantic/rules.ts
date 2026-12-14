@@ -262,6 +262,21 @@ export const decimalValidationValue: JDLSemanticRule = {
     ),
 };
 
+export const undeclaredConstant: JDLSemanticRule = {
+  id: 'undeclared-constant',
+  check: ast =>
+    ast.entities.flatMap(entity =>
+      (entity.body ?? []).flatMap(field =>
+        field.validations
+          .filter(validation => validation.constant && !Object.hasOwn(ast.constants, validation.value as string))
+          .map(validation => ({
+            message: `The constant ${validation.value} in the ${validation.key} validation of the field ${field.name} in the entity ${entity.name} is not declared.`,
+            location: validation.location,
+          })),
+      ),
+    ),
+};
+
 export const requiredReflexiveRelationship: JDLSemanticRule = {
   id: 'required-reflexive-relationship',
   check: ast =>
@@ -422,6 +437,20 @@ export const duplicatedApplication: JDLSemanticRule = {
   },
 };
 
+/** A deployment is converted to the folder named after its type: a second deployment of that type would replace the first. */
+export const duplicatedDeployment: JDLSemanticRule = {
+  id: 'duplicated-deployment',
+  check: ast => {
+    const seen = new Set<string>();
+    return ast.deployments
+      .filter(({ deploymentType }) => deploymentType !== undefined && (seen.has(deploymentType) || !seen.add(deploymentType)))
+      .map(deployment => ({
+        message: `The ${deployment.deploymentType} deployment is declared more than once.`,
+        location: deployment.location,
+      }));
+  },
+};
+
 export const duplicatedConfigKey: JDLSemanticRule = {
   id: 'duplicated-config-key',
   check: ast => [
@@ -523,11 +552,13 @@ export const semanticRules: JDLSemanticRule[] = [
   duplicatedEnum,
   duplicatedField,
   duplicatedApplication,
+  duplicatedDeployment,
   duplicatedApplicationStatement,
   duplicatedConfigKey,
   fieldType,
   validationForFieldType,
   decimalValidationValue,
+  undeclaredConstant,
   requiredReflexiveRelationship,
   oneToOneDirection,
   optionValue,

@@ -701,6 +701,24 @@ describe("UserManagement Management Component", () => {
     );
   });
 
+  it("should load the pages of the size of the route, and keep it in the route", () => {
+    // WHEN
+    TestBed.tick();
+    const req = httpMock.expectOne({ method: "GET" });
+    req.flush([{ login: "Ozella.Kertzmann" }]);
+    comp.navigateToPage(2);
+
+    // THEN
+    expect(req.request.params.get("size")).toBe("1");
+    expect(comp.itemsPerPage()).toBe(1);
+    expect(routerNavigateSpy).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ page: 2, size: 1 }),
+      }),
+    );
+  });
+
   it("should cancel previous requests when loading a new page", async () => {
     // WHEN
     TestBed.tick();
@@ -903,7 +921,11 @@ import {
   FormatMediumDatePipe,
   FormatMediumDatetimePipe,
 } from "app/shared/date";
-import { parsePageParam } from "app/shared/jhipster/pagination";
+import {
+  SIZE_PARAM,
+  parsePageParam,
+  parseSizeParam,
+} from "app/shared/jhipster/pagination";
 import { ItemCount } from "app/shared/pagination";
 import {
   SortByDirective,
@@ -1026,6 +1048,7 @@ export class UserManagement {
 
   private fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
     this.page.set(parsePageParam(params.get(PAGE_HEADER)));
+    this.itemsPerPage.set(parseSizeParam(params.get(SIZE_PARAM)));
     this.sortState.set(
       this.sortService.parseSortParam(
         params.get(SORT) ?? data[DEFAULT_SORT_DATA],
@@ -1115,7 +1138,7 @@ describe("UserManagement routing resolve service", () => {
   describe("resolve", () => {
     it("should return IUserManagement returned by find", async () => {
       // GIVEN
-      service.find = vi.fn((login) => of({ login }));
+      service.find = vi.fn(() => of({ login: "Ozella.Kertzmann" }));
       mockActivatedRouteSnapshot.params = { login: "Ozella.Kertzmann" };
 
       // WHEN
@@ -1288,6 +1311,13 @@ describe("UserManagement Service", () => {
       const req = httpMock.expectOne({ method: "GET" });
       req.flush(returnedFromService);
       expect(expectedResult).toMatchObject(expected);
+    });
+
+    it("should send the key of the userManagement as the segments of its url", () => {
+      service.find("Ozella.Kertzmann").subscribe();
+
+      const req = httpMock.expectOne({ method: "GET" });
+      expect(req.request.url).toContain("Ozella.Kertzmann");
     });
 
     it("should create a UserManagement", () => {
@@ -1504,7 +1534,11 @@ import { Observable } from "rxjs";
 import { serverApiUrl } from "app/config";
 import { createRequestOption } from "app/core/request";
 import { entityUrl } from "app/shared/jhipster/entity-url";
-import { IUserManagement, NewUserManagement } from "../user-management.model";
+import {
+  IUserManagement,
+  UserManagementKey,
+  NewUserManagement,
+} from "../user-management.model";
 
 @Service()
 export class UserManagementsService {
@@ -1568,15 +1602,13 @@ export class UserManagementService extends UserManagementsService {
     return this.http.delete<undefined>(entityUrl(this.resourceUrl, login));
   }
 
-  getUserManagementIdentifier(
-    userManagement: Pick<IUserManagement, "login">,
-  ): string {
+  getUserManagementIdentifier(userManagement: UserManagementKey): string {
     return userManagement.login;
   }
 
   compareUserManagement(
-    o1: Pick<IUserManagement, "login"> | null,
-    o2: Pick<IUserManagement, "login"> | null,
+    o1: UserManagementKey | null,
+    o2: UserManagementKey | null,
   ): boolean {
     return o1 && o2
       ? this.getUserManagementIdentifier(o1) ===
@@ -1584,9 +1616,7 @@ export class UserManagementService extends UserManagementsService {
       : o1 === o2;
   }
 
-  addUserManagementToCollectionIfMissing<
-    Type extends Pick<IUserManagement, "login">,
-  >(
+  addUserManagementToCollectionIfMissing<Type extends UserManagementKey>(
     userManagementCollection: Type[],
     ...userManagementsToCheck: (Type | null | undefined)[]
   ): Type[] {
@@ -2430,7 +2460,7 @@ import {
   ServerError,
   toSubmissionResult,
 } from "app/shared/form";
-import { IUserManagement, NewUserManagement } from "../user-management.model";
+import { IUserManagement } from "../user-management.model";
 import { UserManagementService } from "../service/user-management.service";
 
 import { UserManagementFormService } from "./user-management-form.service";
@@ -2507,7 +2537,7 @@ export class UserManagementUpdate implements OnInit {
     );
     if (userManagement.id === null) {
       return this.subscribeToSaveResponse(
-        this.userManagementService.create(userManagement as NewUserManagement),
+        this.userManagementService.create(userManagement),
       );
     } else {
       return this.subscribeToSaveResponse(
@@ -2867,6 +2897,16 @@ describe("UserManagement screens", () => {
       // Touched, not changed, with an error no message reads: the messages of the validators of the fields only.
       editForm().reset();
       await showErrors(["other"]);
+
+      const errorKinds = fields
+        .map((field) => field().errors())
+        .flatMap((errors) => [...new Set(errors.map((error) => error.kind))]);
+      const messages = fixture.nativeElement.querySelectorAll(
+        "small.text-danger:not([hidden])",
+      );
+      expect(messages).toHaveLength(
+        errorKinds.filter((kind) => kind !== "other").length,
+      );
     });
 
     it("should save the form", async () => {
@@ -2980,8 +3020,12 @@ export interface IUserManagement {
   authorities?: string[] | null;
 }
 
+// The fields of the id of the userManagement, which identify it.
+export type UserManagementKey = Pick<IUserManagement, "login">;
+
+// The id of a new userManagement is given by the user.
 export type NewUserManagement = Omit<IUserManagement, "login"> & {
-  login: null;
+  login: IUserManagement["login"] | null;
 };
 ",
     "stateCleared": "modified",
@@ -3233,7 +3277,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -3279,6 +3323,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -3412,8 +3457,6 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -3421,6 +3464,9 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "spring-websocket",
@@ -4451,7 +4497,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -4497,6 +4543,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -4620,8 +4667,6 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": true,
   "temporaryDir": "temp/",
@@ -4629,6 +4674,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": Any<Object>,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "spring-websocket",
@@ -5888,7 +5936,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -5934,6 +5982,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -6076,8 +6125,6 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "skipServer": undefined,
   "skipUserManagement": false,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -6085,6 +6132,9 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "no",
@@ -7091,7 +7141,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -7137,6 +7187,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -7269,8 +7320,6 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -7278,6 +7327,9 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "no",
@@ -8432,7 +8484,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -8478,6 +8530,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -8601,8 +8654,6 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "skipServer": undefined,
   "skipUserManagement": false,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -8611,6 +8662,9 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": Any<Object>,
   "userManagement": Any<Object>,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "spring-websocket",
@@ -10053,7 +10107,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -10099,6 +10153,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -10232,8 +10287,6 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -10241,6 +10294,9 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "no",
@@ -11223,7 +11279,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -11269,6 +11325,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
@@ -11402,8 +11459,6 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -11411,6 +11466,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "spring-websocket",

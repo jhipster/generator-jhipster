@@ -19,7 +19,7 @@
 import type { BaseFeatures as YeomanFeatures, BaseOptions as YeomanOptions } from 'yeoman-generator';
 
 import type { JHipsterCommandDefinition, JHipsterConfigs } from '../../lib/command/types.ts';
-import type { JDLApplicationConfig, JDLDefinitions } from '../../lib/jdl/core/parsing/index.ts';
+import type { JDLDefinitions } from '../../lib/jdl/core/parsing/index.ts';
 
 export type GenericTask<ThisType, Arg1Type> = (this: ThisType, arg1: Arg1Type) => unknown;
 
@@ -62,8 +62,6 @@ export type Options = YeomanOptions & {
    * @experimental
    */
   jdlDefinitions?: Partial<JDLDefinitions>;
-  /** @deprecated use `jdlDefinitions`, `{ application: jdlDefinition }` */
-  jdlDefinition?: JDLApplicationConfig;
   /** @experimental */
   commandsConfigs?: JHipsterConfigs;
 

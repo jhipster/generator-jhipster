@@ -132,8 +132,6 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
         if (!deployment.deploymentApplicationType && deployment.gatewayNb + deployment.microserviceNb > 0) {
           deployment.deploymentApplicationType = 'microservice';
         }
-
-        deployment.portsToBind = deployment.monolithicNb + deployment.gatewayNb;
       },
     });
   }
@@ -170,13 +168,11 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
           ) {
             const { prodDatabaseType } = appConfig;
             const hostname = `${appConfig.baseName.toLowerCase()}-${prodDatabaseType}.${deployment.kubernetesNamespace}.svc.cluster.local`;
-            const databaseName = appConfig.baseName.toLowerCase();
+            // PostgreSQL creates the database named after its user, the base name, as in the docker compose files of the application.
+            const databaseName = appConfig.prodDatabaseTypePostgresql ? appConfig.baseName : appConfig.baseName.toLowerCase();
             mutateDefaults(appConfig, {
               kubernetesJdbcUrl: () => getJdbcUrl(prodDatabaseType, { hostname, databaseName }),
-              kubernetesDatasourceJdbcUrl: ({ kubernetesJdbcUrl }) =>
-                appConfig.prodDatabaseTypePostgresql ?
-                  getJdbcUrl(prodDatabaseType, { hostname, databaseName: appConfig.baseName })
-                : kubernetesJdbcUrl,
+              kubernetesDatasourceJdbcUrl: ({ kubernetesJdbcUrl }) => kubernetesJdbcUrl,
               kubernetesR2dbcUrl: () => getR2dbcUrl(prodDatabaseType, { hostname, databaseName }),
             });
           }
@@ -185,7 +181,7 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
             deployment.entryPort = appConfig.composePort!;
             if (deployment.keycloakSecrets === undefined && appConfig.authenticationTypeOauth2) {
               faker.seed(stringHashCode(appConfig.baseName));
-              deployment.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
+              deployment.keycloakSecrets = Array.from({ length: 6 }, () => faker.string.uuid());
             }
             const host =
               deployment.ingressDomain ?
@@ -208,7 +204,6 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
           }
         });
         deployment.keycloakWebAppRedirectUris = keycloakWebAppRedirectUris;
-        deployment.keycloakRedirectUris = keycloakWebAppRedirectUris.map(redirectUri => `"${redirectUri}", `).join('');
         Object.assign(
           deployment,
           getDeploymentKeycloakRealm({

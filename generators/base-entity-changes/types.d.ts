@@ -52,7 +52,6 @@ export type BaseChangelog<E extends BaseApplicationEntity = BaseApplicationEntit
     incrementalChangelog: boolean;
   };
   newEntity: boolean;
-  changedEntity: boolean;
   incremental: boolean;
 
   entityName: string;
@@ -60,9 +59,6 @@ export type BaseChangelog<E extends BaseApplicationEntity = BaseApplicationEntit
 
   changelogDate?: string;
   previousEntity?: E;
-
-  fieldChangelog?: boolean;
-  relationshipChangelog?: boolean;
 
   addedFields: E['fields'];
   removedFields: E['fields'];

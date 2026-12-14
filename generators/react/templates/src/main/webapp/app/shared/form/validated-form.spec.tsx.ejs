@@ -21,7 +21,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { openFile } from 'app/shared/jhipster/data-utils';
+
 import { ValidatedBlobField, ValidatedField, ValidatedForm } from './validated-form';
+
+vi.mock('app/shared/jhipster/data-utils', async importOriginal => ({
+  ...(await importOriginal<typeof import('app/shared/jhipster/data-utils')>()),
+  openFile: vi.fn(),
+}));
 
 const required = { required: { value: true, message: 'This field is required.' } };
 
@@ -112,6 +119,25 @@ describe('ValidatedForm', () => {
     expect(group.firstElementChild!.className).toContain('form-check-input');
     expect(group.lastElementChild!.className).toContain('form-check-label');
   });
+
+  it('should tell the change and the blur of a field to its handlers, a field without label having none', () => {
+    const onChange = vi.fn();
+    const onBlur = vi.fn();
+    const { container } = render(
+      <ValidatedForm onSubmit={vi.fn()}>
+        <ValidatedField name="name" className="wide" data-testid="name" onChange={onChange} onBlur={onBlur} />
+      </ValidatedForm>,
+    );
+    const input = screen.getByTestId('name');
+
+    fireEvent.change(input, { target: { value: 'John' } });
+    fireEvent.blur(input);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('label')).toBeNull();
+    expect(container.querySelector('.mb-3')!.className).toBe('mb-3 wide');
+  });
 });
 
 describe('ValidatedBlobField', () => {
@@ -141,6 +167,32 @@ describe('ValidatedBlobField', () => {
     fireEvent.click(screen.getByText('x', { exact: false, selector: 'strong' }));
     await waitFor(() => expect(screen.queryByText('Open the document')).toBeNull());
     expect(await submittedValues(onSubmit)).toEqual({ document: undefined, documentContentType: undefined });
+  });
+
+  it('should clear the blob when no file is chosen', async () => {
+    const { onSubmit } = renderBlob({}, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [] } });
+
+    await waitFor(() => expect(screen.queryByText('Open the document')).toBeNull());
+    expect(await submittedValues(onSubmit)).toEqual({ document: '', documentContentType: '' });
+  });
+
+  it('should open the blob as a file, the one of an image field as an image', () => {
+    const { unmount } = renderBlob(
+      { label: undefined, openActionLabel: undefined },
+      { document: 'aGVsbG8=', documentContentType: 'text/plain' },
+    );
+
+    expect(screen.queryByText('Document')).toBeNull();
+    fireEvent.click(screen.getByText('Open'));
+    expect(openFile).toHaveBeenLastCalledWith('aGVsbG8=', 'text/plain', 'any');
+    unmount();
+
+    const { container } = renderBlob({ isImage: true }, { document: 'cG5n', documentContentType: 'image/png' });
+
+    fireEvent.click(container.querySelector('img')!);
+    expect(openFile).toHaveBeenLastCalledWith('cG5n', 'image/png', 'image');
   });
 
   it('should keep the blob when its input loses the focus', async () => {

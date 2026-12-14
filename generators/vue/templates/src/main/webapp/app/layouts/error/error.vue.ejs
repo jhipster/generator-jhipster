@@ -50,7 +50,7 @@ if (route.meta) {
   error403.value = route.meta.error403 ?? false;
   error404.value = route.meta.error404 ?? false;
   if (!authenticated.value && error403.value) {
-    <%- authenticationTypeOauth2 ? 'login()' : "router.push('/login')" %>;
+    <%- authenticationTypeOauth2 ? 'login()' : "void router.push('/login')" %>;
   }
 }
 

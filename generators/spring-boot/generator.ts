@@ -30,7 +30,7 @@ import type { Source as CommonSource } from '../common/types.ts';
 import { ADD_SPRING_MILESTONE_REPOSITORY } from '../generator-constants.ts';
 import { addJavaImport, createKeyStore, javaBeanCase } from '../java/support/index.ts';
 import type { JavaArtifactType } from '../java-simple-application/types.ts';
-import { insertContentIntoApplicationProperties } from '../server/support/index.ts';
+import { compositeIdFieldTypes, insertContentIntoApplicationProperties } from '../server/support/index.ts';
 
 import cleanupTask from './cleanup.ts';
 import { writeFiles as writeEntityFiles } from './entity-files.ts';
@@ -240,6 +240,12 @@ export default class SpringBootGenerator extends SpringBootApplicationGenerator 
 
   get preparing() {
     return this.asPreparingTaskGroup({
+      backendSupportsCompositePrimaryKey({ application }) {
+        // The imperative SQL applications support composite primary keys.
+        if (!application.reactive && application.databaseTypeSql) {
+          mutateDefaults(application, { backendSupportsCompositePrimaryKey: true });
+        }
+      },
       loading({ applicationDefaults }) {
         applicationDefaults({
           communicationSpringWebsocket: ({ websocket }) => websocket === SPRING_WEBSOCKET,
@@ -490,6 +496,67 @@ ${classProperties
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
     return this.preparingEachEntityRelationship;
+  }
+
+  get postPreparingEachEntity() {
+    return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ application, entity, entityName }) {
+        const { primaryKey } = entity;
+        if (!primaryKey?.composite || entity.embedded) return;
+
+        // The server of an entity of another application, like a microservice entity in a gateway, is not generated here.
+        if (!entity.skipServer) {
+          const unsupported = (reason: string): never => {
+            throw new Error(`Composite primary keys are not supported ${reason} yet (entity ${entityName}).`);
+          };
+          if (application.reactive) unsupported('by reactive applications');
+          if (!application.databaseTypeSql) unsupported(`with the "${application.databaseType}" database`);
+          if (entity.dtoMapstruct) unsupported('with MapStruct DTOs');
+          if (entity.jpaMetamodelFiltering) unsupported('with JPA metamodel filtering');
+          if (entity.searchEngineAny) unsupported('with a search engine');
+          if (entity.relationships.some(relationship => relationship.id)) unsupported('with @Id relationships');
+          const unsupportedFields = primaryKey.ownFields!.filter(field => !compositeIdFieldTypes.includes(field.javaFieldType));
+          if (unsupportedFields.length > 0) {
+            throw new Error(
+              `Composite primary key field type(s) ${unsupportedFields
+                .map(field => `"${field.fieldType}" (${field.fieldName})`)
+                .join(', ')} of entity ${entityName} are not supported yet. Supported types are: ${compositeIdFieldTypes.join(', ')}.`,
+            );
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
+    return this.postPreparingEachEntity;
+  }
+
+  get default() {
+    return this.asDefaultTaskGroup({
+      prepareSortsCompositePrimaryKeys({ application, entities }) {
+        mutateDefaults(application, {
+          sortsCompositePrimaryKeys: entities.some(entity => entity.primaryKey?.composite && !entity.embedded && !entity.skipServer),
+        });
+      },
+      checkCompositeKeyRelationships({ entities }) {
+        // A relationship to a composite key entity is not supported: the related entity's id is a synthetic key class
+        // that neither the REST layer nor the client knows how to serialize or look up.
+        for (const entity of entities) {
+          for (const relationship of entity.relationships) {
+            if (relationship.otherEntity.primaryKey?.composite) {
+              throw new Error(
+                `Relationships to entities with a composite primary key are not supported yet (${entity.name} -> ${relationship.otherEntity.name}).`,
+              );
+            }
+          }
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.DEFAULT]() {
+    return this.default;
   }
 
   get writing() {

@@ -116,7 +116,8 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
                 this.editFile(gradleFile, addGradleDependenciesCallback((source as any)._gradleDependencies.sort(sortDependencies)));
                 source._gradleDependencies = [];
               },
-              taskName: '_persiteGradleDependencies',
+              // Once per folder: a task whose name is already queued is dropped, and the environment may run several applications.
+              taskName: `${this.destinationRoot()}#_persiteGradleDependencies`,
               once: true,
               queueName: PRE_CONFLICTS_QUEUE,
             });
@@ -160,11 +161,11 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
 
         source.addGradleBuildSrcDependency = dependency =>
           source.addGradleDependencies!([dependency], { gradleFile: `${gradleBuildSrc}/build.gradle` });
-        source.addGradleBuildSrcDependencyCatalogVersion = version =>
-          source.addGradleDependencyCatalogVersions!([version], {
+        source.addGradleBuildSrcDependencyCatalogVersions = versions =>
+          source.addGradleDependencyCatalogVersions!(versions, {
             gradleVersionCatalogFile: `${gradleBuildSrc}/gradle/libs.versions.toml`,
           });
-        source.addGradleBuildSrcDependencyCatalogVersions = versions => source.addGradleDependencyCatalogVersions!(versions);
+        source.addGradleBuildSrcDependencyCatalogVersion = version => source.addGradleBuildSrcDependencyCatalogVersions!([version]);
         source.addGradleBuildSrcDependencyCatalogLibraries = libs =>
           source.addGradleDependencyCatalogLibraries!(libs, {
             gradleFile: `${gradleBuildSrc}/build.gradle`,

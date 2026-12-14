@@ -17,8 +17,12 @@
  * limitations under the License.
  */
 import { before, describe, expect, it } from 'expect-node';
+import { join } from 'node:path';
 
+import { CONTEXT_DATA_SOURCE_KEY } from '../../../base-simple-application/support/index.ts';
 import { GENERATOR_JHIPSTER } from '../../../generator-constants.ts';
+
+import type { Source as GradleSource } from './types.ts';
 
 import { getGeneratorNamespace, testBlueprintSupport } from '#test-support';
 import { defaultHelpers as helpers, runResult } from '#testing';
@@ -60,6 +64,24 @@ describe(`generator - ${generator}`, () => {
     });
     it('should set gradleVersion at gradle-wrapper.properties', () => {
       runResult.assertFileContent('gradle/wrapper/gradle-wrapper.properties', `-${gradleVersion}-`);
+    });
+  });
+
+  describe('with Gradle applications in workspaces', () => {
+    before(async () => {
+      await helpers
+        .runJHipster('workspaces')
+        .withJHipsterConfig({ baseName: 'workspaces' })
+        .withWorkspaceApplicationAtFolder('app1', { baseName: 'app1', buildTool: 'gradle', skipClient: true })
+        .withWorkspaceApplicationAtFolder('app2', { baseName: 'app2', buildTool: 'gradle', skipClient: true })
+        .withGenerateWorkspaceApplications();
+    });
+    it('should persist the build.gradle dependencies of every application', () => {
+      const pendingDependencies = ['app1', 'app2'].map(
+        folder =>
+          (runResult.env.getContextMap(join(runResult.cwd, folder)).get(CONTEXT_DATA_SOURCE_KEY) as GradleSource)._gradleDependencies,
+      );
+      expect(pendingDependencies).toEqual([[], []]);
     });
   });
 });

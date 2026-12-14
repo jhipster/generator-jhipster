@@ -29,6 +29,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+<%_ } _%>
 import org.springframework.data.domain.Sort;
 <%_ if (databaseTypeMongodb) { _%>
 import org.springframework.data.mongodb.core.mapping.DBRef;
@@ -80,6 +84,48 @@ public final class SortValidator {
             });
     }
 
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+    /**
+     * The pageable with the properties of the embedded id, which the entity exposes as its own (like {@code orderId}),
+     * as paths in the embedded id (like {@code id.orderId}), the properties the repository sorts by.
+     *
+     * @param entityClass the class of the entity.
+     * @param pageable the pageable.
+     * @return the pageable with the paths of the properties of the embedded id.
+     */
+    public static Pageable withEmbeddedIdPaths(Class<?> entityClass, Pageable pageable) {
+        Optional<Field> embeddedId = embeddedId(entityClass);
+        if (embeddedId.isEmpty() || pageable.getSort().isUnsorted()) {
+            return pageable;
+        }
+        String idName = embeddedId.orElseThrow().getName();
+        Class<?> idClass = embeddedId.orElseThrow().getType();
+        Sort sort = Sort.by(
+            pageable
+                .getSort()
+                .stream()
+                .map(order ->
+                    sortableField(entityClass, order.getProperty()).isEmpty() && sortableField(idClass, order.getProperty()).isPresent()
+                        ? order.withProperty(idName + "." + order.getProperty())
+                        : order
+                )
+                .toList()
+        );
+        return pageable.isPaged() ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort) : Pageable.unpaged(sort);
+    }
+
+    private static Optional<Field> embeddedId(Class<?> entityClass) {
+        for (Class<?> current = entityClass; current != null && current != Object.class; current = current.getSuperclass()) {
+            for (Field field : current.getDeclaredFields()) {
+                if (field.isAnnotationPresent(jakarta.persistence.EmbeddedId.class)) {
+                    return Optional.of(field);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+<%_ } _%>
     private static boolean isSortableProperty(Class<?> entityClass, String property) {
         return SORTABLE_PROPERTIES.computeIfAbsent(entityClass.getName() + "#" + property, key -> isSortable(entityClass, property));
     }
@@ -91,8 +137,24 @@ public final class SortValidator {
         }
         Optional<Field> field = sortableField(entityClass, path[0]);
         if (path.length == 1) {
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+            // A composite primary key is sorted by its columns.
+            return field
+                .filter(sortable -> isColumn(sortable) || sortable.isAnnotationPresent(jakarta.persistence.EmbeddedId.class))
+                .isPresent();
+<%_ } else { _%>
             return field.filter(SortValidator::isColumn).isPresent();
+<%_ } _%>
         }
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+        if (field.filter(id -> id.isAnnotationPresent(jakarta.persistence.EmbeddedId.class)).isPresent()) {
+            // The parts of a composite primary key are the id, a UUID too.
+            return field
+                .flatMap(id -> sortableField(id.getType(), path[1]))
+                .filter(part -> isSimpleType(part.getType()))
+                .isPresent();
+        }
+<%_ } _%>
         return field
             .filter(relationship -> !isColumn(relationship) && !isCollection(relationship.getType()))
 <%_ if (databaseTypeMongodb) { _%>

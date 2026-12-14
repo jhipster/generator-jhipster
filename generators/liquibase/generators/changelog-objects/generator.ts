@@ -279,7 +279,6 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
         continue;
       }
       const base = {
-        changedEntity: false,
         incremental: true,
         previousEntity: undefined,
         addedFields: [],
@@ -393,7 +392,6 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
     return {
       ...base,
       newEntity: false,
-      changedEntity: true,
       previousEntity,
       addedFields: byName(fields, 'fieldName', changelog.addedFields),
       removedFields: byName(previousEntity.fields, 'fieldName', changelog.removedFields),

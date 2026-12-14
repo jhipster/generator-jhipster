@@ -21,7 +21,7 @@ import assert from 'node:assert';
 import type { FieldType } from '../../../lib/jhipster/field-types.ts';
 import { clientFrameworkTypes, fieldTypes } from '../../../lib/jhipster/index.ts';
 import { normalizePathEnd } from '../../../lib/utils/path.ts';
-import { generateJsonSample, generateTsSample } from '../../base-application/internal/fake-data.ts';
+import { generateJsonSample } from '../../base-application/internal/fake-data.ts';
 import type {
   Field as BaseApplicationField,
   PrimaryKey,
@@ -138,13 +138,6 @@ export const generateTestEntityId = (primaryKey: FieldType | PrimaryKey, index: 
   }
   return value;
 };
-
-/**
- * Generate a test entity, according to the type
- * @deprecated use generateEntitySamples of base-application
- */
-export const generateTsTestEntityForFields = (fields: ClientField[]): Record<string, string | number | boolean> =>
-  generateTsSample(fields, field => field.generateFakeData!('ts'));
 
 export const stringifyTsEntity = (data: Record<string, any>, options: { sep?: string } = {}): string => {
   const entries = Object.entries(data);

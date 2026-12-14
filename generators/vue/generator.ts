@@ -36,7 +36,7 @@ import type { Field as ClientField } from '../client/types.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntityFiles, writeEntityFiles } from './entity-files-vue.ts';
-import { writeEntitiesFiles, writeFiles } from './files-vue.ts';
+import { writeFiles } from './files-vue.ts';
 import {
   addAdminRoute,
   addIconImport,
@@ -84,20 +84,6 @@ export class VueApplicationGenerator extends BaseApplicationGenerator<
   VueFeatures
 > {}
 
-/** Whether the client validates the field with a rule some value fails: the blob sizes are not validated, a minimum length of one or less fails no value. */
-const hasClientValidation = (field: Field): boolean =>
-  Boolean(
-    field.fieldValidate &&
-    (field.fieldValidationRequired ||
-      (field.fieldValidationMinLength && Number(field.fieldValidateRulesMinlength) > 1) ||
-      field.fieldValidationMaxLength ||
-      field.fieldTypeInteger ||
-      field.fieldTypeLong ||
-      field.fieldValidationMin ||
-      field.fieldValidationMax ||
-      field.fieldValidationPattern),
-  );
-
 /** The rules of the field for useEntityValidation, as a TypeScript object literal. */
 const validationRules = (field: VueField, login: boolean): string => {
   if (!field.fieldValidate) return '{}';
@@ -110,7 +96,8 @@ const validationRules = (field: VueField, login: boolean): string => {
     field.fieldValidationMin && `min: ${field.fieldValidateRulesMin}`,
     field.fieldValidationMax && `max: ${field.fieldValidateRulesMax}`,
     field.fieldValidationPattern &&
-      `pattern: { regex: new RegExp('${field.fieldValidateRulesPatternVue}'), name: '${field.fieldNameHumanized}'${login ? ', login: true' : ''} }`,
+      // The comment disabling no-control-regex takes a line of its own, before the regular expression.
+      `pattern: { ${field.fieldValidationPatternControlCharacters ? '\n// eslint-disable-next-line no-control-regex\n' : ''}regex: new RegExp('${field.fieldValidateRulesPatternVue}'), name: '${field.fieldNameHumanized}'${login ? ', login: true' : ''} }`,
   ].filter(Boolean);
   return rules.length > 0 ? `{ ${rules.join(', ')} }` : '{}';
 };
@@ -279,17 +266,21 @@ export default class VueGenerator extends VueApplicationGenerator {
             // The pages of an entity of the administration are among the administration ones.
             const adminPage = Boolean(entity.adminEntity && !application.applicationTypeMicroservice);
 
+            // The path of the route is relative to the one of the entities, the base name of a microservice included.
+            const entityPath = adminPage ? entityPage : entityFileName;
+
             this.editFile(
               `${application.clientSrcDir}/app/entities/entities.routes.ts`,
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-to-router-import',
-                contentToAdd: `const ${entityAngularName} = () => import('@/entities/${entityFolderName}/${entityFileName}.vue');
-const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}/${entityFileName}-details.vue');${
+                contentToAdd: `const ${entityAngularName} = () => import('@/entities/${entityFolderName}/${entityFileName}.vue');${
                   readOnly ? '' : (
                     `
 const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/${entityFileName}-update.vue');`
                   )
-                }`,
+                }
+const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}/${entityFileName}-details.vue');
+`,
                 contentToCheck: `import('@/entities/${entityFolderName}/${entityFileName}.vue');`,
               }),
             );
@@ -299,34 +290,34 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-to-router',
                 contentToAdd: `{
-  path: '${entityPage}',
+  path: '${entityPath}',
   name: '${entityAngularName}',
   component: ${entityAngularName},
-  meta: { authorities: [${entityVueReadAuthorities}] }
-},
-{
-  path: '${entityPage}/:${entityInstance}Id/view',
-  name: '${entityAngularName}View',
-  component: ${entityAngularName}Details,
-  meta: { authorities: [${entityVueReadAuthorities}] }
+  meta: { authorities: [${entityVueReadAuthorities}] },
 },${
                   readOnly ? '' : (
                     `
 {
-  path: '${entityPage}/new',
+  path: '${entityPath}/new',
   name: '${entityAngularName}Create',
   component: ${entityAngularName}Update,
-  meta: { authorities: [${entityVueAuthorities}] }
+  meta: { authorities: [${entityVueAuthorities}] },
 },
 {
-  path: '${entityPage}/:${entityInstance}Id/edit',
+  path: '${entityPath}/:${entityInstance}Id/edit',
   name: '${entityAngularName}Edit',
   component: ${entityAngularName}Update,
-  meta: { authorities: [${entityVueAuthorities}] }
+  meta: { authorities: [${entityVueAuthorities}] },
 },`
                   )
-                }`,
-                contentToCheck: `path: '${adminPage ? entityPage : entityFileName}'`,
+                }
+{
+  path: '${entityPath}/:${entityInstance}Id/view',
+  name: '${entityAngularName}View',
+  component: ${entityAngularName}Details,
+  meta: { authorities: [${entityVueReadAuthorities}] },
+},`,
+                contentToCheck: `path: '${entityPath}'`,
               }),
             );
 
@@ -334,7 +325,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
               `${application.clientSrcDir}/app/entities/entities.vue`,
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-service-to-entities-component-import',
-                contentToAdd: "import { provide } from 'vue';",
+                contentToAdd: "import { provide } from 'vue';\n",
                 contentToCheck: /import \{[^}]*\bprovide\b[^}]*\} from 'vue'/,
               }),
               createNeedleCallback({
@@ -411,10 +402,15 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkCompositePrimaryKey({ entity, entityName }) {
+        // The Vue client addresses an entity by a single id.
+        if (entity.primaryKey?.composite && !entity.embedded && !entity.skipClient) {
+          throw new Error(`Composite primary keys are not supported by the Vue client yet (entity ${entityName}).`);
+        }
+      },
       prepareFieldValidation({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            vueClientValidation: () => hasClientValidation(field),
             vueInvalidValue: () => (field.fieldValidate ? invalidValue(field) : undefined),
             vueValidationRules: () => validationRules(field, Boolean(entity.builtInUserManagement && field.fieldName === 'login')),
           });
@@ -604,7 +600,6 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   get writingEntities() {
     return this.asWritingEntitiesTaskGroup({
       cleanupEntitiesFiles,
-      writeEntitiesFiles,
       writeEntityFiles,
     });
   }

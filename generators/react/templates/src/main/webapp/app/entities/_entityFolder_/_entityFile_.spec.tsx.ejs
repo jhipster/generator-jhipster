@@ -48,7 +48,10 @@
 _%>
 import { afterEach, <%- validatedForm ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (translatorContext) { _%>
-import { TranslatorContext<%- enableTranslation && refusedField?.fieldValidationRequired ? ', translate' : '' %> } from 'react-jhipster';
+  <%_ if (enableTranslation && refusedField?.fieldValidationRequired) { _%>
+import { translate } from 'app/shared/language/translate';
+  <%_ } _%>
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 import { Route, Routes } from 'react-router';
 
@@ -329,6 +332,14 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('page=1')));
     });
 
+    it('should load pages of the default size, whatever the size of the location', async () => {
+      observeIntersection();
+      const { container } = renderPage('?size=5');
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).not.toHaveLength(0));
+
+      expect(vi.mocked(axios.get).mock.calls.map(([url]) => url.includes('size=20'))).not.toContain(false);
+    });
+
     it('should not load more entities without scrolling', async () => {
       const intersect = observeIntersection();
       const { container } = renderPage();
@@ -401,6 +412,26 @@ describe('<%- entityReactName %> screens', () => {
 <%_ } _%>
 <%_ if (paginationPagination) { _%>
 
+    it('should load the pages of the size of the location, and keep it when the page changes', async () => {
+      const { container } = renderPage('?size=5');
+      await waitFor(() => expect(container.querySelector('.pagination')).not.toBeNull());
+      expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('size=5'));
+      // 40 items in pages of 5.
+      expect(screen.queryByText('8')).not.toBeNull();
+
+      fireEvent.click(screen.getByText('2'));
+
+      await waitFor(() => expect(vi.mocked(axios.get).mock.calls.at(-1)![0]).toContain('page=1'));
+      expect(vi.mocked(axios.get).mock.calls.at(-1)![0]).toContain('size=5');
+    });
+
+    it('should load pages of the default size without a size in the location', async () => {
+      const { container } = renderPage('?page=1&sort=id,asc');
+
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
+      expect(vi.mocked(axios.get).mock.calls.every(([url]) => url.includes('size=20'))).toBe(true);
+    });
+
     it('should change the page', async () => {
       const { container } = renderPage();
       await waitFor(() => expect(container.querySelector('.pagination')).not.toBeNull());
@@ -459,7 +490,9 @@ describe('<%- entityReactName %> screens', () => {
     });
 
     it('should leave for the page not found when the entity does not exist', async () => {
-      vi.mocked(axios.get).mockRejectedValue(Object.assign(new Error('Not Found'), { isAxiosError: true, response: { status: 404, data: {} } }));
+      vi.mocked(axios.get).mockRejectedValue(
+        Object.assign(new Error('Not Found'), { isAxiosError: true, response: { status: 404, data: {} } }),
+      );
       renderPage(`/${sample.<%- primaryKeyName %>}`);
 
       await waitFor(() => expect(document.querySelector('[data-cy="notFound"]')).not.toBeNull());

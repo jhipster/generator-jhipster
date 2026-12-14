@@ -79,6 +79,11 @@ type BuildJHipsterOptions = Partial<BuildCommands> & {
   blueprints?: Record<string, string>;
   lookups?: LookupOptions[];
   devBlueprintPath?: string;
+  /**
+   * The command line arguments, `process.argv` by default; the cli prepares its environment from them (the blueprint
+   * options, `--disable-blueprints`).
+   */
+  argv?: string[];
 };
 
 export const printJHipsterLogo = () => {
@@ -116,7 +121,6 @@ export const createProgram = ({
   return (
     new JHipsterCommand()
       .name(executableName)
-      .storeOptionsAsProperties(false)
       .version(executableVersion ? `${executableVersion} (generator-jhipster ${JHIPSTER_VERSION})` : JHIPSTER_VERSION)
       .addHelpText('after', moreInfo)
       // JHipster common options
@@ -290,10 +294,10 @@ export const buildCommands = ({
         const commandsConfigs = Object.freeze(command.commandsConfigs);
         const defaultJDLDefinitions = getDefaultJDLDefinitions();
         const customJDLDefinitions = await getJDLDefinitions({ defaults: defaultJDLDefinitions, commandsConfigs });
-        // `jdlDefinition`, deprecated, is the same object as the application definitions: a generator composed with another
-        // `jdlDefinition` is told apart from one that just got it forwarded.
-        const jdlDefinition = customJDLDefinitions.application ?? defaultJDLDefinitions.application;
-        const jdlDefinitions = { ...customJDLDefinitions, application: jdlDefinition };
+        const jdlDefinitions = {
+          ...customJDLDefinitions,
+          application: customJDLDefinitions.application ?? defaultJDLDefinitions.application,
+        };
         const options = {
           ...program.opts(),
           ...cmdOptions,
@@ -303,7 +307,6 @@ export const buildCommands = ({
           blueprints: envBuilder?.getBlueprintsOption(),
           positionalArguments: args,
           jdlDefinitions,
-          jdlDefinition,
           commandsConfigs,
         };
         if (options.installPath) {
@@ -378,6 +381,7 @@ export const buildJHipster = async ({
   commands,
   devBlueprintPath,
   env,
+  argv = process.argv,
   ...buildOptions
 }: BuildJHipsterOptions = {}) => {
   createEnvBuilder ??= async (options, prepareOptions) =>
@@ -385,7 +389,7 @@ export const buildJHipster = async ({
   if (env) {
     commands = { ...SUB_GENERATORS, ...commands };
   } else {
-    envBuilder ??= await createEnvBuilder(undefined, { disableBlueprints: shouldDisableBlueprints() });
+    envBuilder ??= await createEnvBuilder(undefined, { argv, disableBlueprints: shouldDisableBlueprints(argv) });
     env ??= envBuilder.getEnvironment();
     commands = { ...SUB_GENERATORS, ...(await envBuilder.getBlueprintCommands()), ...commands };
   }
@@ -402,9 +406,9 @@ export const buildJHipster = async ({
   return program;
 };
 
-export const runJHipster = async (args: { argv?: string[] } & BuildJHipsterOptions = {}) => {
+export const runJHipster = async (args: BuildJHipsterOptions = {}) => {
   const { argv = process.argv, ...buildJHipsterOptions } = args;
-  const jhipsterProgram = await buildJHipster(buildJHipsterOptions);
+  const jhipsterProgram = await buildJHipster({ ...buildJHipsterOptions, argv });
   return jhipsterProgram.parseAsync(argv);
 };
 

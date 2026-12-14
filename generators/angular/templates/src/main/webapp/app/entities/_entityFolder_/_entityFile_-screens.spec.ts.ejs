@@ -24,13 +24,13 @@
       if (!relatedValues.has(otherEntityField)) relatedValues.set(otherEntityField, '\'related\'');
     }
     const primaryKeyName = primaryKey.name;
-    const [firstKey, secondKey] = primaryKey.tsSampleValues;
+    const [firstKey, secondKey] = primaryKey.tsSampleProperties;
     const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.hidden);
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
     // The properties of the update form whose messages of validation the screen shows.
     const validatedProperties = [
       ...fields.filter(field => field.fieldValidate && !field.hidden && !(builtInUserManagement && field.readonly) && !(field.id && field.autoGenerate)).map(field => field.fieldName),
-      ...relationships.filter(relationship => relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
+      ...relationships.filter(relationship => relationship.otherEntity.primaryKey && relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
 _%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -81,7 +81,7 @@ const related = { <%- [...relatedValues].map(([key, value]) => `${key}: ${value}
 <%_ } _%>
 const sample: any = {
   ...sampleWithFullData,
-  <%- primaryKeyName %>: <%- firstKey %>,
+  <%- firstKey %>,
 <%_ for (const field of booleanFields) { _%>
   <%- field.fieldName %>: true,
 <%_ } _%>
@@ -96,7 +96,7 @@ const sample: any = {
   <%_ } _%>
 <%_ } _%>
 };
-const sampleWithoutData = { <%- primaryKeyName %>: <%- secondKey %> };
+const sampleWithoutData = { <%- secondKey %> };
 
 <%_ if (anyFieldIsDuration) { _%>
 dayjs.extend(duration);
@@ -351,6 +351,10 @@ describe('<%- entityAngularName %> screens', () => {
       // Touched, not changed, with an error no message reads: the messages of the validators of the fields only.
       editForm().reset();
       await showErrors(['other']);
+
+      const errorKinds = fields.map(field => field().errors()).flatMap(errors => [...new Set(errors.map(error => error.kind))]);
+      const messages = fixture.nativeElement.querySelectorAll('small.text-danger:not([hidden])');
+      expect(messages).toHaveLength(errorKinds.filter(kind => kind !== 'other').length);
     });
 
   <%_ } _%>

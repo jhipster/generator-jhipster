@@ -27,9 +27,10 @@ import { APPLICATION_TYPE_GATEWAY, APPLICATION_TYPE_MICROSERVICE } from '../../l
 import { reservedKeywords } from '../../lib/jhipster/index.ts';
 import { upperFirst } from '../../lib/utils/string-utils.ts';
 import type { Features } from '../base/types.ts';
+import { hibernateSnakeCase } from '../base-application/generators/database-bootstrap/support/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { JHIPSTER_CONFIG_DIR } from '../generator-constants.ts';
-import { getDBTypeFromDBValue, hibernateSnakeCase } from '../server/support/index.ts';
+import { getDBTypeFromDBValue } from '../server/support/index.ts';
 
 import {
   askForDTO,
@@ -162,7 +163,7 @@ export default class EntityGenerator extends BaseApplicationGenerator<EntityEnti
     return this.asPostPreparingTaskGroup({
       isBuiltInEntity({ application }) {
         if (
-          (application.generateBuiltInUserEntity && this.entityData.name.toLowerCase() === 'user)') ||
+          (application.generateBuiltInUserEntity && this.entityData.name.toLowerCase() === 'user') ||
           (application.generateBuiltInAuthorityEntity && this.entityData.name.toLowerCase() === 'authority')
         ) {
           throw new Error(`Is not possible to override built in ${this.entityData.name}`);

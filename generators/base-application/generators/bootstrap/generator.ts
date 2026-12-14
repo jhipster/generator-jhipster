@@ -31,6 +31,7 @@ import type { Application as SpringDataRelationalApplication } from '../../../sp
 import type { Application as SpringBootApplication } from '../../../spring-boot/types.ts';
 import { mutateApplication } from '../../application.ts';
 import { mutateRelationship, mutateRelationshipWithEntity } from '../../entity.ts';
+import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
 import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
 import { convertFieldBlobType, getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
@@ -41,6 +42,7 @@ import {
   getChangelogDateForBuiltInEntities,
 } from '../../internal/utils.ts';
 import {
+  ENUMS_CUSTOM_OBJECT,
   addEntitiesOtherRelationships,
   addFakerToEntity,
   derivedPrimaryKeyProperties,
@@ -75,6 +77,8 @@ function addBuiltInEntityToLoad(entitiesToLoad: EntityToLoad<any>[], entity: any
 }
 
 export default class BootstrapBaseApplicationGenerator extends BaseApplicationGenerator<BaseApplicationEntity, BaseApplicationApplication> {
+  declare readonly customObjectNames: readonly ['enums'];
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();
@@ -322,17 +326,6 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         this.validateResult(loadEntitiesOtherSide(entities, { application }));
 
         for (const entity of entities) {
-          if (!entity.builtIn) {
-            const invalidRelationship = entity.relationships.find(
-              ({ otherEntity }) => !otherEntity.builtIn && entity.microserviceName !== otherEntity.microserviceName,
-            );
-            if (invalidRelationship) {
-              throw new Error(
-                `Microservice entities cannot have relationships with entities from other microservice: '${entity.name}.${invalidRelationship.relationshipName}'`,
-              );
-            }
-          }
-
           for (const field of entity.fields) {
             if (isFieldBinaryType(field)) {
               if (isFieldBlobType(field)) {
@@ -379,6 +372,20 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
 
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
+      checkMicroserviceRelationships({ entity }) {
+        // Checked once the entities are loaded: the common bootstrap gives the microserviceName of the application to
+        // the entities of a microservice that have none in postLoadingEntities, after the tasks of this generator.
+        if (!entity.builtIn) {
+          const invalidRelationship = entity.relationships.find(
+            ({ otherEntity }) => !otherEntity.builtIn && entity.microserviceName !== otherEntity.microserviceName,
+          );
+          if (invalidRelationship) {
+            throw new Error(
+              `Microservice entities cannot have relationships with entities from other microservice: '${entity.name}.${invalidRelationship.relationshipName}'`,
+            );
+          }
+        }
+      },
       async preparingEachEntity({ application, entity }) {
         await addFakerToEntity(entity, application.nativeLanguage);
         prepareEntityForTemplates(entity, this);
@@ -547,5 +554,19 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
     this.log.log(
       chalk.green(' _______________________________________________________________________________________________________________\n'),
     );
+  }
+
+  get preparingEnums() {
+    return this.asCustomObjectTaskGroup(ENUMS_CUSTOM_OBJECT, {
+      prepareEnums({ enums }) {
+        for (const applicationEnum of enums) {
+          mutateData(applicationEnum, mutateEnum);
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.objectPriority(ENUMS_CUSTOM_OBJECT, 'preparing')]() {
+    return this.preparingEnums;
   }
 }

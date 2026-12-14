@@ -210,6 +210,7 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:spring-boot:liquibase',
   'liquibase',
   'jhipster:liquibase:entity-changes',
+  'jhipster:base-application:database-fake-data',
 ];
 
 describe('generator - app - --incremental-changelog', () => {
@@ -558,6 +559,37 @@ relationship OneToMany {
       runResult.assertFileContent(changelog, 'column name="note"');
       runResult.assertNoFileContent(changelog, 'dropColumn');
       runResult.assertNoFileContent(changelog, 'member_as_published_invoices_id');
+    });
+  });
+
+  describe('when renaming a TextBlob field while upgrading a 9.4.0 application on PostgreSQL', () => {
+    const application = jdlApplication.replace('incrementalChangelog true', 'incrementalChangelog true\n      prodDatabaseType postgresql');
+    before(async () => {
+      await helpers
+        .runJDL(`${application}\nentity Post {\n    content TextBlob\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await helpers
+        .runJDLInApplication(`${application}\nentity Post {\n    body TextBlob\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' })
+        .doInDir(cwd => {
+          const yoRcFile = join(cwd, '.yo-rc.json');
+          const yoRc = JSON.parse(readFileSync(yoRcFile).toString());
+          writeFileSync(
+            yoRcFile,
+            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.4.0' } }),
+          );
+        });
+    });
+
+    it('should move the large objects after the column is renamed', () => {
+      const masterXml = runResult.fs.read(`${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`);
+      const updated = masterXml.indexOf('_updated_entity_Post.xml');
+      const migrated = masterXml.indexOf('_migrated_text_blob_large_objects_Post.xml');
+      expect(updated).toBeGreaterThan(-1);
+      expect(migrated).toBeGreaterThan(updated);
     });
   });
 
@@ -953,6 +985,33 @@ entity Customer {
     });
     it('should match snapshot', () => {
       expect(runResult.getSnapshot('**/src/main/resources/config/liquibase/**')).toMatchSnapshot();
+    });
+  });
+
+  describe('when adding a required relationship', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlApplicationWithEntities)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(
+          `${jdlApplicationWithEntities}
+relationship ManyToOne {
+  One{another required} to Another,
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should write the fake data of the update', () => {
+      runResult.assertFile(`${SERVER_MAIN_RES_DIR}config/liquibase/fake-data/20200102000100_entity_one.csv`);
     });
   });
 

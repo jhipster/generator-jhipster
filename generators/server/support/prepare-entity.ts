@@ -19,8 +19,8 @@
 
 import { databaseTypes, searchEngineTypes } from '../../../lib/jhipster/index.ts';
 import { mutateData } from '../../../lib/utils/object.ts';
+import type { DatabaseField, DatabaseRelationship } from '../../base-application/generators/database-bootstrap/types.d.ts';
 import type { RelationshipWithEntity } from '../../base-application/types.ts';
-import type { DatabaseField, DatabaseRelationship } from '../../liquibase/types.ts';
 import type {
   Entity as SpringBootEntity,
   Field as SpringBootField,
@@ -60,10 +60,6 @@ export function preparePostEntityServerDerivedProperties(
     entity.isUsingMapsId = false;
     entity.mapsIdAssoc = undefined;
   }
-  // Deprecated: kept for blueprints, not used by the generator anymore.
-  entity.reactiveOtherEntities = new Set(entity.reactiveEagerRelations.map(rel => rel.otherEntity));
-  entity.reactiveUniqueEntityTypes = new Set(entity.reactiveEagerRelations.map(rel => rel.otherEntity.entityNameCapitalized));
-  entity.reactiveUniqueEntityTypes.add(entity.entityClass);
   if (databaseType === 'sql') {
     for (const relationship of entity.relationships) {
       if (!relationship.otherEntity.embedded) {

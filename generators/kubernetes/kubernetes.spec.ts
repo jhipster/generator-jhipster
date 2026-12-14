@@ -18,6 +18,11 @@
  */
 
 import { before, describe, expect, fn, it } from 'expect-node';
+import { join } from 'node:path';
+
+import { CONTEXT_DATA_APPLICATION_KEY } from '../base-simple-application/support/index.ts';
+
+import type { WorkspacesApplication as KubernetesApplication } from './types.ts';
 
 import { defaultHelpers as helpers, runResult } from '#testing';
 
@@ -297,6 +302,51 @@ describe('generator - Kubernetes', () => {
     it('sets the r2dbc username and no jdbc datasource', () => {
       runResult.assertFileContent('./kubernetes/msreactivepsql-k8s/msreactivepsql-deployment.yml', /SPRING_R2DBC_USERNAME/);
       runResult.assertNoFileContent('./kubernetes/msreactivepsql-k8s/msreactivepsql-deployment.yml', /SPRING_DATASOURCE_/);
+    });
+  });
+
+  describe('reactive postgresql microservice with a camel case base name', () => {
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspaceApplicationAtFolder('reactive-psql', {
+          applicationType: 'microservice',
+          baseName: 'myPsqlReactive',
+          prodDatabaseType: 'postgresql',
+          reactive: true,
+          serverPort: 8081,
+        })
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withOptions({
+          askAnswered: true,
+        })
+        .withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps: ['reactive-psql'],
+          dockerRepositoryName: 'jhipster',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'default',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          kubernetesUseDynamicStorage: true,
+          kubernetesStorageClassName: '',
+        });
+    });
+    it('should prepare the urls of the database postgresql creates, named after the base name', () => {
+      const { kubernetesJdbcUrl, kubernetesDatasourceJdbcUrl, kubernetesR2dbcUrl } = runResult.env
+        .getContextMap(join(runResult.cwd, 'reactive-psql'))
+        .get(CONTEXT_DATA_APPLICATION_KEY) as KubernetesApplication;
+      expect({ kubernetesJdbcUrl, kubernetesDatasourceJdbcUrl, kubernetesR2dbcUrl }).toEqual({
+        kubernetesJdbcUrl: 'jdbc:postgresql://mypsqlreactive-postgresql.default.svc.cluster.local:5432/myPsqlReactive',
+        kubernetesDatasourceJdbcUrl: 'jdbc:postgresql://mypsqlreactive-postgresql.default.svc.cluster.local:5432/myPsqlReactive',
+        kubernetesR2dbcUrl: 'r2dbc:postgresql://mypsqlreactive-postgresql.default.svc.cluster.local:5432/myPsqlReactive',
+      });
     });
   });
 

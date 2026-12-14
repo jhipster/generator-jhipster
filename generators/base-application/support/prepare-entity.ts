@@ -30,16 +30,10 @@ import { upperFirst } from '../../../lib/utils/string-utils.ts';
 import { parseChangelog } from '../../base/support/timestamp.ts';
 import type CoreGenerator from '../../base-core/generator.ts';
 import { getTypescriptKeyType } from '../../client/support/index.ts';
-import type { DatabaseProperty } from '../../liquibase/types.ts';
-import type { Entity as ServerEntity } from '../../server/types.ts';
 import { mutateEntity } from '../entity.ts';
 import { hibernateSnakeCase } from '../generators/database-bootstrap/support/index.ts';
-import type {
-  Application as BaseApplicationApplication,
-  Entity as BaseApplicationEntity,
-  Field as BaseApplicationField,
-  PrimaryKey,
-} from '../types.ts';
+import type { DatabaseProperty } from '../generators/database-bootstrap/types.d.ts';
+import type { Entity as BaseApplicationEntity, Field as BaseApplicationField, PrimaryKey } from '../types.ts';
 
 import { createFaker } from './faker.ts';
 import { fieldIsEnum } from './field-utils.ts';
@@ -230,7 +224,6 @@ export function prepareEntityPrimaryKeyForTemplates(
       relationship.derivedPrimaryKey = {
         get derivedFields() {
           return relationship.otherEntity.primaryKey!.fields.map(field => ({
-            originalField: field,
             ...field,
             derived: true,
             derivedEntity: relationship.otherEntity,
@@ -293,9 +286,6 @@ export function prepareEntityPrimaryKeyForTemplates(
       get name() {
         return relationshipId.otherEntity.primaryKey!.name;
       },
-      get hibernateSnakeCaseName() {
-        return hibernateSnakeCase(relationshipId.otherEntity.primaryKey!.name);
-      },
       get nameCapitalized() {
         return relationshipId.otherEntity.primaryKey!.nameCapitalized;
       },
@@ -332,7 +322,6 @@ export function prepareEntityPrimaryKeyForTemplates(
     entityWithConfig.primaryKey = {
       derived: false,
       name: primaryKeyName,
-      hibernateSnakeCaseName: hibernateSnakeCase(primaryKeyName),
       nameCapitalized: upperFirst(primaryKeyName),
       type: primaryKeyType as FieldType,
       tsType: getTypescriptKeyType(primaryKeyType as FieldType),
@@ -384,18 +373,6 @@ function fieldToId(field: BaseApplicationField): any {
       return !!field.autoGenerate;
     },
   };
-}
-
-/**
- * @deprecated the entity no longer gets a copy of the configuration of the application: the generators read the
- * application, the common bootstrap prepares the microservice and the search engine of the entities.
- */
-export function loadRequiredConfigIntoEntity<const E extends Partial<ServerEntity>>(
-  this: CoreGenerator | void,
-  entity: E,
-  _config: BaseApplicationApplication,
-): E {
-  return entity;
 }
 
 /**
@@ -479,7 +456,6 @@ function preparePostEntityCommonDerivedPropertiesNotTyped(entity: EntityAll) {
   const types = entity.relationships
     .filter(rel => rel.otherEntity.primaryKey)
     .flatMap(rel => rel.otherEntity.primaryKey!.fields.map(f => f.fieldType));
-  entity.otherEntityPrimaryKeyTypes = [...new Set(types)];
   entity.otherEntityPrimaryKeyTypesIncludesUUID = types.includes(UUID);
 
   entity.relationships.forEach(relationship => {
@@ -502,13 +478,6 @@ function preparePostEntityCommonDerivedPropertiesNotTyped(entity: EntityAll) {
   entity.relationshipsContainEagerLoad = entity.relationships.some(relationship => relationship.relationshipEagerLoad);
   entity.containsBagRelationships = entity.relationships.some(relationship => relationship.bagRelationship);
   entity.eagerRelations = entity.relationships.filter(rel => rel.relationshipEagerLoad);
-  // Deprecated: kept for blueprints, not used by the generator anymore.
-  entity.regularEagerRelations = entity.eagerRelations.filter(rel => rel.id !== true);
-
-  entity.reactiveEagerRelations = entity.relationships.filter(
-    rel => rel.relationshipType === 'many-to-one' || (rel.relationshipType === 'one-to-one' && rel.ownerSide),
-  );
-  entity.reactiveRegularEagerRelations = entity.reactiveEagerRelations.filter(rel => rel.id !== true);
 }
 
 export async function addFakerToEntity(entityWithConfig: BaseApplicationEntity, nativeLanguage = 'en') {

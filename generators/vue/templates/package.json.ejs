@@ -22,9 +22,6 @@
   "description": "<%- projectDescription %>",
   "private": true,
   "license": "UNLICENSED",
-  "cacheDirectories": [
-    "node_modules"
-  ],
   "type": "module",
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "<%- nodeDependencies['@fortawesome/fontawesome-svg-core'] %>",
@@ -93,11 +90,6 @@
     "vitest-sonar-reporter": "<%- nodeDependencies['vitest-sonar-reporter'] %>",
     "vue-tsc": "<%- nodeDependencies['vue-tsc'] %>"
   },
-  "overrides": {
-    "eslint-plugin-vue": {
-      "@stylistic/eslint-plugin": "$@stylistic/eslint-plugin"
-    }
-  },
   "engines": {
     "node": ">=<%- nodeVersion %>"
   },
@@ -121,10 +113,5 @@
     "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev --",
     "webapp:prod": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:prod --",
     "webapp:test": "<%- nodePackageManager %> run test --"
-  },
-  "browserslist": [
-    "> 1%",
-    "last 2 versions",
-    "not ie <= 8"
-  ]
+  }
 }

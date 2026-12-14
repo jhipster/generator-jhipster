@@ -35,9 +35,9 @@ import {
   Tooltip,
 <%_ } _%>
 } from 'react-bootstrap';
-import { Translate, translate } from 'react-jhipster';
 import { <%- anyFieldHasFileBasedContentType ? 'ValidatedBlobField, ' : '' %>ValidatedField, ValidatedForm } from 'app/shared/form/validated-form';
 import { <%- builtInUserManagement ? 'isEmail, ' : '' %>isNumber } from 'app/shared/form/validators';
+import { Translate, translate } from 'app/shared/language/translate';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -206,7 +206,7 @@ export const <%- entityReactName %>Update = () => {
   <%_ } _%>
 <%_ } _%>
 <%_ for (const rel of persistableRelationships.filter(rel => !rel.otherEntity.embedded)) { _%>
-  <%_ const otherEntityPkName = rel.otherEntity.primaryKey && rel.otherEntity.primaryKey.name || 'id';
+  <%_ const otherEntityPkName = rel.otherEntity.primaryKey?.name ?? 'id';
       const { relationshipFieldName, relationshipFieldNamePlural } = rel;
   _%>
   <%_ if (rel.relationshipSerializePrimaryKeyOnly) { _%>
@@ -347,7 +347,7 @@ export const <%- entityReactName %>Update = () => {
   <%_ } _%>
 <%_ } _%>
 <%_ for (const rel of persistableRelationships.filter(rel => !rel.otherEntity.embedded)) { _%>
-  <%_ const otherEntityPkName = rel.otherEntity.primaryKey && rel.otherEntity.primaryKey.name || 'id';
+  <%_ const otherEntityPkName = rel.otherEntity.primaryKey?.name ?? 'id';
       const { relationshipName, relationshipNameHumanized, relationshipFieldName, relationshipFieldNamePlural, otherEntityField, relationshipRequired } = rel;
       const translationKey = rel.propertyTranslationKey;
   _%>

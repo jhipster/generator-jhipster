@@ -19,7 +19,7 @@
 import { <%- enableTranslation ? 'beforeAll, ' : '' %>describe, expect, it, vi } from 'vitest';
 import type { JSX } from 'react';
 <%_ if (enableTranslation) { _%>
-import { TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 

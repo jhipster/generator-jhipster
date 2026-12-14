@@ -3,6 +3,7 @@ import type {
   ExportGeneratorOptionsFromCommand,
   ExportStoragePropertiesFromCommand,
 } from '../../lib/command/index.ts';
+import type { DatabaseEntity } from '../base-application/generators/database-bootstrap/types.d.ts';
 import type { Entity as BaseApplicationEntity, Features as BaseApplicationFeatures } from '../base-application/types.ts';
 import type {
   Application as CommonApplication,
@@ -20,7 +21,6 @@ import type {
   Source as JavaSource,
 } from '../java/types.ts';
 import type { Relationship as LanguagesRelationship } from '../languages/types.d.ts';
-import type { DatabaseEntity } from '../liquibase/types.ts';
 
 import type { ServerAddedApplicationProperties } from './application.ts';
 import type Command from './command.ts';
@@ -52,6 +52,8 @@ export type Application<E extends BaseApplicationEntity = Entity> = ExportApplic
     devDatabaseTypeH2Any?: boolean;
     /** The server authenticates the requests by a session cookie and protects them with a CSRF token. */
     serverUsesCsrf: boolean;
+    /** Whether the backend generates the entities with a composite primary key, set by a backend that supports them. */
+    backendSupportsCompositePrimaryKey?: boolean;
   } & ServerAddedApplicationProperties;
 
 export type { JavaSource as Source };

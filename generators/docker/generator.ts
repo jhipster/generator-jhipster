@@ -70,7 +70,7 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
 
           const faker = await createFaker();
           faker.seed(stringHashCode(application.baseName));
-          application.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
+          application.keycloakSecrets = Array.from({ length: 6 }, () => faker.string.uuid());
           Object.assign(application, getApplicationKeycloakRealm(application));
         }
         if (application.searchEngineElasticsearch) {

@@ -109,11 +109,5 @@ export type Source = JavascriptSource &
      * Optional: a client framework implements it when its account menu has the add-element-to-account-menu needle.
      */
     addItemToAccountMenu?(args: ClientAccountMenuItem): void;
-    /**
-     * Add webpack config.
-     *
-     * @deprecated webpack is not supported by any client framework anymore.
-     */
-    addWebpackConfig?(args: { config: string }): void;
     addEntityTranslationKey: (arg: EntityTranslationKey | EntityTranslationKey[]) => void;
   };

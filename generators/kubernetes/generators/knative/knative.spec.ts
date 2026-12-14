@@ -382,6 +382,44 @@ describe('generator - Knative', () => {
       });
     });
 
+    describe('neo4j microservice', () => {
+      before(async () => {
+        await helpers
+          .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+          .withWorkspaceApplicationAtFolder('neo4j', {
+            applicationType: 'microservice',
+            baseName: 'msneo4j',
+            databaseType: 'neo4j',
+            serverPort: 8081,
+          })
+          .withGenerateWorkspaceApplications();
+
+        await helpers
+          .runJHipsterDeployment(GENERATOR_KUBERNETES_KNATIVE)
+          .withOptions({
+            askAnswered: true,
+          })
+          .withAnswers({
+            deploymentApplicationType: 'microservice',
+            directoryPath: '../',
+            chosenApps: ['neo4j'],
+            dockerRepositoryName: 'jhipster',
+            dockerPushCommand: 'docker push',
+            kubernetesNamespace: 'default',
+            jhipsterConsole: false,
+            clusteredDbApps: [],
+            generatorType: 'k8s',
+            istio: true,
+          });
+      });
+      it('sets the uri of the neo4j service', () => {
+        runResult.assertFileContent(
+          './knative/msneo4j-knative/msneo4j-service.yml',
+          '- name: SPRING_NEO4J_URI\n          value: bolt://msneo4j-neo4j.default.svc.cluster.local:7687\n',
+        );
+      });
+    });
+
     describe('gateway, mysql, psql, mongodb, mariadb, mssql microservices', () => {
       before(async () => {
         const chosenApps = ['01-gateway', '02-mysql', '03-psql', '04-mongo', '07-mariadb', '11-mssql'];

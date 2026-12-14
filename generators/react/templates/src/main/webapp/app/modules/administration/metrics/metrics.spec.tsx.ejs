@@ -28,8 +28,8 @@ import { administrationState } from '../admin-test-utils';
 import MetricsPage from './metrics';
 
 <%_ if (enableTranslation) { _%>
-vi.mock('react-jhipster', async importOriginal => ({
-  ...(await importOriginal<typeof import('react-jhipster')>()),
+vi.mock('app/shared/language/translate', async importOriginal => ({
+  ...(await importOriginal<typeof import('app/shared/language/translate')>()),
   translate: (key: string) => (key === 'known' ? 'Translated' : `translation-not-found[${key}]`),
 }));
 <%_ } _%>

@@ -28,7 +28,8 @@ _%>
 <%_ const anyFieldHasTypeLocalDate = fields.some(field => !field.hidden && field.fieldTypeLocalDate); _%>
 <%_ const editableId = !primaryKey.autoGenerate && !builtInUserManagement; _%>
 <%_ const usesServerError = angularServerErrorProperties.length > 0; _%>
-<%_ const usesSelectOptions = fields.some(field => field.clientConstantsAsValues && field.collection) || relationships.some(rel => rel.relationshipSerializePrimaryKeyOnly || rel.persistableRelationship); _%>
+<%# The form renders selects only for the relationships to entities with a primary key -%>
+<%_ const usesSelectOptions = fields.some(field => field.clientConstantsAsValues && field.collection) || relationships.some(rel => rel.otherEntity.primaryKey && (rel.relationshipSerializePrimaryKeyOnly || rel.persistableRelationship)); _%>
 <%_ const clientConstants = [...new Map(fields.filter(field => field.angularFieldClientConstant).map(field => [field.angularFieldClientConstant.angularConstantName, field.angularFieldClientConstant])).values()]; _%>
 import { HttpResponse } from '@angular/common/http';
 import { Component, OnInit<%- anyFieldHasImageContentType ? ', ElementRef' : '' %>, <%- builtInUserManagement ? 'computed, ' : '' %>inject, signal } from '@angular/core';
@@ -78,7 +79,7 @@ import { type BlobType } from 'app/shared/jhipster/data-utils';
 <%_ if (enableTranslation) { _%>
 import { <%- constantLabelPipes.filter(pipe => pipe.importPath === 'app/shared/language').map(pipe => `${pipe.importName}, `).join('') %>TranslateDirective } from 'app/shared/language';
 <%_ } _%>
-import { I<%- entityAngularName %><%- builtInUserManagement || (!primaryKey.autoGenerate && updatableEntity) ? `, New${entityAngularName}` : '' %> } from '../<%- entityFileName %>.model';
+import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
 import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
 
 import { <%- entityAngularName %>FormService } from './<%- entityFileName %>-form.service';
@@ -233,8 +234,8 @@ export class <%- entityAngularName %>Update implements OnInit {
         const <%- entityInstance %> = this.<%- entityInstance %>FormService.get<%- entityAngularName %>(this.<%- entityInstance %>Model()<%- angularFormKeepsEmptyValues ? `, this.${entityInstance}` : '' %>);
 <%_ if (primaryKey.autoGenerate || builtInUserManagement) { _%>
   <%_ if (updatableEntity) { _%>
-        if (<%- entityInstance %>.<%- builtInUserManagement ? 'id' : primaryKey.name %> === null) {
-            return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %><%- builtInUserManagement ? ` as New${entityAngularName}` : '' %>));
+        if (<%- builtInUserManagement ? `${entityInstance}.id === null` : primaryKey.fields.map(field => `${entityInstance}.${field.fieldName} === null`).join(' && ') %>) {
+            return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %>));
         } else {
             return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.update(<%- entityInstance %><%- builtInUserManagement ? ` as I${entityAngularName}` : '' %>));
         }
@@ -244,7 +245,7 @@ export class <%- entityAngularName %>Update implements OnInit {
 <%_ } else if (updatableEntity) { _%>
         // The id is provided by the user, so a filled id does not mean the entity exists: the route decides.
         if (this.<%- entityInstance %> === null) {
-            return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %> as New<%- entityAngularName %>));
+            return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.create(<%- entityInstance %>));
         } else {
             return this.subscribeToSaveResponse(this.<%- entityInstance %>Service.update(<%- entityInstance %> as I<%- entityAngularName %>));
         }
@@ -275,7 +276,7 @@ export class <%- entityAngularName %>Update implements OnInit {
 <%_ if (editableId) { _%>
         this.editing.set(true);
 <%_ } _%>
-<%_ if (relationships.filter(rel => rel.persistableRelationship).length > 0) { _%>
+<%_ if (relationships.some(rel => rel.persistableRelationship)) { _%>
 
   <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
     <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.relationshipOneToOne && rel.otherRelationship); _%>

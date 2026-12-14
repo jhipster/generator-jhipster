@@ -163,7 +163,8 @@ export const <%- entityReactName %>Slice = createEntitySlice({
 <%_ if (paginationInfiniteScroll) { _%>
   <%_ if (!databaseTypeCassandra) { _%>
             links,
-            entities: loadMoreDataWhenScrolled(state.entities, data, links),
+            // A request for the first page replaces the entities: the update forms of the related entities get it without a reset.
+            entities: loadMoreDataWhenScrolled(action.meta?.arg?.page ? state.entities : [], data, links),
   <%_ } _%>
 <%_ } else { _%>
             entities: data

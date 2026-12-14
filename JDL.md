@@ -87,7 +87,8 @@ MAX_PRICE = 999.99
 ```
 
 A constant holds an integer or a decimal and can be used as the value of a numeric validation: `minlength(DEFAULT_MIN_LENGTH)`.
-Constants cannot be used anywhere else.
+Constants cannot be used anywhere else. A validation that uses a constant declared nowhere in the JDL is an error; the
+declaration may come before or after the use.
 
 ## Applications
 
@@ -176,6 +177,32 @@ Validations follow the type, separated by spaces:
 
 Each type accepts its own set of validations (`minlength` on a `String`, `min` on a number, ...); a validation the type does not
 accept, an unknown validation, or a decimal where an integer is expected (`maxlength(1.5)`) is an error.
+
+### Primary keys
+
+An entity without an `@Id` field gets a generated `id`. The `@Id` annotation marks a field as the primary key, and an entity
+with several `@Id` fields has a composite primary key:
+
+```jdl
+entity OrderLine {
+  @Id orderId Long
+  @Id lineNumber Integer
+  quantity Integer required
+}
+```
+
+is imported into `.jhipster/OrderLine.json` (excerpt), each `@Id` field with the `id` option:
+
+```json
+{
+  "fields": [
+    { "fieldName": "orderId", "fieldType": "Long", "options": { "id": true } },
+    { "fieldName": "lineNumber", "fieldType": "Integer", "options": { "id": true } }
+    // ...
+  ]
+  // ...
+}
+```
 
 ## Annotations
 
@@ -491,5 +518,6 @@ deployment {
 ```
 
 `deployment { key value ... }` with one entry per line and an optional comma after each. Several deployments may be
-declared. As with the application config, an unknown key, a value of the wrong kind, or a value the key does not allow is an
+declared, each of a different `deploymentType`: a second deployment of the same type is an error. As with the application
+config, an unknown key, a value of the wrong kind, or a value the key does not allow is an
 error.

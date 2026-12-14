@@ -22,6 +22,7 @@ import { rm } from 'node:fs/promises';
 import { relative } from 'node:path';
 
 import chalk from 'chalk';
+import isEqual from 'lodash-es/isEqual.js';
 import { lt as semverLessThan } from 'semver';
 
 import type { ExportGeneratorOptionsFromCommand, ExportStoragePropertiesFromCommand, ParsableCommand } from '../../lib/command/types.ts';
@@ -55,6 +56,10 @@ import type {
 } from './types.ts';
 
 const { WRITING } = PRIORITY_NAMES;
+
+const CONTEXT_DATA_CONFIG_CHANGES = 'jhipster:configChanges';
+
+type ConfigChanges = Record<string, { newValue: any; oldValue: any }>;
 
 /**
  * Base class that contains blueprints support.
@@ -402,27 +407,35 @@ export default class BaseGenerator<
   override getArgsForPriority(priorityName: string) {
     const [firstArg] = super.getArgsForPriority(priorityName);
     const control = this.#control;
-    if (priorityName === WRITING && existsSync(this.config.path)) {
-      try {
-        const oldConfig = JSON.parse(readFileSync(this.config.path).toString())[GENERATOR_JHIPSTER];
-        const newConfig: any = this.config.getAll();
-        const keys = [...new Set([...Object.keys(oldConfig), ...Object.keys(newConfig)])];
-        const configChanges = Object.fromEntries(
-          keys
-            .filter(key =>
-              Array.isArray(newConfig[key]) ?
-                newConfig[key].length === oldConfig[key].length &&
-                newConfig[key].find((element, index) => element !== oldConfig[key][index])
-              : newConfig[key] !== oldConfig[key],
-            )
-            .map(key => [key, { newValue: newConfig[key], oldValue: oldConfig[key] }]),
-        );
+    if (priorityName === WRITING) {
+      const configChanges = this.getContextData(CONTEXT_DATA_CONFIG_CHANGES, { factory: () => this.#computeConfigChanges() });
+      if (configChanges) {
         return [{ ...firstArg, control, configChanges }];
-      } catch {
-        // Fail to parse
       }
     }
     return [{ ...firstArg, control }];
+  }
+
+  /**
+   * Changes of the config since the last run: the config at the writing priority compared to the .yo-rc.json file on
+   * disk, which is only written when the files are committed. Undefined when the file does not exist or cannot be parsed.
+   */
+  #computeConfigChanges(): ConfigChanges | undefined {
+    if (!existsSync(this.config.path)) return undefined;
+    let oldConfig: Record<string, any>;
+    try {
+      oldConfig = JSON.parse(readFileSync(this.config.path).toString())[GENERATOR_JHIPSTER] ?? {};
+    } catch {
+      // Fail to parse
+      return undefined;
+    }
+    const newConfig: Record<string, any> = this.config.getAll();
+    const keys = [...new Set([...Object.keys(oldConfig), ...Object.keys(newConfig)])];
+    return Object.fromEntries(
+      keys
+        .filter(key => !isEqual(newConfig[key], oldConfig[key]))
+        .map(key => [key, { newValue: newConfig[key], oldValue: oldConfig[key] }]),
+    );
   }
 
   /**

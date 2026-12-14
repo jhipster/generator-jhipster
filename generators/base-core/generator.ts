@@ -1059,7 +1059,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
     // The templates get the utilities they call in their data.
     let templateData: DataType = { ...templateUtilities, ...(options.context as object | undefined) } as DataType;
     const { rootTemplatesPath, customizeTemplatePath = file => file, transform: methodTransform = [] } = options;
-    const startTime = new Date().getMilliseconds();
+    const startTime = performance.now();
     const { customizeTemplatePaths: contextCustomizeTemplatePaths = [] } = templateData as WriteContext;
 
     const { jhipster7Migration } = this.features;
@@ -1092,7 +1092,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
       );
     }
 
-    const normalizeEjs = (file: string) => file.replace('.ejs', '');
+    const normalizeEjs = (file: string) => file.replace(/\.ejs$/, '');
     const { reproducibleTests } = this.options as { reproducibleTests?: boolean };
     const { templateContext } = this.features;
     const jhipsterGenerator = this.options.namespace?.startsWith('jhipster:');
@@ -1154,7 +1154,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
         }
 
         if (existingTemplates.length > 1) {
-          const moreThanOneMessage = `Multiples templates were found for file ${sourceFile}, using the first
+          const moreThanOneMessage = `Multiple templates were found for file ${sourceFile}, using the first
 templates: ${JSON.stringify(existingTemplates, null, 2)}`;
           if (existingTemplates.length > 2) {
             this.log.warn(`Possible blueprint conflict detected: ${moreThanOneMessage}`);
@@ -1163,10 +1163,8 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
           }
         }
         sourceFileFrom = existingTemplates.shift()!;
-      } else if (typeof rootTemplatesAbsolutePath === 'string') {
-        sourceFileFrom = this.templatePath(rootTemplatesAbsolutePath, sourceFile);
       } else {
-        sourceFileFrom = this.templatePath(sourceFile);
+        sourceFileFrom = this.templatePath(rootTemplatesAbsolutePath, sourceFile);
       }
 
       const file = customizeTemplatePath.call(this, { sourceFile, resolvedSourceFile: sourceFileFrom, destinationFile: targetFile });
@@ -1347,7 +1345,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
     }
 
     const files = parsedTemplates.map(template => renderTemplate(template)).filter(Boolean) as string[];
-    this.log.debug(`Time taken to write files: ${new Date().getMilliseconds() - startTime}ms`);
+    this.log.debug(`Time taken to write files: ${Math.round(performance.now() - startTime)}ms`);
     return files.filter(Boolean);
   }
 
@@ -1520,7 +1518,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
   /**
    * Load Java dependencies from a gradle catalog file.
    * @param javaDependencies
-   * @param gradleCatalog Gradle catalog file path, true for generator-jhipster's generator catalog of falsy for blueprint catalog
+   * @param gradleCatalog Gradle catalog file path, true for generator-jhipster's generator catalog or falsy for blueprint catalog
    */
   loadJavaDependenciesFromGradleCatalog(javaDependencies: Record<string, string>, gradleCatalogFile?: string): void;
   loadJavaDependenciesFromGradleCatalog(javaDependencies: Record<string, string>, mainGenerator: boolean): void;

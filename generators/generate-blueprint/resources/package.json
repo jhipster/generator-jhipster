@@ -2,7 +2,7 @@
   "dependencies": {
     "ejs-lint": "2.0.1",
     "eslint": "10.16.0",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "8.75.0",
     "vitest": "5.1.2"
   },
   "packageManager": "npm@12"

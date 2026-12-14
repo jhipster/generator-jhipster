@@ -18,7 +18,7 @@
  */
 import { describe, expect, it } from 'expect-node';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { supportedLanguages } from '../../../support/languages.ts';
 import { prepareTranslation } from '../support/index.ts';
@@ -38,6 +38,34 @@ const translationsFolder = join(import.meta.dirname, '../templates/src/main/weba
 const readTranslation = (languageTag: string, file: string) =>
   JSON.parse(readFileSync(join(translationsFolder, languageTag, `${file}.json`), 'utf8'));
 
+/**
+ * Finds the mistakes in the HTML markup of a text: a `<` or `>` outside a complete tag (like `</strong` or `<<br/>`), a closing
+ * tag that does not match the last opened tag, and a tag left open. Tags take no attributes and void tags close themselves
+ * (`<br/>`): when translations are disabled, React inlines the texts into TSX, escaping their quotes.
+ */
+const getMarkupMistakes = (text: string): string[] => {
+  const mistakes: string[] = [];
+  const openTags: string[] = [];
+  for (const { 0: markup, index, groups } of text.matchAll(
+    /<\/(?<closing>[a-z][a-z0-9]*)\s*>|<(?<opening>[a-z][a-z0-9]*)\s*(?<selfClosing>\/)?>|[<>]/g,
+  )) {
+    const { closing, opening, selfClosing } = groups!;
+    if (closing) {
+      const lastOpened = openTags.pop();
+      if (lastOpened !== closing) {
+        mistakes.push(`${markup} closes ${lastOpened ? `<${lastOpened}>` : 'no tag'}`);
+      }
+    } else if (opening) {
+      if (!selfClosing) {
+        openTags.push(opening);
+      }
+    } else {
+      mistakes.push(`stray ${markup} in "${text.slice(index, index + 12)}"`);
+    }
+  }
+  return [...mistakes, ...openTags.map(tag => `<${tag}> not closed`)];
+};
+
 const names = {
   capitalizedBaseName: 'Jhipster',
   hipsterName: 'Java Hipster',
@@ -55,6 +83,25 @@ describe('generator - languages:i18n-bootstrap - internal - prepareWebappTransla
     for (const { languageTag } of supportedLanguages) {
       expect({ languageTag, files: readdirSync(join(translationsFolder, languageTag)).sort() }).toEqual({ languageTag, files });
     }
+  });
+
+  it('should have well-formed HTML markup in every translation of every language', () => {
+    const mistakes: string[] = [];
+    const collectMistakes = (value: unknown, file: string, key?: string) => {
+      if (typeof value === 'string') {
+        mistakes.push(...getMarkupMistakes(value).map(mistake => `${file} ${key}: ${mistake}`));
+      } else if (value && typeof value === 'object') {
+        for (const [childKey, child] of Object.entries(value)) {
+          collectMistakes(child, file, key ? `${key}.${childKey}` : childKey);
+        }
+      }
+    };
+    for (const languageTag of readdirSync(translationsFolder)) {
+      for (const file of readdirSync(join(translationsFolder, languageTag))) {
+        collectMistakes(readTranslation(languageTag, basename(file, '.json')), `${languageTag}/${file}`);
+      }
+    }
+    expect(mistakes).toEqual([]);
   });
 
   it('should write the names of the application', () => {

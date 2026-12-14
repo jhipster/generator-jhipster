@@ -126,6 +126,22 @@ describe('<%- entityAngularName %> Management Component', () => {
   });
 
 <%_ if (paginationPagination) { _%>
+  it('should load the pages of the size of the route, and keep it in the route', () => {
+    // WHEN
+    TestBed.tick();
+    const req = httpMock.expectOne({ method: 'GET' });
+    req.flush([<%- testEntityPrimaryKey %>]);
+    comp.navigateToPage(2);
+
+    // THEN
+    expect(req.request.params.get('size')).toBe('1');
+    expect(comp.itemsPerPage()).toBe(1);
+    expect(routerNavigateSpy).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ queryParams: expect.objectContaining({ page: 2, size: 1 }) }),
+    );
+  });
+
   it('should cancel previous requests when loading a new page', async () => {
     // WHEN
     TestBed.tick();
@@ -176,11 +192,11 @@ describe('<%- entityAngularName %> Management Component', () => {
 <%_ } _%>
     describe('track<%- primaryKey.nameCapitalized %>', () => {
         it('should forward to <%- entityInstance %>Service', () => {
-            const entity = <%- tsPrimaryKeySamples[0] %>;
+            const entity = <%- primaryKey.tsSampleParams[0] %>;
             vi.spyOn(service, 'get<%- entityAngularName %>Identifier');
             const <%- primaryKey.name %> = comp.track<%- primaryKey.nameCapitalized %>(entity);
             expect(service.get<%- entityAngularName %>Identifier).toHaveBeenCalledWith(entity);
-            expect(<%- primaryKey.name %>).toBe(entity.<%- primaryKey.name %>);
+            expect(<%- primaryKey.name %>).toBe(<%- primaryKey.composite ? primaryKey.tsSampleIdentifiers[0] : `entity.${primaryKey.name}` %>);
         });
     });
 
@@ -224,7 +240,7 @@ describe('<%- entityAngularName %> Management Component', () => {
     httpMock.expectOne({ method: 'GET' });
 
     // THEN
-    expect(service.<%- entityInstancePlural %>Params()).toMatchObject({ sort: ['<%- primaryKey.fields.map(field => field.fieldName).join(',') %>,<%- order %>'] });
+    expect(service.<%- entityInstancePlural %>Params()).toMatchObject({ sort: ['<%- primaryKey.name %>,<%- order %>'] });
   });
 <%_ if (paginationInfiniteScroll) { _%>
 

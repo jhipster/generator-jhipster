@@ -62,6 +62,13 @@ export const mutateUserManagementApplication = {
 export type BaseApplicationAddedApplicationProperties<E extends Entity> = UserManagementProperties<E> & {
   javaNodeBuildPaths: string[];
 
+  /** The fewest characters a user password may have, on the server and in the clients. */
+  userPasswordMinLength: number;
+  /** The most characters a password form accepts: a longer string cannot fit the bytes, a character taking at least one. */
+  userPasswordMaxLength: number;
+  /** The most bytes BCrypt accepts for a user password. */
+  userPasswordMaxBytes: number;
+
   entitySuffix: string;
   dtoSuffix: string;
 
@@ -83,6 +90,12 @@ export const mutateApplication = {
   dtoSuffix: 'DTO',
   // A backend sets it first, by its database.
   defaultIdType: finalizeDefault((data: Application<any>) => (data as { pkType?: string }).pkType ?? 'Long'),
+
+  // The password rules, declared once for the server and every client.
+  userPasswordMinLength: 4,
+  userPasswordMaxBytes: 72,
+  // A character takes at least one byte, so a longer password could never fit the bytes.
+  userPasswordMaxLength: finalizeDefault((data: Application<any>) => Math.min(50, data.userPasswordMaxBytes)),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<
   MutateDataParam<Application<any>>,
   BaseApplicationAddedApplicationProperties<Entity>

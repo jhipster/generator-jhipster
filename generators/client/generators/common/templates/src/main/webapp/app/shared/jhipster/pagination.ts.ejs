@@ -16,8 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-// The page and the sort of the entity lists, kept in the query parameters of the route.
+// The page, the size of the pages and the sort of the entity lists, kept in the query parameters of the route.
 export const PAGE_PARAM = 'page';
+export const SIZE_PARAM = 'size';
 export const SORT_PARAM = 'sort';
 
 export type SortOrder = 'asc' | 'desc';
@@ -57,4 +58,12 @@ export const buildSortParam = ({ predicate, order }: SortState, fallback?: strin
 export const parsePageParam = (pageParam: string | null | undefined): number => {
   const page = Number(pageParam);
   return Number.isInteger(page) && page > 0 ? page : 1;
+};
+
+/**
+ * The size of the pages of a size parameter: a positive integer, the default size otherwise.
+ */
+export const parseSizeParam = (sizeParam: string | null | undefined, defaultSize = ITEMS_PER_PAGE): number => {
+  const size = Number(sizeParam);
+  return Number.isInteger(size) && size > 0 ? size : defaultSize;
 };

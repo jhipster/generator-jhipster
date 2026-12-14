@@ -28,8 +28,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 <%_ if (reactive) { _%>
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -39,7 +37,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -48,7 +45,6 @@ class LoggingAspectTest {
     private static final String DECLARING_TYPE = "<%- packageName %>.service.LoggedService";
     private static final String METHOD = "loggedMethod";
 
-    private final Environment env = mock(Environment.class);
     private final ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
     private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
     private LoggingAspect aspect;
@@ -61,14 +57,13 @@ class LoggingAspectTest {
         when(signature.getName()).thenReturn(METHOD);
         when(joinPoint.getSignature()).thenReturn(signature);
         when(joinPoint.getArgs()).thenReturn(new Object[] { "arg" });
-        when(env.acceptsProfiles(any(Profiles.class))).thenReturn(true);
 
         logger = (Logger) LoggerFactory.getLogger(DECLARING_TYPE);
         logger.setLevel(Level.DEBUG);
         appender.start();
         logger.addAppender(appender);
 
-        aspect = new LoggingAspect(env);
+        aspect = new LoggingAspect();
     }
 
     @AfterEach
@@ -105,17 +100,17 @@ class LoggingAspectTest {
         assertThat(messages()).contains("Illegal argument: [arg] in loggedMethod()");
     }
 
-<%_ if (reactive) { _%>
     @Test
-    void logAroundRethrowsAndLogsExceptions() throws Throwable {
+    void logAroundRethrowsTheOtherExceptionsWithoutLoggingThem() throws Throwable {
         when(joinPoint.proceed()).thenThrow(new IllegalStateException("failed"));
 
         assertThatThrownBy(() -> aspect.logAround(joinPoint))
             .isInstanceOf(IllegalStateException.class)
             .hasMessage("failed");
 
-        assertThat(messages()).contains("Exception in loggedMethod() with cause = 'NULL' and exception = 'failed'");
+        assertThat(messages()).containsExactly("Enter: loggedMethod() with argument[s] = [arg]");
     }
+<%_ if (reactive) { _%>
 
     @Test
     void logAroundLogsMonoResultWhenItCompletes() throws Throwable {
@@ -148,7 +143,7 @@ class LoggingAspectTest {
     }
 
     @Test
-    void logAroundLogsMonoErrors() throws Throwable {
+    void logAroundDoesNotLogTheOtherMonoErrors() throws Throwable {
         when(joinPoint.proceed()).thenReturn(Mono.error(new IllegalStateException("failed")));
 
         Object result = aspect.logAround(joinPoint);
@@ -156,7 +151,7 @@ class LoggingAspectTest {
         assertThatThrownBy(() -> ((Mono<?>) result).block())
             .isInstanceOf(IllegalStateException.class)
             .hasMessage("failed");
-        assertThat(messages()).contains("Exception in loggedMethod() with cause = 'NULL' and exception = 'failed'");
+        assertThat(messages()).containsExactly("Enter: loggedMethod() with argument[s] = [arg]");
     }
 
     @Test
@@ -167,36 +162,6 @@ class LoggingAspectTest {
 
         assertThatThrownBy(() -> ((Mono<?>) result).block()).isInstanceOf(IllegalArgumentException.class);
         assertThat(messages()).contains("Illegal argument: [arg] in loggedMethod()");
-    }
-
-    @Test
-    void logAroundLogsExceptionsWithoutStackTraceOutsideDevProfile() throws Throwable {
-        when(env.acceptsProfiles(any(Profiles.class))).thenReturn(false);
-        when(joinPoint.proceed()).thenReturn(Mono.error(new IllegalStateException("failed", new RuntimeException("root"))));
-
-        Object result = aspect.logAround(joinPoint);
-
-        assertThatThrownBy(() -> ((Mono<?>) result).block()).isInstanceOf(IllegalStateException.class);
-        assertThat(messages()).contains("Exception in loggedMethod() with cause = java.lang.RuntimeException: root");
-        assertThat(appender.list).allSatisfy(event -> assertThat(event.getThrowableProxy()).isNull());
-    }
-<%_ } else { _%>
-    @Test
-    void logAfterThrowingLogsExceptionWithStackTraceInDevProfile() {
-        aspect.logAfterThrowing(joinPoint, new IllegalStateException("failed"));
-
-        assertThat(messages()).containsExactly("Exception in loggedMethod() with cause = 'NULL' and exception = 'failed'");
-        assertThat(appender.list.getFirst().getThrowableProxy()).isNotNull();
-    }
-
-    @Test
-    void logAfterThrowingLogsCauseOnlyOutsideDevProfile() {
-        when(env.acceptsProfiles(any(Profiles.class))).thenReturn(false);
-
-        aspect.logAfterThrowing(joinPoint, new IllegalStateException("failed", new RuntimeException("root")));
-
-        assertThat(messages()).containsExactly("Exception in loggedMethod() with cause = java.lang.RuntimeException: root");
-        assertThat(appender.list.getFirst().getThrowableProxy()).isNull();
     }
 <%_ } _%>
 }

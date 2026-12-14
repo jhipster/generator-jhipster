@@ -108,13 +108,13 @@
       <%_ if (relationship.collection) { _%>
         @for (<%- relationshipFieldName %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
           <span>
-            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>, 'view']">{{ <%- relationshipFieldName %>.<%- otherEntityField %> }}</a>{{ last ? '' : ', ' }}
+            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${relationshipFieldName}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- relationshipFieldName %>.<%- otherEntityField %> }}</a>{{ last ? '' : ', ' }}
           </span>
         }
       <%_ } else { _%>
         @if (<%- entityInstance %>Ref.<%- relationshipFieldName %>) {
           <div>
-            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- entityInstance %>Ref.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>, 'view']">{{ <%- entityInstance %>Ref.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
+            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${entityInstance}Ref.${relationshipFieldName}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- entityInstance %>Ref.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
           </div>
         }
       <%_ } _%>
@@ -133,7 +133,7 @@
 <%_ if (!readOnly && updatableEntity) { _%>
 
       <button type="button"
-          [routerLink]="['/<%- entityPage %>', <%- entityInstance %>Ref.<%- primaryKey.name %>, 'edit']"
+          [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}Ref.${field.fieldName}`).join(', ') %>, 'edit']"
           class="btn btn-primary">
         <fa-icon icon="pencil" />&nbsp;<span>__jhiTranslateTag__('entity.action.edit')</span>
       </button>

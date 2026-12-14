@@ -17,8 +17,12 @@
  * limitations under the License.
  */
 import { before, describe, expect, it } from 'expect-node';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 
+import { snakeCase, upperFirst } from '../../lib/utils/string-utils.ts';
+import BaseApplicationGenerator from '../base-application/index.ts';
+
+import { allGeneratorsConfig, subGeneratorPrompts } from './constants.ts';
 import type Generator from './index.ts';
 
 import { testBlueprintSupport } from '#test-support';
@@ -31,6 +35,33 @@ const helpers = createTestHelpers<Generator>({
 const result = typedResult<Generator>();
 
 const mockedGenerators = ['jhipster:init'];
+
+const expectedPriorities = [
+  'initializing',
+  'prompting',
+  'configuring',
+  'composing',
+  'composingComponent',
+  'loading',
+  'composingBootstrap',
+  'preparing',
+  'postPreparing',
+  'configuringEachEntity',
+  'loadingEntities',
+  'postLoadingEntities',
+  'preparingEachEntity',
+  'preparingEachEntityField',
+  'preparingEachEntityRelationship',
+  'postPreparingEachEntity',
+  'default',
+  'writing',
+  'writingEntities',
+  'postWriting',
+  'postWritingEntities',
+  'install',
+  'postInstall',
+  'end',
+];
 
 describe(`generator - ${generator}`, () => {
   it('should support features parameter', async () => {
@@ -71,6 +102,22 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('priorities', () => {
+    it('should offer the priorities that have a task group helper and a priority constant', () => {
+      const prioritiesPrompt = subGeneratorPrompts({ subGenerator: 'client', additionalSubGenerator: false }).find(
+        prompt => prompt.name === 'priorities',
+      )!;
+      expect(prioritiesPrompt.choices).toEqual(expectedPriorities);
+      for (const priority of prioritiesPrompt.choices) {
+        expect(typeof (BaseApplicationGenerator.prototype as any)[`as${upperFirst(priority)}TaskGroup`]).toBe('function');
+        expect(typeof (BaseApplicationGenerator as any)[snakeCase(priority).toUpperCase()]).toBe('string');
+      }
+    });
+    it('should default to the offered priorities with all generators', () => {
+      expect(allGeneratorsConfig().generators.client.priorities).toEqual(expectedPriorities);
+    });
+  });
+
   describe('with', () => {
     describe('default config', () => {
       before(async () => {
@@ -106,6 +153,21 @@ describe(`generator - ${generator}`, () => {
           generators: expect.any(Object),
           subGenerators: expect.any(Array),
         });
+      });
+    });
+    describe('all-priorities option', () => {
+      before(async () => {
+        await helpers
+          .runJHipster()
+          .withOptions({ subGenerators: ['client'], additionalSubGenerators: 'custom', allPriorities: true })
+          .withMockedGenerators(mockedGenerators);
+      });
+      it('should store the priorities that have a task group helper', () => {
+        const yoRc = result.fs.readJSON(join(result.cwd, '.yo-rc.json')) as {
+          'generator-jhipster': { generators: Record<string, { priorities: string[] }> };
+        };
+        expect(yoRc['generator-jhipster'].generators.client.priorities).toEqual(expectedPriorities);
+        expect(yoRc['generator-jhipster'].generators.custom.priorities).toEqual(expectedPriorities);
       });
     });
     describe('local-blueprint option', () => {

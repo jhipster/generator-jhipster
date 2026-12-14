@@ -603,6 +603,16 @@ JDLDeployment {
             expect(clientRootFolderOption.value).toBe('test-root');
           });
         });
+        describe('written in quotes', () => {
+          it('should take the value without its quotes, and quote it again in the jdl', () => {
+            const parse = (jdl: string) =>
+              parseFromConfigurationObject({ parsedContent: parseFromContent(jdl), applicationType: APPLICATION_TYPE_MONOLITH });
+            const jdlObject = parse('entity A\nclientRootFolder A with "../shared"');
+            expect((jdlObject.getOptionsForName(binaryOptions.Options.CLIENT_ROOT_FOLDER)[0] as JDLBinaryOption).value).toBe('../shared');
+            const reparsed = parse(jdlObject.toString());
+            expect((reparsed.getOptionsForName(binaryOptions.Options.CLIENT_ROOT_FOLDER)[0] as JDLBinaryOption).value).toBe('../shared');
+          });
+        });
       });
       describe('when parsing a JDL inside a microservice app', () => {
         describe('without the microservice option in the JDL', () => {

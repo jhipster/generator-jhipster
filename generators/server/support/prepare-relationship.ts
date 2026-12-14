@@ -21,12 +21,6 @@ import { mutateDefaults } from '../../../lib/utils/index.ts';
 import { formatDocAsApiDescription, formatDocAsJavaDoc } from '../../java/support/doc.ts';
 import type { Relationship as ServerRelationship } from '../types.ts';
 
-/**
- * @deprecated moved to `jhipster:base-application:database-bootstrap`, which prepares it as a task; import it from
- * `generators/base-application/generators/database-bootstrap/support`.
- */
-export { prepareRelationshipForDatabase } from '../../base-application/generators/database-bootstrap/support/index.ts';
-
 export function prepareRelationship({ relationship }: { relationship: ServerRelationship }) {
   if (relationship.documentation) {
     mutateDefaults(relationship, {

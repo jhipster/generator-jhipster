@@ -212,6 +212,22 @@ describe('jdl - semantic rules', () => {
     });
   });
 
+  describe('duplicated-deployment', () => {
+    it('reports every deployment declared again with the same type', () => {
+      expect(
+        check(`deployment { deploymentType docker-compose appsFolders [app1] }
+deployment { deploymentType kubernetes appsFolders [app1] }
+deployment { deploymentType docker-compose appsFolders [app2] }`),
+      ).toEqual([
+        {
+          ruleId: 'duplicated-deployment',
+          message: 'The docker-compose deployment is declared more than once.',
+          at: 'deployment { deploymentType docker-compose appsFolders [app2] }',
+        },
+      ]);
+    });
+  });
+
   describe('duplicated-config-key', () => {
     it('reports an option written again in a config, a namespace config or a deployment', () => {
       expect(
@@ -356,6 +372,21 @@ entity A`),
     });
     it('accepts a decimal for a validation that takes a number', () => {
       expect(check('entity A {\n  age Float min(1.5)\n}')).toEqual([]);
+    });
+  });
+
+  describe('undeclared-constant', () => {
+    it('reports an undeclared constant at the validation', () => {
+      expect(check('entity A {\n  name String maxlength(MAX_NAME)\n}')).toEqual([
+        {
+          ruleId: 'undeclared-constant',
+          message: 'The constant MAX_NAME in the maxlength validation of the field name in the entity A is not declared.',
+          at: 'maxlength(MAX_NAME)',
+        },
+      ]);
+    });
+    it('accepts a declared constant, wherever it is declared', () => {
+      expect(check('entity A {\n  name String maxlength(MAX_NAME)\n}\nMAX_NAME = 20')).toEqual([]);
     });
   });
 

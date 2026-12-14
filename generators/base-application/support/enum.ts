@@ -20,13 +20,13 @@ import { lowerFirst } from '../../../lib/utils/string-utils.ts';
 import { formatDocAsJavaDoc } from '../../java/support/doc.ts';
 import type { Field as BaseApplicationField } from '../types.d.ts';
 
-type EnumValuesData = {
+export type EnumValuesData = {
   withoutCustomValues: boolean;
   withSomeCustomValues: boolean;
   withCustomValues: boolean;
 };
 
-type EnumNameValue = {
+export type EnumNameValue = {
   name: string;
   value: string;
   comment?: string;
@@ -34,7 +34,8 @@ type EnumNameValue = {
 
 const doesTheEnumValueHaveACustomValue = (enumValue: string) => enumValue.includes('(');
 
-const getCustomValuesState = (enumValues: string[]): EnumValuesData => {
+/** Whether the values of an enum declare a custom value (`NAME (value)`): none of them, some of them or all of them. */
+export const getCustomValuesState = (enumValues: string[]): EnumValuesData => {
   const state = {
     withoutCustomValue: 0,
     withCustomValue: 0,
@@ -53,7 +54,16 @@ const getCustomValuesState = (enumValues: string[]): EnumValuesData => {
   };
 };
 
-const getEnums = (enums: string[], customValuesState: EnumValuesData, comments?: Record<string, string>): EnumNameValue[] => {
+/**
+ * The values of an enum, with their custom value, the name when they have none, and the Javadoc of their documentation.
+ * @param enums - the values as declared, trimmed
+ * @param comments - the documentation of each value, by its name
+ */
+export const getEnumNameValues = (
+  enums: string[],
+  customValuesState: Pick<EnumValuesData, 'withoutCustomValues'>,
+  comments?: Record<string, string>,
+): EnumNameValue[] => {
   if (customValuesState.withoutCustomValues) {
     return enums.map(enumValue => ({
       name: enumValue,
@@ -84,8 +94,10 @@ const extractEnumInstance = (field: Pick<BaseApplicationField, 'fieldType'>): st
   return lowerFirst(fieldType);
 };
 
-const extractEnumEntries = (field: Pick<BaseApplicationField, 'fieldValues'>): string[] =>
-  field.fieldValues!.split(',').map((fieldValue: string) => fieldValue.trim());
+/** The values of an enum as declared (`A,B (b)`), each one trimmed. */
+export const splitEnumValues = (values: string): string[] => values.split(',').map(value => value.trim());
+
+const extractEnumEntries = (field: Pick<BaseApplicationField, 'fieldValues'>): string[] => splitEnumValues(field.fieldValues!);
 
 /**
  * Build an enum object
@@ -113,7 +125,7 @@ export const getEnumInfo = (
     enumInstance: field.enumInstance ?? extractEnumInstance(field),
     enums,
     ...customValuesState,
-    enumValues: getEnums(enums, customValuesState, field.fieldValuesJavadocs),
+    enumValues: getEnumNameValues(enums, customValuesState, field.fieldValuesJavadocs),
     clientRootFolder: clientRootFolder ? `${clientRootFolder}-` : '',
   };
 };

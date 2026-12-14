@@ -42,7 +42,7 @@ const importYoRc = async (jdl: string, definitions: Omit<Parameters<typeof impor
 };
 
 describe('generator - jdl - importJDLTransform', () => {
-  // The application definitions of a generator with one more option; `jdlDefinition`, application only, is deprecated.
+  // The application definitions of a generator with one more option.
   const application = buildJDLApplicationConfig({
     baseName: { description: 'Application name', jdl: { type: 'string', tokenType: 'NAME' }, scope: 'storage' },
     myOption: { description: 'My option', jdl: { type: 'boolean', tokenType: 'BOOLEAN' }, scope: 'storage' },
@@ -55,12 +55,6 @@ describe('generator - jdl - importJDLTransform', () => {
 
   it('imports with the jdl definitions', async () => {
     expect(await importYoRc(jdl, { jdlDefinitions: { application } })).toMatchObject({
-      'generator-jhipster': { baseName: 'foo', myOption: true },
-    });
-  });
-
-  it('imports with the deprecated application definitions', async () => {
-    expect(await importYoRc(jdl, { jdlDefinition: application })).toMatchObject({
       'generator-jhipster': { baseName: 'foo', myOption: true },
     });
   });

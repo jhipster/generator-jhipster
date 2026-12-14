@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { getEnumInfo } from '../../../base-application/support/index.ts';
+import { getApplicationEnumInfo, getEnumEntitiesToWrite, getEnumReferencesToWrite } from '../../../base-application/support/index.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 import { clientApplicationTemplatesBlock } from '../../support/files.ts';
@@ -27,6 +27,8 @@ import { filterEntitiesAndPropertiesForClient } from '../../support/filter-entit
  * server, the related entities their primary key and the field they are displayed by.
  */
 export default class RestDomainGenerator extends ClientApplicationGenerator {
+  declare readonly customObjectNames: readonly ['enums'];
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();
@@ -74,20 +76,40 @@ export default class RestDomainGenerator extends ClientApplicationGenerator {
             },
           });
         }
-        // Each enum once, its type the names of its values, which the entities import.
-        const enumFields = clientEntities
-          .flatMap(entity => entity.fields.filter(field => field.restDomainEnumTypeName).map(field => ({ entity, field })))
-          .filter(({ field }, index, all) => all.findIndex(other => other.field.fieldType === field.fieldType) === index);
-        for (const { entity, field } of enumFields) {
+      },
+    });
+  }
+
+  get [ClientApplicationGenerator.WRITING_ENTITIES]() {
+    return this.writingEntities;
+  }
+
+  get writingObjects() {
+    return this.asWritingObjectsTaskGroup({
+      async writeRestDomainEnumFiles({ application, enums }) {
+        const { entities: entitiesToWrite } = this.options;
+        const entities = getEnumEntitiesToWrite(enums, entitiesToWrite);
+        const clientEntities = (application.filterEntitiesAndPropertiesForClient ?? filterEntitiesAndPropertiesForClient)(entities);
+        // The built-in user has its type, with all of its fields, even when the clients write no file of it.
+        const builtInUser = entities.find(
+          entity => entity.builtInUser && !clientEntities.some(clientEntity => clientEntity.name === entity.name),
+        );
+        const restDomainFields = new Set([...clientEntities, ...(builtInUser ? [builtInUser] : [])].flatMap(entity => entity.fields));
+        for (const applicationEnum of enums) {
+          // Each enum once, its type the names of its values, which the entities import.
+          const reference = getEnumReferencesToWrite(applicationEnum, entitiesToWrite).find(
+            ({ field }) => restDomainFields.has(field) && field.restDomainEnumTypeName,
+          );
+          if (!reference) continue;
           await this.writeFiles({
             templates: ['enum.rest.model.ts', 'enum.rest.model.spec.ts'].map(file => ({
               sourceFile: `${CLIENT_MAIN_SRC_DIR}app/entities/enumerations/${file}`,
-              destinationFile: `${application.clientSrcDir}app/entities/enumerations/${file.replace('enum', field.enumFileName!)}`,
+              destinationFile: `${application.clientSrcDir}app/entities/enumerations/${file.replace('enum', applicationEnum.enumFileName!)}`,
             })),
             context: {
-              ...getEnumInfo(field, entity.clientRootFolder),
-              enumFileName: field.enumFileName,
-              restDomainEnumTypeName: field.restDomainEnumTypeName,
+              ...getApplicationEnumInfo(applicationEnum, reference.entity.clientRootFolder),
+              enumFileName: applicationEnum.enumFileName,
+              restDomainEnumTypeName: reference.field.restDomainEnumTypeName,
             },
           });
         }
@@ -95,7 +117,7 @@ export default class RestDomainGenerator extends ClientApplicationGenerator {
     });
   }
 
-  get [ClientApplicationGenerator.WRITING_ENTITIES]() {
-    return this.writingEntities;
+  get [ClientApplicationGenerator.WRITING_OBJECTS]() {
+    return this.writingObjects;
   }
 }

@@ -187,6 +187,33 @@ describe('Entities reducer tests', () => {
         entities: payload.data,
       });
     });
+<%_ if (paginationInfiniteScroll) { _%>
+
+    it('should add a next page to the entities, and replace them with a first page', () => {
+      const firstPage = {
+        data: [{ 1: 'fake1' }, { 2: 'fake2' }],
+        headers: {
+          'x-total-count': 3,
+          link: '<api?page=1&size=2>; rel="next",<api?page=1&size=2>; rel="last",<api?page=0&size=2>; rel="first"',
+        },
+      };
+      const nextPage = {
+        data: [{ 3: 'fake3' }],
+        headers: {
+          'x-total-count': 3,
+          link: '<api?page=0&size=2>; rel="prev",<api?page=1&size=2>; rel="last",<api?page=0&size=2>; rel="first"',
+        },
+      };
+      // The list gets its pages one after the other.
+      const firstPageState = reducer(undefined, { type: getEntities.fulfilled.type, payload: firstPage, meta: { arg: { page: 0 } } });
+      const nextPageState = reducer(firstPageState, { type: getEntities.fulfilled.type, payload: nextPage, meta: { arg: { page: 1 } } });
+      expect(nextPageState.entities).toEqual([...firstPage.data, ...nextPage.data]);
+
+      // The update form of a related entity gets the first page again, without a reset.
+      const formState = reducer(nextPageState, { type: getEntities.fulfilled.type, payload: firstPage, meta: { arg: {} } });
+      expect(formState.entities).toEqual(firstPage.data);
+    });
+<%_ } _%>
 <%_ if (searchEngineAny) { _%>
     it('should search all entities', () => {
       const payload = { data: [{ 1: 'fake1' }, { 2: 'fake2' }]<% if (!paginationNo) { %>, headers: { 'x-total-count': 123<%- paginationInfiniteScroll ? ', link: \';\'' : '' %> }<% } %> };

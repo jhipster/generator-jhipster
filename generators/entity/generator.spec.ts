@@ -94,4 +94,22 @@ describe(`generator - ${generator}`, () => {
       runResult.assertNoFileContent('src/main/webapp/app/entities/foo/list/foo.html', 'Translation missing for');
     });
   });
+
+  describe('with the name of the built-in User entity', () => {
+    it('should throw', async () => {
+      // The error is caught: on a run that resolves, `rejects` fails while printing the run result, whose faker instance throws.
+      const error = await helpers
+        .runJHipster('entity')
+        .withJHipsterConfig({})
+        .withJHipsterContextOptions()
+        .withAnswers({ fieldAdd: false, relationshipAdd: false, service: 'no', dto: 'no', pagination: 'no' })
+        .withArguments(['User'])
+        .withMockedSource()
+        .then(
+          () => undefined,
+          (error: unknown) => error,
+        );
+      expect((error as Error | undefined)?.message).toBe('Is not possible to override built in User');
+    });
+  });
 });

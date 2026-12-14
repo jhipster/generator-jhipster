@@ -214,6 +214,28 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('with a composite primary key', () => {
+    it('should reject it', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withSharedApplication({ getWebappTranslation: () => 'translations' })
+          .withJHipsterConfig({ clientFramework }, [
+            {
+              name: 'OrderLine',
+              changelogDate: '20160926101210',
+              fields: [
+                { fieldName: 'orderId', fieldType: 'Long', options: { id: true } },
+                { fieldName: 'lineNumber', fieldType: 'Integer', options: { id: true } },
+              ],
+            },
+          ]),
+      ).rejects.toThrow('Composite primary keys are not supported by the React client yet (entity OrderLine).');
+    });
+  });
+
   describe('migration', () => {
     describe('webpack application', () => {
       before(async () => {
@@ -273,6 +295,58 @@ describe(`generator - ${clientFramework}`, () => {
         `${CLIENT_MAIN_SRC_DIR}app/entities/relationship-with-embedded/relationship-with-embedded-detail.tsx`,
         'embeddedRelationship',
       );
+    });
+  });
+
+  describe('entity without rest layer', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework }, [
+          { name: 'WithRest', changelogDate: '20220129000100', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'ModelOnly',
+            changelogDate: '20220129000200',
+            // An entity option the server generator declares.
+            ...{ entityRestLayer: false },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+        ])
+        // The server bootstrap tells which entities have the client model only, like the application does.
+        .withTask('composing', async function () {
+          await this.dependsOnBootstrap('server');
+        })
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should generate the client model only', () => {
+      runResult.assertFile(`${CLIENT_MAIN_SRC_DIR}app/shared/model/model-only.model.ts`);
+      runResult.assertNoFile([
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-detail.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-update.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-delete-dialog.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.reducer.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/index.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-reducer.spec.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.spec.tsx`,
+      ]);
+    });
+
+    it('should generate the pages of the entity with rest layer', () => {
+      runResult.assertFile([
+        `${CLIENT_MAIN_SRC_DIR}app/shared/model/with-rest.model.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.reducer.ts`,
+      ]);
+    });
+
+    it('should add only the entity with rest layer to the client', () => {
+      expect(runResult.sourceCallsArg.addEntitiesToClient).toEqual([
+        { application: 'Application[jhipster]', entities: ['Entity[UserManagement]', 'Entity[Authority]', 'Entity[WithRest]'] },
+      ]);
     });
   });
 

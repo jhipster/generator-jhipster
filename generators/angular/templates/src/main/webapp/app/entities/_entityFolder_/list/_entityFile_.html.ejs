@@ -115,7 +115,7 @@
             <tbody<%- paginationInfiniteScroll ? ' infinite-scroll (scrolled)="loadNextPage()" [infiniteScrollDisabled]="!hasMorePage()" [infiniteScrollDistance]="0"' : '' %>>
             @for (<%- entityInstance %> of <%- entityInstancePlural %>(); track track<%- primaryKey.nameCapitalized %>(<%- entityInstance %>)) {
                 <tr data-cy="entityTable">
-<%_ const routerLink = ` [routerLink]="['/${entityPage}', ${entityInstance}.${primaryKey.name}, 'view']"`; _%>
+<%_ const routerLink = ` [routerLink]="['/${entityPage}', ${primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ')}, 'view']"`; _%>
 <%_ for (field of fields.filter(field => !field.hidden && !field.hideListView)) { _%>
   <%_ const { fieldName, fieldType, contentTypeFieldName } = field; _%>
   <%_ if (field.fieldTypeBinary && (field.blobContentTypeImage || field.blobContentTypeAny)) { _%>
@@ -185,7 +185,7 @@
       <%_ } else { _%>
                     @if (<%- `${entityInstance}.${relationshipFieldName}` %>) {
                         <div>
-                            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- entityInstance %>.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>, 'view']">{{ <%- entityInstance %>.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
+                            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${entityInstance}.${relationshipFieldName}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- entityInstance %>.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
                         </div>
                     }
       <%_ } _%>
@@ -207,14 +207,14 @@
                             </button>
   <%_ } _%>
 <%_ } _%>
-                            <a [routerLink]="['/<%- entityPage %>', <%- entityInstance %>.<%- primaryKey.name %>, 'view']"
+                            <a [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>, 'view']"
                                class="btn btn-info btn-sm" data-cy="entityDetailsButton">
                                 <fa-icon icon="eye" />
                                 <span class="d-none d-md-inline">__jhiTranslateTag__('entity.action.view')</span>
                             </a>
 <%_ if (!readOnly && updatableEntity) { _%>
 
-                            <a [routerLink]="['/<%- entityPage %>', <%- entityInstance %>.<%- primaryKey.name %>, 'edit']"
+                            <a [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>, 'edit']"
                                class="btn btn-primary btn-sm" data-cy="entityEditButton">
                                 <fa-icon icon="pencil" />
                                 <span class="d-none d-md-inline">__jhiTranslateTag__('entity.action.edit')</span>

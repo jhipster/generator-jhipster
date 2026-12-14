@@ -1,6 +1,6 @@
 import type { CommandTypeMap, ExportEntityDerivedPropertiesFromCommand } from '../../lib/command/types.ts';
 import type { OptionWithDerivedProperties } from '../base-application/internal/types/application-options.ts';
-import type { Entity as BaseApplicationEntity, RelationshipWithEntity } from '../base-application/types.ts';
+import type { Entity as BaseApplicationEntity } from '../base-application/types.ts';
 import type { Config as CommonConfig } from '../common/types.d.ts';
 import type { JavaAnnotation } from '../java/support/add-java-annotation.ts';
 import type {
@@ -66,7 +66,6 @@ export type SpringEntity = {
 
 type SpringBootProperty = {
   propertyJavaFilterType?: string;
-  propertyJavaFilteredType?: string;
   /** Rejects a sort by the property in the REST resources (the `@NotSortable` annotation of the JDL). */
   notSortable?: boolean;
 };
@@ -108,12 +107,6 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
 
   isUsingMapsId?: boolean;
   mapsIdAssoc?: R;
-  /** @deprecated the reactive repositories load the relationships according to `relationshipEagerLoad`, see `eagerRelations` */
-  reactiveEagerRelations: RelationshipWithEntity<R, this>[];
-  /** @deprecated derived from the deprecated `reactiveEagerRelations` */
-  reactiveOtherEntities: Set<this>;
-  /** @deprecated derived from the deprecated `reactiveEagerRelations` */
-  reactiveUniqueEntityTypes: Set<string>;
 
   requiresPersistableImplementation?: boolean;
   /** The REST integration test is referenced from another package, so it must be public. */
@@ -229,8 +222,8 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
 
     communicationSpringWebsocket: boolean;
 
-    /** @deprecated Spring Boot 3 is no longer supported, always true. */
-    springBoot4: boolean;
+    /** Whether an entity whose server is generated has a composite primary key, which the sort validator takes as a column. */
+    sortsCompositePrimaryKeys?: boolean;
 
     hibernateNamingPhysicalStrategy?: string;
     hibernateNamingImplicitStrategy?: string;

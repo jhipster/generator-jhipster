@@ -30,6 +30,8 @@ export const samplesFolder = join(testIntegrationFolder, 'samples');
 export const jdlSamplesFolder = join(testIntegrationFolder, 'jdl-samples');
 export const dailyBuildsFolder = join(testIntegrationFolder, 'daily-builds');
 export const jdlEntitiesSamplesFolder = join(samplesFolder, 'jdl-entities');
+/** The jdl entity samples `*` does not take, taken by name by the samples whose applications support them. */
+export const optionalJdlEntitiesSamplesFolder = join(samplesFolder, 'jdl-entities-optional');
 
 export const entitiesSamplesDir = join(samplesFolder, '.jhipster');
 

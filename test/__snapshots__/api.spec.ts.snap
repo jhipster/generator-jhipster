@@ -87,7 +87,6 @@ exports[`public api generator-jhipster/testing should match snapshot 1`] = `
   "prepareMutationTest",
   "resetDefaults",
   "result",
-  "resultWithGenerator",
   "runResult",
   "skipPrettierHelpers",
   "typedResult",

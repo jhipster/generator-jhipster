@@ -40,6 +40,17 @@ const gitAttributes = `* text=auto
 `;
 
 const binaryContents = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0a, 0x00, 0x1a, 0x0a, 0x00]);
+// Text without a byte order mark, which is not detected as binary by every version of isbinaryfile.
+const utf16Contents = Buffer.from('line1\nline2\n', 'utf16le');
+// Valid UTF-8 without NUL bytes, detected as binary by its control characters only.
+const controlContents = Buffer.from('\x01\x02\x03\x04\x05\n\x01\x02\x03\x04\x05\n');
+
+const contentsOf = (filePath: string): Buffer => {
+  if (filePath.endsWith('.png')) return binaryContents;
+  if (filePath.endsWith('.blob')) return controlContents;
+  if (filePath.includes('utf16')) return utf16Contents;
+  return Buffer.from('line1\nline2\n');
+};
 
 const runAutoCrlfTransform = async (
   baseDir: string,
@@ -48,7 +59,7 @@ const runAutoCrlfTransform = async (
 ): Promise<Record<string, string>> => {
   const files = filePaths.map(filePath => ({
     path: join(baseDir, filePath),
-    contents: filePath.endsWith('.png') ? binaryContents : Buffer.from('line1\nline2\n'),
+    contents: contentsOf(filePath),
     state: 'modified',
     editorMetadata,
   })) as unknown as MemFsEditorFile[];
@@ -104,10 +115,17 @@ describe('generator - bootstrap - utils', () => {
       'file.bin',
       'colon: file.txt',
       'image.png',
+      'contents.blob',
+      'file.utf16',
+      'file.utf16.bat',
     ];
-    // Without attributes every text file gets CRLF, binary contents are detected and left untouched.
+    // Without attributes every UTF-8 text file gets CRLF; a binary extension (`.bin`, `.png`), binary contents
+    // (`.blob`) and other encodings are left untouched.
     const fallback = Object.fromEntries(
-      filePaths.map(filePath => [filePath, filePath.endsWith('.png') ? binaryContents.toString() : 'line1\r\nline2\r\n']),
+      filePaths.map(filePath => [
+        filePath,
+        /\.(png|bin|blob)$/.test(filePath) || filePath.includes('utf16') ? contentsOf(filePath).toString() : 'line1\r\nline2\r\n',
+      ]),
     );
 
     const prepareBaseDir = async (): Promise<string> => {
@@ -145,6 +163,10 @@ describe('generator - bootstrap - utils', () => {
           // binary files are left untouched
           'file.bin': 'line1\nline2\n',
           'image.png': binaryContents.toString(),
+          'contents.blob': controlContents.toString(),
+          // text of another encoding is left untouched, with an eol attribute too
+          'file.utf16': utf16Contents.toString(),
+          'file.utf16.bat': utf16Contents.toString(),
         });
       });
 

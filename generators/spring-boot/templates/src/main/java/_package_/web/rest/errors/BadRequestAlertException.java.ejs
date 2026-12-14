@@ -76,10 +76,6 @@ public class BadRequestAlertException extends ErrorResponseException {
         return new BadRequestAlertException("Invalid id", entityName, "idnull");
     }
 
-    public static BadRequestAlertException idnotfound(String entityName) {
-        return new BadRequestAlertException("Entity not found", entityName, "idnotfound");
-    }
-
     public static BadRequestAlertException idexists(String entityName) {
         return new BadRequestAlertException("A " + entityName + " with this id already exists", entityName, "idexists");
     }

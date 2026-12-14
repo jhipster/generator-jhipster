@@ -53,6 +53,15 @@ exports[`generator - playwright jwt-vue-withAdminUi(true)- should match generate
   "src/test/javascript/playwright/support/commands.ts": {
     "stateCleared": "modified",
   },
+  "src/test/javascript/playwright/support/entities/authority.ts": {
+    "stateCleared": "modified",
+  },
+  "src/test/javascript/playwright/support/entities/entity-a.ts": {
+    "stateCleared": "modified",
+  },
+  "src/test/javascript/playwright/support/entities/user-management.ts": {
+    "stateCleared": "modified",
+  },
   "src/test/javascript/playwright/support/entity.ts": {
     "stateCleared": "modified",
   },
@@ -101,6 +110,9 @@ exports[`generator - playwright oauth2-angular-withAdminUi(false) should match g
     "stateCleared": "modified",
   },
   "src/test/javascript/playwright/support/commands.ts": {
+    "stateCleared": "modified",
+  },
+  "src/test/javascript/playwright/support/entities/entity-a.ts": {
     "stateCleared": "modified",
   },
   "src/test/javascript/playwright/support/entity.ts": {
@@ -210,6 +222,15 @@ exports[`generator - playwright session-angular-withAdminUi(false)-clientRoot/ s
     "stateCleared": "modified",
   },
   "clientRoot/test/playwright/support/commands.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/test/playwright/support/entities/authority.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/test/playwright/support/entities/entity-a.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/test/playwright/support/entities/user-management.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/test/playwright/support/entity.ts": {

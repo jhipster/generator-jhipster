@@ -29,12 +29,15 @@ import jakarta.validation.constraints.Size;
 public class ManagedUserVM extends <%- user.adminUserDto %> {
 <%_ if (!authenticationTypeOauth2) { _%>
 
-    public static final int PASSWORD_MIN_LENGTH = 4;
+    public static final int PASSWORD_MIN_LENGTH = <%- userPasswordMinLength %>;
 
-    // The most BCrypt accepts
-    public static final int PASSWORD_MAX_LENGTH = 72;
+    // The most characters a password accepts
+    public static final int PASSWORD_MAX_LENGTH = <%- userPasswordMaxLength %>;
 
-    @Size(min = PASSWORD_MIN_LENGTH, max = PASSWORD_MAX_LENGTH)
+    // The most bytes BCrypt accepts
+    public static final int PASSWORD_MAX_BYTES = <%- userPasswordMaxBytes %>;
+
+    @Size(min = PASSWORD_MIN_LENGTH, max = PASSWORD_MAX_BYTES)
     private String password;
 <%_ } _%>
 

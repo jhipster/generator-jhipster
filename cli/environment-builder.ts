@@ -27,7 +27,7 @@ import mergeWith from 'lodash-es/mergeWith.js';
 import Environment, { type Store } from 'yeoman-environment';
 
 import BaseGenerator from '../generators/base/index.ts';
-import { type Blueprint, mergeBlueprints, parseBlueprintInfo } from '../generators/base/internal/index.ts';
+import { type Blueprint, mergeBlueprints, parseBlueprintInfo, parseBlueprints } from '../generators/base/internal/index.ts';
 import { getPackageRoot, getSourceRoot, isDistFolder } from '../lib/index.ts';
 import { GeneratorsResolver, type LookupBlueprintsOptions } from '../lib/resolver/blueprints.ts';
 import { getJHipsterStore } from '../lib/resolver/lookups.ts';
@@ -75,6 +75,11 @@ export type PrepareOptions = {
    * The CLI resolves this from the `--disable-blueprints` flag and the invoked command; defaults to `false`.
    */
   disableBlueprints?: boolean;
+  /**
+   * The command line arguments the blueprint options (`--blueprints`, `--global-blueprints`) are read from; defaults to
+   * `process.argv`.
+   */
+  argv?: string[];
 };
 
 const createEnvironment = (options: EnvironmentOptions = {}) => {
@@ -153,7 +158,13 @@ export default class EnvironmentBuilder {
     return this.store;
   }
 
-  async prepare({ blueprints, lookups, devBlueprintPath = jhipsterDevBlueprintPath, disableBlueprints = false }: PrepareOptions = {}) {
+  async prepare({
+    blueprints,
+    lookups,
+    devBlueprintPath = jhipsterDevBlueprintPath,
+    disableBlueprints = false,
+    argv,
+  }: PrepareOptions = {}) {
     this.disableBlueprints = disableBlueprints;
     const devBlueprintEnabled = devBlueprintPath && existsSync(devBlueprintPath);
     this.env.sharedOptions.devBlueprintEnabled = devBlueprintEnabled;
@@ -167,7 +178,7 @@ export default class EnvironmentBuilder {
     this._lookupJHipster({ onlyMissing: true });
     this._lookupLocalBlueprint();
     this._lookupDevBlueprint();
-    this._loadBlueprints(blueprints);
+    this._loadBlueprints(blueprints, argv);
     this._lookups(lookups);
     if (jhipsterDevPath) {
       this._lookups([{ packagePaths: [jhipsterDevPath] }]);
@@ -285,7 +296,7 @@ export default class EnvironmentBuilder {
    * @private
    * Load blueprints from argv, .yo-rc.json.
    */
-  _loadBlueprints(blueprints: Record<string, string | undefined> | undefined): this {
+  _loadBlueprints(blueprints: Record<string, string | undefined> | undefined, argv?: string[]): this {
     if (this.disableBlueprints) {
       // Blueprints are executable npm packages: when disabled, none must be loaded, resolved, installed or executed.
       // This has to short-circuit here, before lookup/install, not only at generator composition time.
@@ -293,7 +304,7 @@ export default class EnvironmentBuilder {
       return this;
     }
     this._blueprintsWithVersion = {
-      ...this._getAllBlueprintsWithVersion(),
+      ...this._getAllBlueprintsWithVersion(argv),
       ...blueprints,
     };
     return this;
@@ -360,25 +371,23 @@ export default class EnvironmentBuilder {
   }
 
   /**
-   * Load blueprints from argv.
+   * Load blueprints from argv, given as `--blueprints <value>` or `--blueprints=<value>`.
    * At this point, commander has not parsed yet because we are building it.
    */
-  private _getBlueprintsFromArgv(): Blueprint[] {
-    const blueprintNames = [];
-    const indexOfBlueprintArgv = process.argv.indexOf('--blueprint');
-    if (indexOfBlueprintArgv > -1) {
-      blueprintNames.push(process.argv[indexOfBlueprintArgv + 1]);
-    }
-    for (const option of ['--blueprints', '--global-blueprints']) {
-      const indexOfBlueprintsArgv = process.argv.indexOf(option);
-      if (indexOfBlueprintsArgv > -1) {
-        blueprintNames.push(...process.argv[indexOfBlueprintsArgv + 1].split(','));
-      }
-    }
-    if (!blueprintNames.length) {
-      return [];
-    }
-    return blueprintNames.map(v => parseBlueprintInfo(v));
+  private _getBlueprintsFromArgv(argv: string[] = process.argv): Blueprint[] {
+    // The value of the first occurrence of an option, undefined when the option or its value is missing (a trailing
+    // `--blueprints`).
+    const getOptionValue = (option: string): string | undefined => {
+      const index = argv.findIndex(argument => argument === option || argument.startsWith(`${option}=`));
+      if (index === -1) return undefined;
+      return argv[index] === option ? argv[index + 1] : argv[index].slice(option.length + 1);
+    };
+    const blueprint = getOptionValue('--blueprint');
+    return [
+      ...(blueprint ? [parseBlueprintInfo(blueprint)] : []),
+      ...parseBlueprints(getOptionValue('--blueprints')),
+      ...parseBlueprints(getOptionValue('--global-blueprints')),
+    ];
   }
 
   /**
@@ -392,8 +401,8 @@ export default class EnvironmentBuilder {
    * @private
    * Creates a 'blueprintName: blueprintVersion' object from argv and .yo-rc.json blueprints.
    */
-  _getAllBlueprintsWithVersion(): Record<string, string | undefined> {
-    return mergeBlueprints(this._getBlueprintsFromArgv(), this._getBlueprintsFromYoRc()).reduce(
+  _getAllBlueprintsWithVersion(argv?: string[]): Record<string, string | undefined> {
+    return mergeBlueprints(this._getBlueprintsFromArgv(argv), this._getBlueprintsFromYoRc()).reduce(
       (acc, blueprint) => {
         acc[blueprint.name] = blueprint.version;
         return acc;

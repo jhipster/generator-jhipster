@@ -26,11 +26,9 @@ import { getAuthenticationToken } from 'app/shared/auth/authentication-token';
 <%_ } _%>
 <%_ if (authenticationUsesCsrf) { _%>
 import { CSRF_TOKEN_COOKIE_NAME, CSRF_TOKEN_HEADER_NAME } from 'app/shared/jhipster/constants';
-<%_ } _%>
-<%_ if (authenticationUsesCsrf) { _%>
 import { encodeCsrfToken } from 'app/shared/jhipster/encode-csrf-token';
 <%_ } _%>
-import { getAccount<%- authenticationTypeJwt ? ', logoutSession' : ',logoutServer' %> } from 'app/shared/reducers/authentication';
+import { getAccount<%- authenticationTypeJwt ? ', logoutSession' : ', logoutServer' %> } from 'app/shared/reducers/authentication';
 <%_ if (authenticationUsesCsrf) { _%>
 import cookie from 'app/shared/util/cookie-utils';
 <%_ } _%>

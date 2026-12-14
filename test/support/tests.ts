@@ -198,9 +198,6 @@ export const testBlueprintSupport = (
     sbsBlueprintOnly?: boolean;
   } = {},
 ) => {
-  if (typeof options === 'boolean') {
-    options = { skipSbsBlueprint: options };
-  }
   const { skipSbsBlueprint = false, entity = false, bootstrapGenerator = false, sbsBlueprintOnly = false } = options;
 
   const generatorPath = getGenerator(generatorName);

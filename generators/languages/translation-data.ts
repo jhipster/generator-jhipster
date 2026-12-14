@@ -66,7 +66,7 @@ export default class TranslationData {
       return translatedValue;
     }
     /* workaround custom translation for UserManagement */
-    if (translatedValue.includes('{{ login }}') && !data.login) {
+    if (/{{\s*login\s*}}/.test(translatedValue) && !data.login) {
       data.login = data.id;
     }
     // Replaces each {{ name }} by its value, the translation itself is never evaluated.

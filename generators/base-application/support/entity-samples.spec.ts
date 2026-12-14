@@ -25,7 +25,7 @@ import { getFieldFakeDataDomain } from '../internal/fake-data.ts';
 
 import { formatEntitySample, generateEntitySamples } from './entity-samples.ts';
 import { createFaker } from './faker.ts';
-import prepareEntityForTemplates, { loadRequiredConfigIntoEntity } from './prepare-entity.ts';
+import prepareEntityForTemplates from './prepare-entity.ts';
 import { prepareCommonFieldForTemplates } from './prepare-field.ts';
 
 const config = getConfigWithDefaults();
@@ -48,10 +48,7 @@ describe('generator - base-application - support - generateEntitySamples', () =>
   const samples = (fields: any[], count: number, seed = 'seed') => generateEntitySamples(entity, { seed, batches: [{ fields, count }] })[0];
 
   before(async () => {
-    entity = prepareEntityForTemplates(
-      loadRequiredConfigIntoEntity({ changelogDate: formatDateForChangelog(new Date()), name: 'Entity' } as any, config as any),
-      generator as any,
-    );
+    entity = prepareEntityForTemplates({ changelogDate: formatDateForChangelog(new Date()), name: 'Entity' } as any, generator as any);
     entity.faker = await createFaker();
     entity.resetFakerSeed = (seed = '') => entity.faker.seed(seed.length + 1);
     entity.changelogDateForRecent = new Date('2026-01-01T00:00:00Z');

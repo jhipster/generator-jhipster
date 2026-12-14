@@ -78,8 +78,6 @@ type ClientAddedEntityProperties = {
   entityFileName: string;
   entityFolderName: string;
   entityModelFileName: string;
-  entityPluralFileName: string;
-  entityServiceFileName: string;
 
   /** Generate only the model at client side for relationships. */
   entityClientModelOnly?: boolean;
@@ -133,8 +131,6 @@ export const mutateEntity = {
   entityFileName: data => kebabCase(data.entityNameCapitalized + upperFirst(data.entityAngularJSSuffix)),
   entityFolderName: data => `${normalizePathEnd(data.clientRootFolder)}${data.entityFileName}`,
   entityModelFileName: data => data.entityFolderName,
-  entityPluralFileName: data => `${data.entityNamePluralizedAndSpinalCased}${data.entityAngularJSSuffix}`,
-  entityServiceFileName: data => data.entityFileName,
   entityStateName: data => kebabCase(data.entityTsName),
   entityUrl: data => data.entityStateName,
 

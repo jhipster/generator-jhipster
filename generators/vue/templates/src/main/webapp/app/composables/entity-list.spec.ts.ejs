@@ -158,6 +158,34 @@ describe('useEntityList', () => {
       expect({ propOrder: list.propOrder.value, reverse: list.reverse.value }).toEqual({ propOrder: 'id', reverse: false });
     });
 
+    it('should load the pages of the size of the route, and keep it in the route', async () => {
+      await router.push({ query: { size: '2' } });
+      const retrieve = vi.fn().mockResolvedValue(response([{ id: 1 }], { 'x-total-count': '3' }));
+      const { list } = mountList({ retrieve, pagination: 'pagination' });
+      await flushPromises();
+
+      expect(list.itemsPerPage.value).toBe(2);
+      expect(retrieve).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, size: 2 }));
+
+      list.page.value = 2;
+      await flushPromises();
+      list.changeOrder('name');
+      await flushPromises();
+
+      expect(router.currentRoute.value.query).toEqual({ page: '1', size: '2', sort: ['name,asc'] });
+      expect(retrieve).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, size: 2 }));
+    });
+
+    it('should load pages of the default size for a size that is not a positive integer', async () => {
+      await router.push({ query: { size: '0' } });
+      const retrieve = vi.fn().mockResolvedValue(response([]));
+      const { list } = mountList({ retrieve, pagination: 'pagination' });
+      await flushPromises();
+
+      expect(list.itemsPerPage.value).toBe(20);
+      expect(retrieve).toHaveBeenLastCalledWith(expect.objectContaining({ size: 20 }));
+    });
+
     it('should keep the page in the route', async () => {
       const retrieve = vi.fn().mockResolvedValue(response([]));
       const { list } = mountList({ retrieve, pagination: 'pagination' });

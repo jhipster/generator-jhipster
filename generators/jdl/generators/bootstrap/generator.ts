@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import BaseGenerator from '../../../base/index.ts';
-import { resolveJDLDefinitions } from '../../internal/jdl-definitions.ts';
 import { exportJDLTransform } from '../../support/export-jdl-transform.ts';
 import { importJDLTransform } from '../../support/import-jdl-transform.ts';
 
@@ -40,7 +39,7 @@ export default class JdlBootstrapGenerator extends BaseGenerator<JdlBootstrapCon
           const destinationPath = this.destinationPath();
           const jdlStorePath = this.destinationPath(this.jhipsterConfig.jdlStore);
           // Without a definition the runtime only knows the built in options and silently drops the others from the jdl.
-          const jdlDefinitions = resolveJDLDefinitions(this.options);
+          const { jdlDefinitions } = this.options;
 
           this.setFeatures({
             commitTransformFactory: () => exportJDLTransform({ destinationPath, jdlStorePath, jdlDefinitions }),

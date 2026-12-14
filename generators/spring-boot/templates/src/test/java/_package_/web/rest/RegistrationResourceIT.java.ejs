@@ -145,7 +145,7 @@ class RegistrationResourceIT {
 <%_ } _%>
         validUser.setLangKey(Constants.DEFAULT_LANGUAGE);
         validUser.setAuthorities(Set.of(AuthoritiesConstants.USER));
-        assertThat(userRepository.findOneByLogin("test-register-valid")<%- reactive ? '.blockOptional()' : '' %>).isEmpty();
+        assertThat(userRepository.findOneByLogin("test-register-valid")<%- reactorBlockOptional %>).isEmpty();
 
 <%_ if (reactive) { _%>
         accountWebTestClient
@@ -165,7 +165,7 @@ class RegistrationResourceIT {
             .andExpect(status().isCreated());
 <%_ } _%>
 
-        assertThat(userRepository.findOneByLogin("test-register-valid")<%- reactive ? '.blockOptional()' : '' %>).isPresent();
+        assertThat(userRepository.findOneByLogin("test-register-valid")<%- reactorBlockOptional %>).isPresent();
 
         userService.deleteUser("test-register-valid")<%- reactorBlock %>;
     }
@@ -209,8 +209,51 @@ class RegistrationResourceIT {
             .andExpect(status().isBadRequest());
 <%_ } _%>
 
-        Optional<<%- user.persistClass %>> user = userRepository.findOneByEmailIgnoreCase("funky@example.com")<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> user = userRepository.findOneByEmailIgnoreCase("funky@example.com")<%- reactorBlockOptional %>;
         assertThat(user).isEmpty();
+    }
+
+    @Test
+<%_ if (databaseTypeSql && !reactive) { _%>
+    @Transactional
+<%_ } _%>
+    void testRegisterPasswordTooLongInBytes() throws Exception {
+        ManagedUserVM invalidUser = new ManagedUserVM();
+        invalidUser.setLogin("test-register-password-too-long");
+        // 37 characters but 74 UTF-8 bytes: BCrypt accepts at most 72.
+        invalidUser.setPassword("\u00E9".repeat(37));
+        invalidUser.setFirstName("Alice");
+        invalidUser.setLastName("Test");
+        invalidUser.setEmail("test-register-password-too-long@example.com");
+        invalidUser.setActivated(true);
+<%_ if (user.hasImageField) { _%>
+        invalidUser.setImageUrl("https://placehold.co/50x50");
+<%_ } _%>
+        invalidUser.setLangKey(Constants.DEFAULT_LANGUAGE);
+        invalidUser.setAuthorities(Set.of(AuthoritiesConstants.USER));
+
+<%_ if (reactive) { _%>
+        accountWebTestClient
+            .post()
+            .uri("/api/register")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(invalidUser))
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+<%_ } else { _%>
+        restAccountMockMvc.perform(
+            post("/api/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsBytes(invalidUser))<% if (serverUsesCsrf) { %>
+                .with(csrf())<% } %>)
+  <%_ if (databaseTypeCouchbase) { _%>
+            .andDo(exportTestSecurityContext())
+  <%_ } _%>
+            .andExpect(status().isBadRequest());
+<%_ } _%>
+
+        assertThat(userRepository.findOneByLogin("test-register-password-too-long")<%- reactive ? '.blockOptional()' : '' %>).isEmpty();
     }
 
     static Stream<ManagedUserVM> invalidUsers() {
@@ -246,7 +289,7 @@ class RegistrationResourceIT {
             .andExpect(status().isBadRequest());
 <%_ } _%>
 
-        Optional<<%- user.persistClass %>> user = userRepository.findOneByLogin("bob")<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> user = userRepository.findOneByLogin("bob")<%- reactorBlockOptional %>;
         assertThat(user).isEmpty();
     }
 
@@ -351,7 +394,7 @@ class RegistrationResourceIT {
             .andExpect(status().isCreated());
 <%_ } _%>
 
-        Optional<<%- user.persistClass %>> testUser = userRepository.findOneByEmailIgnoreCase("alice2@example.com")<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> testUser = userRepository.findOneByEmailIgnoreCase("alice2@example.com")<%- reactorBlockOptional %>;
         assertThat(testUser).isPresent();
         testUser.orElseThrow().setActivated(true);
         userRepository.save(testUser.orElseThrow())<%- reactive ? '.block()' : '' %>;
@@ -415,7 +458,7 @@ class RegistrationResourceIT {
             .andExpect(status().isCreated());
 <%_ } _%>
 
-        Optional<<%- user.persistClass %>> testUser1 = userRepository.findOneByLogin("test-register-duplicate-email")<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> testUser1 = userRepository.findOneByLogin("test-register-duplicate-email")<%- reactorBlockOptional %>;
         assertThat(testUser1).isPresent();
 
         // Duplicate email, different login
@@ -450,10 +493,10 @@ class RegistrationResourceIT {
             .andExpect(status().isCreated());
 <%_ } _%>
 
-        Optional<<%- user.persistClass %>> testUser2 = userRepository.findOneByLogin("test-register-duplicate-email")<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> testUser2 = userRepository.findOneByLogin("test-register-duplicate-email")<%- reactorBlockOptional %>;
         assertThat(testUser2).isEmpty();
 
-        Optional<<%- user.persistClass %>> testUser3 = userRepository.findOneByLogin("test-register-duplicate-email-2")<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> testUser3 = userRepository.findOneByLogin("test-register-duplicate-email-2")<%- reactorBlockOptional %>;
         assertThat(testUser3).isPresent();
 
         // Duplicate email - with uppercase email address
@@ -489,7 +532,7 @@ class RegistrationResourceIT {
             .andExpect(status().isCreated());
 <%_ } _%>
 
-        Optional<<%- user.persistClass %>> testUser4 = userRepository.findOneByLogin("test-register-duplicate-email-3")<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> testUser4 = userRepository.findOneByLogin("test-register-duplicate-email-3")<%- reactorBlockOptional %>;
         assertThat(testUser4).isPresent();
         assertThat(testUser4.orElseThrow().getEmail()).isEqualTo("test-register-duplicate-email@example.com");
 
@@ -554,7 +597,7 @@ class RegistrationResourceIT {
             .andExpect(status().isCreated());
 <%_ } _%>
 
-        Optional<<%- user.persistClass %>> userDup = userRepository.findOne<%- databaseTypeSql ? 'WithAuthorities' : '' %>ByLogin("badguy")<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> userDup = userRepository.findOne<%- databaseTypeSql ? 'WithAuthorities' : '' %>ByLogin("badguy")<%- reactorBlockOptional %>;
         assertThat(userDup).isPresent();
         assertThat(userDup.orElseThrow().getAuthorities())
             .hasSize(1)

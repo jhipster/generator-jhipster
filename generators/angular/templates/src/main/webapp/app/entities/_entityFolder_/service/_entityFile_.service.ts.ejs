@@ -34,7 +34,7 @@ import {
 import { <%- (applicationTypeGateway || applicationTypeMicroservice) && locals.microserviceName ? 'microserviceContextPath, ' : '' %>serverApiUrl } from 'app/config';
 import { createRequestOption<%- searchEngineAny ? `, ${searchType}` : '' %> } from 'app/core/request';
 import { entityUrl } from 'app/shared/jhipster/entity-url';
-import { I<%- entityAngularName %><% if (!readOnly) { %>, New<%- entityAngularName %><% } %> } from '../<%- entityFileName %>.model';
+import { I<%- entityAngularName %>, <%- entityAngularName %>Key<% if (!readOnly) { %>, New<%- entityAngularName %><% } %> } from '../<%- entityFileName %>.model';
 
 @Service()
 export class <%- entityAngularNamePlural %>Service {
@@ -69,13 +69,19 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
 <%_ if (!readOnly && updatableEntity) { _%>
 
     update(<%- entityInstance %>: I<%- entityAngularName %>): Observable<I<%- entityAngularName %>> {
-        return this.http.put<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, this.get<%- entityAngularName %>Identifier(<%- entityInstance %>)), <%- entityInstance %>);
+        return this.http.put<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, <%- primaryKey.composite ? `...this.get${entityAngularName}IdentifierParts(${entityInstance})` : `this.get${entityAngularName}Identifier(${entityInstance})` %>), <%- entityInstance %>);
     }
 <%_ } _%>
 
+<%_ if (primaryKey.composite) { _%>
+    find(<%- entityInstance %>: <%- entityAngularName %>Key): Observable<I<%- entityAngularName %>> {
+        return this.http.get<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, ...this.get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>)));
+    }
+<%_ } else { _%>
     find(<%- primaryKey.name %>: <%- tsKeyType %>): Observable<I<%- entityAngularName %>> {
         return this.http.get<I<%- entityAngularName %>>(entityUrl(this.resourceUrl, <%- primaryKey.name %>));
     }
+<%_ } _%>
 
     query(req?: any): Observable<HttpResponse<I<%- entityAngularName %>[]>> {
         const options = createRequestOption(req);
@@ -83,9 +89,15 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
     }
 
 <%_ if (!readOnly) { _%>
+  <%_ if (primaryKey.composite) { _%>
+    delete(<%- entityInstance %>: <%- entityAngularName %>Key): Observable<undefined> {
+        return this.http.delete<undefined>(entityUrl(this.resourceUrl, ...this.get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>)));
+    }
+  <%_ } else { _%>
     delete(<%- primaryKey.name %>: <%- tsKeyType %>): Observable<undefined> {
         return this.http.delete<undefined>(entityUrl(this.resourceUrl, <%- primaryKey.name %>));
     }
+  <%_ } _%>
 
 <%_ } _%>
 <%_ if (searchEngineAny) { _%>
@@ -96,15 +108,31 @@ export class <%- entityAngularName %>Service extends <%- entityAngularNamePlural
     }
 <%_ } _%>
 
-    get<%- entityAngularName %>Identifier(<%- entityInstance %>: Pick<I<%- entityAngularName %>, '<%- primaryKey.name %>'>): <%- primaryKey.tsType %> {
-        return <%- entityInstance %>.<%- primaryKey.name %>;
+<%_ if (primaryKey.composite) { _%>
+    /**
+     * The parts of the id of the <%- entityInstance %>, in the order of its url.
+     */
+    get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>: <%- entityAngularName %>Key): [<%- primaryKey.fields.map(field => `${angularInterfaceName}['${field.fieldName}']`).join(', ') %>] {
+        return [<%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>];
     }
 
-    compare<%- entityAngularName %>(o1: Pick<I<%- entityAngularName %>, '<%- primaryKey.name %>'> | null, o2: Pick<I<%- entityAngularName %>, '<%- primaryKey.name %>'> | null): boolean {
+    /**
+     * The key of the <%- entityInstance %> in its url: the parts of its id, each one encoded, joined by slashes.
+     */
+    get<%- entityAngularName %>Identifier(<%- entityInstance %>: <%- entityAngularName %>Key): string {
+        return this.get<%- entityAngularName %>IdentifierParts(<%- entityInstance %>).map(part => encodeURIComponent(part)).join('/');
+    }
+<%_ } else { _%>
+    get<%- entityAngularName %>Identifier(<%- entityInstance %>: <%- entityAngularName %>Key): <%- primaryKey.tsType %> {
+        return <%- entityInstance %>.<%- primaryKey.name %>;
+    }
+<%_ } _%>
+
+    compare<%- entityAngularName %>(o1: <%- entityAngularName %>Key | null, o2: <%- entityAngularName %>Key | null): boolean {
         return o1 && o2 ? this.get<%- entityAngularName %>Identifier(o1) === this.get<%- entityAngularName %>Identifier(o2) : o1 === o2;
     }
 
-    add<%- entityAngularName %>ToCollectionIfMissing<Type extends Pick<I<%- entityAngularName %>, '<%- primaryKey.name %>'>>(<%- entityInstance %>Collection: Type[], ...<%- entityInstancePlural %>ToCheck: (Type | null | undefined)[]): Type[] {
+    add<%- entityAngularName %>ToCollectionIfMissing<Type extends <%- entityAngularName %>Key>(<%- entityInstance %>Collection: Type[], ...<%- entityInstancePlural %>ToCheck: (Type | null | undefined)[]): Type[] {
         const <%- entityInstancePlural %>: Type[] = <%- entityInstancePlural %>ToCheck.filter(<%- entityInstance %>Item => <%- entityInstance %>Item !== null && <%- entityInstance %>Item !== undefined);
         if (<%- entityInstancePlural %>.length > 0) {
             const <%- entityInstance %>CollectionIdentifiers = <%- entityInstance %>Collection.map(<%- entityInstance %>Item => this.get<%- entityAngularName %>Identifier(<%- entityInstance %>Item));

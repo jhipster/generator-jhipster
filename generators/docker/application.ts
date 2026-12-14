@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import { type MutateDataParam, type MutateDataPropertiesWithRequiredProperties, finalizeDefault } from '../../lib/utils/object.ts';
-import { JAVA_DOCKER_DIR } from '../generator-constants.ts';
 
 import type { KeycloakRealm } from './support/keycloak-realm.ts';
 import type { Application as DockerApplication, DockerComposeFile } from './types.ts';
@@ -39,8 +38,16 @@ export type DockerAddedApplicationLoadingProperties = {
   keycloakSecrets?: string[];
 } & Partial<KeycloakRealm>;
 
-export type DockerAddedApplicationPreparingProperties = {
+/**
+ * What an application integrating with docker prepares, without depending on the docker generator: a generator keeping
+ * the docker files in another folder adds this type to its own and prepares it.
+ */
+export type DockerIntegrationApplicationProperties = {
+  /** The folder of the docker files of the application: `docker/` by default, in its sources for a Java application. */
   dockerServicesDir: string;
+};
+
+export type DockerAddedApplicationPreparingProperties = DockerIntegrationApplicationProperties & {
   /** The prefix of the names a deployment gives the docker compose services of the application. */
   dockerDeploymentServicePrefix: string;
   /**
@@ -64,7 +71,8 @@ export const mutateApplicationLoading = {
 
 export const mutateApplicationPreparing = {
   __override__: false,
-  dockerServicesDir: JAVA_DOCKER_DIR,
+  // Delayed, so a Java application keeps its docker files in its sources.
+  dockerServicesDir: finalizeDefault(() => 'docker/'),
   dockerDeploymentServicePrefix: ({ lowercaseBaseName }) => `${lowercaseBaseName}-`,
   // Delayed, so an application preparing its own command keeps it; the server port is prepared by then.
   dockerApplicationHealthcheckCommand: finalizeDefault(
