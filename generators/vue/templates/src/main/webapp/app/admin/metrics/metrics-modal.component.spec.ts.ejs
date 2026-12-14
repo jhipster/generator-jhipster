@@ -49,7 +49,8 @@ describe('MetricsModal', () => {
     expect(wrapper.findAll('h6')).toHaveLength(1);
 
     await filters[0].trigger('click');
-    await wrapper.find('input').setValue('SECOND');
+    // The filter is the input its label names.
+    await wrapper.find(`#${wrapper.find('label').attributes('for')}`).setValue('SECOND');
     expect(wrapper.text()).toContain('second');
     expect(wrapper.text()).not.toContain('first');
   });

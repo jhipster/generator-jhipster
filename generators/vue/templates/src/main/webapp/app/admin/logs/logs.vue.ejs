@@ -23,7 +23,8 @@
     <div v-if="loggers">
       <p>{{ t$('logs.nbloggers', { total: loggers.length }) }}</p>
 
-      <span>{{ t$('logs.filter') }}</span> <input type="text" v-model="filtered" class="form-control" />
+      <label for="logs-filter">{{ t$('logs.filter') }}</label>
+      <input id="logs-filter" type="text" v-model="filtered" class="form-control" />
 
       <table class="table table-sm table-striped table-bordered" aria-describedby="logs-page-heading">
         <thead>

@@ -59,7 +59,8 @@ describe('Configuration Component', () => {
     const wrapper = shallowMount(Configuration, {
       global: {
         stubs: {
-          'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true,
+          'jhi-sort-header': JhiSortHeader,
+          'font-awesome-icon': true,
         },
       },
     });
@@ -112,7 +113,8 @@ describe('Configuration view', () => {
     for (const element of wrapper.findAll('th button')) {
       await element.trigger('click');
     }
-    await wrapper.find('input').setValue(key);
+    // The filter is the input its label names.
+    await wrapper.find(`#${wrapper.find('label').attributes('for')}`).setValue(key);
 
     // THEN
     expect(toConfiguration).toHaveBeenCalledWith(configurationEndpoints);
