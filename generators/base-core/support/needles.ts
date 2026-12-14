@@ -18,7 +18,7 @@
  */
 import assert from 'node:assert';
 
-import { transformContents } from '@yeoman/transform';
+import { type FileTransformRecord, createParallelFileTransform } from '@yeoman/conflicter/commit';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 
 import { escapeRegExp, kebabCase } from '../../../lib/utils/string-utils.ts';
@@ -401,17 +401,21 @@ export function createBaseNeedle<Generator extends CoreGenerator = CoreGenerator
  * Transform that removes needles from file contents.
  * Files not matching the `filter` are passed through untouched.
  */
-export const createNeedleTransform = (options?: { filter?: (file: MemFsEditorFile) => boolean }) =>
-  transformContents<MemFsEditorFile>(content => {
-    if (content) {
-      let contentAsString = content.toString();
+export const createNeedleTransform = ({
+  filter,
+  record,
+}: { filter?: (file: MemFsEditorFile) => boolean; record?: FileTransformRecord } = {}) =>
+  createParallelFileTransform<MemFsEditorFile>(
+    'needles',
+    file => {
+      let contentAsString = file.contents!.toString();
       const positions = getNeedlesPositions(contentAsString);
       if (positions.length > 0) {
         for (const position of positions) {
           contentAsString = contentAsString.slice(0, position.start) + contentAsString.slice(position.end);
         }
-        return Buffer.from(contentAsString);
+        file.contents = Buffer.from(contentAsString);
       }
-    }
-    return content;
-  }, options);
+    },
+    { filter, record },
+  );

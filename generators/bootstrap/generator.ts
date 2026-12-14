@@ -20,12 +20,11 @@ import { readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { createConflicterTransform, createYoResolveTransform, forceYoFiles } from '@yeoman/conflicter';
-import { transform } from '@yeoman/transform';
+import { createCommitTransform, createParallelFileTransform } from '@yeoman/conflicter/commit';
 import { zipSync } from 'fflate';
 import type { FileTransform, PipelineOptions } from 'mem-fs';
 import type { MemFsEditorFile, VinylMemFsEditorFile } from 'mem-fs-editor';
 import { isFilePending, isFileStateDeleted, isFileStateModified } from 'mem-fs-editor/state';
-import { createCommitTransform } from 'mem-fs-editor/transform';
 import type { Options as PrettierOptions } from 'prettier';
 import type { GeneratorPipelineOptions } from 'yeoman-generator';
 
@@ -299,19 +298,18 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
    */
   private createExportTransform(entries: Record<string, Uint8Array>): FileTransform<MemFsEditorFile> {
     const root = this.destinationPath();
-    return transform((file: MemFsEditorFile) => {
-      if (!file.contents) {
-        // Deleted or empty files have nothing to add to a fresh archive.
-        return file;
-      }
-      const entry = this.exportEntryName(root, file.path);
-      if (entry === undefined) {
-        this.log.warn(`Ignoring file outside of the destination root: ${file.path}`);
-        return file;
-      }
-      entries[entry] = new Uint8Array(file.contents);
-      return file;
-    });
+    return createParallelFileTransform<MemFsEditorFile>(
+      'export',
+      file => {
+        const entry = this.exportEntryName(root, file.path);
+        if (entry === undefined) {
+          this.log.warn(`Ignoring file outside of the destination root: ${file.path}`);
+          return;
+        }
+        entries[entry] = new Uint8Array(file.contents!);
+      },
+      // Deleted files have nothing to add to a fresh archive, only the modified ones are exported.
+    );
   }
 
   /**
@@ -332,6 +330,8 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
     // The legacy folders of the files the commit removes, removed once left empty, see `removeFolder` at base-core.
     const legacyFolders = new Set<string>();
     const { autoCrlf = isWin32, devBlueprintEnabled, skipYoResolve } = this.options;
+    // How the transforms of the commit record their pass in the state of the files, set on the conflicter options.
+    const record = this.env.conflicterOptions?.record;
     const pipelineOptions: GeneratorPipelineOptions = {
       refresh: false,
       // Let pending files pass through.
@@ -372,6 +372,10 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       };
     }
 
+    // Holds back the files that are not pending, which the commit has nothing to do with.
+    const createPendingFilesFilter = () =>
+      createParallelFileTransform<MemFsEditorFile>('pending-files', file => isFilePending(file), { modifiedOnly: false });
+
     const createTransformStreams = async () => {
       const transformStreams: FileTransform<MemFsEditorFile>[] = [];
       if (!skipYoResolve) {
@@ -381,15 +385,15 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       transformStreams.push(
         // forceYoFiles only matters when committing to disk through the conflicter, skip it otherwise.
         ...(diskMode ? [forceYoFiles()] : []),
-        createSortConfigFilesTransform(),
+        createSortConfigFilesTransform(undefined, { record }),
         createForceWriteConfigFilesTransform(),
         // Needles are removed from the files whose project enabled `removeNeedles`, see `editorMetadata` at base-core.
-        createNeedleTransform({ filter: file => Boolean(file.editorMetadata?.removeNeedles) }),
+        createNeedleTransform({ filter: file => Boolean(file.editorMetadata?.removeNeedles), record }),
       );
 
       const ignoreErrors = this.options.ignoreErrors || this.upgradeCommand;
       if (!this.skipEslint) {
-        transformStreams.push(await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath() }));
+        transformStreams.push(await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath(), record }));
       }
       if (!this.skipPrettier) {
         transformStreams.push(
@@ -403,12 +407,13 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
             prettierOptions: this.prettierOptions,
             // Export and defer don't write the prettier config files to disk.
             configFromMemFs: !diskMode,
+            record,
           }),
         );
       }
 
       if (autoCrlf) {
-        transformStreams.push(await autoCrlfTransform());
+        transformStreams.push(await autoCrlfTransform({ record }));
       }
 
       if (defer) {
@@ -420,13 +425,16 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
         transformStreams.push(
           createConflicterTransform(this.env.adapter, { ...this.env.conflicterOptions, customizeActions }),
           // The commit removes the files of the deletions the conflicter didn't skip, collect their legacy folders.
-          transform((file: MemFsEditorFile) => {
-            const { legacyFolder } = (file.editorMetadata ?? {}) as EditorMetadata;
-            if (legacyFolder && isFileStateDeleted(file)) {
-              legacyFolders.add(legacyFolder);
-            }
-            return file;
-          }),
+          createParallelFileTransform<MemFsEditorFile>(
+            'legacy-folders',
+            file => {
+              const { legacyFolder } = (file.editorMetadata ?? {}) as EditorMetadata;
+              if (legacyFolder) {
+                legacyFolders.add(legacyFolder);
+              }
+            },
+            { modifiedOnly: false, filter: file => isFileStateDeleted(file) },
+          ),
           createCommitTransform(),
         );
       }
@@ -443,7 +451,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
         },
         ...transforms,
         // Filter out pending files.
-        transform((file: MemFsEditorFile) => (isFilePending(file) ? file : undefined)),
+        createPendingFilesFilter(),
         ...(await createTransformStreams()),
       );
     }
@@ -452,7 +460,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       pipelineOptions,
       ...transforms,
       // Filter out pending files.
-      transform((file: MemFsEditorFile) => (isFilePending(file) ? file : undefined)),
+      createPendingFilesFilter(),
       ...(await createTransformStreams()),
     );
     if (diskMode) {

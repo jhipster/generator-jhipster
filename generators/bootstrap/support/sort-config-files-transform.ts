@@ -16,16 +16,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { transformContents } from '@yeoman/transform';
+import { type FileTransformRecord, createParallelFileTransform } from '@yeoman/conflicter/commit';
 import type { MemFsEditorFile } from 'mem-fs-editor';
+import { Minimatch } from 'minimatch';
 import sortKeys from 'sort-keys';
 
 const sortJsonFileContent = (contents: Exclude<MemFsEditorFile['contents'], null>) =>
   Buffer.from(`${JSON.stringify(sortKeys(JSON.parse(contents.toString('utf8')), { deep: true }), null, 2)}\n`);
 
-export default function createSortConfigFilesTransform(pattern = '**/{.yo-rc.json,.jhipster/*.json}') {
-  return transformContents<MemFsEditorFile>(contents => sortJsonFileContent(contents!), {
-    filter: file => Boolean(file.contents),
-    pattern,
-  });
+export default function createSortConfigFilesTransform(
+  pattern = '**/{.yo-rc.json,.jhipster/*.json}',
+  { record }: { record?: FileTransformRecord } = {},
+) {
+  const minimatch = new Minimatch(pattern);
+  return createParallelFileTransform<MemFsEditorFile>(
+    'sort-config-files',
+    file => {
+      file.contents = sortJsonFileContent(file.contents!);
+    },
+    { filter: file => minimatch.match(file.path), record },
+  );
 }

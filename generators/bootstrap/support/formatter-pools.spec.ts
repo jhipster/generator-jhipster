@@ -24,6 +24,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
+import { getFileStatePass, getFileStatePasses } from '@yeoman/conflicter/commit';
 import type { VinylMemFsEditorFile } from 'mem-fs-editor';
 import { setModifiedFileState } from 'mem-fs-editor/state';
 import { transform } from 'p-transform';
@@ -82,6 +83,45 @@ describe('generator - bootstrap - formatter pools', () => {
     } finally {
       process.chdir(cwd);
     }
+  });
+
+  it('records the contents a formatter changed, with the record option', async () => {
+    const [dir] = dirs;
+    const file = createFile(dir, 'd.ts', unusedImport);
+    await commit(file, await createESLintTransform({ cwd: dir, record: { contents: true } }));
+    expect(getFileStatePass(file, 'eslint')).toEqual({ name: 'eslint', changed: true, contents: Buffer.from(unusedImport) });
+    const unchanged = createFile(dir, 'e.ts', "export const foo = 'bar';\n");
+    await commit(unchanged, await createESLintTransform({ cwd: dir, record: { contents: true } }));
+    expect(getFileStatePass(unchanged, 'eslint')).toEqual({ name: 'eslint', changed: false });
+  });
+
+  it('records the passes of the formatters in the order they ran', async () => {
+    const [dir] = dirs;
+    const cwd = process.cwd();
+    process.chdir(dir);
+    try {
+      writeFileSync(join(dir, '.prettierrc'), JSON.stringify({ singleQuote: false }));
+      const file = createFile(dir, 'g.ts', unusedImport);
+      await pipeline(
+        Readable.from([file]),
+        await createESLintTransform({ cwd: dir, record: true }),
+        await createPrettierTransform.call(undefined as any, { record: true }),
+        transform(() => undefined),
+      );
+      expect(getFileStatePasses(file)).toEqual([
+        { name: 'eslint', changed: true },
+        { name: 'prettier', changed: true },
+      ]);
+    } finally {
+      process.chdir(cwd);
+    }
+  });
+
+  it('records nothing without the record option', async () => {
+    const [dir] = dirs;
+    const file = createFile(dir, 'f.ts', unusedImport);
+    await commit(file, await createESLintTransform({ cwd: dir }));
+    expect(getFileStatePass(file, 'eslint')).toBeUndefined();
   });
 
   it('starts no worker for a next commit of the process', async () => {

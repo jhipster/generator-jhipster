@@ -16,9 +16,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { isFileStateModified } from 'mem-fs-editor/state';
+import { type FileTransformRecord, createParallelFileTransform } from '@yeoman/conflicter/commit';
+import type { VinylMemFsEditorFile } from 'mem-fs-editor';
 import { Minimatch } from 'minimatch';
-import { passthrough } from 'p-transform';
 import { Piscina } from 'piscina';
 
 import { isDistFolder } from '../../../lib/index.ts';
@@ -40,21 +40,21 @@ let eslintPool: Piscina<Parameters<typeof eslintWorker>[0], ReturnType<typeof es
 
 export const createESLintTransform = async function (
   this: BaseGenerator | void,
-  transformOptions: { ignoreErrors?: boolean; poolOptions?: PoolOptions } & Partial<Parameters<typeof eslintWorker>[0]> = {},
+  transformOptions: { ignoreErrors?: boolean; poolOptions?: PoolOptions; record?: FileTransformRecord } & Partial<
+    Parameters<typeof eslintWorker>[0]
+  > = {},
 ) {
-  const { extensions = 'js,cjs,mjs,ts,cts,mts,jsx,tsx,java', ignoreErrors, cwd, poolOptions, recreateEslint } = transformOptions;
+  const { extensions = 'js,cjs,mjs,ts,cts,mts,jsx,tsx,java', ignoreErrors, cwd, poolOptions, recreateEslint, record } = transformOptions;
   const minimatch = new Minimatch(`**/*.{${extensions}}`, { dot: true });
 
   const workerModule = new URL(`./eslint-worker.${useTsFile ? 'ts' : 'js'}`, import.meta.url);
   // Custom pool options get a pool of the commit.
   let pool: Piscina<Parameters<typeof eslintWorker>[0], ReturnType<typeof eslintWorker>> | undefined;
 
-  return passthrough(
+  return createParallelFileTransform<VinylMemFsEditorFile>(
+    'eslint',
     async file => {
-      if (!minimatch.match(file.path) || !isFileStateModified(file)) {
-        return;
-      }
-      const fileContents = file.contents.toString();
+      const fileContents = file.contents!.toString();
       pool ??=
         poolOptions ?
           new Piscina({ maxThreads: 2, idleTimeout: 100, filename: workerModule.href, ...poolOptions })
@@ -78,10 +78,14 @@ export const createESLintTransform = async function (
         this?.log?.warn?.(errorMessage);
       }
     },
-    async () => {
-      if (poolOptions) {
-        await pool?.destroy();
-      }
+    {
+      filter: file => minimatch.match(file.path),
+      record,
+      async flush() {
+        if (poolOptions) {
+          await pool?.destroy();
+        }
+      },
     },
   );
 };

@@ -19,10 +19,9 @@
 import { isUtf8 } from 'node:buffer';
 import { createReadStream } from 'node:fs';
 
+import { type FileTransformRecord, createParallelFileTransform } from '@yeoman/conflicter/commit';
 import { isBinary } from '@yeoman/file-util';
 import type { MemFsEditorFile } from 'mem-fs-editor';
-import { isFileStateModified } from 'mem-fs-editor/state';
-import { transform } from 'p-transform';
 import { simpleGit } from 'simple-git';
 
 import { CRLF, normalizeLineEndings } from '../../../lib/utils/index.ts';
@@ -57,34 +56,32 @@ export function detectCrLf(filePath: string): Promise<boolean | undefined> {
  */
 const isUtf8Text = (contents: Buffer): boolean => isUtf8(contents) && !contents.includes(0);
 
-const autoCrlfTransform = async (_config: { baseDir?: string } = {}) => {
-  return transform(async (file: MemFsEditorFile) => {
-    if (!isFileStateModified(file)) {
-      return file;
-    }
+const autoCrlfTransform = async ({ record }: { baseDir?: string; record?: FileTransformRecord } = {}) => {
+  return createParallelFileTransform<MemFsEditorFile>(
+    'auto-crlf',
+    async file => {
+      // The generator that wrote the file registered the repository root as `gitRoot` metadata, trust it.
+      const { gitRoot } = file.editorMetadata ?? {};
+      const attrs = typeof gitRoot === 'string' ? await checkAttributes(gitRoot, file.path) : undefined;
 
-    // The generator that wrote the file registered the repository root as `gitRoot` metadata, trust it.
-    const { gitRoot } = file.editorMetadata ?? {};
-    const attrs = typeof gitRoot === 'string' ? await checkAttributes(gitRoot, file.path) : undefined;
+      // An explicit `binary` attribute wins (`set`, or `unset` for `-binary`); otherwise, and without a repository
+      // (Storage writes like `.yo-rc.json`, `--skip-git`, failed initialization), binary files are detected by
+      // their extension, then by their contents, like the conflicter does. Only explicit `eol` values drive the decision: `unset` (`-eol`), `unspecified`, `native`
+      // and anything unexpected are treated as unspecified, line endings are best effort and must not abort the
+      // commit. Without attributes, existing files keep the line endings found on disk and new files get CRLF.
+      const binary = attrs?.binary === 'set' || (attrs?.binary !== 'unset' && isBinary(file.path, file.contents));
+      const useCrlf =
+        attrs ?
+          attrs.eol === 'crlf' || (!binary && attrs.eol !== 'lf')
+        : !binary && ((await detectCrLf(file.path).catch(() => undefined)) ?? true);
 
-    // An explicit `binary` attribute wins (`set`, or `unset` for `-binary`); otherwise, and without a repository
-    // (Storage writes like `.yo-rc.json`, `--skip-git`, failed initialization), binary files are detected by
-    // their extension, then by their contents, like the conflicter does. Only explicit `eol` values drive the decision: `unset` (`-eol`), `unspecified`, `native`
-    // and anything unexpected are treated as unspecified, line endings are best effort and must not abort the
-    // commit. Without attributes, existing files keep the line endings found on disk and new files get CRLF.
-    const binary = attrs?.binary === 'set' || (attrs?.binary !== 'unset' && isBinary(file.path, file.contents));
-    const useCrlf =
-      attrs ?
-        attrs.eol === 'crlf' || (!binary && attrs.eol !== 'lf')
-      : !binary && ((await detectCrLf(file.path).catch(() => undefined)) ?? true);
-
-    // Text of another encoding is left as written, whatever told it to be converted.
-    if (useCrlf && isUtf8Text(file.contents!)) {
-      file.contents = Buffer.from(normalizeLineEndings(file.contents!.toString(), CRLF));
-    }
-
-    return file;
-  });
+      // Text of another encoding is left as written, whatever told it to be converted.
+      if (useCrlf && isUtf8Text(file.contents!)) {
+        file.contents = Buffer.from(normalizeLineEndings(file.contents!.toString(), CRLF));
+      }
+    },
+    { record },
+  );
 };
 
 /**
