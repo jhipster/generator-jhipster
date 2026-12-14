@@ -9,12 +9,11 @@
     >
       {{ labelText(filter.label) }}&nbsp;<span class="badge rounded-pill">{{ filter.count }}</span>
     </span>
-    <div class="mt-4 pt-2">Filter</div>
-    <input type="text" v-model="term" class="form-control" />
+    <label for="metrics-modal-filter" class="d-block mt-4 pt-2">Filter</label>
+    <input id="metrics-modal-filter" type="text" v-model="term" class="form-control" />
     <div class="pad" v-for="item of filteredItems" :key="item.title">
       <h6>
-        <span class="badge" :class="`bg-${item.status}`">{{ item.value }}</span
-        >&nbsp;{{ item.title }}
+        <span class="badge" :class="`bg-${item.status}`">{{ item.value }}</span>&nbsp;{{ item.title }}
         <button v-if="item.lines.length > 0" type="button" class="btn btn-link p-0 align-baseline" @click="toggle(item.title)">
           {{ labelText(shownItems.has(item.title) ? details.hideLines : details.showLines) }}
         </button>
@@ -69,8 +68,7 @@ const shownItems = ref(new Set<string>());
 
 const filteredItems = computed(() =>
   props.details.items.filter(
-    ({ title, value }) =>
-      (!selectedValue.value || value === selectedValue.value) && title.toLowerCase().includes(term.value.toLowerCase()),
+    ({ title, value }) => (!selectedValue.value || value === selectedValue.value) && title.toLowerCase().includes(term.value.toLowerCase()),
   ),
 );
 

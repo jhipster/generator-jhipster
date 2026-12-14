@@ -21,7 +21,8 @@
     <h2 id="configuration-page-heading" data-cy="configurationPageHeading">{{ t$('configuration.title') }}</h2>
 
     <div>
-      <span>{{ t$('configuration.filter') }}</span> <input type="text" v-model="filtered" class="form-control" />
+      <label for="configuration-filter">{{ t$('configuration.filter') }}</label>
+      <input id="configuration-filter" type="text" v-model="filtered" class="form-control" />
       <div v-for="(section, i) in sections" :key="section.label.text">
         <h3 :id="'configuration-section-' + i">{{ labelText(section.label) }}</h3>
         <table class="table table-striped table-bordered table-responsive d-table" :aria-describedby="'configuration-section-' + i">

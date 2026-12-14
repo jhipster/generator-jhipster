@@ -175,7 +175,8 @@ describe('Logs view', () => {
     for (const element of wrapper.findAll('th, button')) {
       await element.trigger('click');
     }
-    await wrapper.find('input').setValue(logger.name);
+    // The filter is the input its label names.
+    await wrapper.find(`#${wrapper.find('label').attributes('for')}`).setValue(logger.name);
     await flushPromises();
 
     // THEN
