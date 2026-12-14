@@ -134,8 +134,8 @@ const relativeDir = (from: string, to: string) => {
  */
 const templateUtilities = { relativeDir };
 
-/** The format editor of the JHipster generators: their EJS templates rendered by `@yeoman/ejs-format`. */
-const jhipsterFormatEditor = { renderEditors: { '*.ejs': createEjsFormat() } };
+/** The format editor of the generators: their EJS templates rendered by `@yeoman/ejs-format`, with their data only. */
+const ejsFormatEditor = { renderEditors: { '*.ejs': createEjsFormat() } };
 
 /**
  * This is the base class for a generator for every generator.
@@ -226,11 +226,8 @@ export default class CoreGenerator<
       allowTemplatesOutsideRoot: true,
       // The config of a package installed under an alias, like a blueprint published under a scope, is the one of its alias.
       rootGeneratorNameFromNamespace: true,
-      // The JHipster generators render their EJS templates with the EJS format, which reads only the template data: the
-      // same condition as the templateContext below. Blueprints keep the editor of mem-fs-editor and their context.
-      ...(options?.namespace?.startsWith('jhipster:') && features?.templateContext === undefined ?
-        { formatEditor: jhipsterFormatEditor }
-      : {}),
+      // The EJS templates are rendered by the EJS format: a template reads only its data, the generator is not its context.
+      formatEditor: ejsFormatEditor,
       ...features,
       // Registered by yeoman-generator, after the queues they reference: the ones of a class before the ones of its
       // subclasses, which come in the features, so a subclass priority added before the same queue runs after them, and
@@ -246,12 +243,6 @@ export default class CoreGenerator<
         ),
     });
 
-    if (this.options.namespace?.startsWith('jhipster:') && this.features.templateContext === undefined) {
-      // The templates of JHipster read only their data, the generator is not their context: reading it throws in the
-      // tests. Blueprints keep the generator as the context of their templates.
-      const { reproducibleTests } = this.options as { reproducibleTests?: boolean };
-      this.setFeatures({ templateContext: reproducibleTests ? 'throw' : 'none' } as Features);
-    }
     if (this.options.namespace?.startsWith('jhipster:')) {
       // The JHipster generators import the lodash functions they use: reading this._ throws.
       this.setFeatures({ disableLodashProperty: true } as Features);
@@ -1117,9 +1108,6 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
     }
 
     const normalizeEjs = (file: string) => file.replace(/\.ejs$/, '');
-    const { reproducibleTests } = this.options as { reproducibleTests?: boolean };
-    const { templateContext } = this.features;
-    const jhipsterGenerator = this.options.namespace?.startsWith('jhipster:');
     const resolveCallback = <ReturnType extends boolean | string | undefined>(
       maybeCallback: ReturnType | ((data: any) => ReturnType),
     ): ReturnType => {
@@ -1240,10 +1228,6 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
             ...options?.renderOptions,
             // Set root for ejs to lookup for partials.
             root: templatesRoots,
-            // The ejs cache keeps the context of the generator that compiled a template, and it brings no gain to a
-            // generation. The tests render the same templates many times: it is enabled for the templates of JHipster
-            // generators rendered without a context.
-            cache: Boolean(reproducibleTests && jhipsterGenerator) && (templateContext === 'none' || templateContext === 'throw'),
           };
           const copyOptions = { noGlob: true, transformOptions, metadata };
           this.renderTemplate(appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom, targetFile, templateData as any, copyOptions);
