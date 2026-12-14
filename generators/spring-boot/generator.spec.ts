@@ -148,6 +148,33 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a required readonly MapStruct expression field', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          dto: 'mapstruct',
+          service: 'serviceClass',
+          fields: [
+            { fieldName: 'title', fieldType: 'String' },
+            {
+              fieldName: 'shout',
+              fieldType: 'String',
+              fieldValidateRules: ['required'],
+              options: { readonly: true, mapstructExpression: 'java(s.getTitle())' },
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should accept it, as the mapper computes it and the entity does not store it', () => {
+      const shout = runResult.entities!.Book.fields!.find(field => field.fieldName === 'shout') as { transient?: boolean };
+      expect(shout.transient).toBe(true);
+    });
+  });
+
   describe('with a required readonly field', () => {
     it('should reject it, as the REST API does not create it', async () => {
       await expect(

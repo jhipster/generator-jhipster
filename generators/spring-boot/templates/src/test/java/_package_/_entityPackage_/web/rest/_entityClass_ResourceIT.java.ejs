@@ -659,7 +659,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         var returned<%- persistClass %> = <%- entityInstance %>Mapper.toEntity(returned<%- dtoClass %>);
   <%_ } _%>
         assert<%- persistClass %>UpdatableFieldsEquals(returned<%- persistClass %>, getPersisted<%- persistClass %>(returned<%- persistClass %>));
-  <%_ for (const field of fields.filter(field => field.restAccessReadOnly)) { _%>
+  <%_ for (const field of fields.filter(field => field.restAccessReadOnly && !field.transient)) { _%>
         assertThat(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>()).as("the REST API does not write the readonly <%- field.propertyName %>").isNull();
   <%_ } _%>
   <%_ if (searchEngineElasticsearch) { _%>
@@ -1980,9 +1980,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
   <%_ } _%>
         assertSameRepositoryCount(databaseSizeBeforeUpdate);
-  <%_ if (fields.some(field => field.restAccessReadOnly)) { _%>
+  <%_ if (fields.some(field => field.restAccessReadOnly && !field.transient)) { _%>
         // The REST API keeps the stored values of the readonly fields
-    <%_ for (const field of fields.filter(field => field.restAccessReadOnly)) { _%>
+    <%_ for (const field of fields.filter(field => field.restAccessReadOnly && !field.transient)) { _%>
         updated<%- persistClass %>.<%- field.propertyConsumerName %>(DEFAULT_<%- field.fieldNameUnderscored.toUpperCase() %>);
     <%_ } _%>
   <%_ } _%>

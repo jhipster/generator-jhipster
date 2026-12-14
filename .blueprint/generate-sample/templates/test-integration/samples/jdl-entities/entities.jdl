@@ -6,6 +6,10 @@ entity MapstructExpressionTest {
 
   @MapstructExpression("java(s.getName())")
   value String
+
+  @Readonly
+  @MapstructExpression("java(s.getName())")
+  readonlyValue String required
 }
 
 @ChangelogDate(20200804035353)

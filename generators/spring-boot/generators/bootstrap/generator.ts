@@ -263,7 +263,7 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         }
       },
       checkRestReadOnlyField({ entity, field }) {
-        if (field.restAccessReadOnly && field.fieldValidateRules?.includes(REQUIRED)) {
+        if (field.restAccessReadOnly && !field.transient && field.fieldValidateRules?.includes(REQUIRED)) {
           throw new Error(`The REST API can't create the readonly field ${field.fieldName} of ${entity.name}, so it can't be required`);
         }
       },
