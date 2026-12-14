@@ -103,6 +103,41 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the record option of the conflicter', () => {
+    const content = 'first\n// jhipster-needle-add-content - JHipster will add content here\nlast\n';
+
+    class RecordGenerator extends BaseGenerator {
+      get [BaseGenerator.WRITING]() {
+        return this.asWritingTaskGroup({
+          write() {
+            this.env.conflicterOptions = { ...this.env.conflicterOptions, record: true };
+            this.writeDestination('file.txt', content);
+          },
+        });
+      }
+    }
+
+    before(async () => {
+      await helpers.run(RecordGenerator).withJHipsterConfig({ removeNeedles: true }).withJHipsterGenerators();
+    });
+
+    const getCommittedPasses = (fileName: string) =>
+      (
+        result.memFs.get(result.generator.destinationPath(fileName)) as { conflicterHistory?: { passes?: unknown }[] }
+      ).conflicterHistory?.at(-1)?.passes;
+
+    it('should record the passes of the commit transforms', () => {
+      expect(getCommittedPasses('file.txt')).toEqual([
+        { name: 'pending-files', changed: false },
+        { name: 'needles', changed: true },
+      ]);
+      expect(getCommittedPasses('.yo-rc.json')).toEqual([
+        { name: 'pending-files', changed: false },
+        { name: 'sort-config-files', changed: false },
+      ]);
+    });
+  });
+
   describe('prettier editor metadata', () => {
     const unformatted = 'key=value\nother.key   =   other value\n';
     const formatted = 'key = value\nother.key = other value\n';

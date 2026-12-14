@@ -19,7 +19,7 @@
 import { readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import { createConflicterTransform, createYoResolveTransform, forceYoFiles } from '@yeoman/conflicter';
+import { Conflicter, type createConflicterTransform, createYoResolveTransform, forceYoFiles } from '@yeoman/conflicter';
 import { createCommitTransform, createFileTransform } from '@yeoman/conflicter/commit';
 import { zipSync } from 'fflate';
 import type { FileTransform, PipelineOptions } from 'mem-fs';
@@ -296,7 +296,10 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
    * Collects committed files into `entries` (a zip-entries map) instead of writing them to disk.
    * Files resolving outside the destination root are warned about and ignored.
    */
-  private createExportTransform(entries: Record<string, Uint8Array>): FileTransform<MemFsEditorFile> {
+  private createExportTransform(
+    entries: Record<string, Uint8Array>,
+    fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>,
+  ): FileTransform<MemFsEditorFile> {
     const root = this.destinationPath();
     return createFileTransform<MemFsEditorFile>(
       'export',
@@ -309,6 +312,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
         entries[entry] = new Uint8Array(file.contents!);
       },
       // Deleted files have nothing to add to a fresh archive, only the modified ones are exported.
+      fileTransformOptions,
     );
   }
 
@@ -330,8 +334,6 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
     // The legacy folders of the files the commit removes, removed once left empty, see `removeFolder` at base-core.
     const legacyFolders = new Set<string>();
     const { autoCrlf = isWin32, devBlueprintEnabled, skipYoResolve } = this.options;
-    // How the transforms of the commit record their pass in the state of the files, set on the conflicter options.
-    const record = this.env.conflicterOptions?.record;
     const pipelineOptions: GeneratorPipelineOptions = {
       refresh: false,
       // Let pending files pass through.
@@ -372,9 +374,19 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       };
     }
 
+    const { yoResolveFileName, ...conflicterOptions } = (this.env.conflicterOptions ?? {}) as NonNullable<
+      Parameters<typeof createConflicterTransform>[1]
+    >;
+    const conflicter = new Conflicter(this.env.adapter, { ...conflicterOptions, customizeActions });
+    // The options of the conflicter for the file transforms of the commit, like how they record their pass in the file state.
+    const fileTransformOptions = conflicter.getTransformOptions();
+
     // Holds back the files that are not pending, which the commit has nothing to do with.
     const createPendingFilesFilter = () =>
-      createFileTransform<MemFsEditorFile>('pending-files', file => isFilePending(file), { modifiedOnly: false });
+      createFileTransform<MemFsEditorFile>('pending-files', file => isFilePending(file), {
+        ...fileTransformOptions,
+        modifiedOnly: false,
+      });
 
     const createTransformStreams = async () => {
       const transformStreams: FileTransform<MemFsEditorFile>[] = [];
@@ -385,15 +397,15 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       transformStreams.push(
         // forceYoFiles only matters when committing to disk through the conflicter, skip it otherwise.
         ...(diskMode ? [forceYoFiles()] : []),
-        createSortConfigFilesTransform(undefined, { record }),
+        createSortConfigFilesTransform(undefined, { fileTransformOptions }),
         createForceWriteConfigFilesTransform(),
         // Needles are removed from the files whose project enabled `removeNeedles`, see `editorMetadata` at base-core.
-        createNeedleTransform({ filter: file => Boolean(file.editorMetadata?.removeNeedles), record }),
+        createNeedleTransform({ filter: file => Boolean(file.editorMetadata?.removeNeedles), fileTransformOptions }),
       );
 
       const ignoreErrors = this.options.ignoreErrors || this.upgradeCommand;
       if (!this.skipEslint) {
-        transformStreams.push(await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath(), record }));
+        transformStreams.push(await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath(), fileTransformOptions }));
       }
       if (!this.skipPrettier) {
         transformStreams.push(
@@ -407,23 +419,23 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
             prettierOptions: this.prettierOptions,
             // Export and defer don't write the prettier config files to disk.
             configFromMemFs: !diskMode,
-            record,
+            fileTransformOptions,
           }),
         );
       }
 
       if (autoCrlf) {
-        transformStreams.push(await autoCrlfTransform({ record }));
+        transformStreams.push(await autoCrlfTransform({ fileTransformOptions }));
       }
 
       if (defer) {
         // Nothing to do, the files are left pending for the parent generator.
       } else if (exportMode) {
         // Collect the transformed files in memory instead of committing them to disk.
-        transformStreams.push(this.createExportTransform(exportFiles!));
+        transformStreams.push(this.createExportTransform(exportFiles!, fileTransformOptions));
       } else {
         transformStreams.push(
-          createConflicterTransform(this.env.adapter, { ...this.env.conflicterOptions, customizeActions }),
+          conflicter.createTransform({ yoResolveFileName }),
           // The commit removes the files of the deletions the conflicter didn't skip, collect their legacy folders.
           createFileTransform<MemFsEditorFile>(
             'legacy-folders',
@@ -433,7 +445,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
                 legacyFolders.add(legacyFolder);
               }
             },
-            { modifiedOnly: false, filter: file => isFileStateDeleted(file) },
+            { ...fileTransformOptions, modifiedOnly: false, filter: file => isFileStateDeleted(file) },
           ),
           createCommitTransform(),
         );

@@ -16,7 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { type FileTransformRecord, createFileTransform } from '@yeoman/conflicter/commit';
+import type { Conflicter } from '@yeoman/conflicter';
+import { createFileTransform } from '@yeoman/conflicter/commit';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 import { Minimatch } from 'minimatch';
 import sortKeys from 'sort-keys';
@@ -26,7 +27,12 @@ const sortJsonFileContent = (contents: Exclude<MemFsEditorFile['contents'], null
 
 export default function createSortConfigFilesTransform(
   pattern = '**/{.yo-rc.json,.jhipster/*.json}',
-  { record }: { record?: FileTransformRecord } = {},
+  {
+    fileTransformOptions,
+  }: {
+    /** The options of the conflicter for the file transforms of the commit, see `Conflicter.getTransformOptions()`. */
+    fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>;
+  } = {},
 ) {
   const minimatch = new Minimatch(pattern);
   return createFileTransform<MemFsEditorFile>(
@@ -34,6 +40,6 @@ export default function createSortConfigFilesTransform(
     file => {
       file.contents = sortJsonFileContent(file.contents!);
     },
-    { filter: file => minimatch.match(file.path), record },
+    { ...fileTransformOptions, filter: file => minimatch.match(file.path) },
   );
 }

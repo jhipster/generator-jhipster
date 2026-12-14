@@ -16,7 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { type FileTransformRecord, createParallelFileTransform } from '@yeoman/conflicter/commit';
+import type { Conflicter } from '@yeoman/conflicter';
+import { createParallelFileTransform } from '@yeoman/conflicter/commit';
 import type { VinylMemFsEditorFile } from 'mem-fs-editor';
 import { Minimatch } from 'minimatch';
 import { Piscina } from 'piscina';
@@ -40,11 +41,21 @@ let eslintPool: Piscina<Parameters<typeof eslintWorker>[0], ReturnType<typeof es
 
 export const createESLintTransform = async function (
   this: BaseGenerator | void,
-  transformOptions: { ignoreErrors?: boolean; poolOptions?: PoolOptions; record?: FileTransformRecord } & Partial<
-    Parameters<typeof eslintWorker>[0]
-  > = {},
+  transformOptions: {
+    ignoreErrors?: boolean;
+    poolOptions?: PoolOptions;
+    /** The options of the conflicter for the file transforms of the commit, see `Conflicter.getTransformOptions()`. */
+    fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>;
+  } & Partial<Parameters<typeof eslintWorker>[0]> = {},
 ) {
-  const { extensions = 'js,cjs,mjs,ts,cts,mts,jsx,tsx,java', ignoreErrors, cwd, poolOptions, recreateEslint, record } = transformOptions;
+  const {
+    extensions = 'js,cjs,mjs,ts,cts,mts,jsx,tsx,java',
+    ignoreErrors,
+    cwd,
+    poolOptions,
+    recreateEslint,
+    fileTransformOptions,
+  } = transformOptions;
   const minimatch = new Minimatch(`**/*.{${extensions}}`, { dot: true });
 
   const workerModule = new URL(`./eslint-worker.${useTsFile ? 'ts' : 'js'}`, import.meta.url);
@@ -79,8 +90,8 @@ export const createESLintTransform = async function (
       }
     },
     {
+      ...fileTransformOptions,
       filter: file => minimatch.match(file.path),
-      record,
       async flush() {
         if (poolOptions) {
           await pool?.destroy();

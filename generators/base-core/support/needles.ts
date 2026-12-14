@@ -18,7 +18,8 @@
  */
 import assert from 'node:assert';
 
-import { type FileTransformRecord, createFileTransform } from '@yeoman/conflicter/commit';
+import type { Conflicter } from '@yeoman/conflicter';
+import { createFileTransform } from '@yeoman/conflicter/commit';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 
 import { escapeRegExp, kebabCase } from '../../../lib/utils/string-utils.ts';
@@ -403,8 +404,12 @@ export function createBaseNeedle<Generator extends CoreGenerator = CoreGenerator
  */
 export const createNeedleTransform = ({
   filter,
-  record,
-}: { filter?: (file: MemFsEditorFile) => boolean; record?: FileTransformRecord } = {}) =>
+  fileTransformOptions,
+}: {
+  filter?: (file: MemFsEditorFile) => boolean;
+  /** The options of the conflicter for the file transforms of the commit, see `Conflicter.getTransformOptions()`. */
+  fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>;
+} = {}) =>
   createFileTransform<MemFsEditorFile>(
     'needles',
     file => {
@@ -417,5 +422,5 @@ export const createNeedleTransform = ({
         file.contents = Buffer.from(contentAsString);
       }
     },
-    { filter, record },
+    { ...fileTransformOptions, filter },
   );

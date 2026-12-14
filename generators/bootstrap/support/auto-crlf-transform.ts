@@ -19,7 +19,8 @@
 import { isUtf8 } from 'node:buffer';
 import { createReadStream } from 'node:fs';
 
-import { type FileTransformRecord, createFileTransform } from '@yeoman/conflicter/commit';
+import type { Conflicter } from '@yeoman/conflicter';
+import { createFileTransform } from '@yeoman/conflicter/commit';
 import { isBinary } from '@yeoman/file-util';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 import { simpleGit } from 'simple-git';
@@ -56,7 +57,13 @@ export function detectCrLf(filePath: string): Promise<boolean | undefined> {
  */
 const isUtf8Text = (contents: Buffer): boolean => isUtf8(contents) && !contents.includes(0);
 
-const autoCrlfTransform = async ({ record }: { baseDir?: string; record?: FileTransformRecord } = {}) => {
+const autoCrlfTransform = async ({
+  fileTransformOptions,
+}: {
+  baseDir?: string;
+  /** The options of the conflicter for the file transforms of the commit, see `Conflicter.getTransformOptions()`. */
+  fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>;
+} = {}) => {
   return createFileTransform<MemFsEditorFile>(
     'auto-crlf',
     async file => {
@@ -80,7 +87,7 @@ const autoCrlfTransform = async ({ record }: { baseDir?: string; record?: FileTr
         file.contents = Buffer.from(normalizeLineEndings(file.contents!.toString(), CRLF));
       }
     },
-    { record },
+    fileTransformOptions,
   );
 };
 

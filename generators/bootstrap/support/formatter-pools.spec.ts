@@ -88,10 +88,10 @@ describe('generator - bootstrap - formatter pools', () => {
   it('records the contents a formatter changed, with the record option', async () => {
     const [dir] = dirs;
     const file = createFile(dir, 'd.ts', unusedImport);
-    await commit(file, await createESLintTransform({ cwd: dir, record: { contents: true } }));
+    await commit(file, await createESLintTransform({ cwd: dir, fileTransformOptions: { record: { contents: true } } }));
     expect(getFileStatePass(file, 'eslint')).toEqual({ name: 'eslint', changed: true, contents: Buffer.from(unusedImport) });
     const unchanged = createFile(dir, 'e.ts', "export const foo = 'bar';\n");
-    await commit(unchanged, await createESLintTransform({ cwd: dir, record: { contents: true } }));
+    await commit(unchanged, await createESLintTransform({ cwd: dir, fileTransformOptions: { record: { contents: true } } }));
     expect(getFileStatePass(unchanged, 'eslint')).toEqual({ name: 'eslint', changed: false });
   });
 
@@ -104,8 +104,8 @@ describe('generator - bootstrap - formatter pools', () => {
       const file = createFile(dir, 'g.ts', unusedImport);
       await pipeline(
         Readable.from([file]),
-        await createESLintTransform({ cwd: dir, record: true }),
-        await createPrettierTransform.call(undefined as any, { record: true }),
+        await createESLintTransform({ cwd: dir, fileTransformOptions: { record: true } }),
+        await createPrettierTransform.call(undefined as any, { fileTransformOptions: { record: true } }),
         transform(() => undefined),
       );
       expect(getFileStatePasses(file)).toEqual([
