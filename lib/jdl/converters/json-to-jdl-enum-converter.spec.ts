@@ -106,6 +106,10 @@ describe('jdl - JSONToJDLEntityConverter enum export', () => {
     });
   }
 
+  it('identifies the field and names that must be renamed rather than changing their case on export', () => {
+    expect(() => exportEnum('active,_hidden,READY')).toThrow('Cannot export CustomEnum from Example.value: rename active, _hidden');
+  });
+
   it('should support custom values without whitespace before the parentheses', () => {
     expect(parseFromContent(exportEnum('VALUE(custom)'), runtime).enums[0].values).toEqual([{ key: 'VALUE', value: 'custom' }]);
   });

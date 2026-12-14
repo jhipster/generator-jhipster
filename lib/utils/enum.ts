@@ -30,6 +30,8 @@ type ParseEnumValuesOptions = {
 /** The names of existing entity JSON are not required to be uppercase, and may start with an underscore. */
 export const ENUM_VALUE_NAME_PATTERN = /^[A-Za-z_]\w*$/;
 const clientConstantNamePattern = /^[A-Za-z_][\w-]*$/;
+// Earlier generators also accepted names starting with digits and non-ASCII letters.
+const legacyNamePattern = /^[\p{L}\p{N}_]+$/u;
 
 /**
  * Read entity JSON enum values without treating legacy quotes or backslashes as escapes.
@@ -49,11 +51,11 @@ export function parseEnumValues(fieldValues: unknown, { clientConstants = false 
       legacyEntries.pop();
     }
     values = legacyEntries.map(trimmed => {
-      const match = /^([\w-]+)(?:[ \t]*\(([^,)\r\n\u2028\u2029]*)\))?$/.exec(trimmed);
-      if (match && isValidName(match[1])) {
-        return match[2] === undefined ? { name: match[1] } : { name: match[1], value: match[2] };
+      const match = /^([^\s(]+)(?:[ \t]*\(([^\r\n\u2028\u2029]*)\))?$/.exec(trimmed);
+      if (!match) {
+        return invalidEntry(trimmed);
       }
-      return parseLegacyEntry(trimmed) ?? invalidEntry(trimmed);
+      return match[2] === undefined ? { name: match[1] } : { name: match[1], value: match[2] };
     });
   } else if (Array.isArray(fieldValues)) {
     values = fieldValues;
@@ -72,7 +74,7 @@ export function parseEnumValues(fieldValues: unknown, { clientConstants = false 
       Array.isArray(entry) ||
       !('name' in entry) ||
       typeof entry.name !== 'string' ||
-      !(typeof fieldValues === 'string' || isValidName(entry.name)) ||
+      !(isValidName(entry.name) || (typeof fieldValues === 'string' && legacyNamePattern.test(entry.name))) ||
       ('value' in entry && typeof entry.value !== 'string') ||
       Object.keys(entry).some(key => key !== 'name' && key !== 'value')
     ) {
@@ -84,29 +86,6 @@ export function parseEnumValues(fieldValues: unknown, { clientConstants = false 
     names.add(entry.name);
     return 'value' in entry && typeof entry.value === 'string' ? { name: entry.name, value: entry.value } : { name: entry.name };
   });
-}
-
-const warnedLegacyEntries = new Set<string>();
-
-/**
- * Earlier versions read any `NAME` or `NAME (value)` entry, the value being the text up to the last closing parenthesis.
- * Keep generating from them, without the characters that delimit entries or end the name, and ask to switch to structured entries.
- */
-function parseLegacyEntry(entry: string): EnumValue | undefined {
-  const match = /^([^\s,()"{}]+)(?:[ \t]*\(([^\r\n\u2028\u2029]*)\))?$/.exec(entry);
-  if (!match) {
-    return undefined;
-  }
-  const parsed = match[2] === undefined ? { name: match[1] } : { name: match[1], value: match[2] };
-  if (!warnedLegacyEntries.has(entry)) {
-    warnedLegacyEntries.add(entry);
-    const suggestion = JSON.stringify([parsed]);
-    process.emitWarning(
-      `The enum entry ${JSON.stringify(entry)} of the entity JSON is read leniently. Use structured entries instead: ${suggestion}.`,
-      { code: 'JHIPSTER_LEGACY_ENUM_ENTRY' },
-    );
-  }
-  return parsed;
 }
 
 /** Keep existing entity JSON strings where they can represent the values without ambiguity. */

@@ -17,10 +17,11 @@
  * limitations under the License.
  */
 import { before, describe, expect, it } from 'expect-node';
+import type { Mock } from 'node:test';
 
 import BaseApplicationGenerator from '../../index.ts';
 
-import { defaultHelpers as helpers } from '#testing';
+import { defaultHelpers as helpers, result } from '#testing';
 
 const { objectPriority } = BaseApplicationGenerator;
 
@@ -203,5 +204,25 @@ describe('generator - base-application - bootstrap - enums', () => {
 
   it('gives the enums to the writing objects priority', () => {
     expect(writtenEnums).toBe(loadedEnums);
+  });
+
+  it('warns once per legacy enum and only recommends readable structured entries', async () => {
+    const fields = [
+      { fieldName: 'language', fieldType: 'Language', fieldValues: '1A,É' },
+      { fieldName: 'label', fieldType: 'Label', fieldValues: 'KEY (a (b)),OTHER' },
+    ];
+    await helpers
+      .run(EnumsGenerator)
+      .withJHipsterGenerators({ useDefaultMocks: true })
+      .withJHipsterConfig({ skipUserManagement: true }, [
+        { name: 'Foo', fields },
+        { name: 'Bar', fields },
+      ]);
+    const log = result.env.adapter.log as typeof result.env.adapter.log & { warn: Mock<(message: string) => void> };
+    const warnings = log.warn.mock.calls.map(({ arguments: [message] }) => message);
+    expect(warnings.filter(message => message.startsWith('Legacy enum'))).toEqual([
+      expect.stringContaining('rename 1A, É before migrating'),
+      expect.stringContaining('Use structured fieldValues: [{"name":"KEY","value":"a (b)"},{"name":"OTHER"}]'),
+    ]);
   });
 });

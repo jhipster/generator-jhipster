@@ -243,6 +243,15 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  it('does not record a schema change for equivalent legacy and structured enum values', async () => {
+    const field = { fieldName: 'status', fieldType: 'Status' };
+    await helpers
+      .runJHipster(generator)
+      .withJHipsterConfig({}, [{ ...order, fields: [{ ...field, fieldValues: 'OPEN (opened),CLOSED' }] }]);
+    await generateAgain([{ ...order, fields: [{ ...field, fieldValues: [{ name: 'OPEN', value: 'opened' }, { name: 'CLOSED' }] }] }]);
+    expect(Object.keys(changelogObjects())).toEqual(['_20200101000100_Order']);
+  });
+
   describe('with a column constraint changed after its changelog', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({}, [order]);

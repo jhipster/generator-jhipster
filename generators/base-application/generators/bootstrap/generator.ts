@@ -25,6 +25,7 @@ import type { MemFsEditorFile } from 'mem-fs-editor';
 import { isFileStateModified } from 'mem-fs-editor/state';
 
 import type { Entity as BaseEntity } from '../../../../lib/jhipster/types/entity.ts';
+import { ENUM_VALUE_NAME_PATTERN } from '../../../../lib/utils/enum.ts';
 import { finalizeDefault, isWin32, mutateData } from '../../../../lib/utils/index.ts';
 import { lowerFirst } from '../../../../lib/utils/string-utils.ts';
 import type { Application as SpringDataRelationalApplication } from '../../../spring-boot/generators/data-relational/types.ts';
@@ -561,6 +562,19 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
       prepareEnums({ enums }) {
         for (const applicationEnum of enums) {
           mutateData(applicationEnum, mutateEnum);
+          if (typeof applicationEnum.values !== 'string' || applicationEnum.references.every(({ field }) => field.clientConstantsAsValues))
+            continue;
+          const entries = applicationEnum.entries!;
+          const invalidNames = entries.filter(({ name }) => !ENUM_VALUE_NAME_PATTERN.test(name)).map(({ name }) => name);
+          if (invalidNames.length) {
+            this.log.warn(
+              `Legacy enum ${applicationEnum.name}: rename ${invalidNames.join(', ')} before migrating to structured values. Use names starting with A-Z followed by letters, digits or underscores.`,
+            );
+          } else if (entries.some(({ value }) => value?.includes(')'))) {
+            this.log.warn(
+              `Legacy enum ${applicationEnum.name} contains nested parentheses. Use structured fieldValues: ${JSON.stringify(entries)}.`,
+            );
+          }
         }
       },
     });

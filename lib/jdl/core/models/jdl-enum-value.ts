@@ -17,11 +17,8 @@
  * limitations under the License.
  */
 
-import { ALPHANUMERIC_UNDERSCORE_PATTERN } from '../../../constants/jdl.ts';
+import { ALPHANUMERIC_UNDERSCORE_PATTERN, ENUM_PROP_NAME_PATTERN } from '../../../constants/jdl.ts';
 import { quoteJDLString } from '../utils/jdl-string.ts';
-
-/** The names the JDL parser accepts for an enum value. */
-const JDL_ENUM_VALUE_NAME_PATTERN = /^[A-Z]\w*$/;
 
 export default class JDLEnumValue {
   name: string;
@@ -38,7 +35,7 @@ export default class JDLEnumValue {
   }
 
   toString() {
-    if (!JDL_ENUM_VALUE_NAME_PATTERN.test(this.name)) {
+    if (!ENUM_PROP_NAME_PATTERN.test(this.name)) {
       throw new Error(`Invalid enum value name ${JSON.stringify(this.name)}. JDL enum values must start with an uppercase letter.`);
     }
     if (this.value === undefined) {

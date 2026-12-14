@@ -143,18 +143,6 @@ const joinTableProjection = (joinTable?: Record<string, any>) =>
     }
   : {};
 
-/** The enum values as a changelog records them: the legacy string and the structured entries of the same values are equal. */
-const enumValuesProjection = (fieldValues: unknown) => {
-  if (fieldValues === undefined || fieldValues === null || fieldValues === '') {
-    return fieldValues;
-  }
-  try {
-    return parseEnumValues(fieldValues, { clientConstants: true });
-  } catch {
-    return fieldValues;
-  }
-};
-
 /**
  * An entity as a changelog records it: the final properties of the entity the database bootstrap prepares that record a
  * changelog only, the database schema of the entity, its transient fields aside, which have no column.
@@ -165,7 +153,9 @@ const changelogProjection = (entity: EntityConfig): EntityConfig => ({
     .filter(field => !field.transient)
     .map(field => ({
       ...pickProperties(field, FIELD_CHANGELOG_PROPERTIES, property =>
-        property === 'fieldValues' ? enumValuesProjection(field.fieldValues) : field[property],
+        property === 'fieldValues' && field.fieldValues ?
+          parseEnumValues(field.fieldValues, { clientConstants: field.clientConstantsAsValues })
+        : field[property],
       ),
       ...(field.fieldValidateRules?.includes('maxlength') ? { maxlength: field.fieldValidateRulesMaxlength } : {}),
     })),
