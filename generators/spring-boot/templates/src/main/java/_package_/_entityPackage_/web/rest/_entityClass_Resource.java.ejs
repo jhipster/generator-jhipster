@@ -19,7 +19,7 @@
 package <%- entityAbsolutePackage %>.web.rest;
 
 <%_ const viaService = !serviceNo;
-    const restReadonlyFields = fields.filter(field => field.restReadonly);
+    const restReadonlyFields = fields.filter(field => field.restAccessReadOnly);
     const injectVariables = [];
     if (!readOnly && updatableEntity) {
       injectVariables.push({ classPath: 'tools.jackson.databind.ObjectMapper', fieldName: 'om' });

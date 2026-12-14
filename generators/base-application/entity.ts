@@ -47,8 +47,18 @@ const mutateProperty = {
   propertyNameCapitalized: ({ propertyName }) => upperFirst(propertyName),
 } as const satisfies MutateDataParam<Property>;
 
+/**
+ * What a client can do with a field through the REST API, as the `readOnly` and `writeOnly` of OpenAPI: `readWrite` (read
+ * and written), `readOnly` (given back, never written: the application sets it) or `writeOnly` (accepted, never given back).
+ */
+export const fieldRestAccesses = ['readWrite', 'readOnly', 'writeOnly'] as const;
+
+export type FieldRestAccess = (typeof fieldRestAccesses)[number];
+
 type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType', FieldType> &
-  DerivedBooleanPropertiesOf<'fieldValidation', ValidationType> & {
+  DerivedBooleanPropertiesOf<'fieldValidation', ValidationType> &
+  /** Derived from `restAccess`. */
+  Partial<DerivedBooleanPropertiesOf<'restAccess', FieldRestAccess>> & {
     path?: string[];
 
     fieldNameCapitalized: string;
@@ -84,6 +94,12 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     generateFakeData?: (type?: 'csv' | 'cypress' | 'json-serializable' | 'ts', options?: FakeDataOptions) => any;
 
     transient?: boolean;
+    /**
+     * What a client can do with the field through the REST API: `writeOnly` for a transient field, the one of its blob for a
+     * content type field, `readOnly` for a field an entity file declares readonly (but an id or a generated one), else
+     * `readWrite`.
+     */
+    restAccess?: FieldRestAccess;
     id?: boolean;
     autoGenerate?: boolean;
     readonly?: boolean;

@@ -133,11 +133,18 @@ describe(`generator - ${generator}`, () => {
       ]);
     });
 
-    it('should keep the readonly fields and the content type of a readonly blob out of the writes of the REST API', () => {
-      const restReadonly = Object.fromEntries(
-        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { restReadonly?: boolean }).restReadonly]),
+    it('should give the REST API read only the readonly fields and the content type of a readonly blob', () => {
+      const restAccess = Object.fromEntries(
+        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { restAccess?: string }).restAccess]),
       );
-      expect(restReadonly).toEqual({ id: false, title: false, isbn: true, cover: true, coverContentType: true, note: false });
+      expect(restAccess).toEqual({
+        id: 'readWrite',
+        title: 'readWrite',
+        isbn: 'readOnly',
+        cover: 'readOnly',
+        coverContentType: 'readOnly',
+        note: 'writeOnly',
+      });
     });
   });
 

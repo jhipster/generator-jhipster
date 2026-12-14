@@ -25,15 +25,15 @@ import type { MemFsEditorFile } from 'mem-fs-editor';
 import { isFileStateModified } from 'mem-fs-editor/state';
 
 import type { Entity as BaseEntity } from '../../../../lib/jhipster/types/entity.ts';
-import { finalizeDefault, isWin32, mutateData } from '../../../../lib/utils/index.ts';
+import { derivedPropertyName, finalizeDefault, isWin32, mutateData, mutateDefaults } from '../../../../lib/utils/index.ts';
 import { lowerFirst } from '../../../../lib/utils/string-utils.ts';
 import type { Application as SpringDataRelationalApplication } from '../../../spring-boot/generators/data-relational/types.ts';
 import type { Application as SpringBootApplication } from '../../../spring-boot/types.ts';
 import { mutateApplication } from '../../application.ts';
-import { mutateRelationship, mutateRelationshipWithEntity } from '../../entity.ts';
+import { type FieldRestAccess, fieldRestAccesses, mutateRelationship, mutateRelationshipWithEntity } from '../../entity.ts';
 import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
-import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
+import { isContentTypeField, requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
 import { convertFieldBlobType, getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
 import {
   createAuthorityEntity,
@@ -420,6 +420,23 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
       prepareFieldsForTemplates({ entity, field }) {
         requireContentTypeFieldWithBlob(field, entity.fields);
         prepareCommonFieldForTemplates(entity, field, this);
+      },
+      prepareFieldRestAccess({ entity, field }) {
+        // The content type field follows its blob, prepared before it. A built-in entity has its own APIs.
+        const blob = isContentTypeField(field) ? entity.fields.find(other => other.fieldName === field.contentTypeOf) : undefined;
+        let restAccess: FieldRestAccess = 'readWrite';
+        if (blob) {
+          restAccess = blob.restAccess ?? restAccess;
+        } else if (field.transient) {
+          restAccess = 'writeOnly';
+        } else if (!entity.builtIn && field.readonly && !field.id && !field.autoGenerate) {
+          restAccess = 'readOnly';
+        }
+        mutateDefaults(field, { restAccess });
+        mutateDefaults(
+          field,
+          Object.fromEntries(fieldRestAccesses.map(value => [derivedPropertyName('restAccess', value), field.restAccess === value])),
+        );
       },
     });
   }
