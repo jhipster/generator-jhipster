@@ -110,7 +110,7 @@ class ExceptionTranslatorIT {
 <%_ if (databaseTypeSql) { _%>
 
     @ParameterizedTest
-    @CsvSource({ "23503, 400", "23000, 400", "23502, 500", "23513, 500", "23514, 500" })
+    @CsvSource({ "23503, 400", "23000, 400", "23502, 400", "23513, 400", "23514, 400" })
     void testConstraintViolation(String sqlState, int status) {
         webTestClient
             .get()

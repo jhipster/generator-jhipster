@@ -48,6 +48,7 @@ import org.springframework.stereotype.Component;
 <%_ if (databaseTypeSql && !reactive) { _%>
 import org.hibernate.PropertyValueException;
 import org.hibernate.TransientObjectException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.hibernate.exception.DataException;
 import org.hibernate.query.sqm.UnknownPathException;
 import org.springframework.orm.ObjectRetrievalFailureException;
@@ -295,8 +296,26 @@ _%>
             problem.setProperty(FIELD_ERRORS_KEY, getFieldErrors(methodValidationException));
         } else if (err instanceof ConstraintViolationException constraintViolationException) {
             problem.setProperty(FIELD_ERRORS_KEY, getFieldErrors(constraintViolationException));
+<%_ if (databaseTypeSql && !reactive) { _%>
+        } else if (getNullProperty(err) instanceof PropertyValueException nullProperty) {
+            problem.setProperty(FIELD_ERRORS_KEY, List.of(getFieldError(nullProperty)));
+<%_ } _%>
         }
     }
+
+<%_ if (databaseTypeSql && !reactive) { _%>
+    /** The required property Hibernate found empty, as the field error a missing {@code @NotNull} would have given. */
+    private FieldErrorVM getFieldError(PropertyValueException nullProperty) {
+        String entityName = nullProperty.getEntityName();
+        return new FieldErrorVM(
+            objectName(entityName.substring(entityName.lastIndexOf('.') + 1)),
+            nullProperty.getPropertyName(),
+            "must not be null",
+            "NotNull"
+        );
+    }
+
+<%_ } _%>
 
     private String extractTitle(Throwable err, int statusCode) {
         return getCustomizedTitle(err) != null ? getCustomizedTitle(err) : extractTitleForResponseStatus(err, statusCode);
@@ -411,12 +430,12 @@ _%>
     }
 
     private URI getMappedType(Throwable err) {
-        if (isValidationFailure(err)) return ErrorConstants.CONSTRAINT_VIOLATION_TYPE;
+        if (isValidationFailure(err)<%- databaseTypeSql && !reactive ? ' || isNullProperty(err)' : '' %>) return ErrorConstants.CONSTRAINT_VIOLATION_TYPE;
         return ErrorConstants.DEFAULT_TYPE;
     }
 
     private String getMappedMessageKey(Throwable err) {
-        if (isValidationFailure(err)) {
+        if (isValidationFailure(err)<%- databaseTypeSql && !reactive ? ' || isNullProperty(err)' : '' %>) {
             return ErrorConstants.ERR_VALIDATION;
 <%_ if (!databaseTypeNo && !databaseTypeCassandra) { _%>
         } else if (err instanceof ConcurrencyFailureException || err.getCause() instanceof ConcurrencyFailureException) {
@@ -585,31 +604,30 @@ _%>
     }
 
     /**
-     * The status of a data integrity violation: a conflict with the data of the database, like a duplicate key (409), a
-     * value the database refused where the validation of the entity should have (500), else data of the request (400).
-     * The server error keeps the message of a data integrity violation: the application misses a validation, and the
-     * request may still be fixed.
+     * The status of a data integrity violation: a conflict with the data of the database, a duplicate key or the delete of
+     * a record another one references (409), a value the database cannot hold, which a validation of the application
+     * should have refused (500), else an error in the data of the request (400).
      */
     private HttpStatus getDataIntegrityViolationStatus(Throwable err) {
   <%_ if (databaseTypeSql && !reactive) { _%>
         for (Throwable cause = err; cause != null; cause = cause.getCause()) {
             if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
-                return switch (violation.getKind()) {
-                    case UNIQUE -> HttpStatus.CONFLICT;
-                    // The delete of an entity another one still references; any other statement references an unknown entity.
-                    case FOREIGN_KEY -> isDelete(violation.getSQL()) ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
-                    case NOT_NULL, CHECK -> HttpStatus.INTERNAL_SERVER_ERROR;
-                    // The database does not tell which constraint is violated.
-                    case OTHER -> HttpStatus.BAD_REQUEST;
-                };
+                // The delete of an entity another one still references; any other violation is in the data of the request.
+                return (
+                        (violation.getKind() == ConstraintKind.UNIQUE) ||
+                        (violation.getKind() == ConstraintKind.FOREIGN_KEY && isDelete(violation.getSQL()))
+                    )
+                    ? HttpStatus.CONFLICT
+                    : HttpStatus.BAD_REQUEST;
             }
-            // A missing value found by Hibernate, or a data exception (class 22 of the SQL states), like a value too long.
-            if (cause instanceof PropertyValueException || cause instanceof DataException) return HttpStatus.INTERNAL_SERVER_ERROR;
+            // A data exception (class 22 of the SQL states), like a value too long: not a violation of a constraint but a
+            // validation the application misses.
+            if (cause instanceof DataException) return HttpStatus.INTERNAL_SERVER_ERROR;
         }
   <%_ } _%>
   <%_ if (databaseTypeSql && reactive) { _%>
         for (Throwable cause = err; cause != null; cause = cause.getCause()) {
-            if (cause instanceof R2dbcException r2dbcException && isUnvalidatedValue(r2dbcException.getSqlState())) {
+            if (cause instanceof R2dbcException r2dbcException && isDataException(r2dbcException.getSqlState())) {
                 return HttpStatus.INTERNAL_SERVER_ERROR;
             }
         }
@@ -618,21 +636,19 @@ _%>
     }
 
     /**
-     * The message of a data integrity violation: its own for a value another record already has, for a record another
-     * one references, and for a reference to a record that does not exist; the one of a data integrity violation for
-     * any other one, and when the database does not tell which constraint is violated.
+     * The message of a data integrity violation: its own for a value another record already has and for the delete of a
+     * record another one references; the one of a data integrity violation for any other one, and when the database does
+     * not tell which constraint is violated.
      */
     private String getDataIntegrityViolationMessageKey(Throwable err) {
   <%_ if (databaseTypeSql && !reactive) { _%>
         for (Throwable cause = err; cause != null; cause = cause.getCause()) {
             if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
-                return switch (violation.getKind()) {
-                    case UNIQUE -> ErrorConstants.ERR_DUPLICATE_VALUE;
-                    case FOREIGN_KEY -> isDelete(violation.getSQL())
-                        ? ErrorConstants.ERR_RECORD_IN_USE
-                        : ErrorConstants.ERR_MISSING_REFERENCE;
-                    case NOT_NULL, CHECK, OTHER -> ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
-                };
+                if (violation.getKind() == ConstraintKind.UNIQUE) return ErrorConstants.ERR_DUPLICATE_VALUE;
+                if (violation.getKind() == ConstraintKind.FOREIGN_KEY && isDelete(violation.getSQL())) {
+                    return ErrorConstants.ERR_RECORD_IN_USE;
+                }
+                return ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
             }
         }
   <%_ } _%>
@@ -644,17 +660,23 @@ _%>
         return sql != null && DELETE_STATEMENT.matcher(sql).find();
     }
 
+    private boolean isNullProperty(Throwable err) {
+        return getNullProperty(err) != null;
+    }
+
+    /** A required property Hibernate found empty before sending the statement: a validation the request failed. */
+    private @Nullable PropertyValueException getNullProperty(Throwable err) {
+        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof PropertyValueException nullProperty) return nullProperty;
+        }
+        return null;
+    }
+
   <%_ } _%>
   <%_ if (databaseTypeSql && reactive) { _%>
-    /**
-     * A missing value (23502), a value refused by a check (23514, 23513 for H2) or a data exception (class 22), like a
-     * value too long. A driver that only reports a violated constraint (23000) does not tell them.
-     */
-    private boolean isUnvalidatedValue(@Nullable String sqlState) {
-        return (
-            sqlState != null &&
-            (sqlState.startsWith("22") || sqlState.equals("23502") || sqlState.equals("23513") || sqlState.equals("23514"))
-        );
+    /** A data exception (class 22 of the SQL states), like a value too long. */
+    private boolean isDataException(@Nullable String sqlState) {
+        return sqlState != null && sqlState.startsWith("22");
     }
 
   <%_ } _%>
