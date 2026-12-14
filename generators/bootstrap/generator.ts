@@ -336,7 +336,8 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
     const { autoCrlf = isWin32, devBlueprintEnabled, skipYoResolve } = this.options;
     const pipelineOptions: GeneratorPipelineOptions = {
       refresh: false,
-      // Every file passes through, the transforms of the commit act on the pending ones only.
+      // Every file passes through: the transforms of the generators read files that are not pending, like the jdl store export
+      // reads the entities it imported, and the transforms of the commit act on the pending ones only.
       pendingFiles: false,
       ...options,
       // Disable progress since it blocks stdin.

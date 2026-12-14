@@ -221,6 +221,36 @@ describe(`generator - ${helpers.commandName}`, () => {
         expect(result.getSnapshot()).toMatchSnapshot();
       });
     });
+
+    describe('with an existing jdl store', () => {
+      before(async () => {
+        await helpers
+          .runJHipster()
+          .withFiles({
+            '.yo-rc.json': { 'generator-jhipster': { jdlStore: 'app.jdl', baseName: 'jhipster' } },
+            'app.jdl': `application {
+  config {
+    baseName jhipster
+    skipClient true
+    skipServer true
+  }
+  entities Foo, Bar
+}
+entity Foo
+entity Bar
+`,
+          })
+          .commitFiles()
+          .withOptions({ refreshOnCommit: true })
+          .withSkipWritingPriorities();
+      });
+
+      it('should keep the entities that were not changed in the jdl store', () => {
+        // The entities imported from the store are not pending, the commit must still give them to the export of the store.
+        result.assertFileContent('app.jdl', /^entity Foo$/m);
+        result.assertFileContent('app.jdl', /^entity Bar$/m);
+      });
+    });
   });
   describe('questions', () => {
     describe('without answers', () => {
