@@ -110,6 +110,10 @@ describe('jdl - JSONToJDLEntityConverter enum export', () => {
     expect(() => exportEnum('active,_hidden,READY')).toThrow('Cannot export CustomEnum from Example.value: rename active, _hidden');
   });
 
+  it('identifies the field containing a malformed legacy value', () => {
+    expect(() => exportEnum('COMMA_SPACE (, )')).toThrow('Example.value: Invalid enum entry in entity JSON: "COMMA_SPACE ("');
+  });
+
   it('should support custom values without whitespace before the parentheses', () => {
     expect(parseFromContent(exportEnum('VALUE(custom)'), runtime).enums[0].values).toEqual([{ key: 'VALUE', value: 'custom' }]);
   });

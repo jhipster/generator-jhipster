@@ -210,6 +210,9 @@ describe('generator - base-application - bootstrap - enums', () => {
     const fields = [
       { fieldName: 'language', fieldType: 'Language', fieldValues: '1A,É' },
       { fieldName: 'label', fieldType: 'Label', fieldValues: 'KEY (a (b)),OTHER' },
+      { fieldName: 'status', fieldType: 'Status', fieldValues: 'active,_hidden,READY' },
+      { fieldName: 'currency', fieldType: 'Currency', fieldValues: String.raw`EURO (\u20AC),QUOTE (")` },
+      { fieldName: 'symbol', fieldType: 'SymbolType', fieldValues: [{ name: 'SLASH', value: '\\' }] },
     ];
     await helpers
       .run(EnumsGenerator)
@@ -220,9 +223,24 @@ describe('generator - base-application - bootstrap - enums', () => {
       ]);
     const log = result.env.adapter.log as typeof result.env.adapter.log & { warn: Mock<(message: string) => void> };
     const warnings = log.warn.mock.calls.map(({ arguments: [message] }) => message);
-    expect(warnings.filter(message => message.startsWith('Legacy enum'))).toEqual([
+    expect(warnings.filter(message => message.startsWith('Legacy enum') || message.startsWith('Enum '))).toEqual([
       expect.stringContaining('rename 1A, É before migrating'),
       expect.stringContaining('Use structured fieldValues: [{"name":"KEY","value":"a (b)"},{"name":"OTHER"}]'),
+      expect.stringContaining('rename active, _hidden before JDL export'),
+      expect.stringContaining(
+        String.raw`Generated Java and TypeScript now preserve quotes and backslashes literally: [{"name":"EURO","value":"\\u20AC"},{"name":"QUOTE","value":"\""}]`,
+      ),
     ]);
+  });
+
+  it('identifies the field with an invalid enum when preparing a single declaration', async () => {
+    await expect(
+      helpers
+        .run(EnumsGenerator)
+        .withJHipsterGenerators({ useDefaultMocks: true })
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', fields: [{ fieldName: 'language', fieldType: 'Language', fieldValues: 'COMMA_SPACE (, )' }] },
+        ]),
+    ).rejects.toThrow('Foo.language: Invalid enum entry');
   });
 });

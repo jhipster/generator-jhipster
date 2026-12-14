@@ -125,7 +125,7 @@ function convertJSONToJDLValidation(rule: string, field: JSONField): JDLValidati
 function addEnumsToJDL(entity: JSONEntity, entityName: string): void {
   entity?.fields?.forEach((field: JSONField) => {
     if (field.fieldValues !== undefined) {
-      const entries = parseEnumValues(field.fieldValues);
+      const entries = parseEnumValues(field.fieldValues, { fieldPath: `${entityName}.${field.fieldName}` });
       const invalidNames = entries.filter(({ name }) => !ENUM_PROP_NAME_PATTERN.test(name)).map(({ name }) => name);
       if (invalidNames.length) {
         throw new Error(

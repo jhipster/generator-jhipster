@@ -24,6 +24,7 @@ import chalk from 'chalk';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 import { isFileStateModified } from 'mem-fs-editor/state';
 
+import { ENUM_PROP_NAME_PATTERN } from '../../../../lib/constants/jdl.ts';
 import type { Entity as BaseEntity } from '../../../../lib/jhipster/types/entity.ts';
 import { ENUM_VALUE_NAME_PATTERN } from '../../../../lib/utils/enum.ts';
 import { finalizeDefault, isWin32, mutateData } from '../../../../lib/utils/index.ts';
@@ -562,18 +563,32 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
       prepareEnums({ enums }) {
         for (const applicationEnum of enums) {
           mutateData(applicationEnum, mutateEnum);
-          if (typeof applicationEnum.values !== 'string' || applicationEnum.references.every(({ field }) => field.clientConstantsAsValues))
-            continue;
+          if (applicationEnum.references.every(({ field }) => field.clientConstantsAsValues)) continue;
           const entries = applicationEnum.entries!;
-          const invalidNames = entries.filter(({ name }) => !ENUM_VALUE_NAME_PATTERN.test(name)).map(({ name }) => name);
+          const legacy = applicationEnum.references.some(({ field }) => typeof field.fieldValues === 'string');
+          const warnings: string[] = [];
+          const invalidNames = entries.filter(({ name }) => !ENUM_PROP_NAME_PATTERN.test(name)).map(({ name }) => name);
           if (invalidNames.length) {
-            this.log.warn(
-              `Legacy enum ${applicationEnum.name}: rename ${invalidNames.join(', ')} before migrating to structured values. Use names starting with A-Z followed by letters, digits or underscores.`,
+            const target =
+              invalidNames.some(name => !ENUM_VALUE_NAME_PATTERN.test(name)) ?
+                'migrating to structured values or exporting JDL'
+              : 'JDL export';
+            warnings.push(
+              `rename ${invalidNames.join(', ')} before ${target}. Use names starting with A-Z followed by letters, digits or underscores.`,
             );
-          } else if (entries.some(({ value }) => value?.includes(')'))) {
-            this.log.warn(
-              `Legacy enum ${applicationEnum.name} contains nested parentheses. Use structured fieldValues: ${JSON.stringify(entries)}.`,
-            );
+          } else if (legacy && entries.some(({ value }) => value?.includes(')'))) {
+            warnings.push(`Use structured fieldValues: ${JSON.stringify(entries)}.`);
+          }
+          if (legacy) {
+            const literals = entries.filter(({ value }) => value && /["\\]/.test(value));
+            if (literals.length) {
+              warnings.push(
+                `Check these values after upgrading. Generated Java and TypeScript now preserve quotes and backslashes literally: ${JSON.stringify(literals)}.`,
+              );
+            }
+          }
+          if (warnings.length) {
+            this.log.warn(`${legacy ? 'Legacy enum' : 'Enum'} ${applicationEnum.name}: ${warnings.join(' ')}`);
           }
         }
       },

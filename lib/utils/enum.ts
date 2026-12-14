@@ -25,6 +25,8 @@ export type EnumValues = string | EnumValue[];
 type ParseEnumValuesOptions = {
   /** Built-in client constants also use language tags such as pt-br. */
   clientConstants?: boolean;
+  /** The entity and field declaring the enum, for diagnostics. */
+  fieldPath?: string;
 };
 
 /** The names of existing entity JSON are not required to be uppercase, and may start with an underscore. */
@@ -37,9 +39,10 @@ const legacyNamePattern = /^[\p{L}\p{N}_]+$/u;
  * Read entity JSON enum values without treating legacy quotes or backslashes as escapes.
  * An absent custom value is different from an explicitly empty custom value.
  */
-export function parseEnumValues(fieldValues: unknown, { clientConstants = false }: ParseEnumValuesOptions = {}): EnumValue[] {
+export function parseEnumValues(fieldValues: unknown, { clientConstants = false, fieldPath }: ParseEnumValuesOptions = {}): EnumValue[] {
+  const prefix = fieldPath ? `${fieldPath}: ` : '';
   const invalidEntry = (entry: unknown): never => {
-    throw new Error(`Invalid enum entry in entity JSON: ${JSON.stringify(entry)}.`);
+    throw new SyntaxError(`${prefix}Invalid enum entry in entity JSON: ${JSON.stringify(entry)}.`);
   };
   const namePattern = clientConstants ? clientConstantNamePattern : ENUM_VALUE_NAME_PATTERN;
   const isValidName = (name: unknown): name is string => typeof name === 'string' && name.match(namePattern)?.[0] === name;
@@ -81,7 +84,7 @@ export function parseEnumValues(fieldValues: unknown, { clientConstants = false 
       return invalidEntry(entry);
     }
     if (names.has(entry.name)) {
-      throw new Error(`Duplicate enum value name ${JSON.stringify(entry.name)}.`);
+      throw new SyntaxError(`${prefix}Duplicate enum value name ${JSON.stringify(entry.name)}.`);
     }
     names.add(entry.name);
     return 'value' in entry && typeof entry.value === 'string' ? { name: entry.name, value: entry.value } : { name: entry.name };

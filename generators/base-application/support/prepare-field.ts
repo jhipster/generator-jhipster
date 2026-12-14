@@ -315,7 +315,11 @@ export function prepareCommonFieldForTemplates(
       enumFileName: () => fieldEnum?.enumFileName ?? kebabCase(field.fieldType),
       enumInstance: () => fieldEnum?.enumInstance ?? lowerFirst(field.fieldType),
       enumValues: () =>
-        fieldEnum?.enumValues ?? getEnumValuesWithCustomValues(field.fieldValues!, { clientConstants: field.clientConstantsAsValues }),
+        fieldEnum?.enumValues ??
+        getEnumValuesWithCustomValues(field.fieldValues!, {
+          clientConstants: field.clientConstantsAsValues,
+          fieldPath: `${entityWithConfig.name}.${field.fieldName}`,
+        }),
     });
   }
 

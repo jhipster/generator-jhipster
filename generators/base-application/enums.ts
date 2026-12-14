@@ -70,8 +70,13 @@ export const mutateEnum = {
   enumInstance: ({ name }) => lowerFirst(name),
   enumName: ({ name }) => name,
   enumJavadoc: ({ documentation }) => documentation && formatDocAsJavaDoc(documentation),
-  entries: ({ values, references }) =>
-    parseEnumValues(values, { clientConstants: references.length > 0 && references.every(({ field }) => field.clientConstantsAsValues) }),
+  entries: ({ values, references }) => {
+    const [first] = references;
+    return parseEnumValues(values, {
+      clientConstants: references.length > 0 && references.every(({ field }) => field.clientConstantsAsValues),
+      fieldPath: first && `${first.entity.name}.${first.field.fieldName}`,
+    });
+  },
   enums: ({ values }) => splitEnumValues(values),
   withoutCustomValues: ({ entries }) => getCustomValuesState(entries!).withoutCustomValues,
   withSomeCustomValues: ({ entries }) => getCustomValuesState(entries!).withSomeCustomValues,

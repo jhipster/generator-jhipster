@@ -19,6 +19,8 @@
 import { before, describe, exnode, expect, it } from 'expect-node';
 import { basename, join, resolve } from 'node:path';
 
+import type { Field } from '../../../../lib/jhipster/types/field.ts';
+
 import Generator from './generator.ts';
 import { hasFormerEntityChangelogs, isNewEntityChangelog } from './support/index.ts';
 
@@ -250,6 +252,63 @@ describe(`generator - ${generator}`, () => {
       .withJHipsterConfig({}, [{ ...order, fields: [{ ...field, fieldValues: 'OPEN (opened),CLOSED' }] }]);
     await generateAgain([{ ...order, fields: [{ ...field, fieldValues: [{ name: 'OPEN', value: 'opened' }, { name: 'CLOSED' }] }] }]);
     expect(Object.keys(changelogObjects())).toEqual(['_20200101000100_Order']);
+  });
+
+  describe('with a pre-upgrade changelog storing enum values as a string', () => {
+    const status = { fieldName: 'status', fieldType: 'Status' };
+    const regenerate = (saved: string, fields: Field[]) =>
+      helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({}, [{ ...order, fields }])
+        .withYoRcConfig('objects', {
+          _20200101000100_Order: {
+            type: 'changelog',
+            operation: 'create',
+            entityName: 'Order',
+            changelogDate: order.changelogDate,
+            entity: {
+              embedded: false,
+              entityTableName: 'order',
+              fields: [
+                { fieldName: 'id', fieldType: 'Long', id: true, columnName: 'id', columnRequired: false, unique: false },
+                { ...status, columnName: 'status', columnRequired: false, unique: false, fieldValues: saved },
+              ],
+              relationships: [],
+            },
+          },
+        });
+
+    it('leaves the saved changelog untouched when regenerating the same enum', async () => {
+      await regenerate('OPEN,CLOSED', [{ ...status, fieldValues: 'OPEN,CLOSED' }]);
+      const objects = changelogObjects();
+      expect(Object.keys(objects)).toEqual(['_20200101000100_Order']);
+      expect(objects._20200101000100_Order.entity.fields[1].fieldValues).toBe('OPEN,CLOSED');
+    });
+
+    it('reports only the real schema change when migrating to equivalent structured entries', async () => {
+      await regenerate('OPEN (opened),CLOSED', [
+        { ...status, fieldValues: [{ name: 'OPEN', value: 'opened' }, { name: 'CLOSED' }] },
+        ...order.fields,
+      ]);
+      const update = Object.values(changelogObjects()).find(object => object.operation === 'update');
+      expect(update).toMatchObject({ addedFields: ['code'], changedFields: [] });
+    });
+
+    it('still records changes to the custom values themselves', async () => {
+      await regenerate('OPEN (opened),CLOSED', [{ ...status, fieldValues: 'OPEN (available),CLOSED' }]);
+      const update = Object.values(changelogObjects()).find(object => object.operation === 'update');
+      expect(update).toMatchObject({ changedFields: ['status'] });
+    });
+
+    it('records a correction to an unreadable historical enum without guessing its values', async () => {
+      let warn: ReturnType<typeof exnode.spyOn>;
+      await regenerate('COMMA (, )', [{ ...status, fieldValues: [{ name: 'COMMA', value: ', ' }] }]).onGenerator(generator => {
+        warn = exnode.spyOn(generator.log, 'warn');
+      });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('Cannot normalize a previous changelog: Order.status'));
+      const update = Object.values(changelogObjects()).find(object => object.operation === 'update');
+      expect(update).toMatchObject({ changedFields: ['status'] });
+    });
   });
 
   describe('with a column constraint changed after its changelog', () => {

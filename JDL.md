@@ -307,9 +307,15 @@ breaks, import writes **all** the values of that enum as an array instead. For e
 
 An omitted `value` is different from an empty string. **Older generators and blueprints that expect a string cannot
 read the array.** Upgrade them before regenerating. If a legacy string has ambiguous delimiters, recover the intended
-values from the original JDL and update every field using the enum. Generation still accepts legacy lowercase names,
-but JDL export requires names matching `[A-Z]\w*`. Rename incompatible constants and their references before exporting;
-export does not change their case automatically.
+values from the original JDL and update every field using the enum.
+
+**Check existing quotes and backslashes when upgrading.** Older templates inserted custom values into Java and
+TypeScript source directly, so the compilers could interpret escapes. For example, `"fieldValues": "EURO (\\u20AC)"`
+now produces the six literal characters `\u20AC` at runtime, not `€`. If you intended the symbol, use
+`"fieldValues": "EURO (€)"`. The generator warns rather than decoding a backslash that may be intentional.
+
+Generation still accepts legacy lowercase names, but JDL export requires names matching `[A-Z]\w*`. Rename incompatible
+constants and their references before exporting; export does not change their case automatically.
 
 ## Relationships
 
