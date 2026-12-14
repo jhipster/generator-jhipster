@@ -31,5 +31,6 @@ const languagesData = {
 export const loadLocale = async (locale: keyof typeof angularLanguages): Promise<TranslationObject> => {
   // The locale data of Angular loads with the translations, a failure of either failing the load.
   const [, translations] = await Promise.all([angularLanguages[locale](), languagesData[locale]()]);
-  return translations;
+  // The file is not type checked, so the translations get their type here.
+  return translations as TranslationObject;
 };
