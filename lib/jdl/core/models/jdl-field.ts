@@ -18,6 +18,7 @@
  */
 
 import { upperFirst } from '../../../utils/string-utils.ts';
+import { escapeJDLComment } from '../utils/jdl-string.ts';
 import { merge } from '../utils/object-utils.ts';
 
 import type AbstractJDLOption from './abstract-jdl-option.ts';
@@ -76,7 +77,7 @@ export default class JDLField {
   toString(): string {
     let string = '';
     if (this.comment) {
-      string += `/**\n${this.comment
+      string += `/**\n${escapeJDLComment(this.comment)
         .split('\n')
         .map(line => ` * ${line}\n`)
         .join('')} */\n`;

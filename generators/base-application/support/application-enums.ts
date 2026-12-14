@@ -19,7 +19,6 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Entity as BaseEntity } from '../../../lib/jhipster/types/entity.ts';
-import type { Field as BaseField } from '../../../lib/jhipster/types/field.ts';
 import type { Enum } from '../enums.ts';
 import type { Entity as BaseApplicationEntity, Field as BaseApplicationField } from '../types.d.ts';
 
@@ -38,8 +37,13 @@ export const enumsCustomObject = { name: ENUMS_CUSTOM_OBJECT, before: 'preparing
 export const CONTEXT_DATA_APPLICATION_ENUMS_KEY = 'jhipster:application:enums';
 
 /** How a field declares its enum: two fields of an enum declare it the same way. */
-const enumDeclaration = ({ fieldValues, fieldTypeDocumentation, fieldValuesJavadocs }: BaseField) => ({
-  values: getEnumValuesWithCustomValues(fieldValues!),
+const enumDeclaration = ({
+  fieldValues,
+  fieldTypeDocumentation,
+  fieldValuesJavadocs,
+  clientConstantsAsValues,
+}: Pick<BaseApplicationField, 'fieldValues' | 'fieldTypeDocumentation' | 'fieldValuesJavadocs' | 'clientConstantsAsValues'>) => ({
+  values: getEnumValuesWithCustomValues(fieldValues!, { clientConstants: clientConstantsAsValues }),
   documentation: fieldTypeDocumentation,
   valuesDocumentation: fieldValuesJavadocs,
 });

@@ -19,6 +19,7 @@
 import { existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 
+import { parseEnumValues } from '../../../../../lib/utils/enum.ts';
 import type BaseApplicationGenerator from '../../../index.ts';
 import { CONTEXT_DATA_APPLICATION_ENTITIES_KEY } from '../../../support/constants.ts';
 import { getEntitiesFromDir } from '../../../support/index.ts';
@@ -142,6 +143,18 @@ const joinTableProjection = (joinTable?: Record<string, any>) =>
     }
   : {};
 
+/** The enum values as a changelog records them: the legacy string and the structured entries of the same values are equal. */
+const enumValuesProjection = (fieldValues: unknown) => {
+  if (fieldValues === undefined || fieldValues === null || fieldValues === '') {
+    return fieldValues;
+  }
+  try {
+    return parseEnumValues(fieldValues, { clientConstants: true });
+  } catch {
+    return fieldValues;
+  }
+};
+
 /**
  * An entity as a changelog records it: the final properties of the entity the database bootstrap prepares that record a
  * changelog only, the database schema of the entity, its transient fields aside, which have no column.
@@ -151,7 +164,9 @@ const changelogProjection = (entity: EntityConfig): EntityConfig => ({
   fields: (entity.fields ?? [])
     .filter(field => !field.transient)
     .map(field => ({
-      ...pickProperties(field, FIELD_CHANGELOG_PROPERTIES),
+      ...pickProperties(field, FIELD_CHANGELOG_PROPERTIES, property =>
+        property === 'fieldValues' ? enumValuesProjection(field.fieldValues) : field[property],
+      ),
       ...(field.fieldValidateRules?.includes('maxlength') ? { maxlength: field.fieldValidateRulesMaxlength } : {}),
     })),
   relationships: (entity.relationships ?? []).map(relationship => ({

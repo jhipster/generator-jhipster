@@ -18,6 +18,7 @@
  */
 
 import { GENERATOR_JHIPSTER } from '../../../constants/jhipster.ts';
+import { serializeEnumValues } from '../../../utils/enum.ts';
 import { capitalize, customCamelCase, kebabCase, lowerFirst, upperFirst } from '../../../utils/string-utils.ts';
 import { asJdlRelationshipType } from '../../core/basic-types/relationship-types.ts';
 import { binaryOptions, relationshipOptions, unaryOptions, validations } from '../../core/built-in-options/index.ts';
@@ -93,7 +94,9 @@ function convertField(field: ParsedJDLEntityField, enums: Map<string, ParsedJDLE
 
   const jdlEnum = enums.get(field.type);
   if (jdlEnum) {
-    json.fieldValues = jdlEnum.values.map(({ key, value }) => (value ? `${key} (${value})` : key)).join(',');
+    json.fieldValues = serializeEnumValues(
+      jdlEnum.values.map(({ key, value }) => (value === undefined ? { name: key } : { name: key, value })),
+    );
     const enumDocumentation = formatComment(jdlEnum.documentation);
     if (enumDocumentation) json.fieldTypeDocumentation = enumDocumentation;
     const javadocs = Object.fromEntries(jdlEnum.values.filter(({ comment }) => comment).map(({ key, comment }) => [key, comment]));
