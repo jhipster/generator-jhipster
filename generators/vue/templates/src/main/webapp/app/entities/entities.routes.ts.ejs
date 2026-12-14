@@ -18,14 +18,6 @@
 -%>
 const Entities = () => import('@/entities/entities.vue');
 
-<%_ for (entity of entities.filter(entity => !entity.embedded)) { _%>
-const <%- entity.entityAngularName %> = () => import('@/entities/<%- entity.entityFolderName %>/<%- entity.entityFileName %>.vue');
-  <%_ if (!entity.readOnly) { _%>
-const <%- entity.entityAngularName %>Update = () => import('@/entities/<%- entity.entityFolderName %>/<%- entity.entityFileName %>-update.vue');
-  <%_ } _%>
-const <%- entity.entityAngularName %>Details = () => import('@/entities/<%- entity.entityFolderName %>/<%- entity.entityFileName %>-details.vue');
-
-<%_ } _%>
 // jhipster-needle-add-entity-to-router-import - JHipster will import entities to the router here
 
 export default
@@ -33,36 +25,6 @@ export default
     path: '/<%- applicationTypeMicroservice ? baseName.toLowerCase() : '' %>',
     component: Entities,
     children: [
-<%_ for (entity of entities.filter(entity => !entity.embedded)) { _%>
-  <%_ const adminPage = entity.adminEntity && !applicationTypeMicroservice; _%>
-  <%_ const entityPath = adminPage ? entity.entityPage : entity.entityFileName; _%>
-      {
-        path: '<%- entityPath %>',
-        name: '<%- entity.entityAngularName %>',
-        component: <%- entity.entityAngularName %>,
-        meta: { authorities: [<%- entity.entityVueReadAuthorities %>] },
-      },
-  <%_ if (!entity.readOnly) { _%>
-      {
-        path: '<%- entityPath %>/new',
-        name: '<%- entity.entityAngularName %>Create',
-        component: <%- entity.entityAngularName %>Update,
-        meta: { authorities: [<%- entity.entityVueAuthorities %>] },
-      },
-      {
-        path: '<%- entityPath %>/:<%- entity.entityInstance %>Id/edit',
-        name: '<%- entity.entityAngularName %>Edit',
-        component: <%- entity.entityAngularName %>Update,
-        meta: { authorities: [<%- entity.entityVueAuthorities %>] },
-      },
-  <%_ } _%>
-      {
-        path: '<%- entityPath %>/:<%- entity.entityInstance %>Id/view',
-        name: '<%- entity.entityAngularName %>View',
-        component: <%- entity.entityAngularName %>Details,
-        meta: { authorities: [<%- entity.entityVueReadAuthorities %>] },
-      },
-<%_ } _%>
       // jhipster-needle-add-entity-to-router - JHipster will add entities to the router here
     ],
   };

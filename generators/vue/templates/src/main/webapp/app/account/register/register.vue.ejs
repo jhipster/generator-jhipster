@@ -115,6 +115,9 @@
               <small class="form-text text-danger" v-if="v$.registerAccount.password.maxLength.$invalid">{{
                 t$('global.messages.validate.newpassword.maxlength')
               }}</small>
+              <small class="form-text text-danger" v-if="!v$.registerAccount.password.maxLength.$invalid && v$.registerAccount.password.maxLengthBytes.$invalid">{{
+                t$('entity.validation.maxbytes', { max: PASSWORD_MAX_BYTES })
+              }}</small>
             </div>
           </div>
           <div class="mb-3">
@@ -146,6 +149,9 @@
               <small class="form-text text-danger" v-if="v$.confirmPassword.maxLength.$invalid">{{
                 t$('global.messages.validate.confirmpassword.maxlength')
               }}</small>
+              <small class="form-text text-danger" v-if="!v$.confirmPassword.maxLength.$invalid && v$.confirmPassword.maxLengthBytes.$invalid">{{
+                t$('entity.validation.maxbytes', { max: PASSWORD_MAX_BYTES })
+              }}</small>
               <small class="form-text text-danger" v-if="v$.confirmPassword.sameAsPassword.$invalid">{{
                 t$('global.messages.error.dontmatch')
               }}</small>
@@ -176,7 +182,7 @@ import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { sameAs } from '@vuelidate/validators';
 
-import { accountValidations, passwordValidations } from '@/account/account-validations';
+import { accountValidations, PASSWORD_MAX_BYTES, passwordValidations } from '@/account/account-validations';
 import RegisterService, { registerServiceKey } from '@/account/register/register.service';
 import { currentLanguageKey } from '@/config/injection-keys';
 import { EMAIL_ALREADY_USED_TYPE, LOGIN_ALREADY_USED_TYPE } from '@/shared/jhipster/error.constants';

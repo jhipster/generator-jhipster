@@ -23,11 +23,11 @@ import java.util.stream.Stream;
 
 import org.infinispan.configuration.cache.CacheMode;
 import org.infinispan.configuration.cache.ConfigurationBuilder;
+import org.infinispan.configuration.cache.TransactionMode;
 import org.infinispan.configuration.global.GlobalConfigurationBuilder;
 import org.infinispan.jboss.marshalling.commons.GenericJBossMarshaller;
 import org.infinispan.spring.starter.embedded.InfinispanCacheConfigurer;
 import org.infinispan.spring.starter.embedded.InfinispanGlobalConfigurer;
-import org.infinispan.transaction.TransactionMode;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -218,7 +218,7 @@ public class CacheConfiguration {
                 .locking().concurrencyLevel(1000).lockAcquisitionTimeout(15000).template(true).build());
             manager.defineConfiguration("pending-puts", new ConfigurationBuilder().clustering().cacheMode(CacheMode.LOCAL)
                 .statistics().enabled(cacheInfo.isStatsEnabled())
-                .simpleCache(true).transaction().transactionMode(TransactionMode.NON_TRANSACTIONAL).expiration().maxIdle(60000).template(true).build());
+                .simpleCache(true).transaction().mode(TransactionMode.NONE).expiration().maxIdle(60000).template(true).build());
 
 <%_ if (generateBuiltInUserEntity) { _%>
             Stream.of(<%- packageName %>.repository.UserRepository.USERS_BY_LOGIN_CACHE, <%- packageName %>.repository.UserRepository.USERS_BY_EMAIL_CACHE)

@@ -326,6 +326,23 @@ class ExceptionTranslatorIT {
     }
 
     @Test
+    void testNotFoundAlert() {
+        webTestClient
+            .get()
+            .uri("/api/exception-translator-test/not-found-alert")
+            .exchange()
+            .expectStatus()
+            .isNotFound()
+            .expectHeader()
+            .valueEquals("X-<%- (!locals.skipClient && locals.frontendAppName) || camelizedBaseName %>-error", "error.testkey")
+            .expectBody()
+            .jsonPath("$.message")
+            .isEqualTo("error.testkey")
+            .jsonPath("$.detail")
+            .doesNotExist();
+    }
+
+    @Test
     void testResponseStatusException() {
         webTestClient
             .get()

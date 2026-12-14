@@ -22,7 +22,7 @@ import { basename } from 'node:path';
 import Generator from './generator.ts';
 
 import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
-import { defaultHelpers as helpers, runResult } from '#testing';
+import { defaultHelpers as helpers, result, runResult } from '#testing';
 
 const generator = basename(import.meta.dirname);
 
@@ -45,6 +45,103 @@ const getGradleLiquibaseMainActivity = (): string => {
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
+
+  describe('with fake data', () => {
+    const fakeDataEntities: any[] = [
+      {
+        name: 'Country',
+        changelogDate: '20200101000100',
+        // Two values of a required unique field: two rows.
+        fields: [{ fieldName: 'active', fieldType: 'Boolean', fieldValidateRules: ['required', 'unique'] }],
+        relationships: [],
+      },
+      {
+        name: 'City',
+        changelogDate: '20200101000200',
+        fields: [{ fieldName: 'name', fieldType: 'String' }],
+        relationships: [
+          {
+            relationshipName: 'country',
+            otherEntityName: 'country',
+            relationshipType: 'many-to-one',
+            relationshipSide: 'left',
+            relationshipValidateRules: 'required',
+          },
+        ],
+      },
+    ];
+    const cityCountry = () =>
+      (result.entities!.City as any).relationships.find((relationship: any) => relationship.relationshipName === 'country');
+
+    describe('by default', () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, fakeDataEntities);
+      });
+
+      it('references the id of the row of the other entity drawn for each row', () => {
+        const { databaseFakeDataRows, liquibaseFakeDataReferences } = cityCountry();
+        expect(liquibaseFakeDataReferences).toHaveLength(30);
+        expect(liquibaseFakeDataReferences).toEqual(databaseFakeDataRows.map((row: number) => row + 1));
+      });
+    });
+
+    describe('with numberOfRows set', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true }, fakeDataEntities)
+          .onGenerator(generator => {
+            (generator as Generator).numberOfRows = 5;
+          });
+      });
+
+      it('generates that number of rows', () => {
+        expect((result.entities!.City as any).databaseFakeData).toHaveLength(5);
+      });
+    });
+
+    describe('with the other entity without changelog', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true }, [{ ...fakeDataEntities[0], skipDbChangelog: true }, fakeDataEntities[1]]);
+      });
+
+      it('references no row of it, its table having no fake data', () => {
+        const { databaseFakeDataRows, liquibaseFakeDataReferences } = cityCountry();
+        expect(databaseFakeDataRows).toHaveLength(30);
+        expect(liquibaseFakeDataReferences).toEqual(Array.from({ length: 30 }, () => undefined));
+      });
+    });
+
+    describe('at the post preparing each entity priority', () => {
+      let userFakeData: unknown;
+
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true }, fakeDataEntities)
+          .onGenerator(generator => {
+            // The task groups of a blueprint of liquibase run after the ones of liquibase.
+            const { postPreparingEachEntity } = generator as Generator;
+            Object.defineProperty(generator, 'postPreparingEachEntity', {
+              value: {
+                ...postPreparingEachEntity,
+                readUserFakeData({ entity }: { entity: any }) {
+                  if (entity.builtInUser) {
+                    userFakeData = entity.liquibaseFakeData;
+                  }
+                },
+              },
+            });
+          });
+      });
+
+      it('has the rows of the built-in user', () => {
+        expect(userFakeData).toEqual([{ id: 1 }, { id: 2 }]);
+      });
+    });
+  });
 
   describe('with names of constraints longer than the database allows', () => {
     before(async () => {
@@ -70,6 +167,98 @@ describe(`generator - ${generator}`, () => {
         'src/main/resources/config/liquibase/changelog/20200101000100_added_entity_constraints_EntityWithAVeryLongNameIndeed.xml';
       runResult.assertFileContent(changelog, /constraintName="fk_[^"]+"/);
       runResult.assertNoFileContent(changelog, /constraintName="[^"]{64,}"/);
+    });
+  });
+
+  describe('with names of identifiers longer than the database allows', () => {
+    const author = 'LibraryAuthorWithLongNameForTheTest';
+    const book = 'LibraryBookWithLongNameForTheTest';
+    const backReference = 'libraryAuthorWithLongNameForTheTestAsBooksWrittenWithLongNameForTheTest';
+    const entities = [
+      {
+        name: author,
+        changelogDate: '20200101000000',
+        fields: [{ fieldName: 'isbnCodeWithLongNameForTheTest', fieldType: 'String', fieldValidateRules: ['unique'] }],
+        // A one-to-many without the other side: the book gets a back reference named after it.
+        relationships: [{ relationshipName: 'booksWrittenWithLongNameForTheTest', otherEntityName: book, relationshipType: 'one-to-many' }],
+      },
+      {
+        name: book,
+        changelogDate: '20200101000100',
+        fields: [],
+        relationships: [
+          { relationshipName: 'writerWithLongNameForTheTest', otherEntityName: author, relationshipType: 'many-to-one' },
+          {
+            relationshipName: 'coverWithLongNameForTheTest',
+            otherEntityName: author,
+            relationshipType: 'one-to-one',
+            relationshipSide: 'left',
+          },
+          {
+            relationshipName: 'tagsWithLongNameForTheTest',
+            otherEntityName: author,
+            relationshipType: 'many-to-many',
+            relationshipSide: 'left',
+          },
+        ],
+      },
+    ];
+    const identifiers = () => {
+      const entities = result.entities as Record<string, any>;
+      const relationship = (relationshipName: string) =>
+        entities[book].relationships.find((relationship: Record<string, any>) => relationship.relationshipName === relationshipName);
+      return {
+        uniqueField: entities[author].fields.find((field: Record<string, any>) => field.unique).uniqueConstraintName,
+        manyToOneForeignKey: relationship('writerWithLongNameForTheTest').liquibaseForeignKeyName,
+        oneToOneUnique: relationship('coverWithLongNameForTheTest').liquibaseUniqueConstraintNames,
+        joinTable: relationship('tagsWithLongNameForTheTest').joinTable.name,
+        joinTableForeignKey: relationship('tagsWithLongNameForTheTest').joinTable.constraintName,
+        joinTableOtherForeignKey: relationship('tagsWithLongNameForTheTest').joinTable.otherConstraintName,
+        backReferenceColumn: relationship(backReference).columnName,
+        backReferenceForeignKey: relationship(backReference).liquibaseForeignKeyName,
+      };
+    };
+
+    describe('by default', () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, prodDatabaseType: 'postgresql' }, entities as any);
+      });
+
+      it('should shorten them to the 63 characters of PostgreSQL', () => {
+        expect(identifiers()).toEqual({
+          uniqueField: 'ux_library_author_with_long_name__isbn_code_with_long_name_f_22',
+          manyToOneForeignKey: 'fk_library_book_with_long_name___writer_with_long_name_fo_53_id',
+          oneToOneUnique: { id: 'ux_library_book_with_long_name_f__cover_with_long_name_for_t_1f' },
+          joinTable: 'rel_library_book_with_long_name_f__tags_with_long_name_for_t_34',
+          joinTableForeignKey: 'fk_rel_library_book_with_long_n__library_book_with_long_n_31_id',
+          joinTableOtherForeignKey: 'fk_rel_library_book_with_long_n__tags_with_long_name_for__fa_id',
+          backReferenceColumn: 'library_author_with_long_n_as_books_written_with_long_nam_50',
+          backReferenceForeignKey: 'fk_library_book_with_long_name___library_author_with_long_05_id',
+        });
+      });
+    });
+
+    describe('with skipCheckLengthOfIdentifier', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true, prodDatabaseType: 'postgresql', skipCheckLengthOfIdentifier: true }, entities as any);
+      });
+
+      it('should keep them whole', () => {
+        const joinTable = 'rel_library_book_with_long_name_for_the_test__tags_with_long_name_for_the_test';
+        expect(identifiers()).toEqual({
+          uniqueField: 'ux_library_author_with_long_name_for_the_test__isbn_code_with_long_name_for_the_test',
+          manyToOneForeignKey: 'fk_library_book_with_long_name_for_the_test__writer_with_long_name_for_the_test_id',
+          oneToOneUnique: { id: 'ux_library_book_with_long_name_for_the_test__cover_with_long_name_for_the_test_id' },
+          joinTable,
+          joinTableForeignKey: `fk_${joinTable}__library_book_with_long_name_for_the_test_id`,
+          joinTableOtherForeignKey: `fk_${joinTable}__tags_with_long_name_for_the_test_id`,
+          backReferenceColumn: 'library_author_with_long_name_for_the_test_as_books_written_with_long_name_for_the_test',
+          backReferenceForeignKey:
+            'fk_library_book_with_long_name_for_the_test__library_author_with_long_name_for_the_test_as_books_written_with_long_name_for_the_test_id',
+        });
+      });
     });
   });
 

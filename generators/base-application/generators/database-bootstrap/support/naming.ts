@@ -141,11 +141,16 @@ export function getJoinTableName(
 type UXConstraintName = {
   prodDatabaseType?: string;
   noSnakeCase?: boolean;
+  skipCheckLengthOfIdentifier?: boolean;
 };
 
 /**
  * get a unique constraint name for tables in JHipster preferred style.
  */
-export function getUXConstraintName(entityName: string, columnName: string, { prodDatabaseType, noSnakeCase }: UXConstraintName = {}) {
-  return calculateDbName(entityName, columnName, { prodDatabaseType, noSnakeCase, prefix: 'ux_' });
+export function getUXConstraintName(
+  entityName: string,
+  columnName: string,
+  { prodDatabaseType, noSnakeCase, skipCheckLengthOfIdentifier }: UXConstraintName = {},
+) {
+  return calculateDbName(entityName, columnName, { prodDatabaseType, noSnakeCase, prefix: 'ux_', skipCheckLengthOfIdentifier });
 }

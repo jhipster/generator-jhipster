@@ -433,6 +433,29 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
+    describe('generating the applications', () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withOptions({
+          inline: `application { config { baseName jhipster skipClient true } entities Foo } entity Foo { name String }
+application { config { baseName jhipster2 skipClient true } entities Bar } entity Bar { name String }`,
+        });
+      });
+
+      it('should write each application in its folder', () => {
+        runResult.assertFile([
+          'jhipster/.yo-rc.json',
+          'jhipster/.jhipster/Foo.json',
+          'jhipster2/.yo-rc.json',
+          'jhipster2/.jhipster/Bar.json',
+        ]);
+        runResult.assertFile([
+          'jhipster/src/main/java/com/mycompany/myapp/domain/Foo.java',
+          'jhipster2/src/main/java/com/mycompany/myapp/domain/Bar.java',
+        ]);
+        runResult.assertNoFile(['jhipster/.jhipster/Bar.json', 'jhipster2/.jhipster/Foo.json']);
+      });
+    });
+
     describe('with the createEnvBuilder option', () => {
       const run = exnode.fn();
       // A builder whose environment only records what it is asked to run.
@@ -441,18 +464,10 @@ describe(`generator - ${generator}`, () => {
       );
 
       before(async () => {
-        await helpers
-          .runJHipster(generator)
-          .withMockedGenerators([MOCKED_APP, MOCKED_ENTITIES, MOCKED_DOCKER_COMPOSE])
-          .onEnvironment(env => {
-            // The adapter of the tests cannot create the adapter of another environment.
-            const adapter = env.adapter as typeof env.adapter & { newAdapter: () => typeof env.adapter };
-            adapter.newAdapter = () => adapter;
-          })
-          .withOptions({
-            inline: 'application { entities Foo } entity Foo {} application { config { baseName jhipster2 } entities Bar } entity Bar',
-            createEnvBuilder,
-          });
+        await helpers.runJHipster(generator).withMockedGenerators([MOCKED_APP, MOCKED_ENTITIES, MOCKED_DOCKER_COMPOSE]).withOptions({
+          inline: 'application { entities Foo } entity Foo {} application { config { baseName jhipster2 } entities Bar } entity Bar',
+          createEnvBuilder,
+        });
       });
 
       it('should build the environment of each application with it', () => {

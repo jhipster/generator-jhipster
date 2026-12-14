@@ -189,6 +189,9 @@ export class <%- entityAngularName %>FormService {
         max(path.<%- fieldName %>, <%- field.fieldValidateRulesMax %>);
   <%_ } _%>
   <%_ if (field.fieldValidationPattern) { _%>
+    <%_ if (field.fieldValidationPatternControlCharacters) { _%>
+        // eslint-disable-next-line no-control-regex
+    <%_ } _%>
         pattern(path.<%- fieldName %>, new RegExp('<%- anchoredPattern(field.fieldValidateRulesPatternAngular) %>')); // NOSONAR
   <%_ } _%>
 <%_ } _%>

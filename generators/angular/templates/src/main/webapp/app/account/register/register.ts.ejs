@@ -27,6 +27,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 
 import { EMAIL_ALREADY_USED_TYPE, LOGIN_ALREADY_USED_TYPE } from 'app/shared/jhipster/error.constants';
+import { utf8ByteLength } from 'app/shared/jhipster/data-utils';
 <%_ if (enableTranslation) { _%>
 import { TranslateDirective } from 'app/shared/language';
 <%_ } _%>
@@ -69,11 +70,19 @@ export default class Register implements AfterViewInit {
       maxLength(path.email, <%- user.fieldsByName.email.fieldValidateRulesMaxlength %>);
       email(path.email);
       required(path.password);
-      minLength(path.password, 4);
-      maxLength(path.password, <%- user.fieldsByName.login.fieldValidateRulesMaxlength %>);
+      minLength(path.password, <%- userPasswordMinLength %>);
+      maxLength(path.password, <%- userPasswordMaxLength %>);
+      // A password longer than the bytes BCrypt accepts is rejected by the server.
+      validate(path.password, ({ value }) =>
+        utf8ByteLength(value()) > <%- userPasswordMaxBytes %> ? { kind: 'maxLengthBytes' } : undefined,
+      );
       required(path.confirmPassword);
-      minLength(path.confirmPassword, 4);
-      maxLength(path.confirmPassword, <%- user.fieldsByName.login.fieldValidateRulesMaxlength %>);
+      minLength(path.confirmPassword, <%- userPasswordMinLength %>);
+      maxLength(path.confirmPassword, <%- userPasswordMaxLength %>);
+      // A password longer than the bytes BCrypt accepts is rejected by the server.
+      validate(path.confirmPassword, ({ value }) =>
+        utf8ByteLength(value()) > <%- userPasswordMaxBytes %> ? { kind: 'maxLengthBytes' } : undefined,
+      );
       // The confirmation is the password: an empty one is left to the required validator.
       validate(path.confirmPassword, ({ value, valueOf }) =>
         value() && value() !== valueOf(path.password) ? { kind: 'dontMatch' } : undefined,

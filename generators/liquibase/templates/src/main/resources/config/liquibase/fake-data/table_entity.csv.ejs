@@ -32,7 +32,7 @@
 
     // Generate CSV rows
 
-    for (lineNb = 0; lineNb < entity.fakeDataCount; lineNb++) {
+    for (lineNb = 0; lineNb < entity.databaseFakeDataCount; lineNb++) {
       const rowData = entity.liquibaseFakeData[lineNb];
       let line = [];
       for (field of fieldsToGenerate) {
@@ -51,13 +51,9 @@
       }
 
       for (relationship of relationships.filter(relationship => relationship.liquibaseGenerateFakeData)) {
-        const otherLiquibaseFakeData = relationship.otherEntity.liquibaseFakeData;
-        let relationshipRow = lineNb;
-        if (relationship.otherEntity.fakeDataCount > 0 && relationshipRow >= relationship.otherEntity.fakeDataCount && !relationship.unique) {
-          relationshipRow = entity.faker.number.int({ min: 0, max: relationship.otherEntity.fakeDataCount - 1 });
-        }
-        if (relationshipRow < relationship.otherEntity.fakeDataCount) {
-          line.push(otherLiquibaseFakeData[relationshipRow][relationship.otherEntity.primaryKey.name]);
+        const reference = relationship.liquibaseFakeDataReferences?.[lineNb];
+        if (reference !== undefined) {
+          line.push(reference);
         }
       }
       if (line.length === header.length) {

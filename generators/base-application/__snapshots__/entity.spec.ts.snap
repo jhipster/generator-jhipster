@@ -62,6 +62,7 @@ exports[`mutation object test expects mutateField to match snapshot 1`] = `
   "fieldValidationMinbytes": false,
   "fieldValidationMinlength": false,
   "fieldValidationPattern": false,
+  "fieldValidationPatternControlCharacters": false,
   "fieldValidationRequired": false,
   "fieldValidationUnique": false,
   "path": [

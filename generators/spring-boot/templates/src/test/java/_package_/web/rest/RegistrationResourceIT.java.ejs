@@ -213,6 +213,49 @@ class RegistrationResourceIT {
         assertThat(user).isEmpty();
     }
 
+    @Test
+<%_ if (databaseTypeSql && !reactive) { _%>
+    @Transactional
+<%_ } _%>
+    void testRegisterPasswordTooLongInBytes() throws Exception {
+        ManagedUserVM invalidUser = new ManagedUserVM();
+        invalidUser.setLogin("test-register-password-too-long");
+        // 37 characters but 74 UTF-8 bytes: BCrypt accepts at most 72.
+        invalidUser.setPassword("\u00E9".repeat(37));
+        invalidUser.setFirstName("Alice");
+        invalidUser.setLastName("Test");
+        invalidUser.setEmail("test-register-password-too-long@example.com");
+        invalidUser.setActivated(true);
+<%_ if (user.hasImageField) { _%>
+        invalidUser.setImageUrl("https://placehold.co/50x50");
+<%_ } _%>
+        invalidUser.setLangKey(Constants.DEFAULT_LANGUAGE);
+        invalidUser.setAuthorities(Set.of(AuthoritiesConstants.USER));
+
+<%_ if (reactive) { _%>
+        accountWebTestClient
+            .post()
+            .uri("/api/register")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(invalidUser))
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+<%_ } else { _%>
+        restAccountMockMvc.perform(
+            post("/api/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsBytes(invalidUser))<% if (serverUsesCsrf) { %>
+                .with(csrf())<% } %>)
+  <%_ if (databaseTypeCouchbase) { _%>
+            .andDo(exportTestSecurityContext())
+  <%_ } _%>
+            .andExpect(status().isBadRequest());
+<%_ } _%>
+
+        assertThat(userRepository.findOneByLogin("test-register-password-too-long")<%- reactive ? '.blockOptional()' : '' %>).isEmpty();
+    }
+
     static Stream<ManagedUserVM> invalidUsers() {
         return Stream.of(
             createInvalidUser("bob", "password", "Bob", "Green", "invalid", true), // <-- invalid

@@ -342,7 +342,7 @@ export const files = asWriteFilesSection({
       condition: generator => generator.generateUserRegistration,
       ...clientApplicationTemplatesBlock(),
       templates: [
-        // 'spec/app/modules/account/register/register.spec.tsx',
+        'modules/account/register/register.spec.tsx',
         'modules/account/register/register.reducer.spec.ts',
         'modules/account/activate/activate.reducer.spec.ts',
       ],

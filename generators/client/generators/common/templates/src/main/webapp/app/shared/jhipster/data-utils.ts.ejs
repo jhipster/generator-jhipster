@@ -33,6 +33,11 @@ export const paddingSize = (value: string): number => {
  */
 export const byteLength = (value: string): number => (value.length / 4) * 3 - paddingSize(value);
 
+/**
+ * The number of UTF-8 bytes of a string.
+ */
+export const utf8ByteLength = (value: string): number => new TextEncoder().encode(value).length;
+
 export const toBase64 = (file: File, callback: (base64Data: string) => void): void => {
   const fileReader: FileReader = new FileReader();
   fileReader.onload = (e: ProgressEvent<FileReader>) => {

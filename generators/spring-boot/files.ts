@@ -361,6 +361,7 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
         'web/rest/errors/ErrorConstants.java',
         'web/rest/errors/ExceptionTranslator.java',
         'web/rest/errors/FieldErrorVM.java',
+        'web/rest/errors/NotFoundAlertException.java',
       ],
     },
   ],
