@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Kërkesa juaj nuk mund të përpunohet",
+    "subtitle": "Ndjesë, ka ndodhur një gabim.",
+    "status": "Statusi:",
+    "message": "Mesazhi:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} aktivizimi i kontos",
+      "greeting": "I/E nderuar {0}",
+      "text1": "Konto juaj {baseName} u krijua, ju lutem klikoni mbi këtë URL që ta aktivizoni:",
+      "text2": "Me rrespekt,"
+    },
+    "signature": "Grupi {baseName}.",
+    "creation": {
+      "text1": "Konto juaj {baseName} u krijua, ju lutem klikoni mbi këtë URL që ta kontrolloni:"
+    },
+    "reset": {
+      "title": "{baseName} rivendos fjalëkalimin",
+      "greeting": "I/E nderuar {0}",
+      "text1": "Për konton tuaj {baseName} është kërkuar rivendosja e fjalëkalimit, klikoni mbi këtë URL që ta rivendosni:",
+      "text2": "Me rrespekt,"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title ": " So'rovingizni amalga oshirib bo'lmaydi",
+    "subtitle ": " Xatolik yz berdi.",
+    "status ": " Holat:",
+    "message ": " Xabar:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName}",
+      "greeting": "Hurmatli {0}",
+      "text1": "Sizning {baseName} loginiz ro'yhatdan o'tkazildi, iltimos, quyida aktivlashni tanlang:",
+      "text2": "Ehtirom bilan,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "Sizning {baseName} loginiz ro'yhatdan o'tkazildi, iltimos, quyida aktivlashni tanlang:"
+    },
+    "reset": {
+      "title": "{baseName} parol tiklash",
+      "greeting": "Hurmatli {0}",
+      "text1": "SIzning {baseName} loginiz uchun parol tiklash so'raldi, iltimos, quyidagini tanlab tiklashni tugating:",
+      "text2": "Ehtirom bilan,"
+    }
+  }
+}

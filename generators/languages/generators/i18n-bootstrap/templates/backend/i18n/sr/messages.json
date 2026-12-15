@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Vaš zahtev ne može biti obradjen",
+    "subtitle": "Na žalost, došlo je do greške.",
+    "status": "Status:",
+    "message": "Poruka:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} aktivacija naloga",
+      "greeting": "Poštovani/a {0}",
+      "text1": "Vaš {baseName} nalog je kreiran, molimo Vas kliknite na link ispod kako biste ga aktivirali:",
+      "text2": "S poštovanjem,"
+    },
+    "signature": "{baseName} Tim.",
+    "creation": {
+      "text1": "Vaš {baseName} nalog je kreiran, molimo Vas kliknite na link ispod kako biste pristupili svom nalogu:"
+    },
+    "reset": {
+      "title": "{baseName} promena lozinke",
+      "greeting": "Poštovani/a {0}",
+      "text1": "Podnet je zahtev za promenu lozinke na Vašem {baseName} nalogu, molimo Vas kliknite na link ispod kako biste promenili lozinku:",
+      "text2": "S poštovanjem,"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "요청이 진행되지 못했습니다",
+    "subtitle": "죄송합니다, 에러가 발생했습니다.",
+    "status": "상태:",
+    "message": "메세지:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} 인증",
+      "greeting": "{0}님 안녕하세요",
+      "text1": "{baseName} 계정이 생성되었습니다. 아래 URL을 클릭해 인증을 완료해 주세요.",
+      "text2": "감사합니다,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "{baseName} 비밀번호 변경",
+      "greeting": "{0}님 안녕하세요",
+      "text1": "{baseName} 계정 비밀번호 변경 요청을 하셨습니다. 아래 URL을 클릭해 비밀번호를 변경해 주세요:",
+      "text2": "감사합니다."
+    }
+  }
+}

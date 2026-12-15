@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "İşleminiz şu anda gerçekleştirilemiyor",
+    "subtitle": "Üzgünüz, bir hata oluştu",
+    "status": "Durum:",
+    "message": "Mesaj:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} hesap aktivasyonu",
+      "greeting": "Sayın {0}",
+      "text1": "{baseName} hesabınız yaratıldı, lütfen aşağıdaki linke tıklayarak aktivasyonu tamamlayın",
+      "text2": "Saygılarımızla,"
+    },
+    "signature": "{baseName} Team.",
+    "creation": {
+      "text1": "{baseName} hesabınız oluşturuldu, lütfen aşağıdaki linke tıklayarak erişiniz:"
+    },
+    "reset": {
+      "title": "{baseName} şifre sıfırlama",
+      "greeting": "Değerli {0}",
+      "text1": "{baseName} hesabınız için şifre şıfırlama talebi alındı, lütfen şifrenizi sıfırlamak için aşağıdaki bağlantıya tıklayın:",
+      "text2": "Saygılarımızla,"
+    }
+  }
+}

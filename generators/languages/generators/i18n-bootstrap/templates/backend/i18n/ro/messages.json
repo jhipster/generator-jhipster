@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Cererea dumneavoastră nu a putut fi procesată",
+    "subtitle": "Ne pare rău dar a apărut o eroare",
+    "status": "Stare:",
+    "message": "Mesaj:"
+  },
+  "email": {
+    "activation": {
+      "title": "Activarea contului {baseName}",
+      "greeting": "Dragă {0}",
+      "text1": "Contul dumneavoastră {baseName} a fost creat, vă rugăm să accesați pagina de mai jos pentru a-l activa:",
+      "text2": "Cu stimă,"
+    },
+    "signature": "Echipa {baseName}.",
+    "creation": {
+      "text1": "Contul dumneavoastră {baseName} a fost creat, vă rugăm să accesați pagina de mai jos pentru a-l accesa:"
+    },
+    "reset": {
+      "title": "Resetare parolă pentru {baseName}",
+      "greeting": "Dragă {0}",
+      "text1": "A fost solicitată o resetare de parolă pentru contul dumneavoastră {baseName}, vă rugăm să accesați pagina de mai jos pentru a continua:",
+      "text2": "Cu stimă,"
+    }
+  }
+}
