@@ -149,6 +149,13 @@ describe('jdl - JSONToJDLEntityConverter', () => {
           const { files } = astToFiles(performJDLPostParsingTasks(parse(result.toString(), runtime, { onWarning: () => {} })), runtime);
           expect(files['.jhipster/Product.json'].fields[0].fieldValuesJavadocs).toEqual(fieldValuesJavadocs);
         });
+        it('should preserve backslashes in an existing enum value comment', () => {
+          const jdl = String.raw`enum Status { /** Use \\server\share */ AVAILABLE }
+entity Product { status Status }`;
+          const runtime = getDefaultRuntime();
+          const { files } = astToFiles(performJDLPostParsingTasks(parse(jdl, runtime, { onWarning: () => {} })), runtime);
+          expect(files['.jhipster/Product.json'].fields[0].fieldValuesJavadocs).toEqual({ AVAILABLE: String.raw`Use \\server\share` });
+        });
         it('should parse options', () => {
           expect(
             // @ts-expect-error FIXME

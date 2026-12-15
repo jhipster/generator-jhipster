@@ -19,6 +19,8 @@
 
 import { before, describe, expect, it } from 'expect-node';
 
+import { JDL_COMMENT_ESCAPE_MARKER } from '../utils/jdl-value-writer.ts';
+
 import JDLEnumValue from './jdl-enum-value.ts';
 
 describe('jdl - JDLEnumValue', () => {
@@ -62,14 +64,21 @@ describe('jdl - JDLEnumValue', () => {
       it('should write it before the value', () => {
         expect(new JDLEnumValue('FRENCH', 'frenchy', 'The language.').toString()).toBe('/** The language. */ FRENCH (frenchy)');
       });
-      it('should escape the comment terminator', () => {
-        expect(new JDLEnumValue('A', undefined, String.raw`ends */ here`).toString()).toBe(String.raw`/** ends *\/ here */ A`);
+      it('should escape the comment terminator and mark the comment', () => {
+        expect(new JDLEnumValue('A', undefined, String.raw`ends */ here`).toString()).toBe(
+          String.raw`/** ${JDL_COMMENT_ESCAPE_MARKER}ends *\/ here */ A`,
+        );
       });
-      it('should escape a literal escaped terminator unambiguously', () => {
-        expect(new JDLEnumValue('A', undefined, String.raw`ends *\/ here`).toString()).toBe(String.raw`/** ends *\\/ here */ A`);
+      it('should keep a literal escaped terminator', () => {
+        expect(new JDLEnumValue('A', undefined, String.raw`ends *\/ here`).toString()).toBe(String.raw`/** ends *\/ here */ A`);
       });
-      it('should escape backslashes', () => {
-        expect(new JDLEnumValue('A', undefined, String.raw`C:\path`).toString()).toBe(String.raw`/** C:\\path */ A`);
+      it('should keep backslashes outside an escaped comment', () => {
+        expect(new JDLEnumValue('A', undefined, String.raw`C:\path`).toString()).toBe(String.raw`/** C:\path */ A`);
+      });
+      it('should escape backslashes in a comment with a terminator', () => {
+        expect(new JDLEnumValue('A', undefined, String.raw`Use \\server\share and end */ now`).toString()).toBe(
+          String.raw`/** ${JDL_COMMENT_ESCAPE_MARKER}Use \\\\server\\share and end *\/ now */ A`,
+        );
       });
     });
   });

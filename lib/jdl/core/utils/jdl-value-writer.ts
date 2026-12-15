@@ -23,23 +23,39 @@ import { upperFirst } from '../../../utils/string-utils.ts';
 export const quoteJDLString = (value: string): string => `"${value.replace(/["\\]/g, String.raw`\$&`)}"`;
 
 /**
- * The text of a documentation comment, with backslashes and comment terminators escaped: a backslash as `\\` and a
- * terminator as `*\/`, so that the terminator cannot end the comment early. `unescapeJDLComment` restores both.
+ * Marks a documentation comment escaped by `escapeJDLComment`. It is not part of the comment text: `unescapeJDLComment`
+ * removes it. A comment that does not start with it is kept as it is, as an existing JDL comment.
  */
-export const escapeJDLComment = (comment: string): string => comment.replaceAll('\\', String.raw`\\`).replaceAll('*/', String.raw`*\/`);
+export const JDL_COMMENT_ESCAPE_MARKER = '\uE000';
 
-/** Restores a comment escaped by `escapeJDLComment`. */
+/**
+ * The text of a documentation comment. A comment with a terminator is escaped and marked: a backslash as `\\` and a
+ * terminator as `*\/`, so that the terminator cannot end the comment early. Other comments are kept as they are, so an
+ * existing JDL comment keeps its literal backslashes. `unescapeJDLComment` restores the escaped text.
+ */
+export const escapeJDLComment = (comment: string): string => {
+  if (!comment.includes('*/') && !comment.startsWith(JDL_COMMENT_ESCAPE_MARKER)) {
+    return comment;
+  }
+  return JDL_COMMENT_ESCAPE_MARKER + comment.replaceAll('\\', String.raw`\\`).replaceAll('*/', String.raw`*\/`);
+};
+
+/** Restores a comment escaped by `escapeJDLComment`, and leaves any other comment as it is. */
 export const unescapeJDLComment = (comment: string): string => {
+  if (!comment.startsWith(JDL_COMMENT_ESCAPE_MARKER)) {
+    return comment;
+  }
+  const escaped = comment.slice(JDL_COMMENT_ESCAPE_MARKER.length);
   let result = '';
-  for (let index = 0; index < comment.length; index++) {
-    if (comment[index] === '\\' && comment[index + 1] === '\\') {
+  for (let index = 0; index < escaped.length; index++) {
+    if (escaped[index] === '\\' && escaped[index + 1] === '\\') {
       result += '\\';
       index++;
-    } else if (comment[index] === '*' && comment[index + 1] === '\\' && comment[index + 2] === '/') {
+    } else if (escaped[index] === '*' && escaped[index + 1] === '\\' && escaped[index + 2] === '/') {
       result += '*/';
       index += 2;
     } else {
-      result += comment[index];
+      result += escaped[index];
     }
   }
   return result;

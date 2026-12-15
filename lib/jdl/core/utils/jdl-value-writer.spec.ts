@@ -19,7 +19,13 @@
 
 import { describe, expect, it } from 'expect-node';
 
-import { escapeJDLComment, formatJDLAnnotations, quoteJDLString, unescapeJDLComment } from './jdl-value-writer.ts';
+import {
+  JDL_COMMENT_ESCAPE_MARKER,
+  escapeJDLComment,
+  formatJDLAnnotations,
+  quoteJDLString,
+  unescapeJDLComment,
+} from './jdl-value-writer.ts';
 
 describe('jdl - JDLValueWriter', () => {
   describe('quoteJDLString', () => {
@@ -28,15 +34,34 @@ describe('jdl - JDLValueWriter', () => {
     });
   });
   describe('escapeJDLComment', () => {
-    it('should escape comment terminators and backslashes', () => {
-      expect(escapeJDLComment(String.raw`ends */ here`)).toBe(String.raw`ends *\/ here`);
-      expect(escapeJDLComment(String.raw`literal *\/ here`)).toBe(String.raw`literal *\\/ here`);
-      expect(escapeJDLComment(String.raw`C:\path`)).toBe(String.raw`C:\\path`);
+    it('should escape a comment with a terminator and mark it', () => {
+      expect(escapeJDLComment(String.raw`ends */ here`)).toBe(String.raw`${JDL_COMMENT_ESCAPE_MARKER}ends *\/ here`);
+    });
+    it('should keep a comment without a terminator as it is', () => {
+      expect(escapeJDLComment(String.raw`literal *\/ here`)).toBe(String.raw`literal *\/ here`);
+      expect(escapeJDLComment(String.raw`Use \\server\share`)).toBe(String.raw`Use \\server\share`);
+      expect(escapeJDLComment(String.raw`C:\path`)).toBe(String.raw`C:\path`);
+    });
+    it('should escape backslashes in a comment with a terminator', () => {
+      expect(escapeJDLComment(String.raw`Use \\server\share and end */ now`)).toBe(
+        String.raw`${JDL_COMMENT_ESCAPE_MARKER}Use \\\\server\\share and end *\/ now`,
+      );
     });
     it('should be reversible', () => {
-      for (const comment of [String.raw`ends */ here`, String.raw`literal *\/ here`, String.raw`C:\path`, String.raw`\\`, 'plain']) {
+      for (const comment of [
+        String.raw`ends */ here`,
+        String.raw`literal *\/ here`,
+        String.raw`C:\path`,
+        String.raw`Use \\server\share`,
+        String.raw`\\`,
+        String.raw`${JDL_COMMENT_ESCAPE_MARKER}already marked`,
+        'plain',
+      ]) {
         expect(unescapeJDLComment(escapeJDLComment(comment))).toBe(comment);
       }
+    });
+    it('should leave an unmarked comment as it is', () => {
+      expect(unescapeJDLComment(String.raw`Use \\server\share`)).toBe(String.raw`Use \\server\share`);
     });
   });
   describe('formatJDLAnnotations', () => {
