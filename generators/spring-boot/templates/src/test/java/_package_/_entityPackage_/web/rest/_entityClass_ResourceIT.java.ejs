@@ -131,11 +131,9 @@ import <%- entityAbsolutePackage %>.domain.<%- primaryKey.type %>;
 <%_ const imported = [entityNameCapitalized]; _%>
 <%_ for (relationship of relationships) { _%>
   <%_ // import entities in required relationships _%>
-  <%_ if (!imported.includes(relationship.otherEntity.entityNameCapitalized)) { _%>
-    <%_ if (relationship.relationshipValidate || jpaMetamodelFiltering || relationship.id) { _%>
+  <%_ if (!imported.includes(relationship.otherEntity.entityNameCapitalized) && (relationship.relationshipValidate || jpaMetamodelFiltering || relationship.id)) { _%>
 import <%- relationship.otherEntity.entityAbsolutePackage %>.domain.<%- relationship.otherEntity.persistClass %>;
-      <%_ imported.push(relationship.otherEntity.entityNameCapitalized); _%>
-    <%_ } _%>
+    <%_ imported.push(relationship.otherEntity.entityNameCapitalized); _%>
   <%_ } _%>
 <%_ } _%>
 <%_ const otherEntityResourceITs = new Set(

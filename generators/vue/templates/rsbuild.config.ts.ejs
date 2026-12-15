@@ -68,10 +68,8 @@ export default defineConfig({
     },
   },
   output: {
-<%_ if (microfrontend) { _%>
-  <%_ if (applicationTypeMicroservice) { _%>
+<%_ if (microfrontend && applicationTypeMicroservice) { _%>
     assetPrefix: 'auto',
-  <%_ } _%>
 <%_ } _%>
     cleanDistPath: true,
     distPath: {

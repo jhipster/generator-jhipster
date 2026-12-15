@@ -234,13 +234,11 @@ spec:
 <%_ } _%>
         - name: SERVER_SHUTDOWN
           value: graceful
-<%_ if (useKeycloak) { _%>
-  <%_ if (ingressTypeGke) { _%>
+<%_ if (useKeycloak && ingressTypeGke) { _%>
         # Custom trustStore required when using Let's Encrypt staging
         volumeMounts:
           - name: java-truststore
             mountPath: /etc/pki/java
-  <%_ } _%>
 <%_ } _%>
         resources:
           requests:
@@ -264,8 +262,7 @@ spec:
             path: /management/health/liveness
             port: http
           initialDelaySeconds: 120
-<%_ if (useKeycloak) { _%>
-  <%_ if (ingressTypeGke) { _%>
+<%_ if (useKeycloak && ingressTypeGke) { _%>
       volumes:
       # When using Let's Encrypt staging certificates, for a successful start, add CAs to java truststore
       - name: java-truststore
@@ -274,5 +271,4 @@ spec:
           items:
           - key: truststore.jks
             path: cacerts
-  <%_ } _%>
 <%_ } _%>
