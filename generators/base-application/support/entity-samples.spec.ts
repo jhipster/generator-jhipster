@@ -117,6 +117,30 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     expect(getFieldFakeDataDomain(field)).toEqual([3]);
   });
 
+  for (const fieldType of ['Float', 'Double']) {
+    it(`should draw a ${fieldType} of a range without a hundredth in its range, with the fewest decimals giving one`, () => {
+      const field = prepareField({ fieldName: 'measurement', fieldType, columnName: 'measurement', fieldValidateRules: ['min', 'max'] });
+      Object.assign(field, { fieldFakeDataMin: 0.001, fieldFakeDataMax: 0.009 });
+      expect(getFieldFakeDataDomain(field)).toEqual([0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009]);
+      for (const { measurement } of samples([field], 10)) {
+        expect(measurement).toBeGreaterThanOrEqual(0.001);
+        expect(measurement).toBeLessThanOrEqual(0.009);
+      }
+    });
+  }
+
+  it('should draw a Double of a range without a hundredth nor a thousandth with the fewest decimals giving one', () => {
+    const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+    Object.assign(field, { fieldFakeDataMin: 0.0111, fieldFakeDataMax: 0.0119 });
+    expect(getFieldFakeDataDomain(field)).toEqual([0.0111, 0.0112, 0.0113, 0.0114, 0.0115, 0.0116, 0.0117, 0.0118, 0.0119]);
+  });
+
+  it('should keep two decimals for a Double of a range with a hundredth', () => {
+    const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+    Object.assign(field, { fieldFakeDataMin: 0.001, fieldFakeDataMax: 0.01 });
+    expect(getFieldFakeDataDomain(field)).toEqual([0.01]);
+  });
+
   it('should not list a decimal of a large range', () => {
     const field = prepareField({ fieldName: 'rate', fieldType: 'Double' });
     Object.assign(field, { fieldFakeDataMin: 0, fieldFakeDataMax: 10.01 });

@@ -30,6 +30,7 @@ import {
   checkFakerTemplate,
   fileBlobFakeData,
   formatFakeData,
+  getFieldFakeDataDecimals,
   getFieldFakeDataDomain,
   isFakeDataOfFieldType,
   toFakeDataOfFieldType,
@@ -212,7 +213,7 @@ function generateFakeDataForField(
     data = faker.number.float({
       max: field.fieldFakeDataMax,
       min: field.fieldFakeDataMin,
-      multipleOf: 0.01,
+      multipleOf: 1 / 10 ** getFieldFakeDataDecimals(field),
     });
   } else if (([INTEGER, LONG] as string[]).includes(field.fieldType)) {
     data = faker.number.int({
