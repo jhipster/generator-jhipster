@@ -49,11 +49,10 @@ import {
 } from './support/index.ts';
 import TemplateFileFs from './support/multi-step-transform/template-file-fs.ts';
 
-const { MULTISTEP_TRANSFORM, PRE_CONFLICTS } = PRIORITY_NAMES;
-const { MULTISTEP_TRANSFORM_QUEUE, PRE_CONFLICTS_QUEUE } = QUEUES;
+const { MULTISTEP_TRANSFORM } = PRIORITY_NAMES;
+const { MULTISTEP_TRANSFORM_QUEUE } = QUEUES;
 
 const MULTISTEP_TRANSFORM_PRIORITY = BaseGenerator.asPriority(MULTISTEP_TRANSFORM);
-const PRE_CONFLICTS_PRIORITY = BaseGenerator.asPriority(PRE_CONFLICTS);
 
 // Zip entries always use forward slashes, regardless of the host platform.
 const toArchiveEntry = (filePath: string) => filePath.split(sep).join('/');
@@ -81,8 +80,6 @@ const removeEmptyFolders = async (folder: string): Promise<boolean> => {
 
 export default class BootstrapGenerator extends CommandBaseGenerator<typeof command> {
   static readonly MULTISTEP_TRANSFORM = MULTISTEP_TRANSFORM_PRIORITY;
-
-  static readonly PRE_CONFLICTS = PRE_CONFLICTS_PRIORITY;
 
   upgradeCommand?: boolean;
   skipPrettier?: boolean;
@@ -127,18 +124,6 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
     return this.multistepTransform;
   }
 
-  get preConflicts(): Record<string, (this: this) => unknown> {
-    return {
-      queueCommitPrettierConfig() {
-        this.queueCommitPrettierConfig();
-      },
-    };
-  }
-
-  get [PRE_CONFLICTS_PRIORITY]() {
-    return this.preConflicts;
-  }
-
   /**
    * Queue multi step templates transform
    */
@@ -168,36 +153,6 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       taskName: MULTISTEP_TRANSFORM_QUEUE,
       queueName: MULTISTEP_TRANSFORM_QUEUE,
       once: true,
-    });
-  }
-
-  queueCommitPrettierConfig() {
-    const listener = (filePath: string): void => {
-      if (isPrettierConfigFilePath(filePath)) {
-        this.env.sharedFs.removeListener('change', listener);
-        this.queueCommitPrettierConfig();
-      }
-    };
-
-    this.queueTask({
-      method: async () => {
-        await this.commitPrettierConfig();
-        this.env.sharedFs.on('change', listener);
-      },
-      taskName: 'commitPrettierConfig',
-      queueName: PRE_CONFLICTS_QUEUE,
-      once: true,
-    });
-  }
-
-  async commitPrettierConfig() {
-    if (this.exportApplication || this.deferCommit) {
-      // Nothing is written to disk; the prettier config files are captured with the rest of the application.
-      return;
-    }
-    await this.commitSharedFs({
-      log: 'prettier configuration files committed to disk',
-      filter: file => isPrettierConfigFilePath(file.path),
     });
   }
 
@@ -321,11 +276,10 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
    */
   async commitSharedFs(
     {
-      log,
       exportFiles,
       defer,
       ...options
-    }: PipelineOptions<MemFsEditorFile> & { log?: string; exportFiles?: Record<string, Uint8Array>; defer?: boolean } = {},
+    }: PipelineOptions<MemFsEditorFile> & { exportFiles?: Record<string, Uint8Array>; defer?: boolean } = {},
     ...transforms: FileTransform<MemFsEditorFile>[]
   ) {
     const exportMode = Boolean(exportFiles);
@@ -401,26 +355,37 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       if (!this.skipEslint) {
         transformStreams.push(await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath(), fileTransformOptions }));
       }
-      if (!this.skipPrettier) {
+      // The last transforms before the conflicter, a stream runs in one pipeline only.
+      const createFormatTransforms = async (): Promise<FileTransform<MemFsEditorFile>[]> => [
+        ...(this.skipPrettier ?
+          []
+        : [
+            await createPrettierTransform.call(this, {
+              ignoreErrors,
+              prettierPackageJson: true,
+              prettierJava: this.prettierJava,
+              // For .properties files written with the `prettier` editor metadata, like sonar-project.properties.
+              prettierProperties: true,
+              extensions: this.prettierExtensions.join(','),
+              prettierOptions: this.prettierOptions,
+              // Export and defer don't write the prettier config files to disk.
+              configFromMemFs: !diskMode,
+              fileTransformOptions,
+            }),
+          ]),
+        ...(autoCrlf ? [await autoCrlfTransform({ fileTransformOptions })] : []),
+      ];
+      if (!this.skipPrettier && diskMode) {
+        // Prettier resolves its config from the disk: commit the config files, which can be refused, before formatting the others.
         transformStreams.push(
-          await createPrettierTransform.call(this, {
-            ignoreErrors,
-            prettierPackageJson: true,
-            prettierJava: this.prettierJava,
-            // For .properties files written with the `prettier` editor metadata, like sonar-project.properties.
-            prettierProperties: true,
-            extensions: this.prettierExtensions.join(','),
-            prettierOptions: this.prettierOptions,
-            // Export and defer don't write the prettier config files to disk.
-            configFromMemFs: !diskMode,
-            fileTransformOptions,
+          conflicter.createBlockingCommitTransform<MemFsEditorFile>({
+            filter: file => isPrettierConfigFilePath(file.path),
+            yoResolveFileName,
+            transforms: await createFormatTransforms(),
           }),
         );
       }
-
-      if (autoCrlf) {
-        transformStreams.push(await autoCrlfTransform({ fileTransformOptions }));
-      }
+      transformStreams.push(...(await createFormatTransforms()));
 
       if (defer) {
         // Nothing to do, the files are left pending for the parent generator.
@@ -466,7 +431,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       for (const legacyFolder of legacyFolders) {
         await removeEmptyFolders(legacyFolder);
       }
-      this.log.ok(log ?? 'files committed to disk');
+      this.log.ok('files committed to disk');
     }
   }
 }

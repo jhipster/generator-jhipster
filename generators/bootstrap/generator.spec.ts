@@ -341,9 +341,10 @@ describe(`generator - ${generator}`, () => {
       get [BaseGenerator.WRITING]() {
         return this.asWritingTaskGroup({
           write() {
-            this.writeDestination('.prettierrc', prettierConfig);
             this.writeDestination('src/file.ts', unformatted);
             this.writeDestination('src/file.js', unformatted);
+            // The last one, and formatted by prettier as its extension asks: the files before it must be formatted with it too.
+            this.writeDestination('.prettierrc.yml', prettierConfig);
           },
         });
       }
