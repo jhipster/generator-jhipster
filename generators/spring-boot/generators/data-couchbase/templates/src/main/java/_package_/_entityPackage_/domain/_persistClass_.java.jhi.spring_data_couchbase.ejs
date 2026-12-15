@@ -64,9 +64,9 @@ import org.springframework.data.couchbase.core.mapping.Field;
 <&_ } -&>
 <%_ } -%>
 
-<%_ for (const relationship of relationships.filter(({ documentFieldName, propertyName }) => documentFieldName !== propertyName)) { _%>
+<%_ for (const relationship of relationships.filter(({ columnName, propertyName }) => columnName !== propertyName)) { _%>
 <&_ if (fragment.relationship<%- relationship.relationshipNameCapitalized %>AnnotationSection) { -&>
-    @Field("<%- relationship.documentFieldName %>")
+    @Field("<%- relationship.columnName %>")
 <&_ } -&>
 <%_ } -%>
 

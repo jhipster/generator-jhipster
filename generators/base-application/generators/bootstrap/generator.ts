@@ -58,7 +58,7 @@ import {
   preparePostEntityCommonDerivedProperties,
   prepareRelationship,
   saveLegacyBackReferenceNames,
-  saveLegacyDocumentFieldNames,
+  saveLegacyColumnNames,
   stringifyApplicationData,
 } from '../../support/index.ts';
 import type { EntityToLoad } from '../../tasks.ts';
@@ -192,9 +192,8 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
             hasLegacyBackReferenceNames(control) &&
             saveLegacyBackReferenceNames({ name: entityName, relationships: entityConfig.relationships }, databaseType, isGenerated);
           // Older versions stored a collection named in the plural with another plural ending, kept for the existing documents.
-          const savedDocumentFieldNames =
-            namedByOlderPlural && saveLegacyDocumentFieldNames(entityConfig.relationships!, databaseType, isGenerated);
-          if (savedBackReferenceNames || savedDocumentFieldNames) {
+          const savedColumnNames = namedByOlderPlural && saveLegacyColumnNames(entityConfig.relationships!, databaseType, isGenerated);
+          if (savedBackReferenceNames || savedColumnNames) {
             entityStorage.save();
           }
         }

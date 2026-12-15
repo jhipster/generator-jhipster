@@ -53,17 +53,17 @@ import org.springframework.data.mongodb.core.mapping.DBRef;
     @DBRef
   <%_ } _%>
   <%_ if (relationship.relationshipOneToMany) { _%>
-    @Field("<%- relationship.documentFieldName %>")
+    @Field("<%- relationship.columnName %>")
   <%_ } else if (relationship.relationshipManyToOne) { _%>
     <%_ if (!relationship.otherEntity.embedded) { _%>
-    @Field("<%- relationship.documentFieldName %>")
+    @Field("<%- relationship.columnName %>")
     <%_ } _%>
 
   <%_ } else if (relationship.relationshipManyToMany) { _%>
-    @Field("<%- relationship.documentFieldName %>")
+    @Field("<%- relationship.columnName %>")
   <%_ } else if (!relationship.otherEntity.embedded) { _%>
     <%_ if (relationship.ownerSide) { _%>
-    @Field("<%- relationship.documentFieldName %>")
+    @Field("<%- relationship.columnName %>")
     <%_ } _%>
   <%_ } _%>
 

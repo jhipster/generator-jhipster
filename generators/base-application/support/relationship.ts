@@ -96,11 +96,11 @@ const RELATIONSHIPS_STORED_IN_PLURAL: Record<string, string[]> = {
 
 /**
  * Up to 10.0.0-beta.0 a collection named in the plural had a second plural ending, `jobses` for `jobs`. Saves that name as the
- * `documentFieldName` option of each such relationship of an application written by such a version, so a document database
+ * `columnName` option of each such relationship of an application written by such a version, so a document database
  * reads the documents already stored. A relational database and Neo4j name theirs after the relationship, not its plural. Only
  * the relationships `generated` tells are saved, the ones the older version generated. Returns whether it saved any.
  */
-export const saveLegacyDocumentFieldNames = (
+export const saveLegacyColumnNames = (
   relationships: BaseApplicationRelationship[],
   databaseType: string | undefined,
   generated: (relationship: BaseApplicationRelationship) => boolean = () => true,
@@ -110,7 +110,7 @@ export const saveLegacyDocumentFieldNames = (
   for (const relationship of relationships) {
     if (
       !storedInPlural.includes(relationship.relationshipType) ||
-      relationship.options?.documentFieldName !== undefined ||
+      relationship.options?.columnName !== undefined ||
       !generated(relationship)
     ) {
       continue;
@@ -118,7 +118,7 @@ export const saveLegacyDocumentFieldNames = (
     const relationshipFieldName = lowerFirst(relationship.relationshipName);
     const legacyName = pluralize(relationshipFieldName, { force: true });
     if (legacyName !== pluralOf(relationshipFieldName)) {
-      relationship.options = { ...relationship.options, documentFieldName: legacyName };
+      relationship.options = { ...relationship.options, columnName: legacyName };
       saved = true;
     }
   }

@@ -72,15 +72,15 @@ const keepBackReferenceNames = (oldConfig: { relationships?: any[] }, entity: { 
   }
 };
 
-/** Keeps the field of the document an entity file has for a relationship the jdl gives again without one, as the back reference names. */
-const keepDocumentFieldNames = (oldConfig: { relationships?: any[] }, entity: { relationships?: any[] }): void => {
+/** Keeps the column name an entity file has for a relationship the jdl gives again without one, as the back reference names. */
+const keepColumnNames = (oldConfig: { relationships?: any[] }, entity: { relationships?: any[] }): void => {
   for (const relationship of entity.relationships ?? []) {
-    if (relationship.options?.documentFieldName !== undefined) continue;
-    const documentFieldName = oldConfig.relationships?.find(
+    if (relationship.options?.columnName !== undefined) continue;
+    const columnName = oldConfig.relationships?.find(
       old => old.relationshipName === relationship.relationshipName && old.otherEntityName === relationship.otherEntityName,
-    )?.options?.documentFieldName;
-    if (documentFieldName !== undefined) {
-      relationship.options = { ...relationship.options, documentFieldName };
+    )?.options?.columnName;
+    if (columnName !== undefined) {
+      relationship.options = { ...relationship.options, columnName };
     }
   }
 };
@@ -431,7 +431,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
         // An entity written before, in memory or on the disk, keeps what the jdl does not state, like its changelog date.
         const oldConfig: any = fs.readJSON(configFile, {});
         keepBackReferenceNames(oldConfig, entity);
-        keepDocumentFieldNames(oldConfig, entity);
+        keepColumnNames(oldConfig, entity);
         fs.writeJSON(configFile, mergeConfigContent(oldConfig, entity));
       }
     }

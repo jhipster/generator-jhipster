@@ -663,7 +663,7 @@ relationship OneToOne { Order{publisher} to Member Order{recipient} to Member }`
     });
   });
 
-  describe('over relationships with a saved document field name', () => {
+  describe('over relationships with a saved column name', () => {
     before(async () => {
       const relationship = { otherEntityName: 'member', relationshipType: 'many-to-many', relationshipSide: 'left' };
       await helpers
@@ -675,7 +675,7 @@ relationship OneToOne { Order{publisher} to Member Order{recipient} to Member }`
             annotations: { changelogDate: '20200101000100' },
             fields: [],
             relationships: [
-              { ...relationship, relationshipName: 'jobs', otherEntityRelationshipName: 'order', options: { documentFieldName: 'jobses' } },
+              { ...relationship, relationshipName: 'jobs', otherEntityRelationshipName: 'order', options: { columnName: 'jobses' } },
             ],
           },
         })
@@ -691,7 +691,7 @@ relationship ManyToMany { Order{jobs} to Member{order} Order{parents} to Member{
     it('should keep the saved name of a relationship the jdl gives again without it', () => {
       const { relationships } = JSON.parse(runResult.getSnapshot()['.jhipster/Order.json'].contents!);
       expect(relationships.map(({ relationshipName, options }: any) => ({ relationshipName, options }))).toEqual([
-        { relationshipName: 'jobs', options: { documentFieldName: 'jobses' } },
+        { relationshipName: 'jobs', options: { columnName: 'jobses' } },
         { relationshipName: 'parents', options: undefined },
       ]);
     });

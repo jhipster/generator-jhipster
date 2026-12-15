@@ -201,7 +201,7 @@ describe(`generator - ${generator}`, () => {
       it('should save the fields of the documents it stored with another plural name', () => {
         const { relationships } = result.fs.readJSON(join(result.cwd, '.jhipster/Order.json')) as { relationships: any[] };
         const saved = relationships.filter(({ options }) => options).map(({ relationshipName, options }) => [relationshipName, options]);
-        expect(saved).toEqual(Object.entries(expected).map(([name, documentFieldName]) => [name, { documentFieldName }]));
+        expect(saved).toEqual(Object.entries(expected).map(([name, columnName]) => [name, { columnName }]));
       });
     });
   }

@@ -39,27 +39,27 @@ const prepareManyToMany = ({ databaseTypeSql = true, ownerSide = true } = {}) =>
 
 describe('generator - base-application:database-bootstrap - prepare-relationship', () => {
   describe('the field of a document', () => {
-    const documentFieldNameOf = (application: object, relationship: object) => {
+    const columnNameOf = (application: object, relationship: object) => {
       const data = { relationshipName: 'tag', relationshipFieldName: 'tag', propertyName: 'tags', ...relationship } as any;
       prepareRelationshipForDatabase({ application, entity: { entityTableName: 'book' } as DatabaseEntity, relationship: data });
-      return data.documentFieldName;
+      return data.columnName;
     };
 
     it('should have the name of the property', () => {
-      expect(documentFieldNameOf({ databaseTypeMongodb: true }, { relationshipManyToMany: true })).toBe('tags');
-      expect(documentFieldNameOf({ databaseTypeCouchbase: true }, { relationshipOneToMany: true })).toBe('tags');
+      expect(columnNameOf({ databaseTypeMongodb: true }, { relationshipManyToMany: true })).toBe('tags');
+      expect(columnNameOf({ databaseTypeCouchbase: true }, { relationshipOneToMany: true })).toBe('tags');
     });
 
     it('should have the name of the relationship for a one-to-many of MongoDB', () => {
-      expect(documentFieldNameOf({ databaseTypeMongodb: true }, { relationshipOneToMany: true })).toBe('tag');
+      expect(columnNameOf({ databaseTypeMongodb: true }, { relationshipOneToMany: true })).toBe('tag');
     });
 
     it('should keep the one the relationship gives', () => {
-      expect(documentFieldNameOf({ databaseTypeMongodb: true }, { documentFieldName: 'tagses' })).toBe('tagses');
+      expect(columnNameOf({ databaseTypeMongodb: true }, { columnName: 'tagses' })).toBe('tagses');
     });
 
-    it('should not be prepared for a relational database', () => {
-      expect(documentFieldNameOf({ databaseTypeSql: true }, {})).toBeUndefined();
+    it('should not name the column of a relational database, named after the relationship', () => {
+      expect(columnNameOf({ databaseTypeSql: true }, { relationshipName: 'authorTags', propertyName: 'authorTagses' })).toBe('author_tags');
     });
   });
 
