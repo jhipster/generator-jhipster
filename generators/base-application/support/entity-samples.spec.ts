@@ -156,6 +156,14 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     });
   }
 
+  it('should draw a Double of a range of large values in its range', () => {
+    const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+    Object.assign(field, { fieldFakeDataMin: 1_000_000_000_000.001, fieldFakeDataMax: 1_000_000_000_000.002 });
+    // Enough draws to reach the end of the range, where a rounding takes them out of it.
+    const draws = Array.from({ length: 1000 }, () => field.generateFakeData!());
+    expect([...new Set(draws)].sort()).toEqual([1_000_000_000_000.001, 1_000_000_000_000.002]);
+  });
+
   it('should not list a decimal that the rounding takes out of the range', () => {
     const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
     Object.assign(field, { fieldFakeDataMin: 0.00100000001, fieldFakeDataMax: 0.003 });
