@@ -194,20 +194,30 @@ const MAX_FAKE_DATA_DECIMALS = 6;
 /** A decimal scaled to an integer: 0.07 * 100 is 7.000000000000001, rounded first. */
 const scaleDecimal = (value: number, decimals: number) => Number((value * 10 ** decimals).toFixed(MAX_FAKE_DATA_DECIMALS));
 
+/** The integers that, divided by 10 ** decimals, are the values of the range, its bounds checked after the rounding. */
+const getScaledRange = (field: BaseApplicationField, decimals: number): { min: number; max: number } => {
+  const divisor = 10 ** decimals;
+  const min = Math.ceil(scaleDecimal(field.fieldFakeDataMin!, decimals));
+  const max = Math.floor(scaleDecimal(field.fieldFakeDataMax!, decimals));
+  return {
+    min: min / divisor < field.fieldFakeDataMin! ? min + 1 : min,
+    max: max / divisor > field.fieldFakeDataMax! ? max - 1 : max,
+  };
+};
+
 /**
- * The decimals of the fake data of a decimal field: two, the ones of the column of a BigDecimal, and for a Float or a Double
- * whose range has no hundredth, like 0.001 to 0.009, the fewest giving a value in its range.
+ * The range of integers the fake data of a decimal field is drawn from, and the decimals they are divided by: two, the ones
+ * of the column of a BigDecimal, and for a Float or a Double whose range has no hundredth, like 0.001 to 0.009, the fewest
+ * giving a value in its range.
  */
-export function getFieldFakeDataDecimals(field: BaseApplicationField): number {
-  if (field.fieldType === BIG_DECIMAL) return 2;
+export function getFieldFakeDataDecimalRange(field: BaseApplicationField): { decimals: number; min: number; max: number } {
   let decimals = 2;
-  while (
-    decimals < MAX_FAKE_DATA_DECIMALS &&
-    Math.ceil(scaleDecimal(field.fieldFakeDataMin!, decimals)) > Math.floor(scaleDecimal(field.fieldFakeDataMax!, decimals))
-  ) {
+  let range = getScaledRange(field, decimals);
+  while (field.fieldType !== BIG_DECIMAL && range.min > range.max && decimals < MAX_FAKE_DATA_DECIMALS) {
     decimals++;
+    range = getScaledRange(field, decimals);
   }
-  return decimals;
+  return { decimals, ...range };
 }
 
 /**
@@ -234,9 +244,7 @@ export function getFieldFakeDataDomain(field: BaseApplicationField): FieldDomain
   // eslint-disable-next-line no-template-curly-in-string
   if (([FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL] as string[]).includes(field.fieldType)) {
     // The values in the range with the decimals the fake data draws.
-    const decimals = getFieldFakeDataDecimals(field);
-    const min = Math.ceil(scaleDecimal(field.fieldFakeDataMin!, decimals));
-    const max = Math.floor(scaleDecimal(field.fieldFakeDataMax!, decimals));
+    const { decimals, min, max } = getFieldFakeDataDecimalRange(field);
     if (max - min <= MAX_DOMAIN_RANGE) {
       return Array.from({ length: max - min + 1 }, (_, index) => (min + index) / 10 ** decimals);
     }

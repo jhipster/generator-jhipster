@@ -141,6 +141,29 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     expect(getFieldFakeDataDomain(field)).toEqual([0.01]);
   });
 
+  // Faker finds no multiple of the decimals in these ranges, which have one: 0.0003 * 10000 is 2.9999999999999996.
+  for (const [min, max, expected] of [
+    [0.00029, 0.0003, [0.0003]],
+    [0.28, 0.29, [0.28, 0.29]],
+  ] as const) {
+    it(`should draw a Double from ${min} to ${max}`, () => {
+      const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+      Object.assign(field, { fieldFakeDataMin: min, fieldFakeDataMax: max });
+      expect(getFieldFakeDataDomain(field)).toEqual(expected);
+      for (const { measurement } of samples([field], 10)) {
+        expect(expected).toContain(measurement);
+      }
+    });
+  }
+
+  it('should not list a decimal that the rounding takes out of the range', () => {
+    const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+    Object.assign(field, { fieldFakeDataMin: 0.00100000001, fieldFakeDataMax: 0.003 });
+    expect(getFieldFakeDataDomain(field)).toEqual([0.002, 0.003]);
+    Object.assign(field, { fieldFakeDataMin: -0.003, fieldFakeDataMax: -0.00100000001 });
+    expect(getFieldFakeDataDomain(field)).toEqual([-0.003, -0.002]);
+  });
+
   it('should not list a decimal of a large range', () => {
     const field = prepareField({ fieldName: 'rate', fieldType: 'Double' });
     Object.assign(field, { fieldFakeDataMin: 0, fieldFakeDataMax: 10.01 });

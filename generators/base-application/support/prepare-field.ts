@@ -30,7 +30,7 @@ import {
   checkFakerTemplate,
   fileBlobFakeData,
   formatFakeData,
-  getFieldFakeDataDecimals,
+  getFieldFakeDataDecimalRange,
   getFieldFakeDataDomain,
   isFakeDataOfFieldType,
   toFakeDataOfFieldType,
@@ -210,11 +210,8 @@ function generateFakeDataForField(
 
     // eslint-disable-next-line no-template-curly-in-string
   } else if ([FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL].includes(field.fieldType)) {
-    data = faker.number.float({
-      max: field.fieldFakeDataMax,
-      min: field.fieldFakeDataMin,
-      multipleOf: 1 / 10 ** getFieldFakeDataDecimals(field),
-    });
+    const { decimals, min, max } = getFieldFakeDataDecimalRange(field);
+    data = faker.number.int({ min, max }) / 10 ** decimals;
   } else if (([INTEGER, LONG] as string[]).includes(field.fieldType)) {
     data = faker.number.int({
       max: field.fieldFakeDataMax,
