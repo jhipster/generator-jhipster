@@ -52,7 +52,7 @@ LABEL ALIAS=sonar
 FROM hashicorp/consul:2.1.1
 LABEL ALIAS=consul
 
-FROM prom/prometheus:v3.16.0
+FROM prom/prometheus:v3.17.0
 LABEL ALIAS=prometheus
 
 FROM prom/alertmanager:v0.35.1
