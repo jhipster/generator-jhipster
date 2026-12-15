@@ -22,7 +22,7 @@ import { basename, join } from 'node:path';
 
 import { transform } from '@yeoman/transform';
 import { unzipSync } from 'fflate';
-import { isFilePending } from 'mem-fs-editor/state';
+import { isFileStateModified } from 'mem-fs-editor/state';
 
 import BaseGenerator from '../base/index.ts';
 
@@ -270,16 +270,17 @@ describe(`generator - ${generator}`, () => {
       constructor(args: any, options: any, features: any) {
         super(args, options, features);
         this.setFeatures({
-          commitTransformFactory: () => ({
-            transforms: [
-              transform((file: any) => {
+          commitTransformFactory: () => [
+            {
+              stage: 'start',
+              transform: transform((file: any) => {
                 if (file.path.endsWith('transformed.txt')) {
                   file.contents = Buffer.from(`${file.contents.toString()}transformed\n`);
                 }
                 return file;
               }),
-            ],
-          }),
+            },
+          ],
         });
       }
 
@@ -343,25 +344,27 @@ describe(`generator - ${generator}`, () => {
         super(args, options, features);
         const append = (path: string, getText: () => string) =>
           transform((file: any) => {
-            if (file.path === this.destinationPath(path) && isFilePending(file)) {
+            if (file.path === this.destinationPath(path) && isFileStateModified(file)) {
               file.contents = Buffer.from(`${file.contents ?? ''}${getText()}`);
             }
             return file;
           });
         this.setFeatures({
-          commitTransformFactory: () => ({
-            configFiles: {
-              filter: file => file.path === this.destinationPath(configFile),
-              transforms: options.removeConfig ? [] : [append(configFile, () => ' transformed')],
+          commitTransformFactory: ({ createBlockingCommitTransform }) => [
+            { stage: 'format', transform: append(configFile, () => ' transformed') },
+            {
+              stage: 'format',
+              transform: createBlockingCommitTransform({ filter: file => file.path === this.destinationPath(configFile) }),
             },
-            transforms: [
-              append('source.txt', () =>
+            {
+              stage: 'format',
+              transform: append('source.txt', () =>
                 options.exportApplication || options.deferCommit ?
                   this.readDestination(configFile)
                 : readFileSync(this.destinationPath(configFile), 'utf8'),
               ),
-            ],
-          }),
+            },
+          ],
         });
       }
 
@@ -424,16 +427,69 @@ describe(`generator - ${generator}`, () => {
       expect(existsSync(join(result.cwd, 'legacy-folder'))).toBe(false);
     });
 
-    it('rejects a factory returning the transforms only', async () => {
-      class TransformsOnlyGenerator extends BaseGenerator {
-        constructor(args: any, options: any, features: any) {
-          super(args, options, features);
-          this.setFeatures({ commitTransformFactory: () => transform((file: any) => file) as any });
+    for (const [title, createTransforms] of [
+      ['a transform', () => transform((file: any) => file)],
+      ['the transforms without a stage', () => [transform((file: any) => file)]],
+    ] as const) {
+      it(`rejects a factory returning ${title}`, async () => {
+        class NoStageGenerator extends BaseGenerator {
+          constructor(args: any, options: any, features: any) {
+            super(args, options, features);
+            this.setFeatures({ commitTransformFactory: createTransforms as any });
+          }
         }
+        await expect(skipPrettierHelpers.run(NoStageGenerator).withJHipsterGenerators()).rejects.toThrow(
+          'must return a list of { stage, transform }',
+        );
+      });
+    }
+  });
+
+  describe('the stages of the commit', () => {
+    class StagesGenerator extends BaseGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, features);
+        const append = (path: string, text: string) =>
+          transform((file: any) => {
+            if (file.path === this.destinationPath(path) && isFileStateModified(file)) {
+              file.contents = Buffer.from(`${file.contents}${text}`);
+            }
+            return file;
+          });
+        this.setFeatures({
+          commitTransformFactory: ({ createBlockingCommitTransform }) => [
+            { stage: 'format', transform: append('file.js', 'format(  );\n') },
+            { stage: 'start', transform: append('file.js', 'start(  );\n') },
+            { stage: 'format', transform: append('config.js', 'config(  );\n') },
+            {
+              stage: 'format',
+              transform: createBlockingCommitTransform({ filter: file => file.path === this.destinationPath('config.js') }),
+            },
+            { stage: 'format', transform: append('config.js', 'committed(  );\n') },
+          ],
+        });
       }
-      await expect(skipPrettierHelpers.run(TransformsOnlyGenerator).withJHipsterGenerators()).rejects.toThrow(
-        'must return an object with the transforms',
-      );
+
+      get [BaseGenerator.WRITING]() {
+        return this.asWritingTaskGroup({
+          write() {
+            this.writeDestination('file.js', 'file(  );\n');
+            this.writeDestination('config.js', 'file(  );\n');
+          },
+        });
+      }
+    }
+
+    before(async () => {
+      await skipPrettierHelpers.run(StagesGenerator).withOptions({ skipPrettier: false, autoCrlf: true }).withJHipsterGenerators();
+    });
+
+    it('applies start before prettier, and format after it and before the line endings', () => {
+      expect(readFileSync(join(result.cwd, 'file.js'), 'utf8')).toBe('file();\r\nstart();\r\nformat(  );\r\n');
+    });
+
+    it('commits the config files after prettier and the transforms before it, with the line endings', () => {
+      expect(readFileSync(join(result.cwd, 'config.js'), 'utf8')).toBe('file();\r\nconfig(  );\r\n');
     });
   });
 

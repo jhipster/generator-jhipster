@@ -25,33 +25,33 @@ import type { JHipsterCommandDefinition, JHipsterConfigs } from '../../lib/comma
 import type { JDLDefinitions } from '../../lib/jdl/core/parsing/index.ts';
 
 /**
- * The transforms a generator adds to the commit. A stream runs in one pipeline only: create them at the factory.
+ * A transform a generator adds to the commit. A stream runs once only: create it at the factory.
  */
-export type CommitTransforms = {
+export type CommitStageTransform = {
   /**
-   * The configuration files the transforms read, like the one of a formatter: they are committed before the other files,
-   * and the user can refuse them, so `transforms` reads from the disk the configuration of the project.
-   * When the application is exported or its commit deferred, they are committed in memory only: read them from the mem-fs,
-   * then from the disk.
+   * - `start`: before the transforms of JHipster, like to add or drop files.
+   * - `format`: after the ones of JHipster, prettier included, and before the line endings are converted.
+   *
+   * The transforms of a stage run in the order of the list. Files already committed, like configuration files, pass through too:
+   * act on the pending files only.
    */
-  configFiles?: {
-    filter: (file: MemFsEditorFile) => boolean;
-    /** Applied to the configuration files of every generator, before they are committed. */
-    transforms?: FileTransform<MemFsEditorFile>[];
-  };
-  /**
-   * Applied to the other files, before the transforms of JHipster. The configuration files pass through too, already committed: act
-   * on the pending files only.
-   */
-  transforms?: FileTransform<MemFsEditorFile>[];
+  stage: 'start' | 'format';
+  transform: FileTransform<MemFsEditorFile>;
 };
 
 export type CommitTransformOptions = {
   /** The options for the file transforms of `@yeoman/conflicter/commit`, like how they record their pass in the file state. */
   fileTransformOptions: ReturnType<Conflicter['getTransformOptions']>;
+  /**
+   * Creates a transform for the `format` stage that commits the files of the filter before the others go on, for the next
+   * transforms to read them, like the configuration of a formatter: the user can refuse it, the disk has the one of the project.
+   * When the application is exported or its commit deferred, they are committed in memory only: read them from the mem-fs, then
+   * from the disk.
+   */
+  createBlockingCommitTransform: (options: { filter: (file: MemFsEditorFile) => boolean }) => FileTransform<MemFsEditorFile>;
 };
 
-export type CommitTransformFactory = (options: CommitTransformOptions) => CommitTransforms;
+export type CommitTransformFactory = (options: CommitTransformOptions) => CommitStageTransform[];
 
 export type GenericTask<ThisType, Arg1Type> = (this: ThisType, arg1: Arg1Type) => unknown;
 

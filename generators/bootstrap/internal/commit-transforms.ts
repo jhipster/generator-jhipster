@@ -27,12 +27,12 @@ import { createNeedleTransform } from '../../base-core/support/needles.ts';
 import type { CommitTransformOptions } from '../../base-core/types.d.ts';
 import { autoCrlfTransform, createForceWriteConfigFilesTransform, createSortConfigFilesTransform } from '../support/index.ts';
 
-type InternalTransformFactory = (
-  options: CommitTransformOptions,
-) => FileTransform<MemFsEditorFile> | Promise<FileTransform<MemFsEditorFile>>;
+type FileOptions = Pick<CommitTransformOptions, 'fileTransformOptions'>;
+
+type InternalTransformFactory = (options: FileOptions) => FileTransform<MemFsEditorFile>;
 
 /**
- * The transforms of the commit by key, created with the options the `commitTransformFactory` feature gets.
+ * The transforms of the commit by key, created with the file transform options the `commitTransformFactory` feature gets.
  * A stream runs once only: each call creates another one.
  */
 export const commitTransformFactories = {
@@ -59,7 +59,7 @@ export const commitTransformFactories = {
 /**
  * Collects the legacy folders of the files the commit removes, the ones of the deletions the conflicter didn't skip.
  */
-export const createLegacyFoldersTransform = (legacyFolders: Set<string>, { fileTransformOptions }: CommitTransformOptions) =>
+export const createLegacyFoldersTransform = (legacyFolders: Set<string>, { fileTransformOptions }: FileOptions) =>
   createFileTransform<MemFsEditorFile>(
     'legacy-folders',
     file => {
