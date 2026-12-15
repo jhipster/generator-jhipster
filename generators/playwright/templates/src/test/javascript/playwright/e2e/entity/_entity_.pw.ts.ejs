@@ -296,8 +296,7 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
     _%>
 
     <%_ if (field.clientFormOptionalBoolean) { _%>
-      <%_ const defaultOption = field.defaultValue === true || field.defaultValue === false ? `${field.defaultValue}` : 'null'; _%>
-      await expect(page.locator(`[data-cy="<%- fieldName %>-<%- defaultOption %>"]`)).toBeChecked();
+      await expect(page.locator(`[data-cy="<%- fieldName %>-<%- field.clientFormOptionalBooleanDefault %>"]`)).toBeChecked();
       await page.locator(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).check();
       await expect(page.locator(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`)).toBeChecked();
 

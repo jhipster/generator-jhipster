@@ -447,7 +447,7 @@ _%>
 
 <%_ } _%>
 <%_ const optionalBooleans = fields.filter(field => field.clientFormOptionalBoolean && !field.hidden && !field.readonly && !field.autoGenerate && !field.transient); _%>
-<%_ const newOptionalBooleans = optionalBooleans.filter(field => field.defaultValue === undefined); _%>
+<%_ const newOptionalBooleans = optionalBooleans.filter(field => field.clientFormOptionalBooleanDefault === 'null'); _%>
 <%_ if (newOptionalBooleans.length > 0) { _%>
       it('Should start the booleans of a new entity not informed', async () => {
         // GIVEN

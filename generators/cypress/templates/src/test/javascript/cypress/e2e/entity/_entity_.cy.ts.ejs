@@ -307,8 +307,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
     _%>
 
     <%_ if (field.clientFormOptionalBoolean) { _%>
-      <%_ const defaultOption = field.defaultValue === true || field.defaultValue === false ? `${field.defaultValue}` : 'null'; _%>
-      cy.get(`[data-cy="<%- fieldName %>-<%- defaultOption %>"]`).should('be.checked');
+      cy.get(`[data-cy="<%- fieldName %>-<%- field.clientFormOptionalBooleanDefault %>"]`).should('be.checked');
       cy.get(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).check();
       cy.get(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).should('be.checked');
 

@@ -42,6 +42,11 @@ type ClientAddedFieldProperties = {
    * The built-in fields, like the activated of the user, keep their checkbox.
    */
   clientFormOptionalBoolean?: boolean;
+  /**
+   * The option a new record starts on, for a Boolean the form doesn't require: 'true' or 'false' by its default value,
+   * given as a boolean or as its text, else 'null', not informed.
+   */
+  clientFormOptionalBooleanDefault?: 'null' | 'false' | 'true';
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
 };
@@ -69,6 +74,14 @@ export const mutateField = {
   },
   clientFormOptionalBoolean: ({ fieldTypeBoolean, fieldValidationRequired, id, builtIn }) =>
     fieldTypeBoolean && !fieldValidationRequired && !id && !builtIn,
+  clientFormOptionalBooleanDefault: field => {
+    const { clientFormOptionalBoolean, defaultValue } = field as typeof field & { defaultValue?: unknown };
+    if (!clientFormOptionalBoolean) {
+      return undefined;
+    }
+    const value = String(defaultValue);
+    return value === 'true' || value === 'false' ? value : 'null';
+  },
 
   // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedFieldProperties>;

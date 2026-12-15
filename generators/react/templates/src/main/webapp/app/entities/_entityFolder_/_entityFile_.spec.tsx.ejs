@@ -209,6 +209,16 @@ describe('<%- entityReactName %> screens', () => {
 
       await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
     });
+<%_ if (optionalBooleanFields.length > 0) { _%>
+
+    it('should show a boolean not informed blank', async () => {
+      entities = [{ ...sample, <%- nullBooleans %> }];
+      const { container } = renderPage();
+
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(1));
+      expect(Array.from(container.querySelectorAll('tbody td'), td => td.textContent)).not.toContain('false');
+    });
+<%_ } _%>
 
     it('should tell when there are no entities', async () => {
       entities = [];
@@ -632,7 +642,7 @@ describe('<%- entityReactName %> screens', () => {
     });
 
   <%_ } _%>
-  <%_ const newOptionalBooleans = optionalFormBooleans.filter(field => field.defaultValue !== true && field.defaultValue !== false); _%>
+  <%_ const newOptionalBooleans = optionalFormBooleans.filter(field => field.clientFormOptionalBooleanDefault === 'null'); _%>
   <%_ if (newOptionalBooleans.length > 0) { _%>
     it('should create an entity with its booleans not informed', async () => {
       const { container } = renderPage('/new');

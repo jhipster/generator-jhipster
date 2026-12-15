@@ -191,7 +191,7 @@ export const <%- entityReactName %>Update = () => {
 <%_ for (field of formFieldsNoId) { _%>
   <%_ const { fieldName } = field; _%>
   <%_ if (field.clientFormOptionalBoolean) { _%>
-          <%- fieldName %>: <%- field.defaultValue === true || field.defaultValue === false ? field.defaultValue : 'null' %>,
+          <%- fieldName %>: <%- field.clientFormOptionalBooleanDefault %>,
   <%_ } else if (field.fieldTypeBoolean && (field.fieldTsDefaultValue === 'true' || field.defaultValue === true)) { _%>
           <%- fieldName %>: true,
   <%_ } else if (field.clientConstantsAsValues && field.defaultValue) { _%>
