@@ -144,19 +144,16 @@ spec:
         volumeMounts:
         - name: config-volume
           mountPath: /central-config
-<%_ if (useKeycloak) { _%>
-  <%_ if (ingressTypeGke) { _%>
+<%_ if (useKeycloak && ingressTypeGke) { _%>
         # Custom trustStore required when using Let's Encrypt staging
         - name: java-truststore
           mountPath: /etc/pki/java
-  <%_ } _%>
 <%_ } _%>
       volumes:
       - name: config-volume
         configMap:
           name: application-config
-<%_ if (useKeycloak) { _%>
-  <%_ if (ingressTypeGke) { _%>
+<%_ if (useKeycloak && ingressTypeGke) { _%>
       # When using Let's Encrypt staging certificates, for a successful start, add CAs to java truststore
       - name: java-truststore
         secret:
@@ -164,5 +161,4 @@ spec:
           items:
           - key: truststore.jks
             path: cacerts
-  <%_ } _%>
 <%_ } _%>

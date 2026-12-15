@@ -17,8 +17,6 @@
  * limitations under the License.
  */
 
-import intersection from 'lodash-es/intersection.js';
-
 import { mutateDefaults, stringHashCode } from '../../lib/utils/index.ts';
 import { createFaker } from '../base-application/support/index.ts';
 import BaseApplicationGenerator from '../base-simple-application/index.ts';
@@ -238,17 +236,15 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
           source.addDockerExtendedServiceToApplicationAndServices!({ serviceName });
         }
 
-        for (const serviceName of intersection(['postgresql', 'mysql', 'mariadb', 'mssql'], application.dockerServices)) {
+        const isDockerService = (service: string) => application.dockerServices.includes(service);
+        for (const serviceName of ['postgresql', 'mysql', 'mariadb', 'mssql'].filter(isDockerService)) {
           // Blank profile services starts if no profile is passed.
           const profiles = application.prodDatabaseType === application.devDatabaseType ? undefined : ['', 'prod'];
           source.addDockerExtendedServiceToApplication!({ serviceName });
           source.addDockerExtendedServiceToServices!({ serviceName, additionalConfig: { profiles } });
         }
 
-        for (const serviceName of intersection(
-          ['couchbase', 'mongodb', 'neo4j', 'elasticsearch', 'keycloak'],
-          application.dockerServices,
-        )) {
+        for (const serviceName of ['couchbase', 'mongodb', 'neo4j', 'elasticsearch', 'keycloak'].filter(isDockerService)) {
           source.addDockerExtendedServiceToApplicationAndServices!({ serviceName });
         }
 

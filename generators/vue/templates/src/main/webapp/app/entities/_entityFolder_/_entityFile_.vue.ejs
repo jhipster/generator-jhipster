@@ -175,10 +175,8 @@ _%>
           </td>
         </tr>
         </tbody>
-<%_ if (!databaseTypeCassandra) { _%>
-  <%_ if (paginationInfiniteScroll) { _%>
+<%_ if (!databaseTypeCassandra && paginationInfiniteScroll) { _%>
         <span ref="infiniteScrollEl"></span>
-  <%_ } _%>
 <%_ } _%>
       </table>
     </div>
@@ -200,8 +198,7 @@ _%>
       </template>
     </b-modal>
 <%_ } _%>
-<%_ if (!databaseTypeCassandra) { _%>
-  <%_ if (paginationPagination) { _%>
+<%_ if (!databaseTypeCassandra && paginationPagination) { _%>
     <div v-show="<%- entityInstancePlural %>?.length > 0">
       <div class="d-flex justify-content-center">
         <jhi-item-count :page="page" :total="totalItems" :items-per-page="itemsPerPage"></jhi-item-count>
@@ -210,7 +207,6 @@ _%>
         <b-pagination :total-rows="totalItems" v-model="page" :per-page="itemsPerPage"></b-pagination>
       </div>
     </div>
-  <%_ } _%>
 <%_ } _%>
   </div>
 </template>

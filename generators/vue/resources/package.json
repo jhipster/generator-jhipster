@@ -10,7 +10,7 @@
     "@vueuse/core": "15.1.0",
     "axios": "1.22.0",
     "bootstrap": "5.3.9",
-    "bootstrap-vue-next": "1.4.2",
+    "bootstrap-vue-next": "1.5.0",
     "bootswatch": "5.3.8",
     "deepmerge": "4.3.1",
     "js-cookie": "3.0.8",
@@ -18,8 +18,8 @@
     "rxjs": "7.8.2",
     "sockjs-client": "1.6.1",
     "vue": "3.5.47",
-    "vue-i18n": "11.4.28",
-    "vue-router": "5.7.0"
+    "vue-i18n": "11.4.29",
+    "vue-router": "5.7.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -41,7 +41,7 @@
     "@vue/tsconfig": "0.9.1",
     "autoprefixer": "10.7.1",
     "axios-mock-adapter": "2.1.0",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "eslint-plugin-vue": "10.13.0",
     "globals": "17.15.0",
     "happy-dom": "21.0.4",

@@ -20,10 +20,11 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
+import type { Conflicter } from '@yeoman/conflicter';
+import { createParallelFileTransform } from '@yeoman/conflicter/commit';
 import type { VinylMemFsEditorFile } from 'mem-fs-editor';
 import { isFileStateModified } from 'mem-fs-editor/state';
 import { Minimatch } from 'minimatch';
-import { passthrough } from 'p-transform';
 import { Piscina } from 'piscina';
 
 import { isDistFolder } from '../../../lib/index.ts';
@@ -86,9 +87,11 @@ export const createPrettierTransform = async function (
      * (exportApplication, deferCommit), since prettier resolves its config from the disk only.
      */
     configFromMemFs?: boolean;
+    /** The options of the conflicter for the file transforms of the commit, see `Conflicter.getTransformOptions()`. */
+    fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>;
   } = {},
 ) {
-  const { ignoreErrors = false, extensions = '*', configFromMemFs = false, ...workerOptions } = options;
+  const { ignoreErrors = false, extensions = '*', configFromMemFs = false, fileTransformOptions, ...workerOptions } = options;
   // Transforms can be created before the prettier config is generated, look for pending config files when formatting.
   let configRootPromise: Promise<string | undefined> | undefined;
   const globExpression = extensions.includes(',') ? `**/*.{${extensions}}` : `**/*.${extensions}`;
@@ -96,12 +99,9 @@ export const createPrettierTransform = async function (
 
   let pool: Piscina<Parameters<typeof prettierWorker>[0], Awaited<ReturnType<typeof prettierWorker>>> | undefined;
 
-  return passthrough(
-    async (file: VinylMemFsEditorFile) => {
-      // Besides the extensions, files written with the `prettier` editor metadata are formatted too.
-      if (!(minimatch.match(file.path) || file.editorMetadata?.prettier) || !isFileStateModified(file)) {
-        return;
-      }
+  return createParallelFileTransform<VinylMemFsEditorFile>(
+    'prettier',
+    async file => {
       if (!file.contents) {
         throw new Error(`File content doesn't exist for ${file.relative}`);
       }
@@ -129,13 +129,18 @@ export const createPrettierTransform = async function (
         this?.log?.warn?.(result.errorMessage);
       }
     },
-    async () => {
-      // The config files read by this commit are forgotten: the next commit of the process may change them.
-      await pool?.run({ cleanup: true });
-      const configRoot = await configRootPromise;
-      if (configRoot) {
-        await rm(configRoot, { recursive: true, force: true });
-      }
+    {
+      ...fileTransformOptions,
+      // Besides the extensions, files written with the `prettier` editor metadata are formatted too.
+      filter: file => minimatch.match(file.path) || Boolean(file.editorMetadata?.prettier),
+      async flush() {
+        // The config files read by this commit are forgotten: the next commit of the process may change them.
+        await pool?.run({ cleanup: true });
+        const configRoot = await configRootPromise;
+        if (configRoot) {
+          await rm(configRoot, { recursive: true, force: true });
+        }
+      },
     },
   );
 };

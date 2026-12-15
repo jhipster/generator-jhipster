@@ -20,7 +20,7 @@ import { formatDocAsSingleLine } from '../../base-application/support/doc.ts';
 
 const escapeDoubleQuotes = (text: string): string => {
   if (text.includes('"')) {
-    return text.replace(/"/g, String.raw`\"`);
+    return text.replaceAll('"', String.raw`\"`);
   }
   return text;
 };

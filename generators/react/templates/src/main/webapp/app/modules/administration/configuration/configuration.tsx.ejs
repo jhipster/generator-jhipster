@@ -51,9 +51,9 @@ export const ConfigurationPage = () => {
       <h2 id="configuration-page-heading" data-cy="configurationPageHeading">
         <Translate contentKey="configuration.title">Configuration</Translate>
       </h2>
-      <span>
+      <label htmlFor="search">
         <Translate contentKey="configuration.filter">Filter</Translate>
-      </span>{' '}
+      </label>
       <FormControl type="search" value={filter} onChange={changeFilter} name="search" id="search" />
       {sections.map(section => (
         <div key={section.label.text}>

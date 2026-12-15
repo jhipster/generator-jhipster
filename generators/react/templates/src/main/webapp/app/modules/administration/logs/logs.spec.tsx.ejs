@@ -50,7 +50,8 @@ describe('LogsPage', () => {
   it('should filter the loggers', () => {
     renderWithStore(<LogsPage />, '/', administrationState({ logs: { loggers } }));
 
-    fireEvent.change(document.querySelector('input')!, { target: { value: 'jhip' } });
+    // The filter is the input its label names.
+    fireEvent.change(document.getElementById(document.querySelector('label')!.htmlFor)!, { target: { value: 'jhip' } });
 
     expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
   });

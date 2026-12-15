@@ -317,7 +317,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
                 fieldDefaultValue = fieldTsDefaultValue;
               }
 
-              fieldDefaultValue = String(fieldDefaultValue).replace(/'/g, String.raw`\'`);
+              fieldDefaultValue = String(fieldDefaultValue).replaceAll("'", String.raw`\'`);
 
               // The dates of the entity are the strings of the REST API.
               if (fieldTypeCharSequence || fieldIsEnum || fieldTypeTemporal) {
@@ -329,7 +329,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
             return returnValue;
           },
           fieldValidateRulesPatternAngular: ({ fieldValidateRulesPattern }) =>
-            fieldValidateRulesPattern?.replace(/\\\\/g, '\\').replace(/\\/g, '\\\\').replace(/'/g, "\\'"),
+            fieldValidateRulesPattern?.replaceAll('\\\\', '\\').replaceAll('\\', '\\\\').replaceAll("'", "\\'"),
         });
       },
     });

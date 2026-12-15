@@ -13,14 +13,14 @@ LABEL ALIAS=consul-config-loader
 FROM postgres:19.0
 LABEL ALIAS=postgresql
 
-FROM quay.io/keycloak/keycloak:26.8.2-4
+FROM quay.io/keycloak/keycloak:26.8.2-5
 LABEL ALIAS=keycloak
 
 FROM mysql:26.10.0
 
 FROM mariadb:13.1.2
 
-FROM mongo:9.0.8
+FROM mongo:9.0.9
 LABEL ALIAS=mongodb
 
 FROM couchbase/server:8.0.4
@@ -52,7 +52,7 @@ LABEL ALIAS=sonar
 FROM hashicorp/consul:2.1.1
 LABEL ALIAS=consul
 
-FROM prom/prometheus:v3.16.0
+FROM prom/prometheus:v3.17.0
 LABEL ALIAS=prometheus
 
 FROM prom/alertmanager:v0.35.1

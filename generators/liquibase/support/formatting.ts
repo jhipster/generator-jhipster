@@ -21,15 +21,15 @@ import { formatDocAsSingleLine } from '../../base-application/support/doc.ts';
 const htmlEncode = (text: string) => {
   let htmLifiedText = text;
   // escape & to &amp;
-  htmLifiedText = htmLifiedText.replace(/&/g, '&amp;');
+  htmLifiedText = htmLifiedText.replaceAll('&', '&amp;');
   // escape " to &quot;
-  htmLifiedText = htmLifiedText.replace(/"/g, '&quot;');
+  htmLifiedText = htmLifiedText.replaceAll('"', '&quot;');
   // escape ' to &apos;
-  htmLifiedText = htmLifiedText.replace(/'/g, '&apos;');
+  htmLifiedText = htmLifiedText.replaceAll("'", '&apos;');
   // escape < to &lt;
-  htmLifiedText = htmLifiedText.replace(/</g, '&lt;');
+  htmLifiedText = htmLifiedText.replaceAll('<', '&lt;');
   // escape > to &gt;
-  htmLifiedText = htmLifiedText.replace(/>/g, '&gt;');
+  htmLifiedText = htmLifiedText.replaceAll('>', '&gt;');
   return htmLifiedText;
 };
 

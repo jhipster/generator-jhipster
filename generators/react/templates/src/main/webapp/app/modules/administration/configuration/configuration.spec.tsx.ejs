@@ -69,7 +69,8 @@ describe('ConfigurationPage', () => {
     fireEvent.click(screen.getByText(/Prefix/));
     expect(keys()).toEqual(['beta', 'alpha']);
 
-    fireEvent.change(document.querySelector('#search')!, { target: { value: 'ALP' } });
+    // The filter is the input its label names.
+    fireEvent.change(document.getElementById(document.querySelector('label')!.htmlFor)!, { target: { value: 'ALP' } });
     expect(keys()).toEqual(['alpha']);
   });
 });

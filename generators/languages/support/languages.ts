@@ -22,7 +22,7 @@
  * @param language
  */
 export function languageSnakeCase(language: string): string {
-  return language.replace(/-/g, '_');
+  return language.replaceAll('-', '_');
 }
 
 /**

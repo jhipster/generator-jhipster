@@ -558,8 +558,7 @@ export const <%- entityReactName %> = () => {
         </InfiniteScroll>
 <%_ } _%>
       </div>
-<%_ if (!databaseTypeCassandra) { _%>
-  <%_ if (paginationPagination) { _%>
+<%_ if (!databaseTypeCassandra && paginationPagination) { _%>
         { totalItems ? (<div className={ <%- entityInstance %>List && <%- entityInstance %>List.length > 0 ? '' : 'd-none' }>
           <div className="justify-content-center d-flex">
             <JhiItemCount
@@ -581,7 +580,6 @@ export const <%- entityReactName %> = () => {
       ) : (
         ''
       )}
-  <%_ } _%>
 <%_ } _%>
 <%_ if (!readOnly) { _%>
       {deleteId === undefined ? null : (
