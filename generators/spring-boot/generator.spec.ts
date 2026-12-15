@@ -149,6 +149,38 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with numbers of a single value', () => {
+    before(async () => {
+      const single = (fieldName: string, fieldType: string, value: number) => ({
+        fieldName,
+        fieldType,
+        fieldValidateRules: ['min', 'max'] as ('min' | 'max')[],
+        fieldValidateRulesMin: value,
+        fieldValidateRulesMax: value,
+      });
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Measure',
+          changelogDate: '20220129025419',
+          fields: [
+            single('count', 'Long', 1000000000000006),
+            single('weight', 'Double', 5000000000000.06),
+            single('ratio', 'Double', 0.07),
+          ],
+        },
+      ]);
+    });
+
+    it('should test the filters with a smaller value below the one of the field', () => {
+      const smallerValues = Object.fromEntries(
+        runResult
+          .entities!.Measure.fields!.filter(field => !field.id)
+          .map(field => [field.fieldName, (field as { sbTestSmallerValue?: string }).sbTestSmallerValue]),
+      );
+      expect(smallerValues).toEqual({ count: '1000000000000005L', weight: '5000000000000.05D', ratio: '0.06D' });
+    });
+  });
+
   describe('with a field of a pattern of two values', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [

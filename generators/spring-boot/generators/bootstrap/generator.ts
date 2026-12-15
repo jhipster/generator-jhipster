@@ -408,8 +408,9 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
             if (distinctValues.length < values.length) {
               const step = field.fieldTypeInteger || field.fieldTypeLong ? 1 : 0.01;
               [sample, updated = sample] = distinctValues;
-              // Without the error of the binary floating point.
-              smaller = testValue(field, Number((sample - step).toPrecision(15)));
+              // Without the error of the binary floating point, its decimals rounded: rounding the digits of a large number may
+              // take it above the sample.
+              smaller = testValue(field, Number((sample - step).toFixed(10)));
             }
           }
           mutateDefaults(field, {
