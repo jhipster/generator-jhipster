@@ -19,12 +19,24 @@
 
 import { describe, expect, it } from 'expect-node';
 
-import { formatJDLAnnotations, quoteJDLString } from './jdl-value-writer.ts';
+import { escapeJDLComment, formatJDLAnnotations, quoteJDLString, unescapeJDLComment } from './jdl-value-writer.ts';
 
 describe('jdl - JDLValueWriter', () => {
   describe('quoteJDLString', () => {
     it('should quote a string, escaping its quotes and backslashes', () => {
       expect(quoteJDLString(String.raw`a "b" \d`)).toBe(String.raw`"a \"b\" \\d"`);
+    });
+  });
+  describe('escapeJDLComment', () => {
+    it('should escape comment terminators and backslashes', () => {
+      expect(escapeJDLComment(String.raw`ends */ here`)).toBe(String.raw`ends *\/ here`);
+      expect(escapeJDLComment(String.raw`literal *\/ here`)).toBe(String.raw`literal *\\/ here`);
+      expect(escapeJDLComment(String.raw`C:\path`)).toBe(String.raw`C:\\path`);
+    });
+    it('should be reversible', () => {
+      for (const comment of [String.raw`ends */ here`, String.raw`literal *\/ here`, String.raw`C:\path`, String.raw`\\`, 'plain']) {
+        expect(unescapeJDLComment(escapeJDLComment(comment))).toBe(comment);
+      }
     });
   });
   describe('formatJDLAnnotations', () => {

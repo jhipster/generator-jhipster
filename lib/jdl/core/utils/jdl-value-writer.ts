@@ -22,8 +22,28 @@ import { upperFirst } from '../../../utils/string-utils.ts';
 /** A string as a JDL string: in quotes, a quote and a backslash escaped, as the parser unescapes them. */
 export const quoteJDLString = (value: string): string => `"${value.replace(/["\\]/g, String.raw`\$&`)}"`;
 
-/** The text of a documentation comment, with its terminator escaped so that it cannot end the comment early. */
-export const escapeJDLComment = (comment: string): string => comment.replace(/\*\//g, String.raw`*\/`);
+/**
+ * The text of a documentation comment, with backslashes and comment terminators escaped: a backslash as `\\` and a
+ * terminator as `*\/`, so that the terminator cannot end the comment early. `unescapeJDLComment` restores both.
+ */
+export const escapeJDLComment = (comment: string): string => comment.replaceAll('\\', String.raw`\\`).replaceAll('*/', String.raw`*\/`);
+
+/** Restores a comment escaped by `escapeJDLComment`. */
+export const unescapeJDLComment = (comment: string): string => {
+  let result = '';
+  for (let index = 0; index < comment.length; index++) {
+    if (comment[index] === '\\' && comment[index + 1] === '\\') {
+      result += '\\';
+      index++;
+    } else if (comment[index] === '*' && comment[index + 1] === '\\' && comment[index + 2] === '/') {
+      result += '*/';
+      index += 2;
+    } else {
+      result += comment[index];
+    }
+  }
+  return result;
+};
 
 /**
  * The annotations of an option, as the parser reads them back: `@Name` for `true` or no value, `@Name(value)` with a

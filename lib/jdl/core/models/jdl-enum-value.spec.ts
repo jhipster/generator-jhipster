@@ -65,6 +65,12 @@ describe('jdl - JDLEnumValue', () => {
       it('should escape the comment terminator', () => {
         expect(new JDLEnumValue('A', undefined, String.raw`ends */ here`).toString()).toBe(String.raw`/** ends *\/ here */ A`);
       });
+      it('should escape a literal escaped terminator unambiguously', () => {
+        expect(new JDLEnumValue('A', undefined, String.raw`ends *\/ here`).toString()).toBe(String.raw`/** ends *\\/ here */ A`);
+      });
+      it('should escape backslashes', () => {
+        expect(new JDLEnumValue('A', undefined, String.raw`C:\path`).toString()).toBe(String.raw`/** C:\\path */ A`);
+      });
     });
   });
 });
