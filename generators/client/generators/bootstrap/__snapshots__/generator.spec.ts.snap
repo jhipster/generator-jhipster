@@ -878,13 +878,13 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
     "tsKeyType": "string",
     "tsPrimaryKeySamples": Any<Array>,
     "tsSampleWithFullData": "{
-  name: '.w'}",
+  name: '38x0i3kfOyO~0'}",
     "tsSampleWithNewData": "{
   name: null}",
     "tsSampleWithPartialData": "{
-  name: '....r@'}",
+  name: 'gqvbbe731iAb'}",
     "tsSampleWithRequiredData": "{
-  name: '5V,k~T'}",
+  name: 'b17vk4sz)f2'}",
     "updatableEntity": false,
     "useMicroserviceJson": false,
   },

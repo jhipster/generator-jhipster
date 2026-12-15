@@ -54,6 +54,14 @@ const { BYTES, BYTE_BUFFER } = RelationalOnlyDBTypes;
  */
 export const ID_PATH_SEGMENT_PATTERN = String.raw`^(?:\.*[^./\x5C%;\x00-\x1F\x7F-\x9F][^/\x5C%;\x00-\x1F\x7F-\x9F]*|\.{3,})$`;
 
+/**
+ * The values of the default pattern drawn for the fake data: the characters a url reserves between letters and digits. The
+ * first eight tell the ids apart in a database that compares them without case nor trailing spaces, and keep out the ids of
+ * dots only.
+ */
+const ID_FAKE_DATA_PATTERN = String.raw`^[a-z0-9]{8}[^/\x5C%;\x00-\x1F\x7F-\x9F]{0,4}[a-z0-9]$`;
+const ID_FAKE_DATA_LENGTH = 13;
+
 /** The validations of a field without the default pattern of its id, for a field that copies the id of another entity. */
 export const withoutDefaultIdPattern = (field: BaseApplicationField): Partial<BaseApplicationField> => {
   if (!field.fieldValidateRulesPatternDefault) return {};
@@ -377,16 +385,17 @@ export function prepareCommonFieldForTemplates(
       generator.log.warn(`${field.fieldName} pattern is not valid: ${field.fieldValidateRulesPattern}. Skipping generating fake data. `);
       return undefined;
     }
-    const re = faker.createRandexp(field.fieldValidateRulesPattern!);
-    if (!re) {
-      generator.log.warn(`Error creating generator for pattern ${field.fieldValidateRulesPattern}`);
-      return undefined;
-    }
     // The value is generated within the minlength and the maxlength, or 255, the length of its column, without one:
     // completing or cutting it would break the pattern.
     const rules = field.fieldValidateRules ?? [];
     const min = rules.includes(MINLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMinlength), 10) || 0 : 0;
     const max = rules.includes(MAXLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMaxlength), 10) || 255 : 255;
+    const drawnAsId = field.fieldValidateRulesPatternDefault && min <= ID_FAKE_DATA_LENGTH && max >= ID_FAKE_DATA_LENGTH;
+    const re = faker.createRandexp(drawnAsId ? ID_FAKE_DATA_PATTERN : field.fieldValidateRulesPattern!);
+    if (!re) {
+      generator.log.warn(`Error creating generator for pattern ${field.fieldValidateRulesPattern}`);
+      return undefined;
+    }
     // Patterns accepting an empty value (`*`, `?`, ...) may generate one, and a back reference out of the sequence of its
     // group is not measured: retry a few times to get a usable value.
     const outOfLength = (value: string) => value.length === 0 || value.length < min || value.length > max;

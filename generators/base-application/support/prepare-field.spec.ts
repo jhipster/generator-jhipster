@@ -127,6 +127,13 @@ describe('generator - base-application - support - prepareField', () => {
       expect(field.fieldValidateRulesPatternDefault).toBeUndefined();
     });
 
+    it('is not given to the id of the built-in user, which comes from the authentication', () => {
+      const field = { fieldName: 'id', fieldType: 'String', id: true, autoGenerate: false } as any;
+      prepareCommonFieldForTemplates({ ...defaultEntity, builtInUser: true }, field, defaultGenerator as any);
+      expect(field.fieldValidateRules).toBeUndefined();
+      expect(field.fieldValidationPattern).toBe(false);
+    });
+
     it('is left out of a field that copies the id', () => {
       const field = prepare({ fieldName: 'code', fieldType: 'String', id: true, autoGenerate: false, fieldValidateRules: ['required'] });
       expect({ ...field, ...withoutDefaultIdPattern(field) }).toMatchObject({
