@@ -336,7 +336,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         });
 <%_ } _%>
 
-<%_ const editedBooleans = updatableEntity ? fields.filter(field => field.fieldTypeBoolean && field.angularFormKeepsEmptyValue && !field.hidden && !(builtInUserManagement && field.readonly)) : []; _%>
+<%_ const editedBooleans = updatableEntity ? fields.filter(field => field.fieldTypeBoolean && (field.angularFormKeepsEmptyValue || field.clientFormOptionalBoolean) && !field.hidden && !(builtInUserManagement && field.readonly)) : []; _%>
 <%_ if (editedBooleans.length > 0) { _%>
 
         it('should keep a boolean without value that nobody changed', () => {

@@ -107,6 +107,11 @@
     "delete": {
       "title": "Bekräfta bortagningen"
     },
+    "boolean": {
+      "null": "Ej angivet",
+      "false": "Nej",
+      "true": "Ja"
+    },
     "validation": {
       "required": "Du måste fylla i detta fält",
       "minlength": "Detta fält måste vara {{min}} tecken",

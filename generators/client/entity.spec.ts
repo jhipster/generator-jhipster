@@ -56,3 +56,38 @@ describe('how the form keeps a readonly field from being changed', () => {
     expect(formReadOnly({ clientConstantsAsValues: true })).toBe('disabled');
   });
 });
+
+describe('a Boolean the form does not require', () => {
+  const optional = (field: Record<string, unknown>) =>
+    entityData.mutateField.clientFormOptionalBoolean({ fieldTypeBoolean: true, fieldValidationRequired: false, ...field } as any);
+
+  it('can be not informed', () => {
+    expect(optional({})).toBe(true);
+    expect(optional({ nullable: true })).toBe(true);
+  });
+
+  it('is always informed when its column is not nullable', () => {
+    expect(optional({ nullable: false })).toBe(false);
+  });
+});
+
+describe('the option a Boolean the form does not require starts on', () => {
+  const defaultOption = (field: Record<string, unknown>) =>
+    entityData.mutateField.clientFormOptionalBooleanDefault({ clientFormOptionalBoolean: true, ...field } as any);
+
+  it('is not informed without a default value', () => {
+    expect(defaultOption({})).toBe('null');
+    expect(defaultOption({ defaultValue: null })).toBe('null');
+  });
+
+  it('is the default value, given as a boolean or as its text', () => {
+    expect(defaultOption({ defaultValue: true })).toBe('true');
+    expect(defaultOption({ defaultValue: 'true' })).toBe('true');
+    expect(defaultOption({ defaultValue: false })).toBe('false');
+    expect(defaultOption({ defaultValue: 'false' })).toBe('false');
+  });
+
+  it('is none for a Boolean the form requires', () => {
+    expect(defaultOption({ clientFormOptionalBoolean: false, defaultValue: true })).toBeUndefined();
+  });
+});

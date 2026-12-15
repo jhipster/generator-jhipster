@@ -435,7 +435,7 @@ export const <%- entityReactName %> = () => {
     <%_ } else if (field.clientConstantsAsValues) { _%>
                       {<%- entityInstance %>.<%- fieldName %><%- field.collection ? "?.join(', ')" : '' %>}
     <%_ } else if (field.fieldTypeBoolean) { _%>
-                      {<%- entityInstance %>.<%- field.fieldName %> ? 'true' : 'false'}
+                      {<%- entityInstance %>.<%- field.fieldName %>?.toString()}
     <%_ } else if (field.fieldTypeTimed) { _%>
                       {formatDate(<%- entityInstance %>.<%- fieldName %>, APP_DATE_FORMAT)}
     <%_ } else if (field.fieldTypeDuration) { _%>

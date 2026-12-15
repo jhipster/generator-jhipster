@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Sorawıńızdı ámelge asırıp bolmaydı",
+    "subtitle": "Qátelik júz berdi.",
+    "status": "Jaǵday :",
+    "message": "Xabar :"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName}",
+      "greeting": "Húrmetli {0}",
+      "text1": "Sizdiń {baseName} Loginińiz dizimnen ótkerildi, ótinish, tómende aktivlewdi saylań :",
+      "text2": "Húrmet penen,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "Sizdiń {baseName} Loginińiz dizimnen ótkerildi, ótinish, tómende aktivlewdi saylań :"
+    },
+    "reset": {
+      "title": "{baseName} Paroldi qayta tiklew",
+      "greeting": "Húrmetli {0}",
+      "text1": "Sizdiń {baseName} Loginińiz ushın parol qayta tiklew orınlandı, ótinish, tómendegini tańlap qayta tiklewdi tamamlań:",
+      "text2": "Húrmet penen,"
+    }
+  }
+}

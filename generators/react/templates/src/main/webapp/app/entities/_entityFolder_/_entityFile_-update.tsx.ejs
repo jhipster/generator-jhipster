@@ -35,7 +35,7 @@ import {
   Tooltip,
 <%_ } _%>
 } from 'react-bootstrap';
-import { <%- anyFieldHasFileBasedContentType ? 'ValidatedBlobField, ' : '' %>ValidatedField, ValidatedForm } from 'app/shared/form/validated-form';
+import { <%- anyFieldHasFileBasedContentType ? 'ValidatedBlobField, ' : '' %><%- entityClientFormFields.some(field => field.clientFormOptionalBoolean) ? 'ValidatedBooleanField, ' : '' %>ValidatedField, ValidatedForm } from 'app/shared/form/validated-form';
 import { <%- builtInUserManagement ? 'isEmail, ' : '' %>isNumber } from 'app/shared/form/validators';
 import { Translate, translate } from 'app/shared/language/translate';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -190,7 +190,9 @@ export const <%- entityReactName %>Update = () => {
       ? {
 <%_ for (field of formFieldsNoId) { _%>
   <%_ const { fieldName } = field; _%>
-  <%_ if (field.fieldTypeBoolean && (field.fieldTsDefaultValue === 'true' || field.defaultValue === true)) { _%>
+  <%_ if (field.clientFormOptionalBoolean) { _%>
+          <%- fieldName %>: <%- field.clientFormOptionalBooleanDefault %>,
+  <%_ } else if (field.fieldTypeBoolean && (field.fieldTsDefaultValue === 'true' || field.defaultValue === true)) { _%>
           <%- fieldName %>: true,
   <%_ } else if (field.clientConstantsAsValues && field.defaultValue) { _%>
           <%- fieldName %>: '<%- field.defaultValue %>',
@@ -248,6 +250,8 @@ export const <%- entityReactName %>Update = () => {
   <%_ const { fieldType, fieldName, fieldNameHumanized } = field; _%>
   <%_ if (field.fieldTypeBinary && !field.blobContentTypeText) { _%>
           <ValidatedBlobField
+  <%_ } else if (field.clientFormOptionalBoolean) { _%>
+          <ValidatedBooleanField
   <%_ } else { _%>
           <ValidatedField
   <%_ } _%>
@@ -278,6 +282,13 @@ export const <%- entityReactName %>Update = () => {
               </option>
             ))}
           </ValidatedField>
+  <%_ } else if (field.clientFormOptionalBoolean) { _%>
+    <%_ if (enableTranslation) { _%>
+            optionLabels={[translate('entity.boolean.null'), translate('entity.boolean.false'), translate('entity.boolean.true')]}
+    <%_ } else { _%>
+            optionLabels={['Not informed', 'No', 'Yes']}
+    <%_ } _%>
+          />
   <%_ } else if (field.fieldTypeBoolean) { _%>
             type="checkbox"
           />

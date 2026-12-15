@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "La seva petició no s'ha pogut processar",
+    "subtitle": "Demanem disculpes, s'ha produït un error",
+    "status": "Estat:",
+    "message": "Missatge:"
+  },
+  "email": {
+    "activation": {
+      "title": "Activació {baseName}",
+      "greeting": "Benvolgut {0}",
+      "text1": "S'ha creat el seu compte {baseName}, si us plau segueixi el següent enllaç per activar-lo:",
+      "text2": "Salutacions,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "El seu compte a {baseName} ha estat creat, si us plau cliqueu l'enllaç de sota per accedir-hi:"
+    },
+    "reset": {
+      "title": "Reinicialitzar la contrasenya de {baseName}",
+      "greeting": "Estimat {0}",
+      "text1": " S'ha solicitat la reinicialització de la seva contrasenya pel seu compte de {baseName}, si us plau, cliqueu l'enllaç de sota per reinicialitzar-la:",
+      "text2": "Salutacions,"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "တောင်းဆိုမှုမှားယွင်းနေပါသည်။",
+    "subtitle": "ဝမ်းနည်းပါတယ်, မှားယွင်းမှုတစ်ခုဖြစ်ပွားခဲ့သည်။",
+    "status": "အခြေအနေ:",
+    "message": "မက်ဆေ့ခ်ျ:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} account activation",
+      "greeting": "Dear {0}",
+      "text1": "Your {baseName} account has been created, please click on the URL below to activate it:",
+      "text2": "Regards,"
+    },
+    "signature": "{baseName} Team.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "{baseName} password reset",
+      "greeting": "Dear {0}",
+      "text1": "For your {baseName} account a password reset was requested, please click on the URL below to reset it:",
+      "text2": "Regards,"
+    }
+  }
+}

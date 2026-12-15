@@ -516,7 +516,8 @@ ${comment}
     const defaultVariablesValues: Record<string, string> = {};
     fields.forEach(field => {
       const { fieldType, fieldName } = field;
-      if (fieldType === TYPE_BOOLEAN) {
+      // A Boolean the form doesn't require starts not informed.
+      if (fieldType === TYPE_BOOLEAN && !field.clientFormOptionalBoolean) {
         defaultVariablesValues[fieldName] = `${fieldName}: false,`;
       }
     });

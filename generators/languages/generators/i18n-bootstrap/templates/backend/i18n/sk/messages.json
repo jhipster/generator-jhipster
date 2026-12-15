@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Vaša požiadavka nemôže byť spracovaná",
+    "subtitle": "Ospravedlňujeme sa, vyskytla sa chyba.",
+    "status": "Stav:",
+    "message": "Správa:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} aktivácia účtu",
+      "greeting": "Vážený/á {0}",
+      "text1": "Váš {baseName} účet bol vytvorený, prosím kliknite na nižšie uvedenú adresu URL na jeho aktivovanie:",
+      "text2": "S pozdravom,"
+    },
+    "signature": "Tím {baseName}.",
+    "creation": {
+      "text1": "Váš {baseName} účet bol vytvorený, pre prístup k nemu použite prosím nižšie uvedenú adresu URL:"
+    },
+    "reset": {
+      "title": "{baseName} obnovenie hesla",
+      "greeting": "Vážený/á {0}",
+      "text1": "Bolo požiadané o obnovenie hesla pre vaše konto {baseName}, na resetovanie prosím použite adresu URL uvedenú nižšie:",
+      "text2": "S pozdravom,"
+    }
+  }
+}

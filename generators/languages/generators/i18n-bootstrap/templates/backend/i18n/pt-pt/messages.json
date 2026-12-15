@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "O seu pedido não pode ser processado",
+    "subtitle": "Desculpe, ocorreu um erro.",
+    "status": "Estado:",
+    "message": "Mensagem:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} ativação",
+      "greeting": "Caro {0}",
+      "text1": "A sua conta {baseName} foi criada, por favor clique na ligação abaixo para ativar:",
+      "text2": "Atenciosamente,"
+    },
+    "signature": "Equipe {baseName}.",
+    "creation": {
+      "text1": "A sua conta {baseName} foi criada, clique na ligação abaixo para acessá-la:"
+    },
+    "reset": {
+      "title": "A palavra-passe da aplicação {baseName} foi redefinida",
+      "greeting": "Caro {0}",
+      "text1": "Foi solicitada a recuperação da palavra-passe da sua conta {baseName}. Por favor clique na ligação abaixo para alterá-la:",
+      "text2": "Atenciosamente,"
+    }
+  }
+}

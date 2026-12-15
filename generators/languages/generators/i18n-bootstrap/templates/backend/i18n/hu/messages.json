@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "A kérése nem hajtható végre",
+    "subtitle": "Elnézést, hiba történt",
+    "status": "Státusz:",
+    "message": "Üzenet:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} hozzáférés aktiválása.",
+      "greeting": "Tisztelt {0}",
+      "text1": "Az Ön {baseName} hozzáférése elkészült, kérjük kattintson az alább található linkre az aktiváláshoz.",
+      "text2": "Üdvözlettel,"
+    },
+    "signature": "{baseName} csapat.",
+    "creation": {
+      "text1": "Az Ön {baseName} hozzáférése elkészült, kérjük kattintson az alább található linkre a belépéshez:"
+    },
+    "reset": {
+      "title": "{baseName} jelszó visszaállítás",
+      "greeting": "Tisztelt {0}",
+      "text1": "Az Ön {baseName} fiókjához jelszó-visszaállítót kértek, kérjük kattintson az alábbi linkre, hogy a jelszavát visszaállíthassa :",
+      "text2": "Üdvözlettel,"
+    }
+  }
+}

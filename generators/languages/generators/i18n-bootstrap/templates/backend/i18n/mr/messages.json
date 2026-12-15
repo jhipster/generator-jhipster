@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "आपल्या विनंतीवर प्रक्रिया करणे शक्य नाही",
+    "subtitle": "क्षमस्व, एक त्रुटी आली.",
+    "status": "स्थिती:",
+    "message": "संदेश:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} खाते सक्रिय",
+      "greeting": "प्रिय  {0}",
+      "text1": "आपले  {baseName} खाते तयार केले गेले आहे, ते सक्रिय करण्यासाठी कृपया खालील URL वर क्लिक:",
+      "text2": "विनम्र,"
+    },
+    "signature": "{baseName} कार्यसंघ.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "{baseName} संकेतशब्द रिसेट",
+      "greeting": "प्रिय  {0}",
+      "text1": "तुमच्या  {baseName} खाते संकेतशब्द रीसेट करण्याची विनंती केली आहे, तो रीसेट करण्यासाठी खालील URL वर क्लिक करा:",
+      "text2": "विनम्र,"
+    }
+  }
+}

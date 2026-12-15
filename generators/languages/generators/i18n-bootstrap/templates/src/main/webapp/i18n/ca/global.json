@@ -107,6 +107,11 @@
     "delete": {
       "title": "Confirma eliminació"
     },
+    "boolean": {
+      "null": "No informat",
+      "false": "No",
+      "true": "Sí"
+    },
     "validation": {
       "required": "Aquest camp és obligatori.",
       "minlength": "Aquest camp ha de tenir, com a mínim {{min}} caràcters.",

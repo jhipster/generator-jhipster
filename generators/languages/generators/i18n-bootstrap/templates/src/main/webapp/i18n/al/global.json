@@ -107,6 +107,11 @@
     "delete": {
       "title": "Konfirmoni veprimin e fshirjes"
     },
+    "boolean": {
+      "null": "Pa informuar",
+      "false": "Jo",
+      "true": "Po"
+    },
     "validation": {
       "required": "Fusha është e domosdoshme.",
       "minlength": "Kjo fushë duhet të jetë të paktën {{ min }} gërma.",
