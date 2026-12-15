@@ -374,12 +374,12 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         const sampleFields = entity.fields
           .filter(field => !field.id && !isContentTypeField(field) && sampleGroup(field) !== -1)
           .toSorted((a, b) => sampleGroup(a) - sampleGroup(b));
-        // A date is written as its ISO 8601 text, a BigDecimal with the two decimals of its column, a Float or a Double without
-        // the error of the binary floating point.
+        // A date is written as its ISO 8601 text, a BigDecimal with the two decimals of its column, a Float or a Double as it is
+        // drawn: rounding it may take it out of the range of the field.
         const testValue = (field: TestField, value: unknown): TestValue | undefined => {
           if (value instanceof Date) return value.toISOString();
           if (typeof value !== 'number' || Number.isInteger(value)) return value as TestValue | undefined;
-          return Number(field.fieldTypeBigDecimal ? value.toFixed(2) : value.toPrecision(15));
+          return field.fieldTypeBigDecimal ? Number(value.toFixed(2)) : value;
         };
         // The values of a field do not repeat, but for a field with fewer values than the test needs, like an enum of a
         // single value, whose samples repeat.
@@ -408,7 +408,8 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
             if (distinctValues.length < values.length) {
               const step = field.fieldTypeInteger || field.fieldTypeLong ? 1 : 0.01;
               [sample, updated = sample] = distinctValues;
-              smaller = testValue(field, sample - step);
+              // Without the error of the binary floating point.
+              smaller = testValue(field, Number((sample - step).toPrecision(15)));
             }
           }
           mutateDefaults(field, {

@@ -117,6 +117,38 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a Double of a range of thousandths of a large number', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Measure',
+          changelogDate: '20220129025419',
+          fields: [
+            {
+              fieldName: 'weight',
+              fieldType: 'Double',
+              fieldValidateRules: ['min', 'max'],
+              fieldValidateRulesMin: 1000000000000.001,
+              fieldValidateRulesMax: 1000000000000.009,
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should test the resource with values of the range', () => {
+      const weight = runResult.entities!.Measure.fields!.find(field => field.fieldName === 'weight') as {
+        sbTestDefaultValue?: string;
+        sbTestUpdatedValue?: string;
+      };
+      const values = [weight.sbTestDefaultValue, weight.sbTestUpdatedValue];
+      for (const value of values) {
+        expect(value).toMatch(/^1000000000000\.00[1-9]D$/);
+      }
+      expect(new Set(values).size).toBe(2);
+    });
+  });
+
   describe('with a field of a pattern of two values', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
