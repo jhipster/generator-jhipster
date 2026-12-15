@@ -30,10 +30,20 @@ export type MessagesPropertiesLine = {
   separated: boolean;
   /** The comment of the section the line starts. */
   heading?: string;
+  /** The key, escaped for a properties file. */
   key: string;
   /** The value, escaped for a properties file. */
   value: string;
 };
+
+/** Escapes the backslashes and the line breaks, which a properties file reads as an escape and as the end of the line. */
+const escapeValue = (value: string): string => value.replaceAll('\\', '\\\\').replaceAll('\r', '\\r').replaceAll('\n', '\\n');
+
+/** Escapes a key too for the characters that end a key, and for the ones that start a comment. */
+const escapeKey = (key: string): string =>
+  escapeValue(key)
+    .replaceAll(/[ \t\f:=]/g, String.raw`\$&`)
+    .replace(/^[#!]/, String.raw`\$&`);
 
 const flatten = (translation: Record<string, any>, prefix = ''): [string, string][] =>
   Object.entries(translation).flatMap(([key, value]) =>
@@ -55,8 +65,8 @@ export const getMessagesPropertiesLines = (translation: Record<string, any>): Me
     return {
       separated: starts && index > 0,
       heading: starts ? prefix[1] : undefined,
-      key,
-      value: value.replaceAll('\\', '\\\\').replaceAll('\n', '\\n'),
+      key: escapeKey(key),
+      value: escapeValue(value),
     };
   });
 };

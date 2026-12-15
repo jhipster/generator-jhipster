@@ -45,4 +45,21 @@ describe('getMessagesPropertiesLines', () => {
   it('should escape the backslash and the line break of a value, and keep the placeholders and the quotes', () => {
     expect(getMessagesPropertiesLines({ error: { title: "C:\\path\nnext {0} l'app" } })[0].value).toBe("C:\\\\path\\nnext {0} l'app");
   });
+
+  it('should escape the carriage return of a value', () => {
+    expect(getMessagesPropertiesLines({ error: { title: 'one\r\ntwo\rthree' } })[0].value).toBe(String.raw`one\r\ntwo\rthree`);
+  });
+
+  it('should escape the characters of a key that end it, and keep the dots', () => {
+    expect(getMessagesPropertiesLines({ error: { 'a:b=c d\\e\tf\fg\nh\ri': 'text' } })[0].key).toBe(
+      'error.a\\:b\\=c\\ d\\\\e\\\tf\\\fg\\nh\\ri',
+    );
+  });
+
+  it('should escape the character of a comment at the start of a key only', () => {
+    expect(getMessagesPropertiesLines({ '#one#': 'text', '!two!': 'text' }).map(({ key }) => key)).toEqual([
+      String.raw`\#one#`,
+      String.raw`\!two!`,
+    ]);
+  });
 });
