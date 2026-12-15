@@ -141,6 +141,36 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with blobs of a limited size', () => {
+    before(async () => {
+      const limits = {
+        fieldType: 'Blob',
+        fieldValidateRules: ['minbytes', 'maxbytes'] as ('minbytes' | 'maxbytes')[],
+        fieldValidateRulesMinbytes: 5,
+        fieldValidateRulesMaxbytes: 10,
+      };
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          fields: [
+            { fieldName: 'cover', ...limits },
+            { fieldName: 'stamp', ...limits, options: { readonly: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should expect the REST API to reject the sizes out of the limits, but for a readonly blob, which it ignores', () => {
+      const rejectedSizes = Object.fromEntries(
+        runResult
+          .entities!.Book.fields!.filter(field => ['cover', 'stamp'].includes(field.fieldName))
+          .map(field => [field.fieldName, (field as { sbTestRejectedBlobSizes?: number[] }).sbTestRejectedBlobSizes]),
+      );
+      expect(rejectedSizes).toEqual({ cover: [4, 11], stamp: [] });
+    });
+  });
+
   describe('with a required readonly field', () => {
     const runWithRequiredReadonly = (options: Record<string, unknown> = {}, entity: Record<string, unknown> = {}) =>
       helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [

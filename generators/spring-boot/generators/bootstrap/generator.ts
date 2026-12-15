@@ -446,9 +446,11 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           mutateDefaults(field, {
             sbTestDefaultValue: sample,
             sbTestUpdatedValue: updated,
-            // The byte arrays are validated by their size, a ByteBuffer is not.
+            // The byte arrays are validated by their size, a ByteBuffer is not, nor a readonly field, whose value the REST API ignores.
             sbTestRejectedBlobSizes:
-              field.fieldTypeBytes ? [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])] : [],
+              field.fieldTypeBytes && !field.restAccessReadOnly ?
+                [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])]
+              : [],
           });
         }
 
