@@ -4044,6 +4044,7 @@ exports[`generator - spring-boot:bootstrap bootstrapping default config should p
         "relationshipEagerLoad": false,
         "relationshipFieldName": "authority",
         "relationshipFieldNamePlural": "authorities",
+        "relationshipFieldNameSingular": "authority",
         "relationshipIgnoreBackReference": true,
         "relationshipLeftSide": false,
         "relationshipManyToMany": true,

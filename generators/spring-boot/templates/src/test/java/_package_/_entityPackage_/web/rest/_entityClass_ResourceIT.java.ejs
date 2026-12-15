@@ -1700,6 +1700,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     }
   <%_ } _%>
   <%_ for (const relationship of filterTestableRelationships) { _%>
+    <%_ const relatedVariable = relationship.collection ? relationship.relationshipFieldNameSingular : relationship.relationshipFieldName; _%>
 
     @Test<%- transactionalAnnotation %>
     void getAll<%- entityClassPlural %>By<%- relationship.relationshipNameCapitalized %>IsEqualToSomething() <%- reactive ? '' : 'throws Exception ' %>{
@@ -1707,51 +1708,51 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ const existingRelated = (relationship.relationshipValidate && relationship.relationshipOneToOne) || relationship.id; _%>
     <%_ if (existingRelated) { _%>
         // Get already existing entity
-        <%- relationship.otherEntity.persistClass %> <%- relationship.relationshipFieldName %> = <%- persistInstance %>.<%- relationship.propertySupplierName %>();
+        <%- relationship.otherEntity.persistClass %> <%- relatedVariable %> = <%- persistInstance %>.<%- relationship.propertySupplierName %>();
     <%_ } else { _%>
       <%_ if (databaseTypeSql && !reactive) { _%>
-        <%- relationship.otherEntity.persistClass %> <%- relationship.relationshipFieldName %>;
+        <%- relationship.otherEntity.persistClass %> <%- relatedVariable %>;
         if (TestUtil.findAll(em, <%- relationship.otherEntity.persistClass %>.class).isEmpty()) {
             <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
-            <%- relationship.relationshipFieldName %> = <%- createEntityPrefix %><%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
+            <%- relatedVariable %> = <%- createEntityPrefix %><%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
         } else {
-            <%- relationship.relationshipFieldName %> = TestUtil.findAll(em, <%- relationship.otherEntity.persistClass %>.class).getFirst();
+            <%- relatedVariable %> = TestUtil.findAll(em, <%- relationship.otherEntity.persistClass %>.class).getFirst();
         }
       <%_ } else { _%>
-        <%- relationship.otherEntity.persistClass %> <%- relationship.relationshipFieldName %> = <%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
+        <%- relationship.otherEntity.persistClass %> <%- relatedVariable %> = <%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
       <%_ } _%>
       <%_ if (reactive) { _%>
-        <%- relationship.otherEntity.builtInUser ? 'user' : relationship.otherEntity.persistInstance %>Repository.<%- saveMethod %>(<%- relationship.relationshipFieldName %>)<%- callBlock %>;
+        <%- relationship.otherEntity.builtInUser ? 'user' : relationship.otherEntity.persistInstance %>Repository.<%- saveMethod %>(<%- relatedVariable %>)<%- callBlock %>;
       <%_ } else { _%>
-        em.persist(<%- relationship.relationshipFieldName %>);
+        em.persist(<%- relatedVariable %>);
         em.flush();
       <%_ } _%>
       <%_ if (!reactive && (relationship.relationshipManyToMany || relationship.relationshipOneToMany)) { _%>
-        <%- persistInstance %>.add<%- relationship.relationshipNameCapitalized %>(<%- relationship.relationshipFieldName %>);
+        <%- persistInstance %>.add<%- relationship.relationshipNameCapitalized %>(<%- relatedVariable %>);
       <%_ } else if (reactive) { _%>
-        <%- relationship.otherEntity.primaryKey.type %> <%- relationship.relationshipFieldName %>Id = <%- relationship.relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.propertySupplierName %>();
-        <%- persistInstance %>.<%- relationship.propertyConsumerName %>Id(<%- relationship.relationshipFieldName %>Id);
+        <%- relationship.otherEntity.primaryKey.type %> <%- relatedVariable %>Id = <%- relatedVariable %>.<%- relationship.otherEntity.primaryKey.propertySupplierName %>();
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>Id(<%- relatedVariable %>Id);
         inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
       <%_ } else { _%>
-        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(<%- relationship.relationshipFieldName %>);
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(<%- relatedVariable %>);
         <%_ if (!relationship.ownerSide) { _%>
-        <%- relationship.relationshipFieldName %>.<%- relationship.otherRelationship.propertyConsumerName %>(<%- persistInstance %>);
+        <%- relatedVariable %>.<%- relationship.otherRelationship.propertyConsumerName %>(<%- persistInstance %>);
         <%_ } _%>
       <%_ } _%>
     <%_ } _%>
     <%_ if (!reactive) { _%>
         <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
-        <%- relationship.otherEntity.primaryKey.type %> <%- relationship.relationshipFieldName %>Id = <%- relationship.relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.propertySupplierName %>();
+        <%- relationship.otherEntity.primaryKey.type %> <%- relatedVariable %>Id = <%- relatedVariable %>.<%- relationship.otherEntity.primaryKey.propertySupplierName %>();
     <%_ } else if (existingRelated) { _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
-        <%- relationship.otherEntity.primaryKey.type %> <%- relationship.relationshipFieldName %>Id = <%- relationship.relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.propertySupplierName %>();
+        <%- relationship.otherEntity.primaryKey.type %> <%- relatedVariable %>Id = <%- relatedVariable %>.<%- relationship.otherEntity.primaryKey.propertySupplierName %>();
     <%_ } _%>
-        // Get all the <%- entityInstance %>List where <%- relationship.relationshipFieldName %> equals to <%- relationship.relationshipFieldName %>Id
-        default<%- entityClass %>ShouldBeFound("<%- relationship.relationshipFieldName %>Id.equals", <%- relationship.relationshipFieldName %>Id);
+        // Get all the <%- entityInstance %>List where <%- relationship.relationshipFieldName %> equals to <%- relatedVariable %>Id
+        default<%- entityClass %>ShouldBeFound("<%- relationship.relationshipFieldName %>Id.equals", <%- relatedVariable %>Id);
 
     <%_ const initInvalidPrimaryKey = {
           String: '"invalid-id"',
-          Long: `(${relationship.relationshipFieldName}Id + 1)`,
+          Long: `(${relatedVariable}Id + 1)`,
           UUID: 'UUID.randomUUID()',
         }[relationship.otherEntity.primaryKey.type];
     _%>

@@ -17,9 +17,12 @@
  * limitations under the License.
  */
 
+import pluralizeLibrary from 'pluralize';
+
 import type { DerivedBooleanPropertiesOf, DerivedProperty } from '../../lib/command/types.ts';
 import { BlobTypes, type FieldType, fieldTypesValues } from '../../lib/jhipster/field-types.ts';
 import { type ValidationType, validationTypes } from '../../lib/jhipster/index.ts';
+import { isReservedFieldName } from '../../lib/jhipster/reserved-keywords.ts';
 import type { Entity as BaseEntity } from '../../lib/jhipster/types/entity.ts';
 import type { Field as BaseField } from '../../lib/jhipster/types/field.ts';
 import type { Relationship as BaseRelationship } from '../../lib/jhipster/types/relationship.ts';
@@ -232,6 +235,8 @@ type BaseApplicationAddedRelationshipProperties = DerivedBooleanPropertiesOf<
 
     relationshipFieldName: string;
     relationshipFieldNamePlural: string;
+    /** Names a variable with an item of the collection, like the one of a loop or the one added to it: `tag` for `tags`. */
+    relationshipFieldNameSingular: string;
     relationshipNamePlural: string;
     relationshipNameHumanized: string;
 
@@ -264,6 +269,12 @@ export const mutateRelationship = {
 
   relationshipFieldName: ({ relationshipName }) => lowerFirst(relationshipName),
   relationshipFieldNamePlural: ({ relationshipFieldName }) => pluralize(relationshipFieldName, { force: true }),
+  relationshipFieldNameSingular({ relationshipFieldName }) {
+    // The singular of `s` is empty.
+    const singular = pluralizeLibrary.singular(relationshipFieldName) || relationshipFieldName;
+    // The name of a variable: the one of `classes` can't be `class`.
+    return isReservedFieldName(singular) ? `${singular}_` : singular;
+  },
   relationshipNamePlural: ({ relationshipName }) => pluralize(relationshipName, { force: true }),
   relationshipNameCapitalized: ({ relationshipName }) => upperFirst(relationshipName),
   relationshipNameHumanized: ({ relationshipName }) => startCase(relationshipName),

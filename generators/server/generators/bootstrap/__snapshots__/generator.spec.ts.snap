@@ -4045,6 +4045,7 @@ exports[`generator - server:bootstrap bootstrapping default config should prepar
         "relationshipEagerLoad": false,
         "relationshipFieldName": "authority",
         "relationshipFieldNamePlural": "authorities",
+        "relationshipFieldNameSingular": "authority",
         "relationshipIgnoreBackReference": true,
         "relationshipLeftSide": false,
         "relationshipManyToMany": true,

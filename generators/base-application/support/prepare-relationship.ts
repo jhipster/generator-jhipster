@@ -102,6 +102,11 @@ export default function prepareRelationship(
     );
   }
 
+  if (relationship.relationshipFieldNameSingular === lowerFirst(entityName)) {
+    // An item named after the entity would hide it: `job of job.jobs`.
+    relationship.relationshipFieldNameSingular = relationship.relationshipFieldName;
+  }
+
   if (typeof relationship.relationshipValidateRules === 'string') {
     // JDL stores the validation rules as a string, entity prompts as a list
     relationship.relationshipValidateRules = [relationship.relationshipValidateRules];

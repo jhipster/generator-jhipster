@@ -59,6 +59,27 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with relationships named in the plural', () => {
+    before(async () => {
+      const relationship = { otherEntityName: 'job', relationshipType: 'many-to-many', relationshipSide: 'left' };
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Employee', fields: [], relationships: [{ ...relationship, relationshipName: 'jobs' }] } as any,
+          { name: 'Job', fields: [], relationships: [{ ...relationship, relationshipName: 'jobs' }] } as any,
+        ])
+        .withSkipWritingPriorities();
+    });
+
+    it('should prepare the singular name of an item', () => {
+      expect(result.entities!.Employee.relationships![0]).toMatchObject({ relationshipFieldNameSingular: 'job' });
+    });
+
+    it('should keep the name of the relationship when its singular is the entity itself', () => {
+      expect(result.entities!.Job.relationships![0]).toMatchObject({ relationshipFieldNameSingular: 'jobs' });
+    });
+  });
+
   describe('with an entity written by an older version', () => {
     before(async () => {
       await helpers

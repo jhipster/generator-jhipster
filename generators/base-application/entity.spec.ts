@@ -61,3 +61,24 @@ describe('mutateField fake data range', () => {
     });
   }
 });
+
+describe('mutateRelationship relationshipFieldNameSingular', () => {
+  const singularOf = (relationshipName: string) => {
+    const data: Record<string, any> = { relationshipName, relationshipType: 'many-to-many' };
+    mutateData(data, entityData.mutateRelationship);
+    return data.relationshipFieldNameSingular;
+  };
+
+  it('should be the singular of the relationship', () => {
+    expect(singularOf('jobs')).toBe('job');
+    expect(singularOf('Tag')).toBe('tag');
+  });
+
+  it('should add an underscore to a reserved word', () => {
+    expect(singularOf('classes')).toBe('class_');
+  });
+
+  it('should keep the name when its singular is empty', () => {
+    expect(singularOf('s')).toBe('s');
+  });
+});

@@ -78,15 +78,15 @@
         </dd>
 <%_ } _%>
 <%_ for (const relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
-  <%_ const { persistableRelationship, relationshipFieldName, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
+  <%_ const { persistableRelationship, relationshipFieldName, relationshipFieldNameSingular, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
 
         <dt><span>__jhiTranslateTag__('<%- relationship.propertyTranslationKey %>')</span></dt>
         <dd>
             <ul class="list-unstyled">
-            @for (<%- relationshipFieldName %> of <%- entityInstance %>Ref.<%- relationship.propertyName %>; track $index) {
+            @for (<%- relationshipFieldNameSingular %> of <%- entityInstance %>Ref.<%- relationship.propertyName %>; track $index) {
                 <li>
-                    <span class="badge bg-info">{{ <%- relationshipFieldName %> }}</span>
+                    <span class="badge bg-info">{{ <%- relationshipFieldNameSingular %> }}</span>
                 </li>
             }
             </ul>
@@ -96,9 +96,9 @@
         <dd>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-        @for (<%- relationshipFieldName %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
+        @for (<%- relationshipFieldNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
           <span>
-            {{ <%- relationshipFieldName %>.<%- otherEntityField %> }}{{ last ? '' : ', ' }}
+            {{ <%- relationshipFieldNameSingular %>.<%- otherEntityField %> }}{{ last ? '' : ', ' }}
           </span>
         }
       <%_ } else { _%>
@@ -106,9 +106,9 @@
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-        @for (<%- relationshipFieldName %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
+        @for (<%- relationshipFieldNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
           <span>
-            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${relationshipFieldName}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- relationshipFieldName %>.<%- otherEntityField %> }}</a>{{ last ? '' : ', ' }}
+            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${relationshipFieldNameSingular}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- relationshipFieldNameSingular %>.<%- otherEntityField %> }}</a>{{ last ? '' : ', ' }}
           </span>
         }
       <%_ } else { _%>

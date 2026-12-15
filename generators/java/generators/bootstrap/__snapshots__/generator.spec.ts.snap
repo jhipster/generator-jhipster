@@ -4044,6 +4044,7 @@ exports[`generator - java:bootstrap bootstrapping default config should prepare 
         "relationshipEagerLoad": false,
         "relationshipFieldName": "authority",
         "relationshipFieldNamePlural": "authorities",
+        "relationshipFieldNameSingular": "authority",
         "relationshipIgnoreBackReference": true,
         "relationshipLeftSide": false,
         "relationshipManyToMany": true,

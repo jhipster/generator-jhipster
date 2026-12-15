@@ -81,6 +81,7 @@ exports[`mutation object test expects mutateRelationship to match snapshot 1`] =
   "propertyNameCapitalized": "RelationshipName",
   "relationshipFieldName": "relationshipName",
   "relationshipFieldNamePlural": "relationshipNames",
+  "relationshipFieldNameSingular": "relationshipName",
   "relationshipLeftSide": false,
   "relationshipManyToMany": false,
   "relationshipManyToOne": false,
