@@ -39,6 +39,11 @@ type ClientAddedFieldProperties = {
   restDomainNullable?: boolean;
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
+  /**
+   * How the update form keeps a readonly field, but the id, from being changed: 'readonly' for an input of text, a
+   * number, a date or a time, 'disabled' for a checkbox, a select or a file, which ignore readonly.
+   */
+  clientFormReadOnly?: 'readonly' | 'disabled';
 };
 
 const htmlInputTypeForTsType: Record<string, string> = {
@@ -61,6 +66,13 @@ export const mutateField = {
       return 'hidden';
     }
     return htmlInputTypeForTsType[tsType] ?? 'text';
+  },
+  clientFormReadOnly: field => {
+    const { readonly, id, htmlInputType, clientConstantsAsValues } = field;
+    if (!readonly || id) {
+      return undefined;
+    }
+    return clientConstantsAsValues || ['checkbox', 'select', 'hidden'].includes(htmlInputType) ? 'disabled' : 'readonly';
   },
 
   // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),

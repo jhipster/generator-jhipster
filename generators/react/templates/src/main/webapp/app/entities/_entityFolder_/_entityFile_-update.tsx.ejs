@@ -260,6 +260,9 @@ export const <%- entityReactName %>Update = () => {
             name="<%- fieldName %>"
             data-cy="<%- fieldName %>"
             {...serverErrorProps('<%- fieldName %>')}
+  <%_ if (field.clientFormReadOnly) { _%>
+            <%- field.clientFormReadOnly === 'readonly' ? 'readOnly' : 'disabled' %>
+  <%_ } _%>
   <%_ if (field.clientConstantsAsValues) { _%>
     <%_ if (userProvidedPrimaryKey && field.id) { _%>
             disabled={!isNew}

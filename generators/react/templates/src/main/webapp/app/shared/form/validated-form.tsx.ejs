@@ -213,11 +213,13 @@ export const ValidatedBlobField = ({
                 {contentType}, {byteSize(blob)}
               </span>
             </Col>
-            <Col md="1">
-              <Button variant="danger" size="sm" onClick={() => setBlob(undefined, undefined)}>
-                <strong>&nbsp;x&nbsp;</strong>
-              </Button>
-            </Col>
+            {attributes.disabled ? null : (
+              <Col md="1">
+                <Button variant="danger" size="sm" onClick={() => setBlob(undefined, undefined)}>
+                  <strong>&nbsp;x&nbsp;</strong>
+                </Button>
+              </Col>
+            )}
           </Row>
         </div>
       ) : null}

@@ -1746,6 +1746,20 @@ describe("UserManagement Form Service", () => {
         ).toEqual([]);
         expect(form().valid()).toBe(true);
       });
+
+      it("should keep the readonly fields from being changed", () => {
+        const form = TestBed.runInInjectionContext(() =>
+          service.createUserManagementForm(
+            signal(service.createUserManagementFormModel()),
+          ),
+        );
+
+        expect(form.id().readonly()).toBe(true);
+        expect(form.createdBy().readonly()).toBe(true);
+        expect(form.createdDate().readonly()).toBe(true);
+        expect(form.lastModifiedBy().readonly()).toBe(true);
+        expect(form.lastModifiedDate().readonly()).toBe(true);
+      });
     });
 
     describe("getUserManagement", () => {

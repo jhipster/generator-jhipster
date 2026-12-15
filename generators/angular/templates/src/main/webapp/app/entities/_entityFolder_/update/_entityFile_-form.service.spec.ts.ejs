@@ -194,6 +194,17 @@ describe('<%- entityAngularName %> Form Service', () => {
   <%_ } _%>
       });
 <%_ } _%>
+<%_ const readOnlyFields = fields.filter(field => field.clientFormReadOnly); _%>
+<%_ if (readOnlyFields.length > 0) { _%>
+
+      it('should keep the readonly fields from being changed', () => {
+        const form = TestBed.runInInjectionContext(() => service.create<%- entityAngularName %>Form(signal(service.create<%- entityAngularName %>FormModel())<%- editableId ? ', signal(false)' : '' %>));
+
+  <%_ for (const field of readOnlyFields) { _%>
+        expect(form.<%- field.fieldName %>().<%- field.clientFormReadOnly %>()).toBe(true);
+  <%_ } _%>
+      });
+<%_ } _%>
     });
 
     describe('get<%- entityAngularName %>', () => {

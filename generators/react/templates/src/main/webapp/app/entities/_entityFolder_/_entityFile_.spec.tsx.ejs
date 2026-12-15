@@ -555,6 +555,18 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(axios.put).toHaveBeenCalledWith(`${apiUrl}/${sample.<%- primaryKeyName %>}`, expect.anything()));
       await waitFor(() => expect(heading()).not.toBeNull());
     });
+  <%_ const readOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly); _%>
+  <%_ if (readOnlyFields.length > 0) { _%>
+
+    it('should keep the readonly fields from being changed', async () => {
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+
+    <%_ for (const field of readOnlyFields) { _%>
+      expect(container.querySelector('[data-cy="<%- field.fieldName %>"]')?.hasAttribute('<%- field.clientFormReadOnly %>')).toBe(true);
+    <%_ } _%>
+    });
+  <%_ } _%>
   <%_ if (paginationInfiniteScroll) { _%>
 
     it('should load the list once, by its first page, after an update', async () => {
