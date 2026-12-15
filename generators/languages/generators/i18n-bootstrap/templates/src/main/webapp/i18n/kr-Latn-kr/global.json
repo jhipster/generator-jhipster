@@ -107,6 +107,11 @@
     "delete": {
       "title": "Óshiriw ámelin tastıyıqlań"
     },
+    "boolean": {
+      "null": "Miipryeok",
+      "false": "Aniyo",
+      "true": "Ye"
+    },
     "validation": {
       "required": "Toltırıw zárúr",
       "minlength": "Keminde {{min}} bolsın.",

@@ -30,8 +30,19 @@
                 <% if (field.fieldTypeBinary && !field.blobContentTypeText || field.fieldValidate) { %>@let <%- fieldName %>Ref = editForm.<%- fieldName %>();<% } %>
   <%_ const documentationTooltip = enableTranslation ? ` [ngbTooltip]="'${i18nKeyPrefix}.help.${fieldName}' | translate"` : ` ngbTooltip="${field.documentation}"`; _%>
   <%_ const labelTooltip = field.documentation ? documentationTooltip : ''; _%>
-                <div class="mb-3<%- field.fieldTypeBoolean ? ' form-check' : '' %>">
-  <%_ if (field.fieldTypeBoolean) { _%>
+                <div class="mb-3<%- field.fieldTypeBoolean && !field.clientFormOptionalBoolean ? ' form-check' : '' %>">
+  <%_ if (field.clientFormOptionalBoolean) { _%>
+                    <fieldset>
+                        <legend class="form-label fs-6"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</legend>
+    <%_ for (const option of ['null', 'false', 'true']) { _%>
+                        <div class="form-check form-check-inline">
+                            <input type="radio" class="form-check-input" name="<%- fieldName %>" id="field_<%- fieldName %>_<%- option %>" data-cy="<%- fieldName %>-<%- option %>"
+                                   [checked]="editForm.<%- fieldName %>().value() === <%- option %>" (change)="editForm.<%- fieldName %>().value.set(<%- option %>)"/>
+                            <label class="form-check-label" for="field_<%- fieldName %>_<%- option %>">__jhiTranslateTag__('entity.boolean.<%- option %>')</label>
+                        </div>
+    <%_ } _%>
+                    </fieldset>
+  <%_ } else if (field.fieldTypeBoolean) { _%>
                     <input type="<%- field.htmlInputType %>" class="form-check-input" id="field_<%- fieldName %>"
                            data-cy="<%- fieldName %>" [formField]="editForm.<%- fieldName %>"/>
                     <label class="form-check-label" for="field_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>

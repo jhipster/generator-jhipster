@@ -107,6 +107,11 @@
     "delete": {
       "title": "Löschen bestätigen"
     },
+    "boolean": {
+      "null": "Nicht angegeben",
+      "false": "Nein",
+      "true": "Ja"
+    },
     "validation": {
       "required": "Dieses Feld wird benötigt.",
       "minlength": "Dieses Feld muss mind. {{min}} Zeichen lang sein.",

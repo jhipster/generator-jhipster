@@ -37,6 +37,11 @@ type ClientAddedFieldProperties = {
   restDomainType?: string;
   /** Whether the JSON value of the field in the REST API is null when the database has no value. */
   restDomainNullable?: boolean;
+  /**
+   * A Boolean the form doesn't require: three radio buttons, not informed (null), no and yes, instead of a checkbox.
+   * The built-in fields, like the activated of the user, keep their checkbox.
+   */
+  clientFormOptionalBoolean?: boolean;
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
 };
@@ -62,6 +67,8 @@ export const mutateField = {
     }
     return htmlInputTypeForTsType[tsType] ?? 'text';
   },
+  clientFormOptionalBoolean: ({ fieldTypeBoolean, fieldValidationRequired, id, builtIn }) =>
+    fieldTypeBoolean && !fieldValidationRequired && !id && !builtIn,
 
   // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedFieldProperties>;

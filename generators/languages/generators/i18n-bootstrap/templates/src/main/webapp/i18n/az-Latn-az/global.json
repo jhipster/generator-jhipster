@@ -107,6 +107,11 @@
     "delete": {
       "title": "Silmək istədiyinizdən Əminsiniz?"
     },
+    "boolean": {
+      "null": "Göstərilməyib",
+      "false": "Xeyr",
+      "true": "Bəli"
+    },
     "validation": {
       "required": "Bu məlumat məcburidir.",
       "minlength": "Bu məlumat ən az {{min}} hərfdən ibarət ola bilər.",

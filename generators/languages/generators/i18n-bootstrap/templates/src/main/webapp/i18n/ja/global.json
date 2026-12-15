@@ -107,6 +107,11 @@
     "delete": {
       "title": "削除の確認"
     },
+    "boolean": {
+      "null": "未設定",
+      "false": "いいえ",
+      "true": "はい"
+    },
     "validation": {
       "required": "このフィールドを入力してください。",
       "minlength": "このフィールドは{{min}}文字以上で入力してください。",

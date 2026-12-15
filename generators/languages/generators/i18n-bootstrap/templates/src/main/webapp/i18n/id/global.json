@@ -107,6 +107,11 @@
     "delete": {
       "title": "Konfirmasi proses penghapusan"
     },
+    "boolean": {
+      "null": "Tidak diisi",
+      "false": "Tidak",
+      "true": "Ya"
+    },
     "validation": {
       "required": "Inputan ini diperlukan.",
       "minlength": "Inputan ini diperlukan minimal {{ min }} karakter.",

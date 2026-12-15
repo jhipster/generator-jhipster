@@ -107,6 +107,11 @@
     "delete": {
       "title": "Confirm delete operation"
     },
+    "boolean": {
+      "null": "উল্লেখ করা হয়নি",
+      "false": "না",
+      "true": "হ্যাঁ"
+    },
     "validation": {
       "required": "This field is required.",
       "minlength": "This field is required to be at least {{ min }} characters.",

@@ -107,6 +107,11 @@
     "delete": {
       "title": "Confirmați operația de ștergere"
     },
+    "boolean": {
+      "null": "Neprecizat",
+      "false": "Nu",
+      "true": "Da"
+    },
     "validation": {
       "required": "Acest câmp este necesar.",
       "minlength": "Acest câmp nu poate fi mai scurt de {{min}} caractere.",

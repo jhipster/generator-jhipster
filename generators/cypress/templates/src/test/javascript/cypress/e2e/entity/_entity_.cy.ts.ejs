@@ -306,7 +306,13 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
         fieldValue = typeof fieldValue === 'string' ? fieldValue.replaceAll('\\', '\\\\').replaceAll("'", "\\'") : fieldValue;
     _%>
 
-    <%_ if (field.fieldTypeBoolean) { _%>
+    <%_ if (field.clientFormOptionalBoolean) { _%>
+      <%_ const defaultOption = field.defaultValue === true || field.defaultValue === false ? `${field.defaultValue}` : 'null'; _%>
+      cy.get(`[data-cy="<%- fieldName %>-<%- defaultOption %>"]`).should('be.checked');
+      cy.get(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).check();
+      cy.get(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).should('be.checked');
+
+    <%_ } else if (field.fieldTypeBoolean) { _%>
       <%_ const checkedByDefault = field.fieldTsDefaultValue === 'true' || field.defaultValue === true; _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).should('<%- checkedByDefault ? '' : 'not.' %>be.checked');
       cy.get(`[data-cy="<%- fieldName %>"]`).click();

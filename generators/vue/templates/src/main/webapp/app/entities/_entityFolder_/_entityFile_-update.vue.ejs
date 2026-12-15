@@ -18,8 +18,9 @@ _%>
   <%_ const { fieldName, fieldType, fieldTypeBlobContent, contentTypeFieldName } = field;
       const fieldInputClass = field.fieldTypeBoolean ? 'form-check-input' : 'form-control';
       const translationKey = `${i18nKeyPrefix}.${fieldName}`;
+      const checkbox = field.fieldTypeBoolean && !field.clientFormOptionalBoolean;
   _%>
-          <div class="mb-3<%- field.fieldTypeBoolean ? ' form-check' : '' %>">
+          <div class="mb-3<%- checkbox ? ' form-check' : '' %>">
   <%_ if (!field.fieldTypeBoolean) { _%>
             <label class="form-label" for="<%- entityFileName %>-<%- fieldName %>">{{ t$('<%- translationKey %>') }}</label>
   <%_ } _%>
@@ -27,6 +28,17 @@ _%>
             <select class="form-select" name="<%- fieldName %>" v-model="v$.<%- fieldName %>.$model" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- field.collection ? ` multiple v-if="${entityInstance}.${fieldName} !== undefined"` : '' %>>
               <option v-for="value of <%- fieldName %>Values" :key="value" :value="value">{{ value }}</option>
             </select>
+  <%_ } else if (field.clientFormOptionalBoolean) { _%>
+            <fieldset>
+              <legend class="form-label fs-6">{{ t$('<%- translationKey %>') }}</legend>
+    <%_ for (const option of ['null', 'false', 'true']) { _%>
+              <div class="form-check form-check-inline">
+                <input type="radio" class="form-check-input" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>-<%- option %>" data-cy="<%- fieldName %>-<%- option %>"
+                  :value="<%- option %>" v-model="v$.<%- fieldName %>.$model" @blur="v$.<%- fieldName %>.$touch()" />
+                <label class="form-check-label" for="<%- entityFileName %>-<%- fieldName %>-<%- option %>">{{ t$('entity.boolean.<%- option %>') }}</label>
+              </div>
+    <%_ } _%>
+            </fieldset>
   <%_ } else if (field.fieldIsEnum) { _%>
             <select class="form-select" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()" v-model="v$.<%- fieldName %>.$model" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>" <%- field.fieldValidate === true && field.fieldValidateRules.includes('required') ? ' required' : '' %>>
     <%_ const enumPrefix = `${frontendAppName}.${fieldType}`; _%>
@@ -90,7 +102,7 @@ _%>
       <%_ } _%>
     <%_ } _%>
   <%_ } _%>
-  <%_ if (field.fieldTypeBoolean) { _%>
+  <%_ if (checkbox) { _%>
             <label class="form-check-label" for="<%- entityFileName %>-<%- fieldName %>">{{ t$('<%- translationKey %>') }}</label>
   <%_ } _%>
             <div v-if="v$.<%- fieldName %>.$anyDirty && v$.<%- fieldName %>.$invalid">

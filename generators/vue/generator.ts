@@ -731,10 +731,11 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
   generateEntityClientFieldDefaultValues(fields: ClientField[]): Record<string, string> {
     const defaultVariablesValues: Record<string, string> = {};
     fields.forEach(field => {
-      const { fieldType, fieldName, defaultValue } = field as ClientField & { defaultValue?: unknown };
+      const { fieldType, fieldName, defaultValue, clientFormOptionalBoolean } = field as ClientField & { defaultValue?: unknown };
       if (fieldType === TYPE_BOOLEAN) {
-        // The default value of the field, like the activated of a new user, false otherwise.
-        defaultVariablesValues[fieldName] = `this.${fieldName} = this.${fieldName} ?? ${String(defaultValue) === 'true'};`;
+        // The default value of the field, like the activated of a new user, else false, or not informed (null) when the form doesn't require it.
+        const value = clientFormOptionalBoolean && defaultValue === undefined ? 'null' : String(String(defaultValue) === 'true');
+        defaultVariablesValues[fieldName] = `this.${fieldName} = this.${fieldName} ?? ${value};`;
       }
     });
     return defaultVariablesValues;

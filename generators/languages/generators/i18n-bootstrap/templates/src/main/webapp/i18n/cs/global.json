@@ -107,6 +107,11 @@
     "delete": {
       "title": "Potvrzení odstranení"
     },
+    "boolean": {
+      "null": "Neuvedeno",
+      "false": "Ne",
+      "true": "Ano"
+    },
     "validation": {
       "required": "Toto pole je povinné.",
       "minlength": "Toto pole musí mít alespoň {{ min }} znaků.",

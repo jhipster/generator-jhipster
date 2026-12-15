@@ -20,6 +20,8 @@
 <%_ const timedFields = fields.filter(field => field.fieldTypeTimed); _%>
 <%_ const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient); _%>
 <%_ const emptyValueFields = fields.filter(field => field.angularFormKeepsEmptyValue); _%>
+<%_ const optionalBooleanFields = fields.filter(field => field.clientFormOptionalBoolean && !field.transient); _%>
+<%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.fieldTsDefaultValue); _%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
 <%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one.
     const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
@@ -214,6 +216,35 @@ describe('<%- entityAngularName %> Form Service', () => {
 
         expect(<%- entityInstance %>).toMatchObject(sampleWithRequiredData);
       });
+<%_ if (optionalBooleanFields.length > 0) { _%>
+
+      it('should keep the booleans not informed of the edited entity', () => {
+        const entity = {
+          ...sampleWithRequiredData,
+  <%_ for (const field of optionalBooleanFields) { _%>
+          <%- field.fieldName %>: null,
+  <%_ } _%>
+        };
+
+        const model = service.create<%- entityAngularName %>FormModel(entity);
+        const <%- entityInstance %> = service.get<%- entityAngularName %>(model<%- angularFormKeepsEmptyValues ? ', entity' : '' %>);
+
+  <%_ for (const field of optionalBooleanFields) { _%>
+        expect(model.<%- field.fieldName %>).toBeNull();
+        expect(<%- entityInstance %>.<%- field.fieldName %>).toBeNull();
+  <%_ } _%>
+      });
+<%_ } _%>
+<%_ if (optionalBooleanFieldsWithoutDefault.length > 0) { _%>
+
+      it('should start the booleans of a new entity not informed', () => {
+        const model = service.create<%- entityAngularName %>FormModel();
+
+  <%_ for (const field of optionalBooleanFieldsWithoutDefault) { _%>
+        expect(model.<%- field.fieldName %>).toBeNull();
+  <%_ } _%>
+      });
+<%_ } _%>
 <%_ if (emptyValueFields.length > 0) { _%>
 
       it('should keep the empty values of the edited entity', () => {

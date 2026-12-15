@@ -295,7 +295,13 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
         fieldValue = typeof fieldValue === 'string' ? fieldValue.replaceAll('\\', '\\\\').replaceAll("'", "\\'") : fieldValue;
     _%>
 
-    <%_ if (field.fieldTypeBoolean) { _%>
+    <%_ if (field.clientFormOptionalBoolean) { _%>
+      <%_ const defaultOption = field.defaultValue === true || field.defaultValue === false ? `${field.defaultValue}` : 'null'; _%>
+      await expect(page.locator(`[data-cy="<%- fieldName %>-<%- defaultOption %>"]`)).toBeChecked();
+      await page.locator(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).check();
+      await expect(page.locator(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`)).toBeChecked();
+
+    <%_ } else if (field.fieldTypeBoolean) { _%>
       <%_ const checkedByDefault = field.fieldTsDefaultValue === 'true' || field.defaultValue === true; _%>
       await expect(page.locator(`[data-cy="<%- fieldName %>"]`)).<%- checkedByDefault ? '' : 'not.' %>toBeChecked();
       await page.locator(`[data-cy="<%- fieldName %>"]`).click();
