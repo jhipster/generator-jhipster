@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import chalk from 'chalk';
-import union from 'lodash-es/union.js';
 import semver from 'semver';
 import type { PackageJson } from 'type-fest';
 import type { Store } from 'yeoman-environment';
@@ -95,7 +94,7 @@ export class BlueprintsResolver {
         blueprint = [blueprint];
       }
       this.#log.warn('--blueprint option is deprecated. Please use --blueprints instead');
-      argvBlueprints = union(blueprint, argvBlueprints.split(',')).join(',');
+      argvBlueprints = [...new Set([...blueprint, ...argvBlueprints.split(',')])].join(',');
     }
     const blueprints = mergeBlueprints(parseBlueprints(argvBlueprints), this.#generator.config.get('blueprints') ?? []);
 
