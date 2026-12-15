@@ -19,13 +19,12 @@
 import { readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import { createConflicterTransform, createYoResolveTransform, forceYoFiles } from '@yeoman/conflicter';
-import { transform } from '@yeoman/transform';
+import { Conflicter, type createConflicterTransform, createYoResolveTransform, forceYoFiles } from '@yeoman/conflicter';
+import { createCommitTransform, createFileTransform } from '@yeoman/conflicter/commit';
 import { zipSync } from 'fflate';
 import type { FileTransform, PipelineOptions } from 'mem-fs';
 import type { MemFsEditorFile, VinylMemFsEditorFile } from 'mem-fs-editor';
 import { isFilePending, isFileStateDeleted, isFileStateModified } from 'mem-fs-editor/state';
-import { createCommitTransform } from 'mem-fs-editor/transform';
 import type { Options as PrettierOptions } from 'prettier';
 import type { GeneratorPipelineOptions } from 'yeoman-generator';
 
@@ -297,21 +296,24 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
    * Collects committed files into `entries` (a zip-entries map) instead of writing them to disk.
    * Files resolving outside the destination root are warned about and ignored.
    */
-  private createExportTransform(entries: Record<string, Uint8Array>): FileTransform<MemFsEditorFile> {
+  private createExportTransform(
+    entries: Record<string, Uint8Array>,
+    fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>,
+  ): FileTransform<MemFsEditorFile> {
     const root = this.destinationPath();
-    return transform((file: MemFsEditorFile) => {
-      if (!file.contents) {
-        // Deleted or empty files have nothing to add to a fresh archive.
-        return file;
-      }
-      const entry = this.exportEntryName(root, file.path);
-      if (entry === undefined) {
-        this.log.warn(`Ignoring file outside of the destination root: ${file.path}`);
-        return file;
-      }
-      entries[entry] = new Uint8Array(file.contents);
-      return file;
-    });
+    return createFileTransform<MemFsEditorFile>(
+      'export',
+      file => {
+        const entry = this.exportEntryName(root, file.path);
+        if (entry === undefined) {
+          this.log.warn(`Ignoring file outside of the destination root: ${file.path}`);
+          return;
+        }
+        entries[entry] = new Uint8Array(file.contents!);
+      },
+      // Deleted files have nothing to add to a fresh archive, only the modified ones are exported.
+      fileTransformOptions,
+    );
   }
 
   /**
@@ -334,7 +336,8 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
     const { autoCrlf = isWin32, devBlueprintEnabled, skipYoResolve } = this.options;
     const pipelineOptions: GeneratorPipelineOptions = {
       refresh: false,
-      // Let pending files pass through.
+      // Every file passes through: the transforms of the generators read files that are not pending, like the jdl store export
+      // reads the entities it imported, and the transforms of the commit act on the pending ones only.
       pendingFiles: false,
       ...options,
       // Disable progress since it blocks stdin.
@@ -372,6 +375,13 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       };
     }
 
+    const { yoResolveFileName, ...conflicterOptions } = (this.env.conflicterOptions ?? {}) as NonNullable<
+      Parameters<typeof createConflicterTransform>[1]
+    >;
+    const conflicter = new Conflicter(this.env.adapter, { ...conflicterOptions, customizeActions });
+    // The options of the conflicter for the file transforms of the commit, like how they record their pass in the file state.
+    const fileTransformOptions = conflicter.getTransformOptions();
+
     const createTransformStreams = async () => {
       const transformStreams: FileTransform<MemFsEditorFile>[] = [];
       if (!skipYoResolve) {
@@ -381,15 +391,15 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
       transformStreams.push(
         // forceYoFiles only matters when committing to disk through the conflicter, skip it otherwise.
         ...(diskMode ? [forceYoFiles()] : []),
-        createSortConfigFilesTransform(),
+        createSortConfigFilesTransform(undefined, { fileTransformOptions }),
         createForceWriteConfigFilesTransform(),
         // Needles are removed from the files whose project enabled `removeNeedles`, see `editorMetadata` at base-core.
-        createNeedleTransform({ filter: file => Boolean(file.editorMetadata?.removeNeedles) }),
+        createNeedleTransform({ filter: file => Boolean(file.editorMetadata?.removeNeedles), fileTransformOptions }),
       );
 
       const ignoreErrors = this.options.ignoreErrors || this.upgradeCommand;
       if (!this.skipEslint) {
-        transformStreams.push(await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath() }));
+        transformStreams.push(await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath(), fileTransformOptions }));
       }
       if (!this.skipPrettier) {
         transformStreams.push(
@@ -403,30 +413,34 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
             prettierOptions: this.prettierOptions,
             // Export and defer don't write the prettier config files to disk.
             configFromMemFs: !diskMode,
+            fileTransformOptions,
           }),
         );
       }
 
       if (autoCrlf) {
-        transformStreams.push(await autoCrlfTransform());
+        transformStreams.push(await autoCrlfTransform({ fileTransformOptions }));
       }
 
       if (defer) {
         // Nothing to do, the files are left pending for the parent generator.
       } else if (exportMode) {
         // Collect the transformed files in memory instead of committing them to disk.
-        transformStreams.push(this.createExportTransform(exportFiles!));
+        transformStreams.push(this.createExportTransform(exportFiles!, fileTransformOptions));
       } else {
         transformStreams.push(
-          createConflicterTransform(this.env.adapter, { ...this.env.conflicterOptions, customizeActions }),
+          conflicter.createTransform({ yoResolveFileName }),
           // The commit removes the files of the deletions the conflicter didn't skip, collect their legacy folders.
-          transform((file: MemFsEditorFile) => {
-            const { legacyFolder } = (file.editorMetadata ?? {}) as EditorMetadata;
-            if (legacyFolder && isFileStateDeleted(file)) {
-              legacyFolders.add(legacyFolder);
-            }
-            return file;
-          }),
+          createFileTransform<MemFsEditorFile>(
+            'legacy-folders',
+            file => {
+              const { legacyFolder } = (file.editorMetadata ?? {}) as EditorMetadata;
+              if (legacyFolder) {
+                legacyFolders.add(legacyFolder);
+              }
+            },
+            { ...fileTransformOptions, modifiedOnly: false, filter: file => isFileStateDeleted(file) && isFilePending(file) },
+          ),
           createCommitTransform(),
         );
       }
@@ -442,19 +456,11 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
           filter: file => isGitConfigFilePath(file.path),
         },
         ...transforms,
-        // Filter out pending files.
-        transform((file: MemFsEditorFile) => (isFilePending(file) ? file : undefined)),
         ...(await createTransformStreams()),
       );
     }
 
-    await this.pipeline(
-      pipelineOptions,
-      ...transforms,
-      // Filter out pending files.
-      transform((file: MemFsEditorFile) => (isFilePending(file) ? file : undefined)),
-      ...(await createTransformStreams()),
-    );
+    await this.pipeline(pipelineOptions, ...transforms, ...(await createTransformStreams()));
     if (diskMode) {
       for (const legacyFolder of legacyFolders) {
         await removeEmptyFolders(legacyFolder);
