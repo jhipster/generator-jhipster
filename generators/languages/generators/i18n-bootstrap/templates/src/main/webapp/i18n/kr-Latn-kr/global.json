@@ -108,9 +108,9 @@
       "title": "Óshiriw ámelin tastıyıqlań"
     },
     "boolean": {
-      "null": "Miipryeok",
-      "false": "Aniyo",
-      "true": "Ye"
+      "null": "Kórsetilmegen",
+      "false": "Yaq",
+      "true": "Awa"
     },
     "validation": {
       "required": "Toltırıw zárúr",

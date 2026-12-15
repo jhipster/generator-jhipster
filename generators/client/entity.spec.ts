@@ -34,6 +34,20 @@ describe('mutation object test', () => {
   }
 });
 
+describe('a Boolean the form does not require', () => {
+  const optional = (field: Record<string, unknown>) =>
+    entityData.mutateField.clientFormOptionalBoolean({ fieldTypeBoolean: true, fieldValidationRequired: false, ...field } as any);
+
+  it('can be not informed', () => {
+    expect(optional({})).toBe(true);
+    expect(optional({ nullable: true })).toBe(true);
+  });
+
+  it('is always informed when its column is not nullable', () => {
+    expect(optional({ nullable: false })).toBe(false);
+  });
+});
+
 describe('the option a Boolean the form does not require starts on', () => {
   const defaultOption = (field: Record<string, unknown>) =>
     entityData.mutateField.clientFormOptionalBooleanDefault({ clientFormOptionalBoolean: true, ...field } as any);

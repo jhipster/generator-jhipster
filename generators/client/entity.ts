@@ -39,7 +39,7 @@ type ClientAddedFieldProperties = {
   restDomainNullable?: boolean;
   /**
    * A Boolean the form doesn't require: three radio buttons, not informed (null), no and yes, instead of a checkbox.
-   * The built-in fields, like the activated of the user, keep their checkbox.
+   * The built-in fields, like the activated of the user, keep their checkbox, and so does one whose column is not nullable.
    */
   clientFormOptionalBoolean?: boolean;
   /**
@@ -72,8 +72,12 @@ export const mutateField = {
     }
     return htmlInputTypeForTsType[tsType] ?? 'text';
   },
-  clientFormOptionalBoolean: ({ fieldTypeBoolean, fieldValidationRequired, id, builtIn }) =>
-    fieldTypeBoolean && !fieldValidationRequired && !id && !builtIn,
+  clientFormOptionalBoolean: field =>
+    field.fieldTypeBoolean &&
+    !field.fieldValidationRequired &&
+    (field as { nullable?: boolean }).nullable !== false &&
+    !field.id &&
+    !field.builtIn,
   clientFormOptionalBooleanDefault: field => {
     const { clientFormOptionalBoolean, defaultValue } = field as typeof field & { defaultValue?: unknown };
     if (!clientFormOptionalBoolean) {
