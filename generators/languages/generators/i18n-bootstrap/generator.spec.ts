@@ -217,6 +217,15 @@ describe(`generator - ${generator}`, () => {
         expect(application().getBackendTranslationFile('en', 'messages').error.mail).toBe('Email not sent');
         expect(application().getBackendTranslationFile('fr', 'messages').error.mail).toBe('Courriel non envoyé');
       });
+
+      it('should keep the backend and the client translations apart, an equal key of one changing nothing of the other', () => {
+        application().loadTranslation({ languageTag: 'fr', file: 'error', translation: { error: { title: 'Page d’erreur !' } } });
+        expect(application().getBackendTranslationFile('fr', 'messages').error.title).toBe('Votre demande ne peut être traitée');
+
+        application().mergeBackendTranslation({ languageTag: 'fr', translation: { error: { title: 'Requête refusée' } } });
+        expect(application().getWebappTranslation('error.title')).toBe('Page d’erreur !');
+        expect(application().getBackendTranslationFile('fr', 'messages').error.title).toBe('Requête refusée');
+      });
     });
 
     describe('without the user management', () => {

@@ -60,6 +60,9 @@ const FALLBACK_LANGUAGE = 'en';
  * translated languages and English, the messages of the default locale, when the application has a backend:
  * `mergeBackendTranslation` merges the keys a generator adds into them, and `getBackendTranslationFile` gives each one to
  * the backend writing it.
+ * The backend and the client translations are two trees with different owners, kept apart: a key of one, like
+ * `error.title`, can have another meaning in the other, and a translation merged into one never changes the other. The
+ * backend keys are the ones its code reads, the keys of the messages of the server.
  */
 export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   LanguagesEntity,
