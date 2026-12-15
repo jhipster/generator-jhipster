@@ -587,7 +587,11 @@ describe('<%- entityReactName %> screens', () => {
       await waitForForm();
 
     <%_ for (const field of readOnlyFields) { _%>
+      <%_ if (field.clientFormOptionalBoolean) { _%>
+      expect(container.querySelectorAll('[name="<%- field.fieldName %>"]:disabled')).toHaveLength(3);
+      <%_ } else { _%>
       expect(container.querySelector('[data-cy="<%- field.fieldName %>"]')?.hasAttribute('<%- field.clientFormReadOnly %>')).toBe(true);
+      <%_ } _%>
     <%_ } _%>
     });
   <%_ } _%>

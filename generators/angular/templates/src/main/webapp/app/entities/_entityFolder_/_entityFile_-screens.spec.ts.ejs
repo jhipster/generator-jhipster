@@ -27,9 +27,9 @@
     const [firstKey, secondKey] = primaryKey.tsSampleProperties;
     const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.hidden);
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
-    // The properties of the update form whose messages of validation the screen shows.
+    // The properties of the update form whose messages of validation the screen shows: a readonly field is never touched nor changed.
     const validatedProperties = [
-      ...fields.filter(field => (field.fieldValidate || field.clientFormRequired) && !field.hidden && !(builtInUserManagement && field.readonly) && !(field.id && field.autoGenerate)).map(field => field.fieldName),
+      ...fields.filter(field => (field.fieldValidate || field.clientFormRequired) && !field.hidden && !field.readonly && !(field.id && field.autoGenerate)).map(field => field.fieldName),
       ...relationships.filter(relationship => relationship.otherEntity.primaryKey && relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
 _%>
@@ -321,7 +321,7 @@ describe('<%- entityAngularName %> screens', () => {
 
       expect(fixture.nativeElement.querySelector('#save-entity')).not.toBeNull();
     });
-  <%_ const radioBooleans = readOnly ? [] : booleanFields.filter(field => field.clientFormOptionalBoolean && !(builtInUserManagement && field.readonly)); _%>
+  <%_ const radioBooleans = readOnly ? [] : booleanFields.filter(field => field.clientFormOptionalBoolean && !field.readonly); _%>
   <%_ if (radioBooleans.length > 0) { _%>
 
     it('should set a boolean from its radio buttons, not informed included', async () => {
@@ -338,6 +338,17 @@ describe('<%- entityAngularName %> screens', () => {
       expect(editForm.<%- field.fieldName %>().dirty()).toBe(true);
       radio('<%- field.fieldName %>-null').click();
       expect(editForm.<%- field.fieldName %>().value()).toBeNull();
+    <%_ } _%>
+    });
+  <%_ } _%>
+  <%_ const readOnlyRadioBooleans = readOnly || builtInUserManagement ? [] : booleanFields.filter(field => field.clientFormOptionalBoolean && field.clientFormReadOnly); _%>
+  <%_ if (readOnlyRadioBooleans.length > 0) { _%>
+
+    it('should disable the radio buttons of a readonly boolean', async () => {
+      const fixture = await render();
+
+    <%_ for (const field of readOnlyRadioBooleans) { _%>
+      expect(fixture.nativeElement.querySelectorAll('[name="<%- field.fieldName %>"]:disabled')).toHaveLength(3);
     <%_ } _%>
     });
   <%_ } _%>

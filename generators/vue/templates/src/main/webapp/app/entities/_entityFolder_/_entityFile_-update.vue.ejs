@@ -34,7 +34,7 @@ _%>
               <legend class="form-label fs-6">{{ t$('<%- translationKey %>') }}</legend>
     <%_ for (const option of ['null', 'false', 'true']) { _%>
               <div class="form-check form-check-inline">
-                <input type="radio" class="form-check-input" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>-<%- option %>" data-cy="<%- fieldName %>-<%- option %>"
+                <input type="radio" class="form-check-input" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>-<%- option %>" data-cy="<%- fieldName %>-<%- option %>"<%- readOnlyAttribute %>
                   :value="<%- option %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" v-model="v$.<%- fieldName %>.$model" @blur="v$.<%- fieldName %>.$touch()" />
                 <label class="form-check-label" for="<%- entityFileName %>-<%- fieldName %>-<%- option %>">{{ t$('entity.boolean.<%- option %>') }}</label>
               </div>
