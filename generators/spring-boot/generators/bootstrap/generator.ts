@@ -269,9 +269,12 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         mutateDefaults(field, {
           restAccessReadOnly: !entity.builtIn && Boolean(readonly) && !field.id && !field.autoGenerate && !field.transient,
         });
-        // A read only entity has no create, which would leave the field empty.
-        if (field.restAccessReadOnly && !entity.readOnly && field.fieldValidateRules?.includes(REQUIRED)) {
-          throw new Error(`The REST API can't create the readonly field ${field.fieldName} of ${entity.name}, so it can't be required`);
+        // The create leaves a readonly field empty: the REST API ignores its value, and the form can't fill a transient one.
+        // A read only or an embedded entity, and one without a REST layer, have no create.
+        const hasCreate = entity.entityRestLayer && !entity.readOnly && !entity.embedded;
+        const leftEmpty = field.restAccessReadOnly || (!entity.builtIn && Boolean(readonly) && !field.id && Boolean(field.transient));
+        if (hasCreate && leftEmpty && field.fieldValidateRules?.includes(REQUIRED)) {
+          throw new Error(`The create can't fill the readonly field ${field.fieldName} of ${entity.name}, so it can't be required`);
         }
       },
       prepareFilters({ field }) {

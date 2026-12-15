@@ -142,35 +142,38 @@ describe(`generator - ${generator}`, () => {
   });
 
   describe('with a required readonly field', () => {
-    it('should reject it, as the REST API does not create it', async () => {
-      await expect(
-        helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
-          {
-            name: 'Book',
-            changelogDate: '20220129025420',
-            fields: [{ fieldName: 'isbn', fieldType: 'String', fieldValidateRules: ['required'], options: { readonly: true } }],
-          },
-        ]),
-      ).rejects.toThrow("The REST API can't create the readonly field isbn of Book, so it can't be required");
-    });
-  });
-
-  describe('with a required readonly field of a read only entity', () => {
-    before(async () => {
-      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+    const runWithRequiredReadonly = (options: Record<string, unknown> = {}, entity: Record<string, unknown> = {}) =>
+      helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
         {
           name: 'Book',
           changelogDate: '20220129025420',
-          readOnly: true,
-          fields: [{ fieldName: 'isbn', fieldType: 'String', fieldValidateRules: ['required'], options: { readonly: true } }],
+          ...entity,
+          fields: [{ fieldName: 'isbn', fieldType: 'String', fieldValidateRules: ['required'], options: { readonly: true, ...options } }],
         },
       ]);
+
+    it('should reject it, as the REST API does not create it', async () => {
+      await expect(runWithRequiredReadonly()).rejects.toThrow(
+        "The create can't fill the readonly field isbn of Book, so it can't be required",
+      );
     });
 
-    it('should accept it, as the REST API has no create', () => {
-      const isbn = runResult.entities!.Book.fields!.find(field => field.fieldName === 'isbn') as { restAccessReadOnly?: boolean };
-      expect(isbn.restAccessReadOnly).toBe(true);
+    it('should reject a transient one, as the form does not fill it', async () => {
+      await expect(runWithRequiredReadonly({ transient: true })).rejects.toThrow(
+        "The create can't fill the readonly field isbn of Book, so it can't be required",
+      );
     });
+
+    for (const [title, entity] of [
+      ['a read only entity', { readOnly: true }],
+      ['an entity without a REST layer', { entityRestLayer: false }],
+    ] as const) {
+      it(`should accept it in ${title}, which has no create`, async () => {
+        await runWithRequiredReadonly({}, entity);
+        const isbn = runResult.entities!.Book.fields!.find(field => field.fieldName === 'isbn') as { restAccessReadOnly?: boolean };
+        expect(isbn.restAccessReadOnly).toBe(true);
+      });
+    }
   });
 
   describe('with a field of a pattern of two values', () => {
