@@ -176,11 +176,14 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         // Up to the 10.0.0-beta.0 prerelease, an entity declaring no authority required an authenticated user only, which an
         // empty authority keeps: ROLE_USER is the default of the entities created since. The built-in entities keep theirs.
         // Only the versions before 10.0.0-beta.0 are migrated, as main generates that version too, with ROLE_USER, until the
-        // next release: the entities of the prerelease get ROLE_USER.
+        // next release: the entities of the prerelease get ROLE_USER. An entity added in this run, like by a jdl import, is in
+        // memory only: the older version did not generate it.
         if (
           control.isJhipsterVersionLessThan('10.0.0-beta.0') &&
           !['User', 'UserManagement', 'Authority'].includes(entityName) &&
+          existsSync(this.getEntityConfigPath(entityName)) &&
           !(entityConfig as { adminEntity?: boolean }).adminEntity &&
+          !entityConfig.annotations!.adminEntity &&
           (entityConfig as { entityAuthority?: string }).entityAuthority === undefined &&
           entityConfig.annotations!.entityAuthority === undefined
         ) {

@@ -115,6 +115,44 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with an administration entity of an older version and an entity added in this run', () => {
+    before(async () => {
+      const written = [
+        { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [], relationships: [] },
+        // The jdl stores its options as annotations.
+        { name: 'Bar', annotations: { changelogDate: '20200101000200', adminEntity: true }, fields: [], relationships: [] },
+        { name: 'Baz', adminEntity: true, annotations: { changelogDate: '20200101000300' }, fields: [], relationships: [] },
+      ];
+      await helpers
+        .runJHipster(generator)
+        // Qux is added in this run, like by a jdl import: it has no entity file on the disk.
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Qux', annotations: { changelogDate: '20200101000400' }, fields: [] } as any,
+        ])
+        .doInDir(cwd => {
+          writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.5.0' } }));
+          mkdirSync(join(cwd, '.jhipster'), { recursive: true });
+          for (const entity of written) {
+            writeFileSync(join(cwd, `.jhipster/${entity.name}.json`), JSON.stringify(entity));
+          }
+        })
+        .withSkipWritingPriorities();
+    });
+
+    it('should keep an entity of the older version for an authenticated user only', () => {
+      expect(result.entities!.Foo).toMatchObject({ entityAuthority: '' });
+    });
+
+    it('should keep ROLE_ADMIN for the administration entities, also the ones of the annotations', () => {
+      expect(result.entities!.Bar).toMatchObject({ entityAuthority: 'ROLE_ADMIN' });
+      expect(result.entities!.Baz).toMatchObject({ entityAuthority: 'ROLE_ADMIN' });
+    });
+
+    it('should give ROLE_USER to the entity added in this run', () => {
+      expect(result.entities!.Qux).toMatchObject({ entityAuthority: 'ROLE_USER' });
+    });
+  });
+
   describe('with an entity of 10.0.0-beta.0, a version main shares with the prerelease', () => {
     before(async () => {
       await helpers
