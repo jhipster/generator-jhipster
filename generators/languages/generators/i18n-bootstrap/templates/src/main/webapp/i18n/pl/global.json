@@ -107,6 +107,11 @@
     "delete": {
       "title": "Potwierdź usunięcie"
     },
+    "boolean": {
+      "null": "Nie podano",
+      "false": "Nie",
+      "true": "Tak"
+    },
     "validation": {
       "required": "To pole jest wymagane.",
       "minlength": "Wartość musi mieć długość co najmniej {{min}} znaków.",

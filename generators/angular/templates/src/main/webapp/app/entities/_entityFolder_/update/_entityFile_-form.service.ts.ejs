@@ -98,7 +98,7 @@ export type <%- entityAngularName %>FormModel = {
   <%_ if (kind === 'id') { _%>
   <%- fieldName %>: I<%- entityAngularName %>['<%- fieldName %>'] | New<%- entityAngularName %>['<%- fieldName %>'];
   <%_ } else if (kind === 'boolean') { _%>
-  <%- fieldName %>: boolean;
+  <%- fieldName %>: boolean<%- field.clientFormOptionalBoolean ? ' | null' : '' %>;
   <%_ } else if (kind === 'timed' || kind === 'text') { _%>
   <%- fieldName %>: string;
   <%_ } else if (kind === 'date') { _%>
@@ -125,11 +125,11 @@ export class <%- entityAngularName %>FormService {
   create<%- entityAngularName %>FormModel(<%- entityInstance %>?: <%- entityAngularName %>FormInput): <%- entityAngularName %>FormModel {
     const value: Partial<I<%- entityAngularName %>> | Partial<New<%- entityAngularName %>> = <% if (containDefaultProperties) { %>{ ...this.getFormDefaults(), ...<%- entityInstance %> }<% } else { %><%- entityInstance %> ?? {}<% } %>;
     return {
-<%_ for (const { fieldName, kind } of formFields) { _%>
+<%_ for (const { field, fieldName, kind } of formFields) { _%>
   <%_ if (kind === 'id') { _%>
       <%- fieldName %>: value.<%- fieldName %> ?? null,
   <%_ } else if (kind === 'boolean') { _%>
-      <%- fieldName %>: value.<%- fieldName %> ?? false,
+      <%- fieldName %>: value.<%- fieldName %> ?? <%- field.clientFormOptionalBoolean ? 'null' : 'false' %>,
   <%_ } else if (kind === 'timed') { _%>
       <%- fieldName %>: value.<%- fieldName %> ? dayjs(value.<%- fieldName %>).format(DATE_TIME_FORMAT) : '',
   <%_ } else if (kind === 'date') { _%>
@@ -246,7 +246,7 @@ export class <%- entityAngularName %>FormService {
       <%_ if (field.id) { _%>
       <%- fieldName %>: null,
       <%_ } else if (fieldTypeBoolean) { _%>
-      <%- fieldName %>: false,
+      <%- fieldName %>: <%- field.clientFormOptionalBoolean ? 'null' : 'false' %>,
       <%_ } else if (field.collection) { _%>
       <%- fieldName %>: [],
       <%_ } _%>

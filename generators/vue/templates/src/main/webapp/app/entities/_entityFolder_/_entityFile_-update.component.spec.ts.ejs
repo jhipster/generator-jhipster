@@ -446,7 +446,57 @@ _%>
       });
 
 <%_ } _%>
-<%_ const blurredField = fields.find(field => !field.hidden && !field.id && !field.readonly && !field.fieldTypeBinary); _%>
+<%_ const optionalBooleans = fields.filter(field => field.clientFormOptionalBoolean && !field.hidden && !field.readonly && !field.autoGenerate && !field.transient); _%>
+<%_ const newOptionalBooleans = optionalBooleans.filter(field => field.clientFormOptionalBooleanDefault === 'null'); _%>
+<%_ if (newOptionalBooleans.length > 0) { _%>
+      it('Should start the booleans of a new entity not informed', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        await comp.$nextTick();
+
+        // THEN
+  <%_ for (const field of newOptionalBooleans) { _%>
+        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).toBeNull();
+        expect((wrapper.find('[data-cy="<%- field.fieldName %>-null"]').element as HTMLInputElement).checked).toBe(true);
+  <%_ } _%>
+      });
+
+<%_ } _%>
+<%_ if (optionalBooleans.length > 0) { _%>
+      it('Should show the boolean of the entity, and take the option chosen, not informed included', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        comp.<%- entityInstance %> = { ...<%- entityInstance %>Sample, <%- optionalBooleans.map(field => `${field.fieldName}: true`).join(', ') %> };
+        await comp.$nextTick();
+  <%_ for (const field of optionalBooleans) { _%>
+        expect((wrapper.find('[data-cy="<%- field.fieldName %>-true"]').element as HTMLInputElement).checked).toBe(true);
+  <%_ } _%>
+
+        // WHEN
+  <%_ for (const field of optionalBooleans) { _%>
+        await wrapper.find('[data-cy="<%- field.fieldName %>-false"]').setValue();
+  <%_ } _%>
+
+        // THEN
+  <%_ for (const field of optionalBooleans) { _%>
+        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).toBe(false);
+  <%_ } _%>
+
+        // WHEN
+  <%_ for (const field of optionalBooleans) { _%>
+        await wrapper.find('[data-cy="<%- field.fieldName %>-null"]').setValue();
+  <%_ } _%>
+
+        // THEN
+  <%_ for (const field of optionalBooleans) { _%>
+        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).toBeNull();
+  <%_ } _%>
+      });
+
+<%_ } _%>
+<%_ const blurredField = fields.find(field => !field.hidden && !field.id && !field.readonly && !field.fieldTypeBinary && !field.clientFormOptionalBoolean); _%>
 <%_ if (blurredField) { _%>
       it('Should mark a field once it is left', async () => {
         // GIVEN

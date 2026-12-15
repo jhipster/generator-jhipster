@@ -107,6 +107,11 @@
     "delete": {
       "title": "Conferma operazione di cancellazione"
     },
+    "boolean": {
+      "null": "Non indicato",
+      "false": "No",
+      "true": "Sì"
+    },
     "validation": {
       "required": "Questo campo è obbligatorio.",
       "minlength": "Questo campo deve essere di almeno {{ min }} caratteri.",

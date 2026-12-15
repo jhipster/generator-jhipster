@@ -107,6 +107,11 @@
     "delete": {
       "title": "Silme işlemini onayla"
     },
+    "boolean": {
+      "null": "Belirtilmedi",
+      "false": "Hayır",
+      "true": "Evet"
+    },
     "validation": {
       "required": "Bu alan gereklidir.",
       "minlength": "Bu alan en az {{min}} karakterden oluşabilir.",

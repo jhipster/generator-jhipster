@@ -107,6 +107,11 @@
     "delete": {
       "title": "Confirm delete operation"
     },
+    "boolean": {
+      "null": "Not informed",
+      "false": "No",
+      "true": "Yes"
+    },
     "validation": {
       "required": "This field is required.",
       "minlength": "This field is required to be at least {{ min }} characters.",

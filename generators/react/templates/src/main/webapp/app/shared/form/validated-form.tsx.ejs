@@ -135,6 +135,75 @@ export const ValidatedField = ({
   );
 };
 
+export type ValidatedBooleanFieldProps = {
+  name: string;
+  id?: string;
+  label?: ReactNode;
+  /** The labels of the options: not informed, no and yes. */
+  optionLabels: [ReactNode, ReactNode, ReactNode];
+  /** The error told instead of the one of the form, like the one of the server. */
+  error?: FieldError;
+  /** Called when an option is chosen. */
+  onChange?: () => void;
+  'data-cy'?: string;
+};
+
+const booleanOptions = [null, false, true] as const;
+
+/**
+ * A react-bootstrap form group with three inline radio buttons for a Boolean field of a ValidatedForm that is not
+ * required: not informed, which holds null, no and yes.
+ */
+export const ValidatedBooleanField = ({
+  name,
+  id = name,
+  label,
+  optionLabels,
+  error: givenError,
+  onChange,
+  'data-cy': dataCy,
+}: ValidatedBooleanFieldProps) => {
+  const { register, setValue, getFieldState, formState, control } = useFormContext();
+  const value = (useWatch({ control, name }) as boolean | null | undefined) ?? null;
+  const { error: formError } = getFieldState(name, formState);
+  const error = givenError ?? formError;
+
+  // Registered at each render, like the input of a ValidatedField: the reset of the form drops the fields registered before it.
+  register(name);
+
+  return (
+    <Form.Group as="fieldset" className="mb-3">
+      {label ? (
+        <legend id={`${name}Label`} className="form-label fs-6">
+          {label}
+        </legend>
+      ) : null}
+      {booleanOptions.map((option, index) => (
+        <Form.Check
+          key={String(option)}
+          inline
+          type="radio"
+          id={`${id}-${String(option)}`}
+          name={name}
+          data-cy={dataCy ? `${dataCy}-${String(option)}` : undefined}
+          label={optionLabels[index]}
+          checked={value === option}
+          isInvalid={!!error}
+          onChange={() => {
+            setValue(name, option, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
+            onChange?.();
+          }}
+        />
+      ))}
+      {error && (
+        <Form.Control.Feedback type="invalid" className="d-block">
+          {error.message}
+        </Form.Control.Feedback>
+      )}
+    </Form.Group>
+  );
+};
+
 export type ValidatedBlobFieldProps = Omit<FormControlProps, 'value' | 'type' | 'onChange'> & {
   name: string;
   label?: ReactNode;

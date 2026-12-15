@@ -37,6 +37,16 @@ type ClientAddedFieldProperties = {
   restDomainType?: string;
   /** Whether the JSON value of the field in the REST API is null when the database has no value. */
   restDomainNullable?: boolean;
+  /**
+   * A Boolean the form doesn't require: three radio buttons, not informed (null), no and yes, instead of a checkbox.
+   * The built-in fields, like the activated of the user, keep their checkbox, and so does one whose column is not nullable.
+   */
+  clientFormOptionalBoolean?: boolean;
+  /**
+   * The option a new record starts on, for a Boolean the form doesn't require: 'true' or 'false' by its default value,
+   * given as a boolean or as its text, else 'null', not informed.
+   */
+  clientFormOptionalBooleanDefault?: 'null' | 'false' | 'true';
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
   /**
@@ -66,6 +76,20 @@ export const mutateField = {
       return 'hidden';
     }
     return htmlInputTypeForTsType[tsType] ?? 'text';
+  },
+  clientFormOptionalBoolean: field =>
+    field.fieldTypeBoolean &&
+    !field.fieldValidationRequired &&
+    (field as { nullable?: boolean }).nullable !== false &&
+    !field.id &&
+    !field.builtIn,
+  clientFormOptionalBooleanDefault: field => {
+    const { clientFormOptionalBoolean, defaultValue } = field as typeof field & { defaultValue?: unknown };
+    if (!clientFormOptionalBoolean) {
+      return undefined;
+    }
+    const value = String(defaultValue);
+    return value === 'true' || value === 'false' ? value : 'null';
   },
   clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
     Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),

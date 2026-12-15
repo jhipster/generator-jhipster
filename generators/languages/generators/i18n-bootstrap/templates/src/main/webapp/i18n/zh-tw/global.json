@@ -107,6 +107,11 @@
     "delete": {
       "title": "刪除作業確認"
     },
+    "boolean": {
+      "null": "未填寫",
+      "false": "否",
+      "true": "是"
+    },
     "validation": {
       "required": "此欄位必須填寫。",
       "minlength": "此欄位至少要有 {{min}} 個字元。",

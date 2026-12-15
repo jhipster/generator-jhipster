@@ -105,6 +105,11 @@
     "delete": {
       "title": "Bevestig wisbewerking"
     },
+    "boolean": {
+      "null": "Niet opgegeven",
+      "false": "Nee",
+      "true": "Ja"
+    },
     "validation": {
       "required": "Dit veld is vereist.",
       "minlength": "Dit veld moet minstens {{min}} tekens lang zijn.",

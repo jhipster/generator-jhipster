@@ -23,7 +23,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { openFile } from 'app/shared/jhipster/data-utils';
 
-import { ValidatedBlobField, ValidatedField, ValidatedForm } from './validated-form';
+import { ValidatedBlobField, ValidatedBooleanField, ValidatedField, ValidatedForm } from './validated-form';
 
 vi.mock('app/shared/jhipster/data-utils', async importOriginal => ({
   ...(await importOriginal<typeof import('app/shared/jhipster/data-utils')>()),
@@ -137,6 +137,83 @@ describe('ValidatedForm', () => {
     expect(onBlur).toHaveBeenCalledTimes(1);
     expect(container.querySelector('label')).toBeNull();
     expect(container.querySelector('.mb-3')!.className).toBe('mb-3 wide');
+  });
+});
+
+describe('ValidatedBooleanField', () => {
+  const renderBoolean = (defaultValues: Record<string, unknown>) => {
+    const onSubmit = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <ValidatedForm defaultValues={defaultValues} onSubmit={onSubmit}>
+        <ValidatedBooleanField
+          name="active"
+          label="Active"
+          optionLabels={['Not informed', 'No', 'Yes']}
+          data-cy="active"
+          onChange={onChange}
+        />
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+    return { onSubmit, onChange };
+  };
+
+  const submittedValues = async (onSubmit: ReturnType<typeof vi.fn>) => {
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    return onSubmit.mock.calls[0][0];
+  };
+
+  const checked = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).checked;
+
+  it('should show not informed without a value', () => {
+    renderBoolean({});
+
+    expect([checked('Not informed'), checked('No'), checked('Yes')]).toEqual([true, false, false]);
+  });
+
+  it('should submit the null of the default values', async () => {
+    const { onSubmit } = renderBoolean({ active: null });
+
+    expect(checked('Not informed')).toBe(true);
+    expect(await submittedValues(onSubmit)).toEqual({ active: null });
+  });
+
+  it('should show the value of the default values', () => {
+    renderBoolean({ active: false });
+
+    expect([checked('Not informed'), checked('No'), checked('Yes')]).toEqual([false, true, false]);
+  });
+
+  it('should submit the option chosen, going back to not informed', async () => {
+    const { onSubmit, onChange } = renderBoolean({ active: true });
+
+    fireEvent.click(screen.getByLabelText('No'));
+    expect(checked('No')).toBe(true);
+    fireEvent.click(screen.getByLabelText('Not informed'));
+    expect(checked('Not informed')).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(await submittedValues(onSubmit)).toEqual({ active: null });
+  });
+
+  it('should give each option the data-cy of the field and its value', () => {
+    renderBoolean({});
+
+    expect(screen.getByLabelText('Not informed').dataset.cy).toBe('active-null');
+    expect(screen.getByLabelText('No').dataset.cy).toBe('active-false');
+    expect(screen.getByLabelText('Yes').dataset.cy).toBe('active-true');
+  });
+
+  it('should tell the error given', () => {
+    render(
+      <ValidatedForm onSubmit={vi.fn()}>
+        <ValidatedBooleanField name="active" optionLabels={['Not informed', 'No', 'Yes']} error={{ type: 'server', message: 'Refused.' }} />
+      </ValidatedForm>,
+    );
+
+    expect(screen.getByText('Refused.')).toBeTruthy();
+    expect(screen.getByLabelText('Yes').className).toContain('is-invalid');
   });
 });
 

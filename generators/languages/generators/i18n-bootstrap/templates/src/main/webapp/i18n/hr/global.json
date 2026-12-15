@@ -107,6 +107,11 @@
     "delete": {
       "title": "Potvrdite brisanje"
     },
+    "boolean": {
+      "null": "Nije navedeno",
+      "false": "Ne",
+      "true": "Da"
+    },
     "validation": {
       "required": "Potrebno je unijeti ovo polje.",
       "minlength": "U ovo polje mora biti unijeto najmanje {{ min }} znakova.",

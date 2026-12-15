@@ -107,6 +107,11 @@
     "delete": {
       "title": "Kinnita kustutamine"
     },
+    "boolean": {
+      "null": "Määramata",
+      "false": "Ei",
+      "true": "Jah"
+    },
     "validation": {
       "required": "See väli on kohustuslik.",
       "minlength": "Selle välja pikkus peab olema vähemalt {{ min }} sümbolit.",

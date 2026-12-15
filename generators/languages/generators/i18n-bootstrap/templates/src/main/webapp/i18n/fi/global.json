@@ -107,6 +107,11 @@
     "delete": {
       "title": "Vahvista poistaminen"
     },
+    "boolean": {
+      "null": "Ei ilmoitettu",
+      "false": "Ei",
+      "true": "Kyllä"
+    },
     "validation": {
       "required": "Tämä kenttä on pakollinen.",
       "minlength": "Tämän kentän tulee olla vähintään {{ min }} merkin pituinen.",

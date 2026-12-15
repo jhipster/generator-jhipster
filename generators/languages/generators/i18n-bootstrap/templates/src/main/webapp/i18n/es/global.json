@@ -107,6 +107,11 @@
     "delete": {
       "title": "Confirmar operación de borrado"
     },
+    "boolean": {
+      "null": "No informado",
+      "false": "No",
+      "true": "Sí"
+    },
     "validation": {
       "required": "Este campo es obligatorio.",
       "minlength": "Este campo requiere al menos {{min}} caracteres.",

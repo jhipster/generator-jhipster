@@ -107,6 +107,11 @@
     "delete": {
       "title": "Bekræft sletning"
     },
+    "boolean": {
+      "null": "Ikke angivet",
+      "false": "Nej",
+      "true": "Ja"
+    },
     "validation": {
       "required": "Dette felt er påkrævet.",
       "minlength": "Dette felt skal være på mindst {{min}} karakterer.",
