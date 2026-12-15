@@ -79,7 +79,7 @@ describe(`generator - ${generator}`, () => {
       });
 
       it('should check the welcome of the other language', () => {
-        runResult.assertFileContent(translationsSpec, 'i18n/pt-br/home.json');
+        runResult.assertFileContent(translationsSpec, 'i18n/pt-br/_home.json');
         runResult.assertFileContent(translationsSpec, '[data-cy="language-pt-br"]');
       });
     });

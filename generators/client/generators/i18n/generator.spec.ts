@@ -91,39 +91,62 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
-  describe('with an entity or an enum named like a translation file of the client', () => {
-    const run = (entities: { name: string; [key: string]: any }[], enableTranslation = true) =>
+  describe('with an entity and an enum named like common translation files', () => {
+    const run = () =>
       helpers
         .runJHipster(generator)
         .withMockedJHipsterGenerators({ except: ['jhipster:languages:i18n-bootstrap'] })
         .withMockedSource()
-        .withJHipsterConfig({ baseName: 'sample', enableTranslation, nativeLanguage: 'en', languages: ['en'] }, entities);
+        .withJHipsterConfig({ baseName: 'sample', enableTranslation: true, nativeLanguage: 'en', languages: ['en'] }, [
+          { name: 'Home', fields: [{ fieldName: 'kind', fieldType: 'Global', fieldValues: 'A,B' }] },
+        ]);
+    const readTranslation = (file: string) =>
+      JSON.parse(String(result.getSnapshot(`**/i18n/en/${file}.json`)[`src/main/webapp/i18n/en/${file}.json`].contents));
 
-    it('should refuse the entity, whose translation file would replace the file of the client', async () => {
-      await expect(run([{ name: 'Home' }])).rejects.toThrow(
-        'The translation file home.json of the entity Home would replace the translation file of the client of the same name: rename the entity or give it a client root folder, which prefixes the file.',
-      );
+    it('should write the file of each one beside the common one', async () => {
+      await run();
+      expect(Object.keys(readTranslation('_home'))).toEqual(['home']);
+      expect(readTranslation('home')).toMatchObject({ sampleApp: { home: { home: { title: 'Homes' } } } });
+      expect(readTranslation('_global')).toHaveProperty('global.title');
+      expect(readTranslation('global')).toEqual({ sampleApp: { Global: { null: '', A: 'A', B: 'B' } } });
     });
 
-    it('should refuse the enum, whose translation file would replace the file of the client', async () => {
-      await expect(run([{ name: 'Foo', fields: [{ fieldName: 'kind', fieldType: 'Global', fieldValues: 'A,B' }] }])).rejects.toThrow(
-        'The translation file global.json of an enum would replace the translation file of the client of the same name: rename the enum or give its entities a client root folder, which prefixes the file.',
-      );
+    it('should merge each translation file of the project into the file of its name', async () => {
+      await run().withFiles({
+        '.blueprint/i18n/en/home.json': { sampleApp: { home: { home: { title: 'Our homes' } } } },
+        '.blueprint/i18n/en/_home.json': { home: { title: 'Our application' } },
+      });
+      expect(readTranslation('home').sampleApp.home.home.title).toBe('Our homes');
+      expect(readTranslation('_home').home.title).toBe('Our application');
+      expect(readTranslation('_home')).not.toHaveProperty('sampleApp');
+    });
+  });
+
+  describe('with the translation files of an older version', () => {
+    const i18nDir = 'src/main/webapp/i18n/en/';
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({ except: ['jhipster:languages:i18n-bootstrap'] })
+        .withMockedSource()
+        .withJHipsterConfig(
+          { baseName: 'sample', enableTranslation: true, nativeLanguage: 'en', languages: ['en'], jhipsterVersion: '10.0.0-beta.0' },
+          [{ name: 'Home' }],
+        )
+        .withFiles(
+          Object.fromEntries(['home', 'global', 'user-management', 'custom'].map(file => [`${i18nDir}${file}.json`, { old: { file } }])),
+        )
+        .commitFiles();
     });
 
-    it('should accept both in an application not translated, which writes no translation file', async () => {
-      await run([{ name: 'Home' }, { name: 'Foo', fields: [{ fieldName: 'kind', fieldType: 'Global', fieldValues: 'A,B' }] }], false);
-      result.assertNoFile(['src/main/webapp/i18n/en/home.json', 'src/main/webapp/i18n/en/global.json']);
+    it('should remove the common files without the prefix, and keep the ones of the project', () => {
+      result.assertNoFile([`${i18nDir}global.json`, `${i18nDir}user-management.json`]);
+      result.assertFile([`${i18nDir}_global.json`, `${i18nDir}custom.json`]);
     });
 
-    it('should accept an entity of a client root folder, whose translation file has another name', async () => {
-      await run([{ name: 'Home', clientRootFolder: 'shop' }]);
-      result.assertFile('src/main/webapp/i18n/en/shopHome.json');
-    });
-
-    it('should accept an enum of entities of a client root folder, whose translation file has another name', async () => {
-      await run([{ name: 'Foo', clientRootFolder: 'shop', fields: [{ fieldName: 'kind', fieldType: 'Global', fieldValues: 'A,B' }] }]);
-      result.assertFile('src/main/webapp/i18n/en/shop-global.json');
+    it('should write the file of an entity of the name of a common one', () => {
+      result.assertJsonFileContent(`${i18nDir}home.json`, { sampleApp: { home: { home: { title: 'Homes' } } } });
     });
   });
 
@@ -287,11 +310,11 @@ describe(`generator - ${generator}`, () => {
       });
 
       it(`should ${generateUserTracker ? '' : 'not '}write the translations of the user tracker`, () => {
-        result.assertFile('src/main/webapp/i18n/en/global.json');
+        result.assertFile('src/main/webapp/i18n/en/_global.json');
         if (generateUserTracker) {
-          result.assertFile('src/main/webapp/i18n/en/tracker.json');
+          result.assertFile('src/main/webapp/i18n/en/_tracker.json');
         } else {
-          result.assertNoFile('src/main/webapp/i18n/en/tracker.json');
+          result.assertNoFile('src/main/webapp/i18n/en/_tracker.json');
         }
       });
     });

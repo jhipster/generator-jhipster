@@ -53,10 +53,10 @@ describe(`generator - ${generator}`, () => {
           .sort(),
       ).toMatchInlineSnapshot(`
 [
+  "src/main/webapp/i18n/en/_global.json",
   "src/main/webapp/i18n/en/foo.json",
-  "src/main/webapp/i18n/en/global.json",
+  "src/main/webapp/i18n/fr/_global.json",
   "src/main/webapp/i18n/fr/foo.json",
-  "src/main/webapp/i18n/fr/global.json",
 ]
 `);
     });
@@ -69,9 +69,9 @@ describe(`generator - ${generator}`, () => {
     // The entity menu entry is added by the needle, the rest of global.json belongs to the writing
     // priority the entities command skips.
     it('should add the entity to the menu of the global translations - snapshot', () => {
-      expect(runResult.getSnapshot(`**/i18n/*/global.json`)).toMatchInlineSnapshot(`
+      expect(runResult.getSnapshot(`**/i18n/*/_global.json`)).toMatchInlineSnapshot(`
 {
-  "src/main/webapp/i18n/en/global.json": {
+  "src/main/webapp/i18n/en/_global.json": {
     "contents": "{
   "global": {
     "menu": {
@@ -83,7 +83,7 @@ describe(`generator - ${generator}`, () => {
 }",
     "stateCleared": "modified",
   },
-  "src/main/webapp/i18n/fr/global.json": {
+  "src/main/webapp/i18n/fr/_global.json": {
     "contents": "{
   "global": {
     "menu": {
