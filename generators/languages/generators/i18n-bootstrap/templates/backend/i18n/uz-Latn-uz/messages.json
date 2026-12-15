@@ -1,9 +1,9 @@
 {
   "error": {
-    "title ": " So'rovingizni amalga oshirib bo'lmaydi",
-    "subtitle ": " Xatolik yz berdi.",
-    "status ": " Holat:",
-    "message ": " Xabar:"
+    "title": "So'rovingizni amalga oshirib bo'lmaydi",
+    "subtitle": "Xatolik yz berdi.",
+    "status": "Holat:",
+    "message": "Xabar:"
   },
   "email": {
     "activation": {
