@@ -137,6 +137,7 @@ describe('generator - base-application - support - prepareField', () => {
       { fieldName: 'notes', fieldType: 'String', columnType: 'varchar(1000)' },
       { fieldName: 'createdBy', fieldType: 'String', autoGenerate: true },
       { fieldName: 'reference', fieldType: 'String', readonly: true },
+      { fieldName: 'details', fieldType: 'String', mapstructExpression: 'java(s.getName())' },
     ]) {
       it(`should leave ${field.fieldName} without a max length`, () => {
         const prepared = prepare(field);
@@ -146,6 +147,13 @@ describe('generator - base-application - support - prepareField', () => {
         expect(prepared.maxlength).toBeUndefined();
       });
     }
+
+    it('should leave a string of a min length over the default max length without one', () => {
+      const prepareMinlength = (fieldValidateRulesMinlength: number) =>
+        prepare({ fieldName: 'essay', fieldType: 'String', fieldValidateRules: ['minlength'], fieldValidateRulesMinlength });
+      expect(prepareMinlength(256)).toMatchObject({ fieldValidateRules: ['minlength'], defaultMaxlength: false });
+      expect(prepareMinlength(255)).toMatchObject({ fieldValidateRules: ['minlength', 'maxlength'], fieldValidateRulesMaxlength: 255 });
+    });
 
     it('should give the default max length to an id the request sends', () => {
       expect(prepare({ fieldName: 'code', fieldType: 'String', id: true }).fieldValidateRulesMaxlength).toBe(255);

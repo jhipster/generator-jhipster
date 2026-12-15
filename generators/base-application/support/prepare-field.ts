@@ -299,7 +299,9 @@ const DEFAULT_STRING_MAX_LENGTH = 255;
  * A string that declares no max length takes the default one, whatever the database: every string a request sends is
  * validated by a length, and a longer value is refused by the validation instead of by a relational database. A transient
  * field is not stored, a column type of its own tells its length, and a value the application writes is not validated: a
- * read-only field, like the id of the built-in user, or a generated one, like the id of an entity that declares none.
+ * read-only field, like the id of the built-in user, or a generated one, like the id of an entity that declares none. A
+ * field of a MapStruct expression is both, which java:bootstrap and spring-boot:bootstrap only set later. A min length over
+ * the default max length leaves no value to accept.
  * Applied before `mutateField`, which derives the validation of the field from its rules, and apart from it: the rule is
  * added to the ones the field declares, while `mutateField` overrides nothing.
  */
@@ -310,7 +312,9 @@ const mutateFieldDefaultMaxlength = {
     !field.transient &&
     !field.readonly &&
     !field.autoGenerate &&
+    !(field as { mapstructExpression?: string }).mapstructExpression &&
     (field as { columnType?: string }).columnType === undefined &&
+    !(Number(field.fieldValidateRulesMinlength) > DEFAULT_STRING_MAX_LENGTH) &&
     field.fieldValidateRulesMaxlength === undefined &&
     !field.fieldValidateRules?.includes('maxlength'),
   fieldValidateRulesMaxlength: ({ defaultMaxlength }) => (defaultMaxlength === true ? DEFAULT_STRING_MAX_LENGTH : undefined),
