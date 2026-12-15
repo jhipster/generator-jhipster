@@ -136,7 +136,7 @@
     "@types/lodash-es": "4.17.12",
     "@types/vinyl": "2.0.12",
     "@yeoman/adapter": "6.0.1",
-    "@yeoman/conflicter": "4.7.0",
+    "@yeoman/conflicter": "4.8.0",
     "@yeoman/ejs-format": "0.1.1",
     "@yeoman/file-util": "1.0.0",
     "@yeoman/format-editor": "0.1.0",
