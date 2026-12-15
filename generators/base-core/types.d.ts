@@ -16,10 +16,40 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import type { Conflicter } from '@yeoman/conflicter';
+import type { FileTransform } from 'mem-fs';
+import type { MemFsEditorFile } from 'mem-fs-editor';
 import type { BaseFeatures as YeomanFeatures, BaseOptions as YeomanOptions } from 'yeoman-generator';
 
 import type { JHipsterCommandDefinition, JHipsterConfigs } from '../../lib/command/types.ts';
 import type { JDLDefinitions } from '../../lib/jdl/core/parsing/index.ts';
+
+/**
+ * The transforms a generator adds to the commit. A stream runs in one pipeline only: create them at the factory.
+ */
+export type CommitTransforms = {
+  /**
+   * The configuration files the transforms read, like the one of a formatter: they are committed before the other files,
+   * and the user can refuse them, so `transforms` reads from the disk the configuration of the project.
+   * Nothing is written when the application is exported or its commit deferred, they are only transformed first: read them
+   * from the mem-fs, then from the disk.
+   */
+  configFiles?: {
+    filter: (file: MemFsEditorFile) => boolean;
+    /** Applied to the configuration files of every generator, before they are committed. */
+    transforms?: FileTransform<MemFsEditorFile>[];
+  };
+  /**
+   * Applied to the other files, before the transforms of JHipster. When committing to disk, the configuration files pass through
+   * too, already committed: act on the pending files only.
+   */
+  transforms?: FileTransform<MemFsEditorFile>[];
+};
+
+export type CommitTransformFactory = (options: {
+  /** The options for the file transforms of `@yeoman/conflicter/commit`, like how they record their pass in the file state. */
+  fileTransformOptions: ReturnType<Conflicter['getTransformOptions']>;
+}) => CommitTransforms;
 
 export type GenericTask<ThisType, Arg1Type> = (this: ThisType, arg1: Arg1Type) => unknown;
 
@@ -103,7 +133,7 @@ export type Features = YeomanFeatures & {
   /**
    * Create transforms for commit.
    */
-  commitTransformFactory?: () => any;
+  commitTransformFactory?: CommitTransformFactory;
 
   /**
    * Queue tasks to handle command definitions.

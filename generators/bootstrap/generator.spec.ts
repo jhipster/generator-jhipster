@@ -22,6 +22,7 @@ import { basename, join } from 'node:path';
 
 import { transform } from '@yeoman/transform';
 import { unzipSync } from 'fflate';
+import { isFilePending } from 'mem-fs-editor/state';
 
 import BaseGenerator from '../base/index.ts';
 
@@ -269,13 +270,16 @@ describe(`generator - ${generator}`, () => {
       constructor(args: any, options: any, features: any) {
         super(args, options, features);
         this.setFeatures({
-          commitTransformFactory: () =>
-            transform((file: any) => {
-              if (file.path.endsWith('transformed.txt')) {
-                file.contents = Buffer.from(`${file.contents.toString()}transformed\n`);
-              }
-              return file;
-            }),
+          commitTransformFactory: () => ({
+            transforms: [
+              transform((file: any) => {
+                if (file.path.endsWith('transformed.txt')) {
+                  file.contents = Buffer.from(`${file.contents.toString()}transformed\n`);
+                }
+                return file;
+              }),
+            ],
+          }),
         });
       }
 
@@ -327,6 +331,107 @@ describe(`generator - ${generator}`, () => {
       it('is applied to the file left in the shared mem-fs', () => {
         expect(result.getSnapshot()['transformed.txt'].contents).toBe('content\ntransformed\n');
       });
+    });
+  });
+
+  describe('a transform a generator adds to the commit reading a configuration file', () => {
+    const configFile = 'legacy-folder/format.cfg';
+
+    /** Writes to the files the configuration found on the disk, or in the mem-fs when nothing is committed. */
+    class ConfigFilesGenerator extends BaseGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, features);
+        const append = (path: string, getText: () => string) =>
+          transform((file: any) => {
+            if (file.path === this.destinationPath(path) && isFilePending(file)) {
+              file.contents = Buffer.from(`${file.contents ?? ''}${getText()}`);
+            }
+            return file;
+          });
+        this.setFeatures({
+          commitTransformFactory: () => ({
+            configFiles: {
+              filter: file => file.path === this.destinationPath(configFile),
+              transforms: options.removeConfig ? [] : [append(configFile, () => ' transformed')],
+            },
+            transforms: [
+              append('source.txt', () =>
+                options.exportApplication || options.deferCommit ?
+                  this.readDestination(configFile)
+                : readFileSync(this.destinationPath(configFile), 'utf8'),
+              ),
+            ],
+          }),
+        });
+      }
+
+      get [BaseGenerator.WRITING]() {
+        return this.asWritingTaskGroup({
+          write() {
+            if ((this.options as any).removeConfig) {
+              this.removeFolder('legacy-folder');
+              return;
+            }
+            this.writeDestination('source.txt', 'formatted by: ');
+            // The last one: the files before it must read it too.
+            this.writeDestination(configFile, 'generated');
+          },
+        });
+      }
+    }
+
+    const runWithConfigOnDisk = (action: string, options: Record<string, unknown> = {}) =>
+      skipPrettierHelpers
+        // Not forced, as the cli, the conflicter asks about the files that changed.
+        .run(ConfigFilesGenerator, undefined, { force: false })
+        .withFiles({ [configFile]: 'of the project' })
+        .commitFiles()
+        .withOptions(options)
+        .withAnswers({ action })
+        .withJHipsterGenerators();
+
+    const readFiles = () => [configFile, 'source.txt'].map(file => readFileSync(join(result.cwd, file), 'utf8'));
+
+    it('reads the configuration written at the conflict', async () => {
+      await runWithConfigOnDisk('write');
+      expect(readFiles()).toEqual(['generated transformed', 'formatted by: generated transformed']);
+    });
+
+    it('reads the configuration of the project when the generated one is refused', async () => {
+      await runWithConfigOnDisk('skip');
+      expect(readFiles()).toEqual(['of the project', 'formatted by: of the project']);
+    });
+
+    it('reads the transformed configuration with exportApplication', async () => {
+      await runWithConfigOnDisk('write', { exportApplication: true });
+      const archive = unzipSync(readFileSync(join(result.cwd, 'export-application.zip')));
+      expect(Buffer.from(archive[configFile]).toString('utf8')).toBe('generated transformed');
+      expect(Buffer.from(archive['source.txt']).toString('utf8')).toBe('formatted by: generated transformed');
+    });
+
+    it('reads the transformed configuration with deferCommit', async () => {
+      await runWithConfigOnDisk('write', { deferCommit: true });
+      expect(result.getSnapshot()).toMatchObject({
+        [configFile]: { contents: 'generated transformed' },
+        'source.txt': { contents: 'formatted by: generated transformed' },
+      });
+    });
+
+    it('removes the legacy folder of a removed configuration', async () => {
+      await runWithConfigOnDisk('write', { removeConfig: true });
+      expect(existsSync(join(result.cwd, 'legacy-folder'))).toBe(false);
+    });
+
+    it('rejects a factory returning the transforms only', async () => {
+      class TransformsOnlyGenerator extends BaseGenerator {
+        constructor(args: any, options: any, features: any) {
+          super(args, options, features);
+          this.setFeatures({ commitTransformFactory: () => transform((file: any) => file) as any });
+        }
+      }
+      await expect(skipPrettierHelpers.run(TransformsOnlyGenerator).withJHipsterGenerators()).rejects.toThrow(
+        'must return an object with the transforms',
+      );
     });
   });
 
