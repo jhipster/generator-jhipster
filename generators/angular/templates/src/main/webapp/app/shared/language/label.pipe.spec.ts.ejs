@@ -17,7 +17,6 @@
  limitations under the License.
 -%>
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
@@ -29,7 +28,7 @@ describe('LabelPipe', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), LabelPipe, { provide: ChangeDetectorRef, useValue: { markForCheck() {} } }],
+      providers: [provideTranslateService(), LabelPipe],
     });
     const translateService = TestBed.inject(TranslateService);
     translateService.setTranslation('en', { known: 'Translated' });
