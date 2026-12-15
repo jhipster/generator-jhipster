@@ -450,12 +450,13 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
 
     if (autoCrlf && diskMode) {
       this.log.info('autoCrlf is enabled, line endings will be detected and normalized');
+      // The transforms of the generators are left to the commit of the other files: a stream runs in one pipeline only, and the
+      // ones that read every file, like the jdl store export, would take the git configuration files for the whole application.
       await this.pipeline(
         {
           ...pipelineOptions,
           filter: file => isGitConfigFilePath(file.path),
         },
-        ...transforms,
         ...(await createTransformStreams()),
       );
     }
