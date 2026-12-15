@@ -31,8 +31,8 @@ export type CommitTransforms = {
   /**
    * The configuration files the transforms read, like the one of a formatter: they are committed before the other files,
    * and the user can refuse them, so `transforms` reads from the disk the configuration of the project.
-   * Nothing is written when the application is exported or its commit deferred, they are only transformed first: read them
-   * from the mem-fs, then from the disk.
+   * When the application is exported or its commit deferred, they are committed in memory only: read them from the mem-fs,
+   * then from the disk.
    */
   configFiles?: {
     filter: (file: MemFsEditorFile) => boolean;
@@ -40,16 +40,18 @@ export type CommitTransforms = {
     transforms?: FileTransform<MemFsEditorFile>[];
   };
   /**
-   * Applied to the other files, before the transforms of JHipster. When committing to disk, the configuration files pass through
-   * too, already committed: act on the pending files only.
+   * Applied to the other files, before the transforms of JHipster. The configuration files pass through too, already committed: act
+   * on the pending files only.
    */
   transforms?: FileTransform<MemFsEditorFile>[];
 };
 
-export type CommitTransformFactory = (options: {
+export type CommitTransformOptions = {
   /** The options for the file transforms of `@yeoman/conflicter/commit`, like how they record their pass in the file state. */
   fileTransformOptions: ReturnType<Conflicter['getTransformOptions']>;
-}) => CommitTransforms;
+};
+
+export type CommitTransformFactory = (options: CommitTransformOptions) => CommitTransforms;
 
 export type GenericTask<ThisType, Arg1Type> = (this: ThisType, arg1: Arg1Type) => unknown;
 

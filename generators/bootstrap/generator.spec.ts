@@ -407,14 +407,16 @@ describe(`generator - ${generator}`, () => {
       const archive = unzipSync(readFileSync(join(result.cwd, 'export-application.zip')));
       expect(Buffer.from(archive[configFile]).toString('utf8')).toBe('generated transformed');
       expect(Buffer.from(archive['source.txt']).toString('utf8')).toBe('formatted by: generated transformed');
+      expect(result.askedQuestions).toEqual([]);
     });
 
     it('reads the transformed configuration with deferCommit', async () => {
       await runWithConfigOnDisk('write', { deferCommit: true });
       expect(result.getSnapshot()).toMatchObject({
-        [configFile]: { contents: 'generated transformed' },
-        'source.txt': { contents: 'formatted by: generated transformed' },
+        [configFile]: { contents: 'generated transformed', state: 'modified' },
+        'source.txt': { contents: 'formatted by: generated transformed', state: 'modified' },
       });
+      expect(result.askedQuestions).toEqual([]);
     });
 
     it('removes the legacy folder of a removed configuration', async () => {
@@ -432,6 +434,32 @@ describe(`generator - ${generator}`, () => {
       await expect(skipPrettierHelpers.run(TransformsOnlyGenerator).withJHipsterGenerators()).rejects.toThrow(
         'must return an object with the transforms',
       );
+    });
+  });
+
+  describe('gitattributes generated in the same run, with autoCrlf', () => {
+    class GitAttributesGenerator extends BaseGenerator {
+      get [BaseGenerator.WRITING]() {
+        return this.asWritingTaskGroup({
+          async write() {
+            await this.createSimpleGit().init();
+            const metadata = { gitRoot: this.destinationPath() };
+            this.writeDestination('file.txt', 'content\n', { metadata });
+            this.writeDestination('.prettierrc.yml', 'tabWidth: 4\n', { metadata });
+            // The last one: the files before it must get its line endings too.
+            this.writeDestination('.gitattributes', '* text eol=lf\n');
+          },
+        });
+      }
+    }
+
+    before(async () => {
+      await skipPrettierHelpers.run(GitAttributesGenerator).withOptions({ autoCrlf: true }).withJHipsterGenerators();
+    });
+
+    it('applies its line endings to the config files and to the others', () => {
+      expect(readFileSync(join(result.cwd, '.prettierrc.yml'), 'utf8')).toBe('tabWidth: 4\n');
+      expect(readFileSync(join(result.cwd, 'file.txt'), 'utf8')).toBe('content\n');
     });
   });
 

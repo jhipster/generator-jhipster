@@ -23,7 +23,7 @@ import { dirname, isAbsolute, join, normalize } from 'node:path';
 import type { Conflicter } from '@yeoman/conflicter';
 import { createParallelFileTransform } from '@yeoman/conflicter/commit';
 import type { VinylMemFsEditorFile } from 'mem-fs-editor';
-import { isFileStateModified } from 'mem-fs-editor/state';
+import { isFileCommitted, isFileStateModified } from 'mem-fs-editor/state';
 import { Minimatch } from 'minimatch';
 import { Piscina } from 'piscina';
 
@@ -40,8 +40,8 @@ export const isPrettierConfigFilePath = (filePath: string) => prettierConfigMatc
 const prettierDataConfigMatch = new Minimatch('**/.prettierrc{,.json,.json5,.yaml,.yml,.toml}', { dot: true });
 
 /**
- * Prettier resolves its config from the disk only. The prettier config files pending in the mem-fs (not committed to
- * disk, like when exporting the application) are written to a temporary folder, at their relative paths, for prettier
+ * Prettier resolves its config from the disk only. The prettier config files of the mem-fs, pending or committed in memory (not
+ * written to disk, like when exporting the application) are written to a temporary folder, at their relative paths, for prettier
  * to resolve them from there.
  * Only data config files are written, and paths escaping the folder are skipped.
  * @returns the folder, or undefined when no prettier config file is pending.
@@ -49,7 +49,7 @@ const prettierDataConfigMatch = new Minimatch('**/.prettierrc{,.json,.json5,.yam
 const writePendingPrettierConfigs = async (sharedFs?: CoreGenerator['env']['sharedFs']): Promise<string | undefined> => {
   // mem-fs files are vinyl files, the same relative path the formatted files get.
   const pendingConfigFiles = ((sharedFs?.all() ?? []) as VinylMemFsEditorFile[])
-    .filter(file => file.contents && isFileStateModified(file))
+    .filter(file => file.contents && (isFileStateModified(file) || isFileCommitted(file)))
     .map(file => ({ relativePath: normalize(file.relative), contents: file.contents! }))
     .filter(
       ({ relativePath }) => !isAbsolute(relativePath) && !relativePath.startsWith('..') && prettierDataConfigMatch.match(relativePath),

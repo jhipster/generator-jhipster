@@ -19,12 +19,12 @@
 import { readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import { Conflicter, type createConflicterTransform, createYoResolveTransform, forceYoFiles } from '@yeoman/conflicter';
-import { createCommitTransform, createFileTransform } from '@yeoman/conflicter/commit';
+import { Conflicter, type createConflicterTransform } from '@yeoman/conflicter';
+import { createFileTransform } from '@yeoman/conflicter/commit';
 import { zipSync } from 'fflate';
 import { type FileTransform, type PipelineOptions, isFileTransform } from 'mem-fs';
 import type { MemFsEditorFile, VinylMemFsEditorFile } from 'mem-fs-editor';
-import { isFilePending, isFileStateDeleted, isFileStateModified } from 'mem-fs-editor/state';
+import { isFileStateModified } from 'mem-fs-editor/state';
 import type { Options as PrettierOptions } from 'prettier';
 import type { GeneratorPipelineOptions } from 'yeoman-generator';
 
@@ -32,19 +32,15 @@ import { isWin32 } from '../../lib/utils/index.ts';
 import BaseGenerator, { CommandBaseGenerator } from '../base/index.ts';
 import type { Features as BaseFeatures, Options as BaseOptions } from '../base/types.d.ts';
 import { PRIORITY_NAMES, QUEUES } from '../base-application/priorities.ts';
-import type { EditorMetadata } from '../base-core/api.d.ts';
-import { createNeedleTransform } from '../base-core/support/needles.ts';
-import type { CommitTransformFactory } from '../base-core/types.d.ts';
+import type { CommitTransformFactory, CommitTransformOptions } from '../base-core/types.d.ts';
 import { PRETTIER_EXTENSIONS } from '../generator-constants.ts';
 
 import type command from './command.ts';
+import { commitTransformFactories, createLegacyFoldersTransform } from './internal/commit-transforms.ts';
 import {
-  autoCrlfTransform,
   createESLintTransform,
-  createForceWriteConfigFilesTransform,
   createMultiStepTransform,
   createPrettierTransform,
-  createSortConfigFilesTransform,
   isGitConfigFilePath,
   isPrettierConfigFilePath,
 } from './support/index.ts';
@@ -254,7 +250,7 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
    */
   private createExportTransform(
     entries: Record<string, Uint8Array>,
-    fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>,
+    { fileTransformOptions }: CommitTransformOptions,
   ): FileTransform<MemFsEditorFile> {
     const root = this.destinationPath();
     return createFileTransform<MemFsEditorFile>(
@@ -333,140 +329,94 @@ export default class BootstrapGenerator extends CommandBaseGenerator<typeof comm
     const { yoResolveFileName, ...conflicterOptions } = (this.env.conflicterOptions ?? {}) as NonNullable<
       Parameters<typeof createConflicterTransform>[1]
     >;
-    const conflicter = new Conflicter(this.env.adapter, { ...conflicterOptions, customizeActions });
+    const conflicter = new Conflicter(this.env.adapter, {
+      ...conflicterOptions,
+      customizeActions,
+      // Nothing is compared to the disk when nothing is written to it.
+      ...(diskMode ? {} : { force: true, bail: false, dryRun: false }),
+    });
     // The options of the conflicter for the file transforms of the commit, like how they record their pass in the file state.
-    const fileTransformOptions = conflicter.getTransformOptions();
+    const commitTransformOptions: CommitTransformOptions = { fileTransformOptions: conflicter.getTransformOptions() };
 
     const commitTransforms = factories.map(factory => {
-      const created = factory({ fileTransformOptions });
+      const created = factory(commitTransformOptions);
       if (Array.isArray(created) || isFileTransform(created as any)) {
         throw new Error('The commitTransformFactory feature must return an object with the transforms: { configFiles, transforms }.');
       }
       return created;
     });
-    const configFilters = commitTransforms.flatMap(({ configFiles }) => (configFiles ? [configFiles.filter] : []));
-    if (!this.skipPrettier) {
-      configFilters.push(file => isPrettierConfigFilePath(file.path));
-    }
-    const configTransforms = commitTransforms.flatMap(({ configFiles }) => configFiles?.transforms ?? []);
-    const transforms = commitTransforms.flatMap(({ transforms = [] }) => transforms);
+    const isConfigFile = (file: MemFsEditorFile) =>
+      isPrettierConfigFilePath(file.path) || commitTransforms.some(({ configFiles }) => configFiles?.filter(file));
 
-    // A stream runs in one pipeline only, create them for each one.
-    const createFileTransforms = async (): Promise<FileTransform<MemFsEditorFile>[]> => {
-      const ignoreErrors = this.options.ignoreErrors || this.upgradeCommand;
-      return [
-        ...(skipYoResolve ? [] : [createYoResolveTransform()]),
-        // forceYoFiles only matters when committing to disk through the conflicter, skip it otherwise.
-        ...(diskMode ? [forceYoFiles()] : []),
-        createSortConfigFilesTransform(undefined, { fileTransformOptions }),
-        createForceWriteConfigFilesTransform(),
-        // Needles are removed from the files whose project enabled `removeNeedles`, see `editorMetadata` at base-core.
-        createNeedleTransform({ filter: file => Boolean(file.editorMetadata?.removeNeedles), fileTransformOptions }),
-        ...(this.skipEslint ?
-          []
-        : [await createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath(), fileTransformOptions })]),
-        ...(this.skipPrettier ?
-          []
-        : [
-            await createPrettierTransform.call(this, {
-              ignoreErrors,
-              prettierPackageJson: true,
-              prettierJava: this.prettierJava,
-              // For .properties files written with the `prettier` editor metadata, like sonar-project.properties.
-              prettierProperties: true,
-              extensions: this.prettierExtensions.join(','),
-              prettierOptions: this.prettierOptions,
-              // Export and defer don't write the prettier config files to disk.
-              configFromMemFs: !diskMode,
-              fileTransformOptions,
-            }),
-          ]),
-        ...(autoCrlf ? [await autoCrlfTransform({ fileTransformOptions })] : []),
-      ];
+    const ignoreErrors = this.options.ignoreErrors || this.upgradeCommand;
+    const transformFactories = {
+      ...commitTransformFactories,
+      eslint: () => createESLintTransform.call(this, { ignoreErrors, cwd: this.destinationPath(), ...commitTransformOptions }),
+      prettier: () =>
+        createPrettierTransform.call(this, {
+          ignoreErrors,
+          prettierPackageJson: true,
+          prettierJava: this.prettierJava,
+          // For .properties files written with the `prettier` editor metadata, like sonar-project.properties.
+          prettierProperties: true,
+          extensions: this.prettierExtensions.join(','),
+          prettierOptions: this.prettierOptions,
+          // Export and defer don't write the prettier config files to disk.
+          configFromMemFs: !diskMode,
+          ...commitTransformOptions,
+        }),
+      conflicter: () => conflicter.createTransform({ yoResolveFileName }),
+      legacyFolders: () => createLegacyFoldersTransform(legacyFolders, commitTransformOptions),
+      // Collect the transformed files in memory instead of committing them to disk.
+      export: () => this.createExportTransform(exportFiles!, commitTransformOptions),
     };
+    type TransformKey = keyof typeof transformFactories;
+    const createTransforms = (keys: TransformKey[]): Promise<FileTransform<MemFsEditorFile>[]> =>
+      Promise.all(keys.map(key => transformFactories[key](commitTransformOptions)));
 
-    const createDestinationTransforms = (): FileTransform<MemFsEditorFile>[] => {
-      if (defer) {
-        // Nothing to do, the files are left pending for the parent generator.
-        return [];
-      }
-      if (exportMode) {
-        // Collect the transformed files in memory instead of committing them to disk.
-        return [this.createExportTransform(exportFiles!, fileTransformOptions)];
-      }
-      return [
-        conflicter.createTransform({ yoResolveFileName }),
-        // The commit removes the files of the deletions the conflicter didn't skip, collect their legacy folders.
-        createFileTransform<MemFsEditorFile>(
-          'legacy-folders',
-          file => {
-            const { legacyFolder } = (file.editorMetadata ?? {}) as EditorMetadata;
-            if (legacyFolder) {
-              legacyFolders.add(legacyFolder);
-            }
-          },
-          {
-            ...fileTransformOptions,
-            modifiedOnly: false,
-            // The configuration files are already committed.
-            filter: file => (isFilePending(file) ? isFileStateDeleted(file) : Boolean(file.committed) && file.stateCleared === 'deleted'),
-          },
-        ),
-        createCommitTransform(),
-      ];
-    };
+    const fileTransforms: TransformKey[] = [];
+    // yoResolve and forceYoFiles only matter to the conflicter.
+    if (diskMode && !skipYoResolve) fileTransforms.push('yoResolve');
+    if (diskMode) fileTransforms.push('forceYoFiles');
+    fileTransforms.push('sortConfigFiles', 'forceWriteConfigFiles', 'needles');
+    if (!this.skipEslint) fileTransforms.push('eslint');
+    if (!this.skipPrettier) fileTransforms.push('prettier');
+    if (autoCrlf) fileTransforms.push('autoCrlf');
 
+    const destinationTransforms: TransformKey[] = diskMode ? ['conflicter', 'legacyFolders', 'commit'] : ['pendingConfigFiles'];
+    if (exportFiles) destinationTransforms.push('export');
+
+    const createConfigFilesCommit = async (
+      filter: (file: MemFsEditorFile) => boolean,
+      transforms: FileTransform<MemFsEditorFile>[] = [],
+    ): Promise<FileTransform<MemFsEditorFile>> =>
+      conflicter.createBlockingCommitTransform<MemFsEditorFile>({
+        filter,
+        yoResolveFileName,
+        transforms: [...transforms, ...(await createTransforms(fileTransforms))],
+        commit: { write: diskMode },
+      });
+
+    // The transforms read config files, which the user can refuse: commit them before the files that depend on them.
+    const configFilesCommits: FileTransform<MemFsEditorFile>[] = [];
     if (autoCrlf && diskMode) {
       this.log.info('autoCrlf is enabled, line endings will be detected and normalized');
-      // The transforms of the generators are left to the commit of the other files: a stream runs in one pipeline only, and the
-      // ones that read every file, like the jdl store export, would take the git configuration files for the whole application.
-      await this.pipeline(
-        {
-          ...pipelineOptions,
-          filter: file => isGitConfigFilePath(file.path),
-        },
-        ...(await createFileTransforms()),
-        ...createDestinationTransforms(),
-      );
+      // Git resolves the line endings of every other file, the config files included, from the disk.
+      configFilesCommits.push(await createConfigFilesCommit(file => isGitConfigFilePath(file.path)));
     }
+    configFilesCommits.push(
+      await createConfigFilesCommit(
+        isConfigFile,
+        commitTransforms.flatMap(({ configFiles }) => configFiles?.transforms ?? []),
+      ),
+    );
 
-    if (diskMode) {
-      await this.pipeline(
-        pipelineOptions,
-        // Commit the config files, which can be refused, before transforming the others.
-        ...(configFilters.length > 0 ?
-          [
-            conflicter.createBlockingCommitTransform<MemFsEditorFile>({
-              filter: file => configFilters.some(filter => filter(file)),
-              yoResolveFileName,
-              transforms: [...configTransforms, ...(await createFileTransforms())],
-            }),
-          ]
-        : []),
-        ...transforms,
-        ...(await createFileTransforms()),
-        ...createDestinationTransforms(),
-      );
-    } else {
-      const { filter = () => true } = pipelineOptions;
-      const isConfigFile = (file: MemFsEditorFile) => configFilters.some(filter => filter(file));
-      if (configFilters.length > 0) {
-        // Nothing is committed, the config files are only transformed before the others.
-        await this.pipeline(
-          { ...pipelineOptions, refresh: false, filter: file => filter(file) && isConfigFile(file) },
-          ...configTransforms,
-          ...(await createFileTransforms()),
-          ...createDestinationTransforms(),
-        );
-      }
-      await this.pipeline(
-        { ...pipelineOptions, filter: file => filter(file) && !isConfigFile(file) },
-        ...transforms,
-        ...(await createFileTransforms()),
-        ...createDestinationTransforms(),
-      );
-    }
-
+    await this.pipeline(
+      pipelineOptions,
+      ...configFilesCommits,
+      ...commitTransforms.flatMap(({ transforms }) => transforms ?? []),
+      ...(await createTransforms([...fileTransforms, ...destinationTransforms])),
+    );
     if (diskMode) {
       for (const legacyFolder of legacyFolders) {
         await removeEmptyFolders(legacyFolder);
