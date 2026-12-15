@@ -251,6 +251,22 @@ entity Bar
         result.assertFileContent('app.jdl', /^entity Bar$/m);
       });
     });
+
+    describe('with autoCrlf, which commits the git configuration files first', () => {
+      before(async () => {
+        await helpers
+          .runJHipster()
+          .withJHipsterConfig({ jdlStore: 'app.jdl', skipServer: true, skipClient: true }, [{ name: 'Foo' }, { name: 'Bar' }])
+          .withOptions({ refreshOnCommit: true, autoCrlf: true })
+          .withSkipWritingPriorities();
+      });
+
+      it('should export the application and its entities to the jdl store', () => {
+        result.assertFileContent('app.jdl', /^entity Foo\r?$/m);
+        result.assertFileContent('app.jdl', /^entity Bar\r?$/m);
+        result.assertNoFile(['.jhipster/Foo.json', '.jhipster/Bar.json']);
+      });
+    });
   });
   describe('questions', () => {
     describe('without answers', () => {
