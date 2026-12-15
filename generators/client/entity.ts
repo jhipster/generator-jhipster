@@ -40,15 +40,19 @@ type ClientAddedFieldProperties = {
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
   /**
-   * How the update form keeps a readonly field, but the id, from being changed: 'readonly' for an input of text, a
-   * number, a date or a time, 'disabled' for a checkbox, a select or a file, which ignore readonly.
-   */
-  clientFormReadOnly?: 'readonly' | 'disabled';
-  /**
    * The update form requires a value of the field: a required field but a boolean, which is false unchecked, and an id the
    * application does not generate.
    */
   clientFormRequired: boolean;
+};
+
+/** Derived once every generator prepared the field: the backend makes readonly the ones it fills, like the ones of an expression. */
+type ClientAddedPreparedFieldProperties = {
+  /**
+   * How the update form keeps a readonly field, but the id, from being changed: 'readonly' for an input of text, a
+   * number, a date or a time, 'disabled' for a checkbox, a select or a file, which ignore readonly.
+   */
+  clientFormReadOnly?: 'readonly' | 'disabled';
 };
 
 const htmlInputTypeForTsType: Record<string, string> = {
@@ -72,6 +76,14 @@ export const mutateField = {
     }
     return htmlInputTypeForTsType[tsType] ?? 'text';
   },
+  clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
+    Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
+
+  // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),
+} as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedFieldProperties>;
+
+export const mutatePreparedField = {
+  __override__: false,
   clientFormReadOnly: field => {
     const { readonly, id, htmlInputType, clientConstantsAsValues } = field;
     if (!readonly || id) {
@@ -79,13 +91,9 @@ export const mutateField = {
     }
     return clientConstantsAsValues || ['checkbox', 'select', 'hidden'].includes(htmlInputType) ? 'disabled' : 'readonly';
   },
-  clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
-    Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
+} as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedPreparedFieldProperties>;
 
-  // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),
-} as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedFieldProperties>;
-
-export type Field = CommonField & LanguagesField & ClientAddedFieldProperties;
+export type Field = CommonField & LanguagesField & ClientAddedFieldProperties & ClientAddedPreparedFieldProperties;
 
 export interface Relationship extends CommonRelationship, LanguagesRelationship {
   propertyTsType?: string;

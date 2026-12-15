@@ -330,7 +330,7 @@ exports[`generator - app:bootstrap with default config should prepare EntityA - 
       "blobContentTypeAny": false,
       "blobContentTypeImage": false,
       "blobContentTypeText": false,
-      "clientFormReadOnly": undefined,
+      "clientFormReadOnly": "readonly",
       "clientFormRequired": false,
       "columnName": "details",
       "columnRequired": false,

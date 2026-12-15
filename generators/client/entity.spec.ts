@@ -36,7 +36,7 @@ describe('mutation object test', () => {
 
 describe('how the form keeps a readonly field from being changed', () => {
   const formReadOnly = (field: Record<string, unknown>) =>
-    entityData.mutateField.clientFormReadOnly({ readonly: true, htmlInputType: 'text', ...field } as any);
+    entityData.mutatePreparedField.clientFormReadOnly({ readonly: true, htmlInputType: 'text', ...field } as any);
 
   it('is none for a field that is not readonly, or for the id', () => {
     expect(formReadOnly({ readonly: false })).toBeUndefined();
