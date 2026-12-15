@@ -91,6 +91,42 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
+  describe('with an entity or an enum named like a translation file of the client', () => {
+    const run = (entities: { name: string; [key: string]: any }[], enableTranslation = true) =>
+      helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({ except: ['jhipster:languages:i18n-bootstrap'] })
+        .withMockedSource()
+        .withJHipsterConfig({ baseName: 'sample', enableTranslation, nativeLanguage: 'en', languages: ['en'] }, entities);
+
+    it('should refuse the entity, whose translation file would replace the file of the client', async () => {
+      await expect(run([{ name: 'Home' }])).rejects.toThrow(
+        'The translation file home.json of the entity Home would replace the translation file of the client of the same name: rename the entity or give it a client root folder, which prefixes the file.',
+      );
+    });
+
+    it('should refuse the enum, whose translation file would replace the file of the client', async () => {
+      await expect(run([{ name: 'Foo', fields: [{ fieldName: 'kind', fieldType: 'Global', fieldValues: 'A,B' }] }])).rejects.toThrow(
+        'The translation file global.json of an enum would replace the translation file of the client of the same name: rename the enum or give its entities a client root folder, which prefixes the file.',
+      );
+    });
+
+    it('should accept both in an application not translated, which writes no translation file', async () => {
+      await run([{ name: 'Home' }, { name: 'Foo', fields: [{ fieldName: 'kind', fieldType: 'Global', fieldValues: 'A,B' }] }], false);
+      result.assertNoFile(['src/main/webapp/i18n/en/home.json', 'src/main/webapp/i18n/en/global.json']);
+    });
+
+    it('should accept an entity of a client root folder, whose translation file has another name', async () => {
+      await run([{ name: 'Home', clientRootFolder: 'shop' }]);
+      result.assertFile('src/main/webapp/i18n/en/shopHome.json');
+    });
+
+    it('should accept an enum of entities of a client root folder, whose translation file has another name', async () => {
+      await run([{ name: 'Foo', clientRootFolder: 'shop', fields: [{ fieldName: 'kind', fieldType: 'Global', fieldValues: 'A,B' }] }]);
+      result.assertFile('src/main/webapp/i18n/en/shop-global.json');
+    });
+  });
+
   describe('with an enum of entities of several client root folders', () => {
     before(async () => {
       const myEnum = { fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH,ENGLISH' };
