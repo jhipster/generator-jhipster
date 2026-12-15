@@ -20,6 +20,8 @@ package <%- entityAbsolutePackage %>.web.rest;
 
 <%_ const viaService = !serviceNo;
     const restAccessReadOnlyFields = fields.filter(field => field.restAccessReadOnly);
+    // The validation of the body refuses an invalid value of these fields, which the create and the update then ignore.
+    const validatedReadOnlyFields = readOnly ? [] : restAccessReadOnlyFields.filter(field => field.fieldValidate);
     const injectVariables = [];
     if (!readOnly && updatableEntity) {
       injectVariables.push({ classPath: 'tools.jackson.databind.ObjectMapper', fieldName: 'om' });
@@ -119,6 +121,9 @@ import org.springframework.http.ResponseEntity;
 <%_ if (databaseTypeSql && !viaService && (!saveUserSnapshot || isUsingMapsId)) { _%>
 import org.springframework.transaction.annotation.Transactional;
 <%_ } _%>
+<%_ if (validatedReadOnlyFields.length > 0) { _%>
+import org.springframework.web.bind.WebDataBinder;
+<%_ } _%>
 import org.springframework.web.bind.annotation.*;
 <%_ if (reactive || (!readOnly && updatableEntity)) { _%>
 import org.springframework.web.server.ResponseStatusException;
@@ -182,6 +187,22 @@ public class <%- entityClass %>Resource {
       idToString = '.toPath()';
     }
 _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService, constructorName: `${entityClass}Resource`, queryService: jpaMetamodelFiltering, isUsingMapsId, mapsIdAssoc, isController: true, reactive, injectVariables }) -%>
+<%_ if (validatedReadOnlyFields.length > 0) { _%>
+
+    /**
+     * Clears the readonly fields of the body before its validation: the REST API ignores their values, valid or not.
+     *
+     * @param binder the binder of the body to create or to update.
+     */
+    @InitBinder
+    public static void clearReadonlyFields(WebDataBinder binder) {
+        if (binder.getTarget() instanceof <%- instanceType %> <%- instanceName %>) {
+  <%_ for (const field of validatedReadOnlyFields) { _%>
+            <%- instanceName %>.<%- field.propertyConsumerName %>(null);
+  <%_ } _%>
+        }
+    }
+<%_ } _%>
 <%_ if (!readOnly) { _%>
 
     /**
