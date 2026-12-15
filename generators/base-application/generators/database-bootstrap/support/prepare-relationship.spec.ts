@@ -38,6 +38,31 @@ const prepareManyToMany = ({ databaseTypeSql = true, ownerSide = true } = {}) =>
 };
 
 describe('generator - base-application:database-bootstrap - prepare-relationship', () => {
+  describe('the field of a document', () => {
+    const documentFieldNameOf = (application: object, relationship: object) => {
+      const data = { relationshipName: 'tag', relationshipFieldName: 'tag', propertyName: 'tags', ...relationship } as any;
+      prepareRelationshipForDatabase({ application, entity: { entityTableName: 'book' } as DatabaseEntity, relationship: data });
+      return data.documentFieldName;
+    };
+
+    it('should have the name of the property', () => {
+      expect(documentFieldNameOf({ databaseTypeMongodb: true }, { relationshipManyToMany: true })).toBe('tags');
+      expect(documentFieldNameOf({ databaseTypeCouchbase: true }, { relationshipOneToMany: true })).toBe('tags');
+    });
+
+    it('should have the name of the relationship for a one-to-many of MongoDB', () => {
+      expect(documentFieldNameOf({ databaseTypeMongodb: true }, { relationshipOneToMany: true })).toBe('tag');
+    });
+
+    it('should keep the one the relationship gives', () => {
+      expect(documentFieldNameOf({ databaseTypeMongodb: true }, { documentFieldName: 'tagses' })).toBe('tagses');
+    });
+
+    it('should not be prepared for a relational database', () => {
+      expect(documentFieldNameOf({ databaseTypeSql: true }, {})).toBeUndefined();
+    });
+  });
+
   describe('a many-to-many owner side of a relational database', () => {
     const { joinTable } = prepareManyToMany();
 

@@ -663,6 +663,40 @@ relationship OneToOne { Order{publisher} to Member Order{recipient} to Member }`
     });
   });
 
+  describe('over relationships with a saved document field name', () => {
+    before(async () => {
+      const relationship = { otherEntityName: 'member', relationshipType: 'many-to-many', relationshipSide: 'left' };
+      await helpers
+        .runJHipster(generator)
+        .withFiles({
+          '.yo-rc.json': { 'generator-jhipster': { baseName: 'jhipster', creationTimestamp: 1577836800000 } },
+          '.jhipster/Order.json': {
+            name: 'Order',
+            annotations: { changelogDate: '20200101000100' },
+            fields: [],
+            relationships: [
+              { ...relationship, relationshipName: 'jobs', otherEntityRelationshipName: 'order', options: { documentFieldName: 'jobses' } },
+            ],
+          },
+        })
+        .withOptions({
+          jsonOnly: true,
+          inline: `application { config { baseName jhipster databaseType mongodb } entities * }
+entity Order
+entity Member
+relationship ManyToMany { Order{jobs} to Member{order} Order{parents} to Member{parentOrder} }`,
+        });
+    });
+
+    it('should keep the saved name of a relationship the jdl gives again without it', () => {
+      const { relationships } = JSON.parse(runResult.getSnapshot()['.jhipster/Order.json'].contents!);
+      expect(relationships.map(({ relationshipName, options }: any) => ({ relationshipName, options }))).toEqual([
+        { relationshipName: 'jobs', options: { documentFieldName: 'jobses' } },
+        { relationshipName: 'parents', options: undefined },
+      ]);
+    });
+  });
+
   describe('over relationships with a name the jdl does not give', () => {
     before(async () => {
       await helpers

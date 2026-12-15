@@ -187,7 +187,7 @@
             <%- field.autoGenerate ? '}' : '' %>
 <%_ } _%>
 <%_ for (const relationship of relationships.filter(rel => rel.otherEntity.primaryKey)) { _%>
-  <%_ const { otherEntity, relationshipName, propertyName, otherEntityField, relationshipRequired, otherEntityName, relationshipFieldName, relationshipFieldNamePlural } = relationship; _%>
+  <%_ const { otherEntity, relationshipName, propertyName, otherEntityField, relationshipRequired, otherEntityName, relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural } = relationship; _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
 
                 <div class="mb-3">
@@ -196,8 +196,8 @@
     <%_ if (!relationship.collection) { _%>
                         <option value=""></option>
     <%_ } _%>
-                    @for (<%- relationshipFieldName %> of <%- propertyName %>(); track $index) {
-                        <option [value]="$index">{{ <%- relationshipFieldName %> }}</option>
+                    @for (<%- propertyNameSingular %> of <%- propertyName %>(); track $index) {
+                        <option [value]="$index">{{ <%- propertyNameSingular %> }}</option>
                     }
                     </select>
                 </div>

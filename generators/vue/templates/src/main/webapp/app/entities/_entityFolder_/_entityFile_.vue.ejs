@@ -102,27 +102,27 @@ _%>
   <%_ } _%>
 <%_ } _%>
 <%_ for (relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
-  <%_ const { relationshipFieldName, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
+  <%_ const { relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
           <td>
-            <div v-for="<%- relationshipFieldName %> in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- relationshipFieldName %>">
-              <span class="badge bg-info">{{ <%- relationshipFieldName %> }}</span>
+            <div v-for="<%- propertyNameSingular %> in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>">
+              <span class="badge bg-info">{{ <%- propertyNameSingular %> }}</span>
             </div>
           </td>
   <%_ } else if (relationship.persistableRelationship && (paginationNo || !relationship.collection)) { _%>
           <td>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- relationshipFieldName %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
-              {{<%- relationshipFieldName %>.<%- otherEntityField %>}}
+            <span v-for="(<%- propertyNameSingular %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
+              {{<%- propertyNameSingular %>.<%- otherEntityField %>}}
             </span>
       <%_ } else { _%>
             {{<%- `${entityInstance}.${relationshipFieldName}` %> ? <%- `${entityInstance}.${relationshipFieldName}.${otherEntityField}` %> : ''}}
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- relationshipFieldName %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
-              <router-link class="form-control-static" :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${relationshipFieldName}.${otherEntityField}` %>}}</router-link>
+            <span v-for="(<%- propertyNameSingular %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
+              <router-link class="form-control-static" :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${propertyNameSingular}.${otherEntityField}` %>}}</router-link>
             </span>
       <%_ } else { _%>
             <div v-if="<%- `${entityInstance}.${relationshipFieldName}` %>">

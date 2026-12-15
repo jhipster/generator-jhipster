@@ -41,7 +41,13 @@ export function prepareRelationshipForDatabase({
   relationship,
   log,
 }: {
-  application: { databaseTypeSql?: boolean; prodDatabaseType?: string; skipCheckLengthOfIdentifier?: boolean };
+  application: {
+    databaseTypeSql?: boolean;
+    databaseTypeMongodb?: boolean;
+    databaseTypeCouchbase?: boolean;
+    prodDatabaseType?: string;
+    skipCheckLengthOfIdentifier?: boolean;
+  };
   entity: DatabaseEntity;
   relationship: DatabaseRelationship;
   log?: { warn(message: string): void };
@@ -71,6 +77,13 @@ export function prepareRelationshipForDatabase({
     // Set before columnRequired, which reads it.
     nullable: ({ relationshipValidate, relationshipRequired }) => !(relationshipValidate && relationshipRequired),
   });
+  if (application.databaseTypeMongodb || application.databaseTypeCouchbase) {
+    mutateDefaults(relationship, {
+      // MongoDB stores a one-to-many in a field with the name of the relationship.
+      documentFieldName: ({ propertyName, relationshipFieldName, relationshipOneToMany }) =>
+        application.databaseTypeMongodb && relationshipOneToMany ? relationshipFieldName : propertyName,
+    });
+  }
   mutateDefaults(relationship, {
     columnRequired: data => data.nullable === false || data.relationshipRequired,
     columnNameTruncated: ({ columnName, relationshipName }) => columnName !== hibernateSnakeCase(relationshipName),

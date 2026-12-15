@@ -61,3 +61,44 @@ describe('mutateField fake data range', () => {
     });
   }
 });
+
+describe('the names of a property', () => {
+  const namesOf = (data: Record<string, any>, mutation: any) => {
+    mutateData(data, mutation);
+    const { propertyName, propertyNameSingular, propertyNamePlural } = data;
+    return [propertyName, propertyNameSingular, propertyNamePlural];
+  };
+
+  for (const [name, singular, plural] of [
+    ['job', 'job', 'jobs'],
+    ['jobs', 'job', 'jobs'],
+    ['userData', 'userDatum', 'userData'],
+    // The plural is forced only when it is the same as the singular.
+    ['news', 'news', 'newses'],
+    ['staff', 'staff', 'staffs'],
+    // A reserved word can't name a variable.
+    ['classes', 'class_', 'classes'],
+    // Its singular is empty.
+    ['s', 's', 'ses'],
+  ]) {
+    it(`should give the ones of ${name}`, () => {
+      expect(namesOf({ fieldName: name, fieldType: 'String' }, entityData.mutateField)).toEqual([name, singular, plural]);
+      expect(namesOf({ relationshipName: name, relationshipType: 'many-to-one' }, entityData.mutateRelationship)).toEqual([
+        name,
+        singular,
+        plural,
+      ]);
+      expect(namesOf({ relationshipName: name, relationshipType: 'many-to-many' }, entityData.mutateRelationship)).toEqual([
+        plural,
+        singular,
+        plural,
+      ]);
+    });
+  }
+
+  it('should give the plural of a relationship to its other plural names', () => {
+    const data: Record<string, any> = { relationshipName: 'Jobs', relationshipType: 'one-to-many' };
+    mutateData(data, entityData.mutateRelationship);
+    expect(data).toMatchObject({ propertyName: 'jobs', relationshipFieldNamePlural: 'jobs', relationshipNamePlural: 'Jobs' });
+  });
+});

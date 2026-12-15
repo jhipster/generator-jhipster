@@ -75,6 +75,11 @@ export interface DatabaseRelationship extends BaseApplicationRelationship, Datab
   };
 
   joinColumnNames?: string[];
+  /**
+   * The field of the document it is stored in, for a document database. An option of the relationship sets it, like the one
+   * saved for an application whose collection had another plural name.
+   */
+  documentFieldName?: string;
   /** The column was cut to the limit of the database, so it is not the one the property names. */
   columnNameTruncated?: boolean;
 }
