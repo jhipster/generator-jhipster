@@ -90,7 +90,7 @@ export const mutateField = {
     primaryKeyTypes.includes(javaFieldType as any) ? getJavaValueGeneratorForType(javaFieldType) : undefined,
   javaValueGenerator: ({ fieldJavaValueGenerator }) => fieldJavaValueGenerator,
   fieldValidateRulesPatternJava: ({ fieldValidateRulesPattern }) =>
-    fieldValidateRulesPattern?.replace(/\\/g, '\\\\').replace(/"/g, String.raw`\"`),
+    fieldValidateRulesPattern?.replaceAll('\\', '\\\\').replaceAll('"', String.raw`\"`),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<JavaField>, JavaAddedFieldProperties>;
 
 export type JavaAddedValidatedFieldProperties = JavaAddedPropertyProperties & {

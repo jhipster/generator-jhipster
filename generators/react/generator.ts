@@ -319,7 +319,7 @@ ${comment}
         if (fieldValidateRulesPattern !== undefined) {
           // Single-quoted string literal content, given to `new RegExp` by the form, as Angular and Vue do: a regex literal
           // would expose every useless escape of the pattern to the lint (`no-useless-escape`).
-          field.fieldValidateRulesPatternReactString ??= fieldValidateRulesPattern.replace(/\\/g, '\\\\').replace(/'/g, String.raw`\'`);
+          field.fieldValidateRulesPatternReactString ??= fieldValidateRulesPattern.replaceAll('\\', '\\\\').replaceAll("'", String.raw`\'`);
         }
       },
     });

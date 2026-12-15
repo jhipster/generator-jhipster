@@ -65,10 +65,10 @@ export const LogsPage = () => {
         </Translate>
       </p>
 
-      <span>
+      <label htmlFor="logs-filter">
         <Translate contentKey="logs.filter">Filter</Translate>
-      </span>
-      <input type="text" value={filter} onChange={changeFilter} className="form-control" disabled={isFetching} />
+      </label>
+      <input id="logs-filter" type="text" value={filter} onChange={changeFilter} className="form-control" disabled={isFetching} />
 
       <table className="table table-sm table-striped table-bordered" aria-describedby="logs-page-heading">
         <thead>

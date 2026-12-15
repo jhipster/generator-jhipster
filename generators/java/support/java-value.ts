@@ -23,7 +23,7 @@ type JavaCode = (value: string | number | boolean) => string;
 
 /** The values of a Java type written as Java code, from the value a json-serializable sample gives. */
 const javaValues: Partial<Record<string, JavaCode>> = {
-  String: value => `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`,
+  String: value => `"${String(value).replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`,
   Integer: value => `${value}`,
   Boolean: value => `${value}`,
   Long: value => `${value}L`,

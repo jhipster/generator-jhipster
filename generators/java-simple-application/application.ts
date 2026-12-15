@@ -135,7 +135,7 @@ export const mutateApplicationPreparing = {
   mainClass: ({ baseName }) => getMainClassName({ baseName }),
 
   packageName: 'com.mycompany.myapp',
-  packageFolder: ({ packageName }) => `${packageName!.replace(/\./g, '/')}/`,
+  packageFolder: ({ packageName }) => `${packageName!.replaceAll('.', '/')}/`,
 
   srcMain: MAIN_DIR,
   srcTest: TEST_DIR,

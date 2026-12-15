@@ -82,6 +82,36 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('the fields the update form requires', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Code',
+          fields: [
+            { fieldName: 'code', fieldType: 'String', options: { id: true } },
+            { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['required'] },
+            { fieldName: 'active', fieldType: 'Boolean', fieldValidateRules: ['required'] },
+            { fieldName: 'notes', fieldType: 'String' },
+          ],
+        },
+        { name: 'Generated', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+      ]);
+    });
+
+    const clientFormRequired = (entityName: string) =>
+      Object.fromEntries(
+        (runResult.entities![entityName] as ClientEntity).fields.map(field => [field.fieldName, field.clientFormRequired]),
+      );
+
+    it('should require an id the application does not generate and a required field but a boolean', () => {
+      expect(clientFormRequired('Code')).toEqual({ code: true, name: true, active: false, notes: false });
+    });
+
+    it('should not require an id the application generates', () => {
+      expect(clientFormRequired('Generated')).toEqual({ id: false, name: false });
+    });
+  });
+
   describe('filterEntitiesAndPropertiesForClient', () => {
     // A field the clients skip, which the entity files declare.
     const hiddenField = { fieldName: 'hidden', fieldType: 'String', skipClient: true };

@@ -178,10 +178,8 @@ export const <%- entityReactName %>Slice = createEntitySlice({
               })
   <%_ } _%>,
 <%_ } _%>
-<%_ if (!paginationNo) { _%>
-  <%_ if (!databaseTypeCassandra) { _%>
+<%_ if (!paginationNo && !databaseTypeCassandra) { _%>
             totalItems: Number.parseInt(headers['x-total-count'], 10)
-  <%_ } _%>
 <%_ } _%>
           };
       })

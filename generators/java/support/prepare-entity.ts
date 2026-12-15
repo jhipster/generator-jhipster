@@ -28,7 +28,7 @@ export function prepareEntity(entity: JavaEntity, application: JavaApplication) 
   const { packageFolder, packageName } = application;
 
   mutateDefaults(entity, {
-    entityJavaPackageFolder: ({ entityPackage }) => (entityPackage ? `${entityPackage.replace(/\./g, '/')}/` : ''),
+    entityJavaPackageFolder: ({ entityPackage }) => (entityPackage ? `${entityPackage.replaceAll('.', '/')}/` : ''),
     entityAbsoluteFolder: ({ entityJavaPackageFolder }) => normalizePathEnd(path.join(packageFolder, entityJavaPackageFolder!)),
     entityAbsolutePackage: ({ entityPackage }) => (entityPackage ? [packageName, entityPackage].join('.') : packageName),
     entityAbsoluteClass: ({ entityAbsolutePackage, persistClass }) => `${entityAbsolutePackage}.domain.${persistClass}`,

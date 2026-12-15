@@ -44,6 +44,11 @@ type ClientAddedFieldProperties = {
    * number, a date or a time, 'disabled' for a checkbox, a select or a file, which ignore readonly.
    */
   clientFormReadOnly?: 'readonly' | 'disabled';
+  /**
+   * The update form requires a value of the field: a required field but a boolean, which is false unchecked, and an id the
+   * application does not generate.
+   */
+  clientFormRequired: boolean;
 };
 
 const htmlInputTypeForTsType: Record<string, string> = {
@@ -74,6 +79,8 @@ export const mutateField = {
     }
     return clientConstantsAsValues || ['checkbox', 'select', 'hidden'].includes(htmlInputType) ? 'disabled' : 'readonly';
   },
+  clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
+    Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
 
   // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedFieldProperties>;

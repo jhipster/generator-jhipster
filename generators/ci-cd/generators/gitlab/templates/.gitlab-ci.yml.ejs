@@ -90,8 +90,7 @@ gradle-test:
         expire_in: 1 day
 
 gradle-integration-test:
-  <%_ if (insideDocker) { _%>
-    <%_ if (cacheProviderRedis || databaseTypeSql || databaseTypeCassandra || databaseTypeCouchbase || databaseTypeNeo4j) { _%>
+  <%_ if (insideDocker && (cacheProviderRedis || databaseTypeSql || databaseTypeCassandra || databaseTypeCouchbase || databaseTypeNeo4j)) { _%>
     # DinD service is required for Testcontainers
     services:
         - docker:dind
@@ -101,7 +100,6 @@ gradle-integration-test:
         DOCKER_HOST: 'tcp://docker:2375'
         # Improve performance with overlayfs.
         DOCKER_DRIVER: overlay2
-    <%_ } _%>
   <%_ } _%>
 
     stage: test
@@ -181,11 +179,9 @@ before_script:
     - export NG_CLI_ANALYTICS="false"
   <%_ } _%>
     - export MAVEN_USER_HOME=`pwd`/.maven
-  <%_ if (!skipClient) { _%>
-    <%_ if (!insideDocker) { _%>
+  <%_ if (!skipClient && !insideDocker) { _%>
     - ./mvnw -ntp com.github.eirslett:frontend-maven-plugin:install-node-and-<%- nodePackageManager %>@install-node-and-<%- nodePackageManager %> -Dmaven.repo.local=$MAVEN_USER_HOME
     - ./mvnw -ntp com.github.eirslett:frontend-maven-plugin:<%- nodePackageManager %> -Dmaven.repo.local=$MAVEN_USER_HOME
-    <%_ } _%>
   <%_ } _%>
 
 nohttp:
@@ -215,8 +211,7 @@ maven-compile:
         expire_in: 1 day
 
 maven-test:
-  <%_ if (insideDocker) { _%>
-    <%_ if (cacheProviderRedis || databaseTypeSql || databaseTypeCassandra || databaseTypeCouchbase || databaseTypeNeo4j) { _%>
+  <%_ if (insideDocker && (cacheProviderRedis || databaseTypeSql || databaseTypeCassandra || databaseTypeCouchbase || databaseTypeNeo4j)) { _%>
     services:
         - docker:dind
 
@@ -225,7 +220,6 @@ maven-test:
         DOCKER_HOST: 'tcp://docker:2375'
         # Improve performance with overlayfs.
         DOCKER_DRIVER: overlay2
-    <%_ } _%>
   <%_ } _%>
 
     stage: test

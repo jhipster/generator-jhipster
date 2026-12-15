@@ -371,7 +371,7 @@ describe(`generator - ${generator}`, () => {
     "stateCleared": "deleted",
   },
   "memFsFileToBeRemoved1.txt": {
-    "state": "deleted",
+    "stateCleared": "deleted",
   },
 }
 `);
