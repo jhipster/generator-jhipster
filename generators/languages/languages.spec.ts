@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { before, describe, it } from 'expect-node';
+import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
 import { CLIENT_MAIN_SRC_DIR } from '../generator-constants.ts';
@@ -375,6 +375,31 @@ describe('generator - languages', () => {
       });
     });
   });
+  describe('when adding a language to the client of an application', () => {
+    for (const [clientFramework, languagesFile] of [
+      ['angular', 'app/shared/language/find-language-from-key.pipe.ts'],
+      ['react', 'app/config/translation.ts'],
+      ['vue', 'app/config/languages.ts'],
+    ] as const) {
+      describe(`with ${clientFramework}`, () => {
+        before(async () => {
+          await createClientProject().withJHipsterConfig({
+            clientFramework,
+            enableTranslation: true,
+            nativeLanguage: 'en',
+            languages: ['en'],
+          });
+          await helpers.runJHipsterInApplication('jhipster:languages').withArguments(['de']).withOptions({ commandName: 'languages' });
+        });
+
+        it('should list the language in the client once', () => {
+          const content = runResult.fs.read(`${runResult.env.cwd}/${CLIENT_MAIN_SRC_DIR}${languagesFile}`);
+          expect(content.match(/\bde: \{ name:/g)).toHaveLength(1);
+        });
+      });
+    }
+  });
+
   describe('when adding a language to a project that already has some', () => {
     before(async () => {
       await createClientProject().withJHipsterConfig({

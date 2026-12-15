@@ -56,26 +56,6 @@ export default class I18NGenerator extends ClientApplicationGenerator {
     return this.configuring;
   }
 
-  get composing() {
-    return this.asComposingTaskGroup({
-      async bootstrap() {
-        // Make sure generators languages callbacks are correctly initialized.
-        const { clientFramework = 'no' } = this.jhipsterConfigWithDefaults;
-        if (clientFramework !== 'no') {
-          try {
-            await this.dependsOnBootstrap(clientFramework);
-          } catch {
-            this.log.warn(`${clientFramework} bootstrap generator not found. Client languages may not be updated.`);
-          }
-        }
-      },
-    });
-  }
-
-  get [BaseApplicationGenerator.COMPOSING]() {
-    return this.composing;
-  }
-
   get preparing() {
     return this.asPreparingTaskGroup({
       prepareForTemplates({ application, source }) {

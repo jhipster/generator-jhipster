@@ -50,6 +50,21 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the client framework of a blueprint', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({ clientFramework: 'custom' as any, enableTranslation: true, nativeLanguage: 'en', languages: ['en'] });
+    });
+
+    it('should not warn about a bootstrap the framework does not need', () => {
+      const warnings = (result.env.adapter.log as any).warn.mock.calls.map(({ arguments: [message] }: { arguments: [string] }) => message);
+      expect(warnings.filter((message: string) => message.includes('custom'))).toEqual([]);
+    });
+  });
+
   describe('with the output templates of the translation files of the project', () => {
     const projectFiles = {
       '.blueprint/i18n/fr/health-groups.json': { health: { groups: { liveness: 'Vivacité' } } },
