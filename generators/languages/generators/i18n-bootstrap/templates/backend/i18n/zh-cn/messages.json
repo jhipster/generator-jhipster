@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "您的请求无法被处理",
+    "subtitle": "抱歉,发生了一个错误.",
+    "status": "状态:",
+    "message": "消息:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} 激活账号",
+      "greeting": "亲爱的 {0}",
+      "text1": "您的 {baseName} 账号已创建成功, 请点击下列链接启用您的账号:",
+      "text2": "祝您使用愉快,"
+    },
+    "signature": "{baseName} 团队",
+    "creation": {
+      "text1": "您的 {baseName}   账户已经创建， 请点击以下链接访问："
+    },
+    "reset": {
+      "title": "{baseName} 密码重置",
+      "greeting": "亲爱的 {0}",
+      "text1": "您的 {baseName}账号密码重置请求已收到, 请点击以下链接重置密码:",
+      "text2": "祝您使用愉快,"
+    }
+  }
+}

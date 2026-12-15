@@ -63,6 +63,15 @@ export type Application = {
    * gives, rendered with the entity, else built from the texts of the language, entity/i18n/<language>.json.
    */
   getEntityTranslation: (languageTag: string, entity: Record<string, any>) => Record<string, any>;
+  /** The languages of the backend translations: the translated languages, and English, the messages of the default locale. */
+  backendTranslationLanguages: Language[];
+  /**
+   * Merges a backend translation into a backend translation file of a language, `messages` by default, like the messages a
+   * generator adds to the backend: merged once the files are loaded, into the languages of the backend translations only.
+   */
+  mergeBackendTranslation: (arg: { languageTag: string; file?: string; translation: Record<string, any> }) => void;
+  /** A backend translation file of a language, loaded from `backend/i18n/<language>/<file>.json`, when the backend has one. */
+  getBackendTranslationFile: (languageTag: string, file: string) => Record<string, any> | undefined;
   /** Writes loaded translation files of each of the translated languages, when the application is translated. */
   writeTranslationFiles: (arg: { files: string[]; destinationFile: (languageTag: string, file: string) => string }) => void;
 };

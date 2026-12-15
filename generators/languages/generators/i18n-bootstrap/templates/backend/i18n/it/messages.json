@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "La tua richiesta non può essere processata",
+    "subtitle": " E' stato riscontrato un errore.",
+    "status": "Stato:",
+    "message": "Messaggio:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} attivazione",
+      "greeting": "Caro {0}",
+      "text1": "Il tuo account {baseName} è stato creato, clicca sul link qui sotto per attivare:",
+      "text2": "Saluti,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "L'account {baseName} è stato attivato, clicca sul link qui sotto per accedere:"
+    },
+    "reset": {
+      "title": "{baseName} reimpostazione della password",
+      "greeting": "Caro {0}",
+      "text1": "E' stata richiesta una reimpostazione della password per il tuo account {baseName}, clicca sul seguente URL per ripristinarlo:",
+      "text2": "Saluti,"
+    }
+  }
+}

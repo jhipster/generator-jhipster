@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Su pedido no puede ser procesado",
+    "subtitle": "Lo sentimos, ha ocurrido un error.",
+    "status": "Estado:",
+    "message": "Mensaje:"
+  },
+  "email": {
+    "activation": {
+      "title": "Activación de {baseName}",
+      "greeting": "Estimado/a {0}",
+      "text1": "Su cuenta en {baseName} ha sido creada. Por favor, haga clic en el siguiente enlace para activarla:",
+      "text2": "Saludos,"
+    },
+    "signature": "Equipo de {baseName}.",
+    "creation": {
+      "text1": "Su cuenta en {baseName} ha sido creada. Por favor, haga clic en el siguiente enlace para utilizarla:"
+    },
+    "reset": {
+      "title": "Reinicio de contraseña de {baseName}",
+      "greeting": "Estimado/a {0}",
+      "text1": "Se ha solicitado el reinicio de la contraseña para su cuenta en {baseName}. Por favor, haga clic en el siguiente enlace para reiniciarla:",
+      "text2": "Saludos,"
+    }
+  }
+}

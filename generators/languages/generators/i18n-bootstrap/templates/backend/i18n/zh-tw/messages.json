@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "無法處理您的要求",
+    "subtitle": "很抱歉，我們遇到了一些問題。",
+    "status": "狀態:",
+    "message": "訊息:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} 帳號啟用",
+      "greeting": "親愛的 {0}",
+      "text1": "您的 {baseName} 帳號建立成功，請點下列網址啟用帳號:",
+      "text2": "祝您使用愉快，"
+    },
+    "signature": "{baseName} 團隊。",
+    "creation": {
+      "text1": "您的 {baseName} 帳號建立成功，請點下列網址開始使用:"
+    },
+    "reset": {
+      "title": "{baseName} 密碼重設",
+      "greeting": "親愛的 {0}",
+      "text1": "您的 {baseName} 帳號被要求重新設定密碼，請點下列網址設定:",
+      "text2": "祝您使用愉快，"
+    }
+  }
+}

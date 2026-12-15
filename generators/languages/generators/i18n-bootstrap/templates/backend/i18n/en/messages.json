@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Your request cannot be processed",
+    "subtitle": "Sorry, an error has occurred.",
+    "status": "Status:",
+    "message": "Message:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} account activation",
+      "greeting": "Dear {0}",
+      "text1": "Your {baseName} account has been created, please click on the URL below to activate it:",
+      "text2": "Regards,"
+    },
+    "signature": "{baseName} Team.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "{baseName} password reset",
+      "greeting": "Dear {0}",
+      "text1": "For your {baseName} account a password reset was requested, please click on the URL below to reset it:",
+      "text2": "Regards,"
+    }
+  }
+}

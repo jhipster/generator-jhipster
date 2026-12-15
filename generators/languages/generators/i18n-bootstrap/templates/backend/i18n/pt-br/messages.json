@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "A requisição não pode ser processada",
+    "subtitle": "Desculpe, ocorreu um erro.",
+    "status": "Status:",
+    "message": "Mensagem:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} ativação",
+      "greeting": "Caro {0}",
+      "text1": "Sua conta {baseName} foi criada, por favor clique na URL abaixo para ativá-la:",
+      "text2": "Atenciosamente,"
+    },
+    "signature": "Equipe {baseName}.",
+    "creation": {
+      "text1": "Sua conta {baseName} foi criada, por favor clique na URL abaixo para acessá-la:"
+    },
+    "reset": {
+      "title": "A Senha da aplicação {baseName} foi redifinida",
+      "greeting": "Caro {0}",
+      "text1": "Foi solicitado a redefinição de senha da sua conta {baseName}. Por favor clique na url abaixo para alterá-la:",
+      "text2": "Atenciosamente,"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Votre demande ne peut être traitée",
+    "subtitle": "Désolé, une erreur s'est produite.",
+    "status": "Statut :",
+    "message": "Message :"
+  },
+  "email": {
+    "activation": {
+      "title": "Activation de votre compte {baseName}",
+      "greeting": "Cher {0}",
+      "text1": "Votre compte {baseName} a été créé, pour l'activer merci de cliquer sur le lien ci-dessous :",
+      "text2": "Cordialement,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "Votre compte {baseName} a été créé, merci de cliquer sur le lien ci-dessous pour y accéder :"
+    },
+    "reset": {
+      "title": "{baseName} Réinitialisation du mot de passe",
+      "greeting": "Cher {0}",
+      "text1": "Un nouveau mot de passe pour votre compte {baseName} a été demandé, veuillez cliquer sur le lien ci-dessous pour le réinitialiser :",
+      "text2": "Cordialement,"
+    }
+  }
+}
