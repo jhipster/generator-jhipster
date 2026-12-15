@@ -37,7 +37,10 @@
     <%_ for (const option of ['null', 'false', 'true']) { _%>
                         <div class="form-check form-check-inline">
                             <input type="radio" class="form-check-input" name="<%- fieldName %>" id="field_<%- fieldName %>_<%- option %>" data-cy="<%- fieldName %>-<%- option %>"
-                                   [checked]="editForm.<%- fieldName %>().value() === <%- option %>" (change)="editForm.<%- fieldName %>().value.set(<%- option %>)"/>
+                                   [checked]="editForm.<%- fieldName %>().value() === <%- option %>"
+                                   [class.is-invalid]="(editForm.<%- fieldName %>().touched() || editForm.<%- fieldName %>().dirty()) && editForm.<%- fieldName %>().invalid()"
+                                   (change)="editForm.<%- fieldName %>().value.set(<%- option %>); editForm.<%- fieldName %>().markAsDirty()"
+                                   (blur)="editForm.<%- fieldName %>().markAsTouched()"/>
                             <label class="form-check-label" for="field_<%- fieldName %>_<%- option %>">__jhiTranslateTag__('entity.boolean.<%- option %>')</label>
                         </div>
     <%_ } _%>
