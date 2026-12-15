@@ -390,7 +390,7 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
         mutateData(field, {
           // Single-quoted string literal content of a RegExp.
           fieldValidateRulesPatternVue: ({ fieldValidateRulesPattern }) =>
-            fieldValidateRulesPattern?.replace(/\\\\/g, '\\').replace(/\\/g, '\\\\').replace(/'/g, "\\'"),
+            fieldValidateRulesPattern?.replaceAll('\\\\', '\\').replaceAll('\\', '\\\\').replaceAll("'", "\\'"),
         });
       },
     });

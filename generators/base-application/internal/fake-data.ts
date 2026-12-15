@@ -172,13 +172,13 @@ export const formatFakeData = (field: BaseApplicationField, value: FakeDataValue
   }
   if (format === 'csv') {
     // A text of a pattern can have the separator: it is quoted, a quote written twice as RFC 4180 tells.
-    return field.fieldValidate && field.fieldValidateRules?.includes('pattern') ? `"${String(data).replace(/"/g, '""')}"` : data;
+    return field.fieldValidate && field.fieldValidateRules?.includes('pattern') ? `"${String(data).replaceAll('"', '""')}"` : data;
   }
   // eslint-disable-next-line no-template-curly-in-string
   if (![BOOLEAN, INTEGER, LONG, FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL].includes(field.fieldType)) {
     data = `'${String(data)
-      .replace(/\\/g, '\\\\')
-      .replace(/'/g, String.raw`\'`)}'`;
+      .replaceAll('\\', '\\\\')
+      .replaceAll("'", String.raw`\'`)}'`;
   }
   return data;
 };
