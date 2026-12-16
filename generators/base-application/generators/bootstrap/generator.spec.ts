@@ -227,6 +227,20 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with an entity declaring an authority with a quote or a backslash', () => {
+    for (const [option, authority] of [
+      ['entityAuthority', "ROLE_O'BRIEN"],
+      ['entityAuthority', 'ROLE_"QUOTED"'],
+      ['entityReadAuthority', String.raw`ROLE_USER,ROLE_BACK\SLASH`],
+    ]) {
+      it(`should refuse the ${option} ${authority}`, async () => {
+        await expect(
+          helpers.runJHipster(generator).withJHipsterConfig({}, [{ name: 'Foo', annotations: { [option]: authority }, fields: [] } as any]),
+        ).rejects.toThrow(`The ${option} of the entity Foo cannot contain quotes or backslashes: ${authority}`);
+      });
+    }
+  });
+
   describe('with relationships written by an older version', () => {
     const publisher = {
       relationshipName: 'publisher',
