@@ -105,7 +105,7 @@ const sampleWithoutContentType = {
 <%_ } _%>
 
 // A user with the authorities of every route of the entity, unless other ones are given: an entity without authorities only
-// asks for an authenticated user, who has some authority.
+// asks for an authenticated user.
 const renderPage = (path = '', authorities = [<%- entityReactRoutesAuthorities ?? "'ROLE_USER'" %>]) =>
   renderWithStore(
     <Routes>
@@ -206,14 +206,14 @@ describe('<%- entityReactName %> screens', () => {
   describe('authorities', () => {
 <%_ if (entityReactReadAuthorities) { _%>
     it('should refuse the list to a user without the authorities of the entity', () => {
-      const { container } = renderPage('', ['ROLE_NONE']);
+      const { container } = renderPage('', []);
 
       expect(container.querySelector('.insufficient-authority')).not.toBeNull();
       expect(heading()).toBeNull();
     });
 <%_ } else { _%>
-    it('should show the list to an authenticated user of any authority', () => {
-      const { container } = renderPage('', ['ROLE_NONE']);
+    it('should show the list to an authenticated user without authorities', () => {
+      const { container } = renderPage('', []);
 
       expect(container.querySelector('.insufficient-authority')).toBeNull();
     });
@@ -222,14 +222,14 @@ describe('<%- entityReactName %> screens', () => {
 
   <%_ if (entityReactAuthorities) { _%>
     it('should refuse the form to a user without the authorities changing the entity', () => {
-      const { container } = renderPage('/new', ['ROLE_NONE']);
+      const { container } = renderPage('/new', []);
 
       expect(container.querySelector('.insufficient-authority')).not.toBeNull();
       expect(document.querySelector('#save-entity')).toBeNull();
     });
   <%_ } else { _%>
-    it('should show the form to an authenticated user of any authority', () => {
-      const { container } = renderPage('/new', ['ROLE_NONE']);
+    it('should show the form to an authenticated user without authorities', () => {
+      const { container } = renderPage('/new', []);
 
       expect(container.querySelector('.insufficient-authority')).toBeNull();
     });
