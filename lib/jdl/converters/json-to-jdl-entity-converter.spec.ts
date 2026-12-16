@@ -118,6 +118,37 @@ describe('jdl - JSONToJDLEntityConverter', () => {
           expect(languageEnum.values.has('ENGLISH')).toBe(true);
           expect(languageEnum.values.has('SPANISH')).toBe(true);
         });
+        it('should parse enum value documentation', () => {
+          const fieldValuesJavadocs = {
+            AVAILABLE: 'Can ship now',
+            BACKORDER: 'Waiting for stock',
+            DISCONTINUED: 'No longer sold',
+          };
+          const entities = new Map<string, any>([
+            [
+              'Product',
+              {
+                name: 'Product',
+                fields: [
+                  {
+                    fieldName: 'availability',
+                    fieldType: 'Availability',
+                    fieldValues: 'AVAILABLE,BACKORDER,DISCONTINUED',
+                    fieldTypeDocumentation: 'Availability of a product',
+                    fieldValuesJavadocs,
+                  },
+                ],
+                relationships: [],
+              },
+            ],
+          ]);
+          const result = convertEntitiesToJDL(entities);
+          expect(result.getEnum('Availability')?.getValueJavadocs()).toEqual(fieldValuesJavadocs);
+
+          const runtime = getDefaultRuntime();
+          const { files } = astToFiles(performJDLPostParsingTasks(parse(result.toString(), runtime, { onWarning: () => {} })), runtime);
+          expect(files['.jhipster/Product.json'].fields[0].fieldValuesJavadocs).toEqual(fieldValuesJavadocs);
+        });
         it('should parse options', () => {
           expect(
             // @ts-expect-error FIXME

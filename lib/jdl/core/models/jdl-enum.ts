@@ -39,10 +39,6 @@ export default class JDLEnum {
     );
   }
 
-  getValuesAsString(): string {
-    return stringifyValues(this.values).join(',');
-  }
-
   getValueJavadocs(): Record<string, string> {
     const documentations: Record<string, string> = {};
     this.values.forEach(jdlEnumValue => {
