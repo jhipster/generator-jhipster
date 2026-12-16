@@ -141,15 +141,7 @@ function getEnumValuesFromString(valuesAsString: string, fieldValuesJavadocs: Re
     // if fieldValue looks like ENUM_VALUE (something)
     const match = /^(\w+)\s*\((.*)\)$/.exec(fieldValue);
     const key = match?.[1] ?? fieldValue;
-    const enumValue: { key: string; value?: string; comment?: string } = { key };
-    if (match) {
-      enumValue.value = match[2];
-    }
-    const comment = fieldValuesJavadocs[key];
-    if (comment) {
-      enumValue.comment = comment;
-    }
-    return enumValue;
+    return { key, value: match?.[2], comment: fieldValuesJavadocs[key] };
   });
 }
 

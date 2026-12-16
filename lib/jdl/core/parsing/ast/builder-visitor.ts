@@ -18,7 +18,6 @@
  */
 import type { CstNode, ICstVisitor, IToken } from 'chevrotain';
 
-import { unescapeJDLComment } from '../../utils/jdl-value-writer.ts';
 import type { JDLRelationshipType } from '../runtime/relationship-types.ts';
 import type {
   JDLLocation,
@@ -409,7 +408,7 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
       };
 
       if (context.JAVADOC) {
-        prop.comment = trimComment(context.JAVADOC[0].image, true);
+        prop.comment = trimComment(context.JAVADOC[0].image);
       }
       if (context.enumPropValue) {
         prop.value = context.enumPropValue[0].image;
@@ -665,7 +664,6 @@ function getSpecialUnaryOptionDeclaration(
   return setKeyLocations({ optionValues, list, excluded }, getEntityNameLocations(context));
 }
 
-function trimComment(comment: string, unescape = false): string {
-  const trimmed = comment.replace(/^\/\*+ */, '').replace(/ *\*+\/$/, '');
-  return unescape ? unescapeJDLComment(trimmed) : trimmed;
+function trimComment(comment: string): string {
+  return comment.replace(/^\/\*+ */, '').replace(/ *\*+\/$/, '');
 }

@@ -113,9 +113,9 @@ describe('generator - jdl - exportJDLTransform', () => {
               fieldValues: 'AVAILABLE,BACKORDER,DISCONTINUED',
               fieldTypeDocumentation: 'Availability of a product',
               fieldValuesJavadocs: {
-                AVAILABLE: String.raw`Can ship */ now`,
-                BACKORDER: String.raw`Waiting *\/ for stock`,
-                DISCONTINUED: String.raw`Use C:\legacy`,
+                AVAILABLE: 'Can ship now',
+                BACKORDER: 'Waiting for stock',
+                DISCONTINUED: 'No longer sold',
               },
             },
           ],
