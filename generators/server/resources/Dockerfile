@@ -13,7 +13,7 @@ LABEL ALIAS=consul-config-loader
 FROM postgres:19.0
 LABEL ALIAS=postgresql
 
-FROM quay.io/keycloak/keycloak:26.8.2-5
+FROM quay.io/keycloak/keycloak:26.8.3-0
 LABEL ALIAS=keycloak
 
 FROM mysql:26.10.0
