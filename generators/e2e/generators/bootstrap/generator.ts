@@ -23,18 +23,6 @@ import { type EntitySample, formatEntitySample, generateEntitySamples } from '..
 import { mutateApplication } from '../../application.ts';
 import type { Application as E2eApplication, Entity as E2eEntity } from '../../types.ts';
 
-/** The admin user of the e2e tests has both roles, the other user only ROLE_USER. */
-const isAdminOnly = (authorities: string[]): boolean => authorities.includes('ROLE_ADMIN') && !authorities.includes('ROLE_USER');
-
-/** Only the admin user of the e2e tests can write the entity, or read it. */
-const isAdminOnlyEntity = ({
-  entityAuthority,
-  entityReadAuthority,
-}: Pick<E2eEntity, 'entityAuthority' | 'entityReadAuthority'>): boolean => {
-  const writeAuthorities = entityAuthority?.split(',') ?? [];
-  return isAdminOnly(writeAuthorities) || isAdminOnly([...writeAuthorities, ...(entityReadAuthority?.split(',') ?? [])]);
-};
-
 /** The properties of the application the e2e test frameworks share. */
 export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eEntity, E2eApplication> {
   async beforeQueue() {
@@ -98,12 +86,12 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
                 .map(rels => rels[0].otherEntity),
             ),
           ],
-          e2eAdminLogin: ({ adminEntity, e2eRequiredOtherEntities }) =>
-            // The menu item of an admin entity is in the admin menu, whatever its authorities are.
-            Boolean(adminEntity) ||
-            isAdminOnlyEntity(entity) ||
-            // The tests create the required other entities with the same user.
-            e2eRequiredOtherEntities!.some(otherEntity => isAdminOnlyEntity(otherEntity)),
+          e2eAdminLogin: ({ e2eRequiredOtherEntities }) =>
+            // The tests create the required other entities with the same user. The user which is not the admin has only ROLE_USER.
+            [entity, ...e2eRequiredOtherEntities!].some(({ adminEntity, entityAuthority, entityReadAuthority }) => {
+              const authorities = (entityAuthority ?? entityReadAuthority)?.split(',') ?? [];
+              return adminEntity || (authorities.includes('ROLE_ADMIN') && !authorities.includes('ROLE_USER'));
+            }),
           e2eSkipCreateTest: ({ requiredRelationships, e2eRequiredOtherEntities, e2eFakeData }) =>
             // Cannot create a required relationship with itself.
             requiredRelationships!.some(rel => rel.otherEntity.builtInUser) ||
