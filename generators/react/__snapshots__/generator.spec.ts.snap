@@ -2246,8 +2246,6 @@ const initialState = {
   loadedKeys: [] as string[],
 };
 
-export type LocaleState = Readonly<typeof initialState>;
-
 const registeredLocales = new Map<string, Promise<void>>();
 
 /**
