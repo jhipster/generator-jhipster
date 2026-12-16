@@ -56,7 +56,7 @@
           <dd>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- propertyNameSingular %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
+            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
               {{<%- propertyNameSingular %>.<%- otherEntityField %>}}
             </span>
       <%_ } else { _%>
@@ -64,7 +64,7 @@
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- propertyNameSingular %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
+            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
               <router-link :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${propertyNameSingular}.${otherEntityField}` %>}}</router-link>
             </span>
       <%_ } else { _%>

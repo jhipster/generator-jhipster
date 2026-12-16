@@ -1700,7 +1700,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     }
   <%_ } _%>
   <%_ for (const relationship of filterTestableRelationships) { _%>
-    <%_ const { propertyNameSingular } = relationship; _%>
+    <%_ // A relationship named `ems` would hide the `em` of the test. _%>
+    <%_ const propertyNameSingular = `${relationship.propertyNameSingular}${relationship.propertyNameSingular === entityManagerVariable ? '_' : ''}`; _%>
 
     @Test<%- transactionalAnnotation %>
     void getAll<%- entityClassPlural %>By<%- relationship.relationshipNameCapitalized %>IsEqualToSomething() <%- reactive ? '' : 'throws Exception ' %>{

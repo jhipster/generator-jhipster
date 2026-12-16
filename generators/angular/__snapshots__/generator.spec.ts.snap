@@ -511,14 +511,13 @@ export class UserManagementDetail {
           <td>{{ userManagement.lastModifiedBy }}</td>
           <td>{{ userManagement.lastModifiedDate | formatMediumDatetime }}</td>
           <td>
-            @for (authority of userManagement.authorities; track $index; let
-            last = $last) {
+            @for (authority of userManagement.authorities; track $index) {
             <span>
               <a
                 class="badge bg-info"
                 [routerLink]="['/admin/authority', authority, 'view']"
                 >{{ authority }}</a
-              >{{ last ? '' : ', ' }}
+              >{{ $last ? '' : ', ' }}
             </span>
             }
           </td>

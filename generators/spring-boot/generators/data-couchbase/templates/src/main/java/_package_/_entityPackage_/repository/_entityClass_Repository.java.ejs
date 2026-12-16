@@ -59,9 +59,9 @@ import static <%- entityAbsoluteClass %>.TYPE_NAME;
 @Repository
 public interface <%- entityClass %>Repository extends JHipsterCouchbaseRepository<<%- persistClass %>, <%- primaryKey.type %>><% if (jpaMetamodelFiltering) { %>, JpaSpecificationExecutor<<%- persistClass %>><% } %><% if (searchEngineAny) { %>, CouchbaseSearchRepository<<%- persistClass %>, <%- primaryKey.type %>><% } %> {
 <%_ if (joinQueries) { _%>
-    String SELECT = "SELECT meta(b).id as __id, meta(b).cas as __cas, b.* <%- notEmbeddedRelationships.map(r => r.collection ? `, ARRAY OBJECT_ADD(item, 'id', meta(item).id) FOR item IN \`${r.columnName}\` END AS \`${r.columnName}\`` : `, OBJECT_ADD(\`${r.columnName}\`, 'id', meta(\`${r.columnName}\`).id) AS \`${r.columnName}\``).join('') %> FROM #{#n1ql.bucket}.#{#n1ql.scope}.#{#n1ql.collection} b";
+    String SELECT = "SELECT meta(b).id as __id, meta(b).cas as __cas, b.* <%- notEmbeddedRelationships.map(r => r.collection ? `, ARRAY OBJECT_ADD(item, 'id', meta(item).id) FOR item IN \`${r.propertyName}\` END AS \`${r.columnName}\`` : `, OBJECT_ADD(\`${r.propertyName}\`, 'id', meta(\`${r.propertyName}\`).id) AS \`${r.columnName}\``).join('') %> FROM #{#n1ql.bucket}.#{#n1ql.scope}.#{#n1ql.collection} b";
 
-    String JOIN = "<%- notEmbeddedRelationships.map(r => r.collection ? ` LEFT NEST \`${r.otherEntity.entityInstance}\` \`${r.columnName}\` ON KEYS b.\`${r.columnName}\`` : ` LEFT JOIN \`${r.otherEntity.entityInstance}\` \`${r.columnName}\` ON KEYS b.\`${r.columnName}\``).join('') %>";
+    String JOIN = "<%- notEmbeddedRelationships.map(r => r.collection ? ` LEFT NEST \`${r.otherEntity.entityInstance}\` \`${r.propertyName}\` ON KEYS b.\`${r.columnName}\`` : ` LEFT JOIN \`${r.otherEntity.entityInstance}\` \`${r.propertyName}\` ON KEYS b.\`${r.columnName}\``).join('') %>";
 
     String WHERE = " WHERE b.type = '" + TYPE_NAME + "'";
 

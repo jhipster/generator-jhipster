@@ -96,9 +96,9 @@
         <dd>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-        @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
+        @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index) {
           <span>
-            {{ <%- propertyNameSingular %>.<%- otherEntityField %> }}{{ last ? '' : ', ' }}
+            {{ <%- propertyNameSingular %>.<%- otherEntityField %> }}{{ $last ? '' : ', ' }}
           </span>
         }
       <%_ } else { _%>
@@ -106,9 +106,9 @@
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-        @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
+        @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index) {
           <span>
-            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${propertyNameSingular}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- propertyNameSingular %>.<%- otherEntityField %> }}</a>{{ last ? '' : ', ' }}
+            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${propertyNameSingular}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- propertyNameSingular %>.<%- otherEntityField %> }}</a>{{ $last ? '' : ', ' }}
           </span>
         }
       <%_ } else { _%>

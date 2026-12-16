@@ -169,17 +169,17 @@
                     <td>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-                    @for (<%- propertyNameSingular %> of <%- entityInstance %>.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
-                        <span>{{ <%- propertyNameSingular %>.<%- otherEntityField %> }}{{ last ? '' : ', ' }}</span>
+                    @for (<%- propertyNameSingular %> of <%- entityInstance %>.<%- relationshipFieldNamePlural %>; track $index) {
+                        <span>{{ <%- propertyNameSingular %>.<%- otherEntityField %> }}{{ $last ? '' : ', ' }}</span>
                     }
       <%_ } else { _%>
                         {{ <%- entityInstance %>.<%- relationshipFieldName %>?.<%- otherEntityField %> }}
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-                    @for (<%- propertyNameSingular %> of <%- entityInstance %>.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
+                    @for (<%- propertyNameSingular %> of <%- entityInstance %>.<%- relationshipFieldNamePlural %>; track $index) {
                         <span>
-                            <a <%- relationship.otherEntityName === 'Authority' ? 'class="badge bg-info"' : 'class="form-control-static"' %> [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- propertyNameSingular %><%- relationship.relationshipSerializePrimaryKeyOnly ? '' : `.${relationship.otherEntity.primaryKey.name}` %>, 'view']">{{ <%- propertyNameSingular %><%- relationship.relationshipSerializePrimaryKeyOnly ? '' : `.${relationship.otherEntity.primaryKey.name}` %> }}</a>{{ last ? '' : ', ' }}
+                            <a <%- relationship.otherEntityName === 'Authority' ? 'class="badge bg-info"' : 'class="form-control-static"' %> [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- propertyNameSingular %><%- relationship.relationshipSerializePrimaryKeyOnly ? '' : `.${relationship.otherEntity.primaryKey.name}` %>, 'view']">{{ <%- propertyNameSingular %><%- relationship.relationshipSerializePrimaryKeyOnly ? '' : `.${relationship.otherEntity.primaryKey.name}` %> }}</a>{{ $last ? '' : ', ' }}
                         </span>
                     }
       <%_ } else { _%>
