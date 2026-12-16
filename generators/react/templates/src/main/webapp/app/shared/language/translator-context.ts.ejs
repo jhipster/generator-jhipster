@@ -79,11 +79,6 @@ export const TranslatorContext = {
     TranslatorContext.change();
   },
 
-  setMissingTranslationMsg(message: string) {
-    TranslatorContext.context.missingTranslationMsg = message;
-    TranslatorContext.change();
-  },
-
   setRenderInnerTextForMissingKeys(renderInnerText: boolean) {
     TranslatorContext.context.renderInnerTextForMissingKeys = renderInnerText;
     TranslatorContext.change();
