@@ -26,6 +26,8 @@ export type BackendTranslationOptions = {
 const BACKEND_TRANSLATION_CONDITIONS: Record<string, TranslationConditions<BackendTranslationOptions>> = {
   messages: {
     email: ({ generateUserManagement }) => generateUserManagement,
+    // The reasons a creation email is not sent.
+    'error.mail': ({ generateUserManagement }) => generateUserManagement,
   },
 };
 

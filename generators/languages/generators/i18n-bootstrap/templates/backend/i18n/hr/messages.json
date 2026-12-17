@@ -3,7 +3,11 @@
     "title": "Vaš zahtjev se ne može obraditi",
     "subtitle": "Na žalost, dogodila se pogreška.",
     "status": "Status:",
-    "message": "Poruka:"
+    "message": "Poruka:",
+    "mail": {
+      "authunsupported": "Poslužitelj pošte i aplikacija nemaju zajedničku metodu autentifikacije.",
+      "sendfailed": "E-poruku nije bilo moguće poslati."
+    }
   },
   "email": {
     "activation": {

@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "O servidor de e-mail não suporta a autenticação.",
-      "sendfailed": "Não foi possível enviar o e-mail."
-    }
-  }
-}

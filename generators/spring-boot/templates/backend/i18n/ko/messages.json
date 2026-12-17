@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "메일 서버가 인증을 지원하지 않습니다.",
-      "sendfailed": "이메일을 보낼 수 없습니다."
-    }
-  }
-}

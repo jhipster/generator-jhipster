@@ -28,7 +28,7 @@ public class MailNotSentException extends RuntimeException {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    /** The mail server does not support the authentication method of the client. */
+    /** The mail server and the client have no authentication method in common. */
     public static final String AUTH_UNSUPPORTED = "error.mail.authunsupported";
     /** The mail server did not send the email. */
     public static final String SEND_FAILED = "error.mail.sendfailed";

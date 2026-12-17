@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "E-posta sunucusu kimlik doğrulamayı desteklemiyor.",
-      "sendfailed": "E-posta gönderilemedi."
-    }
-  }
-}

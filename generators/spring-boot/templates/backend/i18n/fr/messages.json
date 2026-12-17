@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "Le serveur de messagerie ne prend pas en charge l'authentification.",
-      "sendfailed": "Le courriel n'a pas pu être envoyé."
-    }
-  }
-}

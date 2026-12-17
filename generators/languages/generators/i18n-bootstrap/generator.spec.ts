@@ -184,7 +184,7 @@ describe(`generator - ${generator}`, () => {
           })
           .withTask('preparing', function ({ application }: any) {
             // Merged before the files are loaded.
-            application.mergeBackendTranslation({ languageTag: 'fr', translation: { error: { mail: 'Courriel non envoyé' } } });
+            application.mergeBackendTranslation({ languageTag: 'fr', translation: { error: { reason: 'Courriel non envoyé' } } });
           })
           .withTask('writing', function ({ application: writingApplication }: any) {
             application = writingApplication;
@@ -205,17 +205,25 @@ describe(`generator - ${generator}`, () => {
         expect(application().getBackendTranslationFile('en', 'messages').email.activation.title).toBe('shop account activation');
       });
 
+      it('should load the reasons a creation email is not sent', () => {
+        expect(application().getBackendTranslationFile('en', 'messages').error.mail).toEqual({
+          authunsupported: 'The mail server and the application have no authentication method in common.',
+          sendfailed: 'The email could not be sent.',
+        });
+        expect(application().getBackendTranslationFile('fr', 'messages').error.mail.sendfailed).toBe("Le courriel n'a pas pu être envoyé.");
+      });
+
       it('should merge a translation given before the files are loaded', () => {
         expect(application().getBackendTranslationFile('fr', 'messages').error).toMatchObject({
           title: 'Votre demande ne peut être traitée',
-          mail: 'Courriel non envoyé',
+          reason: 'Courriel non envoyé',
         });
       });
 
       it('should merge a translation given once the files are loaded', () => {
-        application().mergeBackendTranslation({ languageTag: 'en', translation: { error: { mail: 'Email not sent' } } });
-        expect(application().getBackendTranslationFile('en', 'messages').error.mail).toBe('Email not sent');
-        expect(application().getBackendTranslationFile('fr', 'messages').error.mail).toBe('Courriel non envoyé');
+        application().mergeBackendTranslation({ languageTag: 'en', translation: { error: { reason: 'Email not sent' } } });
+        expect(application().getBackendTranslationFile('en', 'messages').error.reason).toBe('Email not sent');
+        expect(application().getBackendTranslationFile('fr', 'messages').error.reason).toBe('Courriel non envoyé');
       });
 
       it('should keep the backend and the client translations apart, an equal key of one changing nothing of the other', () => {
@@ -231,10 +239,11 @@ describe(`generator - ${generator}`, () => {
     describe('without the user management', () => {
       const application = runWithBackend({ skipUserManagement: true }, 'src/main/resources/i18n/');
 
-      it('should load the messages without the emails of the accounts', () => {
+      it('should load the messages without the emails of the accounts nor the reasons they are not sent', () => {
         const messages = application().getBackendTranslationFile('en', 'messages');
         expect(messages.error.title).toBe('Your request cannot be processed');
         expect(messages.email).toBeUndefined();
+        expect(messages.error.mail).toBeUndefined();
       });
     });
 

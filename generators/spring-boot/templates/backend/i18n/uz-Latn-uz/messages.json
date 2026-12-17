@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "Pochta serveri autentifikatsiyani qo'llab-quvvatlamaydi.",
-      "sendfailed": "Elektron xatni yuborib bo'lmadi."
-    }
-  }
-}

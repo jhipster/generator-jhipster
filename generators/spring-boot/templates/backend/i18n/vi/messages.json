@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "Máy chủ thư không hỗ trợ xác thực.",
-      "sendfailed": "Không thể gửi email."
-    }
-  }
-}

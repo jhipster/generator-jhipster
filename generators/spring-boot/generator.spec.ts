@@ -337,41 +337,6 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
-  describe('messages of the emails not sent', () => {
-    const runWithTranslation = (config: Record<string, any>) => {
-      let application: any;
-      before(async () => {
-        await helpers
-          .runJHipster(generator)
-          .withJHipsterConfig({ skipClient: true, enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'], ...config })
-          .withTask('writing', function ({ application: writingApplication }: any) {
-            application = writingApplication;
-          });
-      });
-      return () => application;
-    };
-
-    describe('with the user management', () => {
-      const application = runWithTranslation({});
-
-      it('should merge the reasons of the emails not sent into the messages of every language of the backend', () => {
-        expect(application().getBackendTranslationFile('en', 'messages').error.mail).toEqual({
-          authunsupported: 'The mail server does not support the authentication method.',
-          sendfailed: 'The email could not be sent.',
-        });
-        expect(application().getBackendTranslationFile('fr', 'messages').error.mail.sendfailed).toBe("Le courriel n'a pas pu être envoyé.");
-      });
-    });
-
-    describe('without the user management', () => {
-      const application = runWithTranslation({ skipUserManagement: true });
-
-      it('should not merge the reasons of the emails not sent', () => {
-        expect(application().getBackendTranslationFile('en', 'messages').error.mail).toBeUndefined();
-      });
-    });
-  });
-
   describe('addTestSpringFactory', () => {
     before(async () => {
       await helpers

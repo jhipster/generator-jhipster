@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "Serwer poczty nie obsługuje uwierzytelniania.",
-      "sendfailed": "Nie udało się wysłać wiadomości e-mail."
-    }
-  }
-}

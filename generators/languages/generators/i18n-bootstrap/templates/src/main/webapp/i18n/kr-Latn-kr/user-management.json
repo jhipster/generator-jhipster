@@ -7,7 +7,7 @@
       "createOrEditLabel": "Paydalanıwshını redaktorlaw"
     },
     "created": "Jańa paydalanıwshı {{ param }} menen qosıldı",
-    "createdWithoutEmail": "Sayongjaga saengseongdoeeossjiman saengseong imeireul bonaeji moshaessseumnida. {{ param }}",
+    "createdWithoutEmail": "Paydalanıwshı jaratıldı, biraq jaratılǵanı haqqındaǵı email jiberilmedi. {{ param }}",
     "updated": "{{ param }} - paydalanıwshı saqlandı",
     "deleted": "{{ param }} - paydalanıwshı óshirildi",
     "delete": {

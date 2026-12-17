@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "A levelezőkiszolgáló nem támogatja a hitelesítést.",
-      "sendfailed": "Az e-mailt nem sikerült elküldeni."
-    }
-  }
-}

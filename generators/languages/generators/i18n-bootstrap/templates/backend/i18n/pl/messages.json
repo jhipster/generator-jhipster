@@ -3,7 +3,11 @@
     "title": "Twoje żądanie nie może zostać obsłużone",
     "subtitle": "Przepraszamy, wystąpił błąd.",
     "status": "Status:",
-    "message": "Wiadomość:"
+    "message": "Wiadomość:",
+    "mail": {
+      "authunsupported": "Serwer poczty i aplikacja nie mają wspólnej metody uwierzytelniania.",
+      "sendfailed": "Nie udało się wysłać wiadomości e-mail."
+    }
   },
   "email": {
     "activation": {

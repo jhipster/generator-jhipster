@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "郵件伺服器不支援該身分驗證。",
-      "sendfailed": "無法傳送電子郵件。"
-    }
-  }
-}

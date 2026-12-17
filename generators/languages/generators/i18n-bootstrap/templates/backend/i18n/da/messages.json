@@ -3,7 +3,11 @@
     "title": "Din forespørgsel kan ikke behandles",
     "subtitle": "Beklager, der er opstået en fejl.",
     "status": "Tilstand:",
-    "message": "Besked:"
+    "message": "Besked:",
+    "mail": {
+      "authunsupported": "Mailserveren og applikationen har ingen godkendelsesmetode til fælles.",
+      "sendfailed": "E-mailen kunne ikke sendes."
+    }
   },
   "email": {
     "activation": {

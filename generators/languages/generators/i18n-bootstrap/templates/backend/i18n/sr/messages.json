@@ -3,7 +3,11 @@
     "title": "Vaš zahtev ne može biti obradjen",
     "subtitle": "Na žalost, došlo je do greške.",
     "status": "Status:",
-    "message": "Poruka:"
+    "message": "Poruka:",
+    "mail": {
+      "authunsupported": "Server pošte i aplikacija nemaju zajednički metod autentifikacije.",
+      "sendfailed": "Imejl nije mogao biti poslat."
+    }
   },
   "email": {
     "activation": {

@@ -3,7 +3,11 @@
     "title": "Pyyntöäsi ei voitu toteuttaa",
     "subtitle": "Pahoittelumme, on tapahtunut virhe.",
     "status": "Status:",
-    "message": "Viesti:"
+    "message": "Viesti:",
+    "mail": {
+      "authunsupported": "Sähköpostipalvelimella ja sovelluksella ei ole yhteistä todennusmenetelmää.",
+      "sendfailed": "Sähköpostia ei voitu lähettää."
+    }
   },
   "email": {
     "activation": {

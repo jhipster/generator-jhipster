@@ -3,7 +3,11 @@
     "title": "A requisição não pode ser processada",
     "subtitle": "Desculpe, ocorreu um erro.",
     "status": "Status:",
-    "message": "Mensagem:"
+    "message": "Mensagem:",
+    "mail": {
+      "authunsupported": "O servidor de e-mail e a aplicação não têm nenhum método de autenticação em comum.",
+      "sendfailed": "Não foi possível enviar o e-mail."
+    }
   },
   "email": {
     "activation": {

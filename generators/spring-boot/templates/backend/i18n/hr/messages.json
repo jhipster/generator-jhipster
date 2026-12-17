@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "Poslužitelj pošte ne podržava autentifikaciju.",
-      "sendfailed": "E-poruku nije bilo moguće poslati."
-    }
-  }
-}

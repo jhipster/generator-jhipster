@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "Serveri i postës nuk e mbështet vërtetimin.",
-      "sendfailed": "Email-i nuk mund të dërgohej."
-    }
-  }
-}

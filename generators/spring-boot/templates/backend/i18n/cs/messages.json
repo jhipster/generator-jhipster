@@ -1,8 +1,0 @@
-{
-  "error": {
-    "mail": {
-      "authunsupported": "Poštovní server nepodporuje ověření.",
-      "sendfailed": "E-mail se nepodařilo odeslat."
-    }
-  }
-}
