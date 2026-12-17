@@ -50,6 +50,16 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the version stored by a checkout', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+git' }).withSkipWritingPriorities();
+    });
+
+    it('should not take it as the version of the generated files', () => {
+      expect(result.application).toMatchObject({ jhipsterVersion: 'JHIPSTER_VERSION' });
+    });
+  });
+
   describe('security hardening', () => {
     before(async () => {
       await helpers

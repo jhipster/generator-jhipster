@@ -37,6 +37,7 @@ import { isDockerComposeAvailable } from '../docker/support/check-docker.ts';
 import { GENERATOR_JHIPSTER } from '../generator-constants.ts';
 
 import { getBlueprintsResolver } from './internal/index.ts';
+import { getStoredJHipsterVersion, isStoredVersionLessThan } from './internal/stored-version.ts';
 import {
   CONTEXT_DATA_EXISTING_PROJECT,
   CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP,
@@ -166,7 +167,7 @@ export default class BaseGenerator<
         }
       }
       if (!this.fromBlueprint && !this.delegateToBlueprint && storeJHipsterVersion && !this.options.reproducibleTests) {
-        this.jhipsterConfig.jhipsterVersion = this._meta.getPackageVersion?.();
+        this.jhipsterConfig.jhipsterVersion = getStoredJHipsterVersion(this._meta.getPackageVersion?.());
       }
       if ((this.fromBlueprint || !this.delegateToBlueprint) && queueCommandTasks) {
         this._queueCurrentJHipsterCommandTasks();
@@ -299,9 +300,9 @@ export default class BaseGenerator<
             return isDockerComposeAvailable();
           },
           customizeRemoveFiles,
-          isJhipsterVersionLessThan(version: string): boolean {
+          isJhipsterVersionLessThan(version: string, mergedAt?: string): boolean {
             const { jhipsterOldVersion } = this;
-            return jhipsterOldVersion ? semverLessThan(jhipsterOldVersion, version) : false;
+            return jhipsterOldVersion ? isStoredVersionLessThan(jhipsterOldVersion, version, mergedAt) : false;
           },
           async removeFiles(assertions: { oldVersion?: string; removedInVersion?: string } | string, ...files: string[]) {
             const versions = typeof assertions === 'string' ? { removedInVersion: undefined, oldVersion: undefined } : assertions;

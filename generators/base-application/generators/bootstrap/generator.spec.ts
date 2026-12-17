@@ -150,6 +150,9 @@ describe(`generator - ${generator}`, () => {
     { databaseType: 'couchbase', jhipsterVersion: '9.5.0', expected: { jobs: 'jobses', classes: 'classeses' } },
     { databaseType: 'sql', jhipsterVersion: '9.5.0', expected: {} },
     { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.1', expected: {} },
+    // Checkouts from before and from the commit that changed the plural names.
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+git.20261217174918', expected: { jobs: 'jobses' } },
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+git.20261217174919', expected: {} },
   ] as const) {
     describe(`with collections of a ${databaseType} application written by ${jhipsterVersion}`, () => {
       const relationship = { otherEntityName: 'member', otherEntityRelationshipName: 'order', relationshipSide: 'left' };
