@@ -34,7 +34,7 @@ describe('locale storage', () => {
     storeLocale('xx');
 
     expect(sessionStorage.getItem('locale')).toBe('xx');
-    expect(localStorage.length).toBe(0);
+    expect(localStorage).toHaveLength(0);
     expect(getStoredLocale()).toBe('xx');
   });
 
