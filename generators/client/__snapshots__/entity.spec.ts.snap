@@ -20,6 +20,7 @@ exports[`mutation object test expects mutateField to match snapshot 1`] = `
   "clientFormOptionalBoolean": false,
   "clientFormOptionalBooleanDefault": undefined,
   "clientFormRequired": false,
+  "clientFormValidate": "fieldValidate",
   "htmlInputType": "select",
   "tsType": "fieldType",
 }

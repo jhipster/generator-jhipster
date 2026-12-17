@@ -114,6 +114,40 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
+    describe('with an id taken from the String id of a relationship', () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'Parent',
+            changelogDate: '20200101000300',
+            fields: [{ fieldName: 'code', fieldType: 'String', options: { id: true } }],
+          },
+          {
+            name: 'Child',
+            changelogDate: '20200101000400',
+            fields: [],
+            relationships: [
+              {
+                relationshipName: 'parent',
+                otherEntityName: 'parent',
+                relationshipType: 'one-to-one',
+                relationshipSide: 'left',
+                options: { id: true },
+              },
+            ],
+          },
+        ] as any);
+      });
+
+      it('validates the id of the relationship only in the entity the caller gives it to', () => {
+        const [parentId] = (result.entities!.Parent as any).primaryKey.fields;
+        const [childId] = (result.entities!.Child as any).primaryKey.fields;
+        expect(parentId).toMatchObject({ fieldValidationPattern: true, fieldValidateRulesPatternDefault: true });
+        expect(childId).toMatchObject({ derived: true, fieldValidationPattern: false, fieldValidateRules: [] });
+        expect(childId.fieldValidateRulesPatternDefault).toBeUndefined();
+      });
+    });
+
     describe('at the post preparing each entity priority', () => {
       let userFakeData: unknown;
 

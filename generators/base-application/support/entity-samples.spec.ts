@@ -26,7 +26,7 @@ import { getFieldFakeDataDomain } from '../internal/fake-data.ts';
 import { formatEntitySample, generateEntitySamples } from './entity-samples.ts';
 import { createFaker } from './faker.ts';
 import prepareEntityForTemplates from './prepare-entity.ts';
-import { prepareCommonFieldForTemplates } from './prepare-field.ts';
+import { ID_PATH_SEGMENT_PATTERN, prepareCommonFieldForTemplates } from './prepare-field.ts';
 
 const config = getConfigWithDefaults();
 
@@ -167,6 +167,39 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     const field = prepareField({ fieldName: 'day', fieldType: 'LocalDate', fieldValidateRules: ['unique'] });
     const values = samples([field], 20).map(sample => sample.day);
     expect(new Set(values).size).toBe(20);
+  });
+
+  it('should draw the values of a String id the caller gives from its default pattern', () => {
+    const field = prepareField({ fieldName: 'code', fieldType: 'String', columnName: 'code', id: true, autoGenerate: false });
+    const pattern = new RegExp(ID_PATH_SEGMENT_PATTERN);
+    const values = samples([field], 20).map(({ code }) => String(code));
+    expect(values.filter(value => !pattern.test(value))).toEqual([]);
+    // Characters a url reserves, which the clients encode.
+    expect(values.some(value => /[^\w-]/.test(value))).toBe(true);
+  });
+
+  it('should draw ids that differ without case nor trailing spaces, none of dots only', () => {
+    const field = prepareField({ fieldName: 'code', fieldType: 'String', columnName: 'code', id: true, autoGenerate: false });
+    const values = samples([field], 500).map(({ code }) => String(code));
+    expect(new Set(values.map(value => value.toLowerCase().trimEnd())).size).toBe(500);
+    expect(values.filter(value => /^\.+$/.test(value))).toEqual([]);
+  });
+
+  it('should draw an id of a short max length within it', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      columnName: 'code',
+      id: true,
+      autoGenerate: false,
+      fieldValidateRules: ['maxlength'],
+      fieldValidateRulesMaxlength: 4,
+    });
+    const pattern = new RegExp(ID_PATH_SEGMENT_PATTERN);
+    const values = samples([field], 10).map(({ code }) => String(code));
+    expect(values.filter(value => !pattern.test(value) || value.length > 4)).toEqual([]);
+    // Drawn from the default pattern, not cut from the longer ids.
+    expect(values.some(value => /[^a-z0-9]/.test(value))).toBe(true);
   });
 
   it('should take a value of the type of a field whose faker template gives a text of another type', () => {
