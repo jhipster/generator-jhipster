@@ -47,8 +47,6 @@ export const initialState = {
   logoutUrl: null as unknown as string,
 };
 
-export type AuthenticationState = Readonly<typeof initialState>;
-
 // Actions
 
 export const getSession = (): AppThunk => <%- enableTranslation ? 'async' : '' %> (

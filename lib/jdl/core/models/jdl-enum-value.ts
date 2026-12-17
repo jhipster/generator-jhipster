@@ -39,6 +39,7 @@ export default class JDLEnumValue {
     if (this.value) {
       value = /^[A-Za-z]\w*$/.test(this.value) ? ` (${this.value})` : ` (${quoteJDLString(this.value)})`;
     }
-    return `${this.name}${value}`;
+    const comment = this.comment ? `/** ${this.comment} */ ` : '';
+    return `${comment}${this.name}${value}`;
   }
 }

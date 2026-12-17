@@ -579,7 +579,6 @@ ${classProperties
         await control.cleanupFiles({
           '9.2.1': [
             [application.applicationTypeMicroservice && application.microfrontend, `${application.srcMainResources}static/index.html`],
-            `${application.javaPackageSrcDir}config/JacksonConfiguration.java`,
           ],
         });
         if (control.isJhipsterVersionLessThan('9.5.1')) {

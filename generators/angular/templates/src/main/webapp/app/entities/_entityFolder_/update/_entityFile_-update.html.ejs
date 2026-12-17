@@ -27,7 +27,7 @@
   <%_ const { fieldName, fieldNameHumanized, fieldType, fieldTypeBlobContent, contentTypeFieldName } = field; _%>
 
             <% if (field.autoGenerate) { %>@if (editForm.<%- field.fieldName %>().value() !== <%- field.fieldTypeNumeric || field.fieldTypeBoolean ? 'null' : "''" %>) {<% } %>
-                <% if (field.fieldTypeBinary && !field.blobContentTypeText || field.fieldValidate || field.clientFormRequired) { %>@let <%- fieldName %>Ref = editForm.<%- fieldName %>();<% } %>
+                <% if (field.fieldTypeBinary && !field.blobContentTypeText || field.clientFormValidate) { %>@let <%- fieldName %>Ref = editForm.<%- fieldName %>();<% } %>
   <%_ const documentationTooltip = enableTranslation ? ` [ngbTooltip]="'${i18nKeyPrefix}.help.${fieldName}' | translate"` : ` ngbTooltip="${field.documentation}"`; _%>
   <%_ const labelTooltip = field.documentation ? documentationTooltip : ''; _%>
                 <div class="mb-3<%- field.fieldTypeBoolean && !field.clientFormOptionalBoolean ? ' form-check' : '' %>">
@@ -70,7 +70,7 @@
                     </select>
     <%_ } else { _%>
       <%_ if (field.fieldTypeBinary && !field.blobContentTypeText) { _%>
-        <%_ const markAsDirty = field.fieldValidate ? `; ${fieldName}Ref.markAsDirty()` : ''; _%>
+        <%_ const markAsDirty = field.clientFormValidate ? `; ${fieldName}Ref.markAsDirty()` : ''; _%>
                     <div>
         <%_ if (field.blobContentTypeImage) { _%>
                     @if (<%- fieldName %>Ref.value()) {
@@ -120,7 +120,7 @@
   <%_ if (field.angularShowsServerError) { _%>
                 <<%- jhiPrefixDashed %>-server-error [field]="editForm.<%- fieldName %>" />
   <%_ } _%>
-  <%_ if (field.fieldValidate || field.clientFormRequired) { _%>
+  <%_ if (field.clientFormValidate) { _%>
                 @if (<%- fieldName %>Ref.invalid() && (<%- fieldName %>Ref.dirty() || <%- fieldName %>Ref.touched())) {
                     <div>
     <%_ if (field.fieldValidationRequired || field.clientFormRequired) { _%>
@@ -187,7 +187,7 @@
             <%- field.autoGenerate ? '}' : '' %>
 <%_ } _%>
 <%_ for (const relationship of relationships.filter(rel => rel.otherEntity.primaryKey)) { _%>
-  <%_ const { otherEntity, relationshipName, propertyName, otherEntityField, relationshipRequired, otherEntityName, relationshipFieldName, relationshipFieldNamePlural } = relationship; _%>
+  <%_ const { otherEntity, relationshipName, propertyName, otherEntityField, relationshipRequired, otherEntityName, relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural } = relationship; _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
 
                 <div class="mb-3">
@@ -196,8 +196,8 @@
     <%_ if (!relationship.collection) { _%>
                         <option value=""></option>
     <%_ } _%>
-                    @for (<%- relationshipFieldName %> of <%- propertyName %>(); track $index) {
-                        <option [value]="$index">{{ <%- relationshipFieldName %> }}</option>
+                    @for (<%- propertyNameSingular %> of <%- propertyName %>(); track $index) {
+                        <option [value]="$index">{{ <%- propertyNameSingular %> }}</option>
                     }
                     </select>
                 </div>

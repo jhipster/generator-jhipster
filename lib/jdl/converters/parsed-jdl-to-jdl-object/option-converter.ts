@@ -26,7 +26,6 @@ import JDLUnaryOption from '../../core/models/jdl-unary-option.ts';
 import type { ParsedJDLOption, ParsedJDLOptionConfig, ParsedJDLUseOption } from '../../core/parsing/index.ts';
 
 const { getOptionNameForValue } = binaryOptions;
-export default { convertOptions };
 
 /**
  * Convert unary and binary options to JDLUnary & JDLBinary option classes.

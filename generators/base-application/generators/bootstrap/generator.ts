@@ -58,6 +58,7 @@ import {
   preparePostEntityCommonDerivedProperties,
   prepareRelationship,
   saveLegacyBackReferenceNames,
+  saveLegacyColumnNames,
   stringifyApplicationData,
 } from '../../support/index.ts';
 import type { EntityToLoad } from '../../tasks.ts';
@@ -173,25 +174,26 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
             entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
           }
         }
-        // Older versions named the back reference of a relationship without a name after the entity, kept for the existing fields and columns.
-        if (hasLegacyBackReferenceNames(control)) {
+        const namedByOlderPlural = control.isJhipsterVersionLessThan('10.0.0-beta.1');
+        if (namedByOlderPlural || hasLegacyBackReferenceNames(control)) {
           // The relationships of the entity file on the disk, the ones the older version generated: a jdl imported in this run
           // writes its relationships in memory only.
           const entityConfigPath = this.getEntityConfigPath(entityName);
           const generatedRelationships: { relationshipName: string; otherEntityName: string }[] =
             existsSync(entityConfigPath) ? (JSON.parse(readFileSync(entityConfigPath, 'utf-8')).relationships ?? []) : [];
-          if (
-            saveLegacyBackReferenceNames(
-              { name: entityName, relationships: entityConfig.relationships },
-              (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType,
-              relationship =>
-                generatedRelationships.some(
-                  generated =>
-                    generated.relationshipName === relationship.relationshipName &&
-                    generated.otherEntityName === relationship.otherEntityName,
-                ),
-            )
-          ) {
+          const isGenerated = (relationship: { relationshipName: string; otherEntityName: string }) =>
+            generatedRelationships.some(
+              generated =>
+                generated.relationshipName === relationship.relationshipName && generated.otherEntityName === relationship.otherEntityName,
+            );
+          const databaseType = (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType;
+          // Older versions named the back reference of a relationship without a name after the entity, kept for the existing fields and columns.
+          const savedBackReferenceNames =
+            hasLegacyBackReferenceNames(control) &&
+            saveLegacyBackReferenceNames({ name: entityName, relationships: entityConfig.relationships }, databaseType, isGenerated);
+          // Older versions stored a collection named in the plural with another plural ending, kept for the existing documents.
+          const savedColumnNames = namedByOlderPlural && saveLegacyColumnNames(entityConfig.relationships!, databaseType, isGenerated);
+          if (savedBackReferenceNames || savedColumnNames) {
             entityStorage.save();
           }
         }

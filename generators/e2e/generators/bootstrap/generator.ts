@@ -86,6 +86,12 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
                 .map(rels => rels[0].otherEntity),
             ),
           ],
+          e2eAdminLogin: ({ e2eRequiredOtherEntities }) =>
+            // The tests create the required other entities with the same user. The user which is not the admin has only ROLE_USER.
+            [entity, ...e2eRequiredOtherEntities!].some(({ adminEntity, entityAuthority, entityReadAuthority }) => {
+              const authorities = (entityAuthority ?? entityReadAuthority)?.split(',') ?? [];
+              return adminEntity || (authorities.includes('ROLE_ADMIN') && !authorities.includes('ROLE_USER'));
+            }),
           e2eSkipCreateTest: ({ requiredRelationships, e2eRequiredOtherEntities, e2eFakeData }) =>
             // Cannot create a required relationship with itself.
             requiredRelationships!.some(rel => rel.otherEntity.builtInUser) ||

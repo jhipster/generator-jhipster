@@ -55,7 +55,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
 
   before(() => {
     cy.credentials().then(credentials => {
-      ({ <%- adminEntity ? 'adminUsername : ' : '' %>username, <%- adminEntity ? 'adminPassword : ' : '' %>password } = credentials);
+      ({ <%- e2eAdminLogin ? 'adminUsername : ' : '' %>username, <%- e2eAdminLogin ? 'adminPassword : ' : '' %>password } = credentials);
     });
   });
 

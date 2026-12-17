@@ -287,7 +287,7 @@ describe(`generator - ${generator}`, () => {
 
   describe('with the translation files of the project', () => {
     const projectFiles = {
-      '.blueprint/i18n/fr/global.json': { global: { title: 'Mon application' }, custom: { hello: 'Bonjour' } },
+      '.blueprint/i18n/fr/_global.json': { global: { title: 'Mon application' }, custom: { hello: 'Bonjour' } },
       '.blueprint/i18n/fr/health-indicators.json': { health: { indicator: { inventory: 'Inventaire' } } },
       '.blueprint/i18n/fr/health-groups.json': { health: { groups: { liveness: 'Vivacité' } } },
       // A translation file read only, for the generators.
@@ -313,7 +313,7 @@ describe(`generator - ${generator}`, () => {
         translation: { custom: { hello: 'Salut' } },
       });
       const destinationFile = (languageTag: string, file: string) => `src/main/webapp/i18n/${languageTag}/${file}.json`;
-      application.writeTranslationFiles({ files: ['global', 'health-indicators', 'labels-of-a-generator'], destinationFile });
+      application.writeTranslationFiles({ files: ['_global', 'health-indicators', 'labels-of-a-generator'], destinationFile });
     };
 
     describe('with the translation enabled', () => {
@@ -329,7 +329,7 @@ describe(`generator - ${generator}`, () => {
       });
 
       it('should merge the keys of the project into the webapp file of the same name', () => {
-        result.assertJsonFileContent('src/main/webapp/i18n/fr/global.json', {
+        result.assertJsonFileContent('src/main/webapp/i18n/fr/_global.json', {
           global: { title: 'Mon application', menu: { home: 'Accueil' } },
           custom: { hello: 'Bonjour' },
         });
@@ -393,7 +393,7 @@ describe(`generator - ${generator}`, () => {
 
       it('should write no translation file', () => {
         result.assertNoFile('src/main/webapp/i18n/fr/health-groups.json');
-        result.assertNoFile('src/main/webapp/i18n/fr/global.json');
+        result.assertNoFile(['src/main/webapp/i18n/fr/global.json', 'src/main/webapp/i18n/fr/_global.json']);
       });
 
       it('should read the texts of the project', () => {

@@ -27,8 +27,6 @@ const initialState = {
   isOpenAPIEnabled: false,
 };
 
-export type ApplicationProfileState = Readonly<typeof initialState>;
-
 export const getProfile = createAsyncThunk('applicationProfile/get_profile', async () => axios.get<any>('management/info'), {
   serializeError: serializeAxiosError,
 });

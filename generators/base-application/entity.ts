@@ -30,11 +30,20 @@ import { formatDocAsApiDescription } from '../java/support/doc.ts';
 
 import type { Enum } from './enums.ts';
 import { restNumberLimit, ruleNumber } from './internal/number-limits.ts';
+import { itemNameOf, pluralOf } from './internal/property-names.ts';
 import { isFieldEnumType } from './internal/types/field-types.ts';
 import type { FakerWithRandexp } from './support/faker.ts';
 
 type Property = {
+  /** The name given to a field or to a relationship with one entity, and the plural name of a relationship with a collection. */
   propertyName: string;
+  /**
+   * Names a variable with an item of the property, like the one of a loop or the one added to a collection: `tag` for `tags`.
+   * It is not a property of the generated code: a reserved word has an underscore at the end, `class_` for `classes`.
+   */
+  propertyNameSingular: string;
+  /** The plural of the name, always different from its singular: `jobs` for `job` and for `jobs`, `newses` for `news`. */
+  propertyNamePlural: string;
 
   propertyNameCapitalized?: string;
   propertyApiDescription?: string;
@@ -64,6 +73,7 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     enumValues?: { name: string; value: string }[];
 
     // Validation
+    /** The backend validates the value: not by `unique`, a constraint of the database, nor by the default pattern of an id. */
     fieldValidate?: boolean;
     unique?: boolean;
     maxlength?: number;
@@ -78,6 +88,8 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     uniqueValue?: any[];
 
     generateFakeDataFromPattern?: () => string | undefined;
+    /** The pattern was not declared: it is the default one of an id the caller gives, which the clients validate. */
+    fieldValidateRulesPatternDefault?: boolean;
     /** The pattern has a control character, which the `no-control-regex` rule of eslint refuses in a regular expression. */
     fieldValidationPatternControlCharacters?: boolean;
 
@@ -183,6 +195,8 @@ export const mutateField = {
 
   path: ({ fieldName }) => [fieldName],
   propertyName: ({ fieldName }) => fieldName,
+  propertyNameSingular: ({ fieldName }) => itemNameOf(fieldName),
+  propertyNamePlural: ({ fieldName }) => pluralOf(fieldName),
   ...mutateProperty,
   fieldApiDescription: ({ documentation }) => (documentation ? formatDocAsApiDescription(documentation) : undefined),
   propertyApiDescription: ({ fieldApiDescription }) => fieldApiDescription,
@@ -263,13 +277,14 @@ export const mutateRelationship = {
   collection: ({ relationshipType }) => relationshipType === 'one-to-many' || relationshipType === 'many-to-many',
 
   relationshipFieldName: ({ relationshipName }) => lowerFirst(relationshipName),
-  relationshipFieldNamePlural: ({ relationshipFieldName }) => pluralize(relationshipFieldName, { force: true }),
-  relationshipNamePlural: ({ relationshipName }) => pluralize(relationshipName, { force: true }),
+  propertyNameSingular: ({ relationshipFieldName }) => itemNameOf(relationshipFieldName),
+  propertyNamePlural: ({ relationshipFieldName }) => pluralOf(relationshipFieldName),
+  relationshipFieldNamePlural: ({ propertyNamePlural }) => propertyNamePlural,
+  relationshipNamePlural: ({ relationshipName }) => pluralOf(relationshipName),
   relationshipNameCapitalized: ({ relationshipName }) => upperFirst(relationshipName),
   relationshipNameHumanized: ({ relationshipName }) => startCase(relationshipName),
 
-  propertyName: ({ collection, relationshipFieldName, relationshipFieldNamePlural }) =>
-    collection ? relationshipFieldNamePlural : relationshipFieldName,
+  propertyName: ({ collection, relationshipFieldName, propertyNamePlural }) => (collection ? propertyNamePlural : relationshipFieldName),
 
   ...mutateProperty,
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Relationship>, BaseApplicationAddedRelationshipProperties>;

@@ -21,8 +21,6 @@ import { JDLEnum } from '../../core/models/index.ts';
 import type { ParsedJDLEnum } from '../../core/parsing/index.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
 
-export default { convertEnums };
-
 /**
  * Converts a parsed JDL content corresponding to enumerations to an array of JDLEnum objects.
  * @param {Array} enumerations - parsed JDL enumerations.
