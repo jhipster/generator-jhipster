@@ -17,10 +17,6 @@
  * limitations under the License.
  */
 
-export default function deduplicate<T>(array: T[]): T[] {
-  return [...new Set(array)];
-}
-
 export function join(set: unknown[], separator = ',', quoted = false) {
   if (!set) {
     throw new Error('An Array must be passed so as to join elements.');

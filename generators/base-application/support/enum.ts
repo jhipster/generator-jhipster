@@ -104,8 +104,8 @@ const extractEnumEntries = (field: Pick<BaseApplicationField, 'fieldValues'>): s
  * @param {Object} field - entity field
  * @param {String} [clientRootFolder] - the client's root folder
  * @return {Object} the enum info.
+ * @deprecated use getApplicationEnumInfo with the enum of the field, `field.enum`, prepared once for the application.
  */
-
 export const getEnumInfo = (
   field: Pick<BaseApplicationField, 'enumInstance' | 'fieldType' | 'fieldValues' | 'fieldValuesJavadocs' | 'fieldTypeDocumentation'>,
   clientRootFolder?: string,

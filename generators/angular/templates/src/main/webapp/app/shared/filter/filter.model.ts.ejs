@@ -124,10 +124,7 @@ export class FilterOptions implements IFilterOptions {
       }
     }
 
-    if (oldFilters.equals(this)) {
-      return false;
-    }
-    return true;
+    return !oldFilters.equals(this);
   }
 
   addFilter(name: string, ...values: string[]): boolean {

@@ -465,7 +465,7 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(container.querySelector('.pagination')).not.toBeNull());
       expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('size=5'));
       // 40 items in pages of 5.
-      expect(screen.queryByText('8')).not.toBeNull();
+      expect(screen.getByText('8')).not.toBeNull();
 
       fireEvent.click(screen.getByText('2'));
 

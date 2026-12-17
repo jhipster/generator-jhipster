@@ -24,6 +24,7 @@ import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { ENUMS_CUSTOM_OBJECT } from '../../../base-application/support/application-enums.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
+import { getWebappTranslationFile } from '../../support/common-translation-files.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../support/constants.ts';
 import { findLanguageForTag } from '../../support/languages.ts';
 import TranslationData from '../../translation-data.ts';
@@ -53,9 +54,9 @@ const FALLBACK_LANGUAGE = 'en';
  * them keeps the ones it uses. The entity commands read the translation files the application has, and the translations
  * the generators load take over them.
  * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, read while preparing, are merged into the
- * translations, before any generator reads them, of the server and of the client: into the loaded file of the same name, the
- * translation of an entity of the same name, and the keys of a translation a generator loads or merges. Their
- * `<file>.json.ejs` output templates are the client's, which renders them.
+ * translations, before any generator reads them, of the server and of the client: into the loaded file of the same name, like
+ * `_global.json` for a common one of the client, the translation of an entity of the same name, and the keys of a
+ * translation a generator loads or merges. Their `<file>.json.ejs` output templates are the client's, which renders them.
  * The backend translation files, `backend/i18n/<language>/<file>.json`, like the messages of the server, are loaded for the
  * translated languages and English, the messages of the default locale, when the application has a backend:
  * `mergeBackendTranslation` merges the keys a generator adds into them, and `getBackendTranslationFile` gives each one to
@@ -196,6 +197,7 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
         application.loadTranslationFiles({
           templatesFolders: this.jhipsterTemplatesFolders,
           folder: languageTag => `${CLIENT_MAIN_SRC_DIR}i18n/${languageTag}`,
+          loadedName: getWebappTranslationFile,
           ...getWebappTranslationPreparation(application),
           context: application,
         });
@@ -330,13 +332,13 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   /** Loads the translation files of each of the translated languages, all of them. */
   loadTranslationFiles(
     application: I18nApplication & { nativeLanguage: string },
-    { templatesFolders, folder, names, conditions = {}, context = {} }: TranslationFiles,
+    { templatesFolders, folder, loadedName = file => file, names, conditions = {}, context = {} }: TranslationFiles,
   ): void {
     for (const { languageTag } of application.translationLanguages) {
       const files = this.readTranslationFiles(languageTag, { templatesFolders, folder, names, conditions, context });
       const loaded = (this.loadedTranslations[languageTag] ??= {});
       for (const [file, translation] of Object.entries(files)) {
-        loaded[file] = translation;
+        loaded[loadedName(file)] = translation;
         this.mergeLoadedTranslation(application, languageTag, translation);
       }
     }
