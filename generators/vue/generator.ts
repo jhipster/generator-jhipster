@@ -86,7 +86,7 @@ export class VueApplicationGenerator extends BaseApplicationGenerator<
 
 /** The rules of the field for useEntityValidation, as a TypeScript object literal. */
 const validationRules = (field: VueField, login: boolean): string => {
-  if (!field.fieldValidate && !field.clientFormRequired) return '{}';
+  if (!field.clientFormValidate) return '{}';
   const rules = [
     (field.fieldValidationRequired || field.clientFormRequired) && 'required: true',
     field.fieldValidationEmail && 'email: true',
@@ -411,7 +411,7 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
       prepareFieldValidation({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            vueInvalidValue: () => (field.fieldValidate ? invalidValue(field) : undefined),
+            vueInvalidValue: () => (field.clientFormValidate ? invalidValue(field) : undefined),
             vueValidationRules: () => validationRules(field, Boolean(entity.builtInUserManagement && field.fieldName === 'login')),
           });
         }
@@ -731,10 +731,11 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
   generateEntityClientFieldDefaultValues(fields: ClientField[]): Record<string, string> {
     const defaultVariablesValues: Record<string, string> = {};
     fields.forEach(field => {
-      const { fieldType, fieldName, defaultValue } = field as ClientField & { defaultValue?: unknown };
+      const { fieldType, fieldName, defaultValue, clientFormOptionalBooleanDefault } = field as ClientField & { defaultValue?: unknown };
       if (fieldType === TYPE_BOOLEAN) {
-        // The default value of the field, like the activated of a new user, false otherwise.
-        defaultVariablesValues[fieldName] = `this.${fieldName} = this.${fieldName} ?? ${String(defaultValue) === 'true'};`;
+        // The default value of the field, like the activated of a new user, else false; a Boolean the form doesn't require starts not informed (null).
+        const value = clientFormOptionalBooleanDefault ?? String(String(defaultValue) === 'true');
+        defaultVariablesValues[fieldName] = `this.${fieldName} = this.${fieldName} ?? ${value};`;
       }
     });
     return defaultVariablesValues;

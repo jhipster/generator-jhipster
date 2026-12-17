@@ -170,6 +170,83 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('backend translations', () => {
+    // The backend gives the folder of its messages, the java bootstrap is not composed here.
+    const runWithBackend = (config: Record<string, any>, serverI18nDir?: string) => {
+      let application: any;
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withJHipsterConfig({ baseName: 'shop', ...config })
+          .withTask('loading', function ({ application }: any) {
+            if (serverI18nDir) application.serverI18nDir = serverI18nDir;
+          })
+          .withTask('preparing', function ({ application }: any) {
+            // Merged before the files are loaded.
+            application.mergeBackendTranslation({ languageTag: 'fr', translation: { error: { mail: 'Courriel non envoyé' } } });
+          })
+          .withTask('writing', function ({ application: writingApplication }: any) {
+            application = writingApplication;
+          });
+      });
+      return () => application;
+    };
+
+    describe('with the translation enabled', () => {
+      const application = runWithBackend({ enableTranslation: true, nativeLanguage: 'fr', languages: ['fr'] }, 'src/main/resources/i18n/');
+
+      it('should load the languages of the application and English, the messages of the default locale', () => {
+        expect(application().backendTranslationLanguages.map(({ languageTag }: any) => languageTag)).toEqual(['fr', 'en']);
+        expect(application().getBackendTranslationFile('en', 'messages').error.title).toBe('Your request cannot be processed');
+      });
+
+      it('should load the messages with the name of the application and the emails of the accounts', () => {
+        expect(application().getBackendTranslationFile('en', 'messages').email.activation.title).toBe('shop account activation');
+      });
+
+      it('should merge a translation given before the files are loaded', () => {
+        expect(application().getBackendTranslationFile('fr', 'messages').error).toMatchObject({
+          title: 'Votre demande ne peut être traitée',
+          mail: 'Courriel non envoyé',
+        });
+      });
+
+      it('should merge a translation given once the files are loaded', () => {
+        application().mergeBackendTranslation({ languageTag: 'en', translation: { error: { mail: 'Email not sent' } } });
+        expect(application().getBackendTranslationFile('en', 'messages').error.mail).toBe('Email not sent');
+        expect(application().getBackendTranslationFile('fr', 'messages').error.mail).toBe('Courriel non envoyé');
+      });
+
+      it('should keep the backend and the client translations apart, an equal key of one changing nothing of the other', () => {
+        application().loadTranslation({ languageTag: 'fr', file: 'error', translation: { error: { title: 'Page d’erreur !' } } });
+        expect(application().getBackendTranslationFile('fr', 'messages').error.title).toBe('Votre demande ne peut être traitée');
+
+        application().mergeBackendTranslation({ languageTag: 'fr', translation: { error: { title: 'Requête refusée' } } });
+        expect(application().getWebappTranslation('error.title')).toBe('Page d’erreur !');
+        expect(application().getBackendTranslationFile('fr', 'messages').error.title).toBe('Requête refusée');
+      });
+    });
+
+    describe('without the user management', () => {
+      const application = runWithBackend({ skipUserManagement: true }, 'src/main/resources/i18n/');
+
+      it('should load the messages without the emails of the accounts', () => {
+        const messages = application().getBackendTranslationFile('en', 'messages');
+        expect(messages.error.title).toBe('Your request cannot be processed');
+        expect(messages.email).toBeUndefined();
+      });
+    });
+
+    describe('without a backend', () => {
+      const application = runWithBackend({});
+
+      it('should load no backend messages', () => {
+        expect(application().getBackendTranslationFile('en', 'messages')).toBeUndefined();
+      });
+    });
+  });
+
   describe('translationLanguages without the translation', () => {
     before(async () => {
       await helpers
@@ -210,7 +287,7 @@ describe(`generator - ${generator}`, () => {
 
   describe('with the translation files of the project', () => {
     const projectFiles = {
-      '.blueprint/i18n/fr/global.json': { global: { title: 'Mon application' }, custom: { hello: 'Bonjour' } },
+      '.blueprint/i18n/fr/_global.json': { global: { title: 'Mon application' }, custom: { hello: 'Bonjour' } },
       '.blueprint/i18n/fr/health-indicators.json': { health: { indicator: { inventory: 'Inventaire' } } },
       '.blueprint/i18n/fr/health-groups.json': { health: { groups: { liveness: 'Vivacité' } } },
       // A translation file read only, for the generators.
@@ -236,7 +313,7 @@ describe(`generator - ${generator}`, () => {
         translation: { custom: { hello: 'Salut' } },
       });
       const destinationFile = (languageTag: string, file: string) => `src/main/webapp/i18n/${languageTag}/${file}.json`;
-      application.writeTranslationFiles({ files: ['global', 'health-indicators', 'labels-of-a-generator'], destinationFile });
+      application.writeTranslationFiles({ files: ['_global', 'health-indicators', 'labels-of-a-generator'], destinationFile });
     };
 
     describe('with the translation enabled', () => {
@@ -252,7 +329,7 @@ describe(`generator - ${generator}`, () => {
       });
 
       it('should merge the keys of the project into the webapp file of the same name', () => {
-        result.assertJsonFileContent('src/main/webapp/i18n/fr/global.json', {
+        result.assertJsonFileContent('src/main/webapp/i18n/fr/_global.json', {
           global: { title: 'Mon application', menu: { home: 'Accueil' } },
           custom: { hello: 'Bonjour' },
         });
@@ -316,7 +393,7 @@ describe(`generator - ${generator}`, () => {
 
       it('should write no translation file', () => {
         result.assertNoFile('src/main/webapp/i18n/fr/health-groups.json');
-        result.assertNoFile('src/main/webapp/i18n/fr/global.json');
+        result.assertNoFile(['src/main/webapp/i18n/fr/global.json', 'src/main/webapp/i18n/fr/_global.json']);
       });
 
       it('should read the texts of the project', () => {

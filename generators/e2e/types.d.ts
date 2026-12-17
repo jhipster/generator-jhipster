@@ -21,9 +21,11 @@ export type E2eAddedEntityProperties = {
   e2eRequiredOtherEntities?: E2eOtherEntity[];
   /** The other entities of the relationships, one by entity, whose lists the e2e tests intercept. */
   e2eOtherEntities?: E2eOtherEntity[];
+  /** The e2e tests of the entity log in as the admin user: the entity, or one they create before it, is out of the reach of the other user. */
+  e2eAdminLogin?: boolean;
   /** The e2e tests cannot create the entity: its required relationships or its data are out of their reach. */
   e2eSkipCreateTest?: boolean;
-  /** The fields the create test of the e2e tests fills. */
+  /** The fields the creation test of the e2e tests fills. */
   e2eCreateTestFields?: ClientEntity['fields'];
 };
 

@@ -24,11 +24,13 @@ import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { ENUMS_CUSTOM_OBJECT } from '../../../base-application/support/application-enums.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../../../generator-constants.ts';
+import { getWebappTranslationFile } from '../../support/common-translation-files.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../support/constants.ts';
 import { findLanguageForTag } from '../../support/languages.ts';
 import TranslationData from '../../translation-data.ts';
 import type { Application as LanguagesApplication, Entity as LanguagesEntity, Source as LanguagesSource } from '../../types.ts';
 
+import { backendTranslationFolder, getBackendTranslationPreparation } from './internal/backend-translations.ts';
 import {
   type EntityTranslationTexts,
   buildEntityTranslation,
@@ -52,9 +54,16 @@ const FALLBACK_LANGUAGE = 'en';
  * them keeps the ones it uses. The entity commands read the translation files the application has, and the translations
  * the generators load take over them.
  * The translation files of the project, `.blueprint/i18n/<language>/<file>.json`, read while preparing, are merged into the
- * translations, before any generator reads them, of the server and of the client: into the loaded file of the same name, the
- * translation of an entity of the same name, and the keys of a translation a generator loads or merges. Their
- * `<file>.json.ejs` output templates are the client's, which renders them.
+ * translations, before any generator reads them, of the server and of the client: into the loaded file of the same name, like
+ * `_global.json` for a common one of the client, the translation of an entity of the same name, and the keys of a
+ * translation a generator loads or merges. Their `<file>.json.ejs` output templates are the client's, which renders them.
+ * The backend translation files, `backend/i18n/<language>/<file>.json`, like the messages of the server, are loaded for the
+ * translated languages and English, the messages of the default locale, when the application has a backend:
+ * `mergeBackendTranslation` merges the keys a generator adds into them, and `getBackendTranslationFile` gives each one to
+ * the backend writing it.
+ * The backend and the client translations are two trees with different owners, kept apart: a key of one, like
+ * `error.title`, can have another meaning in the other, and a translation merged into one never changes the other. The
+ * backend keys are the ones its code reads, the keys of the messages of the server.
  */
 export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   LanguagesEntity,
@@ -72,6 +81,11 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   projectTranslations: Record<string, Record<string, Record<string, any>>> = {};
   /** The translations the generators loaded, newer than the translation files the entity commands read. */
   generatorTranslations: { languageTag: string; translation: Record<string, any> }[] = [];
+  /** The backend translation files loaded, by language and by the name of the file. */
+  loadedBackendTranslations: Record<string, Record<string, Record<string, any>>> = {};
+  /** The backend translations merged before the backend translation files are loaded, merged once they are. */
+  pendingBackendTranslations: Parameters<I18nApplication['mergeBackendTranslation']>[0][] = [];
+  backendTranslationsLoaded = false;
 
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -92,6 +106,14 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
             enableTranslation && languagesToGenerateDefinition ? languagesToGenerateDefinition : (
               [...new Set([nativeLanguage, FALLBACK_LANGUAGE])].map(languageTag => findLanguageForTag(languageTag, supportedLanguages)!)
             ),
+          // The backend writes its English messages whatever the languages, the ones of its default locale.
+          backendTranslationLanguages: ({ translationLanguages, supportedLanguages }) =>
+            translationLanguages.some(language => language.languageTag === FALLBACK_LANGUAGE) ? translationLanguages : (
+              [...translationLanguages, findLanguageForTag(FALLBACK_LANGUAGE, supportedLanguages)!]
+            ),
+          mergeBackendTranslation: () => (arg: Parameters<I18nApplication['mergeBackendTranslation']>[0]) =>
+            this.mergeBackendTranslation(arg),
+          getBackendTranslationFile: () => (languageTag: string, file: string) => this.loadedBackendTranslations[languageTag]?.[file],
           getEntityTranslation: () => (languageTag: string, entity: Record<string, any>) => this.getEntityTranslation(languageTag, entity),
           loadTranslationFiles: () => (files: TranslationFiles) => this.loadTranslationFiles(application, files),
           writeTranslationFiles: () => (arg: Parameters<I18nApplication['writeTranslationFiles']>[0]) =>
@@ -175,9 +197,26 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
         application.loadTranslationFiles({
           templatesFolders: this.jhipsterTemplatesFolders,
           folder: languageTag => `${CLIENT_MAIN_SRC_DIR}i18n/${languageTag}`,
+          loadedName: getWebappTranslationFile,
           ...getWebappTranslationPreparation(application),
           context: application,
         });
+      },
+      loadBackendTranslations({ application }) {
+        // Every backend translation file is loaded, the backend writes the ones it uses.
+        if (!(application as { serverI18nDir?: string }).serverI18nDir) return;
+        for (const { languageTag } of application.backendTranslationLanguages) {
+          this.loadedBackendTranslations[languageTag] = this.readTranslationFiles(languageTag, {
+            templatesFolders: this.jhipsterTemplatesFolders,
+            folder: backendTranslationFolder,
+            ...getBackendTranslationPreparation(application),
+            context: application,
+          });
+        }
+        this.backendTranslationsLoaded = true;
+        for (const translation of this.pendingBackendTranslations.splice(0)) {
+          this.mergeBackendTranslation(translation);
+        }
       },
       loadExistingTranslations({ application }) {
         // The entity commands write the translations of their entities only: the files the application has are read.
@@ -293,20 +332,49 @@ export default class I18nBootstrapGenerator extends BaseApplicationGenerator<
   /** Loads the translation files of each of the translated languages, all of them. */
   loadTranslationFiles(
     application: I18nApplication & { nativeLanguage: string },
-    { templatesFolders, folder, names, conditions = {}, context = {} }: TranslationFiles,
+    { templatesFolders, folder, loadedName = file => file, names, conditions = {}, context = {} }: TranslationFiles,
   ): void {
     for (const { languageTag } of application.translationLanguages) {
-      const sources = findTranslationSources(templatesFolders, folder(languageTag));
-      if (Object.keys(sources).length === 0) {
-        throw new Error(`The translations of the language ${languageTag} are missing: no ${folder(languageTag)} folder.`);
-      }
+      const files = this.readTranslationFiles(languageTag, { templatesFolders, folder, names, conditions, context });
       const loaded = (this.loadedTranslations[languageTag] ??= {});
-      for (const [file, { path, template }] of Object.entries(sources)) {
+      for (const [file, translation] of Object.entries(files)) {
+        loaded[loadedName(file)] = translation;
+        this.mergeLoadedTranslation(application, languageTag, translation);
+      }
+    }
+  }
+
+  /** The translation files of a language, by the name of the file, prepared. */
+  readTranslationFiles(
+    languageTag: string,
+    { templatesFolders, folder, names, conditions = {}, context = {} }: TranslationFiles,
+  ): Record<string, Record<string, any>> {
+    const sources = findTranslationSources(templatesFolders, folder(languageTag));
+    if (Object.keys(sources).length === 0) {
+      throw new Error(`The translations of the language ${languageTag} are missing: no ${folder(languageTag)} folder.`);
+    }
+    return Object.fromEntries(
+      Object.entries(sources).map(([file, { path, template }]) => {
         const content = this.fs.read(path);
         const translation = JSON.parse(template ? ejs.render(content, { ...context, lang: languageTag }, { filename: path }) : content);
-        loaded[file] = prepareTranslation(translation, { names, conditions: conditions[file], options: context });
-        this.mergeLoadedTranslation(application, languageTag, loaded[file]);
-      }
+        return [file, prepareTranslation(translation, { names, conditions: conditions[file], options: context })];
+      }),
+    );
+  }
+
+  /** Merges a backend translation into a backend translation file of a language, once the files are loaded. */
+  mergeBackendTranslation({
+    languageTag,
+    file = 'messages',
+    translation,
+  }: Parameters<I18nApplication['mergeBackendTranslation']>[0]): void {
+    if (!this.backendTranslationsLoaded) {
+      this.pendingBackendTranslations.push({ languageTag, file, translation });
+      return;
+    }
+    const loaded = this.loadedBackendTranslations[languageTag];
+    if (loaded) {
+      loaded[file] = merge({}, loaded[file], translation);
     }
   }
 

@@ -107,6 +107,11 @@
     "delete": {
       "title": "O`chirish amalini tasdiqlang"
     },
+    "boolean": {
+      "null": "Koʻrsatilmagan",
+      "false": "Yoʻq",
+      "true": "Ha"
+    },
     "validation": {
       "required": "To`ldirish zarur",
       "minlength": "Kamida {{min}}ta bo`lsin.",

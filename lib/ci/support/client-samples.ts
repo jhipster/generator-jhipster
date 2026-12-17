@@ -44,5 +44,3 @@ export const buildClientSamples = (commonConfig?: ConfigAll): Matrix => {
 
   return buildSamplesFromMatrix(clientMatrix, { commonConfig });
 };
-
-export const clientSamples = buildClientSamples();

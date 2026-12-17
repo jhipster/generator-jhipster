@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "உங்கள் கோரிக்கை நிராகரிக்கப்பட்டது",
+    "subtitle": "மனிக்கவும், ஒரு தவறு ஏற்பட்டுவிட்டது.",
+    "status": "நிலை:",
+    "message": "தகவல்:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} கணக்கு உருவாக்கப்பட்டது.",
+      "greeting": "அன்பிற்குரிய {0}",
+      "text1": "உங்கள் {baseName} கணக்கு உருவாக்கப்பட்டது, கணக்கை உறுதி செய்ய கீழே உள்ள முகவரியை அழுத்தவும்:",
+      "text2": "நன்றி,"
+    },
+    "signature": "{baseName} அணி.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "{baseName} கடவுச்சொல் மாற்றப்பட்டது",
+      "greeting": "அன்பிற்குரிய {0}",
+      "text1": "உங்கள் {baseName} கணக்கின் கடவுச்சொல் மாற்ற கோரிக்கை செய்யப்பட்டது, கடவுச்சொல்லை மாற்ற கீழே உள்ள முகவரியை அழுத்தவும்:",
+      "text2": "நன்றி,"
+    }
+  }
+}

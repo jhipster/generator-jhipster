@@ -29,7 +29,7 @@
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
     // The properties of the update form whose messages of validation the screen shows.
     const validatedProperties = [
-      ...fields.filter(field => (field.fieldValidate || field.clientFormRequired) && !field.hidden && !(builtInUserManagement && field.readonly) && !(field.id && field.autoGenerate)).map(field => field.fieldName),
+      ...fields.filter(field => field.clientFormValidate && !field.hidden && !(builtInUserManagement && field.readonly) && !(field.id && field.autoGenerate)).map(field => field.fieldName),
       ...relationships.filter(relationship => relationship.otherEntity.primaryKey && relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
 _%>
@@ -321,6 +321,26 @@ describe('<%- entityAngularName %> screens', () => {
 
       expect(fixture.nativeElement.querySelector('#save-entity')).not.toBeNull();
     });
+  <%_ const radioBooleans = readOnly ? [] : booleanFields.filter(field => field.clientFormOptionalBoolean && !(builtInUserManagement && field.readonly)); _%>
+  <%_ if (radioBooleans.length > 0) { _%>
+
+    it('should set a boolean from its radio buttons, not informed included', async () => {
+      const fixture = await render();
+      const { editForm } = fixture.componentInstance;
+      const radio = (name: string): HTMLInputElement => (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`[data-cy="${name}"]`)!;
+    <%_ for (const field of radioBooleans) { _%>
+      expect(radio('<%- field.fieldName %>-true').checked).toBe(true);
+    <%_ } _%>
+
+    <%_ for (const field of radioBooleans) { _%>
+      radio('<%- field.fieldName %>-false').click();
+      expect(editForm.<%- field.fieldName %>().value()).toBe(false);
+      expect(editForm.<%- field.fieldName %>().dirty()).toBe(true);
+      radio('<%- field.fieldName %>-null').click();
+      expect(editForm.<%- field.fieldName %>().value()).toBeNull();
+    <%_ } _%>
+    });
+  <%_ } _%>
 
   <%_ if (validatedProperties.length > 0) { _%>
     it('should show the messages of the validations once the fields are touched', async () => {

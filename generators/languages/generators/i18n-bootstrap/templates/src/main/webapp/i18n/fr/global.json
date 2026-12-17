@@ -107,6 +107,11 @@
     "delete": {
       "title": "Confirmation de suppression"
     },
+    "boolean": {
+      "null": "Non renseigné",
+      "false": "Non",
+      "true": "Oui"
+    },
     "validation": {
       "required": "Ce champ est obligatoire.",
       "minlength": "Ce champ doit faire au moins {{min}} caractères.",

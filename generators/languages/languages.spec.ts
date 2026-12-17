@@ -40,36 +40,36 @@ const createClientProject = (options?: Parameters<ReturnType<typeof dryRunHelper
 const containsLanguageFiles = (languageValue: string) => {
   it(`creates expected files for ${languageValue}`, () => {
     runResult.assertFile([
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/activate.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/configuration.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/error.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/login.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/logs.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/home.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/metrics.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/password.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/register.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/sessions.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/settings.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/reset.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/user-management.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/global.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/health.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_activate.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_configuration.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_error.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_login.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_logs.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_home.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_metrics.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_password.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_register.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_sessions.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_settings.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_reset.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_user-management.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_global.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_health.json`,
       // `${SERVER_MAIN_RES_DIR}i18n/messages_${languageValue.replace(/-/g, '_').replace(/_[a-z]+$/g, lang => lang.toUpperCase())}.properties`,
     ]);
-    runResult.assertNoFile([`${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/gateway.json`]);
+    runResult.assertNoFile([`${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_gateway.json`]);
   });
   it('contains 3 needles in global.json', () => {
     runResult.assertFileContent(
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/global.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_global.json`,
       '"jhipster-needle-menu-add-element": "JHipster will add additional menu entries here (do not translate!)"',
     );
     runResult.assertFileContent(
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/global.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_global.json`,
       '"jhipster-needle-menu-add-entry": "JHipster will add additional entities here (do not translate!)"',
     );
     runResult.assertFileContent(
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/global.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_global.json`,
       '"jhipster-needle-menu-add-admin-element": "JHipster will add additional menu entries here (do not translate!)"',
     );
   });
@@ -78,27 +78,27 @@ const containsLanguageFiles = (languageValue: string) => {
 const noLanguageFiles = (languageValue: string) => {
   it(`should not create files for ${languageValue}`, () => {
     runResult.assertNoFile([
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/activate.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/configuration.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/error.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/login.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/logs.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/home.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/metrics.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/password.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/register.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/sessions.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/settings.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/reset.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/user-management.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/global.json`,
-      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/health.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_activate.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_configuration.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_error.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_login.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_logs.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_home.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_metrics.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_password.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_register.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_sessions.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_settings.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_reset.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_user-management.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_global.json`,
+      `${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_health.json`,
       // `${SERVER_MAIN_RES_DIR}i18n/messages_${languageValue.replace(/-/g, '_').replace(/_[a-z]+$/g, lang => lang.toUpperCase())}.properties`,
     ]);
-    runResult.assertNoFile([`${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/gateway.json`]);
+    runResult.assertNoFile([`${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_gateway.json`]);
   });
   it('should not create global.json', () => {
-    runResult.assertNoFile(`${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/global.json`);
+    runResult.assertNoFile(`${CLIENT_MAIN_SRC_DIR}i18n/${languageValue}/_global.json`);
   });
 };
 

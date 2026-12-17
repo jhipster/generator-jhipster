@@ -55,7 +55,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
 
   before(() => {
     cy.credentials().then(credentials => {
-      ({ <%- adminEntity ? 'adminUsername : ' : '' %>username, <%- adminEntity ? 'adminPassword : ' : '' %>password } = credentials);
+      ({ <%- e2eAdminLogin ? 'adminUsername : ' : '' %>username, <%- e2eAdminLogin ? 'adminPassword : ' : '' %>password } = credentials);
     });
   });
 
@@ -306,7 +306,12 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
         fieldValue = typeof fieldValue === 'string' ? fieldValue.replaceAll('\\', '\\\\').replaceAll("'", "\\'") : fieldValue;
     _%>
 
-    <%_ if (field.fieldTypeBoolean) { _%>
+    <%_ if (field.clientFormOptionalBoolean) { _%>
+      cy.get(`[data-cy="<%- fieldName %>-<%- field.clientFormOptionalBooleanDefault %>"]`).should('be.checked');
+      cy.get(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).check();
+      cy.get(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).should('be.checked');
+
+    <%_ } else if (field.fieldTypeBoolean) { _%>
       <%_ const checkedByDefault = field.fieldTsDefaultValue === 'true' || field.defaultValue === true; _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).should('<%- checkedByDefault ? '' : 'not.' %>be.checked');
       cy.get(`[data-cy="<%- fieldName %>"]`).click();

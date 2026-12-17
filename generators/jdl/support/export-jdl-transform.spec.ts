@@ -102,6 +102,29 @@ describe('generator - jdl - exportJDLTransform', () => {
       expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
     });
 
+    it('keeps the documentation of enum values', async () => {
+      const entities = [
+        {
+          name: 'Product',
+          fields: [
+            {
+              fieldName: 'availability',
+              fieldType: 'Availability',
+              fieldValues: 'AVAILABLE,BACKORDER,DISCONTINUED',
+              fieldTypeDocumentation: 'Availability of a product',
+              fieldValuesJavadocs: {
+                AVAILABLE: 'Can ship now',
+                BACKORDER: 'Waiting for stock',
+                DISCONTINUED: 'No longer sold',
+              },
+            },
+          ],
+          relationships: [],
+        },
+      ];
+      expect(await roundTripEntities(entities)).toEqual(entities.map(asImported));
+    });
+
     it('reads the values of an enum written with spaces after the commas', async () => {
       const field = { fieldName: 'status', fieldType: 'Status' };
       const entity = { name: 'Product', relationships: [] };

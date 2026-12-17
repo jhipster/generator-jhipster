@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Сўровингизни амалга ошириб бўлмайди.",
+    "subtitle": "Хатолик йз берди.",
+    "status": "Ҳолат:",
+    "message": "Xabar:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName}",
+      "greeting": "Hurmatli {0}",
+      "text1": "Sizning {baseName} логинингиз рўйхатдан ўтказилди, илтимос, қуйида активлашни танланг:",
+      "text2": "Ehtirom bilan,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "Sizning {baseName} логинингиз рўйхатдан ўтказилди, илтимос, қуйида активлаштиришни танланг:"
+    },
+    "reset": {
+      "title": "{baseName} паролни тиклаш",
+      "greeting": "Hurmatli {0}",
+      "text1": "SIzning {baseName} логинингиз учун пароль тиклаш сўралди, илтимос, қуйидагини танлаб тиклашни тугатинг:",
+      "text2": "Эҳтиром билан,"
+    }
+  }
+}

@@ -21,7 +21,7 @@
 
     const reason = 'cannot create a required entity with relationship with required relationships.';
 
-    // Only the image fields use the jhi fixture in the create test; destructuring it otherwise
+    // Only the image fields use the jhi fixture in the creation test; destructuring it otherwise
     // leaves an unused parameter, which is an error in the generated application's eslint config.
     const createTestBinaryFields = e2eCreateTestFields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText);
     const createTestUsesFixture = createTestBinaryFields.some(field => e2eFieldsFakeData[field.fieldName] !== undefined);
@@ -88,7 +88,7 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
 <%_ } _%>
 
   test.beforeEach(async ({ jhi }) => {
-    const { <%- adminEntity ? 'adminUsername: username, adminPassword: password' : 'username, password' %> } = jhi.credentials();
+    const { <%- e2eAdminLogin ? 'adminUsername: username, adminPassword: password' : 'username, password' %> } = jhi.credentials();
     await jhi.login(username, password);
   });
 
@@ -295,7 +295,12 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
         fieldValue = typeof fieldValue === 'string' ? fieldValue.replaceAll('\\', '\\\\').replaceAll("'", "\\'") : fieldValue;
     _%>
 
-    <%_ if (field.fieldTypeBoolean) { _%>
+    <%_ if (field.clientFormOptionalBoolean) { _%>
+      await expect(page.locator(`[data-cy="<%- fieldName %>-<%- field.clientFormOptionalBooleanDefault %>"]`)).toBeChecked();
+      await page.locator(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).check();
+      await expect(page.locator(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`)).toBeChecked();
+
+    <%_ } else if (field.fieldTypeBoolean) { _%>
       <%_ const checkedByDefault = field.fieldTsDefaultValue === 'true' || field.defaultValue === true; _%>
       await expect(page.locator(`[data-cy="<%- fieldName %>"]`)).<%- checkedByDefault ? '' : 'not.' %>toBeChecked();
       await page.locator(`[data-cy="<%- fieldName %>"]`).click();

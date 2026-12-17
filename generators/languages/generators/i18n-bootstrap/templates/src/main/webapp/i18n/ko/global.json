@@ -107,6 +107,11 @@
     "delete": {
       "title": "삭제 확인"
     },
+    "boolean": {
+      "null": "미입력",
+      "false": "아니요",
+      "true": "예"
+    },
     "validation": {
       "required": "필수항목입니다.",
       "minlength": "최소 {{min}}자 이상 입력해야 합니다.",

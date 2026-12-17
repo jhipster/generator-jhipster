@@ -92,23 +92,28 @@ describe(`generator - ${generator}`, () => {
             { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['required'] },
             { fieldName: 'active', fieldType: 'Boolean', fieldValidateRules: ['required'] },
             { fieldName: 'notes', fieldType: 'String' },
+            { fieldName: 'size', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 10 },
           ],
         },
         { name: 'Generated', fields: [{ fieldName: 'name', fieldType: 'String' }] },
       ]);
     });
 
-    const clientFormRequired = (entityName: string) =>
-      Object.fromEntries(
-        (runResult.entities![entityName] as ClientEntity).fields.map(field => [field.fieldName, field.clientFormRequired]),
-      );
+    const fieldsOf = (entityName: string, property: 'clientFormRequired' | 'clientFormValidate') =>
+      Object.fromEntries((runResult.entities![entityName] as ClientEntity).fields.map(field => [field.fieldName, field[property]]));
 
     it('should require an id the application does not generate and a required field but a boolean', () => {
-      expect(clientFormRequired('Code')).toEqual({ code: true, name: true, active: false, notes: false });
+      expect(fieldsOf('Code', 'clientFormRequired')).toEqual({ code: true, name: true, active: false, notes: false, size: false });
     });
 
     it('should not require an id the application generates', () => {
-      expect(clientFormRequired('Generated')).toEqual({ id: false, name: false });
+      expect(fieldsOf('Generated', 'clientFormRequired')).toEqual({ id: false, name: false });
+    });
+
+    it('should validate a field the backend validates and a field the form requires, an id with its default pattern included', () => {
+      // A String without a max length gets the default one, which the backend validates.
+      expect(fieldsOf('Code', 'clientFormValidate')).toEqual({ code: true, name: true, active: true, notes: true, size: true });
+      expect(fieldsOf('Generated', 'clientFormValidate')).toEqual({ id: false, name: true });
     });
   });
 

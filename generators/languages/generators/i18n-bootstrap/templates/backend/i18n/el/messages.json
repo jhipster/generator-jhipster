@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Το αίτημα σας δεν μπορεί να επεξεργαστεί",
+    "subtitle": "Μας συγχωρείτε, κάποιο σφάλμα προέκυψε.",
+    "status": "Κατάσταση:",
+    "message": "Μήνυμα:"
+  },
+  "email": {
+    "activation": {
+      "title": "Ενεργοποιήση λογαριασμού {baseName}",
+      "greeting": "Αγαπητέ/ή {0}",
+      "text1": "Ο λογαριασμός σας στο {baseName} έχει δημιουργηθεί επιτυχώς, παρακαλώ κάντε κλικ στον ακόλουθο σύνδεσμο για να τον ενεργοποιήσετε:",
+      "text2": "Χαιρετισμούς,"
+    },
+    "signature": "Η ομάδα του {baseName}.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "Επαναφορά κωδικού {baseName}",
+      "greeting": "Αγαπητέ/ή {0}",
+      "text1": "For your {baseName} account a password reset was requested, please click on the URL below to reset it:",
+      "text2": "Χαιρετισμούς,"
+    }
+  }
+}

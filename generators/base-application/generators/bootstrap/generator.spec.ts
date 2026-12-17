@@ -59,6 +59,27 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with relationships named in the plural', () => {
+    before(async () => {
+      const relationship = { otherEntityName: 'job', relationshipType: 'many-to-many', relationshipSide: 'left' };
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Employee', fields: [], relationships: [{ ...relationship, relationshipName: 'jobs' }] } as any,
+          { name: 'Job', fields: [], relationships: [{ ...relationship, relationshipName: 'jobs' }] } as any,
+        ])
+        .withSkipWritingPriorities();
+    });
+
+    it('should prepare the singular name of an item', () => {
+      expect(result.entities!.Employee.relationships![0]).toMatchObject({ propertyNameSingular: 'job' });
+    });
+
+    it('should keep the name of the relationship when its singular is the entity itself', () => {
+      expect(result.entities!.Job.relationships![0]).toMatchObject({ propertyNameSingular: 'jobs' });
+    });
+  });
+
   describe('with an entity written by an older version', () => {
     before(async () => {
       await helpers
@@ -123,6 +144,67 @@ describe(`generator - ${generator}`, () => {
       ]);
     });
   });
+
+  for (const { databaseType, jhipsterVersion, expected } of [
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0', expected: { jobs: 'jobses' } },
+    { databaseType: 'couchbase', jhipsterVersion: '9.5.0', expected: { jobs: 'jobses', classes: 'classeses' } },
+    { databaseType: 'sql', jhipsterVersion: '9.5.0', expected: {} },
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.1', expected: {} },
+  ] as const) {
+    describe(`with collections of a ${databaseType} application written by ${jhipsterVersion}`, () => {
+      const relationship = { otherEntityName: 'member', otherEntityRelationshipName: 'order', relationshipSide: 'left' };
+      const jobs = { ...relationship, relationshipName: 'jobs', relationshipType: 'many-to-many' };
+      const generated = [
+        jobs,
+        { ...relationship, relationshipName: 'tag', otherEntityRelationshipName: 'taggedOrder', relationshipType: 'many-to-many' },
+        { ...relationship, relationshipName: 'classes', otherEntityRelationshipName: 'classOrder', relationshipType: 'one-to-many' },
+        { ...relationship, relationshipName: 'settings', otherEntityRelationshipName: 'settingOrder', relationshipType: 'many-to-one' },
+      ];
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipUserManagement: true, databaseType }, [
+            {
+              name: 'Order',
+              annotations: { changelogDate: '20200101000100' },
+              fields: [],
+              // parents is added in this run, like by a jdl import: it is not in the entity file on the disk.
+              relationships: [...generated, { ...jobs, relationshipName: 'parents', otherEntityRelationshipName: 'parentOrder' }],
+            } as any,
+            {
+              name: 'Member',
+              annotations: { changelogDate: '20200101000200' },
+              fields: [],
+              relationships: [
+                ['order', 'jobs', 'many-to-many'],
+                ['taggedOrder', 'tag', 'many-to-many'],
+                ['classOrder', 'classes', 'many-to-one'],
+                ['settingOrder', 'settings', 'one-to-many'],
+                ['parentOrder', 'parents', 'many-to-many'],
+              ].map(([relationshipName, otherEntityRelationshipName, relationshipType]) => ({
+                relationshipName,
+                otherEntityName: 'order',
+                otherEntityRelationshipName,
+                relationshipType,
+                relationshipSide: 'right',
+              })),
+            } as any,
+          ])
+          .doInDir(cwd => {
+            writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion } }));
+            mkdirSync(join(cwd, '.jhipster'), { recursive: true });
+            writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: generated }));
+          })
+          .withSkipWritingPriorities();
+      });
+
+      it('should save the fields of the documents it stored with another plural name', () => {
+        const { relationships } = result.fs.readJSON(join(result.cwd, '.jhipster/Order.json')) as { relationships: any[] };
+        const saved = relationships.filter(({ options }) => options).map(({ relationshipName, options }) => [relationshipName, options]);
+        expect(saved).toEqual(Object.entries(expected).map(([name, columnName]) => [name, { columnName }]));
+      });
+    });
+  }
 
   describe('with relationships of an application a development build generated with derived names', () => {
     const publisher = {

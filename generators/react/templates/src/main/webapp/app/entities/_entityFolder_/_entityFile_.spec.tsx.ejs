@@ -30,6 +30,10 @@
     const emptyNumbers = optionalNumberFields.map(field => `${field.fieldName}: ''`).join(', ');
     const nullNumbers = optionalNumberFields.map(field => `${field.fieldName}: null`).join(', ');
     const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.hidden);
+    // The Booleans the form doesn't require, whose radio buttons hold null when not informed.
+    const optionalBooleanFields = booleanFields.filter(field => field.clientFormOptionalBoolean);
+    const optionalFormBooleans = readOnly ? [] : optionalBooleanFields.filter(field => !field.readonly && !field.autoGenerate);
+    const nullBooleans = optionalBooleanFields.map(field => `${field.fieldName}: null`).join(', ');
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
     const requiredCollections = readOnly ? [] : screenRelationships.filter(rel => rel.collection && rel.relationshipRequired);
     const validatedForm = numericFormFields.length > 0 || builtInUserManagement || requiredCollections.length > 0;
@@ -205,6 +209,16 @@ describe('<%- entityReactName %> screens', () => {
 
       await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
     });
+<%_ if (optionalBooleanFields.length > 0) { _%>
+
+    it('should show a boolean not informed blank', async () => {
+      entities = [{ ...sample, <%- nullBooleans %> }];
+      const { container } = renderPage();
+
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(1));
+      expect(Array.from(container.querySelectorAll('tbody td'), td => td.textContent)).not.toContain('false');
+    });
+<%_ } _%>
 
     it('should tell when there are no entities', async () => {
       entities = [];
@@ -417,7 +431,7 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(container.querySelector('.pagination')).not.toBeNull());
       expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('size=5'));
       // 40 items in pages of 5.
-      expect(screen.queryByText('8')).not.toBeNull();
+      expect(screen.getByText('8')).not.toBeNull();
 
       fireEvent.click(screen.getByText('2'));
 
@@ -489,6 +503,16 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(container.querySelector('dd')?.textContent).toContain(`${sampleWithoutData.<%- primaryKeyName %>}`));
     });
 
+<%_ if (optionalBooleanFields.length > 0) { _%>
+    it('should show a boolean not informed blank', async () => {
+      vi.mocked(axios.get).mockResolvedValue({ data: { ...sample, <%- nullBooleans %> } });
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}`);
+
+      await waitFor(() => expect(container.querySelector('dd')).not.toBeNull());
+      expect(Array.from(container.querySelectorAll('dd'), dd => dd.textContent)).not.toContain('false');
+    });
+
+<%_ } _%>
     it('should leave for the page not found when the entity does not exist', async () => {
       vi.mocked(axios.get).mockRejectedValue(
         Object.assign(new Error('Not Found'), { isAxiosError: true, response: { status: 404, data: {} } }),
@@ -571,6 +595,72 @@ describe('<%- entityReactName %> screens', () => {
     });
   <%_ } _%>
 
+  <%_ if (optionalFormBooleans.length > 0) { _%>
+    it('should keep a boolean not informed when saving again', async () => {
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
+        url === `${apiUrl}/${sample.<%- primaryKeyName %>}`
+          ? Promise.resolve({ data: { ...sample, <%- optionalFormBooleans.map(field => `${field.fieldName}: null`).join(', ') %> }, headers: {} })
+          : getEntities(url, config),
+      );
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+    <%_ for (const field of optionalFormBooleans) { _%>
+      await waitFor(() => expect(container.querySelector<HTMLInputElement>('[data-cy="<%- field.fieldName %>-null"]')?.checked).toBe(true));
+    <%_ } _%>
+
+      await fillForm(container, formValues);
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() =>
+        expect(axios.put).toHaveBeenCalledWith(
+          `${apiUrl}/${sample.<%- primaryKeyName %>}`,
+          expect.objectContaining({ <%- optionalFormBooleans.map(field => `${field.fieldName}: null`).join(', ') %> }),
+        ),
+      );
+    });
+
+    it('should save the option chosen for a boolean', async () => {
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+    <%_ for (const field of optionalFormBooleans) { _%>
+      await waitFor(() => expect(container.querySelector<HTMLInputElement>('[data-cy="<%- field.fieldName %>-true"]')?.checked).toBe(true));
+    <%_ } _%>
+
+      await fillForm(container, formValues);
+    <%_ for (const field of optionalFormBooleans) { _%>
+      fireEvent.click(container.querySelector('[data-cy="<%- field.fieldName %>-false"]')!);
+    <%_ } _%>
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() =>
+        expect(axios.put).toHaveBeenCalledWith(
+          `${apiUrl}/${sample.<%- primaryKeyName %>}`,
+          expect.objectContaining({ <%- optionalFormBooleans.map(field => `${field.fieldName}: false`).join(', ') %> }),
+        ),
+      );
+    });
+
+  <%_ } _%>
+  <%_ const newOptionalBooleans = optionalFormBooleans.filter(field => field.clientFormOptionalBooleanDefault === 'null'); _%>
+  <%_ if (newOptionalBooleans.length > 0) { _%>
+    it('should create an entity with its booleans not informed', async () => {
+      const { container } = renderPage('/new');
+      await waitForForm();
+    <%_ for (const field of newOptionalBooleans) { _%>
+      expect(container.querySelector<HTMLInputElement>('[data-cy="<%- field.fieldName %>-null"]')?.checked).toBe(true);
+    <%_ } _%>
+
+      await fillForm(container, formValues);
+    <%_ for (const rel of requiredCollections) { _%>
+      selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
+    <%_ } _%>
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() => expect(axios.post).toHaveBeenCalledWith(apiUrl, expect.objectContaining({ <%- newOptionalBooleans.map(field => `${field.fieldName}: null`).join(', ') %> })));
+    });
+
+  <%_ } _%>
   <%_ if (optionalNumberFields.length > 0) { _%>
     it('should clear an optional number left empty when updating', async () => {
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);

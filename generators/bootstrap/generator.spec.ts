@@ -298,6 +298,16 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
+    describe('with autoCrlf, which commits the git configuration files first', () => {
+      before(async () => {
+        await skipPrettierHelpers.run(TransformGenerator).withOptions({ autoCrlf: true }).withJHipsterGenerators();
+      });
+
+      it('is applied once to the file written', () => {
+        expect(readFileSync(join(result.cwd, 'transformed.txt'), 'utf8').replaceAll('\r\n', '\n')).toBe('content\ntransformed\n');
+      });
+    });
+
     describe('with exportApplication', () => {
       before(async () => {
         await skipPrettierHelpers.run(TransformGenerator).withOptions({ exportApplication: true }).withJHipsterGenerators();

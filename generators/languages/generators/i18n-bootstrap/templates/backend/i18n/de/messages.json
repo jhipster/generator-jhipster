@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Ihre Anfrage kann nicht bearbeitet werden",
+    "subtitle": "Verzeihung, ein Fehler ist aufgetreten.",
+    "status": "Status:",
+    "message": "Meldung:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} Aktivierung",
+      "greeting": "Liebe(r) {0}",
+      "text1": "Ihr {baseName} Zugang wurde angelegt, bitte klicken Sie unten auf den Link, um diesen zu aktivieren:",
+      "text2": "Grüße,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "Ihr {baseName} Zugang wurde angelegt, bitte klicken Sie auf den Link um sich anzumelden:"
+    },
+    "reset": {
+      "title": "{baseName} Passwort zurücksetzen",
+      "greeting": "Liebe(r) {0}",
+      "text1": "Für Ihren {baseName} Account wurde ein neues Passwort angefordert, bitte klicken Sie unten auf den Link, um das Passwort zurückzusetzen:",
+      "text2": "Grüße,"
+    }
+  }
+}

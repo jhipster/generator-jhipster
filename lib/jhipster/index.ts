@@ -29,7 +29,6 @@ export { default as fieldTypes } from './field-types.ts';
 export { default as kubernetesPlatformTypes } from './kubernetes-platform-types.ts';
 export { default as messageBrokerTypes } from './message-broker-types.ts';
 export { default as monitoringTypes } from './monitoring-types.ts';
-export { default as openapiOptions } from './openapi-options.ts';
 export { default as reservedKeywords } from './reserved-keywords.ts';
 export { default as searchEngineTypes } from './search-engine-types.ts';
 export { default as serviceDiscoveryTypes } from './service-discovery-types.ts';

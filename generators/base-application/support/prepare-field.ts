@@ -48,6 +48,35 @@ const { BOOLEAN, BIG_DECIMAL, DOUBLE, DURATION, FLOAT, INSTANT, INTEGER, LOCAL_D
   CommonDBTypes;
 const { BYTES, BYTE_BUFFER } = RelationalOnlyDBTypes;
 
+/**
+ * The default pattern of a String id the caller gives: a segment of a path, not empty, not `.` nor `..`, without `/`, `\`, `%`,
+ * `;` nor control characters. Without lookaround and with the backslash as `\x5C`, for the regular expressions of every language.
+ */
+export const ID_PATH_SEGMENT_PATTERN = String.raw`^(?:\.*[^./\x5C%;\x00-\x1F\x7F-\x9F][^/\x5C%;\x00-\x1F\x7F-\x9F]*|\.{3,})$`;
+
+/**
+ * The values of the default pattern drawn for the fake data: the characters a url reserves between letters and digits. The
+ * first eight tell the ids apart in a database that compares them without case nor trailing spaces, and keep out the ids of
+ * dots only.
+ */
+const ID_FAKE_DATA_PATTERN = String.raw`^[a-z0-9]{8}[^/\x5C%;\x00-\x1F\x7F-\x9F]{0,4}[a-z0-9]$`;
+const ID_FAKE_DATA_LENGTH = 13;
+
+/** The validations of a field without the default pattern of its id, for a field that copies the id of another entity. */
+export const withoutDefaultIdPattern = (field: BaseApplicationField): Partial<BaseApplicationField> => {
+  if (!field.fieldValidateRulesPatternDefault) return {};
+  const fieldValidateRules = field.fieldValidateRules!.filter(rule => rule !== PATTERN);
+  const fieldValidate = fieldValidateRules.some(rule => rule !== UNIQUE);
+  return {
+    fieldValidateRules,
+    fieldValidateRulesPattern: undefined,
+    fieldValidateRulesPatternDefault: undefined,
+    fieldValidationPattern: false,
+    fieldValidationPatternControlCharacters: false,
+    fieldValidate,
+  };
+};
+
 const fakeStringTemplateForFieldName = (columnName: string) => {
   let fakeTemplate;
   switch (columnName) {
@@ -184,7 +213,7 @@ function generateFakeDataForField(
   if (templateDataOfFieldType) {
     originalData = toFakeDataOfFieldType(field, templateData);
     data = originalData;
-  } else if (field.fieldValidate && field.fieldValidateRules?.includes('pattern')) {
+  } else if (field.fieldValidateRules?.includes('pattern')) {
     originalData = field.generateFakeDataFromPattern!();
     if (!originalData) {
       return {};
@@ -331,6 +360,18 @@ export function prepareCommonFieldForTemplates(
   field: BaseApplicationField,
   generator: CoreGenerator,
 ): BaseApplicationField {
+  // The id of the built-in user comes from the authentication, not from a request creating it.
+  if (
+    field.id &&
+    !field.autoGenerate &&
+    !entityWithConfig.builtInUser &&
+    field.fieldType === STRING &&
+    !field.fieldValidateRules?.includes(PATTERN)
+  ) {
+    field.fieldValidateRules = [...(field.fieldValidateRules ?? []), PATTERN];
+    field.fieldValidateRulesPattern = ID_PATH_SEGMENT_PATTERN;
+    field.fieldValidateRulesPatternDefault = true;
+  }
   mutateData(field, mutateFieldDefaultMaxlength, mutateField);
 
   defaults(field, {
@@ -356,8 +397,11 @@ export function prepareCommonFieldForTemplates(
     field.contentTypeFieldName = `${field.fieldName}ContentType`;
   }
 
-  // unique is a constraint of the database, not a validation of the value.
-  field.fieldValidate = Array.isArray(field.fieldValidateRules) && field.fieldValidateRules.some(rule => rule !== UNIQUE);
+  // unique is a constraint of the database, not a validation of the value, and the default pattern of an id is for the
+  // clients: the backend checks that the id it is given is a segment of its url.
+  field.fieldValidate =
+    Array.isArray(field.fieldValidateRules) &&
+    field.fieldValidateRules.some(rule => rule !== UNIQUE && !(rule === PATTERN && field.fieldValidateRulesPatternDefault));
   defaults(field, {
     nullable: !(field.fieldValidate && field.fieldValidateRules!.includes(REQUIRED)),
   });
@@ -375,16 +419,17 @@ export function prepareCommonFieldForTemplates(
       generator.log.warn(`${field.fieldName} pattern is not valid: ${field.fieldValidateRulesPattern}. Skipping generating fake data. `);
       return undefined;
     }
-    const re = faker.createRandexp(field.fieldValidateRulesPattern!);
-    if (!re) {
-      generator.log.warn(`Error creating generator for pattern ${field.fieldValidateRulesPattern}`);
-      return undefined;
-    }
     // The value is generated within the minlength and the maxlength, or 255, the length of its column, without one:
     // completing or cutting it would break the pattern.
     const rules = field.fieldValidateRules ?? [];
     const min = rules.includes(MINLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMinlength), 10) || 0 : 0;
     const max = rules.includes(MAXLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMaxlength), 10) || 255 : 255;
+    const drawnAsId = field.fieldValidateRulesPatternDefault && min <= ID_FAKE_DATA_LENGTH && max >= ID_FAKE_DATA_LENGTH;
+    const re = faker.createRandexp(drawnAsId ? ID_FAKE_DATA_PATTERN : field.fieldValidateRulesPattern!);
+    if (!re) {
+      generator.log.warn(`Error creating generator for pattern ${field.fieldValidateRulesPattern}`);
+      return undefined;
+    }
     // Patterns accepting an empty value (`*`, `?`, ...) may generate one, and a back reference out of the sequence of its
     // group is not measured: retry a few times to get a usable value.
     const outOfLength = (value: string) => value.length === 0 || value.length < min || value.length > max;

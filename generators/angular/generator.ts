@@ -401,13 +401,15 @@ export default class AngularGenerator extends AngularApplicationGenerator {
               id,
               clientConstantsAsValues,
               fieldTypeBoolean,
+              clientFormOptionalBoolean,
               fieldTypeString,
               blobContentTypeText,
             }) =>
               !fieldValidationRequired &&
               !id &&
               !clientConstantsAsValues &&
-              Boolean(fieldTypeBoolean || fieldTypeString || blobContentTypeText),
+              // The radio buttons of an optional Boolean give its null themselves.
+              Boolean((fieldTypeBoolean && !clientFormOptionalBoolean) || fieldTypeString || blobContentTypeText),
           });
         }
         mutateData(entity, {

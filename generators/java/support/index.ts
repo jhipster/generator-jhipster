@@ -27,7 +27,6 @@ export * from './java-file-edit.ts';
 export * from './java-formatting.ts';
 export * from './java-value.ts';
 export * from './key-store-node-crypto.ts';
-export * from './key-store.ts';
 export { default as packageInfoTransform } from './package-info-transform.ts';
 export * from './package-info-transform.ts';
 export * from './prepare-entity.ts';

@@ -107,6 +107,11 @@
     "delete": {
       "title": "Xác nhận hành động xóa"
     },
+    "boolean": {
+      "null": "Chưa nhập",
+      "false": "Không",
+      "true": "Có"
+    },
     "validation": {
       "required": "Trường này bắt buộc phải nhập.",
       "minlength": "Trường này phải có ít nhất {{ min }} ký tự.",

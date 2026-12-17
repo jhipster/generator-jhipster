@@ -23,8 +23,6 @@ import JDLRelationship from '../../core/models/jdl-relationship.ts';
 import type { ParsedJDLAnnotation, ParsedJDLRelationship } from '../../core/parsing/index.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
 
-export default { convertRelationships };
-
 /**
  * Converts parsed relationships to JDLRelationship objects.
  * @param {Array<Object>} parsedRelationships - the parsed relationships.

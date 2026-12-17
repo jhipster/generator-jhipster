@@ -41,13 +41,26 @@ export function prepareRelationshipForDatabase({
   relationship,
   log,
 }: {
-  application: { databaseTypeSql?: boolean; prodDatabaseType?: string; skipCheckLengthOfIdentifier?: boolean };
+  application: {
+    databaseTypeSql?: boolean;
+    databaseTypeMongodb?: boolean;
+    databaseTypeCouchbase?: boolean;
+    prodDatabaseType?: string;
+    skipCheckLengthOfIdentifier?: boolean;
+  };
   entity: DatabaseEntity;
   relationship: DatabaseRelationship;
   log?: { warn(message: string): void };
 }) {
   mutateData(relationship, {
-    columnName: () => relationshipColumnName({ application, entity, relationship, log }),
+    columnName: ({ columnName, propertyName, relationshipFieldName, relationshipOneToMany }) => {
+      if (application.databaseTypeMongodb || application.databaseTypeCouchbase) {
+        // The field of the document. An option of the relationship sets it, like the one saved for a collection that had another
+        // plural name. MongoDB stores a one-to-many in a field with the name of the relationship.
+        return columnName ?? (application.databaseTypeMongodb && relationshipOneToMany ? relationshipFieldName : propertyName);
+      }
+      return relationshipColumnName({ application, entity, relationship, log });
+    },
     shouldWriteJoinTable: ({ ownerSide, relationshipManyToMany }) =>
       Boolean(application.databaseTypeSql && relationshipManyToMany && ownerSide),
     joinTable: ({ shouldWriteJoinTable, relationshipName }) =>
@@ -73,7 +86,8 @@ export function prepareRelationshipForDatabase({
   });
   mutateDefaults(relationship, {
     columnRequired: data => data.nullable === false || data.relationshipRequired,
-    columnNameTruncated: ({ columnName, relationshipName }) => columnName !== hibernateSnakeCase(relationshipName),
+    columnNameTruncated: ({ columnName, relationshipName }) =>
+      Boolean(application.databaseTypeSql && columnName !== hibernateSnakeCase(relationshipName)),
   });
 }
 

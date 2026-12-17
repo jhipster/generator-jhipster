@@ -107,6 +107,11 @@
     "delete": {
       "title": "Erősítse meg a törlési szándékát"
     },
+    "boolean": {
+      "null": "Nincs megadva",
+      "false": "Nem",
+      "true": "Igen"
+    },
     "validation": {
       "required": "Ez a mező kötelező.",
       "minlength": "Ez a mező legalább {{min}} karaktert kell, hogy tartalmazzon.",

@@ -18,8 +18,9 @@
  */
 
 import { databaseTypes } from '../../../lib/jhipster/index.ts';
-import { lowerFirst, upperFirst } from '../../../lib/utils/string-utils.ts';
+import { lowerFirst, pluralize, upperFirst } from '../../../lib/utils/string-utils.ts';
 import type { ValidationResult } from '../../base-core/api.d.ts';
+import { pluralOf } from '../internal/property-names.ts';
 import type {
   Application as BaseApplicationApplication,
   Entity as BaseApplicationEntity,
@@ -30,7 +31,7 @@ import type {
 import { stringifyApplicationData } from './debug.ts';
 import { findEntityInEntities } from './entity.ts';
 
-const { NO: NO_DATABASE, SQL, NEO4J } = databaseTypes;
+const { NO: NO_DATABASE, SQL, NEO4J, MONGODB, COUCHBASE } = databaseTypes;
 
 /**
  * The version from which a back reference without a name is named after its relationship, see `backReferenceName`.
@@ -85,6 +86,43 @@ export const saveLegacyBackReferenceNames = (
     relationship.options = { ...relationship.options, backReferenceName: legacyName };
   }
   return toSave.length > 0;
+};
+
+/** The relationships a document database stores in a field with their plural name: MongoDB stores a one-to-many with its own name. */
+const RELATIONSHIPS_STORED_IN_PLURAL: Record<string, string[]> = {
+  [COUCHBASE]: ['many-to-many', 'one-to-many'],
+  [MONGODB]: ['many-to-many'],
+};
+
+/**
+ * Up to 10.0.0-beta.0 a collection named in the plural had a second plural ending, `jobses` for `jobs`. Saves that name as the
+ * `columnName` option of each such relationship of an application written by such a version, so a document database
+ * reads the documents already stored. A relational database and Neo4j name theirs after the relationship, not its plural. Only
+ * the relationships `generated` tells are saved, the ones the older version generated. Returns whether it saved any.
+ */
+export const saveLegacyColumnNames = (
+  relationships: BaseApplicationRelationship[],
+  databaseType: string | undefined,
+  generated: (relationship: BaseApplicationRelationship) => boolean = () => true,
+): boolean => {
+  const storedInPlural = RELATIONSHIPS_STORED_IN_PLURAL[databaseType!] ?? [];
+  let saved = false;
+  for (const relationship of relationships) {
+    if (
+      !storedInPlural.includes(relationship.relationshipType) ||
+      relationship.options?.columnName !== undefined ||
+      !generated(relationship)
+    ) {
+      continue;
+    }
+    const relationshipFieldName = lowerFirst(relationship.relationshipName);
+    const legacyName = pluralize(relationshipFieldName, { force: true });
+    if (legacyName !== pluralOf(relationshipFieldName)) {
+      relationship.options = { ...relationship.options, columnName: legacyName };
+      saved = true;
+    }
+  }
+  return saved;
 };
 
 export const otherRelationshipType = (relationshipType: string): string => relationshipType.split('-').reverse().join('-');

@@ -107,6 +107,11 @@
     "delete": {
       "title": "Confirme a exclusão"
     },
+    "boolean": {
+      "null": "Não informado",
+      "false": "Não",
+      "true": "Sim"
+    },
     "validation": {
       "required": "O campo é obrigatório.",
       "minlength": "Este campo deve ter pelo menos {{ min }} caracteres.",

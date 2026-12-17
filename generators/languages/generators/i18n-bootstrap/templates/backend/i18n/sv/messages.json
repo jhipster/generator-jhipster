@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Din förfrågan kan inte hanteras",
+    "subtitle": "Tyvärr, det blev fel",
+    "status": "Status:",
+    "message": "Meddelande:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} aktivering",
+      "greeting": "Käre {0}",
+      "text1": "Ditt {baseName} konto har skapats, klicka på länken för att aktivera kontot:",
+      "text2": "Med vänliga hälsningar,"
+    },
+    "signature": "{baseName}.",
+    "creation": {
+      "text1": "Your {baseName} account has been created, please click on the URL below to access it:"
+    },
+    "reset": {
+      "title": "{baseName} återställning av lösenord",
+      "greeting": "Käre {0}",
+      "text1": "Du har begärt att få återställa ditt lösenord för ditt {baseName} konto, klicka på länken nedanför för att återställa det:",
+      "text2": "Vänliga hälsningar,"
+    }
+  }
+}

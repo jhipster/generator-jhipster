@@ -141,7 +141,8 @@ export const mutateValidatedField = {
         validators.push(`@Max(value = ${field.fieldValidateRulesMax}${isLong})`);
       }
     }
-    if (field.fieldValidationPattern) {
+    // The default pattern of an id is for the clients: the resource checks that the id is a segment of its url.
+    if (field.fieldValidationPattern && !field.fieldValidateRulesPatternDefault) {
       validators.push(`@Pattern(regexp = "${field.fieldValidateRulesPatternJava}")`);
     }
     return `${validators.join('\n    ')}\n`;

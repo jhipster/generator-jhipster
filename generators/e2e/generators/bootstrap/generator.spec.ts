@@ -48,4 +48,58 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
+
+  describe('with entities of different authorities', () => {
+    const entity = (name: string, config: Record<string, unknown> = {}) => ({ name, changelogDate: '20220129025419', ...config });
+    const relationshipTo = (otherEntityName: string, otherEntityField = 'id', required = true) => ({
+      relationshipName: 'other',
+      otherEntityName,
+      otherEntityField,
+      relationshipType: 'many-to-one',
+      relationshipSide: 'left',
+      ...(required ? { relationshipValidateRules: 'required' } : {}),
+    });
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({ except: ['jhipster:client:bootstrap', 'jhipster:common:bootstrap'] })
+        .withJHipsterConfig({ clientFramework: 'angular' }, [
+          entity('Open'),
+          entity('AdminPage', { adminEntity: true }),
+          entity('AdminPageOfUsers', { adminEntity: true, entityAuthority: 'ROLE_USER' }),
+          entity('AdminWrite', { entityAuthority: 'ROLE_ADMIN', entityReadAuthority: 'ROLE_USER' }),
+          entity('AdminRead', { entityReadAuthority: 'ROLE_ADMIN' }),
+          entity('AdminOrCustom', { entityAuthority: 'ROLE_CUSTOM,ROLE_ADMIN' }),
+          entity('AdminOrUser', { entityAuthority: 'ROLE_ADMIN,ROLE_USER' }),
+          entity('UserWrite', { entityAuthority: 'ROLE_USER', entityReadAuthority: 'ROLE_ADMIN' }),
+          entity('RequiresAdminWrite', { relationships: [relationshipTo('adminWrite')] }),
+          entity('RelatedToAdminWrite', { relationships: [relationshipTo('adminWrite', 'id', false)] }),
+          entity('RequiresOpen', { relationships: [relationshipTo('open')] }),
+          entity('RequiresUser', { relationships: [relationshipTo('user', 'login')] }),
+        ]);
+    });
+
+    it('should log in as the admin user only where the other user has no access', () => {
+      const adminLogins = Object.fromEntries(
+        Object.values(result.entities!)
+          .filter(({ builtIn }: any) => !builtIn)
+          .map(({ name, e2eAdminLogin }: any) => [name, e2eAdminLogin]),
+      );
+      expect(adminLogins).toEqual({
+        Open: false,
+        AdminPage: true,
+        AdminPageOfUsers: true,
+        AdminWrite: true,
+        AdminRead: true,
+        AdminOrCustom: true,
+        AdminOrUser: false,
+        UserWrite: false,
+        RequiresAdminWrite: true,
+        RelatedToAdminWrite: false,
+        RequiresOpen: false,
+        RequiresUser: false,
+      });
+    });
+  });
 });

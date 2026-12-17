@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "İşleminiz şu anda gerçekleştirilemiyor",
+    "subtitle": "Təəssuf ki, xəta baş verdi",
+    "status": "Status:",
+    "message": "Mesaj:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} hesab aktivləşdirilməsi",
+      "greeting": "Hörmətli {0}",
+      "text1": "{baseName} hesabınız yaradıldı. Zəhmət olmasa, aşağıdakı linkə basaraq aktivkəşdirmə prosesini tamamlayın",
+      "text2": "Hörmətlə,"
+    },
+    "signature": "{baseName} Team.",
+    "creation": {
+      "text1": "{baseName} hesabınız yaradıldı. Zəhmət olmasa, aşağıdakı linkə basaraq davam edin:"
+    },
+    "reset": {
+      "title": "{baseName} Şifrə sıfırlama",
+      "greeting": "Dəyərli {0}",
+      "text1": "{baseName} hesabınız üçün şifrə sıfırlamaq müraciəti qeydə alındı. Zəhmət olmasa, şifrənizi sıfırlamaq üçün aşağıdakı linkə basın:",
+      "text2": "Hörmətlə,"
+    }
+  }
+}

@@ -107,6 +107,11 @@
     "delete": {
       "title": "确认删除"
     },
+    "boolean": {
+      "null": "未填写",
+      "false": "否",
+      "true": "是"
+    },
     "validation": {
       "required": "本字段不能为空.",
       "minlength": "本字段最短长度为 {{min}} 个字符.",

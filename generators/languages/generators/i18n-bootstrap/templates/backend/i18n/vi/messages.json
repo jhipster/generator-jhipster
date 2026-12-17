@@ -1,0 +1,26 @@
+{
+  "error": {
+    "title": "Không thể thực thi yêu cầu của bạn",
+    "subtitle": "Rất tiếc, có lỗi xảy ra.",
+    "status": "Trạng thái:",
+    "message": "Tin nhắn:"
+  },
+  "email": {
+    "activation": {
+      "title": "{baseName} kích hoạt tài khoản",
+      "greeting": "Gửi {0}",
+      "text1": "Tài khoản của bạn {baseName} đã được tạo, vui lòng bấm vào đường dẫn bên dưới để kích hoạt:",
+      "text2": "Trân trọng,"
+    },
+    "signature": "Nhóm {baseName}.",
+    "creation": {
+      "text1": "Tài khoản của bạn {baseName} đã được tạo, vui lòng bấm vào đường dẫn bên dưới để truy cập:"
+    },
+    "reset": {
+      "title": "{baseName} đặt lại mật khẩu",
+      "greeting": "Gửi {0}",
+      "text1": "Để đặt lại mật khẩu cho tài khoản cho tài khoản của bạn {baseName}, vui lòng bấm vào đường dẫn bên dưới:",
+      "text2": "Trân trọng,"
+    }
+  }
+}
