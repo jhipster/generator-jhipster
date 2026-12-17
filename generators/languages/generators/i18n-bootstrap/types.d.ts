@@ -27,6 +27,8 @@ export type TranslationFiles = {
   templatesFolders: string[];
   /** The folder of the files of a language in the templates folders: a template `<file>.json.ejs` is rendered, a JSON file read. */
   folder: (languageTag: string) => string;
+  /** The name a file is loaded with, which writeTranslationFiles takes: the one of the file by default. */
+  loadedName?: (file: string) => string;
   /** The names the texts take, written `{name}`. */
   names?: Record<string, string>;
   /** The conditions of the keys of each file, by its name and their path, given the context. */

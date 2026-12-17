@@ -73,7 +73,7 @@ describe(`generator - ${generator}`, () => {
       });
       before(() => helpers.runJHipster('app').withJHipsterConfig({ skipClient: true, clientFramework, enableTranslation: true }));
       it('should not update the languages of the client', () => {
-        runResult.assertNoFile('src/main/webapp/i18n/en/global.json');
+        runResult.assertNoFile('src/main/webapp/i18n/en/_global.json');
         runResult.assertNoFile('src/main/webapp/app/shared/language/find-language-from-key.pipe.ts');
       });
     });

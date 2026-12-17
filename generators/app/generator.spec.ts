@@ -148,8 +148,8 @@ describe(`generator - ${helpers.commandName}`, () => {
         it('should not write the registration nor the activation of an account', () => {
           const files = Object.keys(result.getStateSnapshot());
           // The settings of an account use the messages of the registration.
-          expect(files.filter(file => /\/(register|activate)[/.-]|activationEmail/.test(file))).toEqual([
-            'src/main/webapp/i18n/en/register.json',
+          expect(files.filter(file => /\/_?(register|activate)[/.-]|activationEmail/.test(file))).toEqual([
+            'src/main/webapp/i18n/en/_register.json',
           ]);
         });
 

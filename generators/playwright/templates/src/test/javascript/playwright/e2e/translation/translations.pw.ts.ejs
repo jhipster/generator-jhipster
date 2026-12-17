@@ -29,7 +29,7 @@ import { test, expect } from '../../support/fixtures';
 test.describe('translations', () => {
 <%_ if (otherLanguage) { _%>
   test('should translate the welcome of the home page', async ({ page }) => {
-    const { home } = JSON.parse(await readFile('<%- relativeDir(clientRootDir, clientI18nDir) %><%- otherLanguage %>/home.json', 'utf8'));
+    const { home } = JSON.parse(await readFile('<%- relativeDir(clientRootDir, clientI18nDir) %><%- otherLanguage %>/_home.json', 'utf8'));
     await page.goto('');
     await page.locator(navbarSelector).locator(languageMenuSelector).click();
     await page.locator('[data-cy="language-<%- otherLanguage %>"]').click();
