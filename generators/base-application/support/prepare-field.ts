@@ -61,12 +61,6 @@ export const ID_PATH_SEGMENT_PATTERN = String.raw`^(?:\.*[^./\x5C%;\x00-\x1F\x7F
  */
 const ID_FAKE_DATA_PATTERN = String.raw`^[a-z0-9]{8}[^/\x5C%;\x00-\x1F\x7F-\x9F]{0,4}[a-z0-9]$`;
 const ID_FAKE_DATA_LENGTH = 13;
-/**
- * The values of the default pattern drawn for the fake data of an id whose length bounds leave out the one of
- * `ID_FAKE_DATA_PATTERN`: letters in lower case and digits, which a database comparing without case tells apart and the
- * csv reader of the database loader keeps, as it skips a line starting with `#`.
- */
-const ID_OTHER_LENGTH_FAKE_DATA_PATTERN = String.raw`^[a-z0-9]+$`;
 
 /** The validations of a field without the default pattern of its id, for a field that copies the id of another entity. */
 export const withoutDefaultIdPattern = (field: BaseApplicationField): Partial<BaseApplicationField> => {
@@ -204,6 +198,12 @@ function generateFakeDataForField(
     }
   }
 
+  // An id whose length leaves out the ids drawn from the default pattern takes a UUID, cut or completed to its length.
+  const idOfOtherLength =
+    field.fieldValidateRulesPatternDefault &&
+    ((field.fieldValidateRulesMinlength ?? 0) > ID_FAKE_DATA_LENGTH ||
+      (field.fieldValidateRulesMaxlength ?? ID_FAKE_DATA_LENGTH) < ID_FAKE_DATA_LENGTH);
+
   // The text of a faker template is a value of the field when the template gives values of its type, like UUIDs for a UUID
   // field: else the field takes the values of its type.
   const templateCheck = checkFakerTemplate(field);
@@ -219,7 +219,7 @@ function generateFakeDataForField(
   if (templateDataOfFieldType) {
     originalData = toFakeDataOfFieldType(field, templateData);
     data = originalData;
-  } else if (field.fieldValidateRules?.includes('pattern')) {
+  } else if (field.fieldValidateRules?.includes('pattern') && !idOfOtherLength) {
     originalData = field.generateFakeDataFromPattern!();
     if (!originalData) {
       return {};
@@ -396,8 +396,7 @@ export function prepareCommonFieldForTemplates(
     const rules = field.fieldValidateRules ?? [];
     const min = rules.includes(MINLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMinlength), 10) || 0 : 0;
     const max = rules.includes(MAXLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMaxlength), 10) || 255 : 255;
-    const idPattern = min <= ID_FAKE_DATA_LENGTH && max >= ID_FAKE_DATA_LENGTH ? ID_FAKE_DATA_PATTERN : ID_OTHER_LENGTH_FAKE_DATA_PATTERN;
-    const re = faker.createRandexp(field.fieldValidateRulesPatternDefault ? idPattern : field.fieldValidateRulesPattern!);
+    const re = faker.createRandexp(field.fieldValidateRulesPatternDefault ? ID_FAKE_DATA_PATTERN : field.fieldValidateRulesPattern!);
     if (!re) {
       generator.log.warn(`Error creating generator for pattern ${field.fieldValidateRulesPattern}`);
       return undefined;
@@ -405,10 +404,8 @@ export function prepareCommonFieldForTemplates(
     // Patterns accepting an empty value (`*`, `?`, ...) may generate one, and a back reference out of the sequence of its
     // group is not measured: retry a few times to get a usable value.
     const outOfLength = (value: string) => value.length === 0 || value.length < min || value.length > max;
-    // The database loader reads `null` in any case as no value: an id cannot take it.
-    const unusable = (value: string) => outOfLength(value) || (field.fieldValidateRulesPatternDefault && /^null$/i.test(value));
     let value = re.gen({ min, max });
-    for (let attempt = 0; unusable(value) && attempt < 20; attempt++) {
+    for (let attempt = 0; outOfLength(value) && attempt < 20; attempt++) {
       value = re.gen({ min, max });
     }
     if (value.length > 0 && outOfLength(value) && !fieldsWithPatternOutOfLength.has(field)) {

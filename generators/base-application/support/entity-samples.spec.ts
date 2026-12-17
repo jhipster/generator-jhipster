@@ -197,9 +197,9 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     });
     const values = samples([field], 10).map(({ code }) => String(code));
     expect(values).toHaveLength(10);
-    // Letters in lower case and digits: a database comparing without case tells them apart, and the csv reader of the
-    // database loader keeps them, as it skips a line starting with `#`.
-    expect(values.filter(value => !/^[a-z0-9]{1,4}$/.test(value))).toEqual([]);
+    // Cut from a UUID: no ids that differ by case only, none starting with `#` nor equal to `null`, which the database
+    // loader does not load.
+    expect(values.filter(value => !/^[0-9a-f]{4}$/.test(value))).toEqual([]);
   });
 
   it('should draw an id of a long min length within it', () => {
@@ -210,30 +210,11 @@ describe('generator - base-application - support - generateEntitySamples', () =>
       id: true,
       autoGenerate: false,
       fieldValidateRules: ['minlength'],
-      fieldValidateRulesMinlength: 20,
+      fieldValidateRulesMinlength: 40,
     });
     const values = samples([field], 10).map(({ code }) => String(code));
     expect(values).toHaveLength(10);
-    expect(values.filter(value => !/^[a-z0-9]{20,255}$/.test(value))).toEqual([]);
-  });
-
-  it('should draw again a default id the database loader reads as no value', () => {
-    const drawn = ['NULL', 'null', 'abcd'];
-    const faker = Object.create(entity.faker, { createRandexp: { value: () => ({ gen: () => drawn.shift() }) } });
-    const field = prepareCommonFieldForTemplates(
-      { ...entity, faker },
-      {
-        fieldName: 'code',
-        fieldType: 'String',
-        columnName: 'code',
-        id: true,
-        autoGenerate: false,
-        fieldValidateRules: ['maxlength'],
-        fieldValidateRulesMaxlength: 4,
-      } as any,
-      generator as any,
-    );
-    expect(field.generateFakeDataFromPattern!()).toBe('abcd');
+    expect(values.filter(value => !/^[0-9a-f-]{36}X{4}$/.test(value))).toEqual([]);
   });
 
   it('should take a value of the type of a field whose faker template gives a text of another type', () => {
