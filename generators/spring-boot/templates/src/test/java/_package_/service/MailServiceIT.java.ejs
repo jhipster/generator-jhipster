@@ -21,6 +21,8 @@ package <%- packageName %>.service;
 import <%- packageName %>.config.Constants;
 import <%- packageName %>.IntegrationTest;
 import <%- user.entityAbsoluteClass %>;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import tech.jhipster.config.JHipsterProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -216,6 +219,21 @@ class MailServiceIT {
             .when(javaMailSender)
             .send(any(MimeMessage.class));
         assertCreationEmailNotSent(mailService, MailNotSentException.SEND_FAILED);
+    }
+
+    @Test
+    void testCreationEmailWithAFailingTemplate() {
+        // Without the prefix and the suffix of the templates, the engine finds none
+        SpringTemplateEngine failingTemplateEngine = new SpringTemplateEngine();
+        failingTemplateEngine.setTemplateResolver(new ClassLoaderTemplateResolver());
+        MailService failingMailService = new MailService(
+            jHipsterProperties,
+            javaMailSender,
+            mock(MessageSource.class),
+            failingTemplateEngine
+        );
+        assertCreationEmailNotSent(failingMailService, MailNotSentException.SEND_FAILED);
+        verify(javaMailSender, never()).send(any(MimeMessage.class));
     }
 
     /** The creation email, which the administrator who creates a user waits for, fails with the message key of its reason. */

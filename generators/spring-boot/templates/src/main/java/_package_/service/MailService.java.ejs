@@ -30,12 +30,14 @@ import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
+import org.springframework.context.NoSuchMessageException;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
+import org.thymeleaf.exceptions.TemplateEngineException;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 <%_ if (reactive) { _%>
 import reactor.core.publisher.Mono;
@@ -176,7 +178,7 @@ public class MailService {
     /**
      * Sends an email of a template to a user.
      *
-     * @throws MailNotSentException with the message key of the reason when the mail server does not send the email.
+     * @throws MailNotSentException with the message key of the reason when the template fails or the mail server does not send the email.
      */
     private void deliverEmailFromTemplate(<%- user.persistClass %> user, String templateName, String titleKey) {
         if (user.getEmail() == null) {
@@ -187,8 +189,14 @@ public class MailService {
         Context context = new Context(locale);
         context.setVariable(USER, user);
         context.setVariable(BASE_URL, jHipsterProperties.getMail().getBaseUrl());
-        String content = templateEngine.process(templateName, context);
-        String subject = messageSource.getMessage(titleKey, null, locale);
+        String content;
+        String subject;
+        try {
+            content = templateEngine.process(templateName, context);
+            subject = messageSource.getMessage(titleKey, null, locale);
+        } catch (TemplateEngineException | NoSuchMessageException e) {
+            throw new MailNotSentException(MailNotSentException.SEND_FAILED, "The email could not be written from its template", e);
+        }
         deliverEmail(user.getEmail(), subject, content, false, true);
     }
 <%_ if (!authenticationTypeOauth2) { _%>
