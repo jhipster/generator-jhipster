@@ -74,6 +74,8 @@ describe(`generator - ${generator}`, () => {
             fields: [
               { fieldName: 'title', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 50 },
               { fieldName: 'label', fieldType: 'String' },
+              { fieldName: 'longest', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 65535 },
+              { fieldName: 'tooLong', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 65536 },
               { fieldName: 'pages', fieldType: 'Integer' },
             ],
             relationships: [],
@@ -88,6 +90,11 @@ describe(`generator - ${generator}`, () => {
       expect(field('title').sbTestRejectedLength).toBe(51);
       expect(field('label').sbTestRejectedLength).toBe(256);
       expect(field('pages').sbTestRejectedLength).toBeUndefined();
+    });
+
+    it('should not reject in the resource test a text too long to reach the validation', () => {
+      expect(field('longest').sbTestRejectedLength).toBe(65536);
+      expect(field('tooLong').sbTestRejectedLength).toBeUndefined();
     });
   });
 
