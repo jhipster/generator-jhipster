@@ -126,7 +126,7 @@ function addEnumsToJDL(entity: JSONEntity): void {
       jdlObject.addEnum(
         new JDLEnum({
           name: field.fieldType,
-          values: getEnumValuesFromString(field.fieldValues),
+          values: getEnumValuesFromString(field.fieldValues, field.fieldValuesJavadocs),
           comment: field.fieldTypeDocumentation,
         }),
       );
@@ -134,16 +134,14 @@ function addEnumsToJDL(entity: JSONEntity): void {
   });
 }
 
-function getEnumValuesFromString(valuesAsString: string): any[] {
+function getEnumValuesFromString(valuesAsString: string, fieldValuesJavadocs: Record<string, string> = {}): any[] {
   // Each value trimmed, as the generators read them: `A, B (b)` is the same enum as `A,B (b)`.
   return valuesAsString.split(',').map(value => {
     const fieldValue = value.trim();
     // if fieldValue looks like ENUM_VALUE (something)
     const match = /^(\w+)\s*\((.*)\)$/.exec(fieldValue);
-    if (match) {
-      return { key: match[1], value: match[2] };
-    }
-    return { key: fieldValue };
+    const key = match?.[1] ?? fieldValue;
+    return { key, value: match?.[2], comment: fieldValuesJavadocs[key] };
   });
 }
 

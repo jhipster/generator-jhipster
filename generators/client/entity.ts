@@ -54,6 +54,11 @@ type ClientAddedFieldProperties = {
    * application does not generate.
    */
   clientFormRequired: boolean;
+  /**
+   * The update form validates the value: by the rules the backend validates and the ones of clientFormRequired, among them the
+   * default pattern of an id the application does not generate.
+   */
+  clientFormValidate: boolean;
 };
 
 /** Derived once every generator prepared the field: the backend makes readonly the ones it fills, like the ones of an expression. */
@@ -102,6 +107,7 @@ export const mutateField = {
   },
   clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
     Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
+  clientFormValidate: ({ fieldValidate, clientFormRequired }) => fieldValidate || clientFormRequired,
 
   // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedFieldProperties>;

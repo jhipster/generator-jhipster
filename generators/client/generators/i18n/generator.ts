@@ -26,6 +26,11 @@ import {
   getEntityTranslationContext,
 } from '../../../languages/generators/i18n-bootstrap/internal/entity-translations.ts';
 import { getEnumClientRootFolders, getEnumTranslation } from '../../../languages/generators/i18n-bootstrap/internal/enum-translations.ts';
+import {
+  COMMON_TRANSLATION_FILES,
+  type CommonTranslationFile,
+  getCommonTranslationFile,
+} from '../../../languages/support/common-translation-files.ts';
 import { PROJECT_TRANSLATIONS_FOLDER } from '../../../languages/support/constants.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 
@@ -56,26 +61,6 @@ export default class I18NGenerator extends ClientApplicationGenerator {
     return this.configuring;
   }
 
-  get composing() {
-    return this.asComposingTaskGroup({
-      async bootstrap() {
-        // Make sure generators languages callbacks are correctly initialized.
-        const { clientFramework = 'no' } = this.jhipsterConfigWithDefaults;
-        if (clientFramework !== 'no') {
-          try {
-            await this.dependsOnBootstrap(clientFramework);
-          } catch {
-            this.log.warn(`${clientFramework} bootstrap generator not found. Client languages may not be updated.`);
-          }
-        }
-      },
-    });
-  }
-
-  get [BaseApplicationGenerator.COMPOSING]() {
-    return this.composing;
-  }
-
   get preparing() {
     return this.asPreparingTaskGroup({
       prepareForTemplates({ application, source }) {
@@ -88,7 +73,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           for (const [language, entities] of Object.entries(entitiesByLanguage)) {
             application.mergeTranslation({
               languageTag: language,
-              destinationFile: `${application.clientI18nDir}${language}/global.json`,
+              destinationFile: `${application.clientI18nDir}${language}/${getCommonTranslationFile('global')}.json`,
               translation: { global: { menu: { entities } } },
             });
           }
@@ -104,6 +89,15 @@ export default class I18NGenerator extends ClientApplicationGenerator {
   // Public API method used by the getter and also by Blueprints
   get writing() {
     return this.asWritingTaskGroup({
+      async cleanup({ application, control }) {
+        if (!application.enableTranslation) return;
+        // The common translation files had no prefix. Removed before the entities are written: the one of an entity stays.
+        await control.cleanupFiles({
+          '10.0.0-beta.1': application.translationLanguages.flatMap(({ languageTag }) =>
+            COMMON_TRANSLATION_FILES.map(file => `${application.clientI18nDir}${languageTag}/${file}.json`),
+          ),
+        });
+      },
       async writeClientTranslations({ application }) {
         await Promise.all(
           application.translationLanguages.map(({ languageTag }) =>
@@ -146,7 +140,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
         // The entity commands keep the translation files the application has.
         if ((application.commandName === 'entity' || application.commandName === 'entities') && application.enableTranslation) return;
         // writing/postWriting priorities are skipped by entity command, we need to write global translations here
-        const files = [
+        const files: CommonTranslationFile[] = [
           'error',
           'login',
           'password',
@@ -156,13 +150,13 @@ export default class I18NGenerator extends ClientApplicationGenerator {
           'global',
           'home',
           'reset',
-          ...(application.generateUserRegistration ? ['activate'] : []),
-          ...(application.withAdminUi ? ['configuration', 'logs', 'metrics', 'health'] : []),
-          ...((application as any).generateUserTracker ? ['tracker'] : []),
-          ...(application.applicationTypeGateway ? ['gateway'] : []),
+          ...(application.generateUserRegistration ? (['activate'] as const) : []),
+          ...(application.withAdminUi ? (['configuration', 'logs', 'metrics', 'health'] as const) : []),
+          ...((application as any).generateUserTracker ? (['tracker'] as const) : []),
+          ...(application.applicationTypeGateway ? (['gateway'] as const) : []),
         ];
         application.writeTranslationFiles({
-          files,
+          files: files.map(file => getCommonTranslationFile(file)),
           destinationFile: (languageTag, file) => `${application.clientI18nDir}${languageTag}/${file}.json`,
         });
         // The output templates of the translation files of the project, rendered for the client only: the generators read the
@@ -203,7 +197,7 @@ export default class I18NGenerator extends ClientApplicationGenerator {
         }
         application.writeTranslationFiles({
           files: entitiesToWriteTranslationFor.map(entity =>
-            entity.builtInUserManagement ? 'user-management' : entity.entityTranslationKey,
+            entity.builtInUserManagement ? getCommonTranslationFile('user-management') : entity.entityTranslationKey,
           ),
           destinationFile,
         });

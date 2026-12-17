@@ -511,14 +511,13 @@ export class UserManagementDetail {
           <td>{{ userManagement.lastModifiedBy }}</td>
           <td>{{ userManagement.lastModifiedDate | formatMediumDatetime }}</td>
           <td>
-            @for (authority of userManagement.authorities; track $index; let
-            last = $last) {
+            @for (authority of userManagement.authorities; track $index) {
             <span>
               <a
                 class="badge bg-info"
                 [routerLink]="['/admin/authority', authority, 'view']"
                 >{{ authority }}</a
-              >{{ last ? '' : ', ' }}
+              >{{ $last ? '' : ', ' }}
             </span>
             }
           </td>
@@ -2623,7 +2622,7 @@ import { sampleWithFullData } from "./user-management.test-samples";
 import { UserManagement } from "./list/user-management";
 import { UserManagementUpdate } from "./update/user-management-update";
 
-const related = { name: "572a7ecc-bf76-43f4-8026-46b42fba586d" };
+const related = { name: "cg6ngwrsyME8" };
 const sample: any = {
   ...sampleWithFullData,
   login: "Ozella.Kertzmann",

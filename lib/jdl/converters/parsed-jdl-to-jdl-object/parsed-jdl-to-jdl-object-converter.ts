@@ -213,7 +213,3 @@ function fillUnaryAndBinaryOptions(): void {
     jdlObject.addOption(convertedOption);
   });
 }
-
-export default {
-  parseFromConfigurationObject,
-};

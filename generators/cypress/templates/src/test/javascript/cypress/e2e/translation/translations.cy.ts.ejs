@@ -24,7 +24,7 @@ import { <%- remotes.length > 0 ? 'entityItemSelector, ' : '' %><%- otherLanguag
 describe('translations', () => {
 <%_ if (otherLanguage) { _%>
   it('should translate the welcome of the home page', () => {
-    cy.readFile('<%- relativeDir(clientRootDir, clientI18nDir) %><%- otherLanguage %>/home.json').then(({ home }) => {
+    cy.readFile('<%- relativeDir(clientRootDir, clientI18nDir) %><%- otherLanguage %>/_home.json').then(({ home }) => {
       cy.visit('/');
       cy.get(navbarSelector).find(languageMenuSelector).click();
       cy.get('[data-cy="language-<%- otherLanguage %>"]').click();

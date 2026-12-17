@@ -18,7 +18,7 @@
  */
 
 import { mutateData, overrideMutateDataProperty } from '../../../../lib/utils/index.ts';
-import { pluralize, upperFirst } from '../../../../lib/utils/string-utils.ts';
+import { upperFirst } from '../../../../lib/utils/string-utils.ts';
 import { mutateApplicationPreparing, mutateField, mutateRelationship } from '../../application.ts';
 import { JavaApplicationGenerator } from '../../generator.ts';
 import { prepareEntity } from '../../support/index.ts';
@@ -113,10 +113,7 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
     return this.asPreparingEachEntityRelationshipTaskGroup({
       prepareRelationship({ application, relationship }) {
         mutateData(relationship, mutateRelationship, {
-          relationshipNameCapitalizedPlural: ({ relationshipNameCapitalized, relationshipName }) =>
-            relationshipName.length > 1 ?
-              pluralize(relationshipNameCapitalized, { force: true })
-            : upperFirst(pluralize(relationshipName, { force: true })),
+          relationshipNameCapitalizedPlural: ({ relationshipNamePlural }) => upperFirst(relationshipNamePlural),
           relationshipUpdateBackReference: ({ ownerSide, relationshipRightSide, otherEntity }) =>
             !otherEntity.embedded && (application.databaseTypeNeo4j ? relationshipRightSide : !ownerSide),
         });

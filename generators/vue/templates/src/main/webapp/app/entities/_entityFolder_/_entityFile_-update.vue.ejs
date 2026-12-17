@@ -260,7 +260,7 @@ const previousState = () => router.go(-1);
 
 const { data: <%- entityInstance %>, isLoading } = useControlledRequest(
 <%_ if (vueEditableCollections.length > 0) { _%>
-  // The server gives null for a collection without values, the select of the collection edits an array.
+  // The server gives null for a collection without values, the select field of the collection edits an array.
   async (id, { signal }) => {
     const entity = await <%- entityInstance %>Service().find(id, { signal });
     return {

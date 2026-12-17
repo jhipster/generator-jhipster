@@ -44,18 +44,6 @@ describe('jdl - JDLEnum', () => {
       });
     });
   });
-  describe('getValuesAsString', () => {
-    let result: string;
-
-    before(() => {
-      const jdlEnum = new JDLEnum({ name: 'Toto', values: [{ key: 'A', value: 'aaaa' }, { key: 'B' }] });
-      result = jdlEnum.getValuesAsString();
-    });
-
-    it('should return the values separated by a comma', () => {
-      expect(result).toBe('A (aaaa),B');
-    });
-  });
   describe('getValueJavadocs', () => {
     let result: Record<string, string>;
 

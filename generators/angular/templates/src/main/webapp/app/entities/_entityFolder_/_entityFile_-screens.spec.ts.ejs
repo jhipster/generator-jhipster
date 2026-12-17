@@ -29,7 +29,7 @@
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
     // The properties of the update form whose messages of validation the screen shows: a readonly field is never touched nor changed.
     const validatedProperties = [
-      ...fields.filter(field => (field.fieldValidate || field.clientFormRequired) && !field.hidden && !field.readonly && !(field.id && field.autoGenerate)).map(field => field.fieldName),
+      ...fields.filter(field => field.clientFormValidate && !field.hidden && !field.readonly && !(field.id && field.autoGenerate)).map(field => field.fieldName),
       ...relationships.filter(relationship => relationship.otherEntity.primaryKey && relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
 _%>

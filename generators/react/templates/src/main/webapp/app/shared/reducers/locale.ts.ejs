@@ -30,8 +30,6 @@ const initialState = {
   loadedKeys: [] as string[],
 };
 
-export type LocaleState = Readonly<typeof initialState>;
-
 <%_ if (microfrontend) { _%>
 const registeredLocales = new Map<string, Promise<void>>();
 

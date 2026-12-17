@@ -473,15 +473,15 @@ export const <%- entityReactName %> = () => {
   <%_ } _%>
 <%_ } _%>
 <%_ for (relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
-  <%_ const { otherEntity, relationshipFieldName, relationshipFieldNamePlural } = relationship;
+  <%_ const { otherEntity, relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural } = relationship;
       const otherEntityPkName = relationship.otherEntity.primaryKey && relationship.otherEntity.primaryKey.name || 'id';
       const { otherEntityField } = relationship;
   _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
                     <td>
-                      {<%- entityInstance %>.<%- relationshipFieldNamePlural %>?.map(<%- relationshipFieldName %> => (
-                        <div key={<%- relationshipFieldName %>}>
-                          <Badge bg="info">{<%- relationshipFieldName %>}</Badge>
+                      {<%- entityInstance %>.<%- relationshipFieldNamePlural %>?.map(<%- propertyNameSingular %> => (
+                        <div key={<%- propertyNameSingular %>}>
+                          <Badge bg="info">{<%- propertyNameSingular %>}</Badge>
                         </div>
                       ))}
                     </td>

@@ -23,8 +23,6 @@ import type { ParsedJDLEntity } from '../../core/parsing/index.ts';
 import { entityAnnotationsToOptions } from '../../core/utils/annotation-utils.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
 
-export default { convertEntities };
-
 /**
  * Converts parsed entities to JDLEntity Objects.
  * @param {Array<Object>} parsedEntities - parsed entities from JDL content.

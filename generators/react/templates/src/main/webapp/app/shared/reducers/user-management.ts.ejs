@@ -36,8 +36,6 @@ export const getUsers = createAsyncThunk('userManagement/fetch_users', async ({ 
   return axios.get<IUser[]>(requestUrl);
 });
 
-export type UserManagementState = Readonly<typeof initialState>;
-
 export const UserManagementSlice = createSlice({
   name: 'userManagement',
   initialState,
