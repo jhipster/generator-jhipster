@@ -23,7 +23,7 @@ import chalk from 'chalk';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 
 import { monitoringTypes, serviceDiscoveryTypes } from '../../lib/jhipster/index.ts';
-import { createBase64Secret, stringHashCode } from '../../lib/utils/index.ts';
+import { createBase64Secret, createReproducibleBase64Secret, stringHashCode } from '../../lib/utils/index.ts';
 import { normalizePath as normalize } from '../../lib/utils/path.ts';
 import { createFaker } from '../base-application/support/index.ts';
 import BaseWorkspacesGenerator, { type Deployment as BaseDeployment, type WorkspacesApplication } from '../base-workspaces/index.ts';
@@ -125,7 +125,11 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
             `Applications generated with skipServer have no docker image to compose: ${clientOnlyApplications.map(app => app.appFolder).join(', ')}`,
           );
         }
-        this.jhipsterConfig.jwtSecretKey ??= createBase64Secret(this.options.reproducibleTests);
+        const { creationTimestamp } = this.jhipsterConfig;
+        this.jhipsterConfig.jwtSecretKey ??=
+          this.options.reproducibleSecrets && creationTimestamp ?
+            createReproducibleBase64Secret(creationTimestamp, 'jwtSecretKey')
+          : createBase64Secret(this.options.reproducibleTests);
         if (applications.some(app => app.serviceDiscoveryTypeEureka)) {
           this.jhipsterConfig.adminPassword ??= 'admin';
         }

@@ -20,6 +20,7 @@ import { Faker, type LocaleDefinition, type Randomizer, base, en, generateMersen
 import Randexp from 'randexp';
 import { type Group, type Root, type Tokens, types as TokenType } from 'ret';
 
+import { stringHashCode } from '../../../lib/utils/string.ts';
 import { languageToFakerLanguage } from '../../languages/support/languages.ts';
 
 /** The tokens of `ret`, the parser of randexp, used to draw a value within a length. */
@@ -309,4 +310,11 @@ export async function createFaker(nativeLanguage = 'en') {
   });
   faker.createRandexp = (pattern, m) => new RandexpWithFaker(pattern, m, faker);
   return faker;
+}
+
+/** A creation timestamp drawn from a name, the same at each generation: the one of a reproducible generation. */
+export async function createReproducibleTimestamp(name: string): Promise<number> {
+  const faker = await createFaker();
+  faker.seed(stringHashCode(name));
+  return faker.date.recent({ days: 30, refDate: new Date(2024, 0, 1) }).getTime();
 }

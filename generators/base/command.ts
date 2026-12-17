@@ -96,7 +96,8 @@ const command = {
       scope: 'none',
     },
     reproducibleSecrets: {
-      description: 'Derive the generated secrets (jwtSecretKey, rememberMeKey, development KeyStore) from the creation timestamp',
+      description:
+        'Derive the generated secrets (jwtSecretKey, rememberMeKey, development KeyStore, the ones of a deployment) from the creation timestamp',
       cli: {
         type: Boolean,
       },
