@@ -88,7 +88,7 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
 <%_ } _%>
 
   test.beforeEach(async ({ jhi }) => {
-    const { <%- adminEntity ? 'adminUsername: username, adminPassword: password' : 'username, password' %> } = jhi.credentials();
+    const { <%- e2eAdminLogin ? 'adminUsername: username, adminPassword: password' : 'username, password' %> } = jhi.credentials();
     await jhi.login(username, password);
   });
 
