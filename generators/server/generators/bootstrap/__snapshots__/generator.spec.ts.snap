@@ -4107,6 +4107,7 @@ exports[`generator - server:bootstrap bootstrapping default config should prepar
         "relationshipName": "authority",
         "relationshipNameCapitalized": "Authority",
         "relationshipNameCapitalizedPlural": "Authorities",
+        "relationshipNameCapitalizedSingular": "Authority",
         "relationshipNameHumanized": "Authority",
         "relationshipNamePlural": "authorities",
         "relationshipOneToMany": false,

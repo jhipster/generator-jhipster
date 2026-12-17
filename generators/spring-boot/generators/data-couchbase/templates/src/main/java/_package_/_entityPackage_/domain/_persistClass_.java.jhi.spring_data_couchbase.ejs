@@ -77,14 +77,14 @@ import org.springframework.data.couchbase.core.mapping.Field;
     <%_ if (relationship.otherRelationship && !relationship.ownerSide) { _%>
         if (this.<%- relationship.relationshipFieldNamePlural %> != null) {
       <%_ if (relationship.otherRelationship.collection) { _%>
-            this.<%- relationship.relationshipFieldNamePlural %>.forEach(i -> i.remove<%- relationship.otherRelationship.relationshipNameCapitalized %>(this));
+            this.<%- relationship.relationshipFieldNamePlural %>.forEach(i -> i.remove<%- relationship.otherRelationship.relationshipNameCapitalizedSingular %>(this));
       <%_ } else { _%>
             this.<%- relationship.relationshipFieldNamePlural %>.forEach(i -> i.<%- relationship.otherRelationship.propertyConsumerName %>(null));
       <%_ } _%>
         }
         if (<%- relationship.otherEntity.entityInstancePlural %> != null) {
       <%_ if (relationship.otherRelationship.collection) { _%>
-            <%- relationship.otherEntity.entityInstancePlural %>.forEach(i -> i.add<%- relationship.otherRelationship.relationshipNameCapitalized %>(this));
+            <%- relationship.otherEntity.entityInstancePlural %>.forEach(i -> i.add<%- relationship.otherRelationship.relationshipNameCapitalizedSingular %>(this));
       <%_ } else { _%>
             <%- relationship.otherEntity.entityInstancePlural %>.forEach(i -> i.<%- relationship.otherRelationship.propertyConsumerName %>(this));
       <%_ } _%>
@@ -97,14 +97,14 @@ import org.springframework.data.couchbase.core.mapping.Field;
     <%_ if (relationship.otherRelationship && !relationship.ownerSide) { _%>
         if (this.<%- relationship.relationshipFieldName %> != null) {
       <%_ if (relationship.otherRelationship.collection) { _%>
-            this.<%- relationship.relationshipFieldName %>.remove<%- relationship.otherRelationship.relationshipNameCapitalized %>(this);
+            this.<%- relationship.relationshipFieldName %>.remove<%- relationship.otherRelationship.relationshipNameCapitalizedSingular %>(this);
       <%_ } else { _%>
             this.<%- relationship.relationshipFieldName %>.<%- relationship.otherRelationship.propertyConsumerName %>(null);
       <%_ } _%>
         }
         if (<%- relationship.otherEntityName %> != null) {
       <%_ if (relationship.otherRelationship.collection) { _%>
-            <%- relationship.otherEntityName %>.add<%- relationship.otherRelationship.relationshipNameCapitalized %>(this);
+            <%- relationship.otherEntityName %>.add<%- relationship.otherRelationship.relationshipNameCapitalizedSingular %>(this);
       <%_ } else { _%>
             <%- relationship.otherEntityName %>.<%- relationship.otherRelationship.propertyConsumerName %>(this);
       <%_ } _%>
@@ -118,7 +118,7 @@ import org.springframework.data.couchbase.core.mapping.Field;
 
 <%_ for (const relationship of relationships) { _%>
 <&_ if (fragment.relationship<%- relationship.relationshipNameCapitalized %>CustomAddSection) { -&>
-    public <%- persistClass %> add<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
+    public <%- persistClass %> add<%- relationship.relationshipNameCapitalizedSingular %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
         this.<%- relationship.relationshipFieldNamePlural %>.add(<%- relationship.otherEntityName %>);
   <%_ if ((!relationship.otherEntity.embedded || embedded && relationship.ownerSide) && relationship.otherRelationship) { _%>
     <%_ if (!relationship.otherRelationship.collection) { _%>
@@ -134,7 +134,7 @@ import org.springframework.data.couchbase.core.mapping.Field;
 
 <%_ for (const relationship of relationships) { _%>
 <&_ if (fragment.relationship<%- relationship.relationshipNameCapitalized %>CustomRemoveSection) { -&>
-    public <%- persistClass %> remove<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
+    public <%- persistClass %> remove<%- relationship.relationshipNameCapitalizedSingular %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
         this.<%- relationship.relationshipFieldNamePlural %>.remove(<%- relationship.otherEntityName %>);
   <%_ if ((!relationship.otherEntity.embedded || embedded && relationship.ownerSide) && relationship.otherRelationship) { _%>
     <%_ if (!relationship.otherRelationship.collection) { _%>

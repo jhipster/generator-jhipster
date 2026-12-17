@@ -52,6 +52,34 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with relationships', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'Employee',
+            relationships: ['job', 'tasks', 'classes', 'userData', 's'].map(relationshipName => ({
+              relationshipName,
+              otherEntityName: 'employee',
+              relationshipType: 'one-to-many',
+              otherEntityRelationshipName: `${relationshipName}Owner`,
+            })),
+          },
+        ]);
+    });
+
+    it('should name the methods of an item of a collection in the singular', () => {
+      const names = result
+        .entities!.Employee.relationships!.filter(({ relationshipLeftSide }: any) => relationshipLeftSide)
+        .map(({ relationshipNameCapitalizedSingular }: any) => relationshipNameCapitalizedSingular);
+      // A reserved word is kept: addClass is a valid name.
+      expect(names).toEqual(['Job', 'Task', 'Class', 'UserDatum', 'S']);
+    });
+  });
+
   describe('without client', () => {
     before(async () => {
       await helpers.runJHipster(generator).withMockedJHipsterGenerators().withMockedSource().withJHipsterConfig({ clientFramework: 'no' });

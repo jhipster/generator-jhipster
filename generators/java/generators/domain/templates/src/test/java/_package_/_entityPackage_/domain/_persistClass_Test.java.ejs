@@ -70,7 +70,7 @@ class <%- persistClass %>Test {
         <%- relationship.otherEntity.persistClass %> <%- relationship.otherEntity.persistInstance %>Back = get<%- relationship.otherEntity.persistClass %>RandomSampleGenerator();
   <%_ if (relationship.collection) { _%>
 
-        <%- persistInstance %>.add<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.persistInstance %>Back);
+        <%- persistInstance %>.add<%- relationship.relationshipNameCapitalizedSingular %>(<%- relationship.otherEntity.persistInstance %>Back);
         assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).containsOnly(<%- relationship.otherEntity.persistInstance %>Back);
   <%_ } else { _%>
 
@@ -84,7 +84,7 @@ class <%- persistClass %>Test {
   <%_ } _%>
   <%_ if (relationship.collection) { _%>
 
-        <%- persistInstance %>.remove<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.persistInstance %>Back);
+        <%- persistInstance %>.remove<%- relationship.relationshipNameCapitalizedSingular %>(<%- relationship.otherEntity.persistInstance %>Back);
         assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).doesNotContain(<%- relationship.otherEntity.persistInstance %>Back);
   <%_ } else { _%>
 

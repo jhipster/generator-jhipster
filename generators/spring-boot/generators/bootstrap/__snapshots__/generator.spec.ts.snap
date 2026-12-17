@@ -4106,6 +4106,7 @@ exports[`generator - spring-boot:bootstrap bootstrapping default config should p
         "relationshipName": "authority",
         "relationshipNameCapitalized": "Authority",
         "relationshipNameCapitalizedPlural": "Authorities",
+        "relationshipNameCapitalizedSingular": "Authority",
         "relationshipNameHumanized": "Authority",
         "relationshipNamePlural": "authorities",
         "relationshipOneToMany": false,

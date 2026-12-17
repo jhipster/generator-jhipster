@@ -4106,6 +4106,7 @@ exports[`generator - java:bootstrap bootstrapping default config should prepare 
         "relationshipName": "authority",
         "relationshipNameCapitalized": "Authority",
         "relationshipNameCapitalizedPlural": "Authorities",
+        "relationshipNameCapitalizedSingular": "Authority",
         "relationshipNameHumanized": "Authority",
         "relationshipNamePlural": "authorities",
         "relationshipOneToMany": false,
