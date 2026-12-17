@@ -195,11 +195,45 @@ describe('generator - base-application - support - generateEntitySamples', () =>
       fieldValidateRules: ['maxlength'],
       fieldValidateRulesMaxlength: 4,
     });
-    const pattern = new RegExp(ID_PATH_SEGMENT_PATTERN);
     const values = samples([field], 10).map(({ code }) => String(code));
-    expect(values.filter(value => !pattern.test(value) || value.length > 4)).toEqual([]);
-    // Drawn from the default pattern, not cut from the longer ids.
-    expect(values.some(value => /[^a-z0-9]/.test(value))).toBe(true);
+    expect(values).toHaveLength(10);
+    // Letters in lower case and digits: a database comparing without case tells them apart, and the csv reader of the
+    // database loader keeps them, as it skips a line starting with `#`.
+    expect(values.filter(value => !/^[a-z0-9]{1,4}$/.test(value))).toEqual([]);
+  });
+
+  it('should draw an id of a long min length within it', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      columnName: 'code',
+      id: true,
+      autoGenerate: false,
+      fieldValidateRules: ['minlength'],
+      fieldValidateRulesMinlength: 20,
+    });
+    const values = samples([field], 10).map(({ code }) => String(code));
+    expect(values).toHaveLength(10);
+    expect(values.filter(value => !/^[a-z0-9]{20,255}$/.test(value))).toEqual([]);
+  });
+
+  it('should draw again a default id the database loader reads as no value', () => {
+    const drawn = ['NULL', 'null', 'abcd'];
+    const faker = Object.create(entity.faker, { createRandexp: { value: () => ({ gen: () => drawn.shift() }) } });
+    const field = prepareCommonFieldForTemplates(
+      { ...entity, faker },
+      {
+        fieldName: 'code',
+        fieldType: 'String',
+        columnName: 'code',
+        id: true,
+        autoGenerate: false,
+        fieldValidateRules: ['maxlength'],
+        fieldValidateRulesMaxlength: 4,
+      } as any,
+      generator as any,
+    );
+    expect(field.generateFakeDataFromPattern!()).toBe('abcd');
   });
 
   it('should take a value of the type of a field whose faker template gives a text of another type', () => {
