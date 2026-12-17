@@ -27,11 +27,3 @@ export const createDayjsUpdateLanguagesEditFileCallback = (languagesDefinition: 
     ),
     needle: 'jhipster-needle-i18n-language-dayjs-imports',
   });
-
-export const createWebpackUpdateLanguagesNeedleCallback = (allLanguages: readonly Language[], i18nRelativeDir: string) =>
-  createNeedleCallback({
-    contentToAdd: allLanguages.map(
-      language => `{ pattern: './${i18nRelativeDir}${language.languageTag}/*.json', fileName: './i18n/${language.languageTag}.json' },`,
-    ),
-    needle: 'jhipster-needle-i18n-language-webpack',
-  });

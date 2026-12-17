@@ -22,8 +22,6 @@ import JDLField from '../../core/models/jdl-field.ts';
 import type { ParsedJDLEntityField } from '../../core/parsing/index.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
 
-export default { convertField };
-
 /**
  * Converts a parsed JDL content corresponding to a field to a JDLField object.
  * @param {Object} field - a parsed JDL field.

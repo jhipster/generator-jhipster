@@ -37,11 +37,6 @@ import exportJDLObject from './exporters/jdl-exporter.ts';
 import { convertApplicationToJDL } from './json-to-jdl-application-converter.ts';
 import { convertEntitiesToJDL } from './json-to-jdl-entity-converter.ts';
 
-export default {
-  convertToJDL,
-  convertSingleContentToJDL,
-};
-
 /**
  * Exports to JDL every JHipster file found in the passed directory (down to one subfolder level).
  * @param directory the directory to find JHipster files.

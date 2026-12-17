@@ -20,8 +20,6 @@
 import JDLDeployment from '../../core/models/jdl-deployment.ts';
 import type { ParsedJDLDeployment } from '../../core/parsing/index.ts';
 
-export default { convertDeployments };
-
 /**
  * Converts a parsed JDL content corresponding to deployments to an array of JDLDeployment objects.
  * @param {Array} parsedDeployments - parsed JDL deployments.

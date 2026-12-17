@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 
-import { databaseTypes, searchEngineTypes } from '../../../lib/jhipster/index.ts';
 import { mutateData } from '../../../lib/utils/object.ts';
 import type { DatabaseField, DatabaseRelationship } from '../../base-application/generators/database-bootstrap/types.d.ts';
 import type { RelationshipWithEntity } from '../../base-application/types.ts';
@@ -26,16 +25,6 @@ import type {
   Field as SpringBootField,
   Relationship as SpringBootRelationship,
 } from '../../spring-boot/types.d.ts';
-
-const { NO: NO_SEARCH_ENGINE, ELASTICSEARCH } = searchEngineTypes;
-const { COUCHBASE } = databaseTypes;
-
-export function loadRequiredConfigDerivedProperties(entity: any) {
-  entity.searchEngineCouchbase = entity.searchEngine === COUCHBASE;
-  entity.searchEngineElasticsearch = entity.searchEngine === ELASTICSEARCH;
-  entity.searchEngineAny = entity.searchEngine && entity.searchEngine !== NO_SEARCH_ENGINE;
-  entity.searchEngineNo = !entity.searchEngineAny;
-}
 
 export function preparePostEntityServerDerivedProperties(
   entity: SpringBootEntity<SpringBootField, RelationshipWithEntity<SpringBootRelationship, SpringBootEntity>>,
