@@ -198,6 +198,23 @@ describe('resolver - blueprint aliases', () => {
     });
   });
 
+  describe('with a blueprint the store has already', () => {
+    it('should register the generators taken', async () => {
+      await helpers
+        .prepareTemporaryDir()
+        .withFiles({ ...takenFiles, ...takingFiles('generator-jhipster-taker') })
+        .commitFiles();
+      const resolver = new GeneratorsResolver();
+      // As the cli of a blueprint looks up its own package.
+      resolver.lookup({ packagePaths: [join(process.cwd(), 'node_modules/generator-jhipster-taker')] });
+      expect(resolver.getGeneratorMeta('jhipster-taker:info')).toBeDefined();
+      expect(resolver.getGeneratorMeta('jhipster-taker:node-server')).toBeUndefined();
+
+      expect(resolver.lookupBlueprints(['jhipster-taker'])).toEqual([]);
+      expect(getGeneratorAlias(resolver.getGeneratorMeta('jhipster-taker:node-server'))).toMatchObject({ aliasOf: taken });
+    });
+  });
+
   describe('the JDL definitions', () => {
     it('should have the configs of the generators taken', async () => {
       await helpers
