@@ -80,7 +80,7 @@ export const delete<%- entityNameCapitalized %> = async (jhi: JHipster, instance
   });
 };
 
-/** Selects an instance of <%- entityNameCapitalized %> at the select of a relationship. */
+/** Selects an instance of <%- entityNameCapitalized %> in the select field of a relationship. */
 export const select<%- entityNameCapitalized %> = (select: Locator, { collection = false }: SelectOptions = {}): Promise<string[]> =>
   // The options are the mocked instances, after the empty option of a single relationship.
   select.selectOption(collection ? { index: 0 } : { index: 1 });

@@ -21,7 +21,7 @@
 
     const reason = 'cannot create a required entity with relationship with required relationships.';
 
-    // Only the image fields use the jhi fixture in the create test; destructuring it otherwise
+    // Only the image fields use the jhi fixture in the creation test; destructuring it otherwise
     // leaves an unused parameter, which is an error in the generated application's eslint config.
     const createTestBinaryFields = e2eCreateTestFields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText);
     const createTestUsesFixture = createTestBinaryFields.some(field => e2eFieldsFakeData[field.fieldName] !== undefined);

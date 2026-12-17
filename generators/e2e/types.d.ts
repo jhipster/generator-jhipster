@@ -23,7 +23,7 @@ export type E2eAddedEntityProperties = {
   e2eOtherEntities?: E2eOtherEntity[];
   /** The e2e tests cannot create the entity: its required relationships or its data are out of their reach. */
   e2eSkipCreateTest?: boolean;
-  /** The fields the create test of the e2e tests fills. */
+  /** The fields the creation test of the e2e tests fills. */
   e2eCreateTestFields?: ClientEntity['fields'];
 };
 
