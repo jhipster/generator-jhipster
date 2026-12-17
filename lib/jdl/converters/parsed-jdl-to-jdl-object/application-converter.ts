@@ -24,8 +24,6 @@ import type { JDLRuntime, ParsedJDLApplication } from '../../core/parsing/index.
 
 import { convertOptions } from './option-converter.ts';
 
-export default { convertApplications };
-
 /**
  * Converts parsed applications to JDL applications.
  * @param {Array<Object>} parsedApplications - the parsed applications.

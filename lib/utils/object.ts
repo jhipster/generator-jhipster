@@ -56,11 +56,4 @@ function filterValue<const T extends Record<string, any>>(
   return clone as T;
 }
 
-/**
- * Picks every field from source.
- * A field with undefined value is returned for missing fields.
- */
-export const pickFields = (source: Record<string | number, any>, fields: (string | number)[]) =>
-  Object.fromEntries(fields.map(field => [field, source[field]]));
-
 export * from './mutate-data/index.ts';

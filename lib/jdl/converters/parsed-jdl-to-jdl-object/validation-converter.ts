@@ -25,8 +25,6 @@ const {
   Validations: { PATTERN },
 } = validations;
 
-export default { convertValidations };
-
 /**
  * Converts a parsed JDL content corresponding to validations to an array of JDLValidation objects.
  * @param {Array} validations - parsed JDL validations.
