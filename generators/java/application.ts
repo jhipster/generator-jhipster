@@ -22,6 +22,8 @@ import {
   type MutateDataPropertiesWithRequiredProperties,
   dontOverrideMutateDataProperty,
 } from '../../lib/utils/object.ts';
+import { upperFirst } from '../../lib/utils/string-utils.ts';
+import { singularOf } from '../base-application/internal/property-names.ts';
 import { getJavaValueGeneratorForType } from '../server/support/index.ts';
 
 import { formatDocAsJavaDoc } from './support/doc.ts';
@@ -48,6 +50,14 @@ type JavaAddedPropertyProperties = {
    * Name of the Consumer (Setter) method to use to set the property.
    */
   propertyConsumerName?: string;
+  /**
+   * Name of the method that adds an item to a property that is a collection: `addJob` for a relationship `jobs`.
+   */
+  propertyAdderName?: string;
+  /**
+   * Name of the method that removes an item from a property that is a collection: `removeJob` for a relationship `jobs`.
+   */
+  propertyRemoverName?: string;
 };
 
 export type JavaAddedFieldProperties = JavaAddedPropertyProperties & {
@@ -157,4 +167,6 @@ export const mutateRelationship = {
   propertyJavaBeanName: ({ propertyName }) => javaBeanCase(propertyName),
   propertyConsumerName: ({ propertyJavaBeanName }) => `set${propertyJavaBeanName}`,
   propertySupplierName: ({ propertyJavaBeanName }) => `get${propertyJavaBeanName}`,
+  propertyAdderName: ({ relationshipName }) => `add${upperFirst(singularOf(relationshipName))}`,
+  propertyRemoverName: ({ relationshipName }) => `remove${upperFirst(singularOf(relationshipName))}`,
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<JavaRelationship>, JavaAddedRelationshipProperties>;

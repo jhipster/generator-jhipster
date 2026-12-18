@@ -74,9 +74,15 @@ describe(`generator - ${generator}`, () => {
     it('should name the methods of an item of a collection in the singular', () => {
       const names = result
         .entities!.Employee.relationships!.filter(({ relationshipLeftSide }: any) => relationshipLeftSide)
-        .map(({ relationshipNameCapitalizedSingular }: any) => relationshipNameCapitalizedSingular);
+        .map(({ propertyAdderName, propertyRemoverName }: any) => [propertyAdderName, propertyRemoverName]);
       // A reserved word is kept: addClass is a valid name.
-      expect(names).toEqual(['Job', 'Task', 'Class', 'UserDatum', 'S']);
+      expect(names).toEqual([
+        ['addJob', 'removeJob'],
+        ['addTask', 'removeTask'],
+        ['addClass', 'removeClass'],
+        ['addUserDatum', 'removeUserDatum'],
+        ['addS', 'removeS'],
+      ]);
     });
   });
 

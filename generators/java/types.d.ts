@@ -64,8 +64,6 @@ export interface Relationship extends BaseApplicationRelationship, JavaAddedRela
   propertyDtoJavaType?: string;
   relationshipUpdateBackReference?: boolean;
   relationshipNameCapitalizedPlural?: string;
-  /** Names the methods that add or remove an item of a collection: `addJob` for a relationship `jobs`. */
-  relationshipNameCapitalizedSingular?: string;
   ignoreOtherSideProperty?: boolean;
 }
 

@@ -243,14 +243,14 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
     <%_ if (relationship.otherRelationship && relationship.relationshipUpdateBackReference) { _%>
         if (this.<%- relationship.relationshipFieldNamePlural %> != null) {
       <%_ if (relationship.otherRelationship.collection) { _%>
-            this.<%- relationship.relationshipFieldNamePlural %>.forEach(i -> i.remove<%- relationship.otherRelationship.relationshipNameCapitalizedSingular %>(this));
+            this.<%- relationship.relationshipFieldNamePlural %>.forEach(i -> i.<%- relationship.otherRelationship.propertyRemoverName %>(this));
       <%_ } else { _%>
             this.<%- relationship.relationshipFieldNamePlural %>.forEach(i -> i.<%- relationship.otherRelationship.propertyConsumerName %>(null));
       <%_ } _%>
         }
         if (<%- relationship.otherEntity.entityInstancePlural %> != null) {
       <%_ if (relationship.otherRelationship.collection) { _%>
-            <%- relationship.otherEntity.entityInstancePlural %>.forEach(i -> i.add<%- relationship.otherRelationship.relationshipNameCapitalizedSingular %>(this));
+            <%- relationship.otherEntity.entityInstancePlural %>.forEach(i -> i.<%- relationship.otherRelationship.propertyAdderName %>(this));
       <%_ } else { _%>
             <%- relationship.otherEntity.entityInstancePlural %>.forEach(i -> i.<%- relationship.otherRelationship.propertyConsumerName %>(this));
       <%_ } _%>
@@ -263,14 +263,14 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
     <%_ if (relationship.otherRelationship && relationship.relationshipUpdateBackReference) { _%>
         if (this.<%- relationship.relationshipFieldName %> != null) {
       <%_ if (relationship.otherRelationship.collection) { _%>
-            this.<%- relationship.relationshipFieldName %>.remove<%- relationship.otherRelationship.relationshipNameCapitalizedSingular %>(this);
+            this.<%- relationship.relationshipFieldName %>.<%- relationship.otherRelationship.propertyRemoverName %>(this);
       <%_ } else { _%>
             this.<%- relationship.relationshipFieldName %>.<%- relationship.otherRelationship.propertyConsumerName %>(null);
       <%_ } _%>
         }
         if (<%- relationship.otherEntityName %> != null) {
       <%_ if (relationship.otherRelationship.collection) { _%>
-            <%- relationship.otherEntityName %>.add<%- relationship.otherRelationship.relationshipNameCapitalizedSingular %>(this);
+            <%- relationship.otherEntityName %>.<%- relationship.otherRelationship.propertyAdderName %>(this);
       <%_ } else { _%>
             <%- relationship.otherEntityName %>.<%- relationship.otherRelationship.propertyConsumerName %>(this);
       <%_ } _%>
@@ -290,7 +290,7 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
 
 <&- fragments.relationship<%- relationship.relationshipNameCapitalized %>CustomAddSection() -&>
 <&_ if (!fragments.relationship<%- relationship.relationshipNameCapitalized %>CustomAddSection()) { -&>
-    public <%- persistClass %> add<%- relationship.relationshipNameCapitalizedSingular %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
+    public <%- persistClass %> <%- relationship.propertyAdderName %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
         this.<%- relationship.relationshipFieldNamePlural %>.add(<%- relationship.otherEntityName %>);
       <%_ if (relationship.otherRelationship && relationship.relationshipUpdateBackReference) { _%>
         <%_ if (relationship.otherRelationship.collection) { _%>
@@ -305,7 +305,7 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
 
 <&- fragments.relationship<%- relationship.relationshipNameCapitalized %>CustomRemoveSection() -&>
 <&_ if (!fragments.relationship<%- relationship.relationshipNameCapitalized %>CustomRemoveSection()) { -&>
-    public <%- persistClass %> remove<%- relationship.relationshipNameCapitalizedSingular %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
+    public <%- persistClass %> <%- relationship.propertyRemoverName %>(<%- relationship.otherEntity.persistClass %> <%- relationship.otherEntityName %>) {
         this.<%- relationship.relationshipFieldNamePlural %>.remove(<%- relationship.otherEntityName %>);
       <%_ if (relationship.otherRelationship && relationship.relationshipUpdateBackReference) { _%>
         <%_ if (relationship.otherRelationship.collection) { _%>

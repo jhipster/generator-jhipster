@@ -90,7 +90,7 @@ public interface <%- entityClass %>Mapper extends EntityMapper<<%- dtoClass %>, 
     <%_ } _%>
     <%_ if (relationship.collection && fluentMethods) { _%>
       <%_ renMapAnotDto = true; _%>
-    @Mapping(target = "remove<%- relationship.relationshipNameCapitalizedSingular %>", ignore = true)
+    @Mapping(target = "<%- relationship.propertyRemoverName %>", ignore = true)
     <%_ } _%>
   <%_ } _%>
   <%_ if (renMapAnotDto) { _%>
