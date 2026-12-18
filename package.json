@@ -183,7 +183,7 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
     "yaml": "2.9.1",
-    "yeoman-environment": "8.11.0",
+    "yeoman-environment": "8.12.0",
     "yeoman-generator": "10.6.0"
   },
   "devDependencies": {
