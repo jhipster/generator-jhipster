@@ -65,7 +65,7 @@ describe('<%- entityAngularName %> Management Detail Component', () => {
             {
               path: '**',
               loadComponent: () => import('./<%- entityFileName %>-detail').then(m => m.<%- entityAngularName %>Detail),
-              resolve: { <%- entityInstance %>: () => of(<%- testEntity %>) },
+              resolve: { <%- entityTsInstance %>: () => of(<%- testEntity %>) },
             },
           ],
           withComponentInputBinding()
@@ -90,7 +90,7 @@ describe('<%- entityAngularName %> Management Detail Component', () => {
       const instance = await harness.navigateByUrl('/', <%- entityAngularName %>Detail);
 
       // THEN
-      expect(instance.<%- entityInstance %>()).toEqual(expect.objectContaining(<%- testEntity %>));
+      expect(instance.<%- entityTsInstance %>()).toEqual(expect.objectContaining(<%- testEntity %>));
     });
   });
 

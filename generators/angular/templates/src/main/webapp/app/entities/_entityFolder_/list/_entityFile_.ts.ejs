@@ -155,12 +155,12 @@ export class <%- componentName %> {
 
 <%_ } _%>
 <%_ if (paginationInfiniteScroll) { _%>
-    readonly <%- entityInstancePlural %> = linkedSignal<I<%- entityAngularName %>[], I<%- entityAngularName %>[]>({
-      source: () => this.<%- entityInstance %>Service.<%- entityInstancePlural %>(),
-      computation: (<%- entityInstancePlural %>, previous) => this.fillComponentAttributesFromResponseBody([...<%- entityInstancePlural %>], previous?.value ?? []),
+    readonly <%- entityTsInstancePlural %> = linkedSignal<I<%- entityAngularName %>[], I<%- entityAngularName %>[]>({
+      source: () => this.<%- entityTsInstance %>Service.<%- entityTsInstancePlural %>(),
+      computation: (<%- entityTsInstancePlural %>, previous) => this.fillComponentAttributesFromResponseBody([...<%- entityTsInstancePlural %>], previous?.value ?? []),
     });
 <%_ } else { _%>
-    readonly <%- entityInstancePlural %> = linkedSignal(() => this.fillComponentAttributesFromResponseBody([...this.<%- entityInstance %>Service.<%- entityInstancePlural %>()]));
+    readonly <%- entityTsInstancePlural %> = linkedSignal(() => this.fillComponentAttributesFromResponseBody([...this.<%- entityTsInstance %>Service.<%- entityTsInstancePlural %>()]));
 <%_ } _%>
 
     sortState = sortStateSignal({});
@@ -186,9 +186,9 @@ export class <%- componentName %> {
 <%_ if (builtInUserManagement) { _%>
   readonly currentAccount = inject(AccountService).account;
 <%_ } _%>
-  private readonly <%- entityInstance %>Service = inject(<%- entityAngularName %>Service);
+  private readonly <%- entityTsInstance %>Service = inject(<%- entityAngularName %>Service);
   // eslint-disable-next-line @typescript-eslint/member-ordering
-  readonly isLoading = this.<%- entityInstance %>Service.<%- entityInstancePlural %>Resource.isLoading;
+  readonly isLoading = this.<%- entityTsInstance %>Service.<%- entityTsInstancePlural %>Resource.isLoading;
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly activatedRouteState = toSignal(
     combineLatest([this.activatedRoute.queryParamMap, this.activatedRoute.data]).pipe(
@@ -213,7 +213,7 @@ export class <%- componentName %> {
   constructor() {
 <%_ if (!paginationNo) { _%>
     effect(() => {
-      const headers = this.<%- entityInstance %>Service.<%- entityInstancePlural %>Resource.headers();
+      const headers = this.<%- entityTsInstance %>Service.<%- entityTsInstancePlural %>Resource.headers();
       if (headers) {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
@@ -245,12 +245,12 @@ export class <%- componentName %> {
   }
 
 <%_ if (primaryKey) { _%>
-  track<%- primaryKey.nameCapitalized %> = (item: I<%- entityAngularName %>): <%- primaryKey.composite ? 'string' : primaryKey.tsType %> => this.<%- entityInstance %>Service.get<%- entityAngularName %>Identifier(item);
+  track<%- primaryKey.nameCapitalized %> = (item: I<%- entityAngularName %>): <%- primaryKey.composite ? 'string' : primaryKey.tsType %> => this.<%- entityTsInstance %>Service.get<%- entityAngularName %>Identifier(item);
 
 <%_ } _%>
 <%_ if (paginationInfiniteScroll) { _%>
   reset(): void {
-    this.<%- entityInstancePlural %>.set([]);
+    this.<%- entityTsInstancePlural %>.set([]);
     this.links.set({});
   }
 
@@ -295,9 +295,9 @@ export class <%- componentName %> {
 
 <%_ } _%>
 <%_ if (!readOnly) { _%>
-    delete(<%- entityInstance %>: I<%- entityAngularName %>): void {
+    delete(<%- entityTsInstance %>: I<%- entityAngularName %>): void {
       const modalRef = this.modalService.open(<%- entityAngularName %>DeleteDialog, { size: 'lg', backdrop: 'static' });
-      modalRef.componentInstance.<%- entityInstance %> = <%- entityInstance %>;
+      modalRef.componentInstance.<%- entityTsInstance %> = <%- entityTsInstance %>;
       // unsubscribe not needed because closed completes on modal close
       modalRef.closed
         .pipe(
@@ -308,8 +308,8 @@ export class <%- componentName %> {
 
 <%_ } _%>
 <%_ if (builtInUserManagement) { _%>
-    setActive(<%- entityInstance %>: I<%- entityAngularName %>, isActivated: boolean): void {
-      this.<%- entityInstance %>Service.update({ ...<%- entityInstance %>, activated: isActivated }).subscribe(() => this.load());
+    setActive(<%- entityTsInstance %>: I<%- entityAngularName %>, isActivated: boolean): void {
+      this.<%- entityTsInstance %>Service.update({ ...<%- entityTsInstance %>, activated: isActivated }).subscribe(() => this.load());
     }
 
 <%_ } _%>
@@ -359,17 +359,17 @@ export class <%- componentName %> {
 <%_ } _%>
   private fillComponentAttributesFromResponseBody(data: I<%- entityAngularName %>[]<% if (paginationInfiniteScroll) { %>, currentValue: I<%- entityAngularName %>[]<% } %>): I<%- entityAngularName %>[] {
 <%_ if (paginationInfiniteScroll) { _%>
-    const <%- entityInstancePlural %>New = [...currentValue];
+    const <%- entityTsInstancePlural %>New = [...currentValue];
     for (const d of data) {
   <%_ if (primaryKey) { _%>
-      if (!<%- entityInstancePlural %>New.some(op => <%- primaryKey.fields.map(field => `op.${field.fieldName} === d.${field.fieldName}`).join(' && ') %>)) {
+      if (!<%- entityTsInstancePlural %>New.some(op => <%- primaryKey.fields.map(field => `op.${field.fieldName} === d.${field.fieldName}`).join(' && ') %>)) {
   <%_ } _%>
-        <%- entityInstancePlural %>New.push(d);
+        <%- entityTsInstancePlural %>New.push(d);
   <%_ if (primaryKey) { _%>
       }
   <%_ } _%>
     }
-    return <%- entityInstancePlural %>New;
+    return <%- entityTsInstancePlural %>New;
 <%_ } else if (paginationNo) { _%>
     return this.refineData(data);
 <%_ } else { _%>
@@ -426,7 +426,7 @@ export class <%- componentName %> {
       }
 
 <%_ } _%>
-      this.<%- entityInstance %>Service.<%- entityInstancePlural %>Params.set(queryObject);
+      this.<%- entityTsInstance %>Service.<%- entityTsInstancePlural %>Params.set(queryObject);
     }
 
     private handleNavigation(<%- paginationPagination ? 'page: number, ' : '' %>sortState: SortState<%- jpaMetamodelFiltering && paginationPagination ? ', filterOptions?: IFilterOption[]' : '' %><%- searchEngineAny ? ', currentSearch?: string' : '' %>): void {

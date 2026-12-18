@@ -42,18 +42,18 @@ import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %
     ],
 })
 export class <%- entityAngularName %>DeleteDialog {
-    <%- entityInstance %>?: I<%- entityAngularName %>;
+    <%- entityTsInstance %>?: I<%- entityAngularName %>;
 
-    private readonly <%- entityInstance %>Service = inject(<%- entityAngularName %>Service);
+    private readonly <%- entityTsInstance %>Service = inject(<%- entityAngularName %>Service);
     private readonly activeModal = inject(NgbActiveModal);
 
     cancel(): void {
         this.activeModal.dismiss();
     }
 
-<%_ const deleteParam = primaryKey.composite ? entityInstance : primaryKey.name; _%>
+<%_ const deleteParam = primaryKey.composite ? entityTsInstance : primaryKey.name; _%>
     confirmDelete(<%- deleteParam %>: <%- primaryKey.composite ? `${entityAngularName}Key` : tsKeyType %>): void {
-        this.<%- entityInstance %>Service.delete(<%- deleteParam %>).subscribe(() => {
+        this.<%- entityTsInstance %>Service.delete(<%- deleteParam %>).subscribe(() => {
             this.activeModal.close(ITEM_DELETED_EVENT);
         });
     }

@@ -29,7 +29,7 @@ import { lastValueFrom, of, throwError } from 'rxjs';
 
 import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
 
-import <%- entityInstance %>Resolve from './<%- entityFileName %>-routing-resolve.service';
+import <%- entityTsInstance %>Resolve from './<%- entityFileName %>-routing-resolve.service';
 
 describe('<%- entityAngularName %> routing resolve service', () => {
   let mockRouter: Router;
@@ -64,7 +64,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
       // WHEN
       await new Promise<void>(resolve => {
         TestBed.runInInjectionContext(() => {
-          <%- entityInstance %>Resolve(mockActivatedRouteSnapshot).subscribe({
+          <%- entityTsInstance %>Resolve(mockActivatedRouteSnapshot).subscribe({
             next(result) {
               // THEN
               expect(service.find).toHaveBeenCalledWith(<%- tsKey %>);
@@ -84,7 +84,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
       // WHEN
       await new Promise<void>(resolve => {
         TestBed.runInInjectionContext(() => {
-          <%- entityInstance %>Resolve(mockActivatedRouteSnapshot).subscribe({
+          <%- entityTsInstance %>Resolve(mockActivatedRouteSnapshot).subscribe({
             next(result) {
               // THEN
               expect(service.find).not.toHaveBeenCalled();
@@ -103,7 +103,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
 
       // WHEN
       await TestBed.runInInjectionContext(async () => {
-        await expect(lastValueFrom(<%- entityInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
+        await expect(lastValueFrom(<%- entityTsInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
         // THEN
         expect(service.find).toHaveBeenCalledWith(<%- tsKey %>);
         expect(mockRouter.navigate).toHaveBeenCalledWith(['404']);
@@ -119,7 +119,7 @@ describe('<%- entityAngularName %> routing resolve service', () => {
 
       // WHEN
       await TestBed.runInInjectionContext(async () => {
-        await expect(lastValueFrom(<%- entityInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
+        await expect(lastValueFrom(<%- entityTsInstance %>Resolve(mockActivatedRouteSnapshot))).rejects.toThrow('no elements in sequence');
         // THEN
         expect(service.find).toHaveBeenCalledWith(<%- tsKey %>);
         expect(mockRouter.navigate).toHaveBeenCalledWith(['error']);

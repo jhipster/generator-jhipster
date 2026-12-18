@@ -69,11 +69,11 @@ describe('<%- entityAngularName %> Management Update Component', () => {
     let comp: <%- entityAngularName %>Update;
     let fixture: ComponentFixture<<%- entityAngularName %>Update>;
     let activatedRoute: ActivatedRoute;
-    let <%- entityInstance %>FormService: <%- entityAngularName %>FormService;
-    let <%- entityInstance %>Service: <%- entityAngularName %>Service;
+    let <%- entityTsInstance %>FormService: <%- entityAngularName %>FormService;
+    let <%- entityTsInstance %>Service: <%- entityAngularName %>Service;
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions.filter(relationships => relationships[0].otherEntity.entityAngularName !== entityAngularName)) { _%>
   <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
-    let <%- otherEntity.entityInstance %>Service: <%- otherEntity.entityAngularName %>Service;
+    let <%- otherEntity.entityTsInstance %>Service: <%- otherEntity.entityAngularName %>Service;
 <%_ } _%>
 
     beforeEach(() => {
@@ -94,11 +94,11 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
         fixture = TestBed.createComponent(<%- entityAngularName %>Update);
         activatedRoute = TestBed.inject(ActivatedRoute);
-        <%- entityInstance %>FormService = TestBed.inject(<%- entityAngularName %>FormService);
-        <%- entityInstance %>Service = TestBed.inject(<%- entityAngularName %>Service);
+        <%- entityTsInstance %>FormService = TestBed.inject(<%- entityAngularName %>FormService);
+        <%- entityTsInstance %>Service = TestBed.inject(<%- entityAngularName %>Service);
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions.filter(relationships => relationships[0].otherEntity.entityAngularName !== entityAngularName)) { _%>
   <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
-        <%- otherEntity.entityInstance %>Service = TestBed.inject(<%- otherEntity.entityAngularName %>Service);
+        <%- otherEntity.entityTsInstance %>Service = TestBed.inject(<%- otherEntity.entityAngularName %>Service);
 <%_ } _%>
 
         comp = fixture.componentInstance;
@@ -111,81 +111,81 @@ describe('<%- entityAngularName %> Management Update Component', () => {
   <%_ if (relationshipsWithCustomSharedOptions.length > 0) { _%>
     <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
         it('should call <%- otherEntity.entityAngularName %> query and add missing value', () => {
-                const <%- entityInstance %> : I<%- entityAngularName %> = <%- testEntityPrimaryKey1 %>;
+                const <%- entityTsInstance %> : I<%- entityAngularName %> = <%- testEntityPrimaryKey1 %>;
     <%_ for (const relationship of relationshipsWithCustomSharedOptions) { _%>
       <%_ if (relationship.collection) { _%>
                 const <%- relationship.propertyName %> : I<%- otherEntity.entityAngularName %>[] = [<%- otherEntity.tsPrimaryKeySamples[0] %>];
       <%_ } else { _%>
                 const <%- relationship.propertyName %> : I<%- otherEntity.entityAngularName %> = <%- otherEntity.tsPrimaryKeySamples[0] %>;
       <%_ } _%>
-                <%- entityInstance %>.<%- relationship.propertyName %> = <%- relationship.propertyName %>;
+                <%- entityTsInstance %>.<%- relationship.propertyName %> = <%- relationship.propertyName %>;
     <%_ } _%>
 
-                const <%- otherEntity.entityInstance %>Collection: I<%- otherEntity.entityAngularName %>[] = [<%- otherEntity.tsPrimaryKeySamples[0] %>];
-                vi.spyOn(<%- otherEntity.entityInstance %>Service, 'query').mockReturnValue(of(new HttpResponse({ body: <%- otherEntity.entityInstance %>Collection })));
+                const <%- otherEntity.entityTsInstance %>Collection: I<%- otherEntity.entityAngularName %>[] = [<%- otherEntity.tsPrimaryKeySamples[0] %>];
+                vi.spyOn(<%- otherEntity.entityTsInstance %>Service, 'query').mockReturnValue(of(new HttpResponse({ body: <%- otherEntity.entityTsInstance %>Collection })));
                 const additional<%- otherEntity.entityAngularNamePlural %> = [
     <%_ for (const relationship of relationshipsWithCustomSharedOptions) { _%>
                     <%- relationship.collection ? '...' : '' %><%- relationship.propertyName %>,
     <%_ } _%>
                 ];
-                const expectedCollection: I<%- otherEntity.entityAngularName %>[] = [...additional<%- otherEntity.entityAngularNamePlural %>, ...<%- otherEntity.entityInstance %>Collection];
-                vi.spyOn(<%- otherEntity.entityInstance %>Service, 'add<%- otherEntity.entityAngularName %>ToCollectionIfMissing').mockReturnValue(expectedCollection);
+                const expectedCollection: I<%- otherEntity.entityAngularName %>[] = [...additional<%- otherEntity.entityAngularNamePlural %>, ...<%- otherEntity.entityTsInstance %>Collection];
+                vi.spyOn(<%- otherEntity.entityTsInstance %>Service, 'add<%- otherEntity.entityAngularName %>ToCollectionIfMissing').mockReturnValue(expectedCollection);
 
-                activatedRoute.data = of({ <%- entityInstance %> });
+                activatedRoute.data = of({ <%- entityTsInstance %> });
                 comp.ngOnInit();
 
-                expect(<%- otherEntity.entityInstance %>Service.query).toHaveBeenCalled();
-                expect(<%- otherEntity.entityInstance %>Service.add<%- otherEntity.entityAngularName %>ToCollectionIfMissing).toHaveBeenCalledWith(
-                  <%- otherEntity.entityInstance %>Collection,
+                expect(<%- otherEntity.entityTsInstance %>Service.query).toHaveBeenCalled();
+                expect(<%- otherEntity.entityTsInstance %>Service.add<%- otherEntity.entityAngularName %>ToCollectionIfMissing).toHaveBeenCalledWith(
+                  <%- otherEntity.entityTsInstance %>Collection,
                   ...additional<%- otherEntity.entityAngularNamePlural %>.map(i => expect.objectContaining(i) as typeof i)
                 );
-                expect(comp.<%- otherEntity.entityInstancePlural %>SharedCollection()).toEqual(expectedCollection);
+                expect(comp.<%- otherEntity.entityTsInstancePlural %>SharedCollection()).toEqual(expectedCollection);
         });
 
   <%_ } _%>
   <%_ for (const relationship of relationshipsWithCustomUniqueOptions) { _%>
     <%_ const { otherEntity } = relationship; _%>
         it('should call <%- relationship.propertyName %> query and add missing value', () => {
-                const <%- entityInstance %> : I<%- entityAngularName %> = <%- testEntityPrimaryKey1 %>;
+                const <%- entityTsInstance %> : I<%- entityAngularName %> = <%- testEntityPrimaryKey1 %>;
                 const <%- relationship.propertyName %> : I<%- otherEntity.entityAngularName %> = <%- otherEntity.tsPrimaryKeySamples[0] %>;
-                <%- entityInstance %>.<%- relationship.propertyName %> = <%- relationship.propertyName %>;
+                <%- entityTsInstance %>.<%- relationship.propertyName %> = <%- relationship.propertyName %>;
 
                 const <%- relationship.propertyName %>Collection: I<%- otherEntity.entityAngularName %>[] = [<%- otherEntity.tsPrimaryKeySamples[0] %>];
-                vi.spyOn(<%- otherEntity.entityInstance %>Service, 'query').mockReturnValue(of(new HttpResponse({ body: <%- relationship.propertyName %>Collection })));
+                vi.spyOn(<%- otherEntity.entityTsInstance %>Service, 'query').mockReturnValue(of(new HttpResponse({ body: <%- relationship.propertyName %>Collection })));
                 const expectedCollection: I<%- otherEntity.entityAngularName %>[] = [<%- relationship.propertyName %>, ...<%- relationship.propertyName %>Collection];
-                vi.spyOn(<%- otherEntity.entityInstance %>Service, 'add<%- otherEntity.entityAngularName %>ToCollectionIfMissing').mockReturnValue(expectedCollection);
+                vi.spyOn(<%- otherEntity.entityTsInstance %>Service, 'add<%- otherEntity.entityAngularName %>ToCollectionIfMissing').mockReturnValue(expectedCollection);
 
-                activatedRoute.data = of({ <%- entityInstance %> });
+                activatedRoute.data = of({ <%- entityTsInstance %> });
                 comp.ngOnInit();
 
-                expect(<%- otherEntity.entityInstance %>Service.query).toHaveBeenCalled();
-                expect(<%- otherEntity.entityInstance %>Service.add<%- otherEntity.entityAngularName %>ToCollectionIfMissing).toHaveBeenCalledWith(<%- relationship.propertyName %>Collection, <%- relationship.propertyName %>);
+                expect(<%- otherEntity.entityTsInstance %>Service.query).toHaveBeenCalled();
+                expect(<%- otherEntity.entityTsInstance %>Service.add<%- otherEntity.entityAngularName %>ToCollectionIfMissing).toHaveBeenCalledWith(<%- relationship.propertyName %>Collection, <%- relationship.propertyName %>);
                 expect(comp.<%- relationship.relationshipFieldNamePlural %>Collection()).toEqual(expectedCollection);
         });
 
   <%_ } _%>
 <%_ } _%>
         it('should update editForm', () => {
-            const <%- entityInstance %>: I<%- entityAngularName %> = <%- testEntityPrimaryKey1 %>;
+            const <%- entityTsInstance %>: I<%- entityAngularName %> = <%- testEntityPrimaryKey1 %>;
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
   <%_ for (const relationship of relationshipsByEntityNeedingOptions) { _%>
     <%_ const { otherEntity } = relationship; _%>
             const <%- relationship.relationshipName %>: I<%- otherEntity.entityAngularName %> = <%- otherEntity.tsPrimaryKeySamples[0] %>;
-            <%- entityInstance %>.<%- relationship.propertyName %> = <%- relationship.collection ? `[${relationship.relationshipName}]` : relationship.relationshipName %>;
+            <%- entityTsInstance %>.<%- relationship.propertyName %> = <%- relationship.collection ? `[${relationship.relationshipName}]` : relationship.relationshipName %>;
   <%_ } _%>
 <%_ } _%>
 
-            activatedRoute.data = of({ <%- entityInstance %> });
+            activatedRoute.data = of({ <%- entityTsInstance %> });
             comp.ngOnInit();
 
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
   <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.relationshipOneToOne && rel.otherRelationship); _%>
   <%_ for (const relationship of relationshipsByEntityNeedingOptions) { _%>
     <%_ const { otherEntity } = relationship; _%>
-            expect(comp.<% if (relationshipsWithCustomUniqueOptions.includes(relationship)) { %><%- relationship.relationshipFieldNamePlural %><% } else { %><%- otherEntity.entityInstancePlural %>Shared<% } %>Collection()).toContainEqual(<%- relationship.relationshipName %>);
+            expect(comp.<% if (relationshipsWithCustomUniqueOptions.includes(relationship)) { %><%- relationship.relationshipFieldNamePlural %><% } else { %><%- otherEntity.entityTsInstancePlural %>Shared<% } %>Collection()).toContainEqual(<%- relationship.relationshipName %>);
   <%_ } _%>
 <%_ } _%>
-            expect(comp.<%- entityInstance %>).toEqual(<%- entityInstance %>);
+            expect(comp.<%- entityTsInstance %>).toEqual(<%- entityTsInstance %>);
         });
     });
 
@@ -194,7 +194,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         it('should mark the fields of an invalid form instead of saving it', async () => {
             // GIVEN
             vi.spyOn(comp, 'save');
-            activatedRoute.data = of({ <%- entityInstance %>: null });
+            activatedRoute.data = of({ <%- entityTsInstance %>: null });
             comp.ngOnInit();
 
             // WHEN
@@ -212,7 +212,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
             vi.spyOn(comp, 'save').mockResolvedValue(undefined);
   <%_ if (requiredSizedFileFields.length > 0) { _%>
             activatedRoute.data = of({
-                <%- entityInstance %>: {
+                <%- entityTsInstance %>: {
                     ...sampleWithRequiredData,
     <%_ for (const field of requiredSizedFileFields) { _%>
                     <%- field.fieldName %>: btoa('x'.repeat(<%- field.fieldValidationMinBytes ? Math.max(1, Math.trunc(field.fieldValidateRulesMinbytes)) : 1 %>)),
@@ -220,7 +220,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
                 },
             });
   <%_ } else { _%>
-            activatedRoute.data = of({ <%- entityInstance %>: sampleWithRequiredData });
+            activatedRoute.data = of({ <%- entityTsInstance %>: sampleWithRequiredData });
   <%_ } _%>
             comp.ngOnInit();
 
@@ -236,22 +236,22 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         it('should call update service on save for existing entity', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
-            const <%- entityInstance %> = <%- testEntityPrimaryKey0 %>;
-            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- entityInstance %>);
-            vi.spyOn(<%- entityInstance %>Service, 'update').mockReturnValue(saveSubject);
+            const <%- entityTsInstance %> = <%- testEntityPrimaryKey0 %>;
+            vi.spyOn(<%- entityTsInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- entityTsInstance %>);
+            vi.spyOn(<%- entityTsInstance %>Service, 'update').mockReturnValue(saveSubject);
             vi.spyOn(comp, 'previousState');
-            activatedRoute.data = of({ <%- entityInstance %> });
+            activatedRoute.data = of({ <%- entityTsInstance %> });
             comp.ngOnInit();
 
             // WHEN
             comp.save();
-            saveSubject.next(<%- entityInstance %>);
+            saveSubject.next(<%- entityTsInstance %>);
             saveSubject.complete();
 
             // THEN
-            expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled<%- angularFormKeepsEmptyValues ? `With(comp.${entityInstance}Model(), ${entityInstance})` : '()' %>;
+            expect(<%- entityTsInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled<%- angularFormKeepsEmptyValues ? `With(comp.${entityTsInstance}Model(), ${entityTsInstance})` : '()' %>;
             expect(comp.previousState).toHaveBeenCalled();
-            expect(<%- entityInstance %>Service.update).toHaveBeenCalledWith(expect.objectContaining(<%- entityInstance %>));
+            expect(<%- entityTsInstance %>Service.update).toHaveBeenCalledWith(expect.objectContaining(<%- entityTsInstance %>));
         });
 
 <%_ } _%>
@@ -259,42 +259,42 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         it('should call create service on save for new entity', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
-            const <%- entityInstance %> = <%- testEntityPrimaryKey0 %>;
-            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue({ <%- builtInUserManagement ? 'id: null, ' : '' %><%- primaryKey.fields.map(field => `${field.fieldName}: null`).join(', ') %> });
-            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
+            const <%- entityTsInstance %> = <%- testEntityPrimaryKey0 %>;
+            vi.spyOn(<%- entityTsInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue({ <%- builtInUserManagement ? 'id: null, ' : '' %><%- primaryKey.fields.map(field => `${field.fieldName}: null`).join(', ') %> });
+            vi.spyOn(<%- entityTsInstance %>Service, 'create').mockReturnValue(saveSubject);
             vi.spyOn(comp, 'previousState');
-            activatedRoute.data = of({ <%- entityInstance %>: null });
+            activatedRoute.data = of({ <%- entityTsInstance %>: null });
             comp.ngOnInit();
 
             // WHEN
             comp.save();
-            saveSubject.next(<%- entityInstance %>);
+            saveSubject.next(<%- entityTsInstance %>);
             saveSubject.complete();
 
             // THEN
-            expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled();
-            expect(<%- entityInstance %>Service.create).toHaveBeenCalled();
+            expect(<%- entityTsInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled();
+            expect(<%- entityTsInstance %>Service.create).toHaveBeenCalled();
             expect(comp.previousState).toHaveBeenCalled();
         });
 <%_ } else { _%>
         it('should call create service on save for new entity with a user provided id', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
-            const <%- entityInstance %> = <%- testEntityPrimaryKey0 %>;
-            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- entityInstance %>);
-            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
+            const <%- entityTsInstance %> = <%- testEntityPrimaryKey0 %>;
+            vi.spyOn(<%- entityTsInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- entityTsInstance %>);
+            vi.spyOn(<%- entityTsInstance %>Service, 'create').mockReturnValue(saveSubject);
             vi.spyOn(comp, 'previousState');
-            activatedRoute.data = of({ <%- entityInstance %>: null });
+            activatedRoute.data = of({ <%- entityTsInstance %>: null });
             comp.ngOnInit();
 
             // WHEN
             comp.save();
-            saveSubject.next(<%- entityInstance %>);
+            saveSubject.next(<%- entityTsInstance %>);
             saveSubject.complete();
 
             // THEN
-            expect(<%- entityInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled();
-            expect(<%- entityInstance %>Service.create).toHaveBeenCalledWith(expect.objectContaining(<%- entityInstance %>));
+            expect(<%- entityTsInstance %>FormService.get<%- entityAngularName %>).toHaveBeenCalled();
+            expect(<%- entityTsInstance %>Service.create).toHaveBeenCalledWith(expect.objectContaining(<%- entityTsInstance %>));
             expect(comp.previousState).toHaveBeenCalled();
         });
 <%_ } _%>
@@ -303,9 +303,9 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         it('should resolve the submission when the service completes without a value', async () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
-            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- newEntityToCreate %>);
-            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
-            activatedRoute.data = of({ <%- entityInstance %>: null });
+            vi.spyOn(<%- entityTsInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- newEntityToCreate %>);
+            vi.spyOn(<%- entityTsInstance %>Service, 'create').mockReturnValue(saveSubject);
+            activatedRoute.data = of({ <%- entityTsInstance %>: null });
             comp.ngOnInit();
 
             // WHEN
@@ -320,10 +320,10 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         it('should not go back on error', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
-            const <%- entityInstance %> = <%- builtInUserManagement ? testEntityPrimaryKey0.replace('{', '{ id: 123,') : testEntityPrimaryKey0 %>;
-            vi.spyOn(<%- entityInstance %>Service, 'update').mockReturnValue(saveSubject);
+            const <%- entityTsInstance %> = <%- builtInUserManagement ? testEntityPrimaryKey0.replace('{', '{ id: 123,') : testEntityPrimaryKey0 %>;
+            vi.spyOn(<%- entityTsInstance %>Service, 'update').mockReturnValue(saveSubject);
             vi.spyOn(comp, 'previousState');
-            activatedRoute.data = of({ <%- entityInstance %> });
+            activatedRoute.data = of({ <%- entityTsInstance %> });
             comp.ngOnInit();
 
             // WHEN
@@ -331,7 +331,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
             saveSubject.error('This is an error!');
 
             // THEN
-            expect(<%- entityInstance %>Service.update).toHaveBeenCalled();
+            expect(<%- entityTsInstance %>Service.update).toHaveBeenCalled();
             expect(comp.previousState).not.toHaveBeenCalled();
         });
 <%_ } _%>
@@ -342,16 +342,16 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         it('should keep a boolean without value that nobody changed', () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
-            const <%- entityInstance %> = { ...<%- builtInUserManagement ? testEntityPrimaryKey0.replace('{', '{ id: 123,') : testEntityPrimaryKey0 %>, <%- editedBooleans.map(field => `${field.fieldName}: null`).join(', ') %> };
-            vi.spyOn(<%- entityInstance %>Service, 'update').mockReturnValue(saveSubject);
-            activatedRoute.data = of({ <%- entityInstance %> });
+            const <%- entityTsInstance %> = { ...<%- builtInUserManagement ? testEntityPrimaryKey0.replace('{', '{ id: 123,') : testEntityPrimaryKey0 %>, <%- editedBooleans.map(field => `${field.fieldName}: null`).join(', ') %> };
+            vi.spyOn(<%- entityTsInstance %>Service, 'update').mockReturnValue(saveSubject);
+            activatedRoute.data = of({ <%- entityTsInstance %> });
             comp.ngOnInit();
 
             // WHEN
             void comp.save();
 
             // THEN
-            expect(<%- entityInstance %>Service.update).toHaveBeenCalledWith(expect.objectContaining({ <%- editedBooleans.map(field => `${field.fieldName}: null`).join(', ') %> }));
+            expect(<%- entityTsInstance %>Service.update).toHaveBeenCalledWith(expect.objectContaining({ <%- editedBooleans.map(field => `${field.fieldName}: null`).join(', ') %> }));
         });
 <%_ } _%>
 <%_ if (refusedProperty) { _%>
@@ -360,9 +360,9 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         it('should mark the fields the server refused', async () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
-            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- newEntity %>);
-            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
-            activatedRoute.data = of({ <%- entityInstance %>: null });
+            vi.spyOn(<%- entityTsInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- newEntity %>);
+            vi.spyOn(<%- entityTsInstance %>Service, 'create').mockReturnValue(saveSubject);
+            activatedRoute.data = of({ <%- entityTsInstance %>: null });
             comp.ngOnInit();
 
             // WHEN
@@ -391,9 +391,9 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         it('should mark no field for an error without field errors', async () => {
             // GIVEN
             const saveSubject = new Subject<I<%- entityAngularName %>>();
-            vi.spyOn(<%- entityInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- newEntity %>);
-            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
-            activatedRoute.data = of({ <%- entityInstance %>: null });
+            vi.spyOn(<%- entityTsInstance %>FormService, 'get<%- entityAngularName %>').mockReturnValue(<%- newEntity %>);
+            vi.spyOn(<%- entityTsInstance %>Service, 'create').mockReturnValue(saveSubject);
+            activatedRoute.data = of({ <%- entityTsInstance %>: null });
             comp.ngOnInit();
 
             // WHEN
@@ -413,12 +413,12 @@ describe('<%- entityAngularName %> Management Update Component', () => {
   <%_ for (const relationship of trackedRelationships) { _%>
     <%_ const { otherEntity } = relationship[0]; _%>
         describe('compare<%- otherEntity.entityAngularName %>', () => {
-            it('should forward to <%- otherEntity.entityInstance %>Service', () => {
+            it('should forward to <%- otherEntity.entityTsInstance %>Service', () => {
                 const entity = <%- otherEntity.tsPrimaryKeySamples[0] %>;
                 const entity2 = <%- otherEntity.tsPrimaryKeySamples[1] %>;
-                vi.spyOn(<%- otherEntity.entityInstance %>Service, 'compare<%- otherEntity.entityAngularName %>');
+                vi.spyOn(<%- otherEntity.entityTsInstance %>Service, 'compare<%- otherEntity.entityAngularName %>');
                 comp.compare<%- otherEntity.entityAngularName %>(entity, entity2);
-                expect(<%- otherEntity.entityInstance %>Service.compare<%- otherEntity.entityAngularName %>).toHaveBeenCalledWith(entity, entity2);
+                expect(<%- otherEntity.entityTsInstance %>Service.compare<%- otherEntity.entityAngularName %>).toHaveBeenCalledWith(entity, entity2);
             });
         });
 

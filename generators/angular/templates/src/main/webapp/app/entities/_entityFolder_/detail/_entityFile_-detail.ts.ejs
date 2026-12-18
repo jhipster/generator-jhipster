@@ -92,7 +92,7 @@ import { <%- entityAngularName %>DeleteDialog } from '../delete/<%- entityFileNa
     ],
 })
 export class <%- entityAngularName %>Detail {
-    readonly <%- entityInstance %> = input<I<%- entityAngularName %> | null>(null);
+    readonly <%- entityTsInstance %> = input<I<%- entityAngularName %> | null>(null);
 <%_ if (builtInUserManagement) { _%>
     readonly currentAccount = inject(AccountService).account;
 <%_ } _%>
@@ -118,9 +118,9 @@ export class <%- entityAngularName %>Detail {
     }
 
 <%_ if (!readOnly) { _%>
-    delete(<%- entityInstance %>: I<%- entityAngularName %>): void {
+    delete(<%- entityTsInstance %>: I<%- entityAngularName %>): void {
       const modalRef = this.modalService.open(<%- entityAngularName %>DeleteDialog, { size: 'lg', backdrop: 'static' });
-      modalRef.componentInstance.<%- entityInstance %> = <%- entityInstance %>;
+      modalRef.componentInstance.<%- entityTsInstance %> = <%- entityTsInstance %>;
       modalRef.closed
         .pipe(
           filter(reason => reason === ITEM_DELETED_EVENT),

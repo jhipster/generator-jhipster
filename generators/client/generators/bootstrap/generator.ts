@@ -16,7 +16,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { isReservedClientClassName } from '../../../../lib/jhipster/reserved-keywords.ts';
 import { mutateData, mutateDefaults, overrideMutateDataProperty } from '../../../../lib/utils/object.ts';
+import { upperFirstCamelCase } from '../../../../lib/utils/string.ts';
 import { fieldIsEnum } from '../../../base-application/support/field-utils.ts';
 import { mutateApplication } from '../../application.ts';
 import clientCommand from '../../command.ts';
@@ -98,7 +100,24 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
 
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
-      preparing({ application, entityDefaults }) {
+      preparing({ application, entity, entityDefaults, entityName }) {
+        if (
+          !entity.builtIn &&
+          !entity.skipClient &&
+          !entity.entityAngularJSSuffix &&
+          !entity.angularJSSuffix &&
+          isReservedClientClassName(entityName, application.clientFramework)
+        ) {
+          const candidatePrefix = application.jhiPrefix && /^[A-Za-z0-9_-]+$/.test(application.jhiPrefix) ? application.jhiPrefix : '';
+          const candidateSuffix = candidatePrefix ? upperFirstCamelCase(candidatePrefix) : '';
+          entity.angularJSSuffix =
+            (
+              /^[A-Za-z0-9]+$/.test(candidateSuffix) &&
+              !isReservedClientClassName(`${entityName}${candidateSuffix}`, application.clientFramework)
+            ) ?
+              candidatePrefix
+            : 'entity';
+        }
         entityDefaults(mutateEntity, {
           entityPage: ({ microserviceName, entityFileName, adminEntity }) => {
             if (adminEntity && !application.applicationTypeMicroservice) {

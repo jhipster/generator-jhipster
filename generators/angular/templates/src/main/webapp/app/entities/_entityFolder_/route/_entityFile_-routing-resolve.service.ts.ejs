@@ -25,7 +25,7 @@ import { EMPTY, Observable, catchError, of } from 'rxjs';
 import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
 import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
 
-const <%- entityInstance %>Resolve = (route: ActivatedRouteSnapshot): Observable<null | I<%- entityAngularName %>> => {
+const <%- entityTsInstance %>Resolve = (route: ActivatedRouteSnapshot): Observable<null | I<%- entityAngularName %>> => {
 <%_ if (primaryKey.composite) { _%>
   const { <%- primaryKey.fields.map(field => field.fieldName).join(', ') %> } = route.params;
 <%_ } else { _%>
@@ -51,4 +51,4 @@ const <%- entityInstance %>Resolve = (route: ActivatedRouteSnapshot): Observable
   return of(null);
 };
 
-export default <%- entityInstance %>Resolve;
+export default <%- entityTsInstance %>Resolve;

@@ -1009,5 +1009,28 @@ relationship ManyToOne {
 `);
       });
     });
+
+    describe('with client reserved entity names', () => {
+      before(async () => {
+        await helpers
+          .runJDL(
+            `
+application { config { baseName jhipster, clientFramework angular } entities * }
+entity Alert { message String }
+entity Router { name String }
+entity Settings { value String }
+entity Home { title String }
+`,
+          )
+          .withOptions({
+            jsonOnly: true,
+            skipApplication: true,
+          });
+      });
+
+      it('should accept client-framework reserved entity names in JDL', () => {
+        runResult.assertFile(['.jhipster/Alert.json', '.jhipster/Router.json', '.jhipster/Settings.json', '.jhipster/Home.json']);
+      });
+    });
   });
 });

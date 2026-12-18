@@ -52,7 +52,7 @@ import type {
   Options as EntityOptions,
 } from './types.ts';
 
-const { isReservedClassName } = reservedKeywords;
+const { isReserved, isReservedClassName } = reservedKeywords;
 
 export default class EntityGenerator extends BaseApplicationGenerator<EntityEntity, EntityApplication, EntityConfig, EntityOptions> {
   name!: string;
@@ -341,6 +341,9 @@ The entity ${entityName} is being created.
     }
     if (!this.entityData.skipServer && isReservedClassName(entityName)) {
       return 'The entity name cannot contain a Java or JHipster reserved keyword';
+    }
+    if (!this.entityData.skipClient && isReserved(entityName, 'TYPESCRIPT')) {
+      return 'The entity name cannot contain a TypeScript reserved keyword';
     }
     return true;
   }
