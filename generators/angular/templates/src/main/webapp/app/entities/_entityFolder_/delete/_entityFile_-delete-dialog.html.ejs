@@ -16,15 +16,16 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-@if (<%- entityTsInstance %>) {
-<form name="deleteForm" (ngSubmit)="confirmDelete(<%- entityTsInstance %><%- primaryKey.composite ? '' : `.${primaryKey.name}` %>)">
+<%_ const deleteEntityProp = ['cancel', 'confirmDelete'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
+@if (<%- deleteEntityProp %>) {
+<form name="deleteForm" (ngSubmit)="confirmDelete(<%- deleteEntityProp %><%- primaryKey.composite ? '' : `.${primaryKey.name}` %>)">
     <div class="modal-header">
         <h4 class="modal-title" data-cy="<%- entityInstance %>DeleteDialogHeading">__jhiTranslateTag__('entity.delete.title')</h4>
     </div>
 
     <div class="modal-body">
         <<%- jhiPrefixDashed %>-alert-error />
-        <p id="<%- jhiPrefixDashed %>-delete-<%- entityInstance %>-heading">__jhiTranslateTag__('<%- i18nKeyPrefix %>.delete.question', { "id": "<%- primaryKey.fields.map(field => `${entityTsInstance}.${field.fieldName}`).join(" + '/' + ") %>" })</p>
+        <p id="<%- jhiPrefixDashed %>-delete-<%- entityInstance %>-heading">__jhiTranslateTag__('<%- i18nKeyPrefix %>.delete.question', { "id": "<%- primaryKey.fields.map(field => `${deleteEntityProp}.${field.fieldName}`).join(" + '/' + ") %>" })</p>
     </div>
 
     <div class="modal-footer">

@@ -91,8 +91,11 @@ import { <%- entityAngularName %>DeleteDialog } from '../delete/<%- entityFileNa
 <%_ } _%>
     ],
 })
+<%_ const detailInputProp = ['previousState', 'currentAccount', 'modalService', 'router', 'dataUtils', 'byteSize', 'openFile', 'delete'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance;
+    const deleteEntityProp = ['cancel', 'confirmDelete'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance;
+_%>
 export class <%- entityAngularName %>Detail {
-    readonly <%- entityTsInstance %> = input<I<%- entityAngularName %> | null>(null);
+    readonly <%- detailInputProp %> = input<I<%- entityAngularName %> | null>(null);
 <%_ if (builtInUserManagement) { _%>
     readonly currentAccount = inject(AccountService).account;
 <%_ } _%>
@@ -120,7 +123,7 @@ export class <%- entityAngularName %>Detail {
 <%_ if (!readOnly) { _%>
     delete(<%- entityTsInstance %>: I<%- entityAngularName %>): void {
       const modalRef = this.modalService.open(<%- entityAngularName %>DeleteDialog, { size: 'lg', backdrop: 'static' });
-      modalRef.componentInstance.<%- entityTsInstance %> = <%- entityTsInstance %>;
+      modalRef.componentInstance.<%- deleteEntityProp %> = <%- entityTsInstance %>;
       modalRef.closed
         .pipe(
           filter(reason => reason === ITEM_DELETED_EVENT),

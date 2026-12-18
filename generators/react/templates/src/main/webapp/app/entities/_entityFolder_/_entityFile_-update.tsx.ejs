@@ -55,7 +55,7 @@ import { leaveWhenNotFound, mapIdList } from 'app/shared/util/entity-utils';
 <%_ const otherEntityActions = new Set(); _%>
 <%_ for (const otherEntity of otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded)) { _%>
   <%_ otherEntityActions.add({
-        action: `get${otherEntity.entityAngularNamePlural}`,
+        action: otherEntity.builtInUser ? 'getUsers' : `get${otherEntity.entityAngularNamePlural}`,
         instance: otherEntity.entityTsInstancePlural,
         entity: otherEntity.entityAngularName,
         reducer: otherEntity.builtInUser ? `users.${otherEntity.entityInstancePlural}` : `${otherEntity.entityReactState}.entities`,

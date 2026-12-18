@@ -41,7 +41,8 @@ const <%- entityTsInstance %>Route: Routes = [
     path: '<%- primaryKey.fields.map(field => `:${field.fieldName}`).join('/') %>/view',
     loadComponent: () => import('./detail/<%- entityFileName %>-detail').then(m => m.<%- entityAngularName %>Detail),
     resolve: {
-      <%- entityTsInstance %>: <%- entityAngularName %>Resolve
+<%_ const detailInputProp = ['previousState', 'currentAccount', 'modalService', 'router', 'dataUtils', 'byteSize', 'openFile', 'delete'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
+      <%- detailInputProp %>: <%- entityAngularName %>Resolve
     },
 <%_ if (entityAngularReadAuthorities) { _%>
     data: {

@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { isReservedClientClassName } from '../../../../lib/jhipster/reserved-keywords.ts';
+import { isReservedClassName, isReservedClientClassName } from '../../../../lib/jhipster/reserved-keywords.ts';
 import { mutateData, mutateDefaults, overrideMutateDataProperty } from '../../../../lib/utils/object.ts';
 import { upperFirstCamelCase } from '../../../../lib/utils/string.ts';
 import { fieldIsEnum } from '../../../base-application/support/field-utils.ts';
@@ -108,15 +108,36 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
           !entity.angularJSSuffix &&
           isReservedClientClassName(entityName, application.clientFramework)
         ) {
-          const candidatePrefix = application.jhiPrefix && /^[A-Za-z0-9_-]+$/.test(application.jhiPrefix) ? application.jhiPrefix : '';
-          const candidateSuffix = candidatePrefix ? upperFirstCamelCase(candidatePrefix) : '';
-          entity.angularJSSuffix =
-            (
-              /^[A-Za-z0-9]+$/.test(candidateSuffix) &&
-              !isReservedClientClassName(`${entityName}${candidateSuffix}`, application.clientFramework)
-            ) ?
-              candidatePrefix
-            : 'entity';
+          const otherEntityNames = new Set(
+            this.getExistingEntityNames()
+              .filter(name => name.toUpperCase() !== entityName.toUpperCase())
+              .map(name => name.toUpperCase()),
+          );
+          const isSafeSuffix = (candidate: string): boolean => {
+            if (!candidate || !/^[A-Za-z0-9_-]+$/.test(candidate)) {
+              return false;
+            }
+            const suffixPascal = upperFirstCamelCase(candidate);
+            if (!/^[A-Za-z0-9]+$/.test(suffixPascal)) {
+              return false;
+            }
+            const candidateClass = `${entityName}${suffixPascal}`;
+            return (
+              !isReservedClientClassName(candidateClass, application.clientFramework) &&
+              !isReservedClassName(candidateClass) &&
+              !otherEntityNames.has(candidateClass.toUpperCase())
+            );
+          };
+          const candidates = [application.jhiPrefix, 'entity', 'client'].filter((candidate): candidate is string => Boolean(candidate));
+          let resolvedSuffix = candidates.find(isSafeSuffix);
+          if (!resolvedSuffix) {
+            let counter = 2;
+            while (!isSafeSuffix(`entity${counter}`)) {
+              counter++;
+            }
+            resolvedSuffix = `entity${counter}`;
+          }
+          entity.angularJSSuffix = resolvedSuffix;
         }
         entityDefaults(mutateEntity, {
           entityPage: ({ microserviceName, entityFileName, adminEntity }) => {

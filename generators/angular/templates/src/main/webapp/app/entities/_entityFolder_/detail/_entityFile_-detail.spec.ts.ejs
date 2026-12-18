@@ -64,8 +64,9 @@ describe('<%- entityAngularName %> Management Detail Component', () => {
           [
             {
               path: '**',
+<%_ const detailInputProp = ['previousState', 'currentAccount', 'modalService', 'router', 'dataUtils', 'byteSize', 'openFile', 'delete'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
               loadComponent: () => import('./<%- entityFileName %>-detail').then(m => m.<%- entityAngularName %>Detail),
-              resolve: { <%- entityTsInstance %>: () => of(<%- testEntity %>) },
+              resolve: { <%- detailInputProp %>: () => of(<%- testEntity %>) },
             },
           ],
           withComponentInputBinding()
@@ -90,7 +91,7 @@ describe('<%- entityAngularName %> Management Detail Component', () => {
       const instance = await harness.navigateByUrl('/', <%- entityAngularName %>Detail);
 
       // THEN
-      expect(instance.<%- entityTsInstance %>()).toEqual(expect.objectContaining(<%- testEntity %>));
+      expect(instance.<%- detailInputProp %>()).toEqual(expect.objectContaining(<%- testEntity %>));
     });
   });
 
