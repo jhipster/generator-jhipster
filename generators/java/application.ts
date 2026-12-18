@@ -48,6 +48,14 @@ type JavaAddedPropertyProperties = {
    * Name of the Consumer (Setter) method to use to set the property.
    */
   propertyConsumerName?: string;
+  /**
+   * Name of the method that adds an item to a property that is a collection: `addJobs` for a relationship `jobs`.
+   */
+  propertyAdderName?: string;
+  /**
+   * Name of the method that removes an item from a property that is a collection: `removeJobs` for a relationship `jobs`.
+   */
+  propertyRemoverName?: string;
 };
 
 export type JavaAddedFieldProperties = JavaAddedPropertyProperties & {
@@ -157,4 +165,6 @@ export const mutateRelationship = {
   propertyJavaBeanName: ({ propertyName }) => javaBeanCase(propertyName),
   propertyConsumerName: ({ propertyJavaBeanName }) => `set${propertyJavaBeanName}`,
   propertySupplierName: ({ propertyJavaBeanName }) => `get${propertyJavaBeanName}`,
+  propertyAdderName: ({ relationshipNameCapitalized }) => `add${relationshipNameCapitalized}`,
+  propertyRemoverName: ({ relationshipNameCapitalized }) => `remove${relationshipNameCapitalized}`,
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<JavaRelationship>, JavaAddedRelationshipProperties>;

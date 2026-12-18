@@ -1783,7 +1783,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         em.flush();
       <%_ } _%>
       <%_ if (!reactive && (relationship.relationshipManyToMany || relationship.relationshipOneToMany)) { _%>
-        <%- persistInstance %>.add<%- relationship.relationshipNameCapitalized %>(<%- propertyNameSingular %>);
+        <%- persistInstance %>.<%- relationship.propertyAdderName %>(<%- propertyNameSingular %>);
       <%_ } else if (reactive) { _%>
         <%- relationship.otherEntity.primaryKey.type %> <%- propertyNameSingular %>Id = <%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.propertySupplierName %>();
         <%- persistInstance %>.<%- relationship.propertyConsumerName %>Id(<%- propertyNameSingular %>Id);

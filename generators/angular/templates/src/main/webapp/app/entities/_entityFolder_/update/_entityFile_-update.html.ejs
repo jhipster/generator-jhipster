@@ -56,8 +56,8 @@
       <%_ if (!field.collection) { _%>
                         <option value=""></option>
       <%_ } _%>
-                    @for (<%- field.angularFieldNameSingular %> of <%- fieldName %>Values; track $index) {
-                        <option [value]="<%- field.collection ? '$index' : field.angularFieldNameSingular %>">{{ <%- field.angularFieldNameSingular %><%- field.angularFieldClientConstant.angularConstantLabelPipe ? ` | ${field.angularFieldClientConstant.angularConstantLabelPipe.name}` : '' %> }}</option>
+                    @for (<%- field.propertyNameSingular %> of <%- fieldName %>Values; track $index) {
+                        <option [value]="<%- field.collection ? '$index' : field.propertyNameSingular %>">{{ <%- field.propertyNameSingular %><%- field.angularFieldClientConstant.angularConstantLabelPipe ? ` | ${field.angularFieldClientConstant.angularConstantLabelPipe.name}` : '' %> }}</option>
                     }
                     </select>
     <%_ } else if (field.fieldIsEnum) { _%>

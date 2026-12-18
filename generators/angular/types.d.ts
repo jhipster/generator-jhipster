@@ -44,7 +44,7 @@ export type Field = ClientField & {
   fieldValidateRulesPatternAngular?: string;
   /** Client constant backing a `clientConstantsAsValues` field. */
   angularFieldClientConstant?: AngularFieldClientConstant;
-  /** Singular form of the field name, used to name items of collection fields. */
+  /** @deprecated Use `propertyNameSingular` instead. */
   angularFieldNameSingular?: string;
   /**
    * The form shows two values of the field as a single empty one, an unchecked box for null and false, an empty text for null and '':

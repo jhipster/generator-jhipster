@@ -52,6 +52,39 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with relationships', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'Employee',
+            relationships: ['job', 'tasks', 'classes', 'userData', 's'].map(relationshipName => ({
+              relationshipName,
+              otherEntityName: 'employee',
+              relationshipType: 'one-to-many',
+              otherEntityRelationshipName: `${relationshipName}Owner`,
+            })),
+          },
+        ]);
+    });
+
+    it('should name the methods of an item of a collection after the relationship', () => {
+      const names = result
+        .entities!.Employee.relationships!.filter(({ relationshipLeftSide }: any) => relationshipLeftSide)
+        .map(({ propertyAdderName, propertyRemoverName }: any) => [propertyAdderName, propertyRemoverName]);
+      expect(names).toEqual([
+        ['addJob', 'removeJob'],
+        ['addTasks', 'removeTasks'],
+        ['addClasses', 'removeClasses'],
+        ['addUserData', 'removeUserData'],
+        ['addS', 'removeS'],
+      ]);
+    });
+  });
+
   describe('without client', () => {
     before(async () => {
       await helpers.runJHipster(generator).withMockedJHipsterGenerators().withMockedSource().withJHipsterConfig({ clientFramework: 'no' });

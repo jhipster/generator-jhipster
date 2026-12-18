@@ -35,9 +35,9 @@
         <dd>
   <%_ if (field.collection) { _%>
             <ul class="list-unstyled">
-            @for (<%- field.angularFieldNameSingular %> of <%- entityInstance %>Ref.<%- fieldName %>; track $index) {
+            @for (<%- field.propertyNameSingular %> of <%- entityInstance %>Ref.<%- fieldName %>; track $index) {
                 <li>
-                    <span class="badge bg-info">{{ <%- field.angularFieldNameSingular %> }}</span>
+                    <span class="badge bg-info">{{ <%- field.propertyNameSingular %> }}</span>
                 </li>
             }
             </ul>
