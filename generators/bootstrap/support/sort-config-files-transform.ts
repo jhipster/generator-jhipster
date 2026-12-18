@@ -34,7 +34,7 @@ export default function createSortConfigFilesTransform(
     fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>;
   } = {},
 ) {
-  const minimatch = new Minimatch(pattern);
+  const minimatch = new Minimatch(pattern, { dot: true });
   return createFileTransform<MemFsEditorFile>(
     'sort-config-files',
     file => {

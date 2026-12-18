@@ -20,7 +20,7 @@ import { beforeEach, describe, exnode, expect, it } from 'expect-node';
 
 import type { GetWebappTranslationCallback } from '../../client/translation.ts';
 
-import { createTranslationReplacer } from './translate-react.ts';
+import { createTranslationReplacer, isTranslatedReactFile } from './translate-react.ts';
 
 describe('generator - react - transform', () => {
   describe('replaceReactTranslations', () => {
@@ -384,5 +384,17 @@ export default Home;
         });
       });
     });
+  });
+
+  describe('isTranslatedReactFile', () => {
+    for (const folder of ['/home/user/work/app', '/home/user/.work/app']) {
+      it(`should match the files of an application in ${folder}`, () => {
+        expect(isTranslatedReactFile({ path: `${folder}/src/main/webapp/app/app.tsx` } as any)).toBe(true);
+      });
+
+      it(`should not match the other files of an application in ${folder}`, () => {
+        expect(isTranslatedReactFile({ path: `${folder}/src/main/webapp/app/app.ts` } as any)).toBe(false);
+      });
+    }
   });
 });

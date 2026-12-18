@@ -21,7 +21,7 @@ import { inspect } from 'node:util';
 
 import type { GetWebappTranslationCallback } from '../../client/translation.ts';
 
-import { removeDeclarations, replaceTranslations, replaceVueTranslations } from './translate-vue.ts';
+import { isTranslatedVueFile, removeDeclarations, replaceTranslations, replaceVueTranslations } from './translate-vue.ts';
 
 const FULL_BODY = String.raw`
 <span v-html="t$('activate.messages.success')"><strong>Your user account has been activated.</strong> Please </span>
@@ -327,5 +327,17 @@ const message = 'translated entity.validation.required';
 `);
       });
     });
+  });
+
+  describe('isTranslatedVueFile', () => {
+    for (const folder of ['/home/user/work/app', '/home/user/.work/app']) {
+      it(`should match the files of an application in ${folder}`, () => {
+        expect(isTranslatedVueFile({ path: `${folder}/src/main/webapp/app/app.vue` } as any)).toBe(true);
+      });
+
+      it(`should not match the other files of an application in ${folder}`, () => {
+        expect(isTranslatedVueFile({ path: `${folder}/src/main/webapp/app/app.scss` } as any)).toBe(false);
+      });
+    }
   });
 });
