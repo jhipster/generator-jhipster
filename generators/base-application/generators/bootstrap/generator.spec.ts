@@ -145,16 +145,21 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
-  for (const { databaseType, jhipsterVersion, expected } of [
+  for (const { databaseType, jhipsterVersion, jhipsterMigrations, expected } of [
     { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0', expected: { jobs: 'jobses' } },
     { databaseType: 'couchbase', jhipsterVersion: '9.5.0', expected: { jobs: 'jobses', classes: 'classeses' } },
     { databaseType: 'sql', jhipsterVersion: '9.5.0', expected: {} },
     { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.1', expected: {} },
-    // Checkouts from before and from the commit that changed the plural names.
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+git.20261217174918', expected: { jobs: 'jobses' } },
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+git.20261217174919', expected: {} },
-  ] as const) {
-    describe(`with collections of a ${databaseType} application written by ${jhipsterVersion}`, () => {
+    // Checkouts from before the change of the plural names, and with it.
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+git', expected: { jobs: 'jobses' } },
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+git', jhipsterMigrations: ['plural-names'], expected: {} },
+  ] as {
+    databaseType: 'mongodb' | 'couchbase' | 'sql';
+    jhipsterVersion: string;
+    jhipsterMigrations?: string[];
+    expected: Record<string, string>;
+  }[]) {
+    describe(`with collections of a ${databaseType} application written by ${jhipsterVersion}${jhipsterMigrations ? ` with ${jhipsterMigrations}` : ''}`, () => {
       const relationship = { otherEntityName: 'member', otherEntityRelationshipName: 'order', relationshipSide: 'left' };
       const jobs = { ...relationship, relationshipName: 'jobs', relationshipType: 'many-to-many' };
       const generated = [
@@ -194,7 +199,7 @@ describe(`generator - ${generator}`, () => {
             } as any,
           ])
           .doInDir(cwd => {
-            writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion } }));
+            writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion, jhipsterMigrations } }));
             mkdirSync(join(cwd, '.jhipster'), { recursive: true });
             writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: generated }));
           })

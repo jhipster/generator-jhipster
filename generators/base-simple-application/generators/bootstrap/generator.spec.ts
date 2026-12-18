@@ -50,13 +50,20 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
-  describe('with the version stored by a checkout', () => {
+  describe('with the version and the migrations stored by a checkout', () => {
     before(async () => {
-      await helpers.runJHipster(generator).withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+git' }).withSkipWritingPriorities();
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+git', jhipsterMigrations: ['foo'] })
+        .withSkipWritingPriorities();
     });
 
-    it('should not take it as the version of the generated files', () => {
+    it('should not take the version as the one of the generated files', () => {
       expect(result.application).toMatchObject({ jhipsterVersion: 'JHIPSTER_VERSION' });
+    });
+
+    it('should not take the migrations as a property of the application', () => {
+      expect(result.application).not.toHaveProperty('jhipsterMigrations');
     });
   });
 

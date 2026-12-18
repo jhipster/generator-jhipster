@@ -37,7 +37,12 @@ import { isDockerComposeAvailable } from '../docker/support/check-docker.ts';
 import { GENERATOR_JHIPSTER } from '../generator-constants.ts';
 
 import { getBlueprintsResolver } from './internal/index.ts';
-import { getStoredJHipsterVersion, isStoredVersionLessThan } from './internal/stored-version.ts';
+import {
+  type NextVersionMigration,
+  getStoredJHipsterMigrations,
+  getStoredJHipsterVersion,
+  isStoredVersionLessThan,
+} from './internal/stored-version.ts';
 import {
   CONTEXT_DATA_EXISTING_PROJECT,
   CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP,
@@ -168,6 +173,12 @@ export default class BaseGenerator<
       }
       if (!this.fromBlueprint && !this.delegateToBlueprint && storeJHipsterVersion && !this.options.reproducibleTests) {
         this.jhipsterConfig.jhipsterVersion = getStoredJHipsterVersion(this._meta.getPackageVersion?.());
+        const jhipsterMigrations = getStoredJHipsterMigrations();
+        if (jhipsterMigrations) {
+          this.jhipsterConfig.jhipsterMigrations = jhipsterMigrations;
+        } else {
+          delete this.jhipsterConfig.jhipsterMigrations;
+        }
       }
       if ((this.fromBlueprint || !this.delegateToBlueprint) && queueCommandTasks) {
         this._queueCurrentJHipsterCommandTasks();
@@ -259,6 +270,7 @@ export default class BaseGenerator<
     return this.getContextData<Control>('jhipster:control', {
       factory: () => {
         let jhipsterOldVersion: string | null;
+        let jhipsterOldMigrations: string[] | undefined;
         const customizeRemoveFiles: ((file: string) => string | undefined)[] = [];
 
         const collectCleanupFiles = (cleanup: CleanupArgumentType) =>
@@ -289,20 +301,21 @@ export default class BaseGenerator<
             }
           },
           get jhipsterOldVersion(): string | null {
-            jhipsterOldVersion ??=
-              existsSync(generator.config.path) ?
-                (JSON.parse(readFileSync(generator.config.path, 'utf-8'))[GENERATOR_JHIPSTER]?.jhipsterVersion ?? null)
-              : null;
-            return jhipsterOldVersion;
+            if (jhipsterOldVersion == null && existsSync(generator.config.path)) {
+              const storedConfig = JSON.parse(readFileSync(generator.config.path, 'utf-8'))[GENERATOR_JHIPSTER];
+              jhipsterOldVersion = storedConfig?.jhipsterVersion ?? null;
+              jhipsterOldMigrations = storedConfig?.jhipsterMigrations;
+            }
+            return jhipsterOldVersion ?? null;
           },
           /** Whether `docker compose` is installed, see `isDockerComposeAvailable`: detected when read, once for the process. */
           get environmentHasDockerCompose(): boolean {
             return isDockerComposeAvailable();
           },
           customizeRemoveFiles,
-          isJhipsterVersionLessThan(version: string, mergedAt?: string): boolean {
+          isJhipsterVersionLessThan(version: string, migration?: NextVersionMigration): boolean {
             const { jhipsterOldVersion } = this;
-            return jhipsterOldVersion ? isStoredVersionLessThan(jhipsterOldVersion, version, mergedAt) : false;
+            return jhipsterOldVersion ? isStoredVersionLessThan(jhipsterOldVersion, version, migration, jhipsterOldMigrations) : false;
           },
           async removeFiles(assertions: { oldVersion?: string; removedInVersion?: string } | string, ...files: string[]) {
             const versions = typeof assertions === 'string' ? { removedInVersion: undefined, oldVersion: undefined } : assertions;
