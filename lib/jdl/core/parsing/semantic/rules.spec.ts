@@ -42,6 +42,10 @@ const check = (content: string, runtime?: JDLRuntime) =>
     .filter(({ severity }) => severity !== 'info')
     .map(({ severity: _severity, ...diagnostic }) => diagnostic);
 
+/** The errors and the warnings of a jdl, without those about the entities no application lists. */
+const checkListedEntities = (content: string, runtime?: JDLRuntime) =>
+  check(content, runtime).filter(({ ruleId }) => ruleId !== 'entity-without-application');
+
 /** The suggestions about how a jdl is written. */
 const suggest = (content: string) =>
   diagnose(content)
@@ -146,7 +150,9 @@ describe('jdl - semantic rules', () => {
 
   describe('entity-outside-application', () => {
     it("reports an entity of an option that is not in the application's list", () => {
-      expect(check('entity A\nentity B\napplication {\n  config { baseName foo }\n  entities A\n  dto A, B with mapstruct\n}')).toEqual([
+      expect(
+        checkListedEntities('entity A\nentity B\napplication {\n  config { baseName foo }\n  entities A\n  dto A, B with mapstruct\n}'),
+      ).toEqual([
         {
           ruleId: 'entity-outside-application',
           message: "The entity B in the dto option isn't declared in foo's entity list.",
@@ -156,9 +162,9 @@ describe('jdl - semantic rules', () => {
     });
     it('reports it for a unary option and for a use statement, by the option the value belongs to', () => {
       expect(
-        check('entity A\nentity B\napplication {\n  config { baseName foo }\n  entities A\n  readOnly B\n  use serviceClass for B\n}').map(
-          diagnostic => diagnostic.message,
-        ),
+        checkListedEntities(
+          'entity A\nentity B\napplication {\n  config { baseName foo }\n  entities A\n  readOnly B\n  use serviceClass for B\n}',
+        ).map(diagnostic => diagnostic.message),
       ).toEqual([
         "The entity B in the readOnly option isn't declared in foo's entity list.",
         "The entity B in the service option isn't declared in foo's entity list.",
@@ -166,8 +172,39 @@ describe('jdl - semantic rules', () => {
     });
     it('accepts every entity and an excluded one', () => {
       expect(
-        check('entity A\nentity B\napplication {\n  config { baseName foo }\n  entities A\n  dto * with mapstruct except B\n}'),
+        checkListedEntities(
+          'entity A\nentity B\napplication {\n  config { baseName foo }\n  entities A\n  dto * with mapstruct except B\n}',
+        ),
       ).toEqual([]);
+    });
+  });
+
+  describe('entity-without-application', () => {
+    it('warns about an entity that no application lists, at its declaration', () => {
+      expect(
+        diagnose(
+          'application {\n  config { baseName shop }\n  entities Product\n}\nentity Product { name String }\nentity Tag { name String }',
+        ),
+      ).toEqual([
+        {
+          ruleId: 'entity-without-application',
+          severity: 'warning',
+          message:
+            "The entity Tag is not in any application's entity list, so it is not generated. Add it to an application's entities, or use 'entities *'.",
+          at: 'entity Tag { name String }',
+        },
+      ]);
+    });
+    it('accepts an entity listed by another application', () => {
+      expect(
+        check(
+          'application {\n  config { baseName foo }\n  entities A\n}\napplication {\n  config { baseName bar }\n  entities B\n}\nentity A\nentity B',
+        ),
+      ).toEqual([]);
+    });
+    it('accepts every entity, an excluded one and a jdl without application', () => {
+      expect(check('entity A\nentity B\napplication {\n  config { baseName foo }\n  entities * except B\n}')).toEqual([]);
+      expect(check('entity A\nentity B')).toEqual([]);
     });
   });
 
@@ -470,7 +507,9 @@ entity A`),
       expect(check(applications('A, B', 'B'))).toEqual([]);
     });
     it('accepts an entity of no application', () => {
-      expect(check('entity A\nentity B\napplication { config { baseName a } entities A }\nrelationship ManyToOne { A to B }')).toEqual([]);
+      expect(
+        checkListedEntities('entity A\nentity B\napplication { config { baseName a } entities A }\nrelationship ManyToOne { A to B }'),
+      ).toEqual([]);
     });
   });
 

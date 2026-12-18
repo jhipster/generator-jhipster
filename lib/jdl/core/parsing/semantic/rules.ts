@@ -144,6 +144,26 @@ export const entityOutsideApplication: JDLSemanticRule = {
     }),
 };
 
+/**
+ * An entity no application lists is not converted when the jdl declares applications: it would be dropped without
+ * notice. An entity excluded with `except` is left out on purpose.
+ */
+export const entityWithoutApplication: JDLSemanticRule = {
+  id: 'entity-without-application',
+  check: ast => {
+    if (ast.applications.length === 0) return [];
+    const listed = new Set(ast.applications.flatMap(application => application.entities ?? []));
+    const excluded = new Set(ast.applications.flatMap(application => application.entitiesOptions?.excluded ?? []));
+    return ast.entities
+      .filter(entity => !listed.has(entity.name) && !excluded.has(entity.name))
+      .map(entity => ({
+        severity: 'warning' as const,
+        message: `The entity ${entity.name} is not in any application's entity list, so it is not generated. Add it to an application's entities, or use 'entities *'.`,
+        location: entity.location,
+      }));
+  },
+};
+
 export const undeclaredOptionEntity: JDLSemanticRule = {
   id: 'undeclared-option-entity',
   check: (ast, runtime) => {
@@ -547,6 +567,7 @@ export const semanticRules: JDLSemanticRule[] = [
   builtInEntity,
   undeclaredApplicationEntity,
   entityOutsideApplication,
+  entityWithoutApplication,
   undeclaredOptionEntity,
   duplicatedEntity,
   duplicatedEnum,
