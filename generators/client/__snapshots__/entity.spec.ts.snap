@@ -10,6 +10,8 @@ exports[`mutation object test expects mutateEntity to match snapshot 1`] = `
   "entityModelFileName": "clientRootFolder/entity-name-capitalized-entity-angular-js-suffix",
   "entityReactName": "EntityNameCapitalizedEntityAngularJsSuffix",
   "entityStateName": "entity-name-capitalized-entity-angular-js-suffix",
+  "entityTsInstance": "entityNameCapitalizedEntityAngularJsSuffix",
+  "entityTsInstancePlural": "entityNameCapitalizedEntityAngularJsSuffixes",
   "entityTsName": "EntityNameCapitalizedEntityAngularJsSuffix",
   "entityUrl": "entity-name-capitalized-entity-angular-js-suffix",
 }

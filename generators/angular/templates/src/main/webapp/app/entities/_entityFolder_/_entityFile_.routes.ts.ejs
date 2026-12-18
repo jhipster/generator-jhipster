@@ -23,7 +23,7 @@ import { userRouteAccessService } from 'app/core/auth';
 
 import <%- entityAngularName %>Resolve from './route/<%- entityFileName %>-routing-resolve.service';
 
-const <%- entityInstance %>Route: Routes = [
+const <%- entityTsInstance %>Route: Routes = [
   {
     path: '',
     loadComponent: () => import('./list/<%- entityFileName %>').then(m => m.<%- entityAngularName %>),
@@ -41,7 +41,7 @@ const <%- entityInstance %>Route: Routes = [
     path: '<%- primaryKey.fields.map(field => `:${field.fieldName}`).join('/') %>/view',
     loadComponent: () => import('./detail/<%- entityFileName %>-detail').then(m => m.<%- entityAngularName %>Detail),
     resolve: {
-      <%- entityInstance %>: <%- entityAngularName %>Resolve
+      <%- entityTsInstance %>: <%- entityAngularName %>Resolve
     },
 <%_ if (entityAngularReadAuthorities) { _%>
     data: {
@@ -55,7 +55,7 @@ const <%- entityInstance %>Route: Routes = [
     path: 'new',
     loadComponent: () => import('./update/<%- entityFileName %>-update').then(m => m.<%- entityAngularName %>Update),
     resolve: {
-      <%- entityInstance %>: <%- entityAngularName %>Resolve
+      <%- entityTsInstance %>: <%- entityAngularName %>Resolve
     },
   <%_ if (entityAngularAuthorities) { _%>
     data: {
@@ -70,7 +70,7 @@ const <%- entityInstance %>Route: Routes = [
     path: '<%- primaryKey.fields.map(field => `:${field.fieldName}`).join('/') %>/edit',
     loadComponent: () => import('./update/<%- entityFileName %>-update').then(m => m.<%- entityAngularName %>Update),
     resolve: {
-      <%- entityInstance %>: <%- entityAngularName %>Resolve
+      <%- entityTsInstance %>: <%- entityAngularName %>Resolve
     },
   <%_ if (entityAngularAuthorities) { _%>
     data: {
@@ -82,4 +82,4 @@ const <%- entityInstance %>Route: Routes = [
 <%_ } _%>
 ];
 
-export default <%- entityInstance %>Route;
+export default <%- entityTsInstance %>Route;

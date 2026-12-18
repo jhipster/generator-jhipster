@@ -279,5 +279,143 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('reserved client entity names', () => {
+    const runBootstrap = (config: Record<string, unknown>, entities: { name: string; skipClient?: boolean; angularJSSuffix?: string }[]) =>
+      helpers.runJHipster(generator).withJHipsterConfig(config, entities).withMockedGenerators(['jhipster:bootstrap-application']);
+
+    it('should suffix Angular reserved entity names while preserving safe, skipClient, and explicit-suffix names', async () => {
+      await runBootstrap({ clientFramework: 'angular' }, [
+        { name: 'Router' },
+        { name: 'Alert' },
+        { name: 'Modal' },
+        { name: 'Dayjs' },
+        { name: 'DataUtils' },
+        { name: 'BankAccount' },
+        { name: 'Filter', skipClient: true },
+        { name: 'Link', angularJSSuffix: 'custom' },
+      ]);
+
+      expect(runResult.entities?.Router).toMatchObject({
+        angularJSSuffix: 'jhi',
+        entityAngularJSSuffix: '-jhi',
+        entityTsName: 'RouterJhi',
+        entityTsInstance: 'routerJhi',
+        entityFileName: 'router-jhi',
+        entityInstance: 'router',
+      });
+      expect(runResult.entities?.Alert).toMatchObject({
+        angularJSSuffix: 'jhi',
+        entityTsName: 'AlertJhi',
+        entityTsInstance: 'alertJhi',
+        entityFileName: 'alert-jhi',
+        entityInstance: 'alert',
+      });
+      expect(runResult.entities?.Modal).toMatchObject({
+        angularJSSuffix: 'jhi',
+        entityTsName: 'ModalJhi',
+        entityTsInstance: 'modalJhi',
+      });
+      expect(runResult.entities?.Dayjs).toMatchObject({
+        angularJSSuffix: 'jhi',
+        entityTsName: 'DayjsJhi',
+        entityTsInstance: 'dayjsJhi',
+      });
+      expect(runResult.entities?.DataUtils).toMatchObject({
+        angularJSSuffix: 'jhi',
+        entityTsName: 'DataUtilsJhi',
+        entityTsInstance: 'dataUtilsJhi',
+      });
+      expect(runResult.entities?.BankAccount).toMatchObject({
+        entityTsName: 'BankAccount',
+        entityTsInstance: 'bankAccount',
+      });
+      expect(runResult.entities?.BankAccount?.angularJSSuffix).toBeUndefined();
+      expect(runResult.entities?.Filter).toMatchObject({
+        skipClient: true,
+      });
+      expect(runResult.entities?.Filter?.angularJSSuffix).toBeUndefined();
+      expect(runResult.entities?.Link).toMatchObject({
+        angularJSSuffix: 'custom',
+        entityTsName: 'LinkCustom',
+        entityTsInstance: 'linkCustom',
+      });
+    });
+
+    it('should suffix React reserved entity names only for React conflicts', async () => {
+      await runBootstrap({ clientFramework: 'react' }, [
+        { name: 'Route' },
+        { name: 'Settings' },
+        { name: 'Authentication' },
+        { name: 'Router' },
+      ]);
+
+      expect(runResult.entities?.Route).toMatchObject({
+        angularJSSuffix: 'jhi',
+        entityTsName: 'RouteJhi',
+        entityTsInstance: 'routeJhi',
+        entityInstance: 'route',
+      });
+      expect(runResult.entities?.Settings).toMatchObject({
+        angularJSSuffix: 'jhi',
+        entityTsName: 'SettingsJhi',
+        entityTsInstance: 'settingsJhi',
+        entityInstance: 'settings',
+      });
+      expect(runResult.entities?.Authentication).toMatchObject({
+        angularJSSuffix: 'jhi',
+        entityTsName: 'AuthenticationJhi',
+        entityTsInstance: 'authenticationJhi',
+      });
+      expect(runResult.entities?.Router).toMatchObject({
+        entityTsName: 'Router',
+        entityTsInstance: 'router',
+      });
+      expect(runResult.entities?.Router?.angularJSSuffix).toBeUndefined();
+    });
+
+    it('should suffix Vue reserved entity names for route, script-setup, and DOM global conflicts', async () => {
+      await runBootstrap({ clientFramework: 'vue' }, [
+        { name: 'Home' },
+        { name: 'Login' },
+        { name: 'Alert' },
+        { name: 'Entity' },
+        { name: 'Input' },
+      ]);
+
+      for (const name of ['Home', 'Login', 'Alert', 'Entity', 'Input']) {
+        expect(runResult.entities?.[name]).toMatchObject({
+          angularJSSuffix: 'jhi',
+          entityTsName: `${name}Jhi`,
+        });
+      }
+    });
+
+    it('should use custom jhiPrefix when safe, fall back to entity on collision or invalid prefix, and skip clientFramework no', async () => {
+      await runBootstrap({ clientFramework: 'angular', jhiPrefix: 'acme' }, [{ name: 'Alert' }]);
+      expect(runResult.entities?.Alert).toMatchObject({
+        angularJSSuffix: 'acme',
+        entityTsName: 'AlertAcme',
+        entityTsInstance: 'alertAcme',
+      });
+
+      await runBootstrap({ clientFramework: 'angular', jhiPrefix: 'utils' }, [{ name: 'Data' }]);
+      expect(runResult.entities?.Data).toMatchObject({
+        angularJSSuffix: 'entity',
+        entityTsName: 'DataEntity',
+        entityTsInstance: 'dataEntity',
+      });
+
+      await runBootstrap({ clientFramework: 'angular', jhiPrefix: '---' }, [{ name: 'Alert' }]);
+      expect(runResult.entities?.Alert).toMatchObject({
+        angularJSSuffix: 'entity',
+        entityTsName: 'AlertEntity',
+        entityTsInstance: 'alertEntity',
+      });
+
+      await runBootstrap({ clientFramework: 'no' }, [{ name: 'Router' }]);
+      expect(runResult.entities?.Router?.angularJSSuffix).toBeUndefined();
+    });
+  });
+
   testBootstrapEntities(generator);
 });

@@ -112,4 +112,41 @@ describe(`generator - ${generator}`, () => {
       expect((error as Error | undefined)?.message).toBe('Is not possible to override built in User');
     });
   });
+
+  describe('with a client-framework reserved entity name', () => {
+    before(async () => {
+      await helpers
+        .runJHipster('entity')
+        .withJHipsterConfig({})
+        .withJHipsterContextOptions()
+        .withAnswers({ fieldAdd: false, relationshipAdd: false, service: 'no', dto: 'no', pagination: 'no' })
+        .withArguments(['Router'])
+        .withMockedSource();
+    });
+
+    it('should keep unsuffixed Java class name and auto-suffix client files', () => {
+      runResult.assertFile([
+        'src/main/java/com/mycompany/myapp/domain/Router.java',
+        'src/main/webapp/app/entities/router-jhi/list/router-jhi.ts',
+        'src/main/webapp/app/entities/router-jhi/router-jhi.model.ts',
+      ]);
+    });
+  });
+
+  describe('with a TypeScript reserved entity name', () => {
+    it('should reject when client generation is enabled', async () => {
+      const error = await helpers
+        .runJHipster('entity')
+        .withJHipsterConfig({})
+        .withJHipsterContextOptions()
+        .withAnswers({ fieldAdd: false, relationshipAdd: false, service: 'no', dto: 'no', pagination: 'no' })
+        .withArguments(['Export'])
+        .withMockedSource()
+        .then(
+          () => undefined,
+          (err: unknown) => err,
+        );
+      expect((error as Error | undefined)?.message).toContain('reserved');
+    });
+  });
 });

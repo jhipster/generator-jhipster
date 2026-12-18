@@ -19,7 +19,7 @@
 
 import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from '../../lib/utils/object.ts';
 import { normalizePathEnd } from '../../lib/utils/path.ts';
-import { kebabCase, pluralize, upperFirst } from '../../lib/utils/string-utils.ts';
+import { kebabCase, lowerFirst, pluralize, upperFirst } from '../../lib/utils/string-utils.ts';
 import { upperFirstCamelCase } from '../../lib/utils/string.ts';
 import type { Relationship as BaseApplicationRelationship } from '../base-application/types.d.ts';
 import type { Entity as CommonEntity, Field as CommonField, Relationship as CommonRelationship } from '../common/types.ts';
@@ -119,6 +119,8 @@ type ClientAddedEntityProperties = {
   /** Generate only the model at client side for relationships. */
   entityClientModelOnly?: boolean;
   entityTsName: string;
+  entityTsInstance: string;
+  entityTsInstancePlural: string;
   entityAngularName: string;
   entityAngularNamePlural: string;
   entityReactName: string;
@@ -165,6 +167,7 @@ export const mutateEntity = {
     return entityAngularJSSuffix.startsWith('-') || !entityAngularJSSuffix ? entityAngularJSSuffix : `-${entityAngularJSSuffix}`;
   },
   entityTsName: data => upperFirst(data.entityNameCapitalized) + upperFirstCamelCase(data.entityAngularJSSuffix),
+  entityTsInstance: data => (data.entityAngularJSSuffix ? lowerFirst(data.entityTsName) : data.entityInstance),
   entityFileName: data => kebabCase(data.entityNameCapitalized + upperFirst(data.entityAngularJSSuffix)),
   entityFolderName: data => `${normalizePathEnd(data.clientRootFolder)}${data.entityFileName}`,
   entityModelFileName: data => data.entityFolderName,
@@ -173,6 +176,7 @@ export const mutateEntity = {
 
   entityAngularName: data => data.entityTsName,
   entityAngularNamePlural: data => pluralize(data.entityAngularName, { force: true }),
+  entityTsInstancePlural: data => (data.entityAngularJSSuffix ? lowerFirst(data.entityAngularNamePlural) : data.entityInstancePlural),
   entityReactName: data => data.entityTsName,
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Entity>, ClientAddedEntityProperties>;
 

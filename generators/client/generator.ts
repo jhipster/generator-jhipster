@@ -18,6 +18,7 @@
  */
 
 import { clientFrameworkTypes, testFrameworkTypes } from '../../lib/jhipster/index.ts';
+import { isReservedClientClassName } from '../../lib/jhipster/reserved-keywords.ts';
 import { mutateData } from '../../lib/utils/object.ts';
 import { upperFirst } from '../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
@@ -194,9 +195,19 @@ export default class ClientGenerator extends ClientApplicationGenerator {
 
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
-      preparing({ entityName }) {
+      preparing({ application, entity, entityName }) {
         if (isReservedTypescriptKeyword(entityName)) {
           throw new Error(`The entity name "${entityName}" is a reserved TypeScript keyword. It may cause issues in your application.`);
+        }
+        if (
+          !entity.builtIn &&
+          !entity.skipClient &&
+          entity.entityTsName &&
+          isReservedClientClassName(entity.entityTsName, application.clientFramework)
+        ) {
+          this.log.warn(
+            `The entity name "${entity.entityTsName}" is reserved for client framework "${application.clientFramework}" and may cause conflicts in your application.`,
+          );
         }
       },
     });
