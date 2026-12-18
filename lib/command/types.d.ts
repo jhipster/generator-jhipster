@@ -79,26 +79,6 @@ type DerivedPropertiesWithChoice<P extends string, V extends string, C extends s
     Record<`${P}Any`, V extends 'no' ? false : true>
 >;
 
-/**
- * Expands a tuple of choice strings into a discriminated union of `DerivedPropertiesWithChoice` objects,
- * one member per choice value. Useful for exhaustive type narrowing on a derived-property object.
- * @example
- * ```ts
- * type U = InferredDerivedPropertiesUnion<['angular', 'no'], 'clientFramework'>;
- * // equals:
- * type ExplodedConfigChoices =
- *   | { clientFrameworkAngular: true; clientFrameworkNo: false; clientFramework: 'angular'; clientFrameworkAny: true; }
- *   | { clientFrameworkAngular: false; clientFrameworkNo: true; clientFramework: 'no'; clientFrameworkAny: true; }
- * ```
- */
-export type InferredDerivedPropertiesUnion<Choices extends [...string[]], Property extends string> = ValueOf<{
-  [Index in Exclude<keyof Choices, keyof any[]>]: Choices[Index] extends infer Choice ?
-    Choice extends string ?
-      DerivedPropertiesWithChoice<Property, Choice, Choices[number]>
-    : never
-  : never;
-}>;
-
 /** Union of all valid scopes for a command configuration entry. */
 type CommandConfigScope = 'storage' | 'blueprint' | 'generator' | 'context' | 'none';
 

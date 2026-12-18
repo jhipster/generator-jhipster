@@ -27,12 +27,6 @@ export type YoRcJHipsterApplicationConfigValue = {
   microfrontends?: { baseName: string }[];
 };
 
-export type YoRcJHipsterDeploymentConfigValue = {
-  deploymentType?: string;
-  appsFolders?: string[];
-  clusteredDbApps?: string[];
-};
-
 export type YoRcJHipsterContent<Content extends YoRcConfigValue = YoRcConfigValue> = YoRcFileContent<Content, typeof GENERATOR_JHIPSTER>;
 
 export type YoRcJHipsterApplicationContent<Content extends YoRcJHipsterApplicationConfigValue = YoRcJHipsterApplicationConfigValue> =
