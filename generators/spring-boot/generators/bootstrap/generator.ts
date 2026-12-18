@@ -187,7 +187,7 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
               SPRING_COUCHBASE_PASSWORD: 'password',
               SPRING_COUCHBASE_CONNECTION_STRING: `${hostPrefix}couchbase`,
               JHIPSTER_DATABASE_COUCHBASE_BUCKET_NAME: application.baseName,
-              JHIPSTER_SLEEP: '20', // Let database to start
+              JHIPSTER_SLEEP: '20', // Let the database start
             });
           } else if (application.databaseTypeNeo4j) {
             mutateData(environment, {

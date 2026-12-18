@@ -708,7 +708,7 @@ export default class BaseGenerator<
   /**
    * Priority API stub for blueprints.
    *
-   * End priority should be used to say good bye and print instructions.
+   * End priority should be used to say goodbye and print instructions.
    */
   get end() {
     return {};

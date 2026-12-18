@@ -26,11 +26,11 @@ const escapeDoubleQuotes = (text: string): string => {
 };
 
 /**
- * Convert passed block of string to javadoc formatted string.
+ * Convert passed block of string to a Javadoc formatted string.
  *
- * @param text text to convert to javadoc format
+ * @param text text to convert to the Javadoc format
  * @param indentSize indent size (default 0)
- * @returns javadoc formatted string
+ * @returns Javadoc formatted string
  */
 export const formatDocAsJavaDoc = (text: string, indentSize = 0): string => {
   if (indentSize < 0) {

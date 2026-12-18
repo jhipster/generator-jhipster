@@ -58,7 +58,7 @@ describe('generator - Docker Compose', () => {
       await helpers
         .runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE)
         .onGenerator(generator => {
-          // A blueprint, like the NodeJS one, may keep the docker files of its applications in another folder.
+          // A blueprint, like the Node.js one, may keep the docker files of its applications in another folder.
           const { preparingWorkspaces } = generator as any;
           Object.defineProperty(generator, 'preparingWorkspaces', {
             value: {
@@ -170,7 +170,7 @@ describe('generator - Docker Compose', () => {
               scripts: { 'docker:build': 'npm run java:docker' },
             });
           }
-          // A blueprint backend, like the NodeJS one, has no Java build tool.
+          // A blueprint backend, like the Node.js one, has no Java build tool.
           const { preparingWorkspaces } = generator as any;
           Object.defineProperty(generator, 'preparingWorkspaces', {
             value: {
@@ -222,7 +222,7 @@ describe('generator - Docker Compose', () => {
             messages.push(stripVTControlCharacters(String(message)));
             return logMessage(message, ...args);
           };
-          // A blueprint backend, like the NodeJS one, without the docker:build script.
+          // A blueprint backend, like the Node.js one, without the docker:build script.
           generator.fs.writeJSON(resolve(generator.destinationRoot(), '..', '02-mysql', 'package.json'), { scripts: {} });
         })
         .withAnswers({
