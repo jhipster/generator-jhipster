@@ -87,7 +87,13 @@ import type {
   WriteContext,
   WriteFileOptions,
 } from './api.ts';
-import { convertWriteFileSectionsToBlocks, loadConfig, mergeYamlContent, optionsForAnotherProject } from './internal/index.ts';
+import {
+  convertWriteFileSectionsToBlocks,
+  loadConfig,
+  mergeYamlContent,
+  optionsForAnotherProject,
+  yamlMergeFormat,
+} from './internal/index.ts';
 import { createJHipster7Context } from './internal/jhipster7-context.ts';
 import {
   CUSTOM_PRIORITIES,
@@ -134,8 +140,14 @@ const relativeDir = (from: string, to: string) => {
  */
 const templateUtilities = { relativeDir };
 
-/** The format editor of the generators: their EJS templates rendered by `@yeoman/ejs-format`, with their data only. */
-const ejsFormatEditor = { renderEditors: { '*.ejs': createEjsFormat() } };
+/**
+ * The format editor of the generators: their EJS templates rendered by `@yeoman/ejs-format`, with their data only, and a
+ * value merged into a yaml file keeping the rest of it as written.
+ */
+const formatEditor = {
+  renderEditors: { '*.ejs': createEjsFormat() },
+  mergeEditors: { '*.yml': yamlMergeFormat, '*.yaml': yamlMergeFormat },
+};
 
 /**
  * This is the base class for a generator for every generator.
@@ -227,7 +239,7 @@ export default class CoreGenerator<
       // The config of a package installed under an alias, like a blueprint published under a scope, is the one of its alias.
       rootGeneratorNameFromNamespace: true,
       // The EJS templates are rendered by the EJS format: a template reads only its data, the generator is not its context.
-      formatEditor: ejsFormatEditor,
+      formatEditor,
       ...features,
       // Registered by yeoman-generator, after the queues they reference: the ones of a class before the ones of its
       // subclasses, which come in the features, so a subclass priority added before the same queue runs after them, and
