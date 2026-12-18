@@ -44,24 +44,6 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
-  describe('with defaults options', () => {
-    before(async () => {
-      await helpers.runJHipster(generator).withMockedJHipsterGenerators().withMockedSource().withSharedApplication({}).withJHipsterConfig();
-    });
-
-    it('should match files snapshot', () => {
-      expect(result.getStateSnapshot()).toMatchSnapshot();
-    });
-
-    it('should call source snapshot', () => {
-      expect(result.sourceCallsArg).toMatchSnapshot();
-    });
-
-    it('should compose with generators - snapshot', () => {
-      expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
-    });
-  });
-
   describe('with an entity declaring only the authority reading it', () => {
     before(async () => {
       await helpers
@@ -80,6 +62,24 @@ describe(`generator - ${generator}`, () => {
         entitySpringReadPreAuthorize: "hasAnyAuthority('ROLE_VIEWER')",
         entitySpringMockUserAuthorities: '"ROLE_USER", "ROLE_VIEWER"',
       });
+    });
+  });
+
+  describe('with defaults options', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withMockedJHipsterGenerators().withMockedSource().withSharedApplication({}).withJHipsterConfig();
+    });
+
+    it('should match files snapshot', () => {
+      expect(result.getStateSnapshot()).toMatchSnapshot();
+    });
+
+    it('should call source snapshot', () => {
+      expect(result.sourceCallsArg).toMatchSnapshot();
+    });
+
+    it('should compose with generators - snapshot', () => {
+      expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
     });
   });
 

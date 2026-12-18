@@ -165,15 +165,6 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           entityConfig.annotations!.changelogDate = entityConfig.changelogDate;
           delete entityConfig.changelogDate;
         }
-        // Older versions stored the creation of an entity in incremental mode as a flag.
-        if (control.isJhipsterVersionLessThan('9.5.1') && 'incrementalChangelog' in entityConfig) {
-          const { incrementalChangelog } = entityConfig as { incrementalChangelog?: boolean };
-          delete (entityConfig as { incrementalChangelog?: boolean }).incrementalChangelog;
-          const { changelogDate, ...otherAnnotations } = entityConfig.annotations!;
-          if (incrementalChangelog && changelogDate && !otherAnnotations.incrementalChangelogDate) {
-            entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
-          }
-        }
         // Up to the 10.0.0-beta.0 prerelease, an entity declaring no authority required an authenticated user only, which an
         // empty authority keeps: ROLE_USER is the default of the entities created since. The built-in entities keep theirs.
         // Only the versions before 10.0.0-beta.0 are migrated, as main generates that version too, with ROLE_USER, until the
@@ -189,6 +180,15 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           entityConfig.annotations!.entityAuthority === undefined
         ) {
           entityConfig.annotations = { ...entityConfig.annotations, entityAuthority: '' };
+        }
+        // Older versions stored the creation of an entity in incremental mode as a flag.
+        if (control.isJhipsterVersionLessThan('9.5.1') && 'incrementalChangelog' in entityConfig) {
+          const { incrementalChangelog } = entityConfig as { incrementalChangelog?: boolean };
+          delete (entityConfig as { incrementalChangelog?: boolean }).incrementalChangelog;
+          const { changelogDate, ...otherAnnotations } = entityConfig.annotations!;
+          if (incrementalChangelog && changelogDate && !otherAnnotations.incrementalChangelogDate) {
+            entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
+          }
         }
         const namedByOlderPlural = control.isJhipsterVersionLessThan('10.0.0-beta.1');
         if (namedByOlderPlural || hasLegacyBackReferenceNames(control)) {
