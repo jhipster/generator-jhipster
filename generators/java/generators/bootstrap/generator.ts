@@ -139,6 +139,25 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
           });
         entity.relationshipsContainOtherSideIgnore = entity.relationships.some(relationship => relationship.ignoreOtherSideProperty);
       },
+      checkRelationshipMethods({ entity }) {
+        // Two methods of the class with the same name and the same parameter do not compile: `people` and `persons` both add a `person`.
+        const relationshipsByMethod = new Map<string, string>();
+        for (const relationship of entity.relationships) {
+          const { relationshipName, collection, otherEntity } = relationship;
+          const fluentMethods = entity.fluentMethods ? [relationship.relationshipFieldName] : [];
+          const methods = collection ? [relationship.propertyAdderName!, relationship.propertyRemoverName!] : fluentMethods;
+          for (const method of methods) {
+            const signature = `${method}(${otherEntity.name})`;
+            const otherRelationshipName = relationshipsByMethod.get(signature);
+            if (otherRelationshipName) {
+              throw new Error(
+                `The relationships ${otherRelationshipName} and ${relationshipName} of the entity ${entity.name} generate the same method ${method}, rename one of them`,
+              );
+            }
+            relationshipsByMethod.set(signature, relationshipName);
+          }
+        }
+      },
     });
   }
 
