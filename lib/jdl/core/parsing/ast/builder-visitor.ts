@@ -641,7 +641,7 @@ function getOptionFromContext(
   return setKeyLocations(
     {
       optionName: context.option[0].image,
-      ...(value !== undefined ? { optionValue: value } : {}),
+      ...(value === undefined ? {} : { optionValue: value }),
       list: entityList,
       excluded,
     },
