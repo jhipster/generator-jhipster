@@ -117,6 +117,57 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a field of a pattern of two values', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Flag',
+          changelogDate: '20220129025419',
+          fields: [{ fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[01]$' }],
+        },
+      ]);
+    });
+
+    it('should test the resource with the two values of the pattern', () => {
+      const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/FlagResourceIT.java`;
+      runResult.assertFileContent(resourceIT, /DEFAULT_CODE = "[01]";/);
+      runResult.assertFileContent(resourceIT, /UPDATED_CODE = "[01]";/);
+      const content = runResult.getSnapshot()[resourceIT].contents as string;
+      expect(content.match(/DEFAULT_CODE = "(\d)"/)![1]).not.toBe(content.match(/UPDATED_CODE = "(\d)"/)![1]);
+    });
+  });
+
+  describe('with decimal fields of a faker template', () => {
+    const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/DoseResourceIT.java`;
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Dose',
+          changelogDate: '20220129025419',
+          fields: [
+            {
+              fieldName: 'amount',
+              fieldType: 'Double',
+              options: { fakerTemplate: '{{number.float({"min":0.0001,"max":0.001,"fractionDigits":6})}}' },
+            },
+            {
+              fieldName: 'fee',
+              fieldType: 'BigDecimal',
+              options: { fakerTemplate: '{{number.float({"min":0.5,"max":0.99,"fractionDigits":3})}}' },
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should keep the decimals of a Double and the two of the column of a BigDecimal', () => {
+      runResult.assertFileContent(resourceIT, 'DEFAULT_AMOUNT = 0.000679D;');
+      runResult.assertFileContent(resourceIT, 'UPDATED_AMOUNT = 0.000831D;');
+      runResult.assertFileContent(resourceIT, 'DEFAULT_FEE = new BigDecimal("0.75");');
+      runResult.assertFileContent(resourceIT, 'UPDATED_FEE = new BigDecimal("0.76");');
+    });
+  });
+
   describe('with a Double of a range of thousandths of a large number', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
@@ -178,57 +229,6 @@ describe(`generator - ${generator}`, () => {
           .map(field => [field.fieldName, (field as { sbTestSmallerValue?: string }).sbTestSmallerValue]),
       );
       expect(smallerValues).toEqual({ count: '1000000000000005L', weight: '5000000000000.05D', ratio: '0.06D' });
-    });
-  });
-
-  describe('with a field of a pattern of two values', () => {
-    before(async () => {
-      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
-        {
-          name: 'Flag',
-          changelogDate: '20220129025419',
-          fields: [{ fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[01]$' }],
-        },
-      ]);
-    });
-
-    it('should test the resource with the two values of the pattern', () => {
-      const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/FlagResourceIT.java`;
-      runResult.assertFileContent(resourceIT, /DEFAULT_CODE = "[01]";/);
-      runResult.assertFileContent(resourceIT, /UPDATED_CODE = "[01]";/);
-      const content = runResult.getSnapshot()[resourceIT].contents as string;
-      expect(content.match(/DEFAULT_CODE = "(\d)"/)![1]).not.toBe(content.match(/UPDATED_CODE = "(\d)"/)![1]);
-    });
-  });
-
-  describe('with decimal fields of a faker template', () => {
-    const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/DoseResourceIT.java`;
-    before(async () => {
-      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
-        {
-          name: 'Dose',
-          changelogDate: '20220129025419',
-          fields: [
-            {
-              fieldName: 'amount',
-              fieldType: 'Double',
-              options: { fakerTemplate: '{{number.float({"min":0.0001,"max":0.001,"fractionDigits":6})}}' },
-            },
-            {
-              fieldName: 'fee',
-              fieldType: 'BigDecimal',
-              options: { fakerTemplate: '{{number.float({"min":0.5,"max":0.99,"fractionDigits":3})}}' },
-            },
-          ],
-        },
-      ]);
-    });
-
-    it('should keep the decimals of a Double and the two of the column of a BigDecimal', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_AMOUNT = 0.000679D;');
-      runResult.assertFileContent(resourceIT, 'UPDATED_AMOUNT = 0.000831D;');
-      runResult.assertFileContent(resourceIT, 'DEFAULT_FEE = new BigDecimal("0.75");');
-      runResult.assertFileContent(resourceIT, 'UPDATED_FEE = new BigDecimal("0.76");');
     });
   });
 
