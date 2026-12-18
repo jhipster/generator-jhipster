@@ -38,7 +38,7 @@ import dayjs from 'dayjs';
   <%_ if (relationship.otherEntityUser && generateBuiltInUserEntity) { _%>
 import { userServiceKey } from '@/entities/user/user.service';
   <%_ } else if (relationship.otherEntity.entityAngularName !== entityAngularName) { _%>
-import { <%- relationship.otherEntity.entityInstance %>ServiceKey } from '@/entities/<%- relationship.otherEntity.entityClientRootFolder %><%- relationship.otherEntity.entityFolderName %>/<%- relationship.otherEntity.entityFileName %>.service';
+import { <%- relationship.otherEntity.entityTsInstance %>ServiceKey } from '@/entities/<%- relationship.otherEntity.entityClientRootFolder %><%- relationship.otherEntity.entityFolderName %>/<%- relationship.otherEntity.entityFileName %>.service';
   <%_ } _%>
 <%_ } _%>
 import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
@@ -50,7 +50,7 @@ import { DATE_TIME_LONG_FORMAT } from '@/composables/date-format';
 
 import <%- entityAngularName %>Update from './<%- entityFileName %>-update.vue';
 import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
-import <%- entityAngularName %>Service, { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
+import <%- entityAngularName %>Service, { <%- entityTsInstance %>ServiceKey } from './<%- entityFileName %>.service';
 
 
 type <%- entityAngularName %>UpdateComponentType = InstanceType<typeof <%- entityAngularName %>Update>;
@@ -64,18 +64,18 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ go: routerGoMock, replace: routerReplaceMock }),
 }));
 
-const <%- entityInstance %>Sample: I<%- entityAngularName %> = { ...<%- vueTsSampleWithFullData %>, <%- primaryKey.name %>: <%- tsKeyId %> };
+const <%- entityTsInstance %>Sample: I<%- entityAngularName %> = { ...<%- vueTsSampleWithFullData %>, <%- primaryKey.name %>: <%- tsKeyId %> };
 <%_ for (const [{ otherEntity }] of allRelationshipsThatNeedSelectOptions) { _%>
-const <%- otherEntity.entityInstance %>Option = { <%- otherEntity.primaryKey.name %>: <%- otherEntity.primaryKey.tsSampleValues[0] %> };
+const <%- otherEntity.entityTsInstance %>Option = { <%- otherEntity.primaryKey.name %>: <%- otherEntity.primaryKey.tsSampleValues[0] %> };
 <%_ } _%>
 <%_ if (allRelationshipsThatNeedSelectOptions.length > 0) { _%>
-const <%- entityInstance %>SampleWithRelationships = {
-  ...<%- entityInstance %>Sample,
+const <%- entityTsInstance %>SampleWithRelationships = {
+  ...<%- entityTsInstance %>Sample,
   <%_ for (const relationship of allRelationshipsThatNeedSelectOptions.flat()) { _%>
     <%_ if (relationship.collection) { _%>
-  <%- relationship.relationshipFieldNamePlural %>: [<%- relationship.otherEntity.entityInstance %>Option<%- relationship.relationshipSerializePrimaryKeyOnly ? `.${relationship.otherEntity.primaryKey.name}` : '' %>],
+  <%- relationship.relationshipFieldNamePlural %>: [<%- relationship.otherEntity.entityTsInstance %>Option<%- relationship.relationshipSerializePrimaryKeyOnly ? `.${relationship.otherEntity.primaryKey.name}` : '' %>],
     <%_ } else { _%>
-  <%- relationship.relationshipFieldName %>: <%- relationship.otherEntity.entityInstance %>Option,
+  <%- relationship.relationshipFieldName %>: <%- relationship.otherEntity.entityTsInstance %>Option,
     <%_ } _%>
   <%_ } _%>
 };
@@ -87,20 +87,20 @@ describe('Component Tests', () => {
 
   describe('<%- entityAngularName %> Management Update Component', () => {
     let comp: <%- entityAngularName %>UpdateComponentType;
-    let <%- entityInstance %>ServiceStub: Record<string, Mock>;
+    let <%- entityTsInstance %>ServiceStub: Record<string, Mock>;
 
     beforeEach(() => {
       route = {};
-      <%- entityInstance %>ServiceStub = {
+      <%- entityTsInstance %>ServiceStub = {
         retrieve: vi.fn(),
         find: vi.fn(),
         update: vi.fn(),
         create: vi.fn(),
       };
 <%_ if (allRelationshipsThatNeedSelectOptions.some(([relationship]) => relationship.otherEntity.entityAngularName === entityAngularName)) { _%>
-      <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ data: [<%- entityInstance %>Option] });
+      <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({ data: [<%- entityTsInstance %>Option] });
 <%_ } else { _%>
-      <%- entityInstance %>ServiceStub.retrieve.mockResolvedValueOnce([]);
+      <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValueOnce([]);
 <%_ } _%>
 
       alertService = new AlertService({
@@ -118,15 +118,15 @@ describe('Component Tests', () => {
         },
         provide: {
           [alertServiceKey as symbol]: alertService,
-          [<%- entityInstance %>ServiceKey as symbol]: () => <%- entityInstance %>ServiceStub,
+          [<%- entityTsInstance %>ServiceKey as symbol]: () => <%- entityTsInstance %>ServiceStub,
 <%_ for (const [relationship] of allRelationshipsThatNeedSelectOptions) { _%>
   <%_ if (relationship.otherEntityUser && generateBuiltInUserEntity) { _%>
           [userServiceKey as symbol]: () => ({
-            retrieve: vi.fn().mockResolvedValue({ data: [<%- relationship.otherEntity.entityInstance %>Option] }),
+            retrieve: vi.fn().mockResolvedValue({ data: [<%- relationship.otherEntity.entityTsInstance %>Option] }),
           }),
   <%_ } else if (relationship.otherEntity.entityAngularName !== entityAngularName) { _%>
-            [<%- relationship.otherEntity.entityInstance %>ServiceKey as symbol]: () => ({
-                retrieve: vi.fn().mockResolvedValue({ data: [<%- relationship.otherEntity.entityInstance %>Option] }),
+            [<%- relationship.otherEntity.entityTsInstance %>ServiceKey as symbol]: () => ({
+                retrieve: vi.fn().mockResolvedValue({ data: [<%- relationship.otherEntity.entityTsInstance %>Option] }),
               }),
   <%_ } _%>
 <%_ } _%>
@@ -164,8 +164,8 @@ describe('Component Tests', () => {
     describe('save', () => {
       it('Should not allow saving while the entity loads', async () => {
         // GIVEN
-        const { promise, resolve } = Promise.withResolvers<typeof <%- entityInstance %>Sample>();
-        <%- entityInstance %>ServiceStub.find.mockReturnValue(promise);
+        const { promise, resolve } = Promise.withResolvers<typeof <%- entityTsInstance %>Sample>();
+        <%- entityTsInstance %>ServiceStub.find.mockReturnValue(promise);
         route = { params: { <%- entityInstance %>Id: '123' } };
 
         // WHEN
@@ -175,7 +175,7 @@ describe('Component Tests', () => {
         expect(wrapper.find('[data-cy="entityCreateSaveButton"]').attributes('disabled')).toBeDefined();
 
         // WHEN
-        resolve(<%- entityInstance %>Sample);
+        resolve(<%- entityTsInstance %>Sample);
         await flushPromises();
 
         // THEN
@@ -186,26 +186,26 @@ describe('Component Tests', () => {
         // GIVEN
 <%_ if (!builtInUserManagement && fields.some(field => field.id && !field.autoGenerate && !field.hidden)) { _%>
         // The primary key is given by the user: the route tells an existing entity.
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
         route = {
           params: {
-            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+            <%- entityInstance %>Id: '' + <%- entityTsInstance %>Sample.<%- primaryKey.name %>,
           },
         };
 <%_ } _%>
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
-        comp.<%- entityInstance %> = <%- entityInstance %>Sample;
+        comp.<%- entityTsInstance %> = <%- entityTsInstance %>Sample;
         // The save is what is tested: the form is taken as valid, whatever the sample.
         vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
-        <%- entityInstance %>ServiceStub.update.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.update.mockResolvedValue(<%- entityTsInstance %>Sample);
 
         // WHEN
         comp.save();
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.update).toHaveBeenCalledWith(<%- entityInstance %>Sample);
+        expect(<%- entityTsInstance %>ServiceStub.update).toHaveBeenCalledWith(<%- entityTsInstance %>Sample);
         expect(comp.isSaving).toEqual(false);
       });
 
@@ -221,8 +221,8 @@ describe('Component Tests', () => {
 
         // THEN
         expect(touch).toHaveBeenCalled();
-        expect(<%- entityInstance %>ServiceStub.create).not.toHaveBeenCalled();
-        expect(<%- entityInstance %>ServiceStub.update).not.toHaveBeenCalled();
+        expect(<%- entityTsInstance %>ServiceStub.create).not.toHaveBeenCalled();
+        expect(<%- entityTsInstance %>ServiceStub.update).not.toHaveBeenCalled();
       });
 
 <%_ // The properties of the form, each one validated, the server can refuse.
@@ -243,11 +243,11 @@ _%>
             data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors: properties.map(field => ({ objectName: '<%- entityInstance %>', field, message: 'is refused' })) },
           },
         };
-        <%- entityInstance %>ServiceStub.create.mockRejectedValue(refused);
-        <%- entityInstance %>ServiceStub.update.mockRejectedValue(refused);
+        <%- entityTsInstance %>ServiceStub.create.mockRejectedValue(refused);
+        <%- entityTsInstance %>ServiceStub.update.mockRejectedValue(refused);
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
-        comp.<%- entityInstance %> = { ...<%- entityInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %> };
+        comp.<%- entityTsInstance %> = { ...<%- entityTsInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %> };
         await comp.$nextTick();
         expect(comp.v$.$invalid).toBe(false);
 
@@ -269,11 +269,11 @@ _%>
             data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors: [{ objectName: '<%- entityInstance %>', field: '<%- validatedProperties[0] %>', message: 'is refused' }] },
           },
         };
-        <%- entityInstance %>ServiceStub.create.mockRejectedValueOnce(refused).mockResolvedValue(<%- entityInstance %>Sample);
-        <%- entityInstance %>ServiceStub.update.mockRejectedValueOnce(refused).mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.create.mockRejectedValueOnce(refused).mockResolvedValue(<%- entityTsInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.update.mockRejectedValueOnce(refused).mockResolvedValue(<%- entityTsInstance %>Sample);
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
-        comp.<%- entityInstance %> = { ...<%- entityInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %> };
+        comp.<%- entityTsInstance %> = { ...<%- entityTsInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %> };
         await comp.save();
         await flushPromises();
         // The message of the server stays until the next save.
@@ -284,7 +284,7 @@ _%>
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.create.mock.calls.length + <%- entityInstance %>ServiceStub.update.mock.calls.length).toBe(2);
+        expect(<%- entityTsInstance %>ServiceStub.create.mock.calls.length + <%- entityTsInstance %>ServiceStub.update.mock.calls.length).toBe(2);
         expect(routerGoMock).toHaveBeenCalledWith(-1);
       });
 
@@ -292,10 +292,10 @@ _%>
       it('Should call create service on save for new entity', async () => {
         // GIVEN
         const entity = {};
-        <%- entityInstance %>ServiceStub.create.mockResolvedValue(entity);
+        <%- entityTsInstance %>ServiceStub.create.mockResolvedValue(entity);
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
-        comp.<%- entityInstance %> = entity;
+        comp.<%- entityTsInstance %> = entity;
         // The save is what is tested: the form is taken as valid, whatever the sample.
         vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
 
@@ -304,7 +304,7 @@ _%>
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.create).toHaveBeenCalledWith(entity);
+        expect(<%- entityTsInstance %>ServiceStub.create).toHaveBeenCalledWith(entity);
         expect(comp.isSaving).toEqual(false);
       });
     });
@@ -312,13 +312,13 @@ _%>
     describe('Before route enter', () => {
       it('Should retrieve data', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue([<%- entityInstance %>Sample]);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue([<%- entityTsInstance %>Sample]);
 
         // WHEN
         route = {
           params: {
-            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+            <%- entityInstance %>Id: '' + <%- entityTsInstance %>Sample.<%- primaryKey.name %>,
           },
         };
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -326,20 +326,20 @@ _%>
         await comp.$nextTick();
 
         // THEN
-        expect(comp.<%- entityInstance %>).toMatchObject(<%- entityInstance %>Sample);
+        expect(comp.<%- entityTsInstance %>).toMatchObject(<%- entityTsInstance %>Sample);
       });
 <%_ const dateTimeField = fields.find(field => !field.id && ['Instant', 'ZonedDateTime'].includes(field.fieldType)); _%>
 <%_ if (dateTimeField) { _%>
 
       it('Should keep the date time of the server', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue({ ...<%- entityInstance %>Sample, <%- dateTimeField.fieldName %>: '2019-10-15T11:42:02Z' });
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue([<%- entityInstance %>Sample]);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue({ ...<%- entityTsInstance %>Sample, <%- dateTimeField.fieldName %>: '2019-10-15T11:42:02Z' });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue([<%- entityTsInstance %>Sample]);
 
         // WHEN
         route = {
           params: {
-            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+            <%- entityInstance %>Id: '' + <%- entityTsInstance %>Sample.<%- primaryKey.name %>,
           },
         };
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -347,7 +347,7 @@ _%>
         await comp.$nextTick();
 
         // THEN
-        expect(comp.<%- entityInstance %>.<%- dateTimeField.fieldName %>).toBe('2019-10-15T11:42:02Z');
+        expect(comp.<%- entityTsInstance %>.<%- dateTimeField.fieldName %>).toBe('2019-10-15T11:42:02Z');
       });
 <%_ } _%>
 
@@ -363,12 +363,12 @@ _%>
           <%- field.propertyName %>: null,
 <%_ } _%>
         };
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(entityWithoutValues);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(entityWithoutValues);
 
         // WHEN
         route = {
           params: {
-            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+            <%- entityInstance %>Id: '' + <%- entityTsInstance %>Sample.<%- primaryKey.name %>,
           },
         };
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -377,14 +377,14 @@ _%>
 
         // THEN
 <%_ if (vueEditableCollections.length > 0) { _%>
-        expect(comp.<%- entityInstance %>).toEqual({
+        expect(comp.<%- entityTsInstance %>).toEqual({
           ...entityWithoutValues,
   <%_ for (const editableCollection of vueEditableCollections) { _%>
           <%- editableCollection.propertyName %>: [],
   <%_ } _%>
         });
 <%_ } else { _%>
-        expect(comp.<%- entityInstance %>).toEqual(entityWithoutValues);
+        expect(comp.<%- entityTsInstance %>).toEqual(entityWithoutValues);
 <%_ } _%>
       });
     });
@@ -395,8 +395,8 @@ _%>
       it('Should clear the image and its content type', async () => {
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
-        comp.<%- entityInstance %>.<%- fieldName %> = 'AAAA';
-        comp.<%- entityInstance %>.<%- contentTypeFieldName %> = 'image/png';
+        comp.<%- entityTsInstance %>.<%- fieldName %> = 'AAAA';
+        comp.<%- entityTsInstance %>.<%- contentTypeFieldName %> = 'image/png';
         await comp.$nextTick();
 
         const input = document.createElement('input');
@@ -406,8 +406,8 @@ _%>
 
         comp.clearInputImage('<%- fieldName %>', '<%- contentTypeFieldName %>', 'file_<%- fieldName %>');
 
-        expect(comp.<%- entityInstance %>.<%- fieldName %>).toBeNull();
-        expect(comp.<%- entityInstance %>.<%- contentTypeFieldName %>).toBeNull();
+        expect(comp.<%- entityTsInstance %>.<%- fieldName %>).toBeNull();
+        expect(comp.<%- entityTsInstance %>.<%- contentTypeFieldName %>).toBeNull();
         expect(input.value).toBe('');
         input.remove();
       });
@@ -416,7 +416,7 @@ _%>
 <%_ } _%>
     describe('Previous state', () => {
       it('Should go previous state', async () => {
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
         await comp.$nextTick();
@@ -457,7 +457,7 @@ _%>
 
         // THEN
   <%_ for (const field of newOptionalBooleans) { _%>
-        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).toBeNull();
+        expect(comp.<%- entityTsInstance %>.<%- field.fieldName %>).toBeNull();
         expect((wrapper.find('[data-cy="<%- field.fieldName %>-null"]').element as HTMLInputElement).checked).toBe(true);
   <%_ } _%>
       });
@@ -468,7 +468,7 @@ _%>
         // GIVEN
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
-        comp.<%- entityInstance %> = { ...<%- entityInstance %>Sample, <%- optionalBooleans.map(field => `${field.fieldName}: true`).join(', ') %> };
+        comp.<%- entityTsInstance %> = { ...<%- entityTsInstance %>Sample, <%- optionalBooleans.map(field => `${field.fieldName}: true`).join(', ') %> };
         await comp.$nextTick();
   <%_ for (const field of optionalBooleans) { _%>
         expect((wrapper.find('[data-cy="<%- field.fieldName %>-true"]').element as HTMLInputElement).checked).toBe(true);
@@ -481,7 +481,7 @@ _%>
 
         // THEN
   <%_ for (const field of optionalBooleans) { _%>
-        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).toBe(false);
+        expect(comp.<%- entityTsInstance %>.<%- field.fieldName %>).toBe(false);
   <%_ } _%>
 
         // WHEN
@@ -491,7 +491,7 @@ _%>
 
         // THEN
   <%_ for (const field of optionalBooleans) { _%>
-        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).toBeNull();
+        expect(comp.<%- entityTsInstance %>.<%- field.fieldName %>).toBeNull();
   <%_ } _%>
       });
 
@@ -572,7 +572,7 @@ _%>
         comp = wrapper.vm;
 
         // WHEN
-        Object.assign(comp.<%- entityInstance %>, {
+        Object.assign(comp.<%- entityTsInstance %>, {
   <%_ for (const field of invalidValueFields) { _%>
           <%- field.fieldName %>: <%- field.vueInvalidValue %>,
   <%_ } _%>
@@ -591,11 +591,11 @@ _%>
       it('Should edit and save the entity from the form', async () => {
         // GIVEN
         // A copy: the inputs change the entity, the sample of the other tests stays as it is.
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue({ ...<%- entityInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %> });
-        <%- entityInstance %>ServiceStub.update.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue({ ...<%- entityTsInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %> });
+        <%- entityTsInstance %>ServiceStub.update.mockResolvedValue(<%- entityTsInstance %>Sample);
         route = {
           params: {
-            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+            <%- entityInstance %>Id: '' + <%- entityTsInstance %>Sample.<%- primaryKey.name %>,
           },
         };
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -620,7 +620,7 @@ _%>
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.update).toHaveBeenCalled();
+        expect(<%- entityTsInstance %>ServiceStub.update).toHaveBeenCalled();
         expect(routerGoMock).toHaveBeenCalledWith(-1);
 <%_ if (fields.some(field => field.blobContentTypeAny)) { _%>
         expect(open).toHaveBeenCalled();
@@ -636,7 +636,7 @@ _%>
         comp = wrapper.vm;
 
         // WHEN
-        comp.<%- entityInstance %>.login = login;
+        comp.<%- entityTsInstance %>.login = login;
         await comp.$nextTick();
 
         // THEN
@@ -649,7 +649,7 @@ _%>
         comp = wrapper.vm;
 
         // WHEN
-        comp.<%- entityInstance %>.login = 'jhi pster';
+        comp.<%- entityTsInstance %>.login = 'jhi pster';
         await comp.$nextTick();
 
         // THEN
@@ -661,7 +661,7 @@ _%>
     describe('Route changes', () => {
       it('Should load again when the id of the route changes', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
         route = reactive({ params: { <%- entityInstance %>Id: '123' } });
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         await flushPromises();
@@ -671,20 +671,20 @@ _%>
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.find.mock.calls.map(([id]) => id)).toEqual(['123', '456']);
-        expect(<%- entityInstance %>ServiceStub.find.mock.calls[0][1].signal.aborted).toBe(true);
+        expect(<%- entityTsInstance %>ServiceStub.find.mock.calls.map(([id]) => id)).toEqual(['123', '456']);
+        expect(<%- entityTsInstance %>ServiceStub.find.mock.calls[0][1].signal.aborted).toBe(true);
 
         // WHEN
         route.params = {};
         await flushPromises();
 
         // THEN
-        expect(wrapper.vm.<%- entityInstance %>.<%- primaryKey.name %>).toBeUndefined();
+        expect(wrapper.vm.<%- entityTsInstance %>.<%- primaryKey.name %>).toBeUndefined();
       });
 
       it('Should leave the fields untouched when the id of the route changes', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
         route = reactive({ params: { <%- entityInstance %>Id: '123' } });
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         await flushPromises();
@@ -709,9 +709,9 @@ _%>
             data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors: [{ objectName: '<%- entityInstance %>', field: '<%- validatedProperties[0] %>', message: 'is refused' }] },
           },
         };
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %>);
-        <%- entityInstance %>ServiceStub.create.mockRejectedValue(refused);
-        <%- entityInstance %>ServiceStub.update.mockRejectedValue(refused);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %><%- allRelationshipsThatNeedSelectOptions.length > 0 ? 'SampleWithRelationships' : 'Sample' %>);
+        <%- entityTsInstance %>ServiceStub.create.mockRejectedValue(refused);
+        <%- entityTsInstance %>ServiceStub.update.mockRejectedValue(refused);
         route = reactive({ params: { <%- entityInstance %>Id: '123' } });
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         await flushPromises();
@@ -730,7 +730,7 @@ _%>
 
       it('Should not show the error of an aborted load', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockRejectedValue(new CanceledError());
+        <%- entityTsInstance %>ServiceStub.find.mockRejectedValue(new CanceledError());
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
         route = { params: { <%- entityInstance %>Id: '123' } };
 
@@ -746,9 +746,9 @@ _%>
     describe('Errors and defaults', () => {
       it('Should leave for the page not found when the entity to update does not exist', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 404 } });
+        <%- entityTsInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 404 } });
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
-        route = { params: { <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %> } };
+        route = { params: { <%- entityInstance %>Id: '' + <%- entityTsInstance %>Sample.<%- primaryKey.name %> } };
 
         // WHEN
         shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -761,11 +761,11 @@ _%>
 
       it('Should show the error of a failed load', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 500 } });
+        <%- entityTsInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 500 } });
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
         route = {
           params: {
-            <%- entityInstance %>Id: '' + <%- entityInstance %>Sample.<%- primaryKey.name %>,
+            <%- entityInstance %>Id: '' + <%- entityTsInstance %>Sample.<%- primaryKey.name %>,
           },
         };
 
@@ -779,19 +779,19 @@ _%>
 
       it('Should show the error of a failed save', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.update.mockRejectedValue({ response: { status: 500 } });
-        <%- entityInstance %>ServiceStub.create.mockRejectedValue({ response: { status: 500 } });
+        <%- entityTsInstance %>ServiceStub.update.mockRejectedValue({ response: { status: 500 } });
+        <%- entityTsInstance %>ServiceStub.create.mockRejectedValue({ response: { status: 500 } });
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
 
         // WHEN
-        comp.<%- entityInstance %> = <%- entityInstance %>Sample;
+        comp.<%- entityTsInstance %> = <%- entityTsInstance %>Sample;
         // The save is what is tested: the form is taken as valid, whatever the sample.
         vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
         comp.save();
         await flushPromises();
-        comp.<%- entityInstance %> = {};
+        comp.<%- entityTsInstance %> = {};
         vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
         comp.save();
         await flushPromises();
@@ -805,7 +805,7 @@ _%>
       it('Should show the error of a failed load of the relationships', async () => {
         // GIVEN
         const failedRetrieve = () => ({ retrieve: vi.fn().mockRejectedValue({ response: { status: 500 } }) });
-        <%- entityInstance %>ServiceStub.retrieve.mockRejectedValue({ response: { status: 500 } });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockRejectedValue({ response: { status: 500 } });
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
 
         // WHEN
@@ -818,7 +818,7 @@ _%>
     <%_ if (relationship.otherEntityUser && generateBuiltInUserEntity) { _%>
               [userServiceKey as symbol]: failedRetrieve,
     <%_ } else if (relationship.otherEntity.entityAngularName !== entityAngularName) { _%>
-              [<%- relationship.otherEntity.entityInstance %>ServiceKey as symbol]: failedRetrieve,
+              [<%- relationship.otherEntity.entityTsInstance %>ServiceKey as symbol]: failedRetrieve,
     <%_ } _%>
   <%_ } _%>
             },
@@ -841,7 +841,7 @@ _%>
         await flushPromises();
 
         // THEN
-        expect(wrapper.vm.<%- entityInstance %>Service()).toBeInstanceOf(<%- entityAngularName %>Service);
+        expect(wrapper.vm.<%- entityTsInstance %>Service()).toBeInstanceOf(<%- entityAngularName %>Service);
         expect(wrapper.vm.alertService).toBeInstanceOf(AlertService);
         get.mockRestore();
       });

@@ -36,10 +36,10 @@
       </div>
     </div>
 <%_ } _%>
-    <div class="alert alert-warning" v-if="!isFetching && <%- entityInstancePlural %>?.length === 0">
+    <div class="alert alert-warning" v-if="!isFetching && <%- entityTsInstancePlural %>?.length === 0">
       <span>{{ t$('<%- i18nKeyPrefix %>.home.notFound') }}</span>
     </div>
-    <div class="table-responsive" v-if="<%- entityInstancePlural %>?.length > 0">
+    <div class="table-responsive" v-if="<%- entityTsInstancePlural %>?.length > 0">
       <table class="table table-striped" aria-describedby="page-heading">
         <thead>
         <tr>
@@ -65,47 +65,47 @@ _%>
         </tr>
         </thead>
         <tbody>
-        <tr v-for="<%- entityInstance %> in <%- entityInstancePlural %>"
-          :key="<%- entityInstance %>.<%- primaryKey.name %>" data-cy="entityTable">
+        <tr v-for="<%- entityTsInstance %> in <%- entityTsInstancePlural %>"
+          :key="<%- entityTsInstance %>.<%- primaryKey.name %>" data-cy="entityTable">
           <td>
-            <router-link :to="{name: '<%- entityAngularName %>View', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}">{{<%- entityInstance %>.<%- primaryKey.name %>}}</router-link>
+            <router-link :to="{name: '<%- entityAngularName %>View', params: {<%- entityInstance %>Id: <%- entityTsInstance %>.<%- primaryKey.name %>}}">{{<%- entityTsInstance %>.<%- primaryKey.name %>}}</router-link>
           </td>
 <%_ for (field of entityClientListFields) { _%>
   <%_ const { fieldName, fieldType, contentTypeFieldName } = field; _%>
   <%_ if (field.fieldTypeBinary && field.blobContentTypeImage) { _%>
           <td>
-            <a v-if="<%- entityInstance %>.<%- fieldName %>" @click="dataUtils.openFile(<%- entityInstance %>.<%- contentTypeFieldName %>, <%- entityInstance %>.<%- fieldName %>, 'image')">
-              <img :src="'data:' + <%- entityInstance %>.<%- contentTypeFieldName %> + ';base64,' + <%- entityInstance %>.<%- fieldName %>" style="max-height: 30px;" alt="<%- entityInstance %>"/>
+            <a v-if="<%- entityTsInstance %>.<%- fieldName %>" @click="dataUtils.openFile(<%- entityTsInstance %>.<%- contentTypeFieldName %>, <%- entityTsInstance %>.<%- fieldName %>, 'image')">
+              <img :src="'data:' + <%- entityTsInstance %>.<%- contentTypeFieldName %> + ';base64,' + <%- entityTsInstance %>.<%- fieldName %>" style="max-height: 30px;" alt="<%- entityInstance %>"/>
             </a>
-            <span v-if="<%- entityInstance %>.<%- fieldName %>">{{<%- entityInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityInstance %>.<%- fieldName %>)}}</span>
+            <span v-if="<%- entityTsInstance %>.<%- fieldName %>">{{<%- entityTsInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityTsInstance %>.<%- fieldName %>)}}</span>
           </td>
   <%_ } else if (field.fieldTypeBinary && field.blobContentTypeAny) { _%>
           <td>
-            <a v-if="<%- entityInstance %>.<%- fieldName %>" @click="dataUtils.openFile(<%- entityInstance %>.<%- contentTypeFieldName %>, <%- entityInstance %>.<%- fieldName %>)">{{ t$('entity.action.open') }}</a>
-            <span v-if="<%- entityInstance %>.<%- fieldName %>">{{<%- entityInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityInstance %>.<%- fieldName %>)}}</span>
+            <a v-if="<%- entityTsInstance %>.<%- fieldName %>" @click="dataUtils.openFile(<%- entityTsInstance %>.<%- contentTypeFieldName %>, <%- entityTsInstance %>.<%- fieldName %>)">{{ t$('entity.action.open') }}</a>
+            <span v-if="<%- entityTsInstance %>.<%- fieldName %>">{{<%- entityTsInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityTsInstance %>.<%- fieldName %>)}}</span>
           </td>
   <%_ } else if (builtInUserManagement && fieldName === 'activated') { _%>
           <td>
-            <button class="btn btn-danger btn-sm deactivated" @click="setActive(<%- entityInstance %>, true)" v-if="!<%- entityInstance %>.activated">{{ t$('<%- i18nKeyPrefix %>.deactivated') }}</button>
-            <button class="btn btn-success btn-sm" @click="setActive(<%- entityInstance %>, false)" v-else :disabled="username === <%- entityInstance %>.login">{{ t$('<%- i18nKeyPrefix %>.activated') }}</button>
+            <button class="btn btn-danger btn-sm deactivated" @click="setActive(<%- entityTsInstance %>, true)" v-if="!<%- entityTsInstance %>.activated">{{ t$('<%- i18nKeyPrefix %>.deactivated') }}</button>
+            <button class="btn btn-success btn-sm" @click="setActive(<%- entityTsInstance %>, false)" v-else :disabled="username === <%- entityTsInstance %>.login">{{ t$('<%- i18nKeyPrefix %>.activated') }}</button>
           </td>
   <%_ } else if (field.clientConstantsAsValues) { _%>
-          <td>{{ <%- entityInstance %>.<%- fieldName %><%- field.collection ? '?.join(\', \')' : '' %> }}</td>
+          <td>{{ <%- entityTsInstance %>.<%- fieldName %><%- field.collection ? '?.join(\', \')' : '' %> }}</td>
   <%_ } else if (field.fieldIsEnum) { _%>
-          <td><% if (enableTranslation) { %>{{ t$('<%- frontendAppName %>.<%- fieldType %>.' + <%- entityInstance %>.<%- fieldName %>) }}<% } else { %>{{ <%- entityInstance %>.<%- fieldName %> }}<% } %></td>
+          <td><% if (enableTranslation) { %>{{ t$('<%- frontendAppName %>.<%- fieldType %>.' + <%- entityTsInstance %>.<%- fieldName %>) }}<% } else { %>{{ <%- entityTsInstance %>.<%- fieldName %> }}<% } %></td>
   <%_ } else if (field.fieldTypeDuration) { _%>
-          <td>{{dateFormat.formatDuration(<%- entityInstance %>.<%- fieldName %>)}}</td>
+          <td>{{dateFormat.formatDuration(<%- entityTsInstance %>.<%- fieldName %>)}}</td>
   <%_ } else if (field.fieldTypeTimed) { _%>
-          <td>{{dateFormat.formatDateShort(<%- entityInstance %>.<%- fieldName %>) || ''}}</td>
+          <td>{{dateFormat.formatDateShort(<%- entityTsInstance %>.<%- fieldName %>) || ''}}</td>
   <%_ } else { _%>
-          <td>{{<%- entityInstance %>.<%- fieldName %>}}</td>
+          <td>{{<%- entityTsInstance %>.<%- fieldName %>}}</td>
   <%_ } _%>
 <%_ } _%>
 <%_ for (relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
   <%_ const { relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
           <td>
-            <div v-for="<%- propertyNameSingular %> in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>">
+            <div v-for="<%- propertyNameSingular %> in <%- entityTsInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>">
               <span class="badge bg-info">{{ <%- propertyNameSingular %> }}</span>
             </div>
           </td>
@@ -113,20 +113,20 @@ _%>
           <td>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
+            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityTsInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
               {{<%- propertyNameSingular %>.<%- otherEntityField %>}}
             </span>
       <%_ } else { _%>
-            {{<%- `${entityInstance}.${relationshipFieldName}` %> ? <%- `${entityInstance}.${relationshipFieldName}.${otherEntityField}` %> : ''}}
+            {{<%- `${entityTsInstance}.${relationshipFieldName}` %> ? <%- `${entityTsInstance}.${relationshipFieldName}.${otherEntityField}` %> : ''}}
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
+            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityTsInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
               <router-link class="form-control-static" :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${propertyNameSingular}.${otherEntityField}` %>}}</router-link>
             </span>
       <%_ } else { _%>
-            <div v-if="<%- `${entityInstance}.${relationshipFieldName}` %>">
-              <router-link :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- `${entityInstance}.${relationshipFieldName}` %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${entityInstance}.${relationshipFieldName}.${otherEntityField}` %>}}</router-link>
+            <div v-if="<%- `${entityTsInstance}.${relationshipFieldName}` %>">
+              <router-link :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- `${entityTsInstance}.${relationshipFieldName}` %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${entityTsInstance}.${relationshipFieldName}.${otherEntityField}` %>}}</router-link>
             </div>
       <%_ } _%>
     <%_ } _%>
@@ -136,9 +136,9 @@ _%>
           <td class="text-end">
             <div class="btn-group">
 <%_ if (authenticationTypeSession) { _%>
-              <router-link :to="{name: '<%- entityAngularName %>View', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-info btn-sm details" data-cy="entityDetailsButton">
+              <router-link :to="{name: '<%- entityAngularName %>View', params: {<%- entityInstance %>Id: <%- entityTsInstance %>.<%- primaryKey.name %>}}" class="btn btn-info btn-sm details" data-cy="entityDetailsButton">
 <%_ } else { _%>
-              <router-link :to="{name: '<%- entityAngularName %>View', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
+              <router-link :to="{name: '<%- entityAngularName %>View', params: {<%- entityInstance %>Id: <%- entityTsInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
                 <button @click="navigate" class="btn btn-info btn-sm details" data-cy="entityDetailsButton">
 <%_ } _%>
                   <font-awesome-icon icon="eye"></font-awesome-icon>
@@ -149,9 +149,9 @@ _%>
               </router-link>
 <%_ if (!readOnly) { _%>
   <%_ if (authenticationTypeSession) { _%>
-              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
+              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityTsInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } else { _%>
-              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
+              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityTsInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
                 <button @click="navigate" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } _%>
                   <font-awesome-icon icon="pencil"></font-awesome-icon>
@@ -160,11 +160,11 @@ _%>
                 </button>
   <%_ } _%>
               </router-link>
-              <b-button @click="prepareRemove(<%- entityInstance %>)"
+              <b-button @click="prepareRemove(<%- entityTsInstance %>)"
                   variant="danger"
                   size="sm"
   <%_ if (builtInUserManagement) { _%>
-                  :disabled="username === <%- entityInstance %>.login"
+                  :disabled="username === <%- entityTsInstance %>.login"
   <%_ } _%>
                   data-cy="entityDeleteButton">
                 <font-awesome-icon icon="trash"></font-awesome-icon>
@@ -199,7 +199,7 @@ _%>
     </b-modal>
 <%_ } _%>
 <%_ if (!databaseTypeCassandra && paginationPagination) { _%>
-    <div v-show="<%- entityInstancePlural %>?.length > 0">
+    <div v-show="<%- entityTsInstancePlural %>?.length > 0">
       <div class="d-flex justify-content-center">
         <jhi-item-count :page="page" :total="totalItems" :items-per-page="itemsPerPage"></jhi-item-count>
       </div>
@@ -229,7 +229,7 @@ import useDataUtils from '@/composables/data-utils';
 import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
 <%_ } _%>
 
-import <%- entityAngularName %>Service, { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
+import <%- entityAngularName %>Service, { <%- entityTsInstance %>ServiceKey } from './<%- entityFileName %>.service';
 
 defineOptions({ name: '<%- entityAngularName %>' });
 
@@ -242,14 +242,14 @@ const dateFormat = useDateFormat();
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 const dataUtils = useDataUtils();
 <%_ } _%>
-const <%- entityInstance %>Service = inject(<%- entityInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
+const <%- entityTsInstance %>Service = inject(<%- entityTsInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
 const alertService = inject(alertServiceKey, () => useAlertService(), true);
 <%_ if (builtInUserManagement) { _%>
 const { username } = useCurrentAccount();
 <%_ } _%>
 
 <%_ const listProperties = [
-      `items: ${entityInstancePlural}`,
+      `items: ${entityTsInstancePlural}`,
       'isFetching',
       'reload',
       ...searchEngineAny ? ['currentSearch', 'search', 'clear'] : [],
@@ -259,9 +259,9 @@ const { username } = useCurrentAccount();
     ];
 _%>
 const { <%- listProperties.join(', ') %> } = useEntityList({
-  retrieve: query => <%- entityInstance %>Service().retrieve(query),
+  retrieve: query => <%- entityTsInstance %>Service().retrieve(query),
 <%_ if (searchEngineAny) { _%>
-  search: (text, query) => <%- entityInstance %>Service().search(text, query),
+  search: (text, query) => <%- entityTsInstance %>Service().search(text, query),
 <%_ } _%>
 <%_ if (!paginationNo) { _%>
   pagination: '<%- paginationInfiniteScroll ? 'infinite-scroll' : 'pagination' %>',
@@ -273,7 +273,7 @@ const { <%- listProperties.join(', ') %> } = useEntityList({
 const { removeId, removeEntity, prepareRemove, closeDialog, confirmRemove: remove<%- entityAngularName %> } = useEntityRemove({
   alertService,
   getId: (instance: I<%- entityAngularName %>) => instance.<%- primaryKey.name %>!,
-  remove: id => <%- entityInstance %>Service().delete(id),
+  remove: id => <%- entityTsInstance %>Service().delete(id),
   <%_ if (enableTranslation) { _%>
   removedMessage: id => t$('<%- i18nAlertHeaderPrefix %>.deleted', { param: id }).toString(),
   <%_ } else { _%>
@@ -284,9 +284,9 @@ const { removeId, removeEntity, prepareRemove, closeDialog, confirmRemove: remov
 <%_ } _%>
 <%_ if (builtInUserManagement) { _%>
 
-const setActive = async (<%- entityInstance %>: I<%- entityAngularName %>, activated: boolean) => {
+const setActive = async (<%- entityTsInstance %>: I<%- entityAngularName %>, activated: boolean) => {
   try {
-    await <%- entityInstance %>Service().update({ ...<%- entityInstance %>, activated });
+    await <%- entityTsInstance %>Service().update({ ...<%- entityTsInstance %>, activated });
     reload();
   } catch (error) {
     alertService.showHttpError((error as AxiosError).response);
@@ -295,7 +295,7 @@ const setActive = async (<%- entityInstance %>: I<%- entityAngularName %>, activ
 <%_ } _%>
 
 defineExpose({
-  <%- entityInstancePlural %>,
+  <%- entityTsInstancePlural %>,
 <%_ if (searchEngineAny) { _%>
   currentSearch,
 <%_ } _%>

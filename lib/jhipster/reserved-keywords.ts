@@ -20,6 +20,7 @@
 import { angularReservedKeywords } from '../../generators/angular/support/reserved-keywords.ts';
 import { javaReservedKeywords } from '../../generators/java/support/reserved-keywords.ts';
 import { typescriptReservedKeywords } from '../../generators/javascript-simple-application/support/reserved-words.ts';
+import { reactReservedKeywords } from '../../generators/react/support/reserved-keywords.ts';
 import { cassandraReservedKeywords } from '../../generators/spring-boot/generators/data-cassandra/support/reserved-keywords.ts';
 import { couchbaseReservedKeywords } from '../../generators/spring-boot/generators/data-couchbase/support/reserved-keywords.ts';
 import { neo4jReservedKeywords } from '../../generators/spring-boot/generators/data-neo4j/support/reserved-keywords.ts';
@@ -27,16 +28,18 @@ import { mssqlReservedKeywords } from '../../generators/spring-boot/generators/d
 import { mysqlReservedKeywords } from '../../generators/spring-boot/generators/data-relational/support/mysql-reserved-keywords.ts';
 import { oracleReservedKeywords } from '../../generators/spring-boot/generators/data-relational/support/oracle-reserved-keywords.ts';
 import { postgresqlReservedKeywords } from '../../generators/spring-boot/generators/data-relational/support/postgresql-reserved-keywords.ts';
+import { vueReservedKeywords } from '../../generators/vue/support/reserved-keywords.ts';
 
-import applicationOptions from './application-options.ts';
 import JHipsterReservedKeywords from './reserved-keywords/jhipster.ts';
 import PagingReservedKeywords from './reserved-keywords/paging.ts';
 
-const clientFrameworks = applicationOptions.OptionValues[applicationOptions.OptionNames.CLIENT_FRAMEWORK] as Record<string, string>;
+const CLIENT_FRAMEWORK_KEYS = new Set(['ANGULAR', 'REACT', 'VUE']);
 
 const ReservedWords = {
   JHIPSTER: JHipsterReservedKeywords,
   ANGULAR: angularReservedKeywords,
+  REACT: reactReservedKeywords,
+  VUE: vueReservedKeywords,
   JAVA: javaReservedKeywords,
   TYPESCRIPT: typescriptReservedKeywords,
   MYSQL: mysqlReservedKeywords,
@@ -51,17 +54,25 @@ const ReservedWords = {
   NEO4J: neo4jReservedKeywords,
 } satisfies Record<string, readonly string[]>;
 
-export const keywordsForType = (type: string): readonly string[] =>
-  (ReservedWords as Record<string, readonly string[]>)[type.toUpperCase()];
+export const keywordsForType = (type: string): readonly string[] | undefined => {
+  const key = type.toUpperCase();
+  return Object.hasOwn(ReservedWords, key) ? (ReservedWords as Record<string, readonly string[]>)[key] : undefined;
+};
 
 export function isReserved(keyword?: string, type?: string) {
-  return !!keyword && !!type && keywordsForType(type)?.includes(keyword.toUpperCase());
+  return !!keyword && !!type && Boolean(keywordsForType(type)?.includes(keyword.toUpperCase()));
 }
 
 export function isReservedClassName(keyword: string) {
-  return (
-    isReserved(keyword, 'JHIPSTER') || isReserved(keyword, 'ANGULAR') || isReserved(keyword, 'TYPESCRIPT') || isReserved(keyword, 'JAVA')
-  );
+  return isReserved(keyword, 'JHIPSTER') || isReserved(keyword, 'TYPESCRIPT') || isReserved(keyword, 'JAVA');
+}
+
+export function isReservedClientClassName(keyword: string, clientFramework?: string): boolean {
+  if (clientFramework) {
+    const type = clientFramework.toUpperCase();
+    return CLIENT_FRAMEWORK_KEYS.has(type) && isReserved(keyword, type);
+  }
+  return isReserved(keyword, 'ANGULAR') || isReserved(keyword, 'REACT') || isReserved(keyword, 'VUE');
 }
 
 export function isReservedTableName(keyword: string, databaseType: string) {
@@ -74,30 +85,21 @@ export function isReservedPaginationWords(keyword: string) {
   return isReserved(keyword, 'PAGING');
 }
 
-export function isReservedFieldName(keyword: string, clientFramework?: any) {
-  if (clientFramework) {
-    if (clientFramework === clientFrameworks.angular) {
-      // Angular client framework
-      return isReserved(keyword, 'ANGULAR') || isReserved(keyword, 'TYPESCRIPT') || isReserved(keyword, 'JAVA');
-    }
-    if (clientFramework === clientFrameworks.react) {
-      // React client framework
-      return isReserved(keyword, 'TYPESCRIPT') || isReserved(keyword, 'JAVA');
-    }
-  }
-  // If no client framework is selected
-  // for example in JDL, entities can be used with both Angular and React, so both reserved keywords lists should be used
-  return isReserved(keyword, 'ANGULAR') || isReserved(keyword, 'TYPESCRIPT') || isReserved(keyword, 'JAVA');
+export function isReservedFieldName(keyword: string, _clientFramework?: string) {
+  return isReserved(keyword, 'TYPESCRIPT') || isReserved(keyword, 'JAVA');
 }
 
 export default {
   isReserved,
   isReservedClassName,
+  isReservedClientClassName,
   isReservedTableName,
   isReservedFieldName,
   isReservedPaginationWords,
   JHIPSTER: ReservedWords.JHIPSTER,
   ANGULAR: ReservedWords.ANGULAR,
+  REACT: ReservedWords.REACT,
+  VUE: ReservedWords.VUE,
   JAVA: ReservedWords.JAVA,
   TYPESCRIPT: ReservedWords.TYPESCRIPT,
   MYSQL: ReservedWords.MYSQL,

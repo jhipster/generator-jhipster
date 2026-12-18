@@ -18,7 +18,7 @@
 -%>
 <div class="d-flex justify-content-center">
   <div class="col-8">
-  @if (<%- entityInstance %>(); as <%- entityInstance %>Ref) {
+  @if (<%- entityTsInstance %>(); as <%- entityTsInstance %>Ref) {
     <div>
       <h2 data-cy="<%- entityInstance %>DetailsHeading"><span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.detail.title')</span></h2>
 
@@ -35,41 +35,41 @@
         <dd>
   <%_ if (field.collection) { _%>
             <ul class="list-unstyled">
-            @for (<%- field.angularFieldNameSingular %> of <%- entityInstance %>Ref.<%- fieldName %>; track $index) {
+            @for (<%- field.angularFieldNameSingular %> of <%- entityTsInstance %>Ref.<%- fieldName %>; track $index) {
                 <li>
                     <span class="badge bg-info">{{ <%- field.angularFieldNameSingular %> }}</span>
                 </li>
             }
             </ul>
   <%_ } else if (field.clientConstantsAsValues) { _%>
-          {{ <%- entityInstance %>Ref.<%- fieldName %> }}
+          {{ <%- entityTsInstance %>Ref.<%- fieldName %> }}
   <%_ } else if (field.fieldIsEnum) { _%>
           <%# TODO: import enum and use its key as label -%>
-          <span>__jhiTranslateTagEnum__('<%- frontendAppName %>.<%- fieldType %>', { "value": "<%- entityInstance %>Ref.<%- fieldName %> ?? 'null'" })</span>
+          <span>__jhiTranslateTagEnum__('<%- frontendAppName %>.<%- fieldType %>', { "value": "<%- entityTsInstance %>Ref.<%- fieldName %> ?? 'null'" })</span>
   <%_ } else if (field.fieldTypeBinary && (field.blobContentTypeImage || field.blobContentTypeAny)) { _%>
-        @if (<%- entityInstance %>Ref.<%- fieldName %>) {
+        @if (<%- entityTsInstance %>Ref.<%- fieldName %>) {
           <div>
     <%_ if (field.blobContentTypeImage) { _%>
-            <a (click)="openFile(<%- entityInstance %>Ref.<%- fieldName %>, <%- entityInstance %>Ref.<%- contentTypeFieldName %>, 'image')">
-              <img [src]="'data:' + <%- entityInstance %>Ref.<%- contentTypeFieldName %> + ';base64,' + <%- entityInstance %>Ref.<%- fieldName %>" style="max-width: 100%;" alt="<%- entityInstance %>"/>
+            <a (click)="openFile(<%- entityTsInstance %>Ref.<%- fieldName %>, <%- entityTsInstance %>Ref.<%- contentTypeFieldName %>, 'image')">
+              <img [src]="'data:' + <%- entityTsInstance %>Ref.<%- contentTypeFieldName %> + ';base64,' + <%- entityTsInstance %>Ref.<%- fieldName %>" style="max-width: 100%;" alt="<%- entityInstance %>"/>
             </a>
     <%_ } else { _%>
-            <a (click)="openFile(<%- entityInstance %>Ref.<%- fieldName %>, <%- entityInstance %>Ref.<%- contentTypeFieldName %>)">__jhiTranslateTag__('entity.action.open')</a>
+            <a (click)="openFile(<%- entityTsInstance %>Ref.<%- fieldName %>, <%- entityTsInstance %>Ref.<%- contentTypeFieldName %>)">__jhiTranslateTag__('entity.action.open')</a>
     <%_ } _%>
-            {{ <%- entityInstance %>Ref.<%- contentTypeFieldName %> }}, {{ byteSize(<%- entityInstance %>Ref.<%- fieldName %>) }}
+            {{ <%- entityTsInstance %>Ref.<%- contentTypeFieldName %> }}, {{ byteSize(<%- entityTsInstance %>Ref.<%- fieldName %>) }}
           </div>
         }
   <%_ } else if (field.fieldTypeDuration) { _%>
-          <span>{{ <%- entityInstance %>Ref.<%- fieldName %> | duration }} ({{ <%- entityInstance %>Ref.<%- fieldName %> }})</span>
+          <span>{{ <%- entityTsInstance %>Ref.<%- fieldName %> | duration }} ({{ <%- entityTsInstance %>Ref.<%- fieldName %> }})</span>
   <%_ } else if (field.fieldTypeTimed) { _%>
-          <span>{{ <%- entityInstance %>Ref.<%- fieldName %> | formatMediumDatetime }}</span>
+          <span>{{ <%- entityTsInstance %>Ref.<%- fieldName %> | formatMediumDatetime }}</span>
   <%_ } else if (field.fieldTypeLocalDate) { _%>
-          <span>{{ <%- entityInstance %>Ref.<%- fieldName %> | formatMediumDate }}</span>
+          <span>{{ <%- entityTsInstance %>Ref.<%- fieldName %> | formatMediumDate }}</span>
   <%_ } else { _%>
-          <span>{{ <%- entityInstance %>Ref.<%- fieldName %> }}</span>
+          <span>{{ <%- entityTsInstance %>Ref.<%- fieldName %> }}</span>
   <%_ } _%>
   <%_ if (builtInUserManagement && fieldName === 'login') { _%>
-          @if (<%- entityInstance %>Ref.activated) {
+          @if (<%- entityTsInstance %>Ref.activated) {
             <span class="badge bg-success">__jhiTranslateTag__('userManagement.activated')</span>
           } @else {
            <span class="badge bg-danger">__jhiTranslateTag__('userManagement.deactivated')</span>
@@ -84,7 +84,7 @@
         <dt><span>__jhiTranslateTag__('<%- relationship.propertyTranslationKey %>')</span></dt>
         <dd>
             <ul class="list-unstyled">
-            @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationship.propertyName %>; track $index) {
+            @for (<%- propertyNameSingular %> of <%- entityTsInstance %>Ref.<%- relationship.propertyName %>; track $index) {
                 <li>
                     <span class="badge bg-info">{{ <%- propertyNameSingular %> }}</span>
                 </li>
@@ -96,25 +96,25 @@
         <dd>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-        @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index) {
+        @for (<%- propertyNameSingular %> of <%- entityTsInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index) {
           <span>
             {{ <%- propertyNameSingular %>.<%- otherEntityField %> }}{{ $last ? '' : ', ' }}
           </span>
         }
       <%_ } else { _%>
-          <span>{{ <%- entityInstance %>Ref.<%- relationshipFieldName %>?.<%- otherEntityField %> }}</span>
+          <span>{{ <%- entityTsInstance %>Ref.<%- relationshipFieldName %>?.<%- otherEntityField %> }}</span>
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-        @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index) {
+        @for (<%- propertyNameSingular %> of <%- entityTsInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index) {
           <span>
             <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${propertyNameSingular}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- propertyNameSingular %>.<%- otherEntityField %> }}</a>{{ $last ? '' : ', ' }}
           </span>
         }
       <%_ } else { _%>
-        @if (<%- entityInstance %>Ref.<%- relationshipFieldName %>) {
+        @if (<%- entityTsInstance %>Ref.<%- relationshipFieldName %>) {
           <div>
-            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${entityInstance}Ref.${relationshipFieldName}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- entityInstance %>Ref.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
+            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${entityTsInstance}Ref.${relationshipFieldName}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- entityTsInstance %>Ref.<%- relationshipFieldName %>.<%- otherEntityField %> }}</a>
           </div>
         }
       <%_ } _%>
@@ -133,7 +133,7 @@
 <%_ if (!readOnly && updatableEntity) { _%>
 
       <button type="button"
-          [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}Ref.${field.fieldName}`).join(', ') %>, 'edit']"
+          [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityTsInstance}Ref.${field.fieldName}`).join(', ') %>, 'edit']"
           class="btn btn-primary">
         <fa-icon icon="pencil" />&nbsp;<span>__jhiTranslateTag__('entity.action.edit')</span>
       </button>
@@ -141,10 +141,10 @@
 <%_ } _%>
 <%_ if (!readOnly) { _%>
       <button type="button"
-          (click)="delete(<%- entityInstance %>Ref)"
+          (click)="delete(<%- entityTsInstance %>Ref)"
           class="btn btn-danger"
   <%_ if (builtInUserManagement) { _%>
-          [disabled]="!currentAccount() || currentAccount()?.login === <%- entityInstance %>Ref.login"
+          [disabled]="!currentAccount() || currentAccount()?.login === <%- entityTsInstance %>Ref.login"
   <%_ } _%>
           data-cy="entityDeleteButton">
         <fa-icon icon="trash" />&nbsp;<span>__jhiTranslateTag__('entity.action.delete')</span>

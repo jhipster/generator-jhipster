@@ -22,7 +22,7 @@ import chalk from 'chalk';
 import uniq from 'lodash-es/uniq.js';
 
 import { APPLICATION_TYPE_GATEWAY } from '../../lib/core/application-types.ts';
-import { clientFrameworkTypes, databaseTypes, entityOptions, fieldTypes, reservedKeywords, validations } from '../../lib/jhipster/index.ts';
+import { databaseTypes, entityOptions, fieldTypes, reservedKeywords, validations } from '../../lib/jhipster/index.ts';
 import { lowerFirst, snakeCase, upperFirst } from '../../lib/utils/string-utils.ts';
 import { asPromptingTask } from '../base-application/support/task-type-inference.ts';
 import type { Field as BaseApplicationField } from '../base-application/types.ts';
@@ -33,7 +33,6 @@ import { inputIsNumber, inputIsSignedDecimalNumber, inputIsSignedNumber } from '
 const { isReservedPaginationWords, isReservedFieldName, isReservedTableName } = reservedKeywords;
 const { NO: NO_DATABASE, CASSANDRA, SQL } = databaseTypes;
 const { FilteringTypes, MapperTypes, ServiceTypes, PaginationTypes } = entityOptions;
-const { ANGULAR, REACT } = clientFrameworkTypes;
 const { NO: NO_FILTERING, JPA_METAMODEL } = FilteringTypes;
 const { NO: NO_PAGINATION, INFINITE_SCROLL, PAGINATION } = PaginationTypes;
 const { NO: NO_SERVICE, SERVICE_IMPL, SERVICE_CLASS } = ServiceTypes;
@@ -437,11 +436,8 @@ async function askForField(this: EntityGenerator) {
         if (input === 'id' || getFieldNameUnderscored(this.entityConfig.fields).includes(snakeCase(input))) {
           return 'Your field name cannot use an already existing field name';
         }
-        if ((clientFramework === undefined || clientFramework === ANGULAR) && isReservedFieldName(input, ANGULAR)) {
-          return 'Your field name cannot contain a Java or Angular reserved keyword';
-        }
-        if ((clientFramework !== undefined || clientFramework === REACT) && isReservedFieldName(input, REACT)) {
-          return 'Your field name cannot contain a Java or React reserved keyword';
+        if (isReservedFieldName(input, clientFramework)) {
+          return 'Your field name cannot contain a TypeScript or Java reserved keyword';
         }
         // we don't know, if filtering will be used
         if (possibleFiltering && isReservedPaginationWords(input)) {

@@ -20,6 +20,8 @@
 import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
+import ts from 'typescript';
+
 import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../generator-constants.ts';
 
@@ -442,6 +444,154 @@ describe(`generator - ${clientFramework}`, () => {
         `${CLIENT_MAIN_SRC_DIR}app/entities/entities-menu.vue`,
         `${CLIENT_MAIN_SRC_DIR}app/entities/entities.vue`,
       ]);
+    });
+  });
+
+  describe('with Vue reserved entity names', () => {
+    const extractScriptBlocks = (filePath: string, content: string): { virtualPath: string; script: string }[] => {
+      if (filePath.endsWith('.ts')) {
+        return [{ virtualPath: filePath, script: content }];
+      }
+      if (!filePath.endsWith('.vue')) return [];
+      const blocks: { virtualPath: string; script: string }[] = [];
+      let index = 0;
+      for (const match of content.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
+        blocks.push({ virtualPath: `${filePath}#script${index++}.ts`, script: match[1] });
+      }
+      return blocks;
+    };
+
+    const assertCleanVueEntityAst = (files: Record<string, { contents?: string | null }>) => {
+      for (const [filePath, file] of Object.entries(files)) {
+        const content = file.contents;
+        if (!content) continue;
+        for (const { virtualPath, script } of extractScriptBlocks(filePath, content)) {
+          const transpiled = ts.transpileModule(script, {
+            fileName: virtualPath,
+            reportDiagnostics: true,
+            compilerOptions: { target: ts.ScriptTarget.ES2022 },
+          });
+          expect(transpiled.diagnostics ?? [], `Syntax diagnostics in ${virtualPath}`).toHaveLength(0);
+
+          const sourceFile = ts.createSourceFile(virtualPath, script, ts.ScriptTarget.ES2022, true);
+          const importedNames = new Set<string>();
+          const topLevelDecls = new Set<string>();
+
+          const recordDecl = (name: string) => {
+            expect(importedNames.has(name), `Top-level declaration '${name}' shadows import in ${virtualPath}`).toBe(false);
+            expect(topLevelDecls.has(name), `Duplicate top-level declaration '${name}' in ${virtualPath}`).toBe(false);
+            topLevelDecls.add(name);
+          };
+
+          for (const stmt of sourceFile.statements) {
+            if (ts.isImportDeclaration(stmt) && stmt.importClause) {
+              if (stmt.importClause.name) {
+                const name = stmt.importClause.name.text;
+                expect(importedNames.has(name), `Duplicate import '${name}' in ${virtualPath}`).toBe(false);
+                importedNames.add(name);
+              }
+              const bindings = stmt.importClause.namedBindings;
+              if (bindings && ts.isNamespaceImport(bindings)) {
+                expect(importedNames.has(bindings.name.text), `Duplicate namespace import '${bindings.name.text}' in ${virtualPath}`).toBe(
+                  false,
+                );
+                importedNames.add(bindings.name.text);
+              } else if (bindings && ts.isNamedImports(bindings)) {
+                for (const spec of bindings.elements) {
+                  expect(importedNames.has(spec.name.text), `Duplicate named import '${spec.name.text}' in ${virtualPath}`).toBe(false);
+                  importedNames.add(spec.name.text);
+                }
+              }
+            } else if (ts.isClassDeclaration(stmt) && stmt.name) {
+              recordDecl(stmt.name.text);
+            } else if (ts.isFunctionDeclaration(stmt) && stmt.name) {
+              recordDecl(stmt.name.text);
+            } else if (ts.isVariableStatement(stmt)) {
+              for (const decl of stmt.declarationList.declarations) {
+                if (ts.isIdentifier(decl.name)) {
+                  recordDecl(decl.name.text);
+                }
+              }
+            }
+          }
+        }
+      }
+    };
+
+    const collectVueRouteNames = (files: Record<string, { contents?: string | null }>): string[] => {
+      const names: string[] = [];
+      for (const [filePath, file] of Object.entries(files)) {
+        const content = file.contents;
+        if (!content || !filePath.endsWith('.ts')) continue;
+        const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.ES2022, true);
+        const visit = (node: ts.Node) => {
+          if (ts.isObjectLiteralExpression(node)) {
+            let hasPath = false;
+            let routeName: string | undefined;
+            for (const prop of node.properties) {
+              if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name)) {
+                if (prop.name.text === 'path') {
+                  hasPath = true;
+                } else if (prop.name.text === 'name' && ts.isStringLiteral(prop.initializer)) {
+                  routeName = prop.initializer.text;
+                }
+              }
+            }
+            if (hasPath && routeName) {
+              names.push(routeName);
+            }
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(sourceFile);
+      }
+      return names;
+    };
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig(commonConfig, [
+          { name: 'Home', fields: [{ fieldName: 'welcome', fieldType: 'String' }] },
+          { name: 'Login', fields: [{ fieldName: 'provider', fieldType: 'String' }] },
+          { name: 'Forbidden', fields: [{ fieldName: 'reason', fieldType: 'String' }] },
+          { name: 'Settings', fields: [{ fieldName: 'option', fieldType: 'String' }] },
+          { name: 'Alert', fields: [{ fieldName: 'message', fieldType: 'String' }] },
+          { name: 'Entity', fields: [{ fieldName: 'kind', fieldType: 'String' }] },
+          { name: 'Input', fields: [{ fieldName: 'value', fieldType: 'String' }] },
+          { name: 'Document', fields: [{ fieldName: 'title', fieldType: 'String' }] },
+          { name: 'Navigator', fields: [{ fieldName: 'agent', fieldType: 'String' }] },
+          { name: 'Window', fields: [{ fieldName: 'width', fieldType: 'Integer' }] },
+          {
+            name: 'OrderItem',
+            fields: [{ fieldName: 'quantity', fieldType: 'Integer' }],
+            relationships: [{ relationshipName: 'alert', otherEntityName: 'Alert', relationshipType: 'many-to-one' }],
+          },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should generate valid TypeScript and Vue script AST without duplicate imports or declarations', () => {
+      const entityFiles = runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/entities/**`);
+      expect(Object.keys(entityFiles).length).toBeGreaterThan(0);
+      assertCleanVueEntityAst(entityFiles);
+    });
+
+    it('should avoid duplicate Vue Router route names across static and entity routes', () => {
+      const routeFiles = {
+        ...runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/router/**`),
+        ...runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/entities/entities.routes.ts`),
+      };
+      const routeNames = collectVueRouteNames(routeFiles);
+      expect(routeNames).toContain('Home');
+      expect(routeNames).toContain('Login');
+      expect(routeNames).toContain('Settings');
+      expect(routeNames).toContain('HomeJhi');
+      expect(routeNames).toContain('LoginJhi');
+      expect(routeNames).toContain('SettingsJhi');
+      expect(routeNames).toContain('AlertJhi');
+      expect(new Set(routeNames).size).toBe(routeNames.length);
     });
   });
 });

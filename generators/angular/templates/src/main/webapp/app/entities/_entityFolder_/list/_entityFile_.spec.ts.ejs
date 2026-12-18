@@ -122,7 +122,7 @@ describe('<%- entityAngularName %> Management Component', () => {
 
     // THEN
     expect(comp.isLoading()).toBe(false);
-    expect(comp.<%- entityInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
+    expect(comp.<%- entityTsInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
   });
 
 <%_ if (paginationPagination) { _%>
@@ -161,7 +161,7 @@ describe('<%- entityAngularName %> Management Component', () => {
     // THEN
     expect(req.cancelled).toBeTruthy();
     expect(comp.isLoading()).toBe(false);
-    expect(comp.<%- entityInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
+    expect(comp.<%- entityTsInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
   });
 
   it('should not fail on resource error state', async () => {
@@ -173,7 +173,7 @@ describe('<%- entityAngularName %> Management Component', () => {
 
     // THEN - loading state was reset and list is empty
     expect(comp.isLoading()).toBe(false);
-    expect(comp.<%- entityInstancePlural %>()).toEqual([]);
+    expect(comp.<%- entityTsInstancePlural %>()).toEqual([]);
 
     // WHEN - second load should still work
     comp.load();
@@ -186,12 +186,12 @@ describe('<%- entityAngularName %> Management Component', () => {
     await vi.runAllTimersAsync();
 
     // THEN - subscription is still alive and second load succeeds
-    expect(comp.<%- entityInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
+    expect(comp.<%- entityTsInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
   });
 
 <%_ } _%>
     describe('track<%- primaryKey.nameCapitalized %>', () => {
-        it('should forward to <%- entityInstance %>Service', () => {
+        it('should forward to <%- entityTsInstance %>Service', () => {
             const entity = <%- primaryKey.tsSampleParams[0] %>;
             vi.spyOn(service, 'get<%- entityAngularName %>Identifier');
             const <%- primaryKey.name %> = comp.track<%- primaryKey.nameCapitalized %>(entity);
@@ -240,7 +240,7 @@ describe('<%- entityAngularName %> Management Component', () => {
     httpMock.expectOne({ method: 'GET' });
 
     // THEN
-    expect(service.<%- entityInstancePlural %>Params()).toMatchObject({ sort: ['<%- primaryKey.name %>,<%- order %>'] });
+    expect(service.<%- entityTsInstancePlural %>Params()).toMatchObject({ sort: ['<%- primaryKey.name %>,<%- order %>'] });
   });
 <%_ if (paginationInfiniteScroll) { _%>
 
@@ -250,27 +250,27 @@ describe('<%- entityAngularName %> Management Component', () => {
     let req = httpMock.expectOne({ method: 'GET' });
     req.flush([<%- testEntityPrimaryKey %>], { headers: { link: '<http://localhost/api/foo?page=1&size=20>; rel="next"' } });
     await vi.runAllTimersAsync();
-    expect(comp.<%- entityInstancePlural %>()).toHaveLength(1);
-    expect(comp.<%- entityInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
+    expect(comp.<%- entityTsInstancePlural %>()).toHaveLength(1);
+    expect(comp.<%- entityTsInstancePlural %>()[0]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey %>));
 
     // WHEN
     comp.loadNextPage();
     TestBed.tick();
-    expect(service.<%- entityInstancePlural %>Params()).toMatchObject({ page: '1' });
+    expect(service.<%- entityTsInstancePlural %>Params()).toMatchObject({ page: '1' });
     req = httpMock.expectOne({ method: 'GET' });
     req.flush([<%- testEntityPrimaryKey2 %>], { headers: { link: '<http://localhost/api/foo?page=0&size=20>; rel="prev",<http://localhost/api/foo?page=2&size=20>; rel="next"' } });
     await vi.runAllTimersAsync();
-    expect(comp.<%- entityInstancePlural %>()).toHaveLength(2);
-    expect(comp.<%- entityInstancePlural %>()[1]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey2 %>));
+    expect(comp.<%- entityTsInstancePlural %>()).toHaveLength(2);
+    expect(comp.<%- entityTsInstancePlural %>()[1]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey2 %>));
 
     comp.loadNextPage();
     TestBed.tick();
-    expect(service.<%- entityInstancePlural %>Params()).toMatchObject({ page: '2' });
+    expect(service.<%- entityTsInstancePlural %>Params()).toMatchObject({ page: '2' });
     req = httpMock.expectOne({ method: 'GET' });
     req.flush([<%- testEntityPrimaryKey2 %>], { headers: { link: '<http://localhost/api/foo?page=0&size=20>; rel="prev",<http://localhost/api/foo?page=2&size=20>; rel="next"' } });
     await vi.runAllTimersAsync();
-    expect(comp.<%- entityInstancePlural %>()).toHaveLength(2);
-    expect(comp.<%- entityInstancePlural %>()[1]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey2 %>));
+    expect(comp.<%- entityTsInstancePlural %>()).toHaveLength(2);
+    expect(comp.<%- entityTsInstancePlural %>()[1]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey2 %>));
   });
 <%_ } _%>
 <%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
@@ -281,7 +281,7 @@ describe('<%- entityAngularName %> Management Component', () => {
     httpMock.expectOne({ method: 'GET' });
 
     // THEN
-    expect(service.<%- entityInstancePlural %>Params()).toMatchObject({ 'someId.in': ['dc4279ea-cfb9-11ec-9d64-0242ac120002'] });
+    expect(service.<%- entityTsInstancePlural %>Params()).toMatchObject({ 'someId.in': ['dc4279ea-cfb9-11ec-9d64-0242ac120002'] });
   });
 <%_ } _%>
 <%_ if (!readOnly) { _%>

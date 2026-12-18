@@ -38,22 +38,22 @@ import JhiSortHeader from '@/components/jhi-sort-header.vue';
 <%_ } _%>
 import { bButtonStub, bModalStub, routerLinkStub, triggerAll } from '@/testing/stubs';
 
-import { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
+import { <%- entityTsInstance %>ServiceKey } from './<%- entityFileName %>.service';
 import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
 import <%- entityAngularName %> from './<%- entityFileName %>.vue';
 
-const <%- entityInstance %>Sample: I<%- entityAngularName %> = { ...<%- vueTsSampleWithFullData %>, <%- primaryKey.name %>: <%- tsKeyId %> };
+const <%- entityTsInstance %>Sample: I<%- entityAngularName %> = { ...<%- vueTsSampleWithFullData %>, <%- primaryKey.name %>: <%- tsKeyId %> };
 <%_ const relationshipsWithValues = relationships.filter(relationship => !relationship.otherEntity.embedded); _%>
 <%_ for (const otherEntity of new Set(relationshipsWithValues.map(relationship => relationship.otherEntity))) { _%>
-const <%- otherEntity.entityInstance %>Option = { <%- otherEntity.primaryKey.name %>: <%- otherEntity.primaryKey.tsSampleValues[0] %> };
+const <%- otherEntity.entityTsInstance %>Option = { <%- otherEntity.primaryKey.name %>: <%- otherEntity.primaryKey.tsSampleValues[0] %> };
 <%_ } _%>
-const <%- entityInstance %>SampleWithRelationships = {
-  ...<%- entityInstance %>Sample,
+const <%- entityTsInstance %>SampleWithRelationships = {
+  ...<%- entityTsInstance %>Sample,
 <%_ for (const relationship of relationshipsWithValues) { _%>
   <%_ if (relationship.collection) { _%>
-  <%- relationship.relationshipFieldNamePlural %>: [<%- relationship.otherEntity.entityInstance %>Option, { <%- relationship.otherEntity.primaryKey.name %>: <%- relationship.otherEntity.primaryKey.tsSampleValues[1] %> }],
+  <%- relationship.relationshipFieldNamePlural %>: [<%- relationship.otherEntity.entityTsInstance %>Option, { <%- relationship.otherEntity.primaryKey.name %>: <%- relationship.otherEntity.primaryKey.tsSampleValues[1] %> }],
   <%_ } else { _%>
-  <%- relationship.relationshipFieldName %>: <%- relationship.otherEntity.entityInstance %>Option,
+  <%- relationship.relationshipFieldName %>: <%- relationship.otherEntity.entityTsInstance %>Option,
   <%_ } _%>
 <%_ } _%>
 };
@@ -64,7 +64,7 @@ describe('Component Tests', () => {
   let alertService: AlertService;
 
   describe('<%- entityAngularName %> Management Component', () => {
-    let <%- entityInstance %>ServiceStub: Record<string, Mock>;
+    let <%- entityTsInstance %>ServiceStub: Record<string, Mock>;
     let mountOptions: NonNullable<MountingOptions<<%- entityAngularName %>ComponentType>['global']>;
 <%_ if (!paginationNo) { _%>
     let router: Router;
@@ -76,14 +76,14 @@ describe('Component Tests', () => {
       await router.push('/');
 
 <%_ } _%>
-      <%- entityInstance %>ServiceStub = {
+      <%- entityTsInstance %>ServiceStub = {
         retrieve: vi.fn(),
         delete: vi.fn(),
 <%_ if (builtInUserManagement) { _%>
         update: vi.fn().mockResolvedValue({}),
 <%_ } _%>
       };
-      <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {} });
+      <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {} });
 
       alertService = new AlertService({
 <%_ if (enableTranslation) { _%>
@@ -113,7 +113,7 @@ describe('Component Tests', () => {
 <%_ } _%>
         provide: {
           [alertServiceKey as symbol]: alertService,
-          [<%- entityInstance %>ServiceKey as symbol]: () => <%- entityInstance %>ServiceStub,
+          [<%- entityTsInstance %>ServiceKey as symbol]: () => <%- entityTsInstance %>ServiceStub,
 <%_ if (builtInUserManagement) { _%>
           [currentAccountKey as symbol]: { username: ref('admin') },
 <%_ } _%>
@@ -124,7 +124,7 @@ describe('Component Tests', () => {
     describe('Mount', () => {
       it('Should call load all on init', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>SampleWithRelationships] });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityTsInstance %>SampleWithRelationships] });
 
         // WHEN
         const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
@@ -132,14 +132,14 @@ describe('Component Tests', () => {
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.retrieve).toHaveBeenCalledOnce();
-        expect(comp.<%- entityInstancePlural %>[0]).toEqual(expect.objectContaining({<%- primaryKey.name %>: <%- tsKeyId %>}));
+        expect(<%- entityTsInstance %>ServiceStub.retrieve).toHaveBeenCalledOnce();
+        expect(comp.<%- entityTsInstancePlural %>[0]).toEqual(expect.objectContaining({<%- primaryKey.name %>: <%- tsKeyId %>}));
       });
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 
       it('Should list an entity without files', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [{ <%- primaryKey.name %>: <%- tsKeyId %> }] });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [{ <%- primaryKey.name %>: <%- tsKeyId %> }] });
 
         // WHEN
         const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
@@ -161,7 +161,7 @@ describe('Component Tests', () => {
         await comp.$nextTick();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.retrieve.mock.lastCall?.[0]).toMatchObject({
+        expect(<%- entityTsInstance %>ServiceStub.retrieve.mock.lastCall?.[0]).toMatchObject({
           sort: ['id,asc'],
         });
       });
@@ -190,13 +190,13 @@ describe('Component Tests', () => {
         const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
         comp = wrapper.vm;
         await comp.$nextTick();
-        <%- entityInstance %>ServiceStub.retrieve.mockReset();
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [] });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockReset();
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [] });
       });
 
       it('Should call delete service on confirmDelete', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.delete.mockResolvedValue({});
+        <%- entityTsInstance %>ServiceStub.delete.mockResolvedValue({});
 
         // WHEN
         comp.prepareRemove({<%- primaryKey.name %>: <%- tsKeyId %>});
@@ -205,21 +205,21 @@ describe('Component Tests', () => {
         await comp.$nextTick(); // clear components
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.delete).toHaveBeenCalled();
+        expect(<%- entityTsInstance %>ServiceStub.delete).toHaveBeenCalled();
 
         // THEN
         await comp.$nextTick(); // handle component clear watch
-        expect(<%- entityInstance %>ServiceStub.retrieve).toHaveBeenCalledTimes(1);
+        expect(<%- entityTsInstance %>ServiceStub.retrieve).toHaveBeenCalledTimes(1);
       });
     });
 <%_ } _%>
 
 <%_ if (searchEngineAny) { _%>
     describe('Search', () => {
-      it('Should search the <%- entityInstancePlural %> and clear the search', async () => {
+      it('Should search the <%- entityTsInstancePlural %> and clear the search', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.search = vi.fn().mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [] });
+        <%- entityTsInstance %>ServiceStub.search = vi.fn().mockResolvedValue({ headers: {}, data: [<%- entityTsInstance %>Sample] });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [] });
         const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
         await flushPromises();
 
@@ -229,8 +229,8 @@ describe('Component Tests', () => {
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.search).toHaveBeenCalledWith('query', expect.anything());
-        expect(wrapper.vm.<%- entityInstancePlural %>).toContainEqual(expect.objectContaining({ <%- primaryKey.name %>: <%- tsKeyId %> }));
+        expect(<%- entityTsInstance %>ServiceStub.search).toHaveBeenCalledWith('query', expect.anything());
+        expect(wrapper.vm.<%- entityTsInstancePlural %>).toContainEqual(expect.objectContaining({ <%- primaryKey.name %>: <%- tsKeyId %> }));
 
         // WHEN
         await wrapper.find('form').trigger('submit');
@@ -239,7 +239,7 @@ describe('Component Tests', () => {
 
         // THEN
         expect(wrapper.vm.currentSearch).toBe('');
-        expect(<%- entityInstance %>ServiceStub.search).toHaveBeenCalledTimes(2);
+        expect(<%- entityTsInstance %>ServiceStub.search).toHaveBeenCalledTimes(2);
       });
     });
 
@@ -248,7 +248,7 @@ describe('Component Tests', () => {
     describe('Sort headers', () => {
       it('Should sort by a column from the button of its header', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityTsInstance %>Sample] });
         const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
         await flushPromises();
 
@@ -268,15 +268,15 @@ describe('Component Tests', () => {
       it('Should handle the actions of the list', async () => {
         // GIVEN
 <%_ if (builtInUserManagement) { _%>
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({
           headers: {},
-          data: [<%- entityInstance %>Sample, { ...<%- entityInstance %>Sample, login: 'other', activated: !<%- entityInstance %>Sample.activated }],
+          data: [<%- entityTsInstance %>Sample, { ...<%- entityTsInstance %>Sample, login: 'other', activated: !<%- entityTsInstance %>Sample.activated }],
         });
 <%_ } else { _%>
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityTsInstance %>Sample] });
 <%_ } _%>
 <%_ if (!readOnly) { _%>
-        <%- entityInstance %>ServiceStub.delete.mockResolvedValue({});
+        <%- entityTsInstance %>ServiceStub.delete.mockResolvedValue({});
 <%_ } _%>
 <%_ if (anyFieldIsBlobDerived) { _%>
         vi.stubGlobal('atob', () => '');
@@ -294,10 +294,10 @@ describe('Component Tests', () => {
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.retrieve.mock.calls.length).toBeGreaterThan(1);
+        expect(<%- entityTsInstance %>ServiceStub.retrieve.mock.calls.length).toBeGreaterThan(1);
 <%_ if (!readOnly) { _%>
         // The last entity of the list is deleted.
-        expect(<%- entityInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- builtInUserManagement ? "'other'" : tsKeyId %>);
+        expect(<%- entityTsInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- builtInUserManagement ? "'other'" : tsKeyId %>);
 <%_ } _%>
       });
     });
@@ -306,18 +306,18 @@ describe('Component Tests', () => {
     describe('Activation', () => {
       it('Should update the activation of the user and reload the list', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityTsInstance %>Sample] });
         const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
         const comp = wrapper.vm;
         await flushPromises();
 
         // WHEN
-        await comp.setActive(<%- entityInstance %>Sample, false);
+        await comp.setActive(<%- entityTsInstance %>Sample, false);
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.update).toHaveBeenCalledWith({ ...<%- entityInstance %>Sample, activated: false });
-        expect(<%- entityInstance %>ServiceStub.retrieve).toHaveBeenCalledTimes(2);
+        expect(<%- entityTsInstance %>ServiceStub.update).toHaveBeenCalledWith({ ...<%- entityTsInstance %>Sample, activated: false });
+        expect(<%- entityTsInstance %>ServiceStub.retrieve).toHaveBeenCalledTimes(2);
       });
     });
 
@@ -325,7 +325,7 @@ describe('Component Tests', () => {
     describe('Errors and defaults', () => {
       it('Should show the error of a failed load', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.retrieve.mockRejectedValue({ response: { status: 500 } });
+        <%- entityTsInstance %>ServiceStub.retrieve.mockRejectedValue({ response: { status: 500 } });
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
 
         // WHEN
@@ -345,7 +345,7 @@ describe('Component Tests', () => {
         await flushPromises();
 
         // THEN
-        expect(wrapper.vm.<%- entityInstancePlural %>).toEqual([]);
+        expect(wrapper.vm.<%- entityTsInstancePlural %>).toEqual([]);
         expect(get).toHaveBeenCalled();
         get.mockRestore();
       });

@@ -8,10 +8,10 @@ _%>
         <h2 id="<%- jhiPrefixDashed %>-<%- entityFileName %>-heading" data-cy="<%- entityNameCapitalized %>CreateUpdateHeading">{{ t$('<%- i18nKeyPrefix %>.home.createOrEditLabel') }}</h2>
         <div>
 <%_ if (!builtInUserManagement && !userProvidedPrimaryKey) { _%>
-          <div class="mb-3" v-if="<%- entityInstance %>.<%- primaryKey.name %>">
+          <div class="mb-3" v-if="<%- entityTsInstance %>.<%- primaryKey.name %>">
             <label class="form-label" for="id">{{ t$('global.field.id') }}</label>
             <input type="text" class="form-control" id="id" name="<%- primaryKey.name %>"
-                v-model="<%- entityInstance %>.<%- primaryKey.name %>" readonly />
+                v-model="<%- entityTsInstance %>.<%- primaryKey.name %>" readonly />
           </div>
 <%_ } _%>
 <%_ for (field of entityClientFormFields) { _%>
@@ -25,7 +25,7 @@ _%>
             <label class="form-label" for="<%- entityFileName %>-<%- fieldName %>">{{ t$('<%- translationKey %>') }}</label>
   <%_ } _%>
   <%_ if (field.clientConstantsAsValues) { _%>
-            <select class="form-select" name="<%- fieldName %>" v-model="v$.<%- fieldName %>.$model" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- field.collection ? ` multiple v-if="${entityInstance}.${fieldName} !== undefined"` : '' %>>
+            <select class="form-select" name="<%- fieldName %>" v-model="v$.<%- fieldName %>.$model" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- field.collection ? ` multiple v-if="${entityTsInstance}.${fieldName} !== undefined"` : '' %>>
               <option v-for="value of <%- fieldName %>Values" :key="value" :value="value">{{ value }}</option>
             </select>
   <%_ } else if (field.clientFormOptionalBoolean) { _%>
@@ -49,26 +49,26 @@ _%>
     <%_ if (field.fieldTypeBinary && !field.blobContentTypeText) { _%>
             <div>
       <%_ if (field.blobContentTypeImage) { _%>
-              <img :src="'data:' + <%- entityInstance %>.<%- contentTypeFieldName %> + ';base64,' + <%- entityInstance %>.<%- fieldName %>" style="max-height: 100px;" v-if="<%- entityInstance %>.<%- fieldName %>" alt="<%- entityInstance %>"/>
+              <img :src="'data:' + <%- entityTsInstance %>.<%- contentTypeFieldName %> + ';base64,' + <%- entityTsInstance %>.<%- fieldName %>" style="max-height: 100px;" v-if="<%- entityTsInstance %>.<%- fieldName %>" alt="<%- entityInstance %>"/>
       <%_ } _%>
-              <div v-if="<%- entityInstance %>.<%- fieldName %>" class="form-text text-danger clearfix">
+              <div v-if="<%- entityTsInstance %>.<%- fieldName %>" class="form-text text-danger clearfix">
       <%_ if (field.blobContentTypeAny) { _%>
-                <a class="pull-start" @click="dataUtils.openFile(<%- entityInstance %>.<%- contentTypeFieldName %>, <%- entityInstance %>.<%- fieldName %>)">{{ t$('entity.action.open') }}</a><br>
-                <span class="pull-start">{{<%- entityInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityInstance %>.<%- fieldName %>)}}</span>
+                <a class="pull-start" @click="dataUtils.openFile(<%- entityTsInstance %>.<%- contentTypeFieldName %>, <%- entityTsInstance %>.<%- fieldName %>)">{{ t$('entity.action.open') }}</a><br>
+                <span class="pull-start">{{<%- entityTsInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityTsInstance %>.<%- fieldName %>)}}</span>
       <%_ } else { _%>
-                <span class="pull-start">{{<%- entityInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityInstance %>.<%- fieldName %>)}}</span>
+                <span class="pull-start">{{<%- entityTsInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityTsInstance %>.<%- fieldName %>)}}</span>
       <%_ } _%>
       <%_ if (field.blobContentTypeImage) { _%>
                 <button type="button" @click="clearInputImage('<%- fieldName %>', '<%- contentTypeFieldName %>', 'file_<%- fieldName %>'); v$.<%- fieldName %>.$touch()" class="btn btn-secondary btn-xs pull-end">
       <%_ } else { _%>
-                <button type="button" @click="<%- entityInstance %>.<%- fieldName %>=undefined;<%- entityInstance %>.<%- contentTypeFieldName %>=undefined; v$.<%- fieldName %>.$touch()"
+                <button type="button" @click="<%- entityTsInstance %>.<%- fieldName %>=undefined;<%- entityTsInstance %>.<%- contentTypeFieldName %>=undefined; v$.<%- fieldName %>.$touch()"
                     class="btn btn-secondary btn-xs pull-end">
       <%_ } _%>
                   <font-awesome-icon icon="xmark"></font-awesome-icon>
                 </button>
               </div>
               <label for="file_<%- fieldName %>" class="btn btn-primary pull-end">{{ <%- fieldTypeBlobContent === 'image' ? 't$(\'entity.action.addimage\')' : 't$(\'entity.action.addblob\')' %> }}</label>
-              <input type="file" ref="file_<%- fieldName %>" id="file_<%- fieldName %>" style="display: none;" data-cy="<%- fieldName %>" @change="dataUtils.setFileData($event, <%- entityInstance %>, '<%- fieldName %>', <%- fieldTypeBlobContent === 'image' ? 'true' : 'false' %>); v$.<%- fieldName %>.$touch()"<%- fieldTypeBlobContent === 'image' ? ' accept="image/*"' : '' %>/>
+              <input type="file" ref="file_<%- fieldName %>" id="file_<%- fieldName %>" style="display: none;" data-cy="<%- fieldName %>" @change="dataUtils.setFileData($event, <%- entityTsInstance %>, '<%- fieldName %>', <%- fieldTypeBlobContent === 'image' ? 'true' : 'false' %>); v$.<%- fieldName %>.$touch()"<%- fieldTypeBlobContent === 'image' ? ' accept="image/*"' : '' %>/>
             </div>
     <%_ } _%>
     <%_ if (field.fieldTypeLocalDate) { _%>
@@ -98,7 +98,7 @@ _%>
               :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()" v-model<%- field.htmlInputType === 'number' ? '.number' : '' %>="v$.<%- fieldName %>.$model" <%- field.fieldValidate && field.fieldValidateRules.includes('required') ? ' required' : '' %><%- (field.id && userProvidedPrimaryKey) ? ' :readonly="isUpdate"' : '' %>/>
       <%_ if (field.fieldTypeBinary) { _%>
             <input type="hidden" class="<%- fieldInputClass %>" name="<%- contentTypeFieldName %>" id="<%- entityFileName %>-<%- contentTypeFieldName %>"
-              v-model="<%- entityInstance %>.<%- contentTypeFieldName %>" />
+              v-model="<%- entityTsInstance %>.<%- contentTypeFieldName %>" />
       <%_ } _%>
     <%_ } _%>
   <%_ } _%>
@@ -121,20 +121,20 @@ _%>
   <%_ if (relationship.collection) { _%>
           <div class="mb-3">
             <label class="form-label" for="<%- entityFileName %>-<%- relationshipFieldNamePlural %>">{{ t$('<%- translationKey %>') }}</label>
-            <select class="form-select" id="<%- entityFileName %>-<%- relationshipFieldNamePlural %>" data-cy="<%- relationshipFieldName %>" multiple name="<%- relationshipName %>" v-if="<%- entityInstance %>.<%- relationshipFieldNamePlural %> !== undefined" @blur="v$.<%- relationshipFieldNamePlural %>.$touch()" v-model="<%- entityInstance %>.<%- relationshipFieldNamePlural %>"<%- relationshipRequired ? ' required' : '' %>>
-              <option :value="<% if (relationship.relationshipSerializePrimaryKeyOnly) { %><%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %><% } else { %>getSelected(<%- entityInstance %>.<%- relationshipFieldNamePlural %>, <%- otherEntityName %>Option, '<%- relationship.otherEntity.primaryKey.name %>')<% } %>" v-for="<%- otherEntityName %>Option in <%- relationship.otherEntity.entityInstancePlural %>" :key="<%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %>">{{<%- otherEntityName %>Option.<%- otherEntityField %>}}</option>
+            <select class="form-select" id="<%- entityFileName %>-<%- relationshipFieldNamePlural %>" data-cy="<%- relationshipFieldName %>" multiple name="<%- relationshipName %>" v-if="<%- entityTsInstance %>.<%- relationshipFieldNamePlural %> !== undefined" @blur="v$.<%- relationshipFieldNamePlural %>.$touch()" v-model="<%- entityTsInstance %>.<%- relationshipFieldNamePlural %>"<%- relationshipRequired ? ' required' : '' %>>
+              <option :value="<% if (relationship.relationshipSerializePrimaryKeyOnly) { %><%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %><% } else { %>getSelected(<%- entityTsInstance %>.<%- relationshipFieldNamePlural %>, <%- otherEntityName %>Option, '<%- relationship.otherEntity.primaryKey.name %>')<% } %>" v-for="<%- otherEntityName %>Option in <%- relationship.otherEntity.entityTsInstancePlural %>" :key="<%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %>">{{<%- otherEntityName %>Option.<%- otherEntityField %>}}</option>
             </select>
           </div>
   <%_ } else { _%>
           <div class="mb-3">
             <label class="form-label" for="<%- entityFileName %>-<%- relationshipName %>">{{ t$('<%- translationKey %>') }}</label>
-            <select class="form-select" id="<%- entityFileName %>-<%- relationshipName %>" data-cy="<%- relationshipFieldName %>" name="<%- relationshipName %>" @blur="v$.<%- relationshipFieldName %>.$touch()" v-model="<%- entityInstance %>.<%- relationshipFieldName %>"<%- relationshipRequired ? ' required' : '' %>>
+            <select class="form-select" id="<%- entityFileName %>-<%- relationshipName %>" data-cy="<%- relationshipFieldName %>" name="<%- relationshipName %>" @blur="v$.<%- relationshipFieldName %>.$touch()" v-model="<%- entityTsInstance %>.<%- relationshipFieldName %>"<%- relationshipRequired ? ' required' : '' %>>
     <%_ if (relationshipRequired) { _%>
-              <option v-if="!<%- entityInstance %>.<%- relationshipName %>" :value="null" selected></option>
+              <option v-if="!<%- entityTsInstance %>.<%- relationshipName %>" :value="null" selected></option>
     <%_ } else { _%>
               <option :value="null"></option>
     <%_ } _%>
-              <option :value="<%- entityInstance %>.<%- relationshipFieldName %> && <%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %> === <%- entityInstance %>.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %> ? <%- entityInstance %>.<%- relationshipFieldName %> : <%- otherEntityName %>Option" v-for="<%- otherEntityName %>Option in <%- relationship.otherEntity.entityInstancePlural %>" :key="<%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %>">{{<%- otherEntityName %>Option.<%- otherEntityField %>}}</option>
+              <option :value="<%- entityTsInstance %>.<%- relationshipFieldName %> && <%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %> === <%- entityTsInstance %>.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %> ? <%- entityTsInstance %>.<%- relationshipFieldName %> : <%- otherEntityName %>Option" v-for="<%- otherEntityName %>Option in <%- relationship.otherEntity.entityTsInstancePlural %>" :key="<%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %>">{{<%- otherEntityName %>Option.<%- otherEntityField %>}}</option>
             </select>
           </div>
   <%_ } _%>
@@ -190,11 +190,11 @@ import useDataUtils from '@/composables/data-utils';
   <%_ if (relationship.otherEntity.builtInUser) { _%>
 import UserService, { userServiceKey } from '@/entities/user/user.service';
   <%_ } else if (relationship.otherEntity.entityAngularName !== entityAngularName) { _%>
-import <%- relationship.otherEntity.entityAngularName %>Service, { <%- relationship.otherEntity.entityInstance %>ServiceKey } from '@/entities/<%- relationship.otherEntity.entityClientRootFolder %><%- relationship.otherEntity.entityFolderName %>/<%- relationship.otherEntity.entityFileName %>.service';
+import <%- relationship.otherEntity.entityAngularName %>Service, { <%- relationship.otherEntity.entityTsInstance %>ServiceKey } from '@/entities/<%- relationship.otherEntity.entityClientRootFolder %><%- relationship.otherEntity.entityFolderName %>/<%- relationship.otherEntity.entityFileName %>.service';
   <%_ } _%>
 <%_ } _%>
 import { type I<%- entityAngularName %>, <%- entityAngularName %> } from './<%- entityFileName %>.model';
-import <%- entityAngularName %>Service, { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
+import <%- entityAngularName %>Service, { <%- entityTsInstance %>ServiceKey } from './<%- entityFileName %>.service';
 <%_ for (const constantImport of new Set(clientConstantFields.map(field => field.vueFieldClientConstant.vueConstantImport))) { _%>
 <%- constantImport %>
 <%_ } _%>
@@ -205,7 +205,7 @@ import { <%- importedType %> } from '<%- importedPath %>';
 
 defineOptions({ name: '<%- entityAngularName %>Update' });
 
-const <%- entityInstance %>Service = inject(<%- entityInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
+const <%- entityTsInstance %>Service = inject(<%- entityTsInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
 const alertService = inject(alertServiceKey, () => useAlertService(), true);
 <%_ if (allRelationshipsThatNeedSelectOptions.length > 0) { _%>
 const showLoadError = (error: unknown) => alertService.showHttpError((error as AxiosError).response);
@@ -226,14 +226,14 @@ const new<%- entityAngularName %> = (): I<%- entityAngularName %> => {
 <%_ for (const [relationship] of allRelationshipsThatNeedSelectOptions) { _%>
   <%_ if (relationship.otherEntity.builtInUser) { _%>
 const userService = inject(userServiceKey, () => new UserService());
-const <%- relationship.otherEntity.entityInstancePlural %> = useEntityOptions(options => userService().retrieve(options), showLoadError);
+const <%- relationship.otherEntity.entityTsInstancePlural %> = useEntityOptions(options => userService().retrieve(options), showLoadError);
   <%_ } else { _%>
     <%_ if (relationship.otherEntity.entityAngularName !== entityAngularName) { _%>
 
-const <%- relationship.otherEntity.entityInstance %>Service = inject(<%- relationship.otherEntity.entityInstance %>ServiceKey, () => new <%- relationship.otherEntity.entityAngularName %>Service());
+const <%- relationship.otherEntity.entityTsInstance %>Service = inject(<%- relationship.otherEntity.entityTsInstance %>ServiceKey, () => new <%- relationship.otherEntity.entityAngularName %>Service());
     <%_ } _%>
 
-const <%- relationship.otherEntity.entityInstancePlural %> = useEntityOptions(options => <%- relationship.otherEntity.entityInstance %>Service().retrieve(options), showLoadError);
+const <%- relationship.otherEntity.entityTsInstancePlural %> = useEntityOptions(options => <%- relationship.otherEntity.entityTsInstance %>Service().retrieve(options), showLoadError);
   <%_ } _%>
 <%_ } _%>
 <%_ for (const enumField of enumTypeFields) { _%>
@@ -252,11 +252,11 @@ const isUpdate = computed(() => Boolean(route.params?.<%- entityInstance %>Id));
 
 const previousState = () => router.go(-1);
 
-const { data: <%- entityInstance %>, isLoading } = useControlledRequest(
+const { data: <%- entityTsInstance %>, isLoading } = useControlledRequest(
 <%_ if (vueEditableCollections.length > 0) { _%>
   // The server gives null for a collection without values, the select field of the collection edits an array.
   async (id, { signal }) => {
-    const entity = await <%- entityInstance %>Service().find(id, { signal });
+    const entity = await <%- entityTsInstance %>Service().find(id, { signal });
     return {
       ...entity,
   <%_ for (const editableCollection of vueEditableCollections) { _%>
@@ -265,7 +265,7 @@ const { data: <%- entityInstance %>, isLoading } = useControlledRequest(
     };
   },
 <%_ } else { _%>
-  (id, { signal }) => <%- entityInstance %>Service().find(id, { signal }),
+  (id, { signal }) => <%- entityTsInstance %>Service().find(id, { signal }),
 <%_ } _%>
   {
     // The router reuses the component when the id of the route changes, and an update without id is a new entity.
@@ -275,7 +275,7 @@ const { data: <%- entityInstance %>, isLoading } = useControlledRequest(
   },
 );
 <%_ if (vueFormTimeFields) { _%>
-const dateFormat = useDateFormat({ entityRef: <%- entityInstance %> });
+const dateFormat = useDateFormat({ entityRef: <%- entityTsInstance %> });
 <%_ } _%>
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 const dataUtils = useDataUtils();
@@ -286,7 +286,7 @@ const { t: t$ } = useI18n();
 <%_ } _%>
 // The messages of the fields the server refused.
 const serverErrors = ref<Record<string, string[]>>({});
-const v$ = useEntityValidation(<%- entityInstance %>, {
+const v$ = useEntityValidation(<%- entityTsInstance %>, {
 <%_ for (field of entityClientFormFields) { _%>
   <%- field.fieldName %>: <%- field.vueValidationRules %>,
 <%_ } _%>
@@ -307,9 +307,9 @@ watch(
 
 const { isSaving, save: saveEntity } = useEntitySave({
   alertService,
-  isUpdate: () => <% if (userProvidedPrimaryKey) { %>isUpdate.value<% } else { %>Boolean(<%- entityInstance %>.value.<%- builtInUserManagement ? 'id' : primaryKey.name %>)<% } %>,
-  create: () => <%- entityInstance %>Service().create(<%- entityInstance %>.value),
-  update: () => <%- entityInstance %>Service().update(<%- entityInstance %>.value),
+  isUpdate: () => <% if (userProvidedPrimaryKey) { %>isUpdate.value<% } else { %>Boolean(<%- entityTsInstance %>.value.<%- builtInUserManagement ? 'id' : primaryKey.name %>)<% } %>,
+  create: () => <%- entityTsInstance %>Service().create(<%- entityTsInstance %>.value),
+  update: () => <%- entityTsInstance %>Service().update(<%- entityTsInstance %>.value),
   getId: saved => saved.<%- primaryKey.name %>,
 <%_ if (enableTranslation) { _%>
   createdMessage: id => t$('<%- i18nAlertHeaderPrefix %>.created', { param: id }).toString(),
@@ -340,8 +340,8 @@ const save = async () => {
 <%_ if (anyFieldIsBlobDerived && anyFieldHasImageContentType) { _%>
 
 const clearInputImage = (field: string, fieldContentType: string, idInput: string) => {
-  (<%- entityInstance %>.value as Record<string, unknown>)[field] = null;
-  (<%- entityInstance %>.value as Record<string, unknown>)[fieldContentType] = null;
+  (<%- entityTsInstance %>.value as Record<string, unknown>)[field] = null;
+  (<%- entityTsInstance %>.value as Record<string, unknown>)[fieldContentType] = null;
   const input = globalThis.document.getElementById(idInput) as HTMLInputElement | null;
   if (input) {
     input.value = '';
@@ -356,9 +356,9 @@ const getSelected = <T extends object>(selectedVals: T[] | null | undefined, opt
 <%_ } _%>
 
 defineExpose({
-  <%- entityInstance %>Service,
+  <%- entityTsInstance %>Service,
   alertService,
-  <%- entityInstance %>,
+  <%- entityTsInstance %>,
   isLoading,
   isSaving,
   save,

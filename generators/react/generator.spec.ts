@@ -20,6 +20,8 @@
 import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
+import ts from 'typescript';
+
 import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
 import { asPostWritingTask } from '../base-application/support/task-type-inference.ts';
 import type { Application as ClientApplication, Entity as ClientEntity } from '../client/index.ts';
@@ -526,6 +528,139 @@ describe(`generator - ${clientFramework}`, () => {
 
     it('should keep the translations registered by the host when registering its own - snapshot', () => {
       expect(runResult.getSnapshot('**/app/shared/reducers/locale*.ts')).toMatchSnapshot();
+    });
+  });
+
+  describe('with React reserved entity names', () => {
+    const extractObjectLiteralKeys = (filePath: string, content: string, varName: string): Set<string> => {
+      const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.ES2022, true);
+      const keys = new Set<string>();
+      const visit = (node: ts.Node) => {
+        if (
+          ts.isVariableDeclaration(node) &&
+          ts.isIdentifier(node.name) &&
+          node.name.text === varName &&
+          node.initializer &&
+          ts.isObjectLiteralExpression(node.initializer)
+        ) {
+          for (const prop of node.initializer.properties) {
+            if ((ts.isPropertyAssignment(prop) || ts.isShorthandPropertyAssignment(prop)) && ts.isIdentifier(prop.name)) {
+              keys.add(prop.name.text);
+            }
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(sourceFile);
+      return keys;
+    };
+
+    const assertCleanReactEntityAst = (files: Record<string, { contents?: string | null }>) => {
+      for (const [filePath, file] of Object.entries(files)) {
+        const content = file.contents;
+        if (!content || (!filePath.endsWith('.ts') && !filePath.endsWith('.tsx'))) continue;
+
+        const scriptKind = filePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+        const transpiled = ts.transpileModule(content, {
+          fileName: filePath,
+          reportDiagnostics: true,
+          compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+        });
+        expect(transpiled.diagnostics ?? [], `Syntax diagnostics in ${filePath}`).toHaveLength(0);
+
+        const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.ES2022, true, scriptKind);
+        const importedNames = new Set<string>();
+        const topLevelDecls = new Set<string>();
+
+        const recordDecl = (name: string) => {
+          expect(importedNames.has(name), `Top-level declaration '${name}' shadows import in ${filePath}`).toBe(false);
+          expect(topLevelDecls.has(name), `Duplicate top-level declaration '${name}' in ${filePath}`).toBe(false);
+          topLevelDecls.add(name);
+        };
+
+        for (const stmt of sourceFile.statements) {
+          if (ts.isImportDeclaration(stmt) && stmt.importClause) {
+            if (stmt.importClause.name) {
+              const name = stmt.importClause.name.text;
+              expect(importedNames.has(name), `Duplicate import '${name}' in ${filePath}`).toBe(false);
+              importedNames.add(name);
+            }
+            const bindings = stmt.importClause.namedBindings;
+            if (bindings && ts.isNamespaceImport(bindings)) {
+              expect(importedNames.has(bindings.name.text), `Duplicate namespace import '${bindings.name.text}' in ${filePath}`).toBe(
+                false,
+              );
+              importedNames.add(bindings.name.text);
+            } else if (bindings && ts.isNamedImports(bindings)) {
+              for (const spec of bindings.elements) {
+                expect(importedNames.has(spec.name.text), `Duplicate named import '${spec.name.text}' in ${filePath}`).toBe(false);
+                importedNames.add(spec.name.text);
+              }
+            }
+          } else if (ts.isFunctionDeclaration(stmt) && stmt.name) {
+            recordDecl(stmt.name.text);
+          } else if (ts.isVariableStatement(stmt)) {
+            for (const decl of stmt.declarationList.declarations) {
+              if (ts.isIdentifier(decl.name)) {
+                recordDecl(decl.name.text);
+              }
+            }
+          }
+        }
+      }
+    };
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig(commonConfig, [
+          { name: 'Settings', fields: [{ fieldName: 'configValue', fieldType: 'String' }] },
+          { name: 'Route', fields: [{ fieldName: 'pathName', fieldType: 'String' }] },
+          { name: 'Authentication', fields: [{ fieldName: 'scheme', fieldType: 'String' }] },
+          { name: 'Administration', fields: [{ fieldName: 'section', fieldType: 'String' }] },
+          { name: 'Sessions', fields: [{ fieldName: 'token', fieldType: 'String' }] },
+          { name: 'Locale', fields: [{ fieldName: 'code', fieldType: 'String' }] },
+          { name: 'Alert', fields: [{ fieldName: 'message', fieldType: 'String' }] },
+          {
+            name: 'OrderItem',
+            fields: [{ fieldName: 'quantity', fieldType: 'Integer' }],
+            relationships: [{ relationshipName: 'settings', otherEntityName: 'Settings', relationshipType: 'many-to-one' }],
+          },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should generate valid TypeScript/TSX AST without duplicate imports or declarations', () => {
+      const entityFiles = runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/entities/**`);
+      expect(Object.keys(entityFiles).length).toBeGreaterThan(0);
+      assertCleanReactEntityAst(entityFiles);
+    });
+
+    it('should avoid overwriting rootReducer keys in app/entities/reducers.ts', () => {
+      const rootReducerPath = `${CLIENT_MAIN_SRC_DIR}app/shared/reducers/index.ts`;
+      const entitiesReducerPath = `${CLIENT_MAIN_SRC_DIR}app/entities/reducers.ts`;
+      const files = runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/**/reducers{,/index}.ts`);
+      const rootContent = Object.entries(files).find(([p]) => p.endsWith(rootReducerPath))?.[1]?.contents;
+      const entityContent = Object.entries(files).find(([p]) => p.endsWith(entitiesReducerPath))?.[1]?.contents;
+
+      expect(rootContent).toBeTruthy();
+      expect(entityContent).toBeTruthy();
+
+      const rootKeys = extractObjectLiteralKeys(rootReducerPath, rootContent!, 'rootReducer');
+      const entityKeys = extractObjectLiteralKeys(entitiesReducerPath, entityContent!, 'entitiesReducers');
+
+      expect(entityKeys).toContain('settingsJhi');
+      expect(entityKeys).toContain('routeJhi');
+      expect(entityKeys).toContain('authenticationJhi');
+      expect(entityKeys).toContain('administrationJhi');
+      expect(entityKeys).toContain('sessionsJhi');
+      expect(entityKeys).toContain('localeJhi');
+      expect(entityKeys).toContain('orderItem');
+
+      for (const key of entityKeys) {
+        expect(rootKeys.has(key), `Entity reducer key '${key}' overwrites rootReducer key`).toBe(false);
+      }
     });
   });
 });

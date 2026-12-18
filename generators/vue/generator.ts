@@ -255,6 +255,7 @@ export default class VueGenerator extends VueApplicationGenerator {
             const { entityVueAuthorities = "'ROLE_USER'", entityVueReadAuthorities = "'ROLE_USER'" } = entity as VueEntity;
             const {
               entityInstance,
+              entityTsInstance = entityInstance,
               entityFolderName,
               entityFileName,
               entityNameHumanized,
@@ -330,11 +331,11 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
               }),
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-service-to-entities-component-import',
-                contentToAdd: `import ${entityAngularName}Service, { ${entityInstance}ServiceKey } from './${entityFolderName}/${entityFileName}.service';`,
+                contentToAdd: `import ${entityAngularName}Service, { ${entityTsInstance}ServiceKey } from './${entityFolderName}/${entityFileName}.service';`,
               }),
               createNeedleCallback({
                 needle: 'add-entity-service-to-entities-component',
-                contentToAdd: `provide(${entityInstance}ServiceKey, () => new ${entityAngularName}Service());`,
+                contentToAdd: `provide(${entityTsInstance}ServiceKey, () => new ${entityAngularName}Service());`,
               }),
             );
 

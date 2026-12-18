@@ -122,8 +122,8 @@ export type <%- entityAngularName %>Form = FieldTree<<%- entityAngularName %>For
 
 @Service()
 export class <%- entityAngularName %>FormService {
-  create<%- entityAngularName %>FormModel(<%- entityInstance %>?: <%- entityAngularName %>FormInput): <%- entityAngularName %>FormModel {
-    const value: Partial<I<%- entityAngularName %>> | Partial<New<%- entityAngularName %>> = <% if (containDefaultProperties) { %>{ ...this.getFormDefaults(), ...<%- entityInstance %> }<% } else { %><%- entityInstance %> ?? {}<% } %>;
+  create<%- entityAngularName %>FormModel(<%- entityTsInstance %>?: <%- entityAngularName %>FormInput): <%- entityAngularName %>FormModel {
+    const value: Partial<I<%- entityAngularName %>> | Partial<New<%- entityAngularName %>> = <% if (containDefaultProperties) { %>{ ...this.getFormDefaults(), ...<%- entityTsInstance %> }<% } else { %><%- entityTsInstance %> ?? {}<% } %>;
     return {
 <%_ for (const { field, fieldName, kind } of formFields) { _%>
   <%_ if (kind === 'id') { _%>
@@ -212,7 +212,7 @@ export class <%- entityAngularName %>FormService {
    * The entity of the form. An empty value of the form keeps the empty value of the edited entity, a null one included.
    */
 <%_ } _%>
-  get<%- entityAngularName %>(model: <%- entityAngularName %>FormModel<%- angularFormKeepsEmptyValues ? `, ${entityInstance}?: ${entityAngularName}FormInput | null` : '' %>):<% if (updatableEntity) { %> I<%- entityAngularName %> |<% } %> New<%- entityAngularName %> {
+  get<%- entityAngularName %>(model: <%- entityAngularName %>FormModel<%- angularFormKeepsEmptyValues ? `, ${entityTsInstance}?: ${entityAngularName}FormInput | null` : '' %>):<% if (updatableEntity) { %> I<%- entityAngularName %> |<% } %> New<%- entityAngularName %> {
     return {
 <%_ for (const { field, fieldName, kind } of formFields) { _%>
   <%_ if (kind === 'timed') { _%>
@@ -220,9 +220,9 @@ export class <%- entityAngularName %>FormService {
   <%_ } else if (kind === 'date') { _%>
       <%- fieldName %>: model.<%- fieldName %>?.format(DATE_FORMAT) ?? null,
   <%_ } else if (kind === 'boolean' && field.angularFormKeepsEmptyValue) { _%>
-      <%- fieldName %>: keepEmptyBoolean(model.<%- fieldName %>, <%- entityInstance %>?.<%- fieldName %>),
+      <%- fieldName %>: keepEmptyBoolean(model.<%- fieldName %>, <%- entityTsInstance %>?.<%- fieldName %>),
   <%_ } else if (kind === 'text' && field.angularFormKeepsEmptyValue) { _%>
-      <%- fieldName %>: keepEmptyText(model.<%- fieldName %>, <%- entityInstance %>?.<%- fieldName %>),
+      <%- fieldName %>: keepEmptyText(model.<%- fieldName %>, <%- entityTsInstance %>?.<%- fieldName %>),
   <%_ } else if (kind === 'text' || kind === 'option') { _%>
       <%- fieldName %>: model.<%- fieldName %> || null,
   <%_ } else { _%>
