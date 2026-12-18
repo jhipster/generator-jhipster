@@ -43,7 +43,7 @@ describe('client sonar properties', () => {
     });
 
     it('adds the npm scanner', () => {
-      runResult.assertJsonFileContent('package.json', { scripts: { 'sonar:scanner': 'sonar-scanner' } });
+      runResult.assertJsonFileContent('package.json', { scripts: { 'sonar:scanner': 'sonar-scanner-npm' } });
     });
   });
 
