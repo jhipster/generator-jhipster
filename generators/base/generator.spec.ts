@@ -166,34 +166,65 @@ describe(`generator - ${generator}`, () => {
   });
 
   describe('with storeJHipsterVersion', () => {
-    it('should store the version of the generator, marked and with its migrations when it is a checkout', async () => {
+    class VersionGenerator extends BaseGenerator {
+      constructor(args: any, options: any, features: any) {
+        super(args, options, { ...features, storeJHipsterVersion: true });
+      }
+
+      // Not taken as a blueprint, which does not store the version.
+      rootGeneratorName() {
+        return 'generator-jhipster';
+      }
+
+      beforeQueue() {
+        this.customLifecycle = true;
+        this._meta = { ...this._meta, getPackageVersion: () => '10.0.0-beta.0' };
+      }
+    }
+    const checkout = existsSync(getPackageRoot('.git'));
+    const readStoredConfig = () => (result.fs.readJSON(join(result.cwd, '.yo-rc.json')) as any)['generator-jhipster'];
+
+    it('should store the version of the generator and every migration in a new application, marked when it is a checkout', async () => {
       await helpers
-        .run(
-          class extends BaseGenerator {
-            constructor(args: any, options: any, features: any) {
-              super(args, options, { ...features, storeJHipsterVersion: true });
-            }
-
-            // Not taken as a blueprint, which does not store the version.
-            rootGeneratorName() {
-              return 'generator-jhipster';
-            }
-
-            beforeQueue() {
-              this.customLifecycle = true;
-              this._meta = { ...this._meta, getPackageVersion: () => '9.5.0' };
-            }
-          },
-        )
+        .run(VersionGenerator)
         .withJHipsterConfig({ jhipsterMigrations: ['foo'] })
         .withOptions({ reproducibleTests: false })
         .withJHipsterGenerators({ useDefaultMocks: true })
         .withTask('initializing', () => {});
-      const { jhipsterVersion, jhipsterMigrations } = (result.fs.readJSON(join(result.cwd, '.yo-rc.json')) as any)['generator-jhipster'];
-      const checkout = existsSync(getPackageRoot('.git'));
-      expect(jhipsterVersion).toBe(checkout ? '9.5.0+git' : '9.5.0');
-      // The ones the application had are replaced by the ones of the generator, a release stores none.
+      const { jhipsterVersion, jhipsterMigrations } = readStoredConfig();
+      expect(jhipsterVersion).toBe(checkout ? '10.0.0-beta.0+git' : '10.0.0-beta.0');
+      // A release stores none.
       expect(jhipsterMigrations).toEqual(checkout ? [...NEXT_VERSION_MIGRATIONS] : undefined);
+    });
+
+    it('should keep the migrations of an existing application when no generator asks for another', async () => {
+      await helpers
+        .run(VersionGenerator)
+        .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+git', jhipsterMigrations: ['foo', 'plural-names'] })
+        .commitFiles()
+        .withOptions({ reproducibleTests: false })
+        .withJHipsterGenerators({ useDefaultMocks: true })
+        .withTask('initializing', () => {});
+      expect(readStoredConfig().jhipsterMigrations).toEqual(checkout ? ['plural-names'] : undefined);
+    });
+
+    it('should store the migration a generator asks for in an existing application', async () => {
+      let lessThan: boolean[] | undefined;
+      await helpers
+        .run(VersionGenerator)
+        .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0' })
+        .commitFiles()
+        .withOptions({ reproducibleTests: false })
+        .withJHipsterGenerators({ useDefaultMocks: true })
+        .withTask('initializing', function (this, { control }) {
+          // Asked twice, as for each entity: the application gets the migration in the whole run.
+          lessThan = [
+            control.isJhipsterVersionLessThan('10.0.0-beta.1', 'text-blob-large-objects'),
+            control.isJhipsterVersionLessThan('10.0.0-beta.1', 'text-blob-large-objects'),
+          ];
+        });
+      expect(lessThan).toEqual([true, true]);
+      expect(readStoredConfig().jhipsterMigrations).toEqual(checkout ? ['text-blob-large-objects'] : undefined);
     });
   });
 

@@ -71,6 +71,7 @@ type ConfigChanges = Record<string, { newValue: any; oldValue: any }>;
  */
 /** The old version of the blueprint of a generator, read through its view of the shared control. */
 const BLUEPRINT_OLD_VERSION = Symbol('blueprintOldVersion');
+const APPLICATION_CONFIG = Symbol('applicationConfig');
 
 export default class BaseGenerator<
   Config extends BaseConfig = BaseConfig,
@@ -173,7 +174,10 @@ export default class BaseGenerator<
       }
       if (!this.fromBlueprint && !this.delegateToBlueprint && storeJHipsterVersion && !this.options.reproducibleTests) {
         this.jhipsterConfig.jhipsterVersion = getStoredJHipsterVersion(this._meta.getPackageVersion?.());
-        const jhipsterMigrations = getStoredJHipsterMigrations();
+        const jhipsterMigrations = getStoredJHipsterMigrations({
+          newApplication: !this.#sharedControl.jhipsterOldVersion,
+          appliedMigrations: this.jhipsterConfig.jhipsterMigrations,
+        });
         if (jhipsterMigrations) {
           this.jhipsterConfig.jhipsterMigrations = jhipsterMigrations;
         } else {
@@ -255,12 +259,16 @@ export default class BaseGenerator<
 
   /**
    * The control of the context, shared by its generators, seen by this generator: `cleanupBlueprintFiles` uses the old
-   * version of this generator's blueprint, whichever generator created the control.
+   * version of this generator's blueprint and `isJhipsterVersionLessThan` stores a migration in the config of this generator,
+   * whichever generator created the control.
    */
   get #control(): Control {
     this.#controlView ??= new Proxy(this.#sharedControl, {
-      get: (target, property, receiver) =>
-        property === BLUEPRINT_OLD_VERSION ? this.#getBlueprintOldVersion() : Reflect.get(target, property, receiver),
+      get: (target, property, receiver) => {
+        if (property === BLUEPRINT_OLD_VERSION) return this.#getBlueprintOldVersion();
+        if (property === APPLICATION_CONFIG) return this.jhipsterConfig;
+        return Reflect.get(target, property, receiver);
+      },
     });
     return this.#controlView;
   }
@@ -315,7 +323,19 @@ export default class BaseGenerator<
           customizeRemoveFiles,
           isJhipsterVersionLessThan(version: string, migration?: NextVersionMigration): boolean {
             const { jhipsterOldVersion } = this;
-            return jhipsterOldVersion ? isStoredVersionLessThan(jhipsterOldVersion, version, migration, jhipsterOldMigrations) : false;
+            const lessThan =
+              jhipsterOldVersion ? isStoredVersionLessThan(jhipsterOldVersion, version, migration, jhipsterOldMigrations) : false;
+            // The config of the generator asking, a generator shared by every application has none.
+            const applicationConfig: Config | undefined = (this as any)[APPLICATION_CONFIG];
+            const appliedMigrations = applicationConfig?.jhipsterMigrations ?? [];
+            if (migration && applicationConfig && !appliedMigrations.includes(migration) && !generator.options.reproducibleTests) {
+              // The generator of the migration is running: the application has the migration from this run on.
+              const jhipsterMigrations = getStoredJHipsterMigrations({ appliedMigrations: [...appliedMigrations, migration] });
+              if (jhipsterMigrations) {
+                applicationConfig.jhipsterMigrations = jhipsterMigrations;
+              }
+            }
+            return lessThan;
           },
           async removeFiles(assertions: { oldVersion?: string; removedInVersion?: string } | string, ...files: string[]) {
             const versions = typeof assertions === 'string' ? { removedInVersion: undefined, oldVersion: undefined } : assertions;

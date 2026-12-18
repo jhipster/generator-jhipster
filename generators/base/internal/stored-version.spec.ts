@@ -74,16 +74,33 @@ describe('generator - base - stored version', () => {
 
   describe('getStoredJHipsterMigrations', () => {
     it('should store no migration for an installed package', () => {
-      expect(withPackageRoot(installedPackage, packageRoot => getStoredJHipsterMigrations(packageRoot))).toBeUndefined();
+      expect(
+        withPackageRoot(installedPackage, packageRoot => getStoredJHipsterMigrations({ newApplication: true }, packageRoot)),
+      ).toBeUndefined();
     });
 
-    it('should store the migrations to the next version for a checkout', () => {
-      expect(withPackageRoot(checkout, packageRoot => getStoredJHipsterMigrations(packageRoot))).toEqual([...NEXT_VERSION_MIGRATIONS]);
-    });
+    for (const [title, prepare] of [
+      ['checkout', checkout],
+      ['worktree', worktree],
+    ] as const) {
+      it(`should store every migration to the next version in a new application for a ${title}`, () => {
+        expect(withPackageRoot(prepare, packageRoot => getStoredJHipsterMigrations({ newApplication: true }, packageRoot))).toEqual([
+          ...NEXT_VERSION_MIGRATIONS,
+        ]);
+      });
 
-    it('should store the migrations to the next version for a worktree', () => {
-      expect(withPackageRoot(worktree, packageRoot => getStoredJHipsterMigrations(packageRoot))).toEqual([...NEXT_VERSION_MIGRATIONS]);
-    });
+      it(`should store no migration in an existing application without one for a ${title}`, () => {
+        expect(withPackageRoot(prepare, packageRoot => getStoredJHipsterMigrations({}, packageRoot))).toEqual([]);
+      });
+
+      it(`should keep the migrations to the next version of an existing application only for a ${title}`, () => {
+        expect(
+          withPackageRoot(prepare, packageRoot =>
+            getStoredJHipsterMigrations({ appliedMigrations: ['foo', 'text-blob-large-objects'] }, packageRoot),
+          ),
+        ).toEqual(['text-blob-large-objects']);
+      });
+    }
   });
 
   describe('isStoredVersionLessThan', () => {
