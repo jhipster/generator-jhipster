@@ -137,6 +137,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -2387,6 +2390,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -3926,6 +3932,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/service/MailService.java": {

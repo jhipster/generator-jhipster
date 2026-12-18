@@ -3,7 +3,11 @@
     "title": "Không thể thực thi yêu cầu của bạn",
     "subtitle": "Rất tiếc, có lỗi xảy ra.",
     "status": "Trạng thái:",
-    "message": "Tin nhắn:"
+    "message": "Tin nhắn:",
+    "mail": {
+      "authunsupported": "Máy chủ thư và ứng dụng không có phương thức xác thực chung nào.",
+      "sendfailed": "Không thể gửi email."
+    }
   },
   "email": {
     "activation": {

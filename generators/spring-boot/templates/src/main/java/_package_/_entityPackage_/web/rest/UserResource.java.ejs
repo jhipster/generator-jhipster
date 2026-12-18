@@ -22,6 +22,7 @@ import <%- packageName %>.config.Constants;
 import <%- user.entityAbsoluteClass %>;
 import <%- packageName %>.repository.UserRepository;
 import <%- packageName %>.security.AuthoritiesConstants;
+import <%- packageName %>.service.MailNotSentException;
 import <%- packageName %>.service.MailService;
 import <%- packageName %>.service.UserService;
 import <%- packageName %>.service.dto.<%- user.adminUserDto %>;
@@ -40,6 +41,9 @@ import tech.jhipster.web.util.ResponseUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+<%_ if (enableTranslation) { _%>
+import org.springframework.context.MessageSource;
+<%_ } _%>
 <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
   <%_ if (reactive) { _%>
 import org.springframework.data.domain.PageImpl;
@@ -47,10 +51,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Page;
   <%_ } _%>
 import org.springframework.data.domain.Pageable;
-  <%_ if (!reactive) { _%>
-import org.springframework.http.HttpHeaders;
-  <%_ } _%>
 <%_ } _%>
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 <%_ if (reactive) { _%>
@@ -116,12 +118,24 @@ public class UserResource {
     private final UserRepository userRepository;
 
     private final MailService mailService;
+<%_ if (enableTranslation) { _%>
+
+    private final MessageSource messageSource;
+
+    public UserResource(UserService userService, UserRepository userRepository, MailService mailService, MessageSource messageSource) {
+        this.userService = userService;
+        this.userRepository = userRepository;
+        this.mailService = mailService;
+        this.messageSource = messageSource;
+    }
+<%_ } else { _%>
 
     public UserResource(UserService userService, UserRepository userRepository, MailService mailService) {
         this.userService = userService;
         this.userRepository = userRepository;
         this.mailService = mailService;
     }
+<%_ } _%>
 
     /**
      * {@code POST  /admin/users}  : Creates a new user.
@@ -139,7 +153,7 @@ public class UserResource {
      */
     @PostMapping("/users")
     @PreAuthorize("hasAuthority(\"" + AuthoritiesConstants.ADMIN + "\")")
-    public <% if (reactive) { %>Mono<ResponseEntity<<%- user.persistClass %>>><% } else { %>ResponseEntity<<%- user.persistClass %>><% } %> createUser(@Valid @RequestBody <%- user.adminUserDto %> userDTO)<%- reactive ? '' : ' throws URISyntaxException' %> {
+    public <% if (reactive) { %>Mono<ResponseEntity<<%- user.persistClass %>>><% } else { %>ResponseEntity<<%- user.persistClass %>><% } %> createUser(@Valid @RequestBody <%- user.adminUserDto %> userDTO<%- enableTranslation ? ', Locale locale' : '' %>)<%- reactive ? '' : ' throws URISyntaxException' %> {
         LOG.debug("REST request to save User : {}", userDTO);
 
         if (userDTO.getId() != null) {
@@ -163,16 +177,18 @@ public class UserResource {
                 }
                 return userService.createUser(userDTO);
             })
-            .doOnSuccess(mailService::sendCreationEmail)
-            .map(user -> {
-                try {
-                    return ResponseEntity.created(new URI("/api/admin/users/" + user.getLogin()))
-                        .headers(HeaderUtil.createAlert(applicationName, <%- enableTranslation ? ' "userManagement.created"' : ' "A user is created with identifier " + user.getLogin()' %>, user.getLogin()))
-                        .body(user);
-                } catch (URISyntaxException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            .flatMap(user -> mailService.sendCreationEmail(user)
+                .thenReturn(HeaderUtil.createAlert(applicationName, <%- enableTranslation ? ' "userManagement.created"' : ' "A user is created with identifier " + user.getLogin()' %>, user.getLogin()))
+                .onErrorResume(MailNotSentException.class, e -> Mono.just(createdWithoutEmailAlert(user, e<%- enableTranslation ? ', locale' : '' %>)))
+                .map(alert -> {
+                    try {
+                        return ResponseEntity.created(new URI("/api/admin/users/" + user.getLogin()))
+                            .headers(alert)
+                            .body(user);
+                    } catch (URISyntaxException e) {
+                        throw new RuntimeException(e);
+                    }
+                }));
 <%_ } else { _%>
         } else if (userRepository.findOneByLogin(userDTO.getLogin().toLowerCase(Locale.ENGLISH)).isPresent()) {
             throw new LoginAlreadyUsedException();
@@ -180,11 +196,37 @@ public class UserResource {
             throw new EmailAlreadyUsedException();
         } else {
             <%- user.persistClass %> newUser = userService.createUser(userDTO);
-            mailService.sendCreationEmail(newUser);
+            HttpHeaders alert;
+            try {
+                mailService.sendCreationEmail(newUser);
+                alert = HeaderUtil.createAlert(applicationName, <%- enableTranslation ? ' "userManagement.created"' : ' "A user is created with identifier " + newUser.getLogin()' %>, newUser.getLogin());
+            } catch (MailNotSentException e) {
+                alert = createdWithoutEmailAlert(newUser, e<%- enableTranslation ? ', locale' : '' %>);
+            }
             return ResponseEntity.created(new URI("/api/admin/users/" + newUser.getLogin()))
-                .headers(HeaderUtil.createAlert(applicationName, <%- enableTranslation ? ' "userManagement.created"' : ' "A user is created with identifier " + newUser.getLogin()' %>, newUser.getLogin()))
+                .headers(alert)
                 .body(newUser);
         }
+<%_ } _%>
+    }
+
+    /**
+     * The alert of a user created without its creation email: the administrator who creates the user learns why it was not sent.
+     */
+    private HttpHeaders createdWithoutEmailAlert(<%- user.persistClass %> user, MailNotSentException e<%- enableTranslation ? ', Locale locale' : '' %>) {
+        LOG.warn("Creation email of user '{}' not sent", user.getLogin(), e);
+<%_ if (enableTranslation) { _%>
+        return HeaderUtil.createAlert(
+            applicationName,
+            "userManagement.createdWithoutEmail",
+            messageSource.getMessage(e.getMessageKey(), null, e.getMessage(), locale)
+        );
+<%_ } else { _%>
+        return HeaderUtil.createAlert(
+            applicationName,
+            "The user is created, but its creation email was not sent. " + e.getMessage() + ".",
+            user.getLogin()
+        );
 <%_ } _%>
     }
 

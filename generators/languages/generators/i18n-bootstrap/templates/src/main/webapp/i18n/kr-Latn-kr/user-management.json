@@ -7,6 +7,7 @@
       "createOrEditLabel": "Paydalanıwshını redaktorlaw"
     },
     "created": "Jańa paydalanıwshı {{ param }} menen qosıldı",
+    "createdWithoutEmail": "Paydalanıwshı jaratıldı, biraq jaratılǵanı haqqındaǵı email jiberilmedi. {{ param }}",
     "updated": "{{ param }} - paydalanıwshı saqlandı",
     "deleted": "{{ param }} - paydalanıwshı óshirildi",
     "delete": {

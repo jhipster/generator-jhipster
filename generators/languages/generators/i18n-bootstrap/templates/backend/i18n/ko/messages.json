@@ -3,7 +3,11 @@
     "title": "요청이 진행되지 못했습니다",
     "subtitle": "죄송합니다, 에러가 발생했습니다.",
     "status": "상태:",
-    "message": "메세지:"
+    "message": "메세지:",
+    "mail": {
+      "authunsupported": "메일 서버와 애플리케이션에 공통된 인증 방법이 없습니다.",
+      "sendfailed": "이메일을 보낼 수 없습니다."
+    }
   },
   "email": {
     "activation": {

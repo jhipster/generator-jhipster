@@ -3,7 +3,11 @@
     "title": "您的请求无法被处理",
     "subtitle": "抱歉,发生了一个错误.",
     "status": "状态:",
-    "message": "消息:"
+    "message": "消息:",
+    "mail": {
+      "authunsupported": "邮件服务器与应用程序没有共同的身份验证方法。",
+      "sendfailed": "无法发送电子邮件。"
+    }
   },
   "email": {
     "activation": {

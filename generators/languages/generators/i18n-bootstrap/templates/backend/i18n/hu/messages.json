@@ -3,7 +3,11 @@
     "title": "A kérése nem hajtható végre",
     "subtitle": "Elnézést, hiba történt",
     "status": "Státusz:",
-    "message": "Üzenet:"
+    "message": "Üzenet:",
+    "mail": {
+      "authunsupported": "A levelezőkiszolgálónak és az alkalmazásnak nincs közös hitelesítési módszere.",
+      "sendfailed": "Az e-mailt nem sikerült elküldeni."
+    }
   },
   "email": {
     "activation": {

@@ -3,7 +3,11 @@
     "title": "Teie päringut pole võimalik töödelda",
     "subtitle": "Vabandame, tekkis viga.",
     "status": "Staatus:",
-    "message": "Teade:"
+    "message": "Teade:",
+    "mail": {
+      "authunsupported": "Postiserveril ja rakendusel pole ühist autentimismeetodit.",
+      "sendfailed": "E-kirja ei õnnestunud saata."
+    }
   },
   "email": {
     "activation": {

@@ -3,7 +3,11 @@
     "title": "Cererea dumneavoastră nu a putut fi procesată",
     "subtitle": "Ne pare rău dar a apărut o eroare",
     "status": "Stare:",
-    "message": "Mesaj:"
+    "message": "Mesaj:",
+    "mail": {
+      "authunsupported": "Serverul de e-mail și aplicația nu au nicio metodă de autentificare în comun.",
+      "sendfailed": "E-mailul nu a putut fi trimis."
+    }
   },
   "email": {
     "activation": {

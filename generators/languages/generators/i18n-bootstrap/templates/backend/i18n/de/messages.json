@@ -3,7 +3,11 @@
     "title": "Ihre Anfrage kann nicht bearbeitet werden",
     "subtitle": "Verzeihung, ein Fehler ist aufgetreten.",
     "status": "Status:",
-    "message": "Meldung:"
+    "message": "Meldung:",
+    "mail": {
+      "authunsupported": "Der E-Mail-Server und die Anwendung haben keine gemeinsame Authentifizierungsmethode.",
+      "sendfailed": "Die E-Mail konnte nicht gesendet werden."
+    }
   },
   "email": {
     "activation": {

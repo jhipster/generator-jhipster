@@ -3,7 +3,11 @@
     "title": "Uw verzoek kon niet worden verwerkt",
     "subtitle": "Onze excuses, er is een fout opgetreden.",
     "status": "Status:",
-    "message": "Boodschap:"
+    "message": "Boodschap:",
+    "mail": {
+      "authunsupported": "De mailserver en de applicatie hebben geen gemeenschappelijke authenticatiemethode.",
+      "sendfailed": "De e-mail kon niet worden verzonden."
+    }
   },
   "email": {
     "activation": {

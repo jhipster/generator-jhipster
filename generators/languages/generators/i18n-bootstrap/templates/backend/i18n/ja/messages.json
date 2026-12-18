@@ -3,7 +3,11 @@
     "title": "リクエストは処理されませんでした。",
     "subtitle": "エラーが発生しました。",
     "status": "ステータス:",
-    "message": "メッセージ:"
+    "message": "メッセージ:",
+    "mail": {
+      "authunsupported": "メールサーバーとアプリケーションに共通の認証方式がありません。",
+      "sendfailed": "メールを送信できませんでした。"
+    }
   },
   "email": {
     "activation": {

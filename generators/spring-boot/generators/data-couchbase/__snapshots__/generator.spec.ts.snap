@@ -128,6 +128,9 @@ exports[`generator - couchbase gateway-jwt-reactive(false)-maven-enableTranslati
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -2273,6 +2276,9 @@ exports[`generator - couchbase monolith-jwt-reactive(false)-maven-enableTranslat
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -3701,6 +3707,9 @@ exports[`generator - couchbase monolith-session-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/service/MailService.java": {

@@ -3,7 +3,11 @@
     "title": "So'rovingizni amalga oshirib bo'lmaydi",
     "subtitle": "Xatolik yz berdi.",
     "status": "Holat:",
-    "message": "Xabar:"
+    "message": "Xabar:",
+    "mail": {
+      "authunsupported": "Pochta serveri va ilovada umumiy autentifikatsiya usuli yo'q.",
+      "sendfailed": "Elektron xatni yuborib bo'lmadi."
+    }
   },
   "email": {
     "activation": {

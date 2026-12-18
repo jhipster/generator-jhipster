@@ -3,7 +3,11 @@
     "title": "İşleminiz şu anda gerçekleştirilemiyor",
     "subtitle": "Təəssuf ki, xəta baş verdi",
     "status": "Status:",
-    "message": "Mesaj:"
+    "message": "Mesaj:",
+    "mail": {
+      "authunsupported": "Poçt serveri ilə tətbiqin ortaq autentifikasiya metodu yoxdur.",
+      "sendfailed": "E-poçt göndərilə bilmədi."
+    }
   },
   "email": {
     "activation": {

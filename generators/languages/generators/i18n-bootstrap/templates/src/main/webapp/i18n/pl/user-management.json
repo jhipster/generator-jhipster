@@ -7,6 +7,7 @@
       "createOrEditLabel": "Stwórz lub edytuj użytkownika"
     },
     "created": "Utworzono nowego użytkownika z identyfikatorem {{ param }}",
+    "createdWithoutEmail": "Użytkownik został utworzony, ale wiadomość e-mail o jego utworzeniu nie została wysłana. {{ param }}",
     "updated": "Uaktualniono użytkownika z identyfikatorem {{ param }}",
     "deleted": "Usunięto użytkownika z identyfikatorem {{ param }}",
     "delete": {

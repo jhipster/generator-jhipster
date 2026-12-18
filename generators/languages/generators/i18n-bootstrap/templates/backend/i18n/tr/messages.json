@@ -3,7 +3,11 @@
     "title": "İşleminiz şu anda gerçekleştirilemiyor",
     "subtitle": "Üzgünüz, bir hata oluştu",
     "status": "Durum:",
-    "message": "Mesaj:"
+    "message": "Mesaj:",
+    "mail": {
+      "authunsupported": "E-posta sunucusu ile uygulamanın ortak bir kimlik doğrulama yöntemi yok.",
+      "sendfailed": "E-posta gönderilemedi."
+    }
   },
   "email": {
     "activation": {

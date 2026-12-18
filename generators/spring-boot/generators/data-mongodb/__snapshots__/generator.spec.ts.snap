@@ -125,6 +125,9 @@ exports[`generator - mongodb gateway-jwt-reactive(false)-maven-enableTranslation
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -2096,6 +2099,9 @@ exports[`generator - mongodb monolith-jwt-reactive(false)-maven-enableTranslatio
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -3413,6 +3419,9 @@ exports[`generator - mongodb monolith-session-reactive(false)-maven-enableTransl
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/service/InvalidPasswordException.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/service/MailNotSentException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/tech/jhipster/service/MailService.java": {

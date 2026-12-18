@@ -7,6 +7,7 @@
       "createOrEditLabel": "Kreiranje ili uređivanje korisnika"
     },
     "created": "Kreiran je novi korisnik sa identifikatorom {{ param }}",
+    "createdWithoutEmail": "Korisnik je stvoren, ali e-poruka o njegovom stvaranju nije poslana. {{ param }}",
     "updated": "Ažuriran je korisnik sa identifikatorom {{ param }}",
     "deleted": "Obrisan je korisnik sa identifikatorom {{ param }}",
     "delete": {
