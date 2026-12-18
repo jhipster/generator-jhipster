@@ -174,7 +174,7 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
             entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
           }
         }
-        const namedByOlderPlural = control.isJhipsterVersionLessThan('10.0.0-beta.1', 'plural-names');
+        const namedByOlderPlural = control.isMigrationPending('plural-names', '10.0.0-beta.1');
         if (namedByOlderPlural || hasLegacyBackReferenceNames(control)) {
           // The relationships of the entity file on the disk, the ones the older version generated: a jdl imported in this run
           // writes its relationships in memory only.

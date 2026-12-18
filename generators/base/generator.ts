@@ -41,7 +41,8 @@ import {
   type NextVersionMigration,
   getStoredJHipsterMigrations,
   getStoredJHipsterVersion,
-  isStoredVersionLessThan,
+  isJHipsterCheckout,
+  isStoredMigrationPending,
 } from './internal/stored-version.ts';
 import {
   CONTEXT_DATA_EXISTING_PROJECT,
@@ -93,6 +94,11 @@ export default class BaseGenerator<
 
     if (this.options.help) {
       return;
+    }
+
+    if (this.options.unreleased !== undefined) {
+      // Told to one generator, shared with the ones it composes with.
+      this.env.sharedOptions.unreleased ??= this.options.unreleased;
     }
 
     const {
@@ -173,9 +179,11 @@ export default class BaseGenerator<
         }
       }
       if (!this.fromBlueprint && !this.delegateToBlueprint && storeJHipsterVersion && !this.options.reproducibleTests) {
-        this.jhipsterConfig.jhipsterVersion = getStoredJHipsterVersion(this._meta.getPackageVersion?.());
+        const { jhipsterUnreleased: unreleased, jhipsterOldVersion } = this.#sharedControl;
+        this.jhipsterConfig.jhipsterVersion = getStoredJHipsterVersion(this._meta.getPackageVersion?.(), unreleased);
         const jhipsterMigrations = getStoredJHipsterMigrations({
-          newApplication: !this.#sharedControl.jhipsterOldVersion,
+          unreleased,
+          newApplication: !jhipsterOldVersion,
           appliedMigrations: this.jhipsterConfig.jhipsterMigrations,
         });
         if (jhipsterMigrations) {
@@ -259,7 +267,7 @@ export default class BaseGenerator<
 
   /**
    * The control of the context, shared by its generators, seen by this generator: `cleanupBlueprintFiles` uses the old
-   * version of this generator's blueprint and `isJhipsterVersionLessThan` stores a migration in the config of this generator,
+   * version of this generator's blueprint and `isMigrationPending` stores a migration in the config of this generator,
    * whichever generator created the control.
    */
   get #control(): Control {
@@ -321,21 +329,31 @@ export default class BaseGenerator<
             return isDockerComposeAvailable();
           },
           customizeRemoveFiles,
-          isJhipsterVersionLessThan(version: string, migration?: NextVersionMigration): boolean {
+          get jhipsterUnreleased(): boolean {
+            return generator.options.unreleased ?? isJHipsterCheckout();
+          },
+          isJhipsterVersionLessThan(version: string): boolean {
             const { jhipsterOldVersion } = this;
-            const lessThan =
-              jhipsterOldVersion ? isStoredVersionLessThan(jhipsterOldVersion, version, migration, jhipsterOldMigrations) : false;
+            return jhipsterOldVersion ? semverLessThan(jhipsterOldVersion, version) : false;
+          },
+          isMigrationPending(migration: NextVersionMigration, version: string): boolean {
+            const { jhipsterOldVersion } = this;
+            const pending =
+              jhipsterOldVersion ? isStoredMigrationPending(jhipsterOldVersion, version, migration, jhipsterOldMigrations) : false;
             // The config of the generator asking, a generator shared by every application has none.
             const applicationConfig: Config | undefined = (this as any)[APPLICATION_CONFIG];
             const appliedMigrations = applicationConfig?.jhipsterMigrations ?? [];
-            if (migration && applicationConfig && !appliedMigrations.includes(migration) && !generator.options.reproducibleTests) {
+            if (applicationConfig && !appliedMigrations.includes(migration) && !generator.options.reproducibleTests) {
               // The generator of the migration is running: the application has the migration from this run on.
-              const jhipsterMigrations = getStoredJHipsterMigrations({ appliedMigrations: [...appliedMigrations, migration] });
+              const jhipsterMigrations = getStoredJHipsterMigrations({
+                unreleased: this.jhipsterUnreleased,
+                appliedMigrations: [...appliedMigrations, migration],
+              });
               if (jhipsterMigrations) {
                 applicationConfig.jhipsterMigrations = jhipsterMigrations;
               }
             }
-            return lessThan;
+            return pending;
           },
           async removeFiles(assertions: { oldVersion?: string; removedInVersion?: string } | string, ...files: string[]) {
             const versions = typeof assertions === 'string' ? { removedInVersion: undefined, oldVersion: undefined } : assertions;

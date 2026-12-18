@@ -184,48 +184,66 @@ describe(`generator - ${generator}`, () => {
     const checkout = existsSync(getPackageRoot('.git'));
     const readStoredConfig = () => (result.fs.readJSON(join(result.cwd, '.yo-rc.json')) as any)['generator-jhipster'];
 
-    it('should store the version of the generator and every migration in a new application, marked when it is a checkout', async () => {
+    it('should detect a checkout as unreleased', async () => {
       await helpers
         .run(VersionGenerator)
-        .withJHipsterConfig({ jhipsterMigrations: ['foo'] })
         .withOptions({ reproducibleTests: false })
         .withJHipsterGenerators({ useDefaultMocks: true })
         .withTask('initializing', () => {});
-      const { jhipsterVersion, jhipsterMigrations } = readStoredConfig();
-      expect(jhipsterVersion).toBe(checkout ? '10.0.0-beta.0+git' : '10.0.0-beta.0');
-      // A release stores none.
-      expect(jhipsterMigrations).toEqual(checkout ? [...NEXT_VERSION_MIGRATIONS] : undefined);
+      expect(readStoredConfig().jhipsterVersion).toBe(checkout ? '10.0.0-beta.0+git' : '10.0.0-beta.0');
     });
 
-    it('should keep the migrations of an existing application when no generator asks for another', async () => {
-      await helpers
-        .run(VersionGenerator)
-        .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+git', jhipsterMigrations: ['foo', 'plural-names'] })
-        .commitFiles()
-        .withOptions({ reproducibleTests: false })
-        .withJHipsterGenerators({ useDefaultMocks: true })
-        .withTask('initializing', () => {});
-      expect(readStoredConfig().jhipsterMigrations).toEqual(checkout ? ['plural-names'] : undefined);
-    });
-
-    it('should store the migration a generator asks for in an existing application', async () => {
-      let lessThan: boolean[] | undefined;
-      await helpers
-        .run(VersionGenerator)
-        .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0' })
-        .commitFiles()
-        .withOptions({ reproducibleTests: false })
-        .withJHipsterGenerators({ useDefaultMocks: true })
-        .withTask('initializing', function (this, { control }) {
-          // Asked twice, as for each entity: the application gets the migration in the whole run.
-          lessThan = [
-            control.isJhipsterVersionLessThan('10.0.0-beta.1', 'text-blob-large-objects'),
-            control.isJhipsterVersionLessThan('10.0.0-beta.1', 'text-blob-large-objects'),
-          ];
+    for (const unreleased of [true, false]) {
+      describe(`told ${unreleased ? 'unreleased' : 'a release'}`, () => {
+        it('should store the version of the generator and every migration in a new application', async () => {
+          await helpers
+            .run(VersionGenerator)
+            .withJHipsterConfig({ jhipsterMigrations: ['foo'] })
+            .withOptions({ reproducibleTests: false, unreleased })
+            .withJHipsterGenerators({ useDefaultMocks: true })
+            .withTask('initializing', () => {});
+          const { jhipsterVersion, jhipsterMigrations } = readStoredConfig();
+          expect(jhipsterVersion).toBe(unreleased ? '10.0.0-beta.0+git' : '10.0.0-beta.0');
+          // A release stores none, and removes the ones stored.
+          expect(jhipsterMigrations).toEqual(unreleased ? [...NEXT_VERSION_MIGRATIONS] : undefined);
         });
-      expect(lessThan).toEqual([true, true]);
-      expect(readStoredConfig().jhipsterMigrations).toEqual(checkout ? ['text-blob-large-objects'] : undefined);
-    });
+
+        it('should keep the migrations of an existing application when no generator asks for another', async () => {
+          await helpers
+            .run(VersionGenerator)
+            .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+git', jhipsterMigrations: ['foo', 'plural-names'] })
+            .commitFiles()
+            .withOptions({ reproducibleTests: false, unreleased })
+            .withJHipsterGenerators({ useDefaultMocks: true })
+            .withTask('initializing', () => {});
+          expect(readStoredConfig().jhipsterMigrations).toEqual(unreleased ? ['plural-names'] : undefined);
+        });
+
+        it('should store the migration a generator asks for in an existing application', async () => {
+          let pending: boolean[] | undefined;
+          let jhipsterUnreleased: boolean | undefined;
+          await helpers
+            .run(VersionGenerator)
+            .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0' })
+            .commitFiles()
+            .withOptions({ reproducibleTests: false, unreleased })
+            .withJHipsterGenerators({ useDefaultMocks: true })
+            .withTask('initializing', function (this, { control }) {
+              ({ jhipsterUnreleased } = control);
+              // Asked twice, as for each entity: the application gets the migration in the whole run.
+              pending = [
+                control.isMigrationPending('text-blob-large-objects', '10.0.0-beta.1'),
+                control.isMigrationPending('text-blob-large-objects', '10.0.0-beta.1'),
+              ];
+            });
+          expect(jhipsterUnreleased).toBe(unreleased);
+          expect(pending).toEqual([true, true]);
+          expect(readStoredConfig().jhipsterMigrations).toEqual(unreleased ? ['text-blob-large-objects'] : undefined);
+          // Shared with the generators composed with.
+          expect(result.env.sharedOptions.unreleased).toBe(unreleased);
+        });
+      });
+    }
   });
 
   describe('control', () => {
@@ -254,14 +272,29 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
-    describe('.isJhipsterVersionLessThan', () => {
+    describe('.jhipsterUnreleased', () => {
+      it('should tell whether the generator runs from a checkout', async () => {
+        let jhipsterUnreleased: boolean | undefined;
+        await helpers
+          .run(CustomGenerator)
+          .withJHipsterGenerators({ useDefaultMocks: true })
+          .withTask('postWriting', async function (this, { control }) {
+            ({ jhipsterUnreleased } = control);
+          });
+        expect(jhipsterUnreleased).toBe(existsSync(getPackageRoot('.git')));
+      });
+    });
+
+    describe('.isJhipsterVersionLessThan and .isMigrationPending', () => {
       for (const [jhipsterVersion, jhipsterMigrations, expected] of [
         ['10.0.0-beta.0', undefined, [true, true]],
-        ['10.0.0-beta.0+git', undefined, [false, true]],
-        ['10.0.0-beta.0+git', ['text-blob-large-objects'], [false, true]],
-        ['10.0.0-beta.0+git', ['plural-names'], [false, false]],
+        // The version alone does not tell a checkout from the release before it.
+        ['10.0.0-beta.0+git', undefined, [true, true]],
+        ['10.0.0-beta.0+git', ['text-blob-large-objects'], [true, true]],
+        ['10.0.0-beta.0+git', ['plural-names'], [true, false]],
+        ['10.0.0-beta.1', undefined, [false, false]],
       ] as const) {
-        it(`should be ${expected} without and with a migration to the next version for an application generated by ${jhipsterVersion} with ${jhipsterMigrations}`, async () => {
+        it(`should be ${expected} for the next version and for a migration to it for an application generated by ${jhipsterVersion} with ${jhipsterMigrations}`, async () => {
           let lessThan: boolean[] | undefined;
           await helpers
             .run(CustomGenerator)
@@ -269,10 +302,7 @@ describe(`generator - ${generator}`, () => {
             .commitFiles()
             .withJHipsterGenerators({ useDefaultMocks: true })
             .withTask('postWriting', async function (this, { control }) {
-              lessThan = [
-                control.isJhipsterVersionLessThan('10.0.0-beta.1'),
-                control.isJhipsterVersionLessThan('10.0.0-beta.1', 'plural-names'),
-              ];
+              lessThan = [control.isJhipsterVersionLessThan('10.0.0-beta.1'), control.isMigrationPending('plural-names', '10.0.0-beta.1')];
             });
           expect(lessThan).toEqual(expected);
         });

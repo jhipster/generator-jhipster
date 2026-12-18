@@ -194,7 +194,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       migrateTextBlobLargeObjects({ control, entityConfig }) {
         // JHipster 8.0.0 to 9.4.0 saved a TextBlob field on PostgreSQL as a large object, its OID in the text column.
         const annotations = entityConfig.annotations ?? {};
-        if (annotations.textBlobLargeObjectsChangelogDate || !control.isJhipsterVersionLessThan('10.0.0-beta.1', 'text-blob-large-objects'))
+        if (annotations.textBlobLargeObjectsChangelogDate || !control.isMigrationPending('text-blob-large-objects', '10.0.0-beta.1'))
           return;
         if (control.isJhipsterVersionLessThan('8.0.0')) return;
         const { databaseType, prodDatabaseType, reactive } = this.jhipsterConfigWithDefaults as {
