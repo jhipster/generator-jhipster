@@ -54,7 +54,7 @@ describe(`generator - ${generator}`, () => {
     before(async () => {
       await helpers
         .runJHipster(generator)
-        .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+git', jhipsterMigrations: ['foo'] })
+        .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+unreleased', jhipsterMigrations: ['foo'] })
         .withSkipWritingPriorities();
     });
 

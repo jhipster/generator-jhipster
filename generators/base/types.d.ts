@@ -60,7 +60,7 @@ export type Control = {
 export type Config = CoreConfig &
   ExportStoragePropertiesFromCommand<typeof Command> & {
     jhipsterVersion?: string;
-    /** The migrations to the next version the application has, stored by a checkout of JHipster. */
+    /** The migrations to the next version the application has, stored by an unreleased JHipster. */
     jhipsterMigrations?: string[];
     /** The last changelog date given to an entity, as a timestamp, see `nextTimestamp`. */
     lastChangelogTimestamp?: number;

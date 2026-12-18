@@ -64,11 +64,11 @@ describe('generator - base - stored version', () => {
     });
 
     it('should mark the version of an unreleased JHipster', () => {
-      expect(getStoredJHipsterVersion('10.0.0-beta.0', true)).toBe('10.0.0-beta.0+git');
+      expect(getStoredJHipsterVersion('10.0.0-beta.0', true)).toBe('10.0.0-beta.0+unreleased');
     });
 
     it('should keep a single build in a version that already has one', () => {
-      expect(getStoredJHipsterVersion('10.0.0-beta.0+acme.1', true)).toBe('10.0.0-beta.0+git.acme.1');
+      expect(getStoredJHipsterVersion('10.0.0-beta.0+acme.1', true)).toBe('10.0.0-beta.0+unreleased.acme.1');
     });
 
     it('should keep the build of the version of a release', () => {
@@ -106,15 +106,15 @@ describe('generator - base - stored version', () => {
       ['10.0.0-beta.0', '10.0.0-beta.1', true],
       ['9.5.0', '9.5.1', true],
       // A migration to the next version is told by its name for a checkout.
-      ['10.0.0-beta.0+git', '10.0.0-beta.1', false],
-      ['10.0.0-beta.0+git', '10.0.0-beta.2', true],
-      ['10.0.0-beta.0+git', '10.0.0', true],
-      ['9.5.0+git', '9.5.1', false],
-      ['9.5.0+git', '9.5.2', true],
-      ['9.5.0+git', '10.0.0-beta.1', true],
+      ['10.0.0-beta.0+unreleased', '10.0.0-beta.1', false],
+      ['10.0.0-beta.0+unreleased', '10.0.0-beta.2', true],
+      ['10.0.0-beta.0+unreleased', '10.0.0', true],
+      ['9.5.0+unreleased', '9.5.1', false],
+      ['9.5.0+unreleased', '9.5.2', true],
+      ['9.5.0+unreleased', '10.0.0-beta.1', true],
       // The build of the version of the package follows the one of the checkout.
-      ['10.0.0-beta.0+git.acme.1', '10.0.0-beta.1', false],
-      ['10.0.0-beta.0+git.acme.1', '10.0.0-beta.2', true],
+      ['10.0.0-beta.0+unreleased.acme.1', '10.0.0-beta.1', false],
+      ['10.0.0-beta.0+unreleased.acme.1', '10.0.0-beta.2', true],
       // Another build is no checkout.
       ['9.5.0+foo', '9.5.1', true],
     ] as const) {
@@ -125,16 +125,16 @@ describe('generator - base - stored version', () => {
 
     for (const [storedVersion, storedMigrations, expected] of [
       // A checkout from before the migration, and one that has it.
-      ['10.0.0-beta.0+git', undefined, true],
-      ['10.0.0-beta.0+git', [], true],
-      ['10.0.0-beta.0+git', ['bar'], true],
-      ['10.0.0-beta.0+git', ['foo'], false],
-      ['10.0.0-beta.0+git', ['bar', 'foo'], false],
-      ['10.0.0-beta.0+git.acme.1', ['foo'], false],
+      ['10.0.0-beta.0+unreleased', undefined, true],
+      ['10.0.0-beta.0+unreleased', [], true],
+      ['10.0.0-beta.0+unreleased', ['bar'], true],
+      ['10.0.0-beta.0+unreleased', ['foo'], false],
+      ['10.0.0-beta.0+unreleased', ['bar', 'foo'], false],
+      ['10.0.0-beta.0+unreleased.acme.1', ['foo'], false],
       // The version of a release tells, whatever is stored.
       ['10.0.0-beta.0', ['foo'], true],
       ['10.0.0-beta.1', undefined, false],
-      ['10.0.0-beta.1+git', undefined, false],
+      ['10.0.0-beta.1+unreleased', undefined, false],
     ] as const) {
       it(`should tell ${storedVersion} with the migrations ${JSON.stringify(storedMigrations)} ${expected ? 'misses' : 'does not miss'} a migration to the next version`, () => {
         expect(isStoredMigrationPending(storedVersion, '10.0.0-beta.1', 'foo', storedMigrations)).toBe(expected);
@@ -142,7 +142,7 @@ describe('generator - base - stored version', () => {
     }
 
     it('should not need the name of a migration to a version after the next one', () => {
-      expect(isStoredMigrationPending('10.0.0-beta.0+git', '10.0.0-beta.2', 'foo', ['foo'])).toBe(true);
+      expect(isStoredMigrationPending('10.0.0-beta.0+unreleased', '10.0.0-beta.2', 'foo', ['foo'])).toBe(true);
     });
   });
 });

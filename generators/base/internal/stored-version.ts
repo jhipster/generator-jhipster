@@ -24,11 +24,11 @@ import semver from 'semver';
 
 import { getPackageRoot } from '../../../lib/index.ts';
 
-const CHECKOUT_BUILD = 'git';
+const UNRELEASED_BUILD = 'unreleased';
 
 /**
- * The migrations to the next version. A checkout stores in an application the names of the ones the application has: a checkout has
- * the version of the last release until the next one. A release needs no name, its version tells.
+ * The migrations to the next version. An unreleased JHipster stores in an application the names of the ones the application has: it
+ * has the version of the last release until the next one. A release needs no name, its version tells.
  */
 export const NEXT_VERSION_MIGRATIONS = ['plural-names', 'text-blob-large-objects'] as const;
 
@@ -38,14 +38,14 @@ export type NextVersionMigration = (typeof NEXT_VERSION_MIGRATIONS)[number];
 export const isJHipsterCheckout = (packageRoot = getPackageRoot()): boolean => existsSync(join(packageRoot, '.git'));
 
 /**
- * The version of JHipster to store in an application. The one of an unreleased JHipster gets `+git`: it has the version of the last
+ * The version of JHipster to store in an application. The one of an unreleased JHipster gets `+unreleased`: it has the version of the last
  * release until the next one, but already generates what comes after it. A version has a single build: the one the version of the
  * package already has follows the one of the mark.
  */
 export const getStoredJHipsterVersion = (version: string | undefined, unreleased: boolean): string | undefined => {
   if (!version || !unreleased) return version;
   const [release, ...builds] = version.split('+');
-  return `${release}+${[CHECKOUT_BUILD, ...builds].join('.')}`;
+  return `${release}+${[UNRELEASED_BUILD, ...builds].join('.')}`;
 };
 
 /**
@@ -77,7 +77,7 @@ export const isStoredMigrationPending = (
 ): boolean => {
   if (!semver.lt(storedVersion, version)) return false;
   const { build, prerelease } = semver.parse(storedVersion, {}, true);
-  if (build[0] !== CHECKOUT_BUILD || semver.lt(semver.inc(storedVersion, prerelease.length > 0 ? 'prerelease' : 'patch')!, version)) {
+  if (build[0] !== UNRELEASED_BUILD || semver.lt(semver.inc(storedVersion, prerelease.length > 0 ? 'prerelease' : 'patch')!, version)) {
     return true;
   }
   return !storedMigrations.includes(migration);

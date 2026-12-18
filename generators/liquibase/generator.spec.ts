@@ -363,7 +363,7 @@ describe(`generator - ${generator}`, () => {
         await helpers
           .runJHipster(generator)
           .withJHipsterConfig({ skipClient: true, prodDatabaseType: 'postgresql' }, [postEntity])
-          .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '10.0.0-beta.0+git', jhipsterMigrations } } })
+          .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '10.0.0-beta.0+unreleased', jhipsterMigrations } } })
           .commitFiles();
         const { annotations } = runResult.fs.readJSON(join(runResult.cwd, '.jhipster/Post.json')) as any;
         expect(Boolean(annotations?.textBlobLargeObjectsChangelogDate)).toBe(migrated);
