@@ -38,7 +38,7 @@ This RFC description will be split into multiple parts:
 
 ### Blueprint/Generators convention Overview
 
-[blueprint-generators-convention-overview]: #blueprint-generators-convention-overview
+[blueprint-generators-convention-overview]: #blueprintgenerators-convention-overview
 
 The JHipster generator will be organized into several types of generators, each serving a specific purpose. The main types of generators are:
 
