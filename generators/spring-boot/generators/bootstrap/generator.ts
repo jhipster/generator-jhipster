@@ -436,6 +436,15 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           });
         }
 
+        // A text one character over its max length, which its validation rejects.
+        for (const field of entity.fields.filter(field => field.fieldTypeString && field.fieldValidationMaxLength)) {
+          const rejectedLength = Number(field.fieldValidateRulesMaxlength) + 1;
+          // A longer text may not reach the validation: a reactive application reads a body of 256 KB at most by default.
+          if (rejectedLength <= 65536) {
+            mutateDefaults(field, { sbTestRejectedLength: rejectedLength });
+          }
+        }
+
         // The blobs give no value as a sample: the fake data of a blob is a file.
         for (const field of entity.fields.filter(field => isContentTypeField(field) || field.blobContentTypeText)) {
           const [sample, updated] = isContentTypeField(field) ? ['image/jpg', 'image/png'] : ['AAAAAAAAAA', 'BBBBBBBBBB'];

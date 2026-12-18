@@ -143,7 +143,7 @@ describe(`generator - ${generator}`, () => {
         const [parentId] = (result.entities!.Parent as any).primaryKey.fields;
         const [childId] = (result.entities!.Child as any).primaryKey.fields;
         expect(parentId).toMatchObject({ fieldValidationPattern: true, fieldValidateRulesPatternDefault: true });
-        expect(childId).toMatchObject({ derived: true, fieldValidationPattern: false, fieldValidateRules: [] });
+        expect(childId).toMatchObject({ derived: true, fieldValidationPattern: false, fieldValidateRules: ['maxlength'] });
         expect(childId.fieldValidateRulesPatternDefault).toBeUndefined();
       });
     });

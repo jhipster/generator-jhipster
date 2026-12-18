@@ -53,7 +53,8 @@ describe('generator - base-application - support - prepareField', () => {
       });
     });
     describe('when the field is only unique', () => {
-      let field: any = { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['unique'] };
+      // Not a String, which is validated by its default max length.
+      let field: any = { fieldName: 'name', fieldType: 'Integer', fieldValidateRules: ['unique'] };
       beforeEach(() => {
         field = prepareCommonFieldForTemplates(defaultEntity, field, defaultGenerator as any);
       });
@@ -75,12 +76,12 @@ describe('generator - base-application - support - prepareField', () => {
   describe('the default pattern of a String id', () => {
     const prepare = (field: any) => prepareCommonFieldForTemplates(defaultEntity, field, defaultGenerator as any) as any;
 
-    it('is given to a String id the caller gives, not validated by the backend', () => {
+    it('is given to a String id the caller gives, the backend validating its default max length only', () => {
       const field = prepare({ fieldName: 'code', fieldType: 'String', id: true, autoGenerate: false });
       expect(field).toMatchObject({
-        fieldValidate: false,
+        fieldValidate: true,
         fieldValidationPattern: true,
-        fieldValidateRules: ['pattern'],
+        fieldValidateRules: ['pattern', 'maxlength'],
         fieldValidateRulesPattern: ID_PATH_SEGMENT_PATTERN,
         fieldValidateRulesPatternDefault: true,
       });
@@ -130,7 +131,7 @@ describe('generator - base-application - support - prepareField', () => {
     it('is not given to the id of the built-in user, which comes from the authentication', () => {
       const field = { fieldName: 'id', fieldType: 'String', id: true, autoGenerate: false } as any;
       prepareCommonFieldForTemplates({ ...defaultEntity, builtInUser: true }, field, defaultGenerator as any);
-      expect(field.fieldValidateRules).toBeUndefined();
+      expect(field.fieldValidateRules).toEqual(['maxlength']);
       expect(field.fieldValidationPattern).toBe(false);
     });
 
@@ -139,15 +140,19 @@ describe('generator - base-application - support - prepareField', () => {
       expect({ ...field, ...withoutDefaultIdPattern(field) }).toMatchObject({
         fieldValidate: true,
         fieldValidationPattern: false,
-        fieldValidateRules: ['required'],
+        fieldValidateRules: ['required', 'maxlength'],
         fieldValidateRulesPattern: undefined,
         fieldValidateRulesPatternDefault: undefined,
       });
     });
 
-    it('leaves a field that copies an id of no other rule validated by no one', () => {
+    it('leaves a field that copies an id of no other rule validated for its default max length only', () => {
       const field = prepare({ fieldName: 'code', fieldType: 'String', id: true, autoGenerate: false });
-      expect({ ...field, ...withoutDefaultIdPattern(field) }).toMatchObject({ fieldValidate: false });
+      expect({ ...field, ...withoutDefaultIdPattern(field) }).toMatchObject({
+        fieldValidate: true,
+        fieldValidationPattern: false,
+        fieldValidateRules: ['maxlength'],
+      });
     });
 
     it('is not given to a generated id nor to another field', () => {
@@ -186,6 +191,76 @@ describe('generator - base-application - support - prepareField', () => {
         false,
         false,
       ]);
+    });
+  });
+
+  describe('the default max length of a string', () => {
+    const prepare = (field: Record<string, any>): Record<string, any> =>
+      prepareCommonFieldForTemplates(defaultEntity, { ...field } as any, defaultGenerator as any);
+
+    it('should give a string without a max length the default one, its other rules kept', () => {
+      expect(prepare({ fieldName: 'title', fieldType: 'String' })).toMatchObject({
+        fieldValidate: true,
+        fieldValidateRules: ['maxlength'],
+        fieldValidateRulesMaxlength: 255,
+        fieldValidationMaxLength: true,
+        maxlength: 255,
+        defaultMaxlength: true,
+      });
+      expect(
+        prepare({ fieldName: 'code', fieldType: 'String', fieldValidateRules: ['required', 'minlength'], fieldValidateRulesMinlength: 3 }),
+      ).toMatchObject({
+        fieldValidateRules: ['required', 'minlength', 'maxlength'],
+        fieldValidateRulesMinlength: 3,
+        fieldValidateRulesMaxlength: 255,
+        defaultMaxlength: true,
+      });
+    });
+
+    it('should keep the max length a string declares', () => {
+      expect(
+        prepare({ fieldName: 'title', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 50 }),
+      ).toMatchObject({ fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 50, maxlength: 50, defaultMaxlength: false });
+
+      const withoutRule = prepare({ fieldName: 'code', fieldType: 'String', fieldValidateRulesMaxlength: 100 });
+      expect(withoutRule).toMatchObject({ fieldValidateRulesMaxlength: 100, fieldValidate: false, defaultMaxlength: false });
+      expect(withoutRule.fieldValidateRules).toBeUndefined();
+    });
+
+    for (const field of [
+      { fieldName: 'pages', fieldType: 'Integer' },
+      { fieldName: 'summary', fieldType: 'byte[]', fieldTypeBlobContent: 'text' },
+      { fieldName: 'label', fieldType: 'String', transient: true },
+      { fieldName: 'notes', fieldType: 'String', columnType: 'varchar(1000)' },
+      { fieldName: 'createdBy', fieldType: 'String', autoGenerate: true },
+      { fieldName: 'reference', fieldType: 'String', readonly: true },
+      { fieldName: 'details', fieldType: 'String', mapstructExpression: 'java(s.getName())' },
+    ]) {
+      it(`should leave ${field.fieldName} without a max length`, () => {
+        const prepared = prepare(field);
+        expect(prepared).toMatchObject({ fieldValidate: false, fieldValidationMaxLength: false, defaultMaxlength: false });
+        expect(prepared.fieldValidateRules).toBeUndefined();
+        expect(prepared.fieldValidateRulesMaxlength).toBeUndefined();
+        expect(prepared.maxlength).toBeUndefined();
+      });
+    }
+
+    it('should leave a string of a min length over the default max length without one', () => {
+      const prepareMinlength = (fieldValidateRulesMinlength: number) =>
+        prepare({ fieldName: 'essay', fieldType: 'String', fieldValidateRules: ['minlength'], fieldValidateRulesMinlength });
+      expect(prepareMinlength(256)).toMatchObject({ fieldValidateRules: ['minlength'], defaultMaxlength: false });
+      expect(prepareMinlength(255)).toMatchObject({ fieldValidateRules: ['minlength', 'maxlength'], fieldValidateRulesMaxlength: 255 });
+    });
+
+    it('should give the default max length to an id the request sends', () => {
+      expect(prepare({ fieldName: 'code', fieldType: 'String', id: true }).fieldValidateRulesMaxlength).toBe(255);
+      expect(prepare({ fieldName: 'id', fieldType: 'String', id: true, autoGenerate: false }).fieldValidateRulesMaxlength).toBe(255);
+    });
+
+    it('should set it once, when the field is prepared again', () => {
+      const prepared = prepare(prepare({ fieldName: 'title', fieldType: 'String' }));
+      expect(prepared.fieldValidateRules).toEqual(['maxlength']);
+      expect(prepared.defaultMaxlength).toBe(true);
     });
   });
 

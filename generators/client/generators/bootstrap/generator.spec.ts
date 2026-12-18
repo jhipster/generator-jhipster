@@ -111,8 +111,9 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should validate a field the backend validates and a field the form requires, an id with its default pattern included', () => {
-      expect(fieldsOf('Code', 'clientFormValidate')).toEqual({ code: true, name: true, active: true, notes: false, size: true });
-      expect(fieldsOf('Generated', 'clientFormValidate')).toEqual({ id: false, name: false });
+      // A String without a max length gets the default one, which the backend validates.
+      expect(fieldsOf('Code', 'clientFormValidate')).toEqual({ code: true, name: true, active: true, notes: true, size: true });
+      expect(fieldsOf('Generated', 'clientFormValidate')).toEqual({ id: false, name: true });
     });
   });
 
