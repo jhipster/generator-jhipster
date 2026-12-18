@@ -63,7 +63,7 @@ export type JavaSimpleApplicationPreparingAddedApplicationProperties = DockerInt
 
   /** The folder of the sources of the application: the folders of its Java, resources, webapp and docker files are in it. */
   srcMain: string;
-  /** The folder of the tests of the application: the folders of its Java, resources and javascript tests are in it. */
+  /** The folder of the tests of the application: the folders of its Java, resources and JavaScript tests are in it. */
   srcTest: string;
   srcMainJava: string;
   srcMainResources: string;

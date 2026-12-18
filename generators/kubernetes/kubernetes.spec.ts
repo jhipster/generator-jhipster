@@ -20,6 +20,7 @@
 import { before, describe, expect, fn, it } from 'expect-node';
 import { join } from 'node:path';
 
+import { createReproducibleBase64Secret, createReproducibleRandomBytes, createReproducibleSecret } from '../../lib/utils/secret.ts';
 import { CONTEXT_DATA_APPLICATION_KEY } from '../base-simple-application/support/index.ts';
 
 import type { WorkspacesApplication as KubernetesApplication } from './types.ts';
@@ -235,6 +236,42 @@ describe('generator - Kubernetes', () => {
 
     it('should deploy the consul servers with it', () => {
       runResult.assertFileContent('./kubernetes/registry-k8s/consul.yml', `gossip-key: ${Buffer.from(consulGossipKey).toString('base64')}`);
+    });
+  });
+
+  describe('with reproducibleSecrets', () => {
+    const creationTimestamp = 1577836800000;
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples('01-gateway')
+        .withGenerateWorkspaceApplications();
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withFiles({
+          'kubernetes/.yo-rc.json': {
+            'generator-jhipster': {
+              deploymentType: 'kubernetes',
+              appsFolders: ['01-gateway'],
+              serviceDiscoveryType: 'consul',
+              creationTimestamp,
+            },
+          },
+        })
+        .withOptions({ reproducibleSecrets: true });
+    });
+
+    it('should derive the secrets from the creation timestamp of the deployment', () => {
+      runResult.assertJsonFileContent('./kubernetes/.yo-rc.json', {
+        'generator-jhipster': {
+          creationTimestamp,
+          jwtSecretKey: createReproducibleBase64Secret(creationTimestamp, 'jwtSecretKey'),
+          dbRandomPassword: createReproducibleSecret(creationTimestamp, 'dbRandomPassword', 30),
+          // The 32 bytes Consul accepts.
+          consulGossipKey: createReproducibleRandomBytes(creationTimestamp, 'consulGossipKey')(32).toString('base64'),
+        },
+      });
     });
   });
 

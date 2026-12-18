@@ -8,6 +8,7 @@
       "notFound": "No user found"
     },
     "created": "A new user is created with identifier {{ param }}",
+    "createdWithoutEmail": "The user is created, but its creation email was not sent. {{ param }}",
     "updated": "A user is updated with identifier {{ param }}",
     "deleted": "A user is deleted with identifier {{ param }}",
     "delete": {

@@ -54,8 +54,10 @@ export default class BaseSimpleApplicationBootstrapGenerator extends BaseSimpleA
         }
       },
       loadConfig({ applicationDefaults }) {
+        // The stored version and migrations tell an unreleased JHipster apart, the generated files take the version of the package at preparing.
+        const { jhipsterVersion: _jhipsterVersion, jhipsterMigrations: _jhipsterMigrations, ...config } = this.config.getAll();
         applicationDefaults(
-          removeFieldsWithNullishValues(this.config.getAll()),
+          removeFieldsWithNullishValues(config),
           {
             commandName: this.options.commandName,
           },

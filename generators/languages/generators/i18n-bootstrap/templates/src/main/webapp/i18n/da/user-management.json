@@ -7,6 +7,7 @@
       "createOrEditLabel": "Create or edit a user"
     },
     "created": "A new user is created with identifier {{ param }}",
+    "createdWithoutEmail": "Brugeren er oprettet, men oprettelsesmailen blev ikke sendt. {{ param }}",
     "updated": "A user is updated with identifier {{ param }}",
     "deleted": "A user is deleted with identifier {{ param }}",
     "delete": {

@@ -21,7 +21,7 @@ import { inspect } from 'node:util';
 
 import type { GetWebappTranslationCallback } from '../../client/translation.ts';
 
-import { createTranslationReplacer } from './translate-angular.ts';
+import { createTranslationReplacer, isTranslatedAngularFile } from './translate-angular.ts';
 
 describe('generator - angular - transform', () => {
   describe('replaceAngularTranslations', () => {
@@ -319,5 +319,17 @@ errorMessage: 'translated-value-activate.title2-1',
         });
       });
     });
+  });
+
+  describe('isTranslatedAngularFile', () => {
+    for (const folder of ['/home/user/work/app', '/home/user/.work/app']) {
+      it(`should match the files of an application in ${folder}`, () => {
+        expect(isTranslatedAngularFile({ path: `${folder}/src/main/webapp/app/app.html` } as any)).toBe(true);
+      });
+
+      it(`should not match the other files of an application in ${folder}`, () => {
+        expect(isTranslatedAngularFile({ path: `${folder}/src/main/webapp/app/app.scss` } as any)).toBe(false);
+      });
+    }
   });
 });

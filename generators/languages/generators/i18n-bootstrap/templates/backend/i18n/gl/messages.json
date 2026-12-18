@@ -3,7 +3,11 @@
     "title": "O seu pedido non pode ser procesado",
     "subtitle": "Sentímolo, ocorreu un erro.",
     "status": "Estado:",
-    "message": "Mensaxe:"
+    "message": "Mensaxe:",
+    "mail": {
+      "authunsupported": "O servidor de correo e a aplicación non teñen ningún método de autenticación en común.",
+      "sendfailed": "Non se puido enviar o correo electrónico."
+    }
   },
   "email": {
     "activation": {

@@ -3,7 +3,11 @@
     "title": "無法處理您的要求",
     "subtitle": "很抱歉，我們遇到了一些問題。",
     "status": "狀態:",
-    "message": "訊息:"
+    "message": "訊息:",
+    "mail": {
+      "authunsupported": "郵件伺服器與應用程式沒有共同的身分驗證方法。",
+      "sendfailed": "無法傳送電子郵件。"
+    }
   },
   "email": {
     "activation": {

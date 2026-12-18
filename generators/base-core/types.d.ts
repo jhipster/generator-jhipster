@@ -16,10 +16,42 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import type { Conflicter } from '@yeoman/conflicter';
+import type { FileTransform } from 'mem-fs';
+import type { MemFsEditorFile } from 'mem-fs-editor';
 import type { BaseFeatures as YeomanFeatures, BaseOptions as YeomanOptions } from 'yeoman-generator';
 
 import type { JHipsterCommandDefinition, JHipsterConfigs } from '../../lib/command/types.ts';
 import type { JDLDefinitions } from '../../lib/jdl/core/parsing/index.ts';
+
+/**
+ * A transform a generator adds to the commit. A stream runs once only: create it at the factory.
+ */
+export type CommitStageTransform = {
+  /**
+   * - `start`: before the transforms of JHipster, like to add or drop files.
+   * - `format`: after the ones of JHipster, prettier included, and before the line endings are converted.
+   *
+   * The transforms of a stage run in the order of the list. Files already committed, like configuration files, pass through too:
+   * act on the pending files only.
+   */
+  stage: 'start' | 'format';
+  transform: FileTransform<MemFsEditorFile>;
+};
+
+export type CommitTransformOptions = {
+  /** The options for the file transforms of `@yeoman/conflicter/commit`, like how they record their pass in the file state. */
+  fileTransformOptions: ReturnType<Conflicter['getTransformOptions']>;
+  /**
+   * Creates a transform for the `format` stage that commits the files of the filter before the others go on, for the next
+   * transforms to read them, like the configuration of a formatter: the user can refuse it, the disk has the one of the project.
+   * When the application is exported or its commit deferred, they are committed in memory only: read them from the mem-fs, then
+   * from the disk.
+   */
+  createBlockingCommitTransform: (options: { filter: (file: MemFsEditorFile) => boolean }) => FileTransform<MemFsEditorFile>;
+};
+
+export type CommitTransformFactory = (options: CommitTransformOptions) => CommitStageTransform[];
 
 export type GenericTask<ThisType, Arg1Type> = (this: ThisType, arg1: Arg1Type) => unknown;
 
@@ -103,7 +135,7 @@ export type Features = YeomanFeatures & {
   /**
    * Create transforms for commit.
    */
-  commitTransformFactory?: () => any;
+  commitTransformFactory?: CommitTransformFactory;
 
   /**
    * Queue tasks to handle command definitions.

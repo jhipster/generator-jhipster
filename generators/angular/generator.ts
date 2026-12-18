@@ -20,7 +20,6 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 import { isFileStateModified } from 'mem-fs-editor/state';
-import pluralize from 'pluralize';
 
 import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../lib/utils/index.ts';
@@ -306,7 +305,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
           field.tsType = angularFieldClientConstant.angularConstantTsType;
         }
         mutateData(field, {
-          angularFieldNameSingular: ({ fieldName }) => pluralize.singular(fieldName),
+          angularFieldNameSingular: ({ propertyNameSingular }) => propertyNameSingular,
           fieldTsDefaultValue: ({ fieldTsDefaultValue, defaultValue, fieldTypeCharSequence, fieldTypeTemporal, fieldIsEnum }) => {
             let returnValue: string | undefined;
             if (fieldTsDefaultValue !== undefined || defaultValue !== undefined) {

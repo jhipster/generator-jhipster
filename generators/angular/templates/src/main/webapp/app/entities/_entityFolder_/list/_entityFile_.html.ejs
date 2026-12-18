@@ -133,9 +133,9 @@
                     </td>
   <%_ } else if (field.collection) { _%>
                     <td>
-                    @for (<%- field.angularFieldNameSingular %> of <%- entityInstance %>.<%- fieldName %>; track $index) {
+                    @for (<%- field.propertyNameSingular %> of <%- entityInstance %>.<%- fieldName %>; track $index) {
                         <div>
-                            <span class="badge bg-info">{{ <%- field.angularFieldNameSingular %> }}</span>
+                            <span class="badge bg-info">{{ <%- field.propertyNameSingular %> }}</span>
                         </div>
                     }
                     </td>

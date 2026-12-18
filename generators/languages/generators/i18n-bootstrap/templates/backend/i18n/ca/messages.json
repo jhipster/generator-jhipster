@@ -3,7 +3,11 @@
     "title": "La seva petició no s'ha pogut processar",
     "subtitle": "Demanem disculpes, s'ha produït un error",
     "status": "Estat:",
-    "message": "Missatge:"
+    "message": "Missatge:",
+    "mail": {
+      "authunsupported": "El servidor de correu i l'aplicació no tenen cap mètode d'autenticació en comú.",
+      "sendfailed": "No s'ha pogut enviar el correu electrònic."
+    }
   },
   "email": {
     "activation": {

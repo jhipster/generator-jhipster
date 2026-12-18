@@ -3,7 +3,11 @@
     "title": "Din förfrågan kan inte hanteras",
     "subtitle": "Tyvärr, det blev fel",
     "status": "Status:",
-    "message": "Meddelande:"
+    "message": "Meddelande:",
+    "mail": {
+      "authunsupported": "E-postservern och applikationen har ingen gemensam autentiseringsmetod.",
+      "sendfailed": "E-postmeddelandet kunde inte skickas."
+    }
   },
   "email": {
     "activation": {

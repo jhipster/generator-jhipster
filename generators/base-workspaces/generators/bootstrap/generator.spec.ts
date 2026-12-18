@@ -19,6 +19,8 @@
 import { describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
+import { createReproducibleTimestamp } from '../../../base-application/support/faker.ts';
+
 import Generator from './generator.ts';
 
 import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
@@ -36,5 +38,38 @@ describe(`generator - ${generator}`, () => {
       .prepareEnvironment()
       .withMockedGenerators(['jhipster:base-workspaces:bootstrap']);
     expect(runResult.getComposedGenerators()).toContain('jhipster:base-workspaces:bootstrap');
+  });
+
+  describe('creation timestamp of the deployment', () => {
+    const creationTimestampOf = async (options: Record<string, any>, config: Record<string, any> = {}) => {
+      await helpers
+        .runJHipster(generator)
+        .withYoRcConfig('generator-jhipster', { deploymentType: 'kubernetes', appsFolders: [], ...config })
+        .withOptions({ reproducible: false, ...options } as any);
+      return (runResult.fs.readJSON(`${runResult.cwd}/.yo-rc.json`) as any)['generator-jhipster'].creationTimestamp;
+    };
+
+    it('should not be stored without reproducibleSecrets', async () => {
+      expect(await creationTimestampOf({})).toBeUndefined();
+    });
+
+    it('should be the current time with reproducibleSecrets', async () => {
+      const start = Date.now();
+      const creationTimestamp = await creationTimestampOf({ reproducibleSecrets: true });
+      expect(creationTimestamp).toBeGreaterThanOrEqual(start);
+      expect(creationTimestamp).toBeLessThanOrEqual(Date.now());
+    });
+
+    it('should be the same for the same deployment type with a reproducible generation', async () => {
+      const options = { reproducibleSecrets: true, reproducible: true };
+      const creationTimestamp = await creationTimestampOf(options);
+      expect(creationTimestamp).toBe(await createReproducibleTimestamp('kubernetes'));
+      expect(await creationTimestampOf(options, { deploymentType: 'docker-compose' })).not.toBe(creationTimestamp);
+    });
+
+    it('should keep the one of the deployment', async () => {
+      const config = { creationTimestamp: 1577836800000 };
+      expect(await creationTimestampOf({ reproducibleSecrets: true, reproducible: true }, config)).toBe(1577836800000);
+    });
   });
 });

@@ -23,6 +23,7 @@ import { stripVTControlCharacters } from 'node:util';
 
 import { APPLICATION_TYPE_MICROSERVICE, APPLICATION_TYPE_MONOLITH } from '../../lib/core/application-types.ts';
 import monitoringTypes from '../../lib/jhipster/monitoring-types.ts';
+import { createReproducibleBase64Secret } from '../../lib/utils/secret.ts';
 
 import { defaultHelpers as helpers, runResult } from '#testing';
 
@@ -58,7 +59,7 @@ describe('generator - Docker Compose', () => {
       await helpers
         .runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE)
         .onGenerator(generator => {
-          // A blueprint, like the NodeJS one, may keep the docker files of its applications in another folder.
+          // A blueprint, like the Node.js one, may keep the docker files of its applications in another folder.
           const { preparingWorkspaces } = generator as any;
           Object.defineProperty(generator, 'preparingWorkspaces', {
             value: {
@@ -170,7 +171,7 @@ describe('generator - Docker Compose', () => {
               scripts: { 'docker:build': 'npm run java:docker' },
             });
           }
-          // A blueprint backend, like the NodeJS one, has no Java build tool.
+          // A blueprint backend, like the Node.js one, has no Java build tool.
           const { preparingWorkspaces } = generator as any;
           Object.defineProperty(generator, 'preparingWorkspaces', {
             value: {
@@ -222,7 +223,7 @@ describe('generator - Docker Compose', () => {
             messages.push(stripVTControlCharacters(String(message)));
             return logMessage(message, ...args);
           };
-          // A blueprint backend, like the NodeJS one, without the docker:build script.
+          // A blueprint backend, like the Node.js one, without the docker:build script.
           generator.fs.writeJSON(resolve(generator.destinationRoot(), '..', '02-mysql', 'package.json'), { scripts: {} });
         })
         .withAnswers({
@@ -773,6 +774,29 @@ describe('generator - Docker Compose', () => {
     });
     it('creates expected default files', () => {
       runResult.assertFile(expectedFiles.monolith);
+    });
+  });
+
+  describe('with reproducibleSecrets', () => {
+    const creationTimestamp = 1577836800000;
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples('01-gateway')
+        .withGenerateWorkspaceApplications();
+      await helpers
+        .runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE)
+        .withFiles({
+          'docker-compose/.yo-rc.json': {
+            'generator-jhipster': { deploymentType: 'docker-compose', appsFolders: ['01-gateway'], creationTimestamp },
+          },
+        })
+        .withOptions({ reproducibleSecrets: true });
+    });
+
+    it('should derive the jwtSecretKey from the creation timestamp of the deployment', () => {
+      const jwtSecretKey = createReproducibleBase64Secret(creationTimestamp, 'jwtSecretKey');
+      runResult.assertJsonFileContent('docker-compose/.yo-rc.json', { 'generator-jhipster': { creationTimestamp, jwtSecretKey } });
     });
   });
 

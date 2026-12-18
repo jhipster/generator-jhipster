@@ -57,7 +57,7 @@ export function detectCrLf(filePath: string): Promise<boolean | undefined> {
  */
 const isUtf8Text = (contents: Buffer): boolean => isUtf8(contents) && !contents.includes(0);
 
-const autoCrlfTransform = async ({
+const autoCrlfTransform = ({
   fileTransformOptions,
 }: {
   baseDir?: string;

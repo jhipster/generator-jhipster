@@ -42,7 +42,9 @@ export default class JdlBootstrapGenerator extends BaseGenerator<JdlBootstrapCon
           const { jdlDefinitions } = this.options;
 
           this.setFeatures({
-            commitTransformFactory: () => exportJDLTransform({ destinationPath, jdlStorePath, jdlDefinitions }),
+            commitTransformFactory: () => [
+              { stage: 'start', transform: exportJDLTransform({ destinationPath, jdlStorePath, jdlDefinitions }) },
+            ],
           });
           await this.pipeline(
             { refresh: true, pendingFiles: false },

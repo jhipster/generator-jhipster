@@ -18,14 +18,6 @@
  */
 
 /**
- * get hibernate SnakeCase in JHipster preferred style.
- *
- * @param {string} value - table column name or table name string
- * @see org.springframework.boot.orm.jpa.hibernate.SpringNamingStrategy
- * @returns hibernate SnakeCase in JHipster preferred style
- */
-
-/**
  * @deprecated moved to `jhipster:base-application:database-bootstrap`; import it from `generators/base-application/generators/database-bootstrap/support`.
  */
 export { hibernateSnakeCase } from '../../base-application/generators/database-bootstrap/support/index.ts';

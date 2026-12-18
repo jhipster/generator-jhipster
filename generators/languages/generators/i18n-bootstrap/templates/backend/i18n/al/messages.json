@@ -3,7 +3,11 @@
     "title": "Kërkesa juaj nuk mund të përpunohet",
     "subtitle": "Ndjesë, ka ndodhur një gabim.",
     "status": "Statusi:",
-    "message": "Mesazhi:"
+    "message": "Mesazhi:",
+    "mail": {
+      "authunsupported": "Serveri i postës dhe aplikacioni nuk kanë asnjë metodë vërtetimi të përbashkët.",
+      "sendfailed": "Email-i nuk mund të dërgohej."
+    }
   },
   "email": {
     "activation": {

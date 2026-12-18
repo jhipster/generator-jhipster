@@ -188,7 +188,7 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
               SPRING_COUCHBASE_PASSWORD: 'password',
               SPRING_COUCHBASE_CONNECTION_STRING: `${hostPrefix}couchbase`,
               JHIPSTER_DATABASE_COUCHBASE_BUCKET_NAME: application.baseName,
-              JHIPSTER_SLEEP: '20', // Let database to start
+              JHIPSTER_SLEEP: '20', // Let the database start
             });
           } else if (application.databaseTypeNeo4j) {
             mutateData(environment, {
@@ -452,6 +452,15 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
                 [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])]
               : [],
           });
+        }
+
+        // A text one character over its max length, which its validation rejects.
+        for (const field of entity.fields.filter(field => field.fieldTypeString && field.fieldValidationMaxLength)) {
+          const rejectedLength = Number(field.fieldValidateRulesMaxlength) + 1;
+          // A longer text may not reach the validation: a reactive application reads a body of 256 KB at most by default.
+          if (rejectedLength <= 65536) {
+            mutateDefaults(field, { sbTestRejectedLength: rejectedLength });
+          }
         }
 
         // The blobs give no value as a sample: the fake data of a blob is a file.

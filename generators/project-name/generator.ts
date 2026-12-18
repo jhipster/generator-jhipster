@@ -16,9 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { stringHashCode } from '../../lib/utils/string.ts';
 import { CommandBaseGenerator } from '../base/index.ts';
-import { createFaker } from '../base-application/support/faker.ts';
+import { createReproducibleTimestamp } from '../base-application/support/faker.ts';
 
 import type command from './command.ts';
 import { getDefaultAppName } from './support/index.ts';
@@ -64,18 +63,8 @@ export default class ProjectNameGenerator extends CommandBaseGenerator<typeof co
           this.jhipsterConfig.baseName = this.defaultBaseName();
         }
         if (!this.jhipsterConfig.creationTimestamp) {
-          if (this.options.reproducible) {
-            const faker = await createFaker();
-            faker.seed(stringHashCode(this.jhipsterConfig.baseName));
-            this.jhipsterConfig.creationTimestamp = faker.date
-              .recent({
-                days: 30,
-                refDate: new Date(2024, 0, 1),
-              })
-              .getTime();
-          } else {
-            this.jhipsterConfig.creationTimestamp = Date.now();
-          }
+          this.jhipsterConfig.creationTimestamp =
+            this.options.reproducible ? await createReproducibleTimestamp(this.jhipsterConfig.baseName) : Date.now();
         }
       },
     });

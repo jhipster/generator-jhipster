@@ -46,7 +46,7 @@ describe('generator - base-application - support - loadApplicationEnums', () => 
       { name: 'Foo', fields: [{ fieldName: 'size', fieldType: 'Size', fieldValues: 'S,M' }, enumField('language')] },
       { name: 'Bar', fields: [{ fieldName: 'color', fieldType: 'Color', fieldValues: 'RED' }] },
     ];
-    expect(loadApplicationEnums(entities as any).map(({ name }) => name)).toEqual(['Size', 'Language', 'Color']);
+    expect(loadApplicationEnums(entities).map(({ name }) => name)).toEqual(['Size', 'Language', 'Color']);
   });
 
   it('accepts the same values written with other spaces', () => {
@@ -62,7 +62,7 @@ describe('generator - base-application - support - loadApplicationEnums', () => 
       loadApplicationEnums([
         { name: 'Foo', fields: [enumField('language')] },
         { name: 'Bar', fields: [enumField('spoken', 'FRENCH,SPANISH')] },
-      ] as any),
+      ]),
     ).toThrow('The enum Language of Bar.spoken declares other values or documentation than the one of Foo.language.');
   });
 
@@ -71,7 +71,7 @@ describe('generator - base-application - support - loadApplicationEnums', () => 
       loadApplicationEnums([
         { name: 'Foo', fields: [enumField('language', undefined, { fieldTypeDocumentation: 'The languages' })] },
         { name: 'Bar', fields: [enumField('spoken')] },
-      ] as any),
+      ]),
     ).toThrow('The enum Language of Bar.spoken declares other values or documentation than the one of Foo.language.');
   });
 
@@ -80,7 +80,7 @@ describe('generator - base-application - support - loadApplicationEnums', () => 
       loadApplicationEnums([
         { name: 'Foo', fields: [enumField('language', undefined, { fieldValuesJavadocs: { FRENCH: 'French' } })] },
         { name: 'Bar', fields: [enumField('spoken', undefined, { fieldValuesJavadocs: { FRENCH: 'France' } })] },
-      ] as any),
+      ]),
     ).toThrow('The enum Language of Bar.spoken declares other values or documentation than the one of Foo.language.');
   });
 });

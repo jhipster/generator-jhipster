@@ -3,7 +3,11 @@
     "title": "Sorawıńızdı ámelge asırıp bolmaydı",
     "subtitle": "Qátelik júz berdi.",
     "status": "Jaǵday :",
-    "message": "Xabar :"
+    "message": "Xabar :",
+    "mail": {
+      "authunsupported": "Pochta serveri menen qosımshanıń ulıwma autentifikaciya usılı joq.",
+      "sendfailed": "Elektron xattı jiberiw múmkin bolmadı."
+    }
   },
   "email": {
     "activation": {

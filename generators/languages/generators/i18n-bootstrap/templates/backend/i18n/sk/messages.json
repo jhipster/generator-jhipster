@@ -3,7 +3,11 @@
     "title": "Vaša požiadavka nemôže byť spracovaná",
     "subtitle": "Ospravedlňujeme sa, vyskytla sa chyba.",
     "status": "Stav:",
-    "message": "Správa:"
+    "message": "Správa:",
+    "mail": {
+      "authunsupported": "Poštový server a aplikácia nemajú žiadnu spoločnú metódu overenia.",
+      "sendfailed": "E-mail sa nepodarilo odoslať."
+    }
   },
   "email": {
     "activation": {

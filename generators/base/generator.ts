@@ -38,6 +38,13 @@ import { GENERATOR_JHIPSTER } from '../generator-constants.ts';
 
 import { getBlueprintsResolver } from './internal/index.ts';
 import {
+  type NextVersionMigration,
+  getStoredJHipsterMigrations,
+  getStoredJHipsterVersion,
+  isJHipsterCheckout,
+  isStoredMigrationPending,
+} from './internal/stored-version.ts';
+import {
   CONTEXT_DATA_EXISTING_PROJECT,
   CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP,
   LOCAL_BLUEPRINT_PACKAGE_NAMESPACE,
@@ -65,6 +72,7 @@ type ConfigChanges = Record<string, { newValue: any; oldValue: any }>;
  */
 /** The old version of the blueprint of a generator, read through its view of the shared control. */
 const BLUEPRINT_OLD_VERSION = Symbol('blueprintOldVersion');
+const APPLICATION_CONFIG = Symbol('applicationConfig');
 
 export default class BaseGenerator<
   Config extends BaseConfig = BaseConfig,
@@ -86,6 +94,11 @@ export default class BaseGenerator<
 
     if (this.options.help) {
       return;
+    }
+
+    if (this.options.unreleased !== undefined) {
+      // Told to one generator, shared with the ones it composes with.
+      this.env.sharedOptions.unreleased ??= this.options.unreleased;
     }
 
     const {
@@ -166,7 +179,18 @@ export default class BaseGenerator<
         }
       }
       if (!this.fromBlueprint && !this.delegateToBlueprint && storeJHipsterVersion && !this.options.reproducibleTests) {
-        this.jhipsterConfig.jhipsterVersion = this._meta.getPackageVersion?.();
+        const { jhipsterUnreleased: unreleased, jhipsterOldVersion } = this.#sharedControl;
+        this.jhipsterConfig.jhipsterVersion = getStoredJHipsterVersion(this._meta.getPackageVersion?.(), unreleased);
+        const jhipsterMigrations = getStoredJHipsterMigrations({
+          unreleased,
+          newApplication: !jhipsterOldVersion,
+          appliedMigrations: this.jhipsterConfig.jhipsterMigrations,
+        });
+        if (jhipsterMigrations) {
+          this.jhipsterConfig.jhipsterMigrations = jhipsterMigrations;
+        } else {
+          delete this.jhipsterConfig.jhipsterMigrations;
+        }
       }
       if ((this.fromBlueprint || !this.delegateToBlueprint) && queueCommandTasks) {
         this._queueCurrentJHipsterCommandTasks();
@@ -243,12 +267,16 @@ export default class BaseGenerator<
 
   /**
    * The control of the context, shared by its generators, seen by this generator: `cleanupBlueprintFiles` uses the old
-   * version of this generator's blueprint, whichever generator created the control.
+   * version of this generator's blueprint and `isMigrationPending` stores a migration in the config of this generator,
+   * whichever generator created the control.
    */
   get #control(): Control {
     this.#controlView ??= new Proxy(this.#sharedControl, {
-      get: (target, property, receiver) =>
-        property === BLUEPRINT_OLD_VERSION ? this.#getBlueprintOldVersion() : Reflect.get(target, property, receiver),
+      get: (target, property, receiver) => {
+        if (property === BLUEPRINT_OLD_VERSION) return this.#getBlueprintOldVersion();
+        if (property === APPLICATION_CONFIG) return this.jhipsterConfig;
+        return Reflect.get(target, property, receiver);
+      },
     });
     return this.#controlView;
   }
@@ -258,6 +286,7 @@ export default class BaseGenerator<
     return this.getContextData<Control>('jhipster:control', {
       factory: () => {
         let jhipsterOldVersion: string | null;
+        let jhipsterOldMigrations: string[] | undefined;
         const customizeRemoveFiles: ((file: string) => string | undefined)[] = [];
 
         const collectCleanupFiles = (cleanup: CleanupArgumentType) =>
@@ -288,20 +317,43 @@ export default class BaseGenerator<
             }
           },
           get jhipsterOldVersion(): string | null {
-            jhipsterOldVersion ??=
-              existsSync(generator.config.path) ?
-                (JSON.parse(readFileSync(generator.config.path, 'utf-8'))[GENERATOR_JHIPSTER]?.jhipsterVersion ?? null)
-              : null;
-            return jhipsterOldVersion;
+            if (jhipsterOldVersion == null && existsSync(generator.config.path)) {
+              const storedConfig = JSON.parse(readFileSync(generator.config.path, 'utf-8'))[GENERATOR_JHIPSTER];
+              jhipsterOldVersion = storedConfig?.jhipsterVersion ?? null;
+              jhipsterOldMigrations = storedConfig?.jhipsterMigrations;
+            }
+            return jhipsterOldVersion ?? null;
           },
           /** Whether `docker compose` is installed, see `isDockerComposeAvailable`: detected when read, once for the process. */
           get environmentHasDockerCompose(): boolean {
             return isDockerComposeAvailable();
           },
           customizeRemoveFiles,
+          get jhipsterUnreleased(): boolean {
+            return generator.options.unreleased ?? isJHipsterCheckout();
+          },
           isJhipsterVersionLessThan(version: string): boolean {
             const { jhipsterOldVersion } = this;
             return jhipsterOldVersion ? semverLessThan(jhipsterOldVersion, version) : false;
+          },
+          isMigrationPending(migration: NextVersionMigration, version: string): boolean {
+            const { jhipsterOldVersion } = this;
+            const pending =
+              jhipsterOldVersion ? isStoredMigrationPending(jhipsterOldVersion, version, migration, jhipsterOldMigrations) : false;
+            // The config of the generator asking, a generator shared by every application has none.
+            const applicationConfig: Config | undefined = (this as any)[APPLICATION_CONFIG];
+            const appliedMigrations = applicationConfig?.jhipsterMigrations ?? [];
+            if (applicationConfig && !appliedMigrations.includes(migration) && !generator.options.reproducibleTests) {
+              // The generator of the migration is running: the application has the migration from this run on.
+              const jhipsterMigrations = getStoredJHipsterMigrations({
+                unreleased: this.jhipsterUnreleased,
+                appliedMigrations: [...appliedMigrations, migration],
+              });
+              if (jhipsterMigrations) {
+                applicationConfig.jhipsterMigrations = jhipsterMigrations;
+              }
+            }
+            return pending;
           },
           async removeFiles(assertions: { oldVersion?: string; removedInVersion?: string } | string, ...files: string[]) {
             const versions = typeof assertions === 'string' ? { removedInVersion: undefined, oldVersion: undefined } : assertions;
@@ -708,7 +760,7 @@ export default class BaseGenerator<
   /**
    * Priority API stub for blueprints.
    *
-   * End priority should be used to say good bye and print instructions.
+   * End priority should be used to say goodbye and print instructions.
    */
   get end() {
     return {};

@@ -7,6 +7,7 @@
       "createOrEditLabel": "Kullanıcı oluştur veya düzenle"
     },
     "created": "{{ param }} ID ile yeni bir user eklendi.",
+    "createdWithoutEmail": "Kullanıcı oluşturuldu, ancak oluşturma e-postası gönderilmedi. {{ param }}",
     "updated": "{{ param }} nolu user güncellendi",
     "deleted": "{{ param }} nolu user silindi",
     "delete": {

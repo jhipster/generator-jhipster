@@ -3,7 +3,11 @@
     "title": "La tua richiesta non può essere processata",
     "subtitle": " E' stato riscontrato un errore.",
     "status": "Stato:",
-    "message": "Messaggio:"
+    "message": "Messaggio:",
+    "mail": {
+      "authunsupported": "Il server di posta e l'applicazione non hanno alcun metodo di autenticazione in comune.",
+      "sendfailed": "Impossibile inviare l'email."
+    }
   },
   "email": {
     "activation": {

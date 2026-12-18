@@ -23,7 +23,13 @@ import chalk from 'chalk';
 import defaults from 'lodash-es/defaults.js';
 
 import { mutateDefaults, stringHashCode } from '../../../../lib/utils/index.ts';
-import { convertSecretToBase64, createBase64Secret } from '../../../../lib/utils/secret.ts';
+import {
+  convertSecretToBase64,
+  createBase64Secret,
+  createReproducibleBase64Secret,
+  createReproducibleRandomBytes,
+  createReproducibleSecret,
+} from '../../../../lib/utils/secret.ts';
 import { createFaker } from '../../../base-application/support/index.ts';
 import BaseWorkspacesGenerator from '../../../base-workspaces/index.ts';
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../../../base-workspaces/internal/docker-dependencies.ts';
@@ -91,12 +97,22 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
   get configuringWorkspaces() {
     return this.asConfiguringWorkspacesTaskGroup({
       generateSecrets() {
-        this.jhipsterConfig.jwtSecretKey ??= createBase64Secret(this.options.reproducibleTests);
-        this.jhipsterConfig.dbRandomPassword ??= this.options.reproducibleTests ? 'SECRET-PASSWORD' : randomBytes(30).toString('hex');
+        const { reproducibleSecrets, reproducibleTests } = this.options;
+        // The secrets derived from the creation timestamp are the same at each generation of the deployment.
+        const seed = reproducibleSecrets ? this.jhipsterConfig.creationTimestamp : undefined;
+        if (seed) {
+          this.jhipsterConfig.jwtSecretKey ??= createReproducibleBase64Secret(seed, 'jwtSecretKey');
+          this.jhipsterConfig.dbRandomPassword ??= createReproducibleSecret(seed, 'dbRandomPassword', 30);
+        }
+        this.jhipsterConfig.jwtSecretKey ??= createBase64Secret(reproducibleTests);
+        this.jhipsterConfig.dbRandomPassword ??= reproducibleTests ? 'SECRET-PASSWORD' : randomBytes(30).toString('hex');
         // Only the Consul servers use it, a deployment switched to Consul later gets one then
         if (this.jhipsterConfigWithDefaults.serviceDiscoveryType === 'consul') {
+          if (seed) {
+            this.jhipsterConfig.consulGossipKey ??= createReproducibleRandomBytes(seed, 'consulGossipKey')(32).toString('base64');
+          }
           this.jhipsterConfig.consulGossipKey ??= (
-            this.options.reproducibleTests ?
+            reproducibleTests ?
               Buffer.from('SECRET-GOSSIP-KEY'.padEnd(32, '-'))
             : randomBytes(32)).toString('base64');
           validateConsulGossipKey(this.jhipsterConfig.consulGossipKey);

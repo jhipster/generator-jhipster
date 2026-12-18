@@ -3,7 +3,11 @@
     "title": "Permintaan anda tidak bisa diproses",
     "subtitle": "Maaf, terjadi error.",
     "status": "Status:",
-    "message": "Pesan:"
+    "message": "Pesan:",
+    "mail": {
+      "authunsupported": "Server email dan aplikasi tidak memiliki metode autentikasi yang sama.",
+      "sendfailed": "Email tidak dapat dikirim."
+    }
   },
   "email": {
     "activation": {

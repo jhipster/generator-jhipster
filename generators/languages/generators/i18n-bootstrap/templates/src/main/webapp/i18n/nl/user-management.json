@@ -7,6 +7,7 @@
       "createOrEditLabel": "Creëer of editeer een gebruiker"
     },
     "created": "Een nieuwe gebruiker is aangemaakt met id {{ param }}",
+    "createdWithoutEmail": "De gebruiker is aangemaakt, maar de aanmaakmail is niet verzonden. {{ param }}",
     "updated": "Een gebruiker is geüpdatet met id {{ param }}",
     "deleted": "Een gebruiker is verwijderd met id {{ param }}",
     "delete": {
