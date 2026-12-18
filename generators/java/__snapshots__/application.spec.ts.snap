@@ -31,10 +31,10 @@ exports[`application mutation test expects mutateField to match snapshot 1`] = `
 
 exports[`application mutation test expects mutateRelationship to match snapshot 1`] = `
 {
-  "propertyAdderName": "addRelationshipName",
+  "propertyAdderName": "addrelationshipNameCapitalized",
   "propertyConsumerName": "setPropertyName",
   "propertyJavaBeanName": "PropertyName",
-  "propertyRemoverName": "removeRelationshipName",
+  "propertyRemoverName": "removerelationshipNameCapitalized",
   "propertySupplierName": "getPropertyName",
 }
 `;

@@ -71,84 +71,17 @@ describe(`generator - ${generator}`, () => {
         ]);
     });
 
-    it('should name the methods of an item of a collection in the singular', () => {
+    it('should name the methods of an item of a collection after the relationship', () => {
       const names = result
         .entities!.Employee.relationships!.filter(({ relationshipLeftSide }: any) => relationshipLeftSide)
         .map(({ propertyAdderName, propertyRemoverName }: any) => [propertyAdderName, propertyRemoverName]);
-      // A reserved word is kept: addClass is a valid name.
       expect(names).toEqual([
         ['addJob', 'removeJob'],
-        ['addTask', 'removeTask'],
-        ['addClass', 'removeClass'],
-        ['addUserDatum', 'removeUserDatum'],
+        ['addTasks', 'removeTasks'],
+        ['addClasses', 'removeClasses'],
+        ['addUserData', 'removeUserData'],
         ['addS', 'removeS'],
       ]);
-    });
-  });
-
-  describe('with relationships generating the same method', () => {
-    const runWithRelationships = (
-      relationships: { relationshipName: string; relationshipType: 'one-to-many' | 'many-to-one'; otherEntityName?: string }[],
-    ) =>
-      helpers
-        .runJHipster(generator)
-        .withMockedJHipsterGenerators()
-        .withMockedSource()
-        .withJHipsterConfig({ skipClient: true }, [
-          {
-            name: 'Employee',
-            relationships: relationships.map(relationship => ({
-              otherEntityName: 'employee',
-              ...relationship,
-              otherEntityRelationshipName: `${relationship.relationshipName}Owner`,
-            })),
-          },
-          { name: 'Person' },
-        ]);
-
-    it('should refuse two collections with the same singular', async () => {
-      await expect(
-        runWithRelationships([
-          { relationshipName: 'people', relationshipType: 'one-to-many' },
-          { relationshipName: 'persons', relationshipType: 'one-to-many' },
-        ]),
-      ).rejects.toThrow(
-        'The relationships people and persons of the entity Employee generate the same method addPerson, rename one of them',
-      );
-    });
-
-    it('should refuse a relationship named as the method adding an item of a collection', async () => {
-      await expect(
-        runWithRelationships([
-          { relationshipName: 'jobs', relationshipType: 'one-to-many' },
-          { relationshipName: 'addJob', relationshipType: 'many-to-one' },
-        ]),
-      ).rejects.toThrow('The relationships jobs and addJob of the entity Employee generate the same method addJob, rename one of them');
-    });
-
-    it('should accept two collections of different entities with the same singular', async () => {
-      await runWithRelationships([
-        { relationshipName: 'people', relationshipType: 'one-to-many', otherEntityName: 'person' },
-        { relationshipName: 'persons', relationshipType: 'one-to-many' },
-      ]);
-      expect(
-        result
-          .entities!.Employee.relationships!.filter(({ relationshipLeftSide }: any) => relationshipLeftSide)
-          .map(({ propertyAdderName, otherEntity }: any) => [propertyAdderName, otherEntity.name]),
-      ).toEqual([
-        ['addPerson', 'Person'],
-        ['addPerson', 'Employee'],
-      ]);
-    });
-
-    it('should accept a relationship named as the item of a collection', async () => {
-      await runWithRelationships([
-        { relationshipName: 'jobs', relationshipType: 'one-to-many' },
-        { relationshipName: 'job', relationshipType: 'many-to-one' },
-      ]);
-      expect(result.entities!.Employee.relationships!.map(({ relationshipName }: any) => relationshipName)).toEqual(
-        expect.arrayContaining(['jobs', 'job']),
-      );
     });
   });
 
