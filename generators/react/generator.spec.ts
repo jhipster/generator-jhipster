@@ -624,7 +624,10 @@ describe(`generator - ${clientFramework}`, () => {
           {
             name: 'OrderItem',
             fields: [{ fieldName: 'quantity', fieldType: 'Integer' }],
-            relationships: [{ relationshipName: 'settings', otherEntityName: 'Settings', relationshipType: 'many-to-one' }],
+            relationships: [
+              { relationshipName: 'settings', otherEntityName: 'Settings', relationshipType: 'many-to-one' },
+              { relationshipName: 'owner', otherEntityName: 'User', relationshipType: 'many-to-one' },
+            ],
           },
         ])
         .withSharedApplication({ getWebappTranslation: () => 'translations' })
@@ -661,6 +664,12 @@ describe(`generator - ${clientFramework}`, () => {
       for (const key of entityKeys) {
         expect(rootKeys.has(key), `Entity reducer key '${key}' overwrites rootReducer key`).toBe(false);
       }
+    });
+
+    it('should dispatch getUsers for built-in User relationships in update component', () => {
+      const updateFile = `${CLIENT_MAIN_SRC_DIR}app/entities/order-item/order-item-update.tsx`;
+      runResult.assertFileContent(updateFile, /import \{ getUsers \} from 'app\/shared\/reducers\/user-management';/);
+      runResult.assertFileContent(updateFile, /dispatch\(getUsers\(\{\}\)\);/);
     });
   });
 });

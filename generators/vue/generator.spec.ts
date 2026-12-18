@@ -563,6 +563,11 @@ describe(`generator - ${clientFramework}`, () => {
           { name: 'Navigator', fields: [{ fieldName: 'agent', fieldType: 'String' }] },
           { name: 'Window', fields: [{ fieldName: 'width', fieldType: 'Integer' }] },
           {
+            name: 'Data',
+            angularJSSuffix: 'utils',
+            fields: [{ fieldName: 'payload', fieldType: 'byte[]', fieldTypeBlobContent: 'any' }],
+          },
+          {
             name: 'OrderItem',
             fields: [{ fieldName: 'quantity', fieldType: 'Integer' }],
             relationships: [{ relationshipName: 'alert', otherEntityName: 'Alert', relationshipType: 'many-to-one' }],
@@ -592,6 +597,45 @@ describe(`generator - ${clientFramework}`, () => {
       expect(routeNames).toContain('SettingsJhi');
       expect(routeNames).toContain('AlertJhi');
       expect(new Set(routeNames).size).toBe(routeNames.length);
+    });
+
+    it('should alias Vue table loop variable when suffixed entity name collides with dataUtils', () => {
+      const vueListFile = `${CLIENT_MAIN_SRC_DIR}app/entities/data-utils/data-utils.vue`;
+      runResult.assertFileContent(vueListFile, /v-for="dataUtilsItem in dataUtilses"/);
+      runResult.assertFileContent(vueListFile, /dataUtils\.openFile\(dataUtilsItem\.payloadContentType, dataUtilsItem\.payload\)/);
+      runResult.assertNoFileContent(vueListFile, /v-for="dataUtils in/);
+    });
+
+    it('should migrate legacy unsuffixed service keys in entities.vue on entity regeneration', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withFiles({
+          [`${CLIENT_MAIN_SRC_DIR}app/entities/entities.vue`]: `<template></template>
+<script lang="ts">
+import { defineComponent, provide } from 'vue';
+import FooCustomService, { fooServiceKey } from './foo-custom/foo-custom.service';
+// jhipster-needle-add-entity-service-to-entities-component-import - JHipster will import entities services here
+
+export default defineComponent({
+  setup() {
+    provide(fooServiceKey, () => new FooCustomService());
+    // jhipster-needle-add-entity-service-to-entities-component - JHipster will import entities services here
+  },
+});
+</script>`,
+        })
+        .withJHipsterConfig({ ...commonConfig, skipServer: true }, [
+          { name: 'Foo', angularJSSuffix: 'custom', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+
+      const entitiesVue = runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/entities/entities.vue`);
+      const content = Object.values(entitiesVue)[0]?.contents ?? '';
+      expect(content).toContain("import FooCustomService, { fooCustomServiceKey } from './foo-custom/foo-custom.service';");
+      expect(content).toContain('provide(fooCustomServiceKey, () => new FooCustomService());');
+      expect(content).not.toContain('fooServiceKey');
+      expect(content.match(/FooCustomService/g)).toHaveLength(2);
     });
   });
 });

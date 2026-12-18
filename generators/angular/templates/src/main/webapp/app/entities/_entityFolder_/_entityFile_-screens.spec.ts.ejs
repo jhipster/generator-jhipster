@@ -246,7 +246,8 @@ describe('<%- entityAngularName %> screens', () => {
   describe('detail', () => {
     const render = async (entity: unknown): Promise<ComponentFixture<<%- entityAngularName %>Detail>> => {
       const fixture = TestBed.createComponent(<%- entityAngularName %>Detail);
-      fixture.componentRef.setInput('<%- entityTsInstance %>', entity);
+<%_ const detailInputProp = ['previousState', 'currentAccount', 'modalService', 'router', 'dataUtils', 'byteSize', 'openFile', 'delete'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
+      fixture.componentRef.setInput('<%- detailInputProp %>', entity);
       await fixture.whenStable();
       return fixture;
     };
@@ -423,7 +424,8 @@ describe('<%- entityAngularName %> screens', () => {
   describe('delete', () => {
     const render = async (entity?: typeof sample): Promise<ComponentFixture<<%- entityAngularName %>DeleteDialog>> => {
       const fixture = TestBed.createComponent(<%- entityAngularName %>DeleteDialog);
-      fixture.componentInstance.<%- entityTsInstance %> = entity;
+  <%_ const deleteEntityProp = ['cancel', 'confirmDelete'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
+      fixture.componentInstance.<%- deleteEntityProp %> = entity;
       await fixture.whenStable();
       return fixture;
     };

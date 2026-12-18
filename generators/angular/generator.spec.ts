@@ -420,6 +420,25 @@ describe(`generator - ${clientFramework}`, () => {
             }
           }
         }
+
+        const checkBlockDuplicateConsts = (node: ts.Node) => {
+          if (ts.isBlock(node)) {
+            const blockVars = new Set<string>();
+            for (const stmt of node.statements) {
+              if (ts.isVariableStatement(stmt)) {
+                for (const decl of stmt.declarationList.declarations) {
+                  if (ts.isIdentifier(decl.name)) {
+                    const name = decl.name.text;
+                    expect(blockVars.has(name), `Duplicate block declaration '${name}' in ${filePath}`).toBe(false);
+                    blockVars.add(name);
+                  }
+                }
+              }
+            }
+          }
+          ts.forEachChild(node, checkBlockDuplicateConsts);
+        };
+        checkBlockDuplicateConsts(sourceFile);
       }
     };
 
@@ -437,6 +456,11 @@ describe(`generator - ${clientFramework}`, () => {
           { name: 'Filter', fields: [{ fieldName: 'criteria', fieldType: 'String' }] },
           { name: 'Link', fields: [{ fieldName: 'href', fieldType: 'String' }] },
           { name: 'Sort', fields: [{ fieldName: 'direction', fieldType: 'String' }] },
+          { name: 'Active', angularJSSuffix: 'Modal', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Previous', angularJSSuffix: 'State', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Returned', angularJSSuffix: 'from-service', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'SampleWithRequired', angularJSSuffix: 'data', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Save', angularJSSuffix: 'subject', fields: [{ fieldName: 'label', fieldType: 'String' }] },
           {
             name: 'OrderItem',
             fields: [{ fieldName: 'quantity', fieldType: 'Integer' }],
@@ -444,6 +468,11 @@ describe(`generator - ${clientFramework}`, () => {
               { relationshipName: 'alert', otherEntityName: 'Alert', relationshipType: 'many-to-one' },
               { relationshipName: 'router', otherEntityName: 'Router', relationshipType: 'many-to-many' },
             ],
+          },
+          {
+            name: 'Alert',
+            fields: [{ fieldName: 'message', fieldType: 'String' }],
+            relationships: [{ relationshipName: 'alertJhi', otherEntityName: 'Filter', relationshipType: 'many-to-one' }],
           },
         ])
         .withSharedApplication({ getWebappTranslation: () => 'translations' })
@@ -471,6 +500,18 @@ describe(`generator - ${clientFramework}`, () => {
       );
       runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/entities/entity.routes.ts`, /path: 'alert-jhi'/);
       runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/entities/entity.routes.ts`, /path: 'router-jhi'/);
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/previous-state/detail/previous-state-detail.ts`,
+        /readonly previousStateEntity = input<IPreviousState \| null>\(null\);/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/previous-state/previous-state.routes.ts`,
+        /previousStateEntity: PreviousStateResolve/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/active-modal/delete/active-modal-delete-dialog.ts`,
+        /private readonly ngbActiveModal = inject\(NgbActiveModal\);/,
+      );
     });
   });
 });

@@ -68,13 +68,16 @@ describe('<%- entityAngularName %> Service', () => {
             expect(req.request.url).toContain(<%- tsKeyId %>);
         });
 
+<%_ const serviceSpecReserved = new Set(['returnedFromService', 'expected', 'sampleWithNewData', 'sampleWithRequiredData', 'sampleWithPartialData', 'sampleWithFullData', 'requireRestSample', 'service', 'httpMock', 'expectedResult']);
+    const serviceSpecEntityVar = serviceSpecReserved.has(entityTsInstance) ? `${entityTsInstance}Item` : entityTsInstance;
+_%>
 <%_ if (!readOnly) { _%>
         it('should create a <%- entityAngularName %>', () => {
-            const <%- entityTsInstance %> = { ...sampleWithNewData };
+            const <%- serviceSpecEntityVar %> = { ...sampleWithNewData };
             const returnedFromService = { ...requireRestSample };
             const expected = { ...sampleWithRequiredData };
 
-            service.create(<%- entityTsInstance %>).subscribe(resp => expectedResult = resp);
+            service.create(<%- serviceSpecEntityVar %>).subscribe(resp => expectedResult = resp);
 
             const req = httpMock.expectOne({ method: 'POST' });
             req.flush(returnedFromService);
@@ -84,11 +87,11 @@ describe('<%- entityAngularName %> Service', () => {
 <%_ if (!readOnly && updatableEntity) { _%>
 
         it('should update a <%- entityAngularName %>', () => {
-            const <%- entityTsInstance %> = { ...sampleWithRequiredData };
+            const <%- serviceSpecEntityVar %> = { ...sampleWithRequiredData };
             const returnedFromService = { ...requireRestSample };
             const expected = { ...sampleWithRequiredData };
 
-            service.update(<%- entityTsInstance %>).subscribe(resp => expectedResult = resp);
+            service.update(<%- serviceSpecEntityVar %>).subscribe(resp => expectedResult = resp);
 
             const req = httpMock.expectOne({ method: 'PUT' });
             req.flush(returnedFromService);

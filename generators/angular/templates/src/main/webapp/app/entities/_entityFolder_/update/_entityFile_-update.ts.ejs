@@ -115,8 +115,9 @@ import { <%- entityAngularName %>FormService } from './<%- entityFileName %>-for
 <%_ } _%>
     ],
 })
+<%_ const updateEntityProp = ['previousState', 'editForm', 'save', 'ngOnInit', 'byteSize', 'openFile', 'setFileData', 'clearInputImage', 'activatedRoute', 'elementRef', 'dataUtils', 'eventManager', 'serverErrorFields', 'editing'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
 export class <%- entityAngularName %>Update implements OnInit {
-    <%- entityTsInstance %>: I<%- entityAngularName %> | null = null;
+    <%- updateEntityProp %>: I<%- entityAngularName %> | null = null;
 <%_ for (const enumField of enumTypeFields) { _%>
     <%- enumField.enumInstance %>Values = Object.keys(<%- enumField.fieldType %>);
 <%_ } _%>
@@ -185,7 +186,7 @@ export class <%- entityAngularName %>Update implements OnInit {
         this.<%- otherEntity.entityTsInstance %>Service.<%- otherEntity.entityTsInstancePlural %>Params.set({});
 <%_ } _%>
         this.activatedRoute.data.subscribe(({ <%- entityTsInstance %> }) => {
-            this.<%- entityTsInstance %> = <%- entityTsInstance %>;
+            this.<%- updateEntityProp %> = <%- entityTsInstance %>;
             if (<%- entityTsInstance %>) {
                 this.updateForm(<%- entityTsInstance %>);
             }
@@ -231,7 +232,7 @@ export class <%- entityAngularName %>Update implements OnInit {
     }
 
     save(): Promise<TreeValidationResult> {
-        const <%- entityTsInstance %> = this.<%- entityTsInstance %>FormService.get<%- entityAngularName %>(this.<%- entityTsInstance %>Model()<%- angularFormKeepsEmptyValues ? `, this.${entityTsInstance}` : '' %>);
+        const <%- entityTsInstance %> = this.<%- entityTsInstance %>FormService.get<%- entityAngularName %>(this.<%- entityTsInstance %>Model()<%- angularFormKeepsEmptyValues ? `, this.${updateEntityProp}` : '' %>);
 <%_ if (primaryKey.autoGenerate || builtInUserManagement) { _%>
   <%_ if (updatableEntity) { _%>
         if (<%- builtInUserManagement ? `${entityTsInstance}.id === null` : primaryKey.fields.map(field => `${entityTsInstance}.${field.fieldName} === null`).join(' && ') %>) {
@@ -244,7 +245,7 @@ export class <%- entityAngularName %>Update implements OnInit {
   <%_ } _%>
 <%_ } else if (updatableEntity) { _%>
         // The id is provided by the user, so a filled id does not mean the entity exists: the route decides.
-        if (this.<%- entityTsInstance %> === null) {
+        if (this.<%- updateEntityProp %> === null) {
             return this.subscribeToSaveResponse(this.<%- entityTsInstance %>Service.create(<%- entityTsInstance %>));
         } else {
             return this.subscribeToSaveResponse(this.<%- entityTsInstance %>Service.update(<%- entityTsInstance %> as I<%- entityAngularName %>));
@@ -271,7 +272,7 @@ export class <%- entityAngularName %>Update implements OnInit {
     }
 
     private updateForm(<%- entityTsInstance %>: I<%- entityAngularName %>): void {
-        this.<%- entityTsInstance %> = <%- entityTsInstance %>;
+        this.<%- updateEntityProp %> = <%- entityTsInstance %>;
         this.<%- entityTsInstance %>Model.set(this.<%- entityTsInstance %>FormService.create<%- entityAngularName %>FormModel(<%- entityTsInstance %>));
 <%_ if (editableId) { _%>
         this.editing.set(true);
@@ -320,9 +321,9 @@ export class <%- entityAngularName %>Update implements OnInit {
                 <%- otherEntity.entityTsInstancePlural %>,
       <%_ for (const relationship of relationshipsWithCustomSharedOptions) { _%>
         <%_ if (relationship.collection) { _%>
-                ...(this.<%- entityTsInstance %>?.<%- relationship.propertyName %> ?? []),
+                ...(this.<%- updateEntityProp %>?.<%- relationship.propertyName %> ?? []),
         <%_ } else { _%>
-                this.<%- entityTsInstance %>?.<%- relationship.propertyName %>,
+                this.<%- updateEntityProp %>?.<%- relationship.propertyName %>,
         <%_ } _%>
       <%_ } _%>
             )))
@@ -334,7 +335,7 @@ export class <%- entityAngularName %>Update implements OnInit {
         this.<%- relationship.otherEntity.entityTsInstance %>Service
             .query({<%- filter %>})
             .pipe(map((res: HttpResponse<I<%- relationship.otherEntity.entityAngularName %>[]>) => res.body ?? []))
-            .pipe(map((<%- otherEntity.entityTsInstancePlural %>: I<%- otherEntity.entityAngularName %>[]) => this.<%- otherEntity.entityTsInstance %>Service.add<%- otherEntity.entityAngularName %>ToCollectionIfMissing<I<%- otherEntity.entityAngularName %>>(<%- otherEntity.entityTsInstancePlural %>, this.<%- entityTsInstance %>?.<%- relationship.propertyName %>)))
+            .pipe(map((<%- otherEntity.entityTsInstancePlural %>: I<%- otherEntity.entityAngularName %>[]) => this.<%- otherEntity.entityTsInstance %>Service.add<%- otherEntity.entityAngularName %>ToCollectionIfMissing<I<%- otherEntity.entityAngularName %>>(<%- otherEntity.entityTsInstancePlural %>, this.<%- updateEntityProp %>?.<%- relationship.propertyName %>)))
             .subscribe((<%- otherEntity.entityTsInstancePlural %>: I<%- otherEntity.entityAngularName %>[]) => (this.<%- relationship.relationshipFieldNamePlural %>Collection.set(<%- otherEntity.entityTsInstancePlural %>)));
     <%_ } _%>
   <%_ } _%>
