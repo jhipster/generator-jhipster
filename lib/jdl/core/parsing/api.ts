@@ -46,12 +46,12 @@ export type JDLParseResult = {
   ast?: ParsedJDLApplications;
   /** Every problem found, errors and warnings, in source order. */
   diagnostics: JDLDiagnostic[];
-  /** The comments and directives, javadoc included, in source order: the AST keeps only the javadoc, as documentation. */
+  /** The comments and directives, Javadoc included, in source order: the AST keeps only the Javadoc, as documentation. */
   comments: JDLComment[];
 };
 
 export type JDLComment = {
-  /** `Line` is `// …`, `Block` is `/* … *\/` or a javadoc, `Directive` is a line starting with `#`. */
+  /** `Line` is `// …`, `Block` is `/* … *\/` or a Javadoc, `Directive` is a line starting with `#`. */
   type: 'Line' | 'Block' | 'Directive';
   /** The text without its delimiters. */
   value: string;
@@ -70,7 +70,7 @@ const toComment = (token: IToken): JDLComment => {
   return { type, value: value(token.image), location: tokenLocation(token) };
 };
 
-/** The comments of a lexed jdl; the javadoc is a token of the grammar, not of the comments group. */
+/** The comments of a lexed jdl; the Javadoc is a token of the grammar, not of the comments group. */
 function getComments(lexResult: ILexingResult): JDLComment[] {
   const comments = [...(lexResult.groups[COMMENTS_GROUP] ?? []), ...lexResult.tokens.filter(token => token.tokenType.name === 'JAVADOC')];
   return comments.sort((a, b) => a.startOffset - b.startOffset).map(toComment);

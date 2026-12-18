@@ -1,6 +1,6 @@
 # JHipster-RFC-6: jhipster generator file structure
 
-<!-- This is a RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
+<!-- This is an RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
 
 - Feature Name:jhipster_generator_file_structure
 - Start Date: 2025-07-26
