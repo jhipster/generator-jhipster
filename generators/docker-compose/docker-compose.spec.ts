@@ -23,6 +23,7 @@ import { stripVTControlCharacters } from 'node:util';
 
 import { APPLICATION_TYPE_MICROSERVICE, APPLICATION_TYPE_MONOLITH } from '../../lib/core/application-types.ts';
 import monitoringTypes from '../../lib/jhipster/monitoring-types.ts';
+import { createReproducibleBase64Secret } from '../../lib/utils/secret.ts';
 
 import { defaultHelpers as helpers, runResult } from '#testing';
 
@@ -773,6 +774,29 @@ describe('generator - Docker Compose', () => {
     });
     it('creates expected default files', () => {
       runResult.assertFile(expectedFiles.monolith);
+    });
+  });
+
+  describe('with reproducibleSecrets', () => {
+    const creationTimestamp = 1577836800000;
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples('01-gateway')
+        .withGenerateWorkspaceApplications();
+      await helpers
+        .runJHipsterDeployment(GENERATOR_DOCKER_COMPOSE)
+        .withFiles({
+          'docker-compose/.yo-rc.json': {
+            'generator-jhipster': { deploymentType: 'docker-compose', appsFolders: ['01-gateway'], creationTimestamp },
+          },
+        })
+        .withOptions({ reproducibleSecrets: true });
+    });
+
+    it('should derive the jwtSecretKey from the creation timestamp of the deployment', () => {
+      const jwtSecretKey = createReproducibleBase64Secret(creationTimestamp, 'jwtSecretKey');
+      runResult.assertJsonFileContent('docker-compose/.yo-rc.json', { 'generator-jhipster': { creationTimestamp, jwtSecretKey } });
     });
   });
 
