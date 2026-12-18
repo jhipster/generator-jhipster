@@ -30,7 +30,7 @@
     "@stylistic/eslint-plugin": "6.1.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.5",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/eslint-plugin": "1.6.28",
