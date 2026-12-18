@@ -59,6 +59,14 @@ describe('generator - base - stored version', () => {
       expect(storedVersionOf(packageRoot => mkdirSync(join(packageRoot, '.git')))).toBe('10.0.0-beta.0+git');
     });
 
+    it('should keep a single build in a version that already has one', () => {
+      expect(storedVersionOf(packageRoot => mkdirSync(join(packageRoot, '.git')), '10.0.0-beta.0+acme.1')).toBe('10.0.0-beta.0+git.acme.1');
+    });
+
+    it('should keep the build of the version of an installed package', () => {
+      expect(storedVersionOf(() => {}, '10.0.0-beta.0+acme.1')).toBe('10.0.0-beta.0+acme.1');
+    });
+
     it('should mark the version of a worktree, whose .git is a file', () => {
       expect(storedVersionOf(packageRoot => writeFileSync(join(packageRoot, '.git'), 'gitdir: foo'))).toBe('10.0.0-beta.0+git');
     });
@@ -89,6 +97,11 @@ describe('generator - base - stored version', () => {
       ['10.0.0-beta.0+git.20261217174919', false],
       ['10.0.0-beta.0+git.20261218000000', false],
       ['10.0.0-beta.0+git', false],
+      // The build of the version of the package follows the one of the checkout, and is no date.
+      ['10.0.0-beta.0+git.20261217174918.acme.1', true],
+      ['10.0.0-beta.0+git.20261217174919.acme.1', false],
+      ['10.0.0-beta.0+git.1', false],
+      ['10.0.0-beta.0+git.acme.1', false],
       ['10.0.0-beta.0', true],
       ['10.0.0-beta.1+git.20261201000000', false],
     ] as const) {

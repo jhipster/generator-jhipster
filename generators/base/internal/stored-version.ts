@@ -48,10 +48,14 @@ const getCheckoutBuild = (packageRoot: string): string => {
 
 /**
  * The version of JHipster to store in an application. The one of a git checkout gets `+git` and the date of its last commit: a
- * checkout has the version of the last release until the next one, but already generates what comes after it.
+ * checkout has the version of the last release until the next one, but already generates what comes after it. A version has a
+ * single build: the one the version of the package already has follows the one of the checkout.
  */
-export const getStoredJHipsterVersion = (version: string | undefined, packageRoot = getPackageRoot()): string | undefined =>
-  version && existsSync(join(packageRoot, '.git')) ? `${version}+${getCheckoutBuild(packageRoot)}` : version;
+export const getStoredJHipsterVersion = (version: string | undefined, packageRoot = getPackageRoot()): string | undefined => {
+  if (!version || !existsSync(join(packageRoot, '.git'))) return version;
+  const [release, ...builds] = version.split('+');
+  return `${release}+${[getCheckoutBuild(packageRoot), ...builds].join('.')}`;
+};
 
 /**
  * Whether an application was generated before a version. The migrations written since the last release are the ones of the next
@@ -65,5 +69,7 @@ export const isStoredVersionLessThan = (storedVersion: string, version: string, 
   if (mark !== CHECKOUT_BUILD || semver.lt(semver.inc(storedVersion, prerelease.length > 0 ? 'prerelease' : 'patch')!, version)) {
     return true;
   }
-  return Boolean(commitDate && mergedAt) && commitDate < new Date(mergedAt!).toISOString().replaceAll(/\D/g, '').slice(0, 14);
+  return (
+    Boolean(mergedAt) && /^\d{14}$/.test(commitDate) && commitDate < new Date(mergedAt!).toISOString().replaceAll(/\D/g, '').slice(0, 14)
+  );
 };
