@@ -17,6 +17,8 @@
  * limitations under the License.
  */
 import { before, describe, it } from 'expect-node';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { defaultHelpers as helpers, result, runResult } from '#testing';
 
@@ -126,5 +128,58 @@ relationship ManyToMany {
     result.assertJsonFileContent('.jhipster/Foo.json', {
       relationships: [{ relationshipName: 'bar', options: { elasticsearchFieldName: 'legacy_bar_field' } }],
     });
+  });
+});
+
+describe('generator - elasticsearch - legacy pluralized relationship names (#33986)', () => {
+  before(async () => {
+    const orderRelationships = [
+      {
+        relationshipName: 'jobs',
+        otherEntityName: 'Member',
+        otherEntityRelationshipName: 'order',
+        relationshipType: 'many-to-many',
+        relationshipSide: 'left',
+      },
+    ];
+    const memberRelationships = [
+      {
+        relationshipName: 'order',
+        otherEntityName: 'Order',
+        otherEntityRelationshipName: 'jobs',
+        relationshipType: 'many-to-many',
+        relationshipSide: 'right',
+      },
+    ];
+    await helpers
+      .runJHipster('spring-boot')
+      .withJHipsterConfig({ searchEngine: 'elasticsearch', skipUserManagement: true }, [
+        {
+          name: 'Order',
+          annotations: { changelogDate: '20200101000100' },
+          fields: [{ fieldName: 'title', fieldType: 'String' }],
+          relationships: orderRelationships,
+        },
+        {
+          name: 'Member',
+          annotations: { changelogDate: '20200101000200' },
+          fields: [{ fieldName: 'name', fieldType: 'String' }],
+          relationships: memberRelationships,
+        },
+      ] as any)
+      .doInDir(cwd => {
+        writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '8.11.0' } }));
+        mkdirSync(join(cwd, '.jhipster'), { recursive: true });
+        writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: orderRelationships }));
+        writeFileSync(join(cwd, '.jhipster/Member.json'), JSON.stringify({ name: 'Member', relationships: memberRelationships }));
+      });
+  });
+
+  it('should annotate the plural Java field with the legacy Elasticsearch field name', () => {
+    runResult.assertFileContent('src/main/java/com/mycompany/myapp/domain/Order.java', 'private Set<Member> jobs = new HashSet<>();');
+    runResult.assertFileContent(
+      'src/main/java/com/mycompany/myapp/domain/Order.java',
+      '@org.springframework.data.elasticsearch.annotations.Field(name = "jobses")',
+    );
   });
 });

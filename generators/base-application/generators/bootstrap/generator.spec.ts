@@ -214,6 +214,131 @@ describe(`generator - ${generator}`, () => {
     });
   }
 
+  for (const { databaseType, reactive, jhipsterVersion, entitySearchEngine, expected } of [
+    { databaseType: 'sql', reactive: false, jhipsterVersion: '8.11.0', entitySearchEngine: undefined, expected: { jobs: 'jobses' } },
+    {
+      databaseType: 'sql',
+      reactive: true,
+      jhipsterVersion: '9.5.0',
+      entitySearchEngine: undefined,
+      expected: { jobs: 'jobses', classes: 'classeses', items: 'itemses' },
+    },
+    { databaseType: 'sql', reactive: false, jhipsterVersion: '10.0.0-beta.0', entitySearchEngine: 'no', expected: {} },
+    { databaseType: 'sql', reactive: false, jhipsterVersion: '10.0.0-beta.1', entitySearchEngine: undefined, expected: {} },
+    { databaseType: 'mongodb', reactive: false, jhipsterVersion: '9.5.0', entitySearchEngine: undefined, expected: { jobs: 'jobses' } },
+  ] as const) {
+    describe(`with Elasticsearch collections of a ${databaseType} reactive=${reactive} application written by ${jhipsterVersion}`, () => {
+      const jobs = {
+        relationshipName: 'jobs',
+        otherEntityName: 'member',
+        otherEntityRelationshipName: 'order',
+        relationshipType: 'many-to-many',
+        relationshipSide: 'left',
+      };
+      const rightSideOrder = {
+        relationshipName: 'items',
+        otherEntityName: 'member',
+        otherEntityRelationshipName: 'jobs',
+        relationshipType: 'many-to-many',
+        relationshipSide: 'right',
+      };
+      const generated = [
+        jobs,
+        {
+          relationshipName: 'classes',
+          otherEntityName: 'member',
+          otherEntityRelationshipName: 'classOrder',
+          relationshipType: 'one-to-many',
+          relationshipSide: 'left',
+        },
+        {
+          relationshipName: 'tag',
+          otherEntityName: 'member',
+          otherEntityRelationshipName: 'taggedOrder',
+          relationshipType: 'many-to-many',
+          relationshipSide: 'left',
+        },
+        {
+          relationshipName: 'settings',
+          otherEntityName: 'member',
+          otherEntityRelationshipName: 'settingOrder',
+          relationshipType: 'many-to-one',
+          relationshipSide: 'left',
+        },
+        rightSideOrder,
+      ];
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipUserManagement: true, databaseType, reactive, searchEngine: 'elasticsearch' }, [
+            {
+              name: 'Order',
+              annotations: { changelogDate: '20200101000100' },
+              ...(entitySearchEngine ? { searchEngine: entitySearchEngine } : {}),
+              fields: [],
+              relationships: [
+                ...generated,
+                {
+                  relationshipName: 'custom',
+                  otherEntityName: 'member',
+                  otherEntityRelationshipName: 'customOrder',
+                  relationshipType: 'many-to-many',
+                  relationshipSide: 'left',
+                  options: { elasticsearchFieldName: 'custom_es_name' },
+                },
+                {
+                  relationshipName: 'parents',
+                  otherEntityName: 'member',
+                  otherEntityRelationshipName: 'parentOrder',
+                  relationshipType: 'many-to-many',
+                  relationshipSide: 'left',
+                },
+              ],
+            } as any,
+            {
+              name: 'Member',
+              annotations: { changelogDate: '20200101000200' },
+              fields: [],
+              relationships: [],
+            } as any,
+          ])
+          .doInDir(cwd => {
+            writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion } }));
+            mkdirSync(join(cwd, '.jhipster'), { recursive: true });
+            writeFileSync(
+              join(cwd, '.jhipster/Order.json'),
+              JSON.stringify({
+                name: 'Order',
+                ...(entitySearchEngine ? { searchEngine: entitySearchEngine } : {}),
+                relationships: [
+                  ...generated,
+                  {
+                    relationshipName: 'custom',
+                    otherEntityName: 'member',
+                    otherEntityRelationshipName: 'customOrder',
+                    relationshipType: 'many-to-many',
+                    relationshipSide: 'left',
+                    options: { elasticsearchFieldName: 'custom_es_name' },
+                  },
+                ],
+              }),
+            );
+          })
+          .withSkipWritingPriorities();
+      });
+
+      it('should preserve legacy Elasticsearch field names without overwriting explicit options', () => {
+        const { relationships } = result.fs.readJSON(join(result.cwd, '.jhipster/Order.json')) as { relationships: any[] };
+        const saved = Object.fromEntries(
+          relationships
+            .filter(({ options }) => options?.elasticsearchFieldName)
+            .map(({ relationshipName, options }) => [relationshipName, options.elasticsearchFieldName]),
+        );
+        expect(saved).toEqual({ ...expected, custom: 'custom_es_name' });
+      });
+    });
+  }
+
   describe('with relationships of an application a development build generated with derived names', () => {
     const publisher = {
       relationshipName: 'publisher',
