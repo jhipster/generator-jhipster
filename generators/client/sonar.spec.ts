@@ -58,6 +58,17 @@ describe('client sonar properties', () => {
     });
   });
 
+  describe('without a backend, with Playwright', () => {
+    before(() => helpers.runJHipster('angular').withJHipsterConfig({ skipServer: true, testFrameworks: ['playwright'] }));
+
+    it('adds the folder of Playwright to the tests', () => {
+      runResult.assertFileContent(
+        'sonar-project.properties',
+        /^sonar\.test\.inclusions = src\/main\/webapp\/app\/\*\*\/\*\.spec\.ts, src\/test\/javascript\/playwright\/\*\*\/\*\.\*$/m,
+      );
+    });
+  });
+
   describe('with a backend', () => {
     before(() => helpers.runJHipster('angular').withJHipsterConfig({}));
 

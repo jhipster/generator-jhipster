@@ -20,6 +20,7 @@
 import { mutateData, mutateDefaults, stringHashCode } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { createFaker } from '../base-application/support/index.ts';
+import type { Source as ClientSource } from '../client/types.ts';
 import type { Source as JavaSource } from '../java/types.d.ts';
 
 import { playwrightEntityFiles, playwrightEntityHelperFiles, playwrightFiles } from './files.ts';
@@ -197,6 +198,12 @@ export default class PlaywrightGenerator extends BaseApplicationGenerator<Playwr
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
+      sonar({ application, source }) {
+        // The folder of Playwright is under the sources of the client: without it among the tests, Sonar takes it as code without coverage.
+        (source as ClientSource).addSonarProperties?.([
+          { key: 'sonar.test.inclusions', value: `${application.playwrightDir}**/*.*`, valueSep: ', ' },
+        ]);
+      },
       packageJson({ application }) {
         const clientPackageJson = this.createStorage(this.destinationPath(application.clientRootDir, 'package.json'));
         clientPackageJson.merge({
