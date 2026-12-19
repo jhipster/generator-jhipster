@@ -178,7 +178,9 @@ Options:
   --dto-suffix <value>                     Add suffix after dtos name
   --pk-type <value>                        Default primary key type (beta)
   --test-frameworks <value...>             Test frameworks to be generated
-  --skip-checks                            Check the status of the required tools
+  --skip-checks                            Skip every check, the ones of the environment and the ones of consistency
+  --skip-environment-checks                Skip the checks of the environment, like the required tools and the blueprints installed
+  --skip-consistency-checks                Skip the checks of consistency of the options, the config and the entities
   --experimental                           Enable experimental features. Please note that these features may be unstable and may undergo breaking changes at any time
   --blueprints <value>                     A comma separated list of one or more generator blueprints to use for the sub generators, e.g. --blueprints kotlin,vuejs
   --global-blueprints <value>              A comma separated list of blueprints to use for every project generated, the ones in other folders included (the applications of a jdl or of a workspace, the deployments), stored in each one

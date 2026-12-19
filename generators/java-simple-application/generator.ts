@@ -64,7 +64,7 @@ export default class JavaGenerator extends JavaSimpleApplicationGenerator {
   get initializing() {
     return this.asInitializingTaskGroup({
       validateJava() {
-        if (!this.skipChecks) {
+        if (!this.skipEnvironmentChecks) {
           this.checkJava();
         }
       },

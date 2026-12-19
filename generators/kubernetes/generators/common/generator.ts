@@ -438,8 +438,8 @@ export default class KubernetesCommonGenerator extends BaseKubernetesGenerator {
                   if (this.jhipsterConfigWithDefaults.istio) {
                     const istioIpCommand = 'kubectl -n istio-system get svc istio-ingressgateway';
                     const istioIpJsonPath = '{.status.loadBalancer.ingress[0].ip}';
-                    // If it's Istio, and no previous domain is configured, try to determine the default value, unless skipChecks
-                    if (!this.skipChecks) {
+                    // If it's Istio, and no previous domain is configured, try to determine the default value, unless skipEnvironmentChecks
+                    if (!this.skipEnvironmentChecks) {
                       let istioIngressIp = '';
                       try {
                         // Spawned without a shell, so the JSONPath is not quoted. The timeout keeps an unreachable cluster from blocking the prompt.

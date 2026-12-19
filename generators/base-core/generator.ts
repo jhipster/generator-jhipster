@@ -187,7 +187,10 @@ export default class CoreGenerator<
   static readonly END = asPriority(END);
 
   useVersionPlaceholders?: boolean;
+  /** Skips every check: the ones of the environment and the ones of consistency. */
   skipChecks?: boolean;
+  #skipEnvironmentChecks?: boolean;
+  #skipConsistencyChecks?: boolean;
   ignoreNeedlesError?: boolean;
   experimental?: boolean;
   debugEnabled?: boolean;
@@ -339,16 +342,34 @@ export default class CoreGenerator<
     return taskGroup;
   }
 
+  /** Whether to skip the checks of the environment, like the required tools, the versions and the blueprints installed. */
+  get skipEnvironmentChecks(): boolean | undefined {
+    return this.skipChecks || this.#skipEnvironmentChecks;
+  }
+
+  set skipEnvironmentChecks(skipEnvironmentChecks: boolean | undefined) {
+    this.#skipEnvironmentChecks = skipEnvironmentChecks;
+  }
+
+  /** Whether to skip the checks of consistency of what is asked, like the options, the config and the entities. */
+  get skipConsistencyChecks(): boolean | undefined {
+    return this.skipChecks || this.#skipConsistencyChecks;
+  }
+
+  set skipConsistencyChecks(skipConsistencyChecks: boolean | undefined) {
+    this.#skipConsistencyChecks = skipConsistencyChecks;
+  }
+
   /**
-   * Warn or throws check failure based on current skipChecks option.
+   * Warn or throws check failure based on current skipConsistencyChecks option.
    * @param message
    */
   handleCheckFailure(message: string) {
-    if (this.skipChecks) {
+    if (this.skipConsistencyChecks) {
       this.log.warn(message);
     } else {
       throw new Error(`${message}
-You can ignore this error by passing '--skip-checks' to jhipster command.`);
+You can ignore this error by passing '--skip-consistency-checks' to jhipster command.`);
     }
   }
 
@@ -677,7 +698,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
 
   #parseJHipsterCommand(commandDef: JHipsterCommandDefinition) {
     // @ts-expect-error removed property.
-    if (!this.skipChecks && commandDef.options) {
+    if (!this.skipConsistencyChecks && commandDef.options) {
       throw new Error('Options are not supported anymore in JHipster commands, please use configs instead');
     }
     if (commandDef.arguments) {

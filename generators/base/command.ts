@@ -33,7 +33,21 @@ const command = {
       scope: 'generator',
     },
     skipChecks: {
-      description: 'Check the status of the required tools',
+      description: 'Skip every check, the ones of the environment and the ones of consistency',
+      cli: {
+        type: Boolean,
+      },
+      scope: 'generator',
+    },
+    skipEnvironmentChecks: {
+      description: 'Skip the checks of the environment, like the required tools and the blueprints installed',
+      cli: {
+        type: Boolean,
+      },
+      scope: 'generator',
+    },
+    skipConsistencyChecks: {
+      description: 'Skip the checks of consistency of the options, the config and the entities',
       cli: {
         type: Boolean,
       },

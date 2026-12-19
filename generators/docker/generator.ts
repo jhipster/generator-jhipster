@@ -306,7 +306,7 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
   get end() {
     return this.asEndTaskGroup({
       dockerComposeUp({ control }) {
-        if (!this.skipChecks && !control.environmentHasDockerCompose) {
+        if (!this.skipEnvironmentChecks && !control.environmentHasDockerCompose) {
           this.log('');
           this.log.warn(
             'Docker Compose V2 is not installed on your computer. Some features may not work as expected. Read https://docs.docker.com/compose/install/',
