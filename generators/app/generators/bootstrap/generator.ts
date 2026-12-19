@@ -45,10 +45,7 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
     }
 
     const { applicationType } = this.jhipsterConfig;
-    if (!isOfficialApplicationType(applicationType)) {
-      this.log.debug(`${applicationType} is not an official application type, its blueprint bootstraps the application.`);
-      this.cancelCancellableTasks();
-    } else {
+    if (isOfficialApplicationType(applicationType)) {
       await this.dependsOnBootstrap('javascript-simple-application');
       await this.dependsOnBootstrap('common');
       // Without the client or the server, their generators are not composed. An option of the first run is not stored
@@ -62,6 +59,9 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
       if (!skipServer) {
         await this.dependsOnBootstrap('server');
       }
+    } else {
+      this.log.debug(`${applicationType} is not an official application type, its blueprint bootstraps the application.`);
+      this.cancelCancellableTasks();
     }
   }
 
