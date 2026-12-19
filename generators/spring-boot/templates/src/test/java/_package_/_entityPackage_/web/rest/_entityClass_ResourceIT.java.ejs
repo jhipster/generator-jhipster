@@ -35,8 +35,9 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     const fieldsToTest = fields.filter(field => !field.id && !field.autoGenerate && !field.transient);
     // Fields a request may not set to null. Each is patched to null by the same test.
     const requiredFields = fieldsToTest.filter(field => field.fieldValidate && field.fieldValidationRequired);
-    // A readonly field with an invalid value to send, which the REST API ignores.
-    const invalidReadOnlyField = !readOnly && updatableEntity ? fields.find(field => field.restAccessReadOnly && field.fieldTypeString && field.fieldValidateRules?.includes('maxlength')) : undefined;
+    // A readonly field with an invalid value to send, which the REST API ignores. A longer text may not reach the REST API: a reactive
+    // application reads a body of 256 KB at most by default.
+    const invalidReadOnlyField = !readOnly && updatableEntity ? fields.find(field => field.restAccessReadOnly && field.fieldTypeString && field.fieldValidateRules?.includes('maxlength') && field.fieldValidateRulesMaxlength < 65536) : undefined;
     // Owner side relationships whose related entity has a field that can be observed after a request carrying a
     // nested related object, to check the request does not write into the related entity.
     const noCascadeRelationships = readOnly || primaryKey.ids.length > 1 ? [] : filterTestableRelationships

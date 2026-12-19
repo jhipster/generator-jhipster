@@ -23,8 +23,9 @@
 <%_ const optionalBooleanFields = fields.filter(field => field.clientFormOptionalBoolean && !field.transient); _%>
 <%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.fieldTsDefaultValue); _%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
-<%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one.
-    const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
+<%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one. Not a read only
+    // one: the form does not validate it.
+    const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.clientFormReadOnly && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
     const minBytes = field => field.fieldValidationMinBytes ? Math.trunc(field.fieldValidateRulesMinbytes) : 0;
     const acceptedSize = field => Math.max(1, minBytes(field));
     const rejectedSizes = sizedFileFields.flatMap(field => [
