@@ -36,7 +36,7 @@ on:
       - '.github/workflows/devserver.yml'
       - 'generators/angular/**'
       - 'generators/client/**'
-      - 'generators/javascript/**'
+      - 'generators/javascript-simple-application/**'
       - 'generators/react/**'
       - 'generators/vue/**'
       - 'generators/*'
