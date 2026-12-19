@@ -148,6 +148,8 @@ export default class JHipsterServerGenerator extends BaseApplicationGenerator<
         const entityDatabaseType = entityConfig.databaseType ?? application.databaseType;
         // disable pagination if there is no database, unless it’s a microservice entity published by a gateway
         if (
+          entityConfig.pagination &&
+          entityConfig.pagination !== NO_PAGINATION &&
           entityDatabaseType === NO_DATABASE &&
           (application.applicationType !== APPLICATION_TYPE_GATEWAY || !entityConfig.microserviceName)
         ) {
