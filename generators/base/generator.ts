@@ -63,7 +63,7 @@ import type {
 const { WRITING } = PRIORITY_NAMES;
 
 const CONTEXT_DATA_CONFIG_CHANGES = 'jhipster:configChanges';
-const CONTEXT_DATA_STORED_CONFIG = 'jhipster:storedConfig';
+const CONTEXT_DATA_PERSISTED_CONFIG = 'jhipster:persistedConfig';
 const CONTEXT_DATA_APPLIED_MIGRATIONS = 'jhipster:appliedMigrations';
 
 type ConfigChanges = Record<string, { newValue: any; oldValue: any }>;
@@ -200,17 +200,17 @@ export default class BaseGenerator<
     });
   }
 
-  /** The config of the application stored on the disk when the run started: the one in memory may be changed or replaced. */
-  get #storedConfig(): Config | undefined {
-    return this.getContextData<Config | undefined>(CONTEXT_DATA_STORED_CONFIG, {
+  /** The config of the application persisted on the disk when the run started: the one in memory may be changed or replaced. */
+  get #persistedConfig(): Config | undefined {
+    return this.getContextData<Config | undefined>(CONTEXT_DATA_PERSISTED_CONFIG, {
       factory: () => (existsSync(this.config.path) ? JSON.parse(readFileSync(this.config.path, 'utf-8'))[GENERATOR_JHIPSTER] : undefined),
     });
   }
 
-  /** The migrations the application has: the ones stored on the disk and the ones the generators asked for in this run. */
+  /** The migrations the application has: the ones persisted on the disk and the ones the generators asked for in this run. */
   get #appliedMigrations(): string[] {
     return this.getContextData<string[]>(CONTEXT_DATA_APPLIED_MIGRATIONS, {
-      factory: () => [...(this.#storedConfig?.jhipsterMigrations ?? [])],
+      factory: () => [...(this.#persistedConfig?.jhipsterMigrations ?? [])],
     });
   }
 
@@ -331,7 +331,7 @@ export default class BaseGenerator<
             }
           },
           get jhipsterOldVersion(): string | null {
-            return generator.#storedConfig?.jhipsterVersion ?? null;
+            return generator.#persistedConfig?.jhipsterVersion ?? null;
           },
           /** Whether `docker compose` is installed, see `isDockerComposeAvailable`: detected when read, once for the process. */
           get environmentHasDockerCompose(): boolean {
@@ -349,7 +349,7 @@ export default class BaseGenerator<
             const { jhipsterOldVersion } = this;
             const pending =
               jhipsterOldVersion ?
-                isStoredMigrationPending(jhipsterOldVersion, version, migration, generator.#storedConfig?.jhipsterMigrations)
+                isStoredMigrationPending(jhipsterOldVersion, version, migration, generator.#persistedConfig?.jhipsterMigrations)
               : false;
             // The config of the generator asking, a generator shared by every application has none.
             const applicationConfig: Config | undefined = (this as any)[APPLICATION_CONFIG];
