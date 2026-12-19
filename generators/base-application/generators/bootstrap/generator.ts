@@ -59,6 +59,7 @@ import {
   prepareRelationship,
   saveLegacyBackReferenceNames,
   saveLegacyColumnNames,
+  saveLegacyElasticsearchFieldNames,
   stringifyApplicationData,
 } from '../../support/index.ts';
 import type { EntityToLoad } from '../../tasks.ts';
@@ -187,13 +188,19 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
                 generated.relationshipName === relationship.relationshipName && generated.otherEntityName === relationship.otherEntityName,
             );
           const databaseType = (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType;
+          const searchEngine = (entityConfig as { searchEngine?: string | boolean }).searchEngine ?? application.searchEngine;
           // Older versions named the back reference of a relationship without a name after the entity, kept for the existing fields and columns.
           const savedBackReferenceNames =
             hasLegacyBackReferenceNames(control) &&
             saveLegacyBackReferenceNames({ name: entityName, relationships: entityConfig.relationships }, databaseType, isGenerated);
-          // Older versions stored a collection named in the plural with another plural ending, kept for the existing documents.
+          // Older versions stored a collection named in the plural with another plural ending, kept for the existing documents and indexes.
           const savedColumnNames = namedByOlderPlural && saveLegacyColumnNames(entityConfig.relationships!, databaseType, isGenerated);
-          if (savedBackReferenceNames || savedColumnNames) {
+          const savedElasticsearchFieldNames =
+            namedByOlderPlural &&
+            saveLegacyElasticsearchFieldNames(entityConfig.relationships!, searchEngine, isGenerated, {
+              reactive: application.reactive,
+            });
+          if (savedBackReferenceNames || savedColumnNames || savedElasticsearchFieldNames) {
             entityStorage.save();
           }
         }
