@@ -35,13 +35,13 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
     await this.dependsOnBootstrap('app');
 
     const { applicationType } = this.jhipsterConfig;
-    if (!isOfficialApplicationType(applicationType)) {
+    if (isOfficialApplicationType(applicationType)) {
+      await this.dependsOnJHipster('javascript-simple-application');
+    } else {
       this.log.debug(`${applicationType} is not an official application type, its blueprint generates the application.`);
       this.cancelCancellableTasks();
       // The base name and the creation timestamp, which javascript-simple-application gives the official ones.
       await this.dependsOnJHipster('project-name');
-    } else {
-      await this.dependsOnJHipster('javascript-simple-application');
     }
   }
 

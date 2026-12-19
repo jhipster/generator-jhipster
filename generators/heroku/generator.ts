@@ -316,30 +316,7 @@ export default class HerokuGenerator extends BaseSimpleApplicationGenerator<Hero
 
           let configured = false;
           let failure = 'Could not set the Elasticsearch settings from the foundelasticsearch add-on. ';
-          if (exitCode !== 0) {
-            // The alias already exists when the app has the add-on, which sets FOUNDELASTICSEARCH_URL
-            const { stdout: addOnUrl, exitCode: addOnExitCode } = await this.spawnHeroku([
-              'config:get',
-              'FOUNDELASTICSEARCH_URL',
-              '--app',
-              this.herokuAppName!,
-            ]);
-            if (addOnExitCode === 0 && addOnUrl.trim() !== '') {
-              // Keep the settings a previous run set
-              const { stdout: uris, exitCode: getExitCode } = await this.spawnHeroku([
-                'config:get',
-                'SPRING_ELASTICSEARCH_URIS',
-                '--app',
-                this.herokuAppName!,
-              ]);
-              configured = getExitCode === 0 && uris.trim() !== '';
-              if (configured) {
-                this.log.info('Keeping the Elasticsearch settings the app already has');
-              }
-            } else {
-              failure = `Could not create the foundelasticsearch add-on:\n${stderr.trim()}\n`;
-            }
-          } else {
+          if (exitCode === 0) {
             // The add-on's URL has no credentials, they're in FOUNDELASTICSEARCH_INITIAL_CREDENTIALS as user:password.
             // Spring Boot reads SPRING_ELASTICSEARCH_* from the environment, like an Elasticsearch of your own.
             const { stdout: config } = await this.spawnHeroku(['config', '--json', '--app', this.herokuAppName!]);
@@ -362,6 +339,29 @@ export default class HerokuGenerator extends BaseSimpleApplicationGenerator<Hero
                 this.herokuAppName!,
               ]);
               configured = exitCode === 0;
+            }
+          } else {
+            // The alias already exists when the app has the add-on, which sets FOUNDELASTICSEARCH_URL
+            const { stdout: addOnUrl, exitCode: addOnExitCode } = await this.spawnHeroku([
+              'config:get',
+              'FOUNDELASTICSEARCH_URL',
+              '--app',
+              this.herokuAppName!,
+            ]);
+            if (addOnExitCode === 0 && addOnUrl.trim() !== '') {
+              // Keep the settings a previous run set
+              const { stdout: uris, exitCode: getExitCode } = await this.spawnHeroku([
+                'config:get',
+                'SPRING_ELASTICSEARCH_URIS',
+                '--app',
+                this.herokuAppName!,
+              ]);
+              configured = getExitCode === 0 && uris.trim() !== '';
+              if (configured) {
+                this.log.info('Keeping the Elasticsearch settings the app already has');
+              }
+            } else {
+              failure = `Could not create the foundelasticsearch add-on:\n${stderr.trim()}\n`;
             }
           }
           if (!configured) {

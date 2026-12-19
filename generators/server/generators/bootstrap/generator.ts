@@ -120,11 +120,11 @@ export default class ServerBootstrapGenerator extends BaseApplicationGenerator<S
           entity.searchEngine ??= applicationSearchEngine;
           if (entity.searchEngine === true && (!entity.microserviceName || entity.microserviceName === application.baseName)) {
             // The search engine of the application, for an entity of the application that enables the search.
-            if (applicationSearchEngine !== 'no') {
-              entity.searchEngine = applicationSearchEngine;
-            } else {
+            if (applicationSearchEngine === 'no') {
               entity.searchEngine = 'no';
               this.log.warn('Search engine is enabled at entity level, but disabled at application level. Search engine will be disabled');
+            } else {
+              entity.searchEngine = applicationSearchEngine;
             }
           }
         }
