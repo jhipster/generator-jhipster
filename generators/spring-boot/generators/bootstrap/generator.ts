@@ -454,8 +454,10 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           });
         }
 
-        // A text one character over its max length, which its validation rejects.
-        for (const field of entity.fields.filter(field => field.fieldTypeString && field.fieldValidationMaxLength)) {
+        // A text one character over its max length, which its validation rejects. Not a readonly field, whose value the REST API ignores.
+        for (const field of entity.fields.filter(
+          field => field.fieldTypeString && field.fieldValidationMaxLength && !field.restAccessReadOnly,
+        )) {
           const rejectedLength = Number(field.fieldValidateRulesMaxlength) + 1;
           // A longer text may not reach the validation: a reactive application reads a body of 256 KB at most by default.
           if (rejectedLength <= 65536) {
