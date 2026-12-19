@@ -1,6 +1,6 @@
 # JHipster-RFC-5: Modular needles.
 
-<!-- This is a RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
+<!-- This is an RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
 
 - Feature Name: Modular needles.
 - Start Date: 2022-05-25

@@ -136,7 +136,7 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
       return setStatements(groupStatements(statements, binaryOptionName), statements);
     }
 
-    /** The statement a node holds, located where it is written; none for a javadoc that documents nothing. */
+    /** The statement a node holds, located where it is written; none for a Javadoc that documents nothing. */
     statement(context: StatementContext): JDLStatement | undefined {
       const { location } = this;
       if (context.constantDeclaration) {

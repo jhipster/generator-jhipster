@@ -1,6 +1,6 @@
 # JHipster-RFC-7: Blueprint scope
 
-<!-- This is a RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
+<!-- This is an RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
 
 - Feature Name: `blueprint_scope`
 - Start Date: 2026-10-13
