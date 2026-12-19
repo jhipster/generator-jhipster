@@ -98,7 +98,7 @@ const formatCommandDescription = (command: CommandDescription, { prompts = false
       owner ?
         'prompts, in the order they are asked by each command (the composition order applies across commands):'
       : 'prompts, in the order they are asked:',
-      ...configs.map(config => `  ${config.name}: ${config.prompt}${config.owner !== command.namespace ? ` (${config.owner})` : ''}`),
+      ...configs.map(config => `  ${config.name}: ${config.prompt}${config.owner === command.namespace ? '' : ` (${config.owner})`}`),
     );
     return lines.join('\n');
   }
