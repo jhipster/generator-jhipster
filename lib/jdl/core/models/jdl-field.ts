@@ -56,10 +56,6 @@ export default class JDLField {
     Object.values(this.validations).forEach(functionToApply);
   }
 
-  validationQuantity() {
-    return Object.keys(this.validations).length;
-  }
-
   forEachOption(
     functionToApply: (value: [string, AbstractJDLOption | boolean | number | string | string[] | boolean[] | number[]]) => void,
   ) {
@@ -67,10 +63,6 @@ export default class JDLField {
       throw new Error('A function must be passed to iterate over options');
     }
     Object.entries(this.options).forEach(functionToApply);
-  }
-
-  optionQuantity() {
-    return Object.keys(this.options).length;
   }
 
   toString(): string {

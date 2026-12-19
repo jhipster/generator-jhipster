@@ -76,10 +76,6 @@ export default class JDLObject {
     return this.applications[applicationName];
   }
 
-  getApplications(): JDLApplication[] {
-    return Object.values(this.applications);
-  }
-
   forEachApplication(passedFunction: (app: JDLApplication) => void | undefined | null): void {
     if (!passedFunction) {
       return;
@@ -103,16 +99,6 @@ export default class JDLObject {
 
   getDeploymentQuantity(): number {
     return Object.keys(this.deployments).length;
-  }
-
-  forEachDeployment(passedFunction: (deployment: JDLDeployment, index: number, array: string[]) => void): void {
-    if (!passedFunction) {
-      return;
-    }
-    Object.keys(this.deployments).forEach((deploymentName: string, index: number, array: string[]): void => {
-      const deployment = this.deployments[deploymentName];
-      passedFunction(deployment, index, array);
-    });
   }
 
   /**
@@ -215,10 +201,6 @@ export default class JDLObject {
     this.relationships.forEach(jdlRelationship => {
       passedFunction(jdlRelationship);
     });
-  }
-
-  getRelationships(): JDLRelationship[] {
-    return this.relationships.toArray();
   }
 
   addOption(option: AbstractJDLOption): void {
