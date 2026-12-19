@@ -191,9 +191,41 @@ const MAX_DOMAIN_RANGE = 1000;
 
 export type FieldDomainValue = string | number | boolean;
 
+/** The most decimals the fake data of a Float or a Double takes. */
+const MAX_FAKE_DATA_DECIMALS = 6;
+
+/** A decimal scaled to an integer: 0.07 * 100 is 7.000000000000001, rounded first. */
+const scaleDecimal = (value: number, decimals: number) => Number((value * 10 ** decimals).toFixed(MAX_FAKE_DATA_DECIMALS));
+
+/** The integers that, divided by 10 ** decimals, are the values of the range, its bounds checked after the rounding. */
+const getScaledRange = (field: BaseApplicationField, decimals: number): { min: number; max: number } => {
+  const divisor = 10 ** decimals;
+  const min = Math.ceil(scaleDecimal(field.fieldFakeDataMin!, decimals));
+  const max = Math.floor(scaleDecimal(field.fieldFakeDataMax!, decimals));
+  return {
+    min: min / divisor < field.fieldFakeDataMin! ? min + 1 : min,
+    max: max / divisor > field.fieldFakeDataMax! ? max - 1 : max,
+  };
+};
+
+/**
+ * The range of integers the fake data of a decimal field is drawn from, and the decimals they are divided by: two, the ones
+ * of the column of a BigDecimal, and for a Float or a Double whose range has no hundredth, like 0.001 to 0.009, the fewest
+ * giving a value in its range.
+ */
+export function getFieldFakeDataDecimalRange(field: BaseApplicationField): { decimals: number; min: number; max: number } {
+  let decimals = 2;
+  let range = getScaledRange(field, decimals);
+  while (field.fieldType !== BIG_DECIMAL && range.min > range.max && decimals < MAX_FAKE_DATA_DECIMALS) {
+    decimals++;
+    range = getScaledRange(field, decimals);
+  }
+  return { decimals, ...range };
+}
+
 /**
  * The values a field can take when they can be listed: an enum, a boolean, or numbers with a small range, the decimals
- * drawn with two decimals. A field with a template or a pattern has its values given by them.
+ * with the decimals of their fake data. A field with a template or a pattern has its values given by them.
  */
 export function getFieldFakeDataDomain(field: BaseApplicationField): FieldDomainValue[] | undefined {
   if (checkFakerTemplate(field)?.ofFieldType || field.fieldValidateRules?.includes('pattern')) {
@@ -214,12 +246,10 @@ export function getFieldFakeDataDomain(field: BaseApplicationField): FieldDomain
   }
   // eslint-disable-next-line no-template-curly-in-string
   if (([FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL] as string[]).includes(field.fieldType)) {
-    // The hundredths in the range, as the fake data draws a decimal: 0.07 * 100 is 7.000000000000001, rounded first.
-    const hundredths = (value: number) => Number((value * 100).toFixed(6));
-    const min = Math.ceil(hundredths(field.fieldFakeDataMin!));
-    const max = Math.floor(hundredths(field.fieldFakeDataMax!));
+    // The values in the range with the decimals the fake data draws.
+    const { decimals, min, max } = getFieldFakeDataDecimalRange(field);
     if (max - min <= MAX_DOMAIN_RANGE) {
-      return Array.from({ length: max - min + 1 }, (_, index) => (min + index) / 100);
+      return Array.from({ length: max - min + 1 }, (_, index) => (min + index) / 10 ** decimals);
     }
   }
   return undefined;

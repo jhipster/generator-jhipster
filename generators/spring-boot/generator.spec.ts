@@ -168,6 +168,70 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a Double of a range of thousandths of a large number', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Measure',
+          changelogDate: '20220129025419',
+          fields: [
+            {
+              fieldName: 'weight',
+              fieldType: 'Double',
+              fieldValidateRules: ['min', 'max'],
+              fieldValidateRulesMin: 1000000000000.001,
+              fieldValidateRulesMax: 1000000000000.009,
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should test the resource with values of the range', () => {
+      const weight = runResult.entities!.Measure.fields!.find(field => field.fieldName === 'weight') as {
+        sbTestDefaultValue?: string;
+        sbTestUpdatedValue?: string;
+      };
+      const values = [weight.sbTestDefaultValue, weight.sbTestUpdatedValue];
+      for (const value of values) {
+        expect(value).toMatch(/^1000000000000\.00[1-9]D$/);
+      }
+      expect(new Set(values).size).toBe(2);
+    });
+  });
+
+  describe('with numbers of a single value', () => {
+    before(async () => {
+      const single = (fieldName: string, fieldType: string, value: number) => ({
+        fieldName,
+        fieldType,
+        fieldValidateRules: ['min', 'max'] as ('min' | 'max')[],
+        fieldValidateRulesMin: value,
+        fieldValidateRulesMax: value,
+      });
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Measure',
+          changelogDate: '20220129025419',
+          fields: [
+            single('count', 'Long', 1000000000000006),
+            single('weight', 'Double', 5000000000000.06),
+            single('ratio', 'Double', 0.07),
+          ],
+        },
+      ]);
+    });
+
+    it('should test the filters with a smaller value below the one of the field', () => {
+      const smallerValues = Object.fromEntries(
+        runResult
+          .entities!.Measure.fields!.filter(field => !field.id)
+          .map(field => [field.fieldName, (field as { sbTestSmallerValue?: string }).sbTestSmallerValue]),
+      );
+      expect(smallerValues).toEqual({ count: '1000000000000005L', weight: '5000000000000.05D', ratio: '0.06D' });
+    });
+  });
+
   describe('with text and number fields', () => {
     const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/MeasureResourceIT.java`;
     before(async () => {
