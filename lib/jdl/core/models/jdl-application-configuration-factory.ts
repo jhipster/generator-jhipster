@@ -109,7 +109,6 @@ function createJDLConfigurationOption(
       return new ListJDLApplicationConfigurationOption(name, value as string[]);
     case 'quotedList':
       return new ListJDLApplicationConfigurationOption(name, value as string[], true);
-    /* istanbul ignore next */
     default:
       // It should not happen! This is a developer error.
       // If this is the case then an option's type isn't one of the cases

@@ -537,7 +537,6 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         return context.BOOLEAN[0].image === 'true';
       }
 
-      /* istanbul ignore next */
       throw new Error('No valid config value was found, expected a qualified name, a list, an integer, a string or a boolean.');
     }
 
@@ -584,7 +583,6 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         return context.BOOLEAN[0].image === 'true';
       }
 
-      /* istanbul ignore next */
       throw new Error('No valid config value was found, expected a qualified name, a list, an integer, a string or a boolean.');
     }
 
