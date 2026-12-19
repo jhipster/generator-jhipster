@@ -22,6 +22,9 @@
 -%>
 <&_ if (fragment.importSection) { -&>
 import jakarta.persistence.*;
+<%_ if (fields.some(field => field.readonly && !field.id && !field.transient)) { _%>
+import com.fasterxml.jackson.annotation.JsonProperty;
+<%_ } _%>
 <%_ if (prodDatabaseTypePostgresql && anyFieldHasTextContentType || anyFieldIsUUID && (prodDatabaseTypeMysql || prodDatabaseTypeMariadb)) { _%>
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -54,9 +57,12 @@ import org.hibernate.type.SqlTypes;
   <%_ } else if (field.fieldTypeBytes) { _%>
     @Lob
   <%_ } _%>
+  <%_ if (field.readonly && !field.id && !field.transient) { _%>
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+  <%_ } _%>
   <%_ if (field.fieldTypeUUID && (prodDatabaseTypeMysql || prodDatabaseTypeMariadb)) { _%>
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "<%- field.fieldNameAsDatabaseColumn %>", length = 36<%- field.fieldValidationRequired ? ', nullable = false' : '' %><%- field.fieldValidationUnique ? ', unique = true' : '' %>)
+    @Column(name = "<%- field.fieldNameAsDatabaseColumn %>", length = 36<%- field.fieldValidationRequired ? ', nullable = false' : '' %><%- field.fieldValidationUnique ? ', unique = true' : '' %><%- field.readonly && !field.id && !field.transient ? ', updatable = false, insertable = false' : '' %>)
   <%_ } else { _%>
     @Column(
       name = "<%- field.fieldNameAsDatabaseColumn %>"
@@ -71,6 +77,10 @@ import org.hibernate.type.SqlTypes;
     <%_ } _%>
     <%_ if (field.fieldValidationUnique) { _%>
       , unique = true
+    <%_ } _%>
+    <%_ if (field.readonly && !field.id && !field.transient) { _%>
+      <%# Readonly fields are kept as they are in the database: they are neither inserted nor updated. -%>
+      , updatable = false, insertable = false
     <%_ } _%>
   )
   <%_ } _%>

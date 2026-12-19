@@ -65,3 +65,10 @@ export function fieldIsEnum(fieldType: string): boolean {
     ] as string[]
   ).includes(fieldType);
 }
+
+/**
+ * Whether the API only reads a field, as the entity files declare it in the field options too: the options are not
+ * loaded into the field yet when the entity is bootstrapped.
+ */
+export const isReadonlyField = (field: { readonly?: boolean; options?: Record<string, boolean | string | number> }): boolean =>
+  Boolean(field.readonly || field.options?.readonly);
