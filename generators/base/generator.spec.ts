@@ -208,6 +208,17 @@ describe(`generator - ${generator}`, () => {
           expect(jhipsterMigrations).toEqual(unreleased ? [...NEXT_VERSION_MIGRATIONS] : undefined);
         });
 
+        it('should keep every migration in a new application when a generator asks for one', async () => {
+          await helpers
+            .run(VersionGenerator)
+            .withOptions({ reproducibleTests: false, unreleased })
+            .withJHipsterGenerators({ useDefaultMocks: true })
+            .withTask('initializing', function (this, { control }) {
+              control.isMigrationPending('plural-names', '10.0.0-beta.1');
+            });
+          expect(readStoredConfig().jhipsterMigrations).toEqual(unreleased ? [...NEXT_VERSION_MIGRATIONS] : undefined);
+        });
+
         it('should keep the migrations of an existing application when no generator asks for another', async () => {
           await helpers
             .run(VersionGenerator)

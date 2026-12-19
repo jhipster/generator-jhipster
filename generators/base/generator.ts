@@ -38,6 +38,7 @@ import { GENERATOR_JHIPSTER } from '../generator-constants.ts';
 
 import { getBlueprintsResolver } from './internal/index.ts';
 import {
+  NEXT_VERSION_MIGRATIONS,
   type NextVersionMigration,
   getStoredJHipsterMigrations,
   getStoredJHipsterVersion,
@@ -207,10 +208,16 @@ export default class BaseGenerator<
     });
   }
 
-  /** The migrations the application has: the ones persisted on the disk and the ones the generators asked for in this run. */
+  /**
+   * The migrations the application has: the ones persisted on the disk and the ones the generators asked for in this run. A new
+   * application has them all.
+   */
   get #appliedMigrations(): string[] {
     return this.getContextData<string[]>(CONTEXT_DATA_APPLIED_MIGRATIONS, {
-      factory: () => [...(this.#persistedConfig?.jhipsterMigrations ?? [])],
+      factory: () => {
+        const persistedConfig = this.#persistedConfig;
+        return persistedConfig?.jhipsterVersion ? [...(persistedConfig.jhipsterMigrations ?? [])] : [...NEXT_VERSION_MIGRATIONS];
+      },
     });
   }
 
