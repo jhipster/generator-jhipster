@@ -43,6 +43,8 @@ export default class CommonGenerator extends BaseApplicationGenerator<
 
     if (!this.delegateToBlueprint) {
       await this.dependsOnBootstrap('common');
+      // Migrates the entity files of an older version, which the bootstrap generators only read.
+      await this.dependsOnJHipster('jhipster:base-application:migration');
       await this.dependsOnJHipster('javascript-simple-application');
       await this.dependsOnJHipster('git');
     }
@@ -109,39 +111,6 @@ export default class CommonGenerator extends BaseApplicationGenerator<
 
   get [BaseApplicationGenerator.PREPARING]() {
     return this.preparing;
-  }
-
-  get configuringEachEntity() {
-    return this.asConfiguringEachEntityTaskGroup({
-      migrateEntity({ entityConfig, entityStorage }) {
-        for (const field of entityConfig.fields!) {
-          if (field.javadoc) {
-            field.documentation ??= field.javadoc;
-            delete field.javadoc;
-          }
-          if (field.fieldTypeJavadoc) {
-            field.fieldTypeDocumentation ??= field.fieldTypeJavadoc;
-            delete field.fieldTypeJavadoc;
-          }
-        }
-        for (const relationship of entityConfig.relationships!) {
-          if (relationship.javadoc) {
-            relationship.documentation = relationship.javadoc;
-            delete relationship.javadoc;
-          }
-        }
-        if (entityConfig.javadoc) {
-          entityConfig.documentation = entityConfig.javadoc;
-          delete entityConfig.javadoc;
-        } else {
-          entityStorage.save();
-        }
-      },
-    });
-  }
-
-  get [BaseApplicationGenerator.CONFIGURING_EACH_ENTITY]() {
-    return this.configuringEachEntity;
   }
 
   // Public API method used by the getter and also by Blueprints

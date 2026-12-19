@@ -80,27 +80,7 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
-  describe('with an entity written by an older version', () => {
-    before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, incrementalChangelog: true, fields: [] } as any,
-        ])
-        // The older version of the application is read from the .yo-rc.json file of the disk.
-        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.5.0' } } })
-        .commitFiles()
-        .withSkipWritingPriorities();
-    });
-
-    it('should store the incrementalChangelog flag as the incrementalChangelogDate', () => {
-      result.assertJsonFileContent('.jhipster/Foo.json', { annotations: { incrementalChangelogDate: '20200101000100' } });
-      result.assertNoFileContent('.jhipster/Foo.json', '"changelogDate"');
-      result.assertNoFileContent('.jhipster/Foo.json', '"incrementalChangelog"');
-    });
-  });
-
-  describe('with relationships written by an older version', () => {
+  describe('with relationships written by an older version, run alone like by the workspaces generators', () => {
     const publisher = {
       relationshipName: 'publisher',
       otherEntityName: 'member',
@@ -135,94 +115,8 @@ describe(`generator - ${generator}`, () => {
         .withSkipWritingPriorities();
     });
 
-    it('should save the back reference name the older version derived for the relationships it generated', () => {
-      const { relationships } = result.fs.readJSON(join(result.cwd, '.jhipster/Order.json')) as { relationships: any[] };
-      expect(relationships.map(({ relationshipName, options }) => ({ relationshipName, options }))).toEqual([
-        { relationshipName: 'publisher', options: { backReferenceName: 'order' } },
-        { relationshipName: 'owner', options: undefined },
-        { relationshipName: 'recipient', options: undefined },
-      ]);
-    });
-  });
-
-  describe('with relationships of an application a development build generated with derived names', () => {
-    const publisher = {
-      relationshipName: 'publisher',
-      otherEntityName: 'member',
-      relationshipType: 'one-to-one',
-      relationshipSide: 'left',
-    };
-    before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          { name: 'Order', annotations: { changelogDate: '20200101000100' }, fields: [], relationships: [publisher] } as any,
-          { name: 'Member', annotations: { changelogDate: '20200101000200' }, fields: [] } as any,
-        ])
-        .doInDir(cwd => {
-          // A build of main writes a snapshot of the next version.
-          writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.5.1-snapshot' } }));
-          mkdirSync(join(cwd, '.jhipster'), { recursive: true });
-          writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: [publisher] }));
-        })
-        .withSkipWritingPriorities();
-    });
-
-    it('should save no back reference name', () => {
+    it('should save no back reference name, the migration generator saves them', () => {
       result.assertNoFileContent('.jhipster/Order.json', 'backReferenceName');
-    });
-  });
-
-  describe('with relationships of a new application', () => {
-    before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          {
-            name: 'Order',
-            annotations: { changelogDate: '20200101000100' },
-            fields: [],
-            relationships: [
-              { relationshipName: 'publisher', otherEntityName: 'member', relationshipType: 'one-to-one', relationshipSide: 'left' },
-              { relationshipName: 'owner', otherEntityName: 'member', relationshipType: 'many-to-one', relationshipSide: 'left' },
-            ],
-          } as any,
-          { name: 'Member', annotations: { changelogDate: '20200101000200' }, fields: [] } as any,
-        ])
-        .withSkipWritingPriorities();
-    });
-
-    it('should save no back reference name', () => {
-      result.assertNoFileContent('.jhipster/Order.json', 'backReferenceName');
-    });
-  });
-
-  describe('with an entity with blob fields stored as byte[]', () => {
-    before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          {
-            name: 'Foo',
-            fields: [
-              { fieldName: 'attachment', fieldType: 'byte[]', fieldTypeBlobContent: 'any' },
-              { fieldName: 'picture', fieldType: 'byte[]', fieldTypeBlobContent: 'image' },
-              { fieldName: 'description', fieldType: 'byte[]', fieldTypeBlobContent: 'text' },
-            ],
-          } as any,
-        ])
-        .withSkipWritingPriorities();
-    });
-
-    it('should store every blob field with its blob type', () => {
-      result.assertJsonFileContent('.jhipster/Foo.json', {
-        fields: [
-          { fieldName: 'attachment', fieldType: 'AnyBlob' },
-          { fieldName: 'picture', fieldType: 'ImageBlob' },
-          { fieldName: 'description', fieldType: 'TextBlob' },
-        ],
-      });
-      result.assertNoFileContent('.jhipster/Foo.json', 'fieldTypeBlobContent');
     });
   });
 

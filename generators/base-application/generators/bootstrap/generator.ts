@@ -33,8 +33,7 @@ import { mutateRelationship, mutateRelationshipWithEntity } from '../../entity.t
 import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
 import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
-import { hasLegacyBackReferenceNames, isRelationshipOnDisk, saveLegacyBackReferenceNames } from '../../internal/legacy-names.ts';
-import { convertFieldBlobType, getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
+import { getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
 import {
   createAuthorityEntity,
   createUserEntity,
@@ -148,43 +147,15 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
 
   get configuringEachEntity() {
     return this.asConfiguringEachEntityTaskGroup({
-      configureEntity({ application, control, entityName, entityStorage, entityConfig }) {
+      configureEntity({ application, entityName, entityStorage, entityConfig }) {
         entityStorage.defaults({ fields: [], relationships: [], annotations: {} });
 
-        // Saved once: saving writes the file, which gives the storage a new store, the fields left would be converted in the old one.
-        const blobFields = entityConfig.fields!.filter(field => field.fieldType === 'byte[]');
-        if (blobFields.length > 0) {
-          blobFields.forEach(field => convertFieldBlobType(field));
-          entityStorage.save();
-        }
-
-        if (entityConfig.changelogDate) {
-          entityConfig.annotations!.changelogDate = entityConfig.changelogDate;
-          delete entityConfig.changelogDate;
-        }
-        // Older versions stored the creation of an entity in incremental mode as a flag.
-        if (control.isJhipsterVersionLessThan('9.5.1') && 'incrementalChangelog' in entityConfig) {
-          const { incrementalChangelog } = entityConfig as { incrementalChangelog?: boolean };
-          delete (entityConfig as { incrementalChangelog?: boolean }).incrementalChangelog;
-          const { changelogDate, ...otherAnnotations } = entityConfig.annotations!;
-          if (incrementalChangelog && changelogDate && !otherAnnotations.incrementalChangelogDate) {
-            entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
-          }
-        }
-        if (hasLegacyBackReferenceNames(control)) {
-          const databaseType = (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType;
-          // Older versions named the back reference of a relationship without a name after the entity, kept for the existing fields and columns.
-          if (
-            saveLegacyBackReferenceNames(
-              { name: entityName, relationships: entityConfig.relationships },
-              databaseType,
-              isRelationshipOnDisk(this.getEntityConfigPath(entityName)),
-            )
-          ) {
-            entityStorage.save();
-          }
-        }
         const annotations = entityConfig.annotations!;
+        // An entity file of an older version the migration generator did not migrate, read by another generator: read in memory, not saved.
+        const { changelogDate: legacyChangelogDate } = entityConfig as { changelogDate?: string };
+        if (legacyChangelogDate && !annotations.changelogDate && !annotations.incrementalChangelogDate) {
+          annotations.changelogDate = legacyChangelogDate;
+        }
         if (annotations.changelogDate && annotations.incrementalChangelogDate) {
           throw new Error(`Entity ${entityName} cannot have both changelogDate and incrementalChangelogDate.`);
         }
