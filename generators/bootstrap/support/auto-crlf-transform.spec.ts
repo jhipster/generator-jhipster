@@ -65,7 +65,7 @@ const runAutoCrlfTransform = async (
   })) as unknown as MemFsEditorFile[];
 
   const contents: Record<string, string> = {};
-  const stream: AsyncIterable<MemFsEditorFile> = Readable.from(files).pipe(await autoCrlfTransform());
+  const stream: AsyncIterable<MemFsEditorFile> = Readable.from(files).pipe(autoCrlfTransform());
   for await (const file of stream) {
     contents[relative(baseDir, file.path).replaceAll('\\', '/')] = file.contents!.toString();
   }
