@@ -63,6 +63,8 @@ import type {
 const { WRITING } = PRIORITY_NAMES;
 
 const CONTEXT_DATA_CONFIG_CHANGES = 'jhipster:configChanges';
+const CONTEXT_DATA_STORED_CONFIG = 'jhipster:storedConfig';
+const CONTEXT_DATA_APPLIED_MIGRATIONS = 'jhipster:appliedMigrations';
 
 type ConfigChanges = Record<string, { newValue: any; oldValue: any }>;
 
@@ -73,7 +75,6 @@ type ConfigChanges = Record<string, { newValue: any; oldValue: any }>;
 /** The old version of the blueprint of a generator, read through its view of the shared control. */
 const BLUEPRINT_OLD_VERSION = Symbol('blueprintOldVersion');
 const APPLICATION_CONFIG = Symbol('applicationConfig');
-const APPLIED_MIGRATIONS = Symbol('appliedMigrations');
 
 export default class BaseGenerator<
   Config extends BaseConfig = BaseConfig,
@@ -180,13 +181,12 @@ export default class BaseGenerator<
         }
       }
       if (!this.fromBlueprint && !this.delegateToBlueprint && storeJHipsterVersion && !this.options.reproducibleTests) {
-        const sharedControl = this.#sharedControl;
-        const { jhipsterUnreleased: unreleased, jhipsterOldVersion } = sharedControl;
+        const { jhipsterUnreleased: unreleased, jhipsterOldVersion } = this.#sharedControl;
         this.jhipsterConfig.jhipsterVersion = getStoredJHipsterVersion(this._meta.getPackageVersion?.(), unreleased);
         const jhipsterMigrations = getStoredJHipsterMigrations({
           unreleased,
           newApplication: !jhipsterOldVersion,
-          appliedMigrations: (sharedControl as any)[APPLIED_MIGRATIONS](this.jhipsterConfig),
+          appliedMigrations: this.#appliedMigrations,
         });
         if (jhipsterMigrations) {
           this.jhipsterConfig.jhipsterMigrations = jhipsterMigrations;
@@ -197,6 +197,20 @@ export default class BaseGenerator<
       if ((this.fromBlueprint || !this.delegateToBlueprint) && queueCommandTasks) {
         this._queueCurrentJHipsterCommandTasks();
       }
+    });
+  }
+
+  /** The config of the application stored on the disk when the run started: the one in memory may be changed or replaced. */
+  get #storedConfig(): Config | undefined {
+    return this.getContextData<Config | undefined>(CONTEXT_DATA_STORED_CONFIG, {
+      factory: () => (existsSync(this.config.path) ? JSON.parse(readFileSync(this.config.path, 'utf-8'))[GENERATOR_JHIPSTER] : undefined),
+    });
+  }
+
+  /** The migrations the application has: the ones stored on the disk and the ones the generators asked for in this run. */
+  get #appliedMigrations(): string[] {
+    return this.getContextData<string[]>(CONTEXT_DATA_APPLIED_MIGRATIONS, {
+      factory: () => [...(this.#storedConfig?.jhipsterMigrations ?? [])],
     });
   }
 
@@ -287,8 +301,6 @@ export default class BaseGenerator<
     const generator = this;
     return this.getContextData<Control>('jhipster:control', {
       factory: () => {
-        let jhipsterOldVersion: string | null;
-        let jhipsterOldMigrations: string[] | undefined;
         const customizeRemoveFiles: ((file: string) => string | undefined)[] = [];
 
         const collectCleanupFiles = (cleanup: CleanupArgumentType) =>
@@ -319,19 +331,7 @@ export default class BaseGenerator<
             }
           },
           get jhipsterOldVersion(): string | null {
-            if (jhipsterOldVersion == null && existsSync(generator.config.path)) {
-              const storedConfig = JSON.parse(readFileSync(generator.config.path, 'utf-8'))[GENERATOR_JHIPSTER];
-              jhipsterOldVersion = storedConfig?.jhipsterVersion ?? null;
-              jhipsterOldMigrations = storedConfig?.jhipsterMigrations;
-            }
-            return jhipsterOldVersion ?? null;
-          },
-          /**
-           * The migrations an application has: the ones of its config, or the ones stored on the disk when the config was
-           * replaced in this run by one without them, like the config of a sample copied over a generated application.
-           */
-          [APPLIED_MIGRATIONS](applicationConfig?: Config): string[] {
-            return applicationConfig?.jhipsterMigrations ?? (this.jhipsterOldVersion ? jhipsterOldMigrations : undefined) ?? [];
+            return generator.#storedConfig?.jhipsterVersion ?? null;
           },
           /** Whether `docker compose` is installed, see `isDockerComposeAvailable`: detected when read, once for the process. */
           get environmentHasDockerCompose(): boolean {
@@ -348,16 +348,18 @@ export default class BaseGenerator<
           isMigrationPending(migration: NextVersionMigration, version: string): boolean {
             const { jhipsterOldVersion } = this;
             const pending =
-              jhipsterOldVersion ? isStoredMigrationPending(jhipsterOldVersion, version, migration, jhipsterOldMigrations) : false;
+              jhipsterOldVersion ?
+                isStoredMigrationPending(jhipsterOldVersion, version, migration, generator.#storedConfig?.jhipsterMigrations)
+              : false;
             // The config of the generator asking, a generator shared by every application has none.
             const applicationConfig: Config | undefined = (this as any)[APPLICATION_CONFIG];
-            const appliedMigrations: string[] = (this as any)[APPLIED_MIGRATIONS](applicationConfig);
-            if (applicationConfig && !appliedMigrations.includes(migration) && !generator.options.reproducibleTests) {
+            const appliedMigrations = generator.#appliedMigrations;
+            if (applicationConfig && !generator.options.reproducibleTests) {
               // The generator of the migration is running: the application has the migration from this run on.
-              const jhipsterMigrations = getStoredJHipsterMigrations({
-                unreleased: this.jhipsterUnreleased,
-                appliedMigrations: [...appliedMigrations, migration],
-              });
+              if (!appliedMigrations.includes(migration)) {
+                appliedMigrations.push(migration);
+              }
+              const jhipsterMigrations = getStoredJHipsterMigrations({ unreleased: this.jhipsterUnreleased, appliedMigrations });
               if (jhipsterMigrations) {
                 applicationConfig.jhipsterMigrations = jhipsterMigrations;
               }

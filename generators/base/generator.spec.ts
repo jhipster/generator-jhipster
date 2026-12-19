@@ -253,10 +253,12 @@ describe(`generator - ${generator}`, () => {
             expect(readStoredConfig().jhipsterMigrations).toEqual(unreleased ? ['plural-names', 'text-blob-large-objects'] : undefined);
           });
 
-          it('should keep the migrations of the config when it has some', async () => {
+          it('should store the ones of the disk and the one asked whatever the config has', async () => {
             await runReplacing(() => {}, ['plural-names']);
-            // Not the ones of the disk added to them. A release leaves what the task set.
-            expect(readStoredConfig().jhipsterMigrations).toEqual(['plural-names']);
+            // A release leaves what the task set.
+            expect(readStoredConfig().jhipsterMigrations).toEqual(
+              unreleased ? ['plural-names', 'text-blob-large-objects'] : ['plural-names'],
+            );
           });
         });
 
