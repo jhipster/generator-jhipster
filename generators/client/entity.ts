@@ -61,6 +61,15 @@ type ClientAddedFieldProperties = {
   clientFormValidate: boolean;
 };
 
+/** Derived once every generator prepared the field: the backend makes readonly the ones it fills, like the ones of an expression. */
+type ClientAddedPreparedFieldProperties = {
+  /**
+   * How the update form keeps a readonly field, but the id, from being changed: 'readonly' for an input of text, a
+   * number, a date or a time, 'disabled' for a checkbox, a select or a file, which ignore readonly.
+   */
+  clientFormReadOnly?: 'readonly' | 'disabled';
+};
+
 const htmlInputTypeForTsType: Record<string, string> = {
   number: 'number',
   boolean: 'checkbox',
@@ -103,7 +112,18 @@ export const mutateField = {
   // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedFieldProperties>;
 
-export type Field = CommonField & LanguagesField & ClientAddedFieldProperties;
+export const mutatePreparedField = {
+  __override__: false,
+  clientFormReadOnly: field => {
+    const { readonly, id, htmlInputType, clientConstantsAsValues } = field;
+    if (!readonly || id) {
+      return undefined;
+    }
+    return clientConstantsAsValues || ['checkbox', 'select', 'hidden'].includes(htmlInputType) ? 'disabled' : 'readonly';
+  },
+} as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedPreparedFieldProperties>;
+
+export type Field = CommonField & LanguagesField & ClientAddedFieldProperties & ClientAddedPreparedFieldProperties;
 
 export interface Relationship extends CommonRelationship, LanguagesRelationship {
   propertyTsType?: string;

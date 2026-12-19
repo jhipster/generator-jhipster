@@ -25,3 +25,9 @@ exports[`mutation object test expects mutateField to match snapshot 1`] = `
   "tsType": "fieldType",
 }
 `;
+
+exports[`mutation object test expects mutatePreparedField to match snapshot 1`] = `
+{
+  "clientFormReadOnly": undefined,
+}
+`;

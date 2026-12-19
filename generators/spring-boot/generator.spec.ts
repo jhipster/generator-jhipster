@@ -117,6 +117,95 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with readonly fields', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          fields: [
+            { fieldName: 'title', fieldType: 'String' },
+            { fieldName: 'isbn', fieldType: 'String', options: { readonly: true } },
+            { fieldName: 'cover', fieldType: 'ImageBlob', options: { readonly: true } },
+            { fieldName: 'note', fieldType: 'String', options: { readonly: true, transient: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should keep the readonly fields and the content type of a readonly blob out of the writes of the REST API', () => {
+      const restAccessReadOnly = Object.fromEntries(
+        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { restAccessReadOnly?: boolean }).restAccessReadOnly]),
+      );
+      expect(restAccessReadOnly).toEqual({ id: false, title: false, isbn: true, cover: true, coverContentType: true, note: false });
+    });
+  });
+
+  describe('with blobs of a limited size', () => {
+    before(async () => {
+      const limits = {
+        fieldType: 'Blob',
+        fieldValidateRules: ['minbytes', 'maxbytes'] as ('minbytes' | 'maxbytes')[],
+        fieldValidateRulesMinbytes: 5,
+        fieldValidateRulesMaxbytes: 10,
+      };
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          fields: [
+            { fieldName: 'cover', ...limits },
+            { fieldName: 'stamp', ...limits, options: { readonly: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should expect the REST API to reject the sizes out of the limits, but for a readonly blob, which it ignores', () => {
+      const rejectedSizes = Object.fromEntries(
+        runResult
+          .entities!.Book.fields!.filter(field => ['cover', 'stamp'].includes(field.fieldName))
+          .map(field => [field.fieldName, (field as { sbTestRejectedBlobSizes?: number[] }).sbTestRejectedBlobSizes]),
+      );
+      expect(rejectedSizes).toEqual({ cover: [4, 11], stamp: [] });
+    });
+  });
+
+  describe('with a required readonly field', () => {
+    const runWithRequiredReadonly = (options: Record<string, unknown> = {}, entity: Record<string, unknown> = {}) =>
+      helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          ...entity,
+          fields: [{ fieldName: 'isbn', fieldType: 'String', fieldValidateRules: ['required'], options: { readonly: true, ...options } }],
+        },
+      ]);
+
+    it('should reject it, as the REST API does not create it', async () => {
+      await expect(runWithRequiredReadonly()).rejects.toThrow(
+        "The create can't fill the readonly field isbn of Book, so it can't be required",
+      );
+    });
+
+    it('should reject a transient one, as the form does not fill it', async () => {
+      await expect(runWithRequiredReadonly({ transient: true })).rejects.toThrow(
+        "The create can't fill the readonly field isbn of Book, so it can't be required",
+      );
+    });
+
+    for (const [title, entity] of [
+      ['a read only entity', { readOnly: true }],
+      ['an entity without a REST layer', { entityRestLayer: false }],
+    ] as const) {
+      it(`should accept it in ${title}, which has no create`, async () => {
+        await runWithRequiredReadonly({}, entity);
+        const isbn = runResult.entities!.Book.fields!.find(field => field.fieldName === 'isbn') as { restAccessReadOnly?: boolean };
+        expect(isbn.restAccessReadOnly).toBe(true);
+      });
+    }
+  });
+
   describe('with a field of a pattern of two values', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [

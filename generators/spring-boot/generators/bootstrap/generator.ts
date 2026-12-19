@@ -22,7 +22,7 @@ import uniqBy from 'lodash-es/uniqBy.js';
 
 import { getEntityDerivedPropertyMutations } from '../../../../lib/command/mutations.ts';
 import type { FieldType } from '../../../../lib/jhipster/field-types.ts';
-import { fieldTypes } from '../../../../lib/jhipster/index.ts';
+import { fieldTypes, validations } from '../../../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../../../lib/utils/object.ts';
 import databaseData from '../../../base-application/generators/database-bootstrap/support/database-data.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
@@ -42,6 +42,7 @@ import command from '../../command.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
 
 const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
+const { REQUIRED } = validations.Validations;
 
 export default class BootstrapGenerator extends SpringBootApplicationGenerator {
   async beforeQueue() {
@@ -261,6 +262,21 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           field.readonly = true;
         }
       },
+      prepareRestAccessReadOnly({ entity, field }) {
+        // The content type of a blob is readonly like its blob. A built-in entity has its own APIs.
+        const { contentTypeOf } = field as { contentTypeOf?: string };
+        const readonly = contentTypeOf ? entity.fields.find(other => other.fieldName === contentTypeOf)?.readonly : field.readonly;
+        mutateDefaults(field, {
+          restAccessReadOnly: !entity.builtIn && Boolean(readonly) && !field.id && !field.autoGenerate && !field.transient,
+        });
+        // The create leaves a readonly field empty: the REST API ignores its value, and the form can't fill a transient one.
+        // A read only or an embedded entity, and one without a REST layer, have no create.
+        const hasCreate = entity.entityRestLayer && !entity.readOnly && !entity.embedded;
+        const leftEmpty = field.restAccessReadOnly || (!entity.builtIn && Boolean(readonly) && !field.id && Boolean(field.transient));
+        if (hasCreate && leftEmpty && field.fieldValidateRules?.includes(REQUIRED)) {
+          throw new Error(`The create can't fill the readonly field ${field.fieldName} of ${entity.name}, so it can't be required`);
+        }
+      },
       prepareFilters({ field }) {
         mutateDefaults(field, {
           fieldJavaBuildSpecification: getSpecificationBuildForType(field.fieldType as FieldType),
@@ -430,14 +446,18 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           mutateDefaults(field, {
             sbTestDefaultValue: sample,
             sbTestUpdatedValue: updated,
-            // The byte arrays are validated by their size, a ByteBuffer is not.
+            // The byte arrays are validated by their size, a ByteBuffer is not, nor a readonly field, whose value the REST API ignores.
             sbTestRejectedBlobSizes:
-              field.fieldTypeBytes ? [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])] : [],
+              field.fieldTypeBytes && !field.restAccessReadOnly ?
+                [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])]
+              : [],
           });
         }
 
-        // A text one character over its max length, which its validation rejects.
-        for (const field of entity.fields.filter(field => field.fieldTypeString && field.fieldValidationMaxLength)) {
+        // A text one character over its max length, which its validation rejects. Not a readonly field, whose value the REST API ignores.
+        for (const field of entity.fields.filter(
+          field => field.fieldTypeString && field.fieldValidationMaxLength && !field.restAccessReadOnly,
+        )) {
           const rejectedLength = Number(field.fieldValidateRulesMaxlength) + 1;
           // A longer text may not reach the validation: a reactive application reads a body of 256 KB at most by default.
           if (rejectedLength <= 65536) {
