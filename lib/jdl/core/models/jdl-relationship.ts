@@ -102,18 +102,6 @@ export default class JDLRelationship implements JDLRelationshipModel {
     });
   }
 
-  forEachSourceOption(passedFunction: (optionName: string, value: any) => void) {
-    Object.entries(this.options.source).forEach(([key, value]) => {
-      passedFunction(key, value);
-    });
-  }
-
-  forEachDestinationOption(passedFunction: (optionName: string, value: any) => void) {
-    Object.entries(this.options.destination).forEach(([key, value]) => {
-      passedFunction(key, value);
-    });
-  }
-
   toString() {
     let string = `relationship ${this.type} {\n  `;
 

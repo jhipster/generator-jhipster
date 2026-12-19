@@ -129,10 +129,6 @@ class JSONEntity {
       (this as Record<string, unknown>)[optionName] = (options as Record<string, unknown>)[optionName];
     });
   }
-
-  setAnnotations(annotations: Record<string, boolean | string | number | undefined> = {}) {
-    Object.assign(this.annotations, annotations);
-  }
 }
 
 export default JSONEntity;
