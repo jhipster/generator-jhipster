@@ -344,7 +344,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 <%_ } else { _%>
 @AutoConfigureMockMvc
 <%_ } _%>
-@WithMockUser<% if (entityAuthority) { %>(authorities = {"<%- entityAuthority %>"})<% } %>
+@WithMockUser<% if (entitySpringMockUserAuthorities) { %>(authorities = {<%- entitySpringMockUserAuthorities %>})<% } %>
 <%- entityRestIntegrationTestPublic ? 'public ' : '' %>class <%- entityClass %>ResourceIT {
 <%_ if (fieldsToTest.some(field => field.fieldTypeLocalTime)) { _%>
 

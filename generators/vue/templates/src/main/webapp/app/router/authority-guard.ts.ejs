@@ -23,7 +23,7 @@ import { type AccountStore } from '@/stores';
 
 /**
  * The guard of the routes: it loads the account on the first navigation, and lets the user in the routes that ask for
- * an authority the user has.
+ * an authority the user has, or for no authority when the user is authenticated.
  */
 export const createAuthorityGuard =
   ({ accountService, store }: { accountService: AccountService; store: AccountStore }): NavigationGuard =>
@@ -32,8 +32,10 @@ export const createAuthorityGuard =
     if (from === START_LOCATION && !store.authenticated) {
       await accountService.loadAccount();
     }
-    if (to.meta?.authorities && to.meta.authorities.length > 0) {
-      const value = accountService.hasAnyAuthorityAndCheckAuth(to.meta.authorities);
+    // A route with authorities asks for an authenticated user: with one of them, any user when the list is empty.
+    const authorities = to.meta?.authorities;
+    if (authorities) {
+      const value = authorities.length > 0 ? accountService.hasAnyAuthorityAndCheckAuth(authorities) : store.authenticated;
       if (!value && from.path !== '/forbidden') {
 <%_ if (!authenticationTypeOauth2) { _%>
         if (!store.authenticated) {

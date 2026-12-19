@@ -44,6 +44,15 @@ export type Field = ClientField & {
 export interface Entity<F extends ClientField = Field, R extends ClientRelationship = ClientRelationship> extends ClientEntity<F, R> {
   /** The path of the entity in the state of the store. */
   entityReactState?: string;
+  /** The authorities of the routes that change the entity, as a list of string literals, unset when they ask for none. */
+  entityReactAuthorities?: string;
+  /** The authorities of the routes that read the entity, as a list of string literals, unset when they ask for none. */
+  entityReactReadAuthorities?: string;
+  /**
+   * The authorities of every route of the entity, the ones changing it with the ones reading it, as a list of string
+   * literals, unset when they ask for none: the user of its tests.
+   */
+  entityReactRoutesAuthorities?: string;
 }
 
 export type Application<E extends ClientEntity = Entity> = ClientApplication<E> & ReactAddedApplicationProperties;
