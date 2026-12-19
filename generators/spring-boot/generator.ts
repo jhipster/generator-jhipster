@@ -23,12 +23,13 @@ import { cacheTypes, databaseTypes, searchEngineTypes, testFrameworkTypes, webso
 import { mutateDefaults } from '../../lib/utils/index.ts';
 import { lowerFirst } from '../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
+import { isRelationshipOnDisk } from '../base-application/internal/legacy-names.ts';
 import { createNeedleCallback, isWin32 } from '../base-core/support/index.ts';
 import { editPropertiesFileCallback } from '../base-core/support/properties-file.ts';
 import type { Config as ClientConfig } from '../client/types.ts';
 import type { Source as CommonSource } from '../common/types.ts';
 import { ADD_SPRING_MILESTONE_REPOSITORY } from '../generator-constants.ts';
-import { addJavaImport, createKeyStore, javaBeanCase } from '../java/support/index.ts';
+import { addJavaImport, createKeyStore, hasLegacyPluralNames, javaBeanCase, saveLegacyColumnNames } from '../java/support/index.ts';
 import type { JavaArtifactType } from '../java-simple-application/types.ts';
 import { compositeIdFieldTypes, insertContentIntoApplicationProperties } from '../server/support/index.ts';
 
@@ -469,6 +470,25 @@ ${classProperties
 
   get [BaseApplicationGenerator.POST_PREPARING]() {
     return this.postPreparing;
+  }
+
+  get configuringEachEntity() {
+    return this.asConfiguringEachEntityTaskGroup({
+      saveLegacyColumnNames({ application, control, entityName, entityStorage, entityConfig }) {
+        if (!hasLegacyPluralNames(control)) return;
+        const databaseType = (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType;
+        // Older versions stored a collection named in the plural with another plural ending, kept for the existing documents.
+        if (
+          saveLegacyColumnNames(entityConfig.relationships ?? [], databaseType, isRelationshipOnDisk(this.getEntityConfigPath(entityName)))
+        ) {
+          entityStorage.save();
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.CONFIGURING_EACH_ENTITY]() {
+    return this.configuringEachEntity;
   }
 
   get preparingEachEntityRelationship() {
