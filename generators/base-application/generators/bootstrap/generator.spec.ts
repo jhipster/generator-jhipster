@@ -80,6 +80,24 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with an entity of an older version, run alone like by the workspaces generators', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [{ name: 'Foo', changelogDate: '20200101000100', fields: [] } as any])
+        .withSkipWritingPriorities();
+    });
+
+    it('should read its changelog date', () => {
+      expect(result.entities!.Foo.changelogDate).toBe('20200101000100');
+    });
+
+    it('should not write the changelog date in the annotations, the migration generator moves it', () => {
+      const { annotations } = result.fs.readJSON(join(result.cwd, '.jhipster/Foo.json')) as { annotations?: Record<string, string> };
+      expect(annotations?.changelogDate).toBeUndefined();
+    });
+  });
+
   describe('with relationships written by an older version, run alone like by the workspaces generators', () => {
     const publisher = {
       relationshipName: 'publisher',

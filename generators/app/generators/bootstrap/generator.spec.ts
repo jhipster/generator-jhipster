@@ -179,9 +179,7 @@ describe(`generator - ${generator}`, () => {
 {
   ".jhipster/EntityA.json": {
     "contents": "{
-  "annotations": {
-    "changelogDate": "20220129025419"
-  },
+  "annotations": {},
   "changelogDate": "20220129025419",
   "dto": "mapstruct",
   "fields": [
@@ -209,9 +207,7 @@ describe(`generator - ${generator}`, () => {
   },
   ".jhipster/User.json": {
     "contents": "{
-  "annotations": {
-    "changelogDate": "20220129025420"
-  },
+  "annotations": {},
   "changelogDate": "20220129025420",
   "fields": [
     {
@@ -278,8 +274,7 @@ describe(`generator - ${generator}`, () => {
   ".jhipster/EntityA.json": {
     "contents": "{
   "annotations": {
-    "angularJSSuffix": "js-suffix",
-    "changelogDate": "20220129025419"
+    "angularJSSuffix": "js-suffix"
   },
   "changelogDate": "20220129025419",
   "fields": [

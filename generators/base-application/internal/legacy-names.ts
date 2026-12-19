@@ -80,6 +80,9 @@ export const isRelationshipOnDisk = (
     existsSync(entityConfigPath) ? (JSON.parse(readFileSync(entityConfigPath, 'utf-8')).relationships ?? []) : [];
   return relationship =>
     relationships.some(
-      onDisk => onDisk.relationshipName === relationship.relationshipName && onDisk.otherEntityName === relationship.otherEntityName,
+      // The bootstrap generator writes the other entity name with a lower first letter, which the file may not have.
+      onDisk =>
+        onDisk.relationshipName === relationship.relationshipName &&
+        lowerFirst(onDisk.otherEntityName) === lowerFirst(relationship.otherEntityName),
     );
 };

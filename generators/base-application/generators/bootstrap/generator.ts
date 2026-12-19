@@ -151,15 +151,13 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         entityStorage.defaults({ fields: [], relationships: [], annotations: {} });
 
         const annotations = entityConfig.annotations!;
-        // An entity file of an older version the migration generator did not migrate, read by another generator: read in memory, not saved.
+        // An entity file of an older version the migration generator did not migrate, read by another generator: its date is
+        // read when the entity is loaded, and the file is left as it is.
         const { changelogDate: legacyChangelogDate } = entityConfig as { changelogDate?: string };
-        if (legacyChangelogDate && !annotations.changelogDate && !annotations.incrementalChangelogDate) {
-          annotations.changelogDate = legacyChangelogDate;
-        }
         if (annotations.changelogDate && annotations.incrementalChangelogDate) {
           throw new Error(`Entity ${entityName} cannot have both changelogDate and incrementalChangelogDate.`);
         }
-        if (!annotations.changelogDate && !annotations.incrementalChangelogDate) {
+        if (!annotations.changelogDate && !annotations.incrementalChangelogDate && !legacyChangelogDate) {
           if (
             (entityName === 'UserManagement' && application.generateUserManagement) ||
             (entityName === 'User' && application.generateBuiltInUserEntity) ||
