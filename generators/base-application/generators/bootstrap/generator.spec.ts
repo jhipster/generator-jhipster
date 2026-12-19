@@ -150,6 +150,10 @@ describe(`generator - ${generator}`, () => {
     { databaseType: 'couchbase', jhipsterVersion: '9.5.0', expected: { jobs: 'jobses', classes: 'classeses' } },
     { databaseType: 'sql', jhipsterVersion: '9.5.0', expected: {} },
     { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.1', expected: {} },
+    // Up to 9.0.0 the plural of a name already in the plural was the name itself.
+    { databaseType: 'mongodb', jhipsterVersion: '8.11.0', expected: {} },
+    { databaseType: 'mongodb', jhipsterVersion: '9.0.0-beta.3', expected: {} },
+    { databaseType: 'mongodb', jhipsterVersion: '9.0.0', expected: { jobs: 'jobses' } },
     // Checkouts from before the change of the plural names, and with it.
     { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+unreleased', expected: { jobs: 'jobses' } },
     { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+unreleased', jhipsterMigrations: ['plural-names'], expected: {} },

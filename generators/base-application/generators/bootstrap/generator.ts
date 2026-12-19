@@ -34,6 +34,12 @@ import { mutateRelationship, mutateRelationshipWithEntity } from '../../entity.t
 import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
 import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
+import {
+  hasLegacyBackReferenceNames,
+  hasLegacyPluralNames,
+  saveLegacyBackReferenceNames,
+  saveLegacyColumnNames,
+} from '../../internal/legacy-names.ts';
 import { convertFieldBlobType, getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
 import {
   createAuthorityEntity,
@@ -47,7 +53,6 @@ import {
   addFakerToEntity,
   derivedPrimaryKeyProperties,
   hasCyclicRequiredRelationship,
-  hasLegacyBackReferenceNames,
   isRequiredRelationship,
   loadEntitiesAnnotations,
   loadEntitiesOtherSide,
@@ -57,8 +62,6 @@ import {
   prepareEntityPrimaryKeyForTemplates,
   preparePostEntityCommonDerivedProperties,
   prepareRelationship,
-  saveLegacyBackReferenceNames,
-  saveLegacyColumnNames,
   stringifyApplicationData,
 } from '../../support/index.ts';
 import type { EntityToLoad } from '../../tasks.ts';
@@ -174,7 +177,7 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
             entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
           }
         }
-        const namedByOlderPlural = control.isMigrationPending('plural-names', '10.0.0-beta.1');
+        const namedByOlderPlural = hasLegacyPluralNames(control);
         if (namedByOlderPlural || hasLegacyBackReferenceNames(control)) {
           // The relationships of the entity file on the disk, the ones the older version generated: a jdl imported in this run
           // writes its relationships in memory only.
