@@ -152,7 +152,7 @@ export default class JHipsterServerGenerator extends BaseApplicationGenerator<
           (application.applicationType !== APPLICATION_TYPE_GATEWAY || !entityConfig.microserviceName)
         ) {
           const errorMessage = `Pagination is not supported for entity ${entityName} when the app doesn't use a database.`;
-          if (!this.skipChecks) {
+          if (!this.skipConsistencyChecks) {
             throw new Error(errorMessage);
           }
 

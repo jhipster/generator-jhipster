@@ -64,7 +64,7 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
   get initializing() {
     return this.asInitializingTaskGroup({
       async checkKubernetes() {
-        if (this.skipChecks) return;
+        if (this.skipEnvironmentChecks) return;
 
         // `--client` reports the kubectl version without contacting the current context's cluster.
         const { exitCode } = await spawnCheckCommand.call(this, 'kubectl version --client');

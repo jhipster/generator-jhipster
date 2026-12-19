@@ -61,7 +61,7 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
         this.log.log(chalk.white(`Files will be generated in the folder: ${chalk.yellow(this.destinationRoot())}`));
       },
       async checkKnative() {
-        if (this.skipChecks) return;
+        if (this.skipEnvironmentChecks) return;
 
         // Asks the API discovery of the current cluster for the Knative Serving resources the manifests use, which needs no
         // permission on a namespace. The timeout keeps an unreachable cluster from blocking the generator before its prompts.

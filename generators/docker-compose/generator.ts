@@ -67,7 +67,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
         this.log.log(chalk.white(`Files will be generated in folder: ${chalk.yellow(this.destinationRoot())}`));
       },
       checkDockerCompose({ control }) {
-        if (this.skipChecks) return;
+        if (this.skipEnvironmentChecks) return;
 
         if (!control.environmentHasDockerCompose) {
           throw new Error(`Docker Compose V2 is not installed on your computer.

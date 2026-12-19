@@ -861,7 +861,7 @@ export default class BaseGenerator<
    */
   async #composeBlueprint(blueprint: string, subGen: string) {
     blueprint = normalizeBlueprintName(blueprint);
-    if (!this.skipChecks && blueprint !== LOCAL_BLUEPRINT_PACKAGE_NAMESPACE) {
+    if (!this.skipEnvironmentChecks && blueprint !== LOCAL_BLUEPRINT_PACKAGE_NAMESPACE) {
       this.#checkBlueprint(blueprint);
     }
 
