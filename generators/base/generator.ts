@@ -73,6 +73,7 @@ type ConfigChanges = Record<string, { newValue: any; oldValue: any }>;
 /** The old version of the blueprint of a generator, read through its view of the shared control. */
 const BLUEPRINT_OLD_VERSION = Symbol('blueprintOldVersion');
 const APPLICATION_CONFIG = Symbol('applicationConfig');
+const APPLIED_MIGRATIONS = Symbol('appliedMigrations');
 
 export default class BaseGenerator<
   Config extends BaseConfig = BaseConfig,
@@ -179,12 +180,13 @@ export default class BaseGenerator<
         }
       }
       if (!this.fromBlueprint && !this.delegateToBlueprint && storeJHipsterVersion && !this.options.reproducibleTests) {
-        const { jhipsterUnreleased: unreleased, jhipsterOldVersion } = this.#sharedControl;
+        const sharedControl = this.#sharedControl;
+        const { jhipsterUnreleased: unreleased, jhipsterOldVersion } = sharedControl;
         this.jhipsterConfig.jhipsterVersion = getStoredJHipsterVersion(this._meta.getPackageVersion?.(), unreleased);
         const jhipsterMigrations = getStoredJHipsterMigrations({
           unreleased,
           newApplication: !jhipsterOldVersion,
-          appliedMigrations: this.jhipsterConfig.jhipsterMigrations,
+          appliedMigrations: (sharedControl as any)[APPLIED_MIGRATIONS](this.jhipsterConfig),
         });
         if (jhipsterMigrations) {
           this.jhipsterConfig.jhipsterMigrations = jhipsterMigrations;
@@ -324,6 +326,13 @@ export default class BaseGenerator<
             }
             return jhipsterOldVersion ?? null;
           },
+          /**
+           * The migrations an application has: the ones of its config, or the ones stored on the disk when the config was
+           * replaced in this run by one without them, like the config of a sample copied over a generated application.
+           */
+          [APPLIED_MIGRATIONS](applicationConfig?: Config): string[] {
+            return applicationConfig?.jhipsterMigrations ?? (this.jhipsterOldVersion ? jhipsterOldMigrations : undefined) ?? [];
+          },
           /** Whether `docker compose` is installed, see `isDockerComposeAvailable`: detected when read, once for the process. */
           get environmentHasDockerCompose(): boolean {
             return isDockerComposeAvailable();
@@ -342,7 +351,7 @@ export default class BaseGenerator<
               jhipsterOldVersion ? isStoredMigrationPending(jhipsterOldVersion, version, migration, jhipsterOldMigrations) : false;
             // The config of the generator asking, a generator shared by every application has none.
             const applicationConfig: Config | undefined = (this as any)[APPLICATION_CONFIG];
-            const appliedMigrations = applicationConfig?.jhipsterMigrations ?? [];
+            const appliedMigrations: string[] = (this as any)[APPLIED_MIGRATIONS](applicationConfig);
             if (applicationConfig && !appliedMigrations.includes(migration) && !generator.options.reproducibleTests) {
               // The generator of the migration is running: the application has the migration from this run on.
               const jhipsterMigrations = getStoredJHipsterMigrations({
