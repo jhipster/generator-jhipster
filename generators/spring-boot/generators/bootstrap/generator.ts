@@ -28,10 +28,9 @@ import databaseData from '../../../base-application/generators/database-bootstra
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
-import { isRelationshipOnDisk } from '../../../base-application/internal/legacy-names.ts';
 import { generateEntitySamples } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
-import { hasLegacyPluralNames, javaValue, saveLegacyColumnNames } from '../../../java/support/index.ts';
+import { javaValue } from '../../../java/support/index.ts';
 import { compositeIdFieldTypes, getJavaValueGeneratorForType, getSpecificationBuildForType } from '../../../server/support/index.ts';
 import {
   mutateApplicationLoading,
@@ -215,25 +214,6 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
   get [SpringBootApplicationGenerator.POST_PREPARING]() {
     return this.postPreparing;
   }
-  get configuringEachEntity() {
-    return this.asConfiguringEachEntityTaskGroup({
-      saveLegacyColumnNames({ application, control, entityName, entityStorage, entityConfig }) {
-        if (!hasLegacyPluralNames(control)) return;
-        const databaseType = (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType;
-        // Older versions stored a collection named in the plural with another plural ending, kept for the existing documents.
-        if (
-          saveLegacyColumnNames(entityConfig.relationships ?? [], databaseType, isRelationshipOnDisk(this.getEntityConfigPath(entityName)))
-        ) {
-          entityStorage.save();
-        }
-      },
-    });
-  }
-
-  get [SpringBootApplicationGenerator.CONFIGURING_EACH_ENTITY]() {
-    return this.configuringEachEntity;
-  }
-
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
       prepareEntity({ entity, application }) {

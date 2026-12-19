@@ -17,8 +17,7 @@
  * limitations under the License.
  */
 import { before, describe, expect, it } from 'expect-node';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 
 import { testBootstrapEntities } from '../../../../test/support/bootstrap-tests.ts';
 
@@ -32,79 +31,6 @@ const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basenam
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator, { bootstrapGenerator: true }));
-
-  for (const { databaseType, jhipsterVersion, jhipsterMigrations, expected } of [
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0', expected: { jobs: 'jobses' } },
-    { databaseType: 'couchbase', jhipsterVersion: '9.5.0', expected: { jobs: 'jobses', classes: 'classeses' } },
-    { databaseType: 'sql', jhipsterVersion: '9.5.0', expected: {} },
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.1', expected: {} },
-    // Up to 9.0.0 the plural of a name already in the plural was the name itself.
-    { databaseType: 'mongodb', jhipsterVersion: '8.11.0', expected: {} },
-    { databaseType: 'mongodb', jhipsterVersion: '9.0.0-beta.3', expected: {} },
-    { databaseType: 'mongodb', jhipsterVersion: '9.0.0', expected: { jobs: 'jobses' } },
-    // Checkouts from before the change of the plural names, and with it.
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+unreleased', expected: { jobs: 'jobses' } },
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+unreleased', jhipsterMigrations: ['plural-names'], expected: {} },
-  ] as {
-    databaseType: 'mongodb' | 'couchbase' | 'sql';
-    jhipsterVersion: string;
-    jhipsterMigrations?: string[];
-    expected: Record<string, string>;
-  }[]) {
-    describe(`with collections of a ${databaseType} application written by ${jhipsterVersion}${jhipsterMigrations ? ` with ${jhipsterMigrations}` : ''}`, () => {
-      const relationship = { otherEntityName: 'member', otherEntityRelationshipName: 'order', relationshipSide: 'left' };
-      const jobs = { ...relationship, relationshipName: 'jobs', relationshipType: 'many-to-many' };
-      const generated = [
-        jobs,
-        { ...relationship, relationshipName: 'tag', otherEntityRelationshipName: 'taggedOrder', relationshipType: 'many-to-many' },
-        { ...relationship, relationshipName: 'classes', otherEntityRelationshipName: 'classOrder', relationshipType: 'one-to-many' },
-        { ...relationship, relationshipName: 'settings', otherEntityRelationshipName: 'settingOrder', relationshipType: 'many-to-one' },
-      ];
-      before(async () => {
-        await helpers
-          .runJHipster(generator)
-          .withJHipsterConfig({ skipUserManagement: true, databaseType }, [
-            {
-              name: 'Order',
-              annotations: { changelogDate: '20200101000100' },
-              fields: [],
-              // parents is added in this run, like by a jdl import: it is not in the entity file on the disk.
-              relationships: [...generated, { ...jobs, relationshipName: 'parents', otherEntityRelationshipName: 'parentOrder' }],
-            } as any,
-            {
-              name: 'Member',
-              annotations: { changelogDate: '20200101000200' },
-              fields: [],
-              relationships: [
-                ['order', 'jobs', 'many-to-many'],
-                ['taggedOrder', 'tag', 'many-to-many'],
-                ['classOrder', 'classes', 'many-to-one'],
-                ['settingOrder', 'settings', 'one-to-many'],
-                ['parentOrder', 'parents', 'many-to-many'],
-              ].map(([relationshipName, otherEntityRelationshipName, relationshipType]) => ({
-                relationshipName,
-                otherEntityName: 'order',
-                otherEntityRelationshipName,
-                relationshipType,
-                relationshipSide: 'right',
-              })),
-            } as any,
-          ])
-          .doInDir(cwd => {
-            writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion, jhipsterMigrations } }));
-            mkdirSync(join(cwd, '.jhipster'), { recursive: true });
-            writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: generated }));
-          })
-          .withSkipWritingPriorities();
-      });
-
-      it('should save the fields of the documents it stored with another plural name', () => {
-        const { relationships } = result.fs.readJSON(join(result.cwd, '.jhipster/Order.json')) as { relationships: any[] };
-        const saved = relationships.filter(({ options }) => options).map(({ relationshipName, options }) => [relationshipName, options]);
-        expect(saved).toEqual(Object.entries(expected).map(([name, columnName]) => [name, { columnName }]));
-      });
-    });
-  }
 
   describe('with a relational database it does not support', () => {
     it('should fail', async () => {
