@@ -17,15 +17,11 @@
  * limitations under the License.
  */
 
-import { databaseTypes } from '../../../lib/jhipster/index.ts';
-import { lowerFirst, pluralize } from '../../../lib/utils/string-utils.ts';
-import type { NextVersionMigration } from '../../base/internal/stored-version.ts';
+import { existsSync, readFileSync } from 'node:fs';
+
+import { lowerFirst } from '../../../lib/utils/string-utils.ts';
 import { relationshipAddsBackReference } from '../support/relationship.ts';
 import type { Relationship as BaseApplicationRelationship } from '../types.ts';
-
-import { pluralOf } from './property-names.ts';
-
-const { MONGODB, COUCHBASE } = databaseTypes;
 
 /**
  * The version from which a back reference without a name is named after its relationship, see `backReferenceName`.
@@ -36,15 +32,6 @@ const DERIVED_BACK_REFERENCE_NAME_VERSION = '9.5.1-snapshot';
 /** Whether the application on the disk names the back references after the entity: written by a version older than 9.5.1. */
 export const hasLegacyBackReferenceNames = (control: { isJhipsterVersionLessThan(version: string): boolean }): boolean =>
   control.isJhipsterVersionLessThan(DERIVED_BACK_REFERENCE_NAME_VERSION);
-
-/**
- * Whether the application on the disk names a collection in the plural with a second plural ending, `jobses` for `jobs`: written by
- * a version from 9.0.0, which forced the plural ending, up to 10.0.0-beta.0.
- */
-export const hasLegacyPluralNames = (control: {
-  isJhipsterVersionLessThan(version: string): boolean;
-  isMigrationPending(migration: NextVersionMigration, version: string): boolean;
-}): boolean => control.isMigrationPending('plural-names', '10.0.0-beta.1') && !control.isJhipsterVersionLessThan('9.0.0');
 
 /**
  * Up to 9.4.0 the back reference of a relationship without `otherEntityRelationshipName` was named after the entity, `order`
@@ -82,39 +69,17 @@ export const saveLegacyBackReferenceNames = (
   return toSave.length > 0;
 };
 
-/** The relationships a document database stores in a field with their plural name: MongoDB stores a one-to-many with its own name. */
-const RELATIONSHIPS_STORED_IN_PLURAL: Record<string, string[]> = {
-  [COUCHBASE]: ['many-to-many', 'one-to-many'],
-  [MONGODB]: ['many-to-many'],
-};
-
 /**
- * From 9.0.0 up to 10.0.0-beta.0 a collection named in the plural had a second plural ending, `jobses` for `jobs`. Saves that name as the
- * `columnName` option of each such relationship of an application written by such a version, so a document database
- * reads the documents already stored. A relational database and Neo4j name theirs after the relationship, not its plural. Only
- * the relationships `generated` tells are saved, the ones the older version generated. Returns whether it saved any.
+ * Whether a relationship is in the entity file on the disk, one the older version generated: a jdl imported in this run writes its
+ * relationships in memory only.
  */
-export const saveLegacyColumnNames = (
-  relationships: BaseApplicationRelationship[],
-  databaseType: string | undefined,
-  generated: (relationship: BaseApplicationRelationship) => boolean = () => true,
-): boolean => {
-  const storedInPlural = RELATIONSHIPS_STORED_IN_PLURAL[databaseType!] ?? [];
-  let saved = false;
-  for (const relationship of relationships) {
-    if (
-      !storedInPlural.includes(relationship.relationshipType) ||
-      relationship.options?.columnName !== undefined ||
-      !generated(relationship)
-    ) {
-      continue;
-    }
-    const relationshipFieldName = lowerFirst(relationship.relationshipName);
-    const legacyName = pluralize(relationshipFieldName, { force: true });
-    if (legacyName !== pluralOf(relationshipFieldName)) {
-      relationship.options = { ...relationship.options, columnName: legacyName };
-      saved = true;
-    }
-  }
-  return saved;
+export const isRelationshipOnDisk = (
+  entityConfigPath: string,
+): ((relationship: { relationshipName: string; otherEntityName: string }) => boolean) => {
+  const relationships: { relationshipName: string; otherEntityName: string }[] =
+    existsSync(entityConfigPath) ? (JSON.parse(readFileSync(entityConfigPath, 'utf-8')).relationships ?? []) : [];
+  return relationship =>
+    relationships.some(
+      onDisk => onDisk.relationshipName === relationship.relationshipName && onDisk.otherEntityName === relationship.otherEntityName,
+    );
 };

@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
 
 import { passthrough } from '@yeoman/transform';
 import chalk from 'chalk';
@@ -34,12 +33,7 @@ import { mutateRelationship, mutateRelationshipWithEntity } from '../../entity.t
 import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
 import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
-import {
-  hasLegacyBackReferenceNames,
-  hasLegacyPluralNames,
-  saveLegacyBackReferenceNames,
-  saveLegacyColumnNames,
-} from '../../internal/legacy-names.ts';
+import { hasLegacyBackReferenceNames, isRelationshipOnDisk, saveLegacyBackReferenceNames } from '../../internal/legacy-names.ts';
 import { convertFieldBlobType, getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
 import {
   createAuthorityEntity,
@@ -177,26 +171,16 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
             entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
           }
         }
-        const namedByOlderPlural = hasLegacyPluralNames(control);
-        if (namedByOlderPlural || hasLegacyBackReferenceNames(control)) {
-          // The relationships of the entity file on the disk, the ones the older version generated: a jdl imported in this run
-          // writes its relationships in memory only.
-          const entityConfigPath = this.getEntityConfigPath(entityName);
-          const generatedRelationships: { relationshipName: string; otherEntityName: string }[] =
-            existsSync(entityConfigPath) ? (JSON.parse(readFileSync(entityConfigPath, 'utf-8')).relationships ?? []) : [];
-          const isGenerated = (relationship: { relationshipName: string; otherEntityName: string }) =>
-            generatedRelationships.some(
-              generated =>
-                generated.relationshipName === relationship.relationshipName && generated.otherEntityName === relationship.otherEntityName,
-            );
+        if (hasLegacyBackReferenceNames(control)) {
           const databaseType = (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType;
           // Older versions named the back reference of a relationship without a name after the entity, kept for the existing fields and columns.
-          const savedBackReferenceNames =
-            hasLegacyBackReferenceNames(control) &&
-            saveLegacyBackReferenceNames({ name: entityName, relationships: entityConfig.relationships }, databaseType, isGenerated);
-          // Older versions stored a collection named in the plural with another plural ending, kept for the existing documents.
-          const savedColumnNames = namedByOlderPlural && saveLegacyColumnNames(entityConfig.relationships!, databaseType, isGenerated);
-          if (savedBackReferenceNames || savedColumnNames) {
+          if (
+            saveLegacyBackReferenceNames(
+              { name: entityName, relationships: entityConfig.relationships },
+              databaseType,
+              isRelationshipOnDisk(this.getEntityConfigPath(entityName)),
+            )
+          ) {
             entityStorage.save();
           }
         }
