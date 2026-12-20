@@ -21,7 +21,7 @@ import { asWritingTask } from '../../../base-application/support/task-type-infer
 import type { Application, Entity } from './types.ts';
 
 /**
- * Removes server files that where generated in previous JHipster versions and therefore
+ * Removes server files that were generated in previous JHipster versions and therefore
  * need to be removed.
  */
 export default asWritingTask<Entity, Application>(function cleanupOldServerFilesTask({ application, control }) {

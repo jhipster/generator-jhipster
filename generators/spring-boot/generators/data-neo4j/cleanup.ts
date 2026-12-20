@@ -20,7 +20,7 @@ import { asWritingTask } from '../../../base-application/support/task-type-infer
 import type { Application as JavaApplication, Entity as JavaEntity } from '../../../java/types.d.ts';
 
 /**
- * Removes server files that where generated in previous JHipster versions and therefore
+ * Removes server files that were generated in previous JHipster versions and therefore
  * need to be removed.
  */
 export default asWritingTask<JavaEntity, JavaApplication>(function cleanupTask({ application, control }) {

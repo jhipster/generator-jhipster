@@ -20,7 +20,7 @@
 import { asWritingTask } from '../base-application/support/task-type-inference.ts';
 
 /**
- * Removes files that where generated in previous JHipster versions and therefore
+ * Removes files that were generated in previous JHipster versions and therefore
  * need to be removed.
  */
 export default asWritingTask(function cleanupOldFilesTask({ control }) {

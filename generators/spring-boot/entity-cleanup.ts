@@ -21,7 +21,7 @@ import { asWritingEntitiesTask } from '../base-application/support/task-type-inf
 import type { Application as SpringBootApplication, Entity as SpringBootEntity } from './types.ts';
 
 /**
- * Removes server files that where generated in previous JHipster versions and therefore
+ * Removes server files that were generated in previous JHipster versions and therefore
  * need to be removed.
  *
  * @param {import('../base/index.js')} this - reference to generator

@@ -19,7 +19,7 @@
 import { asWritingTask } from '../base-application/support/index.ts';
 
 /**
- * Removes server files that where generated in previous JHipster versions and therefore
+ * Removes server files that were generated in previous JHipster versions and therefore
  * need to be removed.
  */
 export default asWritingTask(function cleanupOldServerFilesTask({ application, control }) {
