@@ -269,9 +269,6 @@ export const mysqlReservedKeywords = [
   'GENERAL',
   'IGNORE_SERVER_IDS',
   'MASTER_HEARTBEAT_PERIOD',
-  'MAXVALUE',
-  'RESIGNAL',
-  'SIGNAL',
   'SLOW',
   'WINDOW',
 ];

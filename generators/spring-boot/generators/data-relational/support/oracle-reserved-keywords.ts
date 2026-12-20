@@ -283,7 +283,6 @@ export const oracleReservedKeywords = [
   'NOORDER',
   'NOOVERRIDE',
   'NOPARALLEL',
-  'NOPARALLEL',
   'NOREVERSE',
   'NORMAL',
   'NOSORT',
