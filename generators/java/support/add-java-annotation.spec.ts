@@ -153,7 +153,7 @@ import com.mycompany.myapp.Foo;
 public class MyTest {}`);
       });
 
-      it('should add the annotation with array parameter using callback and import', () => {
+      it('should add the annotation with array parameter of one value using callback and import', () => {
         expect(
           addJavaAnnotation(
             `package com.mycompany.myapp;
@@ -168,7 +168,7 @@ import com.mycompany.myapp.Foo;
 public class MyTest {}`);
       });
 
-      it('should add the annotation with array parameter using callback and import', () => {
+      it('should add the annotation with array parameter of multiple values using callback and import', () => {
         expect(
           addJavaAnnotation(
             `package com.mycompany.myapp;

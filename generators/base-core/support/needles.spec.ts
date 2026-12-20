@@ -71,7 +71,7 @@ describe('needles - support', () => {
       expect(checkContentIn('bar', 'foo    bar    foo')).toBeTruthy();
     });
 
-    it('should be truthy for new lines changes', () => {
+    it('should be truthy for new lines in the content', () => {
       expect(
         checkContentIn(
           'bar foo',
@@ -81,7 +81,7 @@ describe('needles - support', () => {
       ).toBeTruthy();
     });
 
-    it('should be truthy for new lines changes', () => {
+    it('should be truthy for new lines in the content to check', () => {
       expect(
         checkContentIn(
           `bar

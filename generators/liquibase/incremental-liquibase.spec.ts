@@ -1191,7 +1191,7 @@ relationship ManyToOne {
       );
       runResult.assertNoFileContent(`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_One.xml`, 'dropColumn');
     });
-    it('should create the entity constraint update changelog', () => {
+    it('should create the first entity constraint update changelog', () => {
       runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_One.xml`]);
     });
     it('should contain onUpdate and onDelete handlers', () => {
@@ -1218,7 +1218,7 @@ relationship ManyToOne {
       );
     });
 
-    it('should create the entity constraint update changelog', () => {
+    it('should create the second entity constraint update changelog', () => {
       runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200103000100_updated_entity_constraints_One.xml`]);
     });
 
@@ -1294,7 +1294,7 @@ relationship ManyToOne {
       );
       runResult.assertNoFileContent(`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_One.xml`, 'dropColumn');
     });
-    it('should create the entity constraint update changelog', () => {
+    it('should create the first entity constraint update changelog', () => {
       runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_One.xml`]);
     });
     it('should contain onUpdate and onDelete handlers', () => {
@@ -1331,7 +1331,7 @@ relationship ManyToOne {
       );
     });
 
-    it('should create the entity constraint update changelog', () => {
+    it('should create the second entity constraint update changelog', () => {
       runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200103000100_updated_entity_constraints_One.xml`]);
     });
 
