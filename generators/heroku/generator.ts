@@ -613,7 +613,6 @@ export default class HerokuGenerator extends BaseSimpleApplicationGenerator<Hero
   }
 
   /**
-   * TODO drop when dropped from gae, azure-spring-cloud and heroku generators
    * @private
    * Add a new Maven profile.
    *
