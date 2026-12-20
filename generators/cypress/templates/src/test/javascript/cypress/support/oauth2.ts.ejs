@@ -43,7 +43,7 @@ Cypress.Commands.add('oauthLogin', (oauth2Data, username: string, password: stri
 
 Cypress.Commands.add('keycloakLogin', (oauth2Data, username: string, password: string) => {
   cy.request({
-    url: `${oauth2Data.url}`,
+    url: oauth2Data.url,
     followRedirect: false,
   })
     .then(response => {
@@ -75,7 +75,7 @@ Cypress.Commands.add('keycloakLogin', (oauth2Data, username: string, password: s
 
 Cypress.Commands.add('auth0Login', (oauth2Data, username: string, password: string) => {
   cy.request({
-    url: `${oauth2Data.url}`,
+    url: oauth2Data.url,
     followRedirect: true,
   })
     .then(response => {
