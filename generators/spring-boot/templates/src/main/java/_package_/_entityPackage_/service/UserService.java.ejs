@@ -203,7 +203,7 @@ public class UserService {
                 user.setPassword(passwordEncoder.encode(newPassword));
                 user.setResetKey(null);
                 user.setResetDate(null);
-      <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+      <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
                 removePersistentTokens(user);
       <%_ } _%>
       <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
@@ -373,7 +373,7 @@ public class UserService {
                 user.setImageUrl(userDTO.getImageUrl());
     <%_ } _%>
                 user.setActivated(userDTO.isActivated());
-    <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+    <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
                 if (!userDTO.isActivated()) {
                     removePersistentTokens(user);
                 }
@@ -465,7 +465,7 @@ public class UserService {
     <%_ } else { _%>
     public void deleteUser(String login) {
         userRepository.findOneByLogin(login).ifPresent(user -> {
-      <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+      <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
             removePersistentTokens(user);
       <%_ } _%>
       <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
@@ -616,7 +616,7 @@ public class UserService {
             .doOnNext(user -> LOG.debug("Changed password for User: {}", user))
             .then();
     <%_ } else { _%>
-      <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+      <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
                 removePersistentTokens(user);
       <%_ } _%>
       <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
