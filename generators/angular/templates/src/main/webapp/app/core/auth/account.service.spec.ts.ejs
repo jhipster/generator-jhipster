@@ -49,8 +49,6 @@ const mockFn = (value: string | null): Mock => vi.fn(() => value);
 
 describe('Account Service', () => {
   let service: AccountService;
-<%_ if (generateUserManagement) { _%>
-<%_ } _%>
   let httpMock: HttpTestingController;
   let mockStorageService: StateStorageService;
   let mockRouter: Router;
@@ -76,8 +74,6 @@ describe('Account Service', () => {
     });
 
     service = TestBed.inject(AccountService);
-<%_ if (generateUserManagement) { _%>
-<%_ } _%>
     httpMock = TestBed.inject(HttpTestingController);
     mockStorageService = TestBed.inject(StateStorageService);
     mockRouter = TestBed.inject(Router);

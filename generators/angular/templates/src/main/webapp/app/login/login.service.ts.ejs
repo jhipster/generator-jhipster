@@ -31,8 +31,6 @@ import { Account, AccountService, AuthServerProvider, Login } from 'app/core/aut
 
 @Service()
 export class LoginService {
-<%_ if (authenticationTypeSession) { _%>
-<%_ } _%>
 <%_ if (!authenticationTypeOauth2) { _%>
   private readonly accountService = inject(AccountService);
 <%_ } _%>
