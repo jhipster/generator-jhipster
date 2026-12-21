@@ -19,7 +19,7 @@
     "sockjs-client": "1.6.1",
     "vue": "3.5.47",
     "vue-i18n": "11.5.2",
-    "vue-router": "5.7.1"
+    "vue-router": "5.7.5"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
