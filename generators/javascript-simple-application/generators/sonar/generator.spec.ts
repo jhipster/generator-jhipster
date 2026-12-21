@@ -41,7 +41,7 @@ describe(`generator - ${generator}`, () => {
 
     it('should add the scanner to package.json', () => {
       result.assertJsonFileContent('package.json', {
-        scripts: { 'sonar:scanner': 'sonar-scanner' },
+        scripts: { 'sonar:scanner': 'sonar-scanner-npm' },
         devDependencies: { 'sonarqube-scanner': 'SONARQUBE_SCANNER_VERSION' },
       });
     });
