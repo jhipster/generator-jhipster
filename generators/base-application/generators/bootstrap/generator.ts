@@ -154,7 +154,7 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         // An entity file of an older version the migration generator did not migrate, read by another generator: its date is
         // read when the entity is loaded, and the file is left as it is.
         const { changelogDate: legacyChangelogDate } = entityConfig as { changelogDate?: string };
-        if (annotations.changelogDate && annotations.incrementalChangelogDate) {
+        if ((annotations.changelogDate || legacyChangelogDate) && annotations.incrementalChangelogDate) {
           throw new Error(`Entity ${entityName} cannot have both changelogDate and incrementalChangelogDate.`);
         }
         if (!annotations.changelogDate && !annotations.incrementalChangelogDate && !legacyChangelogDate) {

@@ -98,6 +98,24 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with an entity of an older version with a changelog date and an incremental one', () => {
+    it('should refuse the entity, as it does once the migration generator moved its date', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipUserManagement: true }, [
+            {
+              name: 'Foo',
+              changelogDate: '20200101000100',
+              annotations: { incrementalChangelogDate: '20200101000200' },
+              fields: [],
+            } as any,
+          ])
+          .withSkipWritingPriorities(),
+      ).rejects.toThrow('Entity Foo cannot have both changelogDate and incrementalChangelogDate.');
+    });
+  });
+
   describe('with an entity of a new application', () => {
     before(async () => {
       await helpers
