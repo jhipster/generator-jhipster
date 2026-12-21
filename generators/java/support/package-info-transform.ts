@@ -48,7 +48,7 @@ const packageInfoTransform = ({ javaRoots, javadocs }: PackageInfoTransformOptio
     function () {
       for (const [packageInfoFilePath, { root }] of Object.entries(packageInfoFilesToWrite)) {
         if (existingPackageInfoFiles.has(packageInfoFilePath)) {
-          return;
+          continue;
         }
         const directory = dirname(packageInfoFilePath);
         const packageName = relative(root, directory).replaceAll(/[/\\]/g, '.');
