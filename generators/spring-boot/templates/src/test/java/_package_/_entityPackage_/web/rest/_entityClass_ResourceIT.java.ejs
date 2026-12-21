@@ -1916,7 +1916,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       ) { %>.toString()<% } %>))
     <%_ } _%>;
 
-        // Check, that the count call also returns 1
+        // Check that the count call also returns 1
         webTestClient.get().uri(uriBuilder -> filterUri(uriBuilder, ENTITY_API_URL + "/count", filter, values))
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
@@ -1959,7 +1959,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       && !field.fieldTypeDouble
     ) { %>.toString()<% } %>)))<% } %>;
 
-        // Check, that the count call also returns 1
+        // Check that the count call also returns 1
         rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "/count?sort=<%- primaryKey.name %>,desc").param(filter, filterValues(values)))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
@@ -1981,7 +1981,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .jsonPath("$").isArray()
             .jsonPath("$").isEmpty();
 
-        // Check, that the count call also returns 0
+        // Check that the count call also returns 0
         webTestClient.get().uri(uriBuilder -> filterUri(uriBuilder, ENTITY_API_URL + "/count", filter, values))
             .accept(MediaType.APPLICATION_JSON)
             .exchange()
@@ -1999,7 +1999,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .andExpect(jsonPath("$").isArray())
             .andExpect(jsonPath("$").isEmpty());
 
-        // Check, that the count call also returns 0
+        // Check that the count call also returns 0
         rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "/count?sort=<%- primaryKey.name %>,desc").param(filter, filterValues(values)))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
