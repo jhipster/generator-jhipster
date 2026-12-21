@@ -53,7 +53,7 @@ describe('generator - base-core', () => {
       });
       expect(base.jdlFiles).toBeUndefined();
     });
-    it('undefined positional arguments', async () => {
+    it('empty positional arguments', async () => {
       const base = new Dummy([], { positionalArguments: [], env: await helpers.createTestEnv() });
       base._parseJHipsterArguments({
         jdlFiles: {
@@ -71,7 +71,7 @@ describe('generator - base-core', () => {
       });
       expect(base.jdlFiles).toBeUndefined();
     });
-    it('undefined positional arguments', async () => {
+    it('undefined value in positional arguments', async () => {
       const base = new Dummy([], { positionalArguments: [undefined], env: await helpers.createTestEnv() });
       base._parseJHipsterArguments({
         jdlFiles: {
