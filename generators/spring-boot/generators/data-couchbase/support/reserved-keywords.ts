@@ -43,8 +43,6 @@ export const couchbaseReservedKeywords = [
   'DATAVERSE',
   'DECLARE',
   'DEFINITION',
-  'DECLARE',
-  'DEFINITION',
   'DELETE',
   'DESC',
   'DISCONNECT',
