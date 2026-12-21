@@ -225,6 +225,12 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
+      sonar({ application, source }) {
+        // The folder of Cypress is under the sources of the client: without it among the tests, Sonar takes it as code without coverage.
+        (source as ClientSource).addSonarProperties?.([
+          { key: 'sonar.test.inclusions', value: `${application.cypressDir}**/*.*`, valueSep: ', ' },
+        ]);
+      },
       packageJson({ application }) {
         const clientPackageJson = this.createStorage(this.destinationPath(application.clientRootDir, 'package.json'));
         clientPackageJson.merge({
