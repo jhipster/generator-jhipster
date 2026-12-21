@@ -166,6 +166,69 @@ describe('generator - base-core', () => {
     });
   });
 
+  describe('rendering a build script', () => {
+    const runBuildScriptGenerator = (writing: (this: any) => any) =>
+      helpers
+        .run('dummy')
+        .withGenerators([[helpers.createDummyGenerator(Base, { [Base.WRITING]: writing }), { namespace: 'dummy' }]])
+        .withFiles({ 'templates/run.sh.ejs': 'echo "<%- name %>"', 'templates/notes.txt.ejs': '<%- name %>' })
+        .commitFiles();
+    const refused = 'The value of name rendered into the shell build script run.sh contains characters';
+
+    describe('with writeFiles', () => {
+      const writeFiles = (template: object, context = { name: 'a"; id; "' }) =>
+        async function (this: any) {
+          await this.writeFiles({ blocks: [{ templates: [template] }], context, rootTemplatesPath: this.destinationPath('templates') });
+        };
+
+      it('should refuse a value closing a literal, by the kind of the destination', async () => {
+        await expect(runBuildScriptGenerator(writeFiles({ file: 'run.sh' }))).rejects.toThrow(refused);
+      });
+
+      it('should write a value without those characters', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'run.sh' }, { name: 'app' }));
+        expect(runResult.memFs.get(runResult.generator.destinationPath('run.sh')).contents?.toString()).toBe('echo "app"');
+      });
+
+      it('should not check a file that is not a build script', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'notes.txt' }));
+        expect(runResult.memFs.get(runResult.generator.destinationPath('notes.txt')).contents?.toString()).toBe('a"; id; "');
+      });
+
+      it('should check a file marked as a build script', async () => {
+        await expect(runBuildScriptGenerator(writeFiles({ file: 'notes.txt', buildScript: 'shell' }))).rejects.toThrow(
+          'The value of name rendered into the shell build script notes.txt contains characters',
+        );
+      });
+
+      it('should not check a build script opted out', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'run.sh', buildScript: false }));
+        expect(runResult.memFs.get(runResult.generator.destinationPath('run.sh')).contents?.toString()).toBe('echo "a"; id; ""');
+      });
+
+      it('should not check an allowed path', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'run.sh', buildScript: { type: 'shell', allow: ['name'] } }));
+        expect(runResult.memFs.get(runResult.generator.destinationPath('run.sh')).contents?.toString()).toBe('echo "a"; id; ""');
+      });
+    });
+
+    describe('with writeFile', () => {
+      const writeFile = (options?: object) =>
+        function (this: any) {
+          this.writeFile(this.destinationPath('templates/run.sh.ejs'), 'run.sh', { name: 'a"; id; "' }, options);
+        };
+
+      it('should refuse a value closing a literal, by the kind of the destination', async () => {
+        await expect(runBuildScriptGenerator(writeFile())).rejects.toThrow(refused);
+      });
+
+      it('should not check a build script opted out', async () => {
+        await runBuildScriptGenerator(writeFile({ buildScript: false }));
+        expect(runResult.memFs.get(runResult.generator.destinationPath('run.sh')).contents?.toString()).toBe('echo "a"; id; ""');
+      });
+    });
+  });
+
   describe('writeFiles time taken', () => {
     const debug = exnode.fn();
     const TimedGenerator = helpers.createDummyGenerator(Base, {

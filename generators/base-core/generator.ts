@@ -1059,13 +1059,14 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
    * @param source
    * @param destination - destination
    * @param data - template data
-   * @param copyOptions
+   * @param copyOptions - the options of the copy, and `buildScript`, the kind of build script the data is checked for (by
+   *   default the one of the destination), or `false` to render the file unchecked
    */
   writeFile(
     source: string,
     destination: string,
     data?: Parameters<CoreGenerator['renderTemplate']>[2],
-    copyOptions: Parameters<CoreGenerator['renderTemplate']>[3] = {},
+    { buildScript, ...copyOptions }: Parameters<CoreGenerator['renderTemplate']>[3] & { buildScript?: BuildScriptOption | false } = {},
   ) {
     // Convert to any because ejs types doesn't support string[] https://github.com/DefinitelyTyped/DefinitelyTyped/pull/63315
 
@@ -1076,7 +1077,7 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
       // Without data the generator is the data: it is not checked, a template of a build script takes its data.
       const renderData =
         data === undefined ? templateData : (
-          this.checkBuildScriptData(this.templatePath(source), this.destinationPath(destination), templateData)
+          this.checkBuildScriptData(this.templatePath(source), this.destinationPath(destination), templateData, buildScript)
         );
       return this.renderTemplate(source, destination, renderData, {
         noGlob: true,
