@@ -3,7 +3,7 @@
     "postinstall": "playwright install chromium"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "eslint-plugin-playwright": "2.12.3",
     "playwright-ng-schematics": "22.1.4"
   },
