@@ -55,6 +55,35 @@ describe('JhiPagination', () => {
     expect(onSelect.mock.calls).toEqual([[3], [1], [3]]);
   });
 
+  it('should show a single ellipsis for the pages hidden on each side of the active one', () => {
+    const { container } = render(<JhiPagination activePage={5} onSelect={vi.fn()} maxButtons={5} totalItems={100} itemsPerPage={10} />);
+
+    expect([...container.querySelectorAll('.page-item')].map(item => item.textContent)).toEqual([
+      '«First',
+      '‹Previous',
+      '1',
+      '…More',
+      '4',
+      '5(current)',
+      '6',
+      '7',
+      '…More',
+      '10',
+      '›Next',
+      '»Last',
+    ]);
+  });
+
+  it('should select the first and the last page', () => {
+    const onSelect = vi.fn();
+    render(<JhiPagination activePage={3} onSelect={onSelect} maxButtons={5} totalItems={50} itemsPerPage={10} />);
+
+    fireEvent.click(screen.getByText('First'));
+    fireEvent.click(screen.getByText('Last'));
+
+    expect(onSelect.mock.calls).toEqual([[1], [5]]);
+  });
+
   it('should move to the last page when the active one is past it', () => {
     const onSelect = vi.fn();
     render(<JhiPagination activePage={4} onSelect={onSelect} maxButtons={5} totalItems={25} itemsPerPage={10} />);

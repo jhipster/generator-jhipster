@@ -47,7 +47,8 @@
     // The relationships of the form, that the server refuses by the name of their property.
     const formRelationships = readOnly ? [] : persistableRelationships.filter(rel => !rel.otherEntity.embedded);
     const numericIdCollections = requiredCollections.filter(rel => !rel.relationshipSerializePrimaryKeyOnly && rel.otherEntity.primaryKey?.typeNumeric);
-    const refusedField = formInputFields[0];
+    // An id the user gives is a field of the form too.
+    const refusedField = formInputFields[0] ?? (readOnly ? undefined : fields.find(field => field.id && !field.autoGenerate && !field.hidden && !field.readonly && !field.transient));
     const translatorContext = validatedForm || (enableTranslation && refusedField);
 _%>
 import { afterEach, <%- validatedForm ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';

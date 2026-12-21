@@ -137,6 +137,12 @@ describe('metrics', () => {
       expect(texts.map(([text]) => text)).not.toContain('Process files max');
     });
 
+    it('should tell the uptime in the plural of the units counted more than once, leaving out the ones not counted', () => {
+      const [{ blocks }] = toSections({ ...metrics, processMetrics: { ...metrics.processMetrics, 'process.uptime': 180002000 } });
+
+      expect(blocks[2].items.find(({ label }) => label.text === 'Uptime')?.value).toBe('2 days 2 hours 2 seconds');
+    });
+
     it('should convert the garbage collector', () => {
       const [, section] = toSections({
           ...metrics,

@@ -21,7 +21,7 @@ import { relative, resolve } from 'node:path';
 <%_ } _%>
 import { fileURLToPath } from 'node:url'
 
-import { defineConfig, mergeConfig } from 'vitest/config';
+import { coverageConfigDefaults, defineConfig, mergeConfig } from 'vitest/config';
 
 import viteConfig from './vite.config.ts'
 
@@ -46,6 +46,8 @@ export default mergeConfig(
       },
       coverage: {
         provider: 'v8',
+        // The helpers of the tests are not code of the application.
+        exclude: [...coverageConfigDefaults.exclude, '**/*test-utils.{ts,tsx}'],
         // lcov writes the lcov.info that Sonar reads, with its HTML report.
 <%_ if (clientRootDir) { _%>
         reporter: ['text', ['lcov', { projectRoot: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, '') %>', import.meta.url)) }]],

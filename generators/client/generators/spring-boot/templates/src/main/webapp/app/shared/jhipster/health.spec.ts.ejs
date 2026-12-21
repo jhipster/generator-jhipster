@@ -58,6 +58,15 @@ describe('health', () => {
 
       expect(check.label.text).toBe('custom');
     });
+
+    it('should keep a status without a text', () => {
+      const checks = toHealthChecks({ status: 'DOWN', components: { ping: { status: 'UP' }, custom: { status: 'DEGRADED' } } });
+
+      expect(checks.map(({ status, healthy }) => [status.text, healthy])).toEqual([
+        ['UP', true],
+        ['DEGRADED', false],
+      ]);
+    });
 <%_ } _%>
 
     it('should tell a status other than UP as not healthy', () => {

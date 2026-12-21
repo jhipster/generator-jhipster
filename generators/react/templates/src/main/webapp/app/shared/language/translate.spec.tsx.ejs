@@ -35,6 +35,7 @@ describe('translate', () => {
       html: {
         tags: '<b onclick="alert(1)">Bold</b><img src="x" onerror="alert(1)"><script>alert(1)</script><u>under</u><!-- note --><br><hr>',
         link: '<a href="{{ url }}" target="_blank" title="Title">link</a>',
+        comment: '<b>Bold<!-- note --></b>',
       },
     });
     TranslatorContext.registerTranslations('fr', { global: { title: 'Titre' } });
@@ -113,6 +114,11 @@ describe('translate', () => {
   it('should render only the allowed tags of a translation, without their other attributes', () => {
     const { container } = render(<Translate contentKey="html.tags" />);
     expect(container.innerHTML).toBe('<span><b>Bold</b>under<br><hr></span>');
+  });
+
+  it('should leave out a comment of a translation', () => {
+    const { container } = render(<Translate contentKey="html.comment" />);
+    expect(container.innerHTML).toBe('<span><b>Bold</b></span>');
   });
 
   it('should render a link of a translation with its url and its target', () => {
