@@ -26,7 +26,7 @@
     "@module-federation/enhanced": "2.9.7",
     "@module-federation/rsbuild-plugin": "2.9.7",
     "@module-federation/vite": "1.26.1",
-    "@pinia/testing": "2.0.2",
+    "@pinia/testing": "2.0.3",
     "@rsbuild/core": "2.3.10",
     "@rsbuild/plugin-sass": "2.1.0",
     "@rsbuild/plugin-vue": "2.0.1",
