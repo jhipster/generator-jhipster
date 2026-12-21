@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import { existsSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, statSync } from 'node:fs';
 import { basename, extname, isAbsolute, join, join as joinPath, relative, resolve, sep } from 'node:path';
 import { relative as posixRelative } from 'node:path/posix';
 
@@ -87,6 +87,7 @@ import type {
   WriteContext,
   WriteFileOptions,
 } from './api.ts';
+import { type BuildScriptOption, createBuildScriptData, guessBuildScriptType } from './internal/build-script-data.ts';
 import { convertWriteFileSectionsToBlocks, loadConfig, mergeYamlContent, optionsForAnotherProject } from './internal/index.ts';
 import { createJHipster7Context } from './internal/jhipster7-context.ts';
 import {
@@ -1072,7 +1073,12 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
     // Without data, the generator is the data of the template.
     const templateData = data === undefined ? (this as any) : { ...templateUtilities, ...(data as object) };
     try {
-      return this.renderTemplate(source, destination, templateData, {
+      // Without data the generator is the data: it is not checked, a template of a build script takes its data.
+      const renderData =
+        data === undefined ? templateData : (
+          this.checkBuildScriptData(this.templatePath(source), this.destinationPath(destination), templateData)
+        );
+      return this.renderTemplate(source, destination, renderData, {
         noGlob: true,
         ...copyOptions,
         transformOptions: { root, ...copyOptions.transformOptions },
@@ -1080,6 +1086,39 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
     } catch (error) {
       throw new Error(`Error writing file ${source} to ${destination}: ${error}`, { cause: error });
     }
+  }
+
+  /**
+   * The data to render a template with: the data of a build script is checked, so a value of the configuration cannot close a
+   * literal of the build script and append code to it.
+   * The kind of the build script is the `buildScript` of the template, else the one of its destination, like `pom` for a
+   * `pom.xml`; `false` renders the file unchecked.
+   * The `JHIPSTER_BUILD_SCRIPT_REPORT` environment variable names a file the refused values are appended to, as JSON
+   * lines, instead of failing the rendering.
+   */
+  private checkBuildScriptData<DataType extends object>(
+    templateFile: string,
+    destinationFile: string,
+    data: DataType,
+    buildScript?: BuildScriptOption | false,
+  ): DataType {
+    const file = relative(this.destinationRoot(), destinationFile);
+    const checkedBuildScript = buildScript ?? guessBuildScriptType(file);
+    if (!checkedBuildScript || !existsSync(templateFile)) {
+      return data;
+    }
+    const report = process.env.JHIPSTER_BUILD_SCRIPT_REPORT;
+    return createBuildScriptData(data, {
+      templateFile,
+      file,
+      buildScript: checkedBuildScript,
+      // The tests take the versions as quoted placeholders.
+      allowValue: this.useVersionPlaceholders ? /^'[A-Z0-9-]+-VERSION'$/ : undefined,
+      onViolation:
+        report ?
+          violation => appendFileSync(report, `${JSON.stringify({ ...violation, namespace: this.options.namespace })}\n`)
+        : undefined,
+    });
   }
 
   /**
@@ -1147,6 +1186,7 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
       transform?: any[];
       binary?: boolean;
       metadata?: EditorMetadata;
+      buildScript?: BuildScriptOption | false;
     };
 
     const renderTemplate = ({
@@ -1158,6 +1198,7 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
       transform,
       binary,
       metadata,
+      buildScript,
     }: RenderTemplateParam): undefined | string => {
       if (condition !== undefined && !resolveCallback(condition)) {
         return undefined;
@@ -1251,7 +1292,9 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
             root: templatesRoots,
           };
           const copyOptions = { noGlob: true, transformOptions, metadata };
-          this.renderTemplate(appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom, targetFile, templateData as any, copyOptions);
+          const templateFile = appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom;
+          const renderData = this.checkBuildScriptData(templateFile, targetFile, templateData as any, buildScript);
+          this.renderTemplate(templateFile, targetFile, renderData, copyOptions);
         }
       } catch (error) {
         throw new Error(`Error rendering template ${sourceFileFrom} to ${targetFile}: ${error}`, { cause: error });
@@ -1275,6 +1318,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
             condition: blockConditionCallback,
             transform: blockTransform = [],
             renameTo: blockRenameTo,
+            buildScript: blockBuildScript,
           } = block;
 
           // Temporary variable added to identify section/block
@@ -1315,10 +1359,19 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
               } else {
                 destinationFile = this.destinationPath(blockTo, fileSpec);
               }
-              return { sourceFile, destinationFile, noEjs, transform: derivedTransform };
+              return { sourceFile, destinationFile, noEjs, transform: derivedTransform, buildScript: blockBuildScript };
             }
 
-            const { condition, options, file, renameTo, transform: fileTransform = [], binary, metadata } = fileSpec;
+            const {
+              condition,
+              options,
+              file,
+              renameTo,
+              transform: fileTransform = [],
+              binary,
+              metadata,
+              buildScript = blockBuildScript,
+            } = fileSpec;
             let { sourceFile, destinationFile } = fileSpec;
 
             if (typeof fileTransform === 'boolean') {
@@ -1358,6 +1411,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
               transform: derivedTransform,
               noEjs,
               binary,
+              buildScript,
               // Flagged when written from its template too: the file is the generator's until it exists.
               metadata: writeOnce ? { ...metadata, writeOnce: true } : metadata,
             };

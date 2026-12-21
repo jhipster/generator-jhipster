@@ -46,6 +46,29 @@ describe(`generator - ${generator}`, () => {
   describe('blueprint support', () => testBlueprintSupport(generator));
   checkEnforcements({}, generator);
 
+  describe('with a configuration value that closes a literal of a build script', () => {
+    it('should refuse a gradleDevelocityHost that closes the string of settings.gradle', async () => {
+      await expect(
+        helpers.runJHipster(generator).withJHipsterConfig({
+          skipClient: true,
+          buildTool: 'gradle',
+          enableGradleDevelocity: true,
+          gradleDevelocityHost: 'https://develocity.example.com"',
+        } as any),
+      ).rejects.toThrow('The value of gradleDevelocityHost rendered into the gradle build script settings.gradle contains characters');
+    });
+
+    it('should accept a gradleDevelocityHost that is a url', async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({
+        skipClient: true,
+        buildTool: 'gradle',
+        enableGradleDevelocity: true,
+        gradleDevelocityHost: 'https://develocity.example.com',
+      } as any);
+      expect(runResult.application!.gradleDevelocityHost).toBe('https://develocity.example.com');
+    });
+  });
+
   describe('with gradle and the libraries of JHipster built locally', () => {
     before(async () => {
       await helpers
