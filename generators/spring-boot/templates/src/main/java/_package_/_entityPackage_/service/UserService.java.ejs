@@ -695,7 +695,7 @@ public class UserService {
   <%_ if ((databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) && authenticationTypeSession && !reactive) { _%>
 
     /**
-     * Persistent Token are used for providing automatic authentication, they should be automatically deleted after
+     * Persistent tokens are used for providing automatic authentication, they should be automatically deleted after
      * 30 days.
      * <p>
      * This is scheduled to get fired every day, at midnight.
