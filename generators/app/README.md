@@ -18,7 +18,7 @@ JDL doesn't support annotations, customizations must be done through local bluep
 get [Generator.PREPARING]() {
   return {
     customize({ application }) {
-      application.baseNameHumanized = 'Custom application title';
+      application.humanizedBaseName = 'Custom application title';
     },
   };
 }
@@ -117,7 +117,7 @@ relationship ManyToOne {
 Applicable to SQL/spring-data-relational with partial support at MongoDB/spring-data-mongodb.
 Neo4j eager loads every relationship by default.
 
-JHipster UI uses only the id and `otherEntityFieldName` properties, by default only fields used by the UI will be fetched.
+JHipster UI uses only the id and `otherEntityField` properties, by default only fields used by the UI will be fetched.
 
 ```jdl
 relationship OneToMany {
