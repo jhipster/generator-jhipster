@@ -258,7 +258,7 @@ describe('Authentication reducer tests', () => {
       sessionStore.dispatch(login({ username: 'user@localhost', password: 'p&ss word=1' }));
 
       await vi.waitFor(() => expect(sessionStore.getState().authentication.isAuthenticated).toBe(true));
-      expect(axios.post).toHaveBeenCalledWith('api/authentication', 'username=user%40localhost&password=p%26ss%20word%3D1&submit=Login', {
+      expect(axios.post).toHaveBeenCalledWith('api/authentication', 'username=user%40localhost&password=p%26ss%20word%3D1<%- authenticationUsesRememberMe ? '&remember-me=false' : '' %>&submit=Login', {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });
       expect(axios.get).toHaveBeenCalledWith('api/account');

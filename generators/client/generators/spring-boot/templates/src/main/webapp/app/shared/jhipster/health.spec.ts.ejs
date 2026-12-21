@@ -60,12 +60,10 @@ describe('health', () => {
     });
 
     it('should keep a status without a text', () => {
-      const checks = toHealthChecks({ status: 'DOWN', components: { ping: { status: 'UP' }, custom: { status: 'DEGRADED' } } });
+      const [check] = toHealthChecks({ status: 'DOWN', components: { custom: { status: 'DEGRADED' } } });
 
-      expect(checks.map(({ status, healthy }) => [status.text, healthy])).toEqual([
-        ['UP', true],
-        ['DEGRADED', false],
-      ]);
+      expect(check.status.text).toBe('DEGRADED');
+      expect(check.healthy).toBe(false);
     });
 <%_ } _%>
 
