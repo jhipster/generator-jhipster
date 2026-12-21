@@ -31,6 +31,7 @@ import {
   createReproducibleSecret,
 } from '../../../../lib/utils/secret.ts';
 import { createFaker } from '../../../base-application/support/index.ts';
+import { SHELL_UNSAFE_CHARACTERS } from '../../../base-core/internal/build-script-data.ts';
 import BaseWorkspacesGenerator from '../../../base-workspaces/index.ts';
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../../../base-workspaces/internal/docker-dependencies.ts';
 import { getDeploymentKeycloakRealm } from '../../../docker/support/index.ts';
@@ -50,6 +51,16 @@ const validateConsulGossipKey = (key: string) => {
 };
 
 export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerator {
+  constructor(...[args, options, features]: ConstructorParameters<typeof BaseKubernetesGenerator>) {
+    super(args, options, {
+      ...features,
+      buildScriptFilters: {
+        shell: { files: /\.sh$/, unsafeCharacters: SHELL_UNSAFE_CHARACTERS, objects: ['appConfigs'] },
+        ...features?.buildScriptFilters,
+      },
+    });
+  }
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       this.jhipsterConfig.deploymentType ??= 'kubernetes';

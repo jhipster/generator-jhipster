@@ -30,6 +30,34 @@ import { getGradleLibsVersionsProperties } from '../gradle/support/dependabot-gr
 import { getPomVersionProperties } from '../maven/support/dependabot-maven.ts';
 
 export default class BootstrapGenerator extends JavaSimpleApplicationGenerator {
+  constructor(...[args, options, features]: ConstructorParameters<typeof JavaSimpleApplicationGenerator>) {
+    super(args, options, {
+      ...features,
+      buildScriptFilters: {
+        pom: {
+          files: /(?:^|\/)pom\.xml$/,
+          unsafeCharacters: /[<>\r\n]/g,
+          objects: ['javaCompatibleVersions', 'javaDependencies', 'javaIntegrationTestExclude', 'springBootDependencies'],
+        },
+        gradle: {
+          files: /\.gradle$|(?:^|\/)buildSrc\//,
+          unsafeCharacters: /["'\\$\r\n]/g,
+          objects: [
+            'dockerContainers',
+            'javaCompatibleVersions',
+            'javaDependencies',
+            'javaIntegrationTestExclude',
+            'javaNodeBuildPaths',
+            'languagesDefinition',
+            'nativeLanguageDefinition',
+            'nodeDependencies',
+          ],
+        },
+        ...features?.buildScriptFilters,
+      },
+    });
+  }
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();

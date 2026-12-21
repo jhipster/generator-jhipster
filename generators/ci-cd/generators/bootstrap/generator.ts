@@ -24,6 +24,19 @@ import BaseSimpleApplicationGenerator from '../../../base-simple-application/ind
 import type { Application as CiCdApplication } from '../../types.ts';
 
 export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<CiCdApplication> {
+  constructor(...[args, options, features]: ConstructorParameters<typeof BaseSimpleApplicationGenerator<CiCdApplication>>) {
+    super(args, options, {
+      ...features,
+      buildScriptFilters: {
+        ci: {
+          files: /(?:^|\/)(?:Jenkinsfile|\.gitlab-ci\.yml|azure-pipelines\.yml)$|(?:^|\/)(?:\.github\/workflows|\.circleci)\//,
+          objects: ['githubActions'],
+        },
+        ...features?.buildScriptFilters,
+      },
+    });
+  }
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();

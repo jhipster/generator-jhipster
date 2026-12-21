@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import { appendFileSync, existsSync, statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { basename, extname, isAbsolute, join, join as joinPath, relative, resolve, sep } from 'node:path';
 import { relative as posixRelative } from 'node:path/posix';
 
@@ -87,7 +87,12 @@ import type {
   WriteContext,
   WriteFileOptions,
 } from './api.ts';
-import { type BuildScriptOption, createBuildScriptData, guessBuildScriptType } from './internal/build-script-data.ts';
+import {
+  type BuildScriptFilters,
+  createBuildScriptData,
+  findBuildScriptFilter,
+  registerBuildScriptFilters,
+} from './internal/build-script-data.ts';
 import { convertWriteFileSectionsToBlocks, loadConfig, mergeYamlContent, optionsForAnotherProject } from './internal/index.ts';
 import { createJHipster7Context } from './internal/jhipster7-context.ts';
 import {
@@ -102,7 +107,13 @@ import {
   customObjectPriorityName,
   writingObjectsPriorities,
 } from './priorities.ts';
-import { CONTEXT_DATA_GIT_ROOT_KEY, type NeedleInsertion, createNeedleCallback, joinCallbacks } from './support/index.ts';
+import {
+  CONTEXT_DATA_BUILD_SCRIPT_FILTERS_KEY,
+  CONTEXT_DATA_GIT_ROOT_KEY,
+  type NeedleInsertion,
+  createNeedleCallback,
+  joinCallbacks,
+} from './support/index.ts';
 import type { Config as CoreConfig, Features as CoreFeatures, GenericTask, Options as CoreOptions, TaskGroup } from './types.ts';
 
 const {
@@ -272,7 +283,10 @@ export default class CoreGenerator<
       return;
     }
 
-    const { blueprintSupport = false, queueCommandTasks = true } = this.features;
+    const { blueprintSupport = false, queueCommandTasks = true, buildScriptFilters } = this.features;
+    if (buildScriptFilters) {
+      registerBuildScriptFilters(this.#buildScriptFilters, buildScriptFilters);
+    }
 
     // Add base template folder.
     this.jhipsterTemplatesFolders = [this.templatePath()];
@@ -292,6 +306,10 @@ export default class CoreGenerator<
     return this.getContextData('jhipster:mutationsToFinalize', {
       factory: () => new Map<string, Set<object> | null>(),
     });
+  }
+
+  get #buildScriptFilters(): BuildScriptFilters {
+    return this.getContextData(CONTEXT_DATA_BUILD_SCRIPT_FILTERS_KEY, { factory: (): BuildScriptFilters => new Map() });
   }
 
   get #commandsToLoad(): Set<string> {
@@ -1059,14 +1077,14 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
    * @param source
    * @param destination - destination
    * @param data - template data
-   * @param copyOptions - the options of the copy, and `buildScript`, the kind of build script the data is checked for (by
-   *   default the one of the destination), or `false` to render the file unchecked
+   * @param copyOptions - the options of the copy, and `buildScript`, the name of the build script filter of the data (by
+   *   default the one of the destination), or `false` to render the file with the data as it is
    */
   writeFile(
     source: string,
     destination: string,
     data?: Parameters<CoreGenerator['renderTemplate']>[2],
-    { buildScript, ...copyOptions }: Parameters<CoreGenerator['renderTemplate']>[3] & { buildScript?: BuildScriptOption | false } = {},
+    { buildScript, ...copyOptions }: Parameters<CoreGenerator['renderTemplate']>[3] & { buildScript?: string | false } = {},
   ) {
     // Convert to any because ejs types doesn't support string[] https://github.com/DefinitelyTyped/DefinitelyTyped/pull/63315
 
@@ -1074,11 +1092,9 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
     // Without data, the generator is the data of the template.
     const templateData = data === undefined ? (this as any) : { ...templateUtilities, ...(data as object) };
     try {
-      // Without data the generator is the data: it is not checked, a template of a build script takes its data.
+      // Without data the generator is the data: it is not filtered, a template of a build script takes its data.
       const renderData =
-        data === undefined ? templateData : (
-          this.checkBuildScriptData(this.templatePath(source), this.destinationPath(destination), templateData, buildScript)
-        );
+        data === undefined ? templateData : this.filterBuildScriptData(this.destinationPath(destination), templateData, buildScript);
       return this.renderTemplate(source, destination, renderData, {
         noGlob: true,
         ...copyOptions,
@@ -1090,36 +1106,21 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
   }
 
   /**
-   * The data to render a template with: the data of a build script is checked, so a value of the configuration cannot close a
-   * literal of the build script and append code to it.
-   * The kind of the build script is the `buildScript` of the template, else the one of its destination, like `pom` for a
-   * `pom.xml`; `false` renders the file unchecked.
-   * The `JHIPSTER_BUILD_SCRIPT_REPORT` environment variable names a file the refused values are appended to, as JSON
-   * lines, instead of failing the rendering.
+   * The data to render a template with: the data of a build script is filtered, so a value of the configuration cannot close
+   * a literal of the build script and append code to it.
+   * The filter is the one `buildScript` names, else the one registered for the destination, like the one of a `pom.xml`;
+   * `false` renders the file with the data as it is.
    */
-  private checkBuildScriptData<DataType extends object>(
-    templateFile: string,
-    destinationFile: string,
-    data: DataType,
-    buildScript?: BuildScriptOption | false,
-  ): DataType {
-    const file = relative(this.destinationRoot(), destinationFile);
-    const checkedBuildScript = buildScript ?? guessBuildScriptType(file);
-    if (!checkedBuildScript || !existsSync(templateFile)) {
+  private filterBuildScriptData<DataType extends object>(destinationFile: string, data: DataType, buildScript?: string | false): DataType {
+    if (buildScript === false) {
       return data;
     }
-    const report = process.env.JHIPSTER_BUILD_SCRIPT_REPORT;
-    return createBuildScriptData(data, {
-      templateFile,
-      file,
-      buildScript: checkedBuildScript,
-      // The tests take the versions as quoted placeholders.
-      allowValue: this.useVersionPlaceholders ? /^'[A-Z0-9-]+-VERSION'$/ : undefined,
-      onViolation:
-        report ?
-          violation => appendFileSync(report, `${JSON.stringify({ ...violation, namespace: this.options.namespace })}\n`)
-        : undefined,
-    });
+    const filter = findBuildScriptFilter(this.#buildScriptFilters, relative(this.destinationRoot(), destinationFile), buildScript);
+    if (!filter) {
+      return data;
+    }
+    // The tests take the versions as quoted placeholders.
+    return createBuildScriptData(data, { filter, allowValue: this.useVersionPlaceholders ? /^'[A-Z0-9-]+-VERSION'$/ : undefined });
   }
 
   /**
@@ -1187,7 +1188,7 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
       transform?: any[];
       binary?: boolean;
       metadata?: EditorMetadata;
-      buildScript?: BuildScriptOption | false;
+      buildScript?: string | false;
     };
 
     const renderTemplate = ({
@@ -1294,7 +1295,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
           };
           const copyOptions = { noGlob: true, transformOptions, metadata };
           const templateFile = appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom;
-          const renderData = this.checkBuildScriptData(templateFile, targetFile, templateData as any, buildScript);
+          const renderData = this.filterBuildScriptData(targetFile, templateData as any, buildScript);
           this.renderTemplate(templateFile, targetFile, renderData, copyOptions);
         }
       } catch (error) {

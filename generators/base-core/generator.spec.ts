@@ -167,48 +167,75 @@ describe('generator - base-core', () => {
   });
 
   describe('rendering a build script', () => {
-    const runBuildScriptGenerator = (writing: (this: any) => any) =>
+    const runBuildScriptGenerator = (writing: (this: any) => any, features?: object) =>
       helpers
         .run('dummy')
-        .withGenerators([[helpers.createDummyGenerator(Base, { [Base.WRITING]: writing }), { namespace: 'dummy' }]])
-        .withFiles({ 'templates/run.sh.ejs': 'echo "<%- name %>"', 'templates/notes.txt.ejs': '<%- name %>' })
+        .withGenerators([
+          [
+            class extends Base {
+              constructor(args: any, options: any) {
+                super(args, options, features);
+              }
+
+              async [Base.WRITING]() {
+                await writing.call(this);
+              }
+            },
+            { namespace: 'dummy' },
+          ],
+        ])
+        .withFiles({
+          'templates/run.sh.ejs': 'echo "<%- name %>"',
+          'templates/notes.txt.ejs': '<%- name %>',
+          'templates/list.sh.ejs': 'echo "<%- apps.map(app => app.name).join() %>"',
+        })
         .commitFiles();
-    const refused = 'The value of name rendered into the shell build script run.sh contains characters';
+    const written = (file: string) => runResult.memFs.get(runResult.generator.destinationPath(file)).contents?.toString();
 
     describe('with writeFiles', () => {
-      const writeFiles = (template: object, context = { name: 'a"; id; "' }) =>
+      const context = { name: 'a"; id; "', apps: [{ name: 'b$(id)' }] };
+      const writeFiles = (template: object) =>
         async function (this: any) {
           await this.writeFiles({ blocks: [{ templates: [template] }], context, rootTemplatesPath: this.destinationPath('templates') });
         };
 
-      it('should refuse a value closing a literal, by the kind of the destination', async () => {
-        await expect(runBuildScriptGenerator(writeFiles({ file: 'run.sh' }))).rejects.toThrow(refused);
+      it('should remove the unsafe characters of the strings, by the destination', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'run.sh' }));
+        expect(written('run.sh')).toBe('echo "a id "');
       });
 
-      it('should write a value without those characters', async () => {
-        await runBuildScriptGenerator(writeFiles({ file: 'run.sh' }, { name: 'app' }));
-        expect(runResult.memFs.get(runResult.generator.destinationPath('run.sh')).contents?.toString()).toBe('echo "app"');
-      });
-
-      it('should not check a file that is not a build script', async () => {
+      it('should not filter a file that is not a build script', async () => {
         await runBuildScriptGenerator(writeFiles({ file: 'notes.txt' }));
-        expect(runResult.memFs.get(runResult.generator.destinationPath('notes.txt')).contents?.toString()).toBe('a"; id; "');
+        expect(written('notes.txt')).toBe('a"; id; "');
       });
 
-      it('should check a file marked as a build script', async () => {
-        await expect(runBuildScriptGenerator(writeFiles({ file: 'notes.txt', buildScript: 'shell' }))).rejects.toThrow(
-          'The value of name rendered into the shell build script notes.txt contains characters',
+      it('should filter a file with the filter it names', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'notes.txt', buildScript: 'notes' }), {
+          buildScriptFilters: { notes: { unsafeCharacters: /[a;]/g } },
+        });
+        expect(written('notes.txt')).toBe('" id "');
+      });
+
+      it('should refuse a filter that is not registered', async () => {
+        await expect(runBuildScriptGenerator(writeFiles({ file: 'notes.txt', buildScript: 'notes' }))).rejects.toThrow(
+          'The build script filter notes of notes.txt is not registered',
         );
       });
 
-      it('should not check a build script opted out', async () => {
+      it('should not filter a build script opted out', async () => {
         await runBuildScriptGenerator(writeFiles({ file: 'run.sh', buildScript: false }));
-        expect(runResult.memFs.get(runResult.generator.destinationPath('run.sh')).contents?.toString()).toBe('echo "a"; id; ""');
+        expect(written('run.sh')).toBe('echo "a"; id; ""');
       });
 
-      it('should not check an allowed path', async () => {
-        await runBuildScriptGenerator(writeFiles({ file: 'run.sh', buildScript: { type: 'shell', allow: ['name'] } }));
-        expect(runResult.memFs.get(runResult.generator.destinationPath('run.sh')).contents?.toString()).toBe('echo "a"; id; ""');
+      it('should remove the objects from the data', async () => {
+        await expect(runBuildScriptGenerator(writeFiles({ file: 'list.sh' }))).rejects.toThrow('apps is not defined');
+      });
+
+      it('should keep the objects of the registered filter of the destination, filtering their strings', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'list.sh' }), {
+          buildScriptFilters: { shell: { files: /\.sh$/, objects: ['apps'] } },
+        });
+        expect(written('list.sh')).toBe('echo "bid"');
       });
     });
 
@@ -218,13 +245,14 @@ describe('generator - base-core', () => {
           this.writeFile(this.destinationPath('templates/run.sh.ejs'), 'run.sh', { name: 'a"; id; "' }, options);
         };
 
-      it('should refuse a value closing a literal, by the kind of the destination', async () => {
-        await expect(runBuildScriptGenerator(writeFile())).rejects.toThrow(refused);
+      it('should remove the unsafe characters of the strings, by the destination', async () => {
+        await runBuildScriptGenerator(writeFile());
+        expect(written('run.sh')).toBe('echo "a id "');
       });
 
-      it('should not check a build script opted out', async () => {
+      it('should not filter a build script opted out', async () => {
         await runBuildScriptGenerator(writeFile({ buildScript: false }));
-        expect(runResult.memFs.get(runResult.generator.destinationPath('run.sh')).contents?.toString()).toBe('echo "a"; id; ""');
+        expect(written('run.sh')).toBe('echo "a"; id; ""');
       });
     });
   });

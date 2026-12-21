@@ -17,129 +17,117 @@
  * limitations under the License.
  */
 
-import { readFileSync } from 'node:fs';
+import { types } from 'node:util';
 
-/** The kind of a build script, a file that runs when the project is built: each one refuses the characters that close its literals. */
-export type BuildScriptType = 'gradle' | 'pom' | 'shell' | 'dockerfile' | 'ci';
-
-export type BuildScriptOption = BuildScriptType | { type: BuildScriptType; allow?: string[] };
-
-const SHELL_UNSAFE_CHARACTERS = /["'`\\;|&$<>()\r\n]/;
-
-/** The characters that let a value close a literal, an element or a command of each kind of build script. */
-export const BUILD_SCRIPT_UNSAFE_CHARACTERS: Record<BuildScriptType, RegExp> = {
-  gradle: /["'\\$\r\n]/,
-  pom: /[<>\r\n]/,
-  shell: SHELL_UNSAFE_CHARACTERS,
-  dockerfile: SHELL_UNSAFE_CHARACTERS,
-  ci: /["'`\\;|&$<>(){}\r\n]/,
+/**
+ * A filter of the data of the build scripts, the files that run when the project is built: their templates get the strings
+ * of the data without the characters that close a literal, an element or a command, and only the objects the filter keeps.
+ */
+export type BuildScriptFilter = {
+  /** The files of the filter, by their path relative to the project. */
+  files: RegExp;
+  /** The characters removed from every string, a global pattern. */
+  unsafeCharacters: RegExp;
+  /** The objects and the arrays of the data the templates read: the others are removed. Their strings are filtered when read. */
+  objects?: string[];
 };
 
-/** The kind of the files a generated project runs when it is built, by their path. */
-export const guessBuildScriptType = (file: string): BuildScriptType | undefined => {
-  const path = file.replaceAll('\\', '/');
-  if (/(?:^|\/)pom\.xml$/.test(path)) return 'pom';
-  if (/\.gradle$/.test(path) || /(?:^|\/)buildSrc\//.test(path)) return 'gradle';
-  if (/\.sh$/.test(path)) return 'shell';
-  if (/(?:^|\/)(?:[^/]*\.)?Dockerfile[^/]*$/.test(path)) return 'dockerfile';
-  if (
-    /(?:^|\/)(?:Jenkinsfile|\.gitlab-ci\.yml|azure-pipelines\.yml)$/.test(path) ||
-    /(?:^|\/)(?:\.github\/workflows|\.circleci)\//.test(path)
-  ) {
-    return 'ci';
+/** The filters by their name: a filter registered with the name of another replaces what it sets, and adds its objects. */
+export type BuildScriptFilters = Map<string, Partial<BuildScriptFilter>>;
+
+export const SHELL_UNSAFE_CHARACTERS = /["'`\\;|&$<>()\r\n]/g;
+
+/** The filter of the build scripts no registered filter takes: the strictest one, without objects. */
+export const fallbackBuildScriptFilter: BuildScriptFilter = {
+  files:
+    /(?:^|\/)(?:pom\.xml|Jenkinsfile|\.gitlab-ci\.yml|azure-pipelines\.yml|(?:[^/]*\.)?Dockerfile[^/]*)$|\.(?:gradle|sh)$|(?:^|\/)(?:buildSrc|\.github\/workflows|\.circleci)\//,
+  unsafeCharacters: /["'`\\;|&$<>(){}\r\n]/g,
+};
+
+export const registerBuildScriptFilters = (filters: BuildScriptFilters, added: Record<string, Partial<BuildScriptFilter>>): void => {
+  for (const [name, filter] of Object.entries(added)) {
+    const existing = filters.get(name);
+    filters.set(name, { ...existing, ...filter, objects: [...new Set([...(existing?.objects ?? []), ...(filter.objects ?? [])])] });
   }
-  return undefined;
-};
-
-export type BuildScriptViolation = {
-  /** The file being rendered. */
-  file: string;
-  type: BuildScriptType;
-  /** The path of the value in the template data, like `gradleDevelocityHost`. */
-  path: string;
-  value: string;
-};
-
-const EJS_TAG_PATTERN = /<%[-=_]?([\s\S]*?)[-_]?%>/g;
-const IDENTIFIER_PATTERN = /(?<![.\w$])[A-Za-z_$][\w$]*/g;
-const templateIdentifiers = new Map<string, Set<string>>();
-
-/** The identifiers the EJS tags of a template name, read from its source: the properties of the data it can render. */
-export const getTemplateIdentifiers = (templateFile: string): Set<string> => {
-  let identifiers = templateIdentifiers.get(templateFile);
-  if (!identifiers) {
-    identifiers = new Set();
-    for (const [, code] of readFileSync(templateFile, 'utf8').matchAll(EJS_TAG_PATTERN)) {
-      for (const [identifier] of code.matchAll(IDENTIFIER_PATTERN)) {
-        identifiers.add(identifier);
-      }
-    }
-    templateIdentifiers.set(templateFile, identifiers);
-  }
-  return identifiers;
-};
-
-type BuildScriptDataOptions = {
-  /** The source of the template, its EJS tags name the properties to check. */
-  templateFile: string;
-  /** The file being rendered, told in the violation. */
-  file: string;
-  buildScript: BuildScriptOption;
-  /** Values that are not checked, like the version placeholders of the tests. */
-  allowValue?: RegExp;
-  /** Called for each value with the characters; throws by default. */
-  onViolation?: (violation: BuildScriptViolation) => void;
-};
-
-export const buildScriptViolationMessage = ({ file, type, path, value }: BuildScriptViolation): string =>
-  `The value of ${path} rendered into the ${type} build script ${file} contains characters a build script could run: ${JSON.stringify(value)}`;
-
-const throwViolation = (violation: BuildScriptViolation): never => {
-  throw new Error(buildScriptViolationMessage(violation));
 };
 
 /**
- * Checks the data of a build script template, so a value of the configuration cannot close a literal of the build script and
- * append code to it: a string with the characters its kind refuses fails the rendering.
- *
- * Only the properties the EJS tags of the template name are checked: the data holds every property of the application, most
- * of them never rendered into a build script. A string is checked at once; an object or an array is returned wrapped, and
- * the strings the template reads from it are checked when read, so a loop over the applications of a deployment checks the
- * properties it writes, not every property of each application. A value reached another way, like through an included
- * template, is not checked.
+ * The filter of a file: the one named, else the first registered one with its path, else the fallback one for the path of a
+ * build script. A registered filter without `files` or `unsafeCharacters` takes the ones of the fallback.
  */
-export const createBuildScriptData = <T extends object>(
-  data: T,
-  { templateFile, file, buildScript, allowValue, onViolation = throwViolation }: BuildScriptDataOptions,
-): T => {
-  const { type, allow = [] } = typeof buildScript === 'string' ? { type: buildScript } : buildScript;
-  const unsafe = BUILD_SCRIPT_UNSAFE_CHARACTERS[type];
-  const check = (value: string, path: string) => {
-    if (unsafe.test(value) && !allow.includes(path) && !allowValue?.test(value)) {
-      onViolation({ file, type, path, value });
-    }
-  };
+export const findBuildScriptFilter = (filters: BuildScriptFilters, file: string, name?: string): BuildScriptFilter | undefined => {
+  const path = file.replaceAll('\\', '/');
+  const filter = name === undefined ? [...filters.values()].find(({ files }) => files?.test(path)) : filters.get(name);
+  if (name !== undefined && !filter) {
+    throw new Error(`The build script filter ${name} of ${file} is not registered`);
+  }
+  if (filter) {
+    return { ...fallbackBuildScriptFilter, ...filter };
+  }
+  return fallbackBuildScriptFilter.files.test(path) ? fallbackBuildScriptFilter : undefined;
+};
+
+/** A proxy must return the value itself of a read-only property that cannot be configured: it could not be filtered. */
+const readOnlyObjects = (target: object): boolean =>
+  Object.values(Object.getOwnPropertyDescriptors(target)).some(
+    ({ configurable, writable, value }) =>
+      !configurable && !writable && (typeof value === 'string' || (value !== null && typeof value === 'object')),
+  );
+
+/** A copy with the properties of a frozen object, to wrap in its place. */
+const writableCopy = (target: object): object =>
+  Array.isArray(target) ?
+    Array.from(target)
+  : Object.create(
+      Object.getPrototypeOf(target),
+      Object.fromEntries(
+        Object.entries(Object.getOwnPropertyDescriptors(target)).map(([key, descriptor]) => [
+          key,
+          { ...descriptor, configurable: true, ...('value' in descriptor ? { writable: true } : {}) },
+        ]),
+      ),
+    );
+
+type BuildScriptDataOptions = {
+  filter: BuildScriptFilter;
+  /** Strings kept as they are, like the version placeholders of the tests. */
+  allowValue?: RegExp;
+};
+
+/**
+ * The data of a build script template, so a value of the configuration cannot close a literal of the build script and append
+ * code to it: every string loses the characters the filter refuses, and the objects the filter does not keep are removed, a
+ * template reading one of them fails. The strings of the kept objects are filtered when read. The other values, like the
+ * booleans, the numbers and the functions, are kept.
+ */
+export const createBuildScriptData = <T extends object>(data: T, { filter, allowValue }: BuildScriptDataOptions): T => {
+  const { unsafeCharacters, objects = [] } = filter;
   const proxies = new WeakMap<object, object>();
-  const wrap = (target: object, path: string): object => {
+  const wrap = (target: object): object => {
+    const filtered = (value: unknown): unknown => {
+      if (typeof value === 'string') {
+        return allowValue?.test(value) ? value : value.replaceAll(unsafeCharacters, '');
+      }
+      return value !== null && typeof value === 'object' ? wrap(value) : value;
+    };
     let proxy = proxies.get(target);
     if (!proxy) {
-      proxy = new Proxy(target, {
+      // The methods and the getters of these read their internal data from the object itself, never from a proxy of it.
+      const builtin =
+        types.isMap(target) ||
+        types.isSet(target) ||
+        types.isDate(target) ||
+        types.isRegExp(target) ||
+        types.isMapIterator(target) ||
+        types.isSetIterator(target);
+      proxy = new Proxy(readOnlyObjects(target) ? writableCopy(target) : target, {
         get(object, property, receiver) {
+          if (builtin) {
+            const value = Reflect.get(target, property);
+            return typeof value === 'function' ? (...args: unknown[]) => filtered(value.apply(target, args)) : filtered(value);
+          }
           const value = Reflect.get(object, property, receiver);
-          if (typeof property === 'symbol' || value === null || (typeof value !== 'string' && typeof value !== 'object')) {
-            return value;
-          }
-          const valuePath = `${path}.${property}`;
-          if (typeof value === 'string') {
-            check(value, valuePath);
-            return value;
-          }
-          // A proxy must return the value itself of a read-only property that cannot be configured.
-          const descriptor = Reflect.getOwnPropertyDescriptor(object, property);
-          if (descriptor && !descriptor.configurable && !descriptor.writable) {
-            return value;
-          }
-          return wrap(value, valuePath);
+          return typeof property === 'symbol' ? value : filtered(value);
         },
       });
       proxies.set(target, proxy);
@@ -147,21 +135,18 @@ export const createBuildScriptData = <T extends object>(
     return proxy;
   };
 
-  const wrapped = new Map<string, object>();
-  for (const identifier of getTemplateIdentifiers(templateFile)) {
-    const value = (data as Record<string, unknown>)[identifier];
+  const filteredData: Record<string, unknown> = {};
+  // Every enumerable property, the inherited ones included, as EJS copies its data.
+  // eslint-disable-next-line no-restricted-syntax
+  for (const key in data) {
+    const value = (data as Record<string, unknown>)[key];
     if (typeof value === 'string') {
-      check(value, identifier);
-    } else if (value !== null && typeof value === 'object') {
-      wrapped.set(identifier, wrap(value, identifier));
+      filteredData[key] = allowValue?.test(value) ? value : value.replaceAll(unsafeCharacters, '');
+    } else if (value === null || typeof value !== 'object') {
+      filteredData[key] = value;
+    } else if (objects.includes(key)) {
+      filteredData[key] = wrap(value);
     }
   }
-  if (wrapped.size === 0) {
-    return data;
-  }
-  return new Proxy(data, {
-    get(object, property, receiver) {
-      return (typeof property === 'string' && wrapped.get(property)) || Reflect.get(object, property, receiver);
-    },
-  });
+  return filteredData as T;
 };

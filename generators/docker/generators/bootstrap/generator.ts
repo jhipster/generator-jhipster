@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { SHELL_UNSAFE_CHARACTERS } from '../../../base-core/internal/build-script-data.ts';
 import BaseSimpleApplicationGenerator from '../../../base-simple-application/index.ts';
 import { mutateApplicationLoading, mutateApplicationPreparing } from '../../application.ts';
 import { DOCKER_COMPOSE_SOURCES_DIR, SERVICE_HEALTHY } from '../../constants.ts';
@@ -40,6 +41,24 @@ export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<
   DockerOptions,
   DockerSource
 > {
+  constructor(
+    ...[args, options, features]: ConstructorParameters<
+      typeof BaseSimpleApplicationGenerator<DockerApplication, DockerConfig, DockerOptions, DockerSource>
+    >
+  ) {
+    super(args, options, {
+      ...features,
+      buildScriptFilters: {
+        dockerfile: {
+          files: /(?:^|\/)(?:[^/]*\.)?Dockerfile[^/]*$/,
+          unsafeCharacters: SHELL_UNSAFE_CHARACTERS,
+          objects: ['dockerContainers'],
+        },
+        ...features?.buildScriptFilters,
+      },
+    });
+  }
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();

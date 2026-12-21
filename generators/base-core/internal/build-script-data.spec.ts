@@ -16,109 +16,128 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'expect-node';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { describe, expect, it } from 'expect-node';
 
-import { type BuildScriptViolation, createBuildScriptData, getTemplateIdentifiers, guessBuildScriptType } from './build-script-data.ts';
+import {
+  type BuildScriptFilter,
+  type BuildScriptFilters,
+  createBuildScriptData,
+  fallbackBuildScriptFilter,
+  findBuildScriptFilter,
+  registerBuildScriptFilters,
+} from './build-script-data.ts';
 
 describe('generator - base-core - internal - build-script-data', () => {
-  let templateFile: string;
-
-  before(() => {
-    templateFile = join(mkdtempSync(join(tmpdir(), 'build-script-data-')), 'settings.gradle.ejs');
-    writeFileSync(
-      templateFile,
-      `server = "<%- host %>"
-<%_ for (const app of apps) { _%>
-include '<%- app.name %>'
-<%_ } _%>
-version = "<%- versions.core %>"
-`,
-    );
-  });
-
-  const check = (data: object, options: Partial<Parameters<typeof createBuildScriptData>[1]> = {}) => {
-    const violations: BuildScriptViolation[] = [];
-    const checked = createBuildScriptData(data, {
-      templateFile,
-      file: 'settings.gradle',
-      buildScript: 'gradle',
-      onViolation: violation => violations.push(violation),
-      ...options,
-    }) as any;
-    return { checked, violations };
-  };
-
-  describe('guessBuildScriptType', () => {
-    for (const [file, type] of [
-      ['pom.xml', 'pom'],
-      ['server/pom.xml', 'pom'],
-      ['settings.gradle', 'gradle'],
-      ['buildSrc/src/main/groovy/conventions.txt', 'gradle'],
-      ['src/main/docker/jib/entrypoint.sh', 'shell'],
-      ['src/main/docker/Redis-Cluster.Dockerfile', 'dockerfile'],
-      ['.devcontainer/Dockerfile', 'dockerfile'],
-      ['.github/workflows/main.yml', 'ci'],
-      ['Jenkinsfile', 'ci'],
-      ['src/main/java/Foo.java', undefined],
-    ] as const) {
-      it(`should take ${file} as ${type}`, () => {
-        expect(guessBuildScriptType(file)).toBe(type);
+  describe('findBuildScriptFilter', () => {
+    for (const file of [
+      'pom.xml',
+      'server/pom.xml',
+      'settings.gradle',
+      'buildSrc/src/main/groovy/conventions.txt',
+      'src/main/docker/jib/entrypoint.sh',
+      'src/main/docker/Redis-Cluster.Dockerfile',
+      '.devcontainer/Dockerfile',
+      '.github/workflows/main.yml',
+      'Jenkinsfile',
+      'server\\pom.xml',
+    ]) {
+      it(`should give the fallback filter to ${file}`, () => {
+        expect(findBuildScriptFilter(new Map(), file)).toBe(fallbackBuildScriptFilter);
       });
     }
+
+    it('should give no filter to a file that is not a build script', () => {
+      expect(findBuildScriptFilter(new Map(), 'src/main/java/Foo.java')).toBeUndefined();
+    });
+
+    it('should give the registered filter of the file, completed by the fallback one', () => {
+      const filters: BuildScriptFilters = new Map([['pom', { files: /pom\.xml$/, objects: ['dependencies'] }]]);
+      expect(findBuildScriptFilter(filters, 'pom.xml')).toEqual({
+        files: /pom\.xml$/,
+        unsafeCharacters: fallbackBuildScriptFilter.unsafeCharacters,
+        objects: ['dependencies'],
+      });
+      expect(findBuildScriptFilter(filters, 'run.sh')).toBe(fallbackBuildScriptFilter);
+    });
+
+    it('should give the named filter, whatever the file', () => {
+      const filters: BuildScriptFilters = new Map([['pom', { unsafeCharacters: /</g }]]);
+      expect(findBuildScriptFilter(filters, 'notes.txt', 'pom')!.unsafeCharacters).toEqual(/</g);
+      expect(() => findBuildScriptFilter(filters, 'notes.txt', 'gradle')).toThrow(
+        'The build script filter gradle of notes.txt is not registered',
+      );
+    });
   });
 
-  describe('getTemplateIdentifiers', () => {
-    it('should give the names the tags of the template start with', () => {
-      expect([...getTemplateIdentifiers(templateFile)].toSorted()).toEqual(['app', 'apps', 'const', 'for', 'host', 'of', 'versions']);
+  describe('registerBuildScriptFilters', () => {
+    it('should replace what a filter of the same name sets and add its objects', () => {
+      const filters: BuildScriptFilters = new Map();
+      registerBuildScriptFilters(filters, { pom: { files: /pom\.xml$/, unsafeCharacters: /</g, objects: ['a'] } });
+      registerBuildScriptFilters(filters, { pom: { unsafeCharacters: />/g, objects: ['b', 'a'] }, gradle: { files: /\.gradle$/ } });
+      expect(Object.fromEntries(filters)).toEqual({
+        pom: { files: /pom\.xml$/, unsafeCharacters: />/g, objects: ['a', 'b'] },
+        gradle: { files: /\.gradle$/, objects: [] },
+      });
     });
   });
 
   describe('createBuildScriptData', () => {
-    it('should refuse a string the template names that closes a literal', () => {
-      const { violations } = check({ host: 'https://example.com";run();def z="', apps: [], versions: {} });
-      expect(violations).toEqual([{ file: 'settings.gradle', type: 'gradle', path: 'host', value: 'https://example.com";run();def z="' }]);
+    const filter: BuildScriptFilter = { files: /\.gradle$/, unsafeCharacters: /["'\\$\r\n]/g, objects: ['apps', 'versions'] };
+    const filtered = (data: object, options: object = {}) => createBuildScriptData(data, { filter, ...options }) as any;
+
+    it('should remove the unsafe characters from every string', () => {
+      expect(filtered({ host: 'https://example.com";run();def z="', name: 'app' })).toEqual({
+        host: 'https://example.com;run();def z=',
+        name: 'app',
+      });
     });
 
-    it('should throw by default', () => {
-      expect(() => createBuildScriptData({ host: '"' }, { templateFile, file: 'settings.gradle', buildScript: 'gradle' })).toThrow(
-        'The value of host rendered into the gradle build script settings.gradle contains characters a build script could run: "\\""',
-      );
+    it('should keep the values that are not strings nor objects', () => {
+      const helper = () => '"';
+      expect(filtered({ enabled: true, port: 8080, missing: undefined, nothing: null, helper })).toEqual({
+        enabled: true,
+        port: 8080,
+        missing: undefined,
+        nothing: null,
+        helper,
+      });
     });
 
-    it('should not check a string the template does not name', () => {
-      const { checked, violations } = check({ host: 'https://example.com', other: '"', apps: [], versions: {} });
-      expect(checked.other).toBe('"');
-      expect(violations).toEqual([]);
+    it('should remove the objects the filter does not keep', () => {
+      expect(Object.keys(filtered({ apps: [], versions: {}, entities: [], config: {} }))).toEqual(['apps', 'versions']);
     });
 
-    it('should check the nested strings the template reads, and only those', () => {
-      const { checked, violations } = check({ host: 'h', apps: [{ name: "a'b", pattern: '$' }], versions: { core: '1.0', other: '"' } });
-      expect(violations).toEqual([]);
-      for (const app of checked.apps) {
-        expect(app.name).toBe("a'b");
-      }
-      expect(checked.versions.core).toBe('1.0');
-      expect(violations.map(({ path }) => path)).toEqual(['apps.0.name']);
+    it('should take the inherited properties', () => {
+      expect(filtered(Object.create({ host: '"a"' })).host).toBe('a');
     });
 
-    it('should refuse the characters of the kind of the build script only', () => {
-      const data = { host: 'jdbc:mysql://localhost/app?a=b&c=d;e', apps: [], versions: {} };
-      expect(check(data, { buildScript: 'gradle' }).violations).toEqual([]);
-      expect(check(data, { buildScript: 'pom' }).violations).toEqual([]);
-      expect(check(data, { buildScript: 'shell' }).violations.map(({ path }) => path)).toEqual(['host']);
+    it('should not change the allowed values', () => {
+      expect(filtered({ version: "'CORE-VERSION'", other: "'core'" }, { allowValue: /^'[A-Z0-9-]+-VERSION'$/ })).toEqual({
+        version: "'CORE-VERSION'",
+        other: 'core',
+      });
     });
 
-    it('should not check the allowed paths and values', () => {
-      expect(check({ host: '"' }, { buildScript: { type: 'gradle', allow: ['host'] } }).violations).toEqual([]);
-      expect(check({ host: "'CORE-VERSION'" }, { allowValue: /^'[A-Z0-9-]+-VERSION'$/ }).violations).toEqual([]);
+    it('should filter the strings read from the kept objects, without changing them', () => {
+      const apps = [{ name: "a'b", ports: [{ host: '$h' }] }];
+      const data = filtered({ apps, versions: { core: "'CORE-VERSION'" } }, { allowValue: /^'[A-Z0-9-]+-VERSION'$/ });
+      expect(data.apps.map((app: any) => app.name)).toEqual(['ab']);
+      expect(data.apps[0].ports[0].host).toBe('h');
+      expect(data.versions.core).toBe("'CORE-VERSION'");
+      expect(apps[0].name).toBe("a'b");
     });
 
-    it('should return the data itself when the template names no object of it', () => {
-      const data = { host: 'h' };
-      expect(check(data).checked).toBe(data);
+    it('should filter the strings read below a frozen object', () => {
+      const data = filtered({ versions: Object.freeze({ inner: Object.freeze({ core: '"1"' }) }) });
+      expect(data.versions.inner.core).toBe('1');
+    });
+
+    it('should call the methods of a Map and of a Date, filtering what they return', () => {
+      const data = filtered({ versions: new Map([['core', '"1"']]), apps: { date: new Date(0) } });
+      expect(data.versions.get('core')).toBe('1');
+      expect(data.versions.size).toBe(1);
+      expect([...data.versions.values()]).toEqual(['1']);
+      expect(data.apps.date.toISOString()).toBe('1970-01-01T00:00:00.000Z');
     });
   });
 });
