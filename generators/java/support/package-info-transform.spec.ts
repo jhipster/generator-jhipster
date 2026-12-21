@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 import { describe, expect, it } from 'expect-node';
+import { join, relative, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
@@ -24,8 +25,8 @@ import type { MemFsEditorFile } from 'mem-fs-editor';
 
 import packageInfoTransform, { matchMainJavaFiles } from './package-info-transform.ts';
 
-const javaRoot = '/non-existing/app/src/main/java/';
-const javaFile = (path: string) => ({ path: `${javaRoot}${path}`, contents: Buffer.from('') }) as unknown as MemFsEditorFile;
+const javaRoot = join(sep, 'non-existing', 'app', 'src', 'main', 'java');
+const javaFile = (path: string) => ({ path: join(javaRoot, path), contents: Buffer.from('') }) as unknown as MemFsEditorFile;
 
 describe('generator - java - package-info transform', () => {
   describe('packageInfoTransform', () => {
@@ -38,7 +39,7 @@ describe('generator - java - package-info transform', () => {
       const output: string[] = [];
       await pipeline(Readable.from(files), packageInfoTransform({ javaRoots: [javaRoot] }), async source => {
         for await (const file of source) {
-          output.push((file as MemFsEditorFile).path.slice(javaRoot.length));
+          output.push(relative(javaRoot, (file as MemFsEditorFile).path).replaceAll(sep, '/'));
         }
       });
       expect(output.toSorted()).toEqual([
