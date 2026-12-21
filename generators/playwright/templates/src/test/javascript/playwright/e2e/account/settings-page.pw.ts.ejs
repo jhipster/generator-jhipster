@@ -19,8 +19,7 @@
 import type { Page } from '@playwright/test';
 
 import { firstNameSettingsSelector, lastNameSettingsSelector, submitSettingsSelector, emailSettingsSelector } from '../../support/commands';
-import { getAccount, saveAccount } from '../../support/account';
-import type { Account } from '../../support/account';
+import { type Account, getAccount, saveAccount } from '../../support/account';
 import { test, expect } from '../../support/fixtures';
 
 const settingsSave = (page: Page) =>

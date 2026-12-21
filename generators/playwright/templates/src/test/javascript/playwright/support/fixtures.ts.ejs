@@ -16,11 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { test as base, expect } from '@playwright/test';
-import type { Page, APIRequestContext, APIResponse } from '@playwright/test';
+import { type APIRequestContext, type APIResponse, type Page, expect, test as base } from '@playwright/test';
 
-import { credentials } from './commands';
-import type { Credentials } from './commands';
+import { type Credentials, credentials } from './commands';
 import { Navbar } from './navbar';
 import { EntityHelper } from './entity';
 import { managementInfo } from './management';
