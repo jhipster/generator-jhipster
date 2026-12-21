@@ -66,7 +66,7 @@ import java.util.*;
  * <li>When a user logs out, only his current session is invalidated, and not all of his sessions</li>
  * </ul>
  * <p>
- * Please note that it allows the use of the same token for 5 seconds, and this value stored in a specific
+ * Please note that it allows the use of the same token for 5 seconds, and this value is stored in a specific
  * cache during that period. This is to allow concurrent requests from the same user: otherwise, two
  * requests being sent at the same time could invalidate each other's token.
  * <p>
