@@ -2688,14 +2688,4 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         assert<%- persistClass %>AllPropertiesEquals(expected<%- persistClass %>, getPersisted<%- persistClass %>(expected<%- persistClass %>));
 <%_ } _%>
     }
-
-    protected void assertPersisted<%- persistClass %>ToMatchUpdatableProperties(<%- persistClass %> expected<%- persistClass %>) {
-<%_ if (reactive && databaseTypeSql) { _%>
-        // Test fails because reactive API returns an empty object instead of null
-        // assert<%- persistClass %>AllUpdatablePropertiesEquals(expected<%- persistClass %>, getPersisted<%- persistClass %>(expected<%- persistClass %>));
-        assert<%- persistClass %>UpdatableFieldsEquals(expected<%- persistClass %>, getPersisted<%- persistClass %>(expected<%- persistClass %>));
-<%_ } else { _%>
-        assert<%- persistClass %>AllUpdatablePropertiesEquals(expected<%- persistClass %>, getPersisted<%- persistClass %>(expected<%- persistClass %>));
-<%_ } _%>
-    }
 }
