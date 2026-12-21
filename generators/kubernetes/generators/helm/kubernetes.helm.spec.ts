@@ -429,6 +429,41 @@ describe('generator - Kubernetes Helm', () => {
     });
   });
 
+  describe('neo4j microservice', () => {
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspaceApplicationAtFolder('neo4j', {
+          applicationType: 'microservice',
+          baseName: 'msneo4j',
+          databaseType: 'neo4j',
+          serverPort: 8081,
+        })
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES_HELM)
+        .withOptions({
+          askAnswered: true,
+        })
+        .withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps: ['neo4j'],
+          dockerRepositoryName: 'jhipster',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'default',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          istio: false,
+        });
+    });
+    it('creates the secret the deployment reads the password of neo4j from', () => {
+      runResult.assertFile('./helm/msneo4j-helm/templates/neo4j-secret.yml');
+    });
+  });
+
   describe('monolith application', () => {
     before(async () => {
       const chosenApps = ['08-monolith'];

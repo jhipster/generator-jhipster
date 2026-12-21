@@ -63,6 +63,12 @@ export const applicationKubernetesFiles = (suffix: string) =>
         renameTo: data => `${data.app.baseName.toLowerCase()}-${suffix}/templates/couchbase-secret.yml`,
         templates: ['secret/couchbase-secret.yml'],
       },
+      {
+        // The deployment reads the password of the database from this secret.
+        condition: data => data.app.databaseTypeNeo4j,
+        renameTo: data => `${data.app.baseName.toLowerCase()}-${suffix}/templates/neo4j-secret.yml`,
+        templates: ['secret/neo4j-secret.yml'],
+      },
     ],
     istio: [
       {

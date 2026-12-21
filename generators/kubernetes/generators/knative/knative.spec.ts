@@ -407,6 +407,10 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
+      it('has the secret of neo4j in the file of the database', () => {
+        runResult.assertFile('./knative/msneo4j-knative/msneo4j-neo4j.yml');
+        runResult.assertNoFile('./knative/msneo4j-knative/templates/neo4j-secret.yml');
+      });
       it('sets the uri of the neo4j service', () => {
         runResult.assertFileContent(
           './knative/msneo4j-knative/msneo4j-service.yml',

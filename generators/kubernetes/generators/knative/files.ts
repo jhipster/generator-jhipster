@@ -35,6 +35,12 @@ export const applicationKubernetesFiles = (suffix = '') =>
           `${data.app.baseName.toLowerCase()}-${suffix}/templates/${data.app.baseName.toLowerCase()}-${data.app.prodDatabaseType ?? data.app.databaseType}.yml`,
         templates: [{ sourceFile: data => `db/${data.app.prodDatabaseType ?? data.app.databaseType}.yml` }],
       },
+      {
+        // The service reads the password of the database from this secret, which the database file has with kubernetes.
+        condition: data => data.app.databaseTypeNeo4j && !data.generatorTypeK8s,
+        renameTo: data => `${data.app.baseName.toLowerCase()}-${suffix}/templates/neo4j-secret.yml`,
+        templates: ['secret/neo4j-secret.yml'],
+      },
     ],
     searchEngine: [
       {
