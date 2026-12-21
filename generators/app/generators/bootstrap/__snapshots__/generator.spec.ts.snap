@@ -3,9 +3,7 @@
 exports[`generator - app:bootstrap with default config should prepare EntityA - snapshot 1`] = `
 {
   "adminEntity": undefined,
-  "annotations": {
-    "changelogDate": "20220129025419",
-  },
+  "annotations": {},
   "anyFieldHasDocumentation": false,
   "anyFieldHasFileBasedContentType": false,
   "anyFieldHasImageContentType": false,
@@ -620,9 +618,7 @@ exports[`generator - app:bootstrap with default config should prepare User - sna
 {
   "adminEntity": undefined,
   "adminUserDto": "AdminUserDTO",
-  "annotations": {
-    "changelogDate": "20220129025420",
-  },
+  "annotations": {},
   "anyFieldHasDocumentation": false,
   "anyFieldHasFileBasedContentType": false,
   "anyFieldHasImageContentType": false,
@@ -1911,7 +1907,6 @@ exports[`generator - app:bootstrap with skipUserManagement should prepare Entity
   "angularJSSuffix": "js-suffix",
   "annotations": {
     "angularJSSuffix": "js-suffix",
-    "changelogDate": "20220129025419",
   },
   "anyFieldHasDocumentation": false,
   "anyFieldHasFileBasedContentType": false,

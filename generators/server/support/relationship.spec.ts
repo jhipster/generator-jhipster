@@ -19,7 +19,7 @@
 
 import { describe, expect, it } from 'expect-node';
 
-import { saveLegacyBackReferenceNames } from '../../base-application/support/relationship.ts';
+import { saveLegacyBackReferenceNames } from '../../base-application/internal/legacy-names.ts';
 
 import { addEntitiesOtherRelationships } from './relationship.ts';
 
