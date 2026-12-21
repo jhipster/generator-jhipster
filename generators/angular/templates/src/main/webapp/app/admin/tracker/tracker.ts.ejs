@@ -44,8 +44,6 @@ export default class Tracker implements OnInit, OnDestroy {
   private readonly trackerService = inject(TrackerService);
 
   showActivity(activity: TrackerActivity): void {
-    let existingActivity = false;
-
     this.activities.update(activities => {
       activities = [...activities];
       const sessionIndex = activities.findIndex(a => a.sessionId === activity.sessionId);
