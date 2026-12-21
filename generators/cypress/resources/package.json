@@ -9,7 +9,7 @@
     "cypress-terminal-report": "7.5.0",
     "eslint-plugin-cypress": "7.3.0",
     "lighthouse": "13.9.0",
-    "monocart-coverage-reports": "3.3.1"
+    "monocart-coverage-reports": "3.3.2"
   },
   "packageManager": "npm@12"
 }
