@@ -44,7 +44,7 @@ describe('Event Manager tests', () => {
       receivedEvent = null;
     });
 
-    it('should not fail when nosubscriber and broadcasting', () => {
+    it('should not fail when there is no subscriber and broadcasting', () => {
       expect(eventManager.observer).toBeUndefined();
       eventManager.broadcast({ name: 'modifier', content: 'modified something' });
     });
