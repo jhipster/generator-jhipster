@@ -60,7 +60,7 @@ function microserviceOwners(
 export const microserviceEntity: JDLSemanticRule = {
   id: 'microservice-entity',
   check: ast => {
-    const statements = getStatements<JDLStatement>(ast) ?? [];
+    const statements = getStatements(ast) ?? [];
     const jdlOwners = microserviceOwners(
       statements,
       ast.entities.map(entity => entity.name),

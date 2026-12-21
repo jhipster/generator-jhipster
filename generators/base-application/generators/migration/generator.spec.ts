@@ -30,6 +30,96 @@ const generator = `${basename(resolve(import.meta.dirname, '../../'))}:${basenam
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
 
+  describe('with entities of an older version', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
+          { name: 'Bar', annotations: { changelogDate: '20200101000200', entityAuthority: 'ROLE_EDITOR' }, fields: [] } as any,
+          // An entity file written by hand, or by a much older version: its options out of the annotations, and no date.
+          { name: 'Baz', entityAuthority: 'ROLE_EDITOR', fields: [] } as any,
+          // The date is saved by the same task, after the authority.
+          { name: 'Qux', fields: [] } as any,
+        ])
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.5.0' } } })
+        .commitFiles()
+        .withSkipWritingPriorities();
+    });
+
+    it('should keep an entity declaring no authority for an authenticated user only', () => {
+      result.assertJsonFileContent('.jhipster/Foo.json', { annotations: { changelogDate: '20200101000100', entityAuthority: '' } });
+    });
+
+    it('should keep the authority an entity declares', () => {
+      result.assertJsonFileContent('.jhipster/Bar.json', { annotations: { entityAuthority: 'ROLE_EDITOR' } });
+    });
+
+    it('should keep the authority an entity declares out of its annotations', () => {
+      result.assertJsonFileContent('.jhipster/Baz.json', { entityAuthority: 'ROLE_EDITOR' });
+      result.assertNoFileContent('.jhipster/Baz.json', '"entityAuthority": ""');
+    });
+
+    it('should save the empty authority of an entity without annotations', () => {
+      result.assertJsonFileContent('.jhipster/Qux.json', { annotations: { entityAuthority: '' } });
+    });
+  });
+
+  describe('with an administration entity of an older version and an entity added in this run', () => {
+    before(async () => {
+      const written = [
+        { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [], relationships: [] },
+        // The jdl stores its options as annotations.
+        { name: 'Bar', annotations: { changelogDate: '20200101000200', adminEntity: true }, fields: [], relationships: [] },
+        { name: 'Baz', adminEntity: true, annotations: { changelogDate: '20200101000300' }, fields: [], relationships: [] },
+      ];
+      await helpers
+        .runJHipster(generator)
+        // Qux is added in this run, like by a jdl import: it has no entity file on the disk.
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Qux', annotations: { changelogDate: '20200101000400' }, fields: [] } as any,
+        ])
+        .doInDir(cwd => {
+          writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.5.0' } }));
+          mkdirSync(join(cwd, '.jhipster'), { recursive: true });
+          for (const entity of written) {
+            writeFileSync(join(cwd, `.jhipster/${entity.name}.json`), JSON.stringify(entity));
+          }
+        })
+        .withSkipWritingPriorities();
+    });
+
+    it('should keep an entity of the older version for an authenticated user only', () => {
+      result.assertJsonFileContent('.jhipster/Foo.json', { annotations: { entityAuthority: '' } });
+    });
+
+    it('should not migrate the administration entities, also the ones of the annotations', () => {
+      result.assertNoFileContent('.jhipster/Bar.json', 'entityAuthority');
+      result.assertNoFileContent('.jhipster/Baz.json', 'entityAuthority');
+    });
+
+    it('should not migrate the entity added in this run', () => {
+      result.assertNoFileContent('.jhipster/Qux.json', 'entityAuthority');
+    });
+  });
+
+  describe('with an entity of 10.0.0-beta.0, a version main shares with the prerelease', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
+        ])
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '10.0.0-beta.0' } } })
+        .commitFiles()
+        .withSkipWritingPriorities();
+    });
+
+    it('should not migrate an entity declaring no authority', () => {
+      result.assertNoFileContent('.jhipster/Foo.json', 'entityAuthority');
+    });
+  });
+
   describe('with an entity written by an older version', () => {
     before(async () => {
       await helpers

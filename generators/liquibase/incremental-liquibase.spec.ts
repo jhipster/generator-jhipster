@@ -921,7 +921,7 @@ entity Customer {
         'addColumn',
       );
     });
-    it('should create the entity constraint update changelog', () => {
+    it('should not create the entity constraint update changelog', () => {
       runResult.assertNoFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_Customer.xml`]);
     });
     it('should match snapshot', () => {

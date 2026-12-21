@@ -44,6 +44,27 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with an entity declaring only the authority reading it', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withSharedApplication({})
+        .withJHipsterConfig({}, [
+          { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ]);
+    });
+
+    it('should require the default authority writing it and the declared one alone reading it', () => {
+      expect(result.entities!.Viewed).toMatchObject({
+        entitySpringPreAuthorize: "hasAnyAuthority('ROLE_USER')",
+        entitySpringReadPreAuthorize: "hasAnyAuthority('ROLE_VIEWER')",
+        entitySpringMockUserAuthorities: '"ROLE_USER", "ROLE_VIEWER"',
+      });
+    });
+  });
+
   describe('with defaults options', () => {
     before(async () => {
       await helpers.runJHipster(generator).withMockedJHipsterGenerators().withMockedSource().withSharedApplication({}).withJHipsterConfig();
@@ -77,6 +98,13 @@ describe(`generator - ${generator}`, () => {
               { fieldName: 'longest', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 65535 },
               { fieldName: 'tooLong', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 65536 },
               { fieldName: 'pages', fieldType: 'Integer' },
+              {
+                fieldName: 'code',
+                fieldType: 'String',
+                fieldValidateRules: ['maxlength'],
+                fieldValidateRulesMaxlength: 20,
+                options: { readonly: true },
+              },
             ],
             relationships: [],
           } as any,
@@ -90,6 +118,10 @@ describe(`generator - ${generator}`, () => {
       expect(field('title').sbTestRejectedLength).toBe(51);
       expect(field('label').sbTestRejectedLength).toBe(256);
       expect(field('pages').sbTestRejectedLength).toBeUndefined();
+    });
+
+    it('should not reject in the resource test a readonly text, whose value the REST API ignores', () => {
+      expect(field('code').sbTestRejectedLength).toBeUndefined();
     });
 
     it('should not reject in the resource test a text too long to reach the validation', () => {

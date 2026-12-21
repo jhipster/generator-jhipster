@@ -131,7 +131,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
         this.existingProject = this.jhipsterConfig.baseName !== undefined && this.config.existed;
       },
       checkOptions() {
-        if (!this.skipChecks && !this.inline && !this.jdlFiles?.length) {
+        if (!this.skipConsistencyChecks && !this.inline && !this.jdlFiles?.length) {
           throw new Error('At least one jdl file is required.');
         }
       },

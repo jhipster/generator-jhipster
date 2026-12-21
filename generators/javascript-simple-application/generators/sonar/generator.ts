@@ -39,8 +39,8 @@ export default class SonarGenerator extends JavascriptSimpleApplicationGenerator
       addScanner({ application }) {
         this.packageJson.merge({
           scripts: {
-            // Reads the sonar-project.properties of the root.
-            'sonar:scanner': 'sonar-scanner',
+            // The command of sonarqube-scanner, which reads the sonar-project.properties of the root.
+            'sonar:scanner': 'sonar-scanner-npm',
           },
           devDependencies: {
             'sonarqube-scanner': application.nodeDependencies['sonarqube-scanner'],

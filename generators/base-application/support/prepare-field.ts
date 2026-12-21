@@ -30,6 +30,7 @@ import {
   checkFakerTemplate,
   fileBlobFakeData,
   formatFakeData,
+  getFieldFakeDataDecimalRange,
   getFieldFakeDataDomain,
   isFakeDataOfFieldType,
   toFakeDataOfFieldType,
@@ -77,94 +78,32 @@ export const withoutDefaultIdPattern = (field: BaseApplicationField): Partial<Ba
   };
 };
 
-const fakeStringTemplateForFieldName = (columnName: string) => {
-  let fakeTemplate;
-  switch (columnName) {
-    case 'first_name': {
-      fakeTemplate = 'person.firstName';
-      break;
-    }
-    case 'last_name': {
-      fakeTemplate = 'person.lastName';
-      break;
-    }
-    case 'job_title': {
-      fakeTemplate = 'person.jobTitle';
-      break;
-    }
-    case 'telephone':
-    case 'phone': {
-      fakeTemplate = 'phone.number';
-      break;
-    }
-    case 'zip_code':
-    case 'post_code': {
-      fakeTemplate = 'location.zipCode';
-      break;
-    }
-    case 'city': {
-      fakeTemplate = 'location.city';
-      break;
-    }
-    case 'street_name':
-    case 'street': {
-      fakeTemplate = 'location.street';
-      break;
-    }
-    case 'country': {
-      fakeTemplate = 'location.country';
-      break;
-    }
-    case 'country_code': {
-      fakeTemplate = 'location.countryCode';
-      break;
-    }
-    case 'color': {
-      fakeTemplate = 'color.human';
-      break;
-    }
-    case 'account': {
-      fakeTemplate = 'finance.account';
-      break;
-    }
-    case 'account_name': {
-      fakeTemplate = 'finance.accountName';
-      break;
-    }
-    case 'currency_code': {
-      fakeTemplate = 'finance.currencyCode';
-      break;
-    }
-    case 'currency_name': {
-      fakeTemplate = 'finance.currencyName';
-      break;
-    }
-    case 'currency_symbol': {
-      fakeTemplate = 'finance.currencySymbol';
-      break;
-    }
-    case 'iban': {
-      fakeTemplate = 'finance.iban';
-      break;
-    }
-    case 'bic': {
-      fakeTemplate = 'finance.bic';
-      break;
-    }
-    case 'email': {
-      fakeTemplate = 'internet.email';
-      break;
-    }
-    case 'url': {
-      fakeTemplate = 'internet.url';
-      break;
-    }
-    default: {
-      fakeTemplate = 'word.words';
-    }
-  }
-  return `{{${fakeTemplate}}}`;
-};
+const FAKE_TEMPLATE_BY_COLUMN_NAME = new Map([
+  ['first_name', 'person.firstName'],
+  ['last_name', 'person.lastName'],
+  ['job_title', 'person.jobTitle'],
+  ['telephone', 'phone.number'],
+  ['phone', 'phone.number'],
+  ['zip_code', 'location.zipCode'],
+  ['post_code', 'location.zipCode'],
+  ['city', 'location.city'],
+  ['street_name', 'location.street'],
+  ['street', 'location.street'],
+  ['country', 'location.country'],
+  ['country_code', 'location.countryCode'],
+  ['color', 'color.human'],
+  ['account', 'finance.account'],
+  ['account_name', 'finance.accountName'],
+  ['currency_code', 'finance.currencyCode'],
+  ['currency_name', 'finance.currencyName'],
+  ['currency_symbol', 'finance.currencySymbol'],
+  ['iban', 'finance.iban'],
+  ['bic', 'finance.bic'],
+  ['email', 'internet.email'],
+  ['url', 'internet.url'],
+]);
+
+const fakeStringTemplateForFieldName = (columnName: string) => `{{${FAKE_TEMPLATE_BY_COLUMN_NAME.get(columnName) ?? 'word.words'}}}`;
 
 /** The fields whose faker template was told to give a value not of their type, warned once. */
 const fieldsWithInvalidFakerTemplate = new WeakSet<BaseApplicationField>();
@@ -238,11 +177,9 @@ function generateFakeDataForField(
 
     // eslint-disable-next-line no-template-curly-in-string
   } else if ([FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL].includes(field.fieldType)) {
-    data = faker.number.float({
-      max: field.fieldFakeDataMax,
-      min: field.fieldFakeDataMin,
-      multipleOf: 0.01,
-    });
+    const { decimals, min, max } = getFieldFakeDataDecimalRange(field);
+    // Drawn from zero: Faker adds the min to a fraction, which the precision of a large min rounds up, out of the range.
+    data = (min + faker.number.int(max - min)) / 10 ** decimals;
   } else if (([INTEGER, LONG] as string[]).includes(field.fieldType)) {
     data = faker.number.int({
       max: field.fieldFakeDataMax,

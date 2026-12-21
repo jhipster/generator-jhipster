@@ -46,9 +46,3 @@ export type RawJDLJSONApplication = JDLJSONApplication<
     microfrontends?: string[];
   } & JDLJSONApplicationContent
 >;
-
-export type JhipsterJSONJDLApplicationExporter = {
-  forSeveralApplications?: boolean;
-  name: string;
-  type: string;
-};

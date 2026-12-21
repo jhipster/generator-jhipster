@@ -22,13 +22,13 @@ import uniqBy from 'lodash-es/uniqBy.js';
 
 import { getEntityDerivedPropertyMutations } from '../../../../lib/command/mutations.ts';
 import type { FieldType } from '../../../../lib/jhipster/field-types.ts';
-import { fieldTypes } from '../../../../lib/jhipster/index.ts';
+import { fieldTypes, validations } from '../../../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../../../lib/utils/object.ts';
 import databaseData from '../../../base-application/generators/database-bootstrap/support/database-data.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
-import { generateEntitySamples } from '../../../base-application/support/index.ts';
+import { generateEntitySamples, getEntityAuthorities } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
 import { javaValue } from '../../../java/support/index.ts';
 import { compositeIdFieldTypes, getJavaValueGeneratorForType, getSpecificationBuildForType } from '../../../server/support/index.ts';
@@ -42,6 +42,7 @@ import command from '../../command.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
 
 const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
+const { REQUIRED } = validations.Validations;
 
 export default class BootstrapGenerator extends SpringBootApplicationGenerator {
   async beforeQueue() {
@@ -223,14 +224,16 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
         const hasAnyAuthority = (authorities: string[]): string | undefined =>
           authorities.length > 0 ? `hasAnyAuthority(${authorities.map(auth => `'${auth}'`).join(',')})` : undefined;
+        const { authorities, readAuthorities } = getEntityAuthorities(entity);
         mutateDefaults(entity, getEntityDerivedPropertyMutations(command.entity), {
           entityPersistenceLayer: true,
           entityRestLayer: true,
-          entitySpringPreAuthorize: hasAnyAuthority(entity.entityAuthority?.split(',') ?? []),
-          entitySpringReadPreAuthorize: hasAnyAuthority([
-            ...(entity.entityAuthority?.split(',') ?? []),
-            ...(entity.entityReadAuthority?.split(',') ?? []),
-          ]),
+          entitySpringPreAuthorize: hasAnyAuthority(authorities),
+          entitySpringReadPreAuthorize: hasAnyAuthority(readAuthorities),
+          entitySpringMockUserAuthorities: () => {
+            const userAuthorities = [...new Set([...authorities, ...readAuthorities])];
+            return userAuthorities.length > 0 ? userAuthorities.map(authority => `"${authority}"`).join(', ') : undefined;
+          },
           serviceClass: ({ service }) => service === 'serviceClass',
           serviceImpl: ({ service }) => service === 'serviceImpl',
           serviceNo: ({ service }) => service === 'no',
@@ -259,6 +262,21 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           );
           // Disable update form.
           field.readonly = true;
+        }
+      },
+      prepareRestAccessReadOnly({ entity, field }) {
+        // The content type of a blob is readonly like its blob. A built-in entity has its own APIs.
+        const { contentTypeOf } = field as { contentTypeOf?: string };
+        const readonly = contentTypeOf ? entity.fields.find(other => other.fieldName === contentTypeOf)?.readonly : field.readonly;
+        mutateDefaults(field, {
+          restAccessReadOnly: !entity.builtIn && Boolean(readonly) && !field.id && !field.autoGenerate && !field.transient,
+        });
+        // The create leaves a readonly field empty: the REST API ignores its value, and the form can't fill a transient one.
+        // A read only or an embedded entity, and one without a REST layer, have no create.
+        const hasCreate = entity.entityRestLayer && !entity.readOnly && !entity.embedded;
+        const leftEmpty = field.restAccessReadOnly || (!entity.builtIn && Boolean(readonly) && !field.id && Boolean(field.transient));
+        if (hasCreate && leftEmpty && field.fieldValidateRules?.includes(REQUIRED)) {
+          throw new Error(`The create can't fill the readonly field ${field.fieldName} of ${entity.name}, so it can't be required`);
         }
       },
       prepareFilters({ field }) {
@@ -374,12 +392,12 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         const sampleFields = entity.fields
           .filter(field => !field.id && !isContentTypeField(field) && sampleGroup(field) !== -1)
           .toSorted((a, b) => sampleGroup(a) - sampleGroup(b));
-        // A date is written as its ISO 8601 text, a BigDecimal with the two decimals of its column, a Float or a Double without
-        // the error of the binary floating point.
+        // A date is written as its ISO 8601 text, a BigDecimal with the two decimals of its column, a Float or a Double as it is
+        // drawn: rounding it may take it out of the range of the field.
         const testValue = (field: TestField, value: unknown): TestValue | undefined => {
           if (value instanceof Date) return value.toISOString();
           if (typeof value !== 'number' || Number.isInteger(value)) return value as TestValue | undefined;
-          return Number(field.fieldTypeBigDecimal ? value.toFixed(2) : value.toPrecision(15));
+          return field.fieldTypeBigDecimal ? Number(value.toFixed(2)) : value;
         };
         // The values of a field do not repeat, but for a field with fewer values than the test needs, like an enum of a
         // single value, whose samples repeat.
@@ -408,7 +426,9 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
             if (distinctValues.length < values.length) {
               const step = field.fieldTypeInteger || field.fieldTypeLong ? 1 : 0.01;
               [sample, updated = sample] = distinctValues;
-              smaller = testValue(field, sample - step);
+              // Without the error of the binary floating point, its decimals rounded: rounding the digits of a large number may
+              // take it above the sample.
+              smaller = testValue(field, Number((sample - step).toFixed(10)));
             }
           }
           mutateDefaults(field, {
@@ -430,14 +450,18 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           mutateDefaults(field, {
             sbTestDefaultValue: sample,
             sbTestUpdatedValue: updated,
-            // The byte arrays are validated by their size, a ByteBuffer is not.
+            // The byte arrays are validated by their size, a ByteBuffer is not, nor a readonly field, whose value the REST API ignores.
             sbTestRejectedBlobSizes:
-              field.fieldTypeBytes ? [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])] : [],
+              field.fieldTypeBytes && !field.restAccessReadOnly ?
+                [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])]
+              : [],
           });
         }
 
-        // A text one character over its max length, which its validation rejects.
-        for (const field of entity.fields.filter(field => field.fieldTypeString && field.fieldValidationMaxLength)) {
+        // A text one character over its max length, which its validation rejects. Not a readonly field, whose value the REST API ignores.
+        for (const field of entity.fields.filter(
+          field => field.fieldTypeString && field.fieldValidationMaxLength && !field.restAccessReadOnly,
+        )) {
           const rejectedLength = Number(field.fieldValidateRulesMaxlength) + 1;
           // A longer text may not reach the validation: a reactive application reads a body of 256 KB at most by default.
           if (rejectedLength <= 65536) {

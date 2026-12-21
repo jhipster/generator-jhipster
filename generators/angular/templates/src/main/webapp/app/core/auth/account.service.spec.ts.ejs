@@ -49,8 +49,6 @@ const mockFn = (value: string | null): Mock => vi.fn(() => value);
 
 describe('Account Service', () => {
   let service: AccountService;
-<%_ if (generateUserManagement) { _%>
-<%_ } _%>
   let httpMock: HttpTestingController;
   let mockStorageService: StateStorageService;
   let mockRouter: Router;
@@ -76,8 +74,6 @@ describe('Account Service', () => {
     });
 
     service = TestBed.inject(AccountService);
-<%_ if (generateUserManagement) { _%>
-<%_ } _%>
     httpMock = TestBed.inject(HttpTestingController);
     mockStorageService = TestBed.inject(StateStorageService);
     mockRouter = TestBed.inject(Router);
@@ -122,12 +118,12 @@ describe('Account Service', () => {
       expect(service.isAuthenticated()).toBe(true);
     });
 
-    it('should call /account only once if last call have not returned', () => {
+    it('should call /account only once if last call has not returned', () => {
       // When I call
       service.identity().subscribe();
       // Once more
       service.identity().subscribe();
-      // Then there is only request
+      // Then there is only one request
       const requests = httpMock.match({ method: 'GET' });
       expect(requests).toHaveLength(1);
     });
@@ -251,7 +247,7 @@ describe('Account Service', () => {
         expect(hasAuthority).toBe(false);
       });
 
-      it('should return false if user is logged and has no authority', () => {
+      it('should return false if user is logged in and has no authority', () => {
         service.authenticate(accountWithAuthorities([Authority.USER]));
 
         const hasAuthority = service.hasAnyAuthority(Authority.ADMIN);
@@ -259,7 +255,7 @@ describe('Account Service', () => {
         expect(hasAuthority).toBe(false);
       });
 
-      it('should return true if user is logged and has authority', () => {
+      it('should return true if user is logged in and has authority', () => {
         service.authenticate(accountWithAuthorities([Authority.USER]));
 
         const hasAuthority = service.hasAnyAuthority(Authority.USER);
@@ -274,7 +270,7 @@ describe('Account Service', () => {
         expect(hasAuthority).toBeFalsy();
       });
 
-      it('should return false if user is logged and has no authority', () => {
+      it('should return false if user is logged in and has no authority', () => {
         service.authenticate(accountWithAuthorities([Authority.USER]));
 
         const hasAuthority = service.hasAnyAuthority([Authority.ADMIN]);
@@ -282,7 +278,7 @@ describe('Account Service', () => {
         expect(hasAuthority).toBe(false);
       });
 
-      it('should return true if user is logged and has authority', () => {
+      it('should return true if user is logged in and has authority', () => {
         service.authenticate(accountWithAuthorities([Authority.USER]));
 
         const hasAuthority = service.hasAnyAuthority([Authority.USER, Authority.ADMIN]);

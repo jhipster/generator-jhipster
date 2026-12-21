@@ -55,6 +55,11 @@ export type SpringEntity = {
   entityRestLayer?: boolean;
   entitySpringPreAuthorize?: string;
   entitySpringReadPreAuthorize?: string;
+  /**
+   * The authorities of the user of the tests of the REST resource, the ones writing the entity with the ones reading it, as
+   * a list of string literals, unset when they ask for none.
+   */
+  entitySpringMockUserAuthorities?: string;
   entityR2dbcRepository?: boolean;
 
   serviceClass: boolean;
@@ -77,6 +82,12 @@ export type Field = ServerField &
     filterableField?: boolean;
     autoGenerateByService?: boolean;
     autoGenerateByRepository?: boolean;
+    /**
+     * The REST API reads the field, but writes it neither at create nor at update: the other code of the application sets
+     * it. The readonly fields that are not ids, generated or transient, with the content type of a readonly blob, but in
+     * a built-in entity.
+     */
+    restAccessReadOnly?: boolean;
 
     requiresPersistableImplementation?: boolean;
     fieldNameAsDatabaseColumn?: string;

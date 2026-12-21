@@ -35,13 +35,13 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
     await this.dependsOnBootstrap('app');
 
     const { applicationType } = this.jhipsterConfig;
-    if (!isOfficialApplicationType(applicationType)) {
+    if (isOfficialApplicationType(applicationType)) {
+      await this.dependsOnJHipster('javascript-simple-application');
+    } else {
       this.log.debug(`${applicationType} is not an official application type, its blueprint generates the application.`);
       this.cancelCancellableTasks();
       // The base name and the creation timestamp, which javascript-simple-application gives the official ones.
       await this.dependsOnJHipster('project-name');
-    } else {
-      await this.dependsOnJHipster('javascript-simple-application');
     }
   }
 
@@ -49,7 +49,7 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
     return this.asInitializingTaskGroup({
       validateNode() {
         // The supported versions are the engines of package.json, which npm checks on install.
-        if (!this.skipChecks && !process.release.lts) {
+        if (!this.skipEnvironmentChecks && !process.release.lts) {
           this.log.warn(
             'Your Node version is not LTS (Long Term Support), use it at your own risk! JHipster does not support non-LTS releases, so if you encounter a bug, please use a LTS version first.',
           );
@@ -57,13 +57,13 @@ export default class AppGenerator extends BaseApplicationGenerator<CommonEntity,
       },
 
       async checkForNewJHVersion() {
-        if (!this.skipChecks) {
+        if (!this.skipEnvironmentChecks) {
           await this.checkForNewVersion();
         }
       },
 
       validate() {
-        if (!this.skipChecks && this.jhipsterConfig.skipServer && this.jhipsterConfig.skipClient) {
+        if (!this.skipConsistencyChecks && this.jhipsterConfig.skipServer && this.jhipsterConfig.skipClient) {
           throw new Error(`You can not pass both ${chalk.yellow('--skip-client')} and ${chalk.yellow('--skip-server')} together`);
         }
       },

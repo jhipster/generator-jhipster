@@ -192,6 +192,95 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with readonly fields', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          fields: [
+            { fieldName: 'title', fieldType: 'String' },
+            { fieldName: 'isbn', fieldType: 'String', options: { readonly: true } },
+            { fieldName: 'cover', fieldType: 'ImageBlob', options: { readonly: true } },
+            { fieldName: 'note', fieldType: 'String', options: { readonly: true, transient: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should keep the readonly fields and the content type of a readonly blob out of the writes of the REST API', () => {
+      const restAccessReadOnly = Object.fromEntries(
+        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { restAccessReadOnly?: boolean }).restAccessReadOnly]),
+      );
+      expect(restAccessReadOnly).toEqual({ id: false, title: false, isbn: true, cover: true, coverContentType: true, note: false });
+    });
+  });
+
+  describe('with blobs of a limited size', () => {
+    before(async () => {
+      const limits = {
+        fieldType: 'Blob',
+        fieldValidateRules: ['minbytes', 'maxbytes'] as ('minbytes' | 'maxbytes')[],
+        fieldValidateRulesMinbytes: 5,
+        fieldValidateRulesMaxbytes: 10,
+      };
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          fields: [
+            { fieldName: 'cover', ...limits },
+            { fieldName: 'stamp', ...limits, options: { readonly: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should expect the REST API to reject the sizes out of the limits, but for a readonly blob, which it ignores', () => {
+      const rejectedSizes = Object.fromEntries(
+        runResult
+          .entities!.Book.fields!.filter(field => ['cover', 'stamp'].includes(field.fieldName))
+          .map(field => [field.fieldName, (field as { sbTestRejectedBlobSizes?: number[] }).sbTestRejectedBlobSizes]),
+      );
+      expect(rejectedSizes).toEqual({ cover: [4, 11], stamp: [] });
+    });
+  });
+
+  describe('with a required readonly field', () => {
+    const runWithRequiredReadonly = (options: Record<string, unknown> = {}, entity: Record<string, unknown> = {}) =>
+      helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          ...entity,
+          fields: [{ fieldName: 'isbn', fieldType: 'String', fieldValidateRules: ['required'], options: { readonly: true, ...options } }],
+        },
+      ]);
+
+    it('should reject it, as the REST API does not create it', async () => {
+      await expect(runWithRequiredReadonly()).rejects.toThrow(
+        "The create can't fill the readonly field isbn of Book, so it can't be required",
+      );
+    });
+
+    it('should reject a transient one, as the form does not fill it', async () => {
+      await expect(runWithRequiredReadonly({ transient: true })).rejects.toThrow(
+        "The create can't fill the readonly field isbn of Book, so it can't be required",
+      );
+    });
+
+    for (const [title, entity] of [
+      ['a read only entity', { readOnly: true }],
+      ['an entity without a REST layer', { entityRestLayer: false }],
+    ] as const) {
+      it(`should accept it in ${title}, which has no create`, async () => {
+        await runWithRequiredReadonly({}, entity);
+        const isbn = runResult.entities!.Book.fields!.find(field => field.fieldName === 'isbn') as { restAccessReadOnly?: boolean };
+        expect(isbn.restAccessReadOnly).toBe(true);
+      });
+    }
+  });
+
   describe('with a field of a pattern of two values', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
@@ -240,6 +329,70 @@ describe(`generator - ${generator}`, () => {
       runResult.assertFileContent(resourceIT, 'UPDATED_AMOUNT = 0.000831D;');
       runResult.assertFileContent(resourceIT, 'DEFAULT_FEE = new BigDecimal("0.75");');
       runResult.assertFileContent(resourceIT, 'UPDATED_FEE = new BigDecimal("0.76");');
+    });
+  });
+
+  describe('with a Double of a range of thousandths of a large number', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Measure',
+          changelogDate: '20220129025419',
+          fields: [
+            {
+              fieldName: 'weight',
+              fieldType: 'Double',
+              fieldValidateRules: ['min', 'max'],
+              fieldValidateRulesMin: 1000000000000.001,
+              fieldValidateRulesMax: 1000000000000.009,
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should test the resource with values of the range', () => {
+      const weight = runResult.entities!.Measure.fields!.find(field => field.fieldName === 'weight') as {
+        sbTestDefaultValue?: string;
+        sbTestUpdatedValue?: string;
+      };
+      const values = [weight.sbTestDefaultValue, weight.sbTestUpdatedValue];
+      for (const value of values) {
+        expect(value).toMatch(/^1000000000000\.00[1-9]D$/);
+      }
+      expect(new Set(values).size).toBe(2);
+    });
+  });
+
+  describe('with numbers of a single value', () => {
+    before(async () => {
+      const single = (fieldName: string, fieldType: string, value: number) => ({
+        fieldName,
+        fieldType,
+        fieldValidateRules: ['min', 'max'] as ('min' | 'max')[],
+        fieldValidateRulesMin: value,
+        fieldValidateRulesMax: value,
+      });
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Measure',
+          changelogDate: '20220129025419',
+          fields: [
+            single('count', 'Long', 1000000000000006),
+            single('weight', 'Double', 5000000000000.06),
+            single('ratio', 'Double', 0.07),
+          ],
+        },
+      ]);
+    });
+
+    it('should test the filters with a smaller value below the one of the field', () => {
+      const smallerValues = Object.fromEntries(
+        runResult
+          .entities!.Measure.fields!.filter(field => !field.id)
+          .map(field => [field.fieldName, (field as { sbTestSmallerValue?: string }).sbTestSmallerValue]),
+      );
+      expect(smallerValues).toEqual({ count: '1000000000000005L', weight: '5000000000000.05D', ratio: '0.06D' });
     });
   });
 

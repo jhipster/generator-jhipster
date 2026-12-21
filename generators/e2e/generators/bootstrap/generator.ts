@@ -19,7 +19,12 @@
 import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
-import { type EntitySample, formatEntitySample, generateEntitySamples } from '../../../base-application/support/index.ts';
+import {
+  type EntitySample,
+  formatEntitySample,
+  generateEntitySamples,
+  getEntityAuthorities,
+} from '../../../base-application/support/index.ts';
 import { mutateApplication } from '../../application.ts';
 import type { Application as E2eApplication, Entity as E2eEntity } from '../../types.ts';
 
@@ -88,9 +93,12 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
           ],
           e2eAdminLogin: ({ e2eRequiredOtherEntities }) =>
             // The tests create the required other entities with the same user. The user which is not the admin has only ROLE_USER.
-            [entity, ...e2eRequiredOtherEntities!].some(({ adminEntity, entityAuthority, entityReadAuthority }) => {
-              const authorities = (entityAuthority ?? entityReadAuthority)?.split(',') ?? [];
-              return adminEntity || (authorities.includes('ROLE_ADMIN') && !authorities.includes('ROLE_USER'));
+            [entity, ...e2eRequiredOtherEntities!].some(otherEntity => {
+              const { authorities, readAuthorities } = getEntityAuthorities(otherEntity);
+              return (
+                otherEntity.adminEntity ||
+                [authorities, readAuthorities].some(required => required.includes('ROLE_ADMIN') && !required.includes('ROLE_USER'))
+              );
             }),
           e2eSkipCreateTest: ({ requiredRelationships, e2eRequiredOtherEntities, e2eFakeData }) =>
             // Cannot create a required relationship with itself.

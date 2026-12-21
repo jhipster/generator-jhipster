@@ -99,6 +99,30 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the fields of a mapstruct expression, which the backend makes readonly', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          dto: 'mapstruct',
+          fields: [
+            { fieldName: 'title', fieldType: 'String' },
+            { fieldName: 'label', fieldType: 'String', options: { mapstructExpression: 'java(s.getTitle())' } },
+            { fieldName: 'shown', fieldType: 'Boolean', options: { mapstructExpression: 'java(true)' } },
+          ],
+        },
+      ]);
+    });
+
+    it('should keep the update form from changing them', () => {
+      const formReadOnly = Object.fromEntries(
+        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { clientFormReadOnly?: string }).clientFormReadOnly]),
+      );
+      expect(formReadOnly).toEqual({ id: undefined, title: undefined, label: 'readonly', shown: 'disabled' });
+    });
+  });
+
   describe('with skipServer and entities', () => {
     before(async () => {
       await helpers

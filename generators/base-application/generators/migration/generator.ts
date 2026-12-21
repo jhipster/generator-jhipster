@@ -16,6 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { existsSync } from 'node:fs';
+
 import BaseApplicationGenerator from '../../index.ts';
 import { hasLegacyBackReferenceNames, isRelationshipOnDisk, saveLegacyBackReferenceNames } from '../../internal/legacy-names.ts';
 import { convertFieldBlobType } from '../../internal/types/field-types.ts';
@@ -24,6 +26,8 @@ import type { Entity as BaseApplicationEntity } from '../../types.ts';
 type LegacyEntityConfig = Omit<BaseApplicationEntity, 'changelogDate'> & {
   changelogDate?: string;
   incrementalChangelog?: boolean;
+  adminEntity?: boolean;
+  entityAuthority?: string;
   javadoc?: string;
   databaseType?: string;
 };
@@ -72,6 +76,23 @@ export default class MigrationGenerator extends BaseApplicationGenerator {
             if (incrementalChangelog && changelogDate && !otherAnnotations.incrementalChangelogDate) {
               entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
             }
+            changed = true;
+          }
+          // Up to the 10.0.0-beta.0 prerelease, an entity declaring no authority required an authenticated user only, which an
+          // empty authority keeps: ROLE_USER is the default of the entities created since. The built-in entities keep theirs.
+          // Only the versions before 10.0.0-beta.0 are migrated, as main generates that version too, with ROLE_USER, until the
+          // next release: the entities of the prerelease get ROLE_USER. An entity added in this run, like by a jdl import, is in
+          // memory only: the older version did not generate it.
+          if (
+            control.isJhipsterVersionLessThan('10.0.0-beta.0') &&
+            !['User', 'UserManagement', 'Authority'].includes(entityName) &&
+            existsSync(this.getEntityConfigPath(entityName)) &&
+            !entityConfig.adminEntity &&
+            !entityConfig.annotations?.adminEntity &&
+            entityConfig.entityAuthority === undefined &&
+            entityConfig.annotations?.entityAuthority === undefined
+          ) {
+            entityConfig.annotations = { ...entityConfig.annotations, entityAuthority: '' };
             changed = true;
           }
 

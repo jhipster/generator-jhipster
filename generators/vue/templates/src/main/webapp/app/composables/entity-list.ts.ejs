@@ -51,6 +51,8 @@ export type UseEntityListOptions<T> = {
    * more when its end is visible, its sort in the route. Without it, the list is loaded whole.
    */
   pagination?: 'pagination' | 'infinite-scroll';
+  /** The field identifying an item, `id` by default: the list is sorted by it by default, and by it last in every sort. */
+  idField?: string;
   /** Called with the error of a failed load. */
   onError?: (error: unknown) => void;
 };
@@ -58,7 +60,7 @@ export type UseEntityListOptions<T> = {
 /**
  * The list of an entity: its load, its search, its page and its sort.
  */
-export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseEntityListOptions<T>) => {
+export const useEntityList = <T>({ retrieve, search, pagination, idField = 'id', onError }: UseEntityListOptions<T>) => {
   const paged = pagination !== undefined;
   const infiniteScroll = pagination === 'infinite-scroll';
   const route = paged ? useRoute() : undefined;
@@ -72,8 +74,8 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
   const totalItems = ref(0);
   const links = ref<Record<string, number>>({});
 
-  const sortState = computed(() => parseSortParam(route?.query[SORT_PARAM]?.toString() ?? 'id,asc'));
-  const propOrder = computed(() => sortState.value.predicate ?? 'id');
+  const sortState = computed(() => parseSortParam(route?.query[SORT_PARAM]?.toString() ?? `${idField},asc`));
+  const propOrder = computed(() => sortState.value.predicate ?? idField);
   const reverse = computed(() => sortState.value.order === DESC);
   const page =
     pagination === 'pagination'
@@ -111,7 +113,7 @@ export const useEntityList = <T>({ retrieve, search, pagination, onError }: UseE
         size: itemsPerPage.value,
         // The order is sent as the other clients send it, but only a list in pages is sorted by the server: a list without
         // pagination, loaded or searched, comes in the order of the server.
-        sort: buildSortParam({ predicate: propOrder.value, order: reverse.value ? DESC : ASC }, 'id'),
+        sort: buildSortParam({ predicate: propOrder.value, order: reverse.value ? DESC : ASC }, idField),
       }),
       initialData: (): T[] => [],
       onError,

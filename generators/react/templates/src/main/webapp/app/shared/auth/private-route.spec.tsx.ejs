@@ -71,9 +71,25 @@ describe('private-route component', () => {
     console.error = originalError;
   });
 
-  it('should render an error message when the user has no authorities', () => {
+  it('should render the component without required authorities when the user has no authorities', () => {
     const { container } = wrapper(
       <PrivateRoute>
+        <TestComp />
+      </PrivateRoute>,
+      {
+        isAuthenticated: true,
+        sessionHasBeenFetched: true,
+        account: {
+          authorities: [],
+        },
+      },
+    );
+    expect(container.innerHTML).toEqual('<div>Test</div>');
+  });
+
+  it('should render an error message when the user has not the required authorities', () => {
+    const { container } = wrapper(
+      <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
         <TestComp />
       </PrivateRoute>,
       {
@@ -162,10 +178,15 @@ describe('private-route component', () => {
 });
 
 describe('hasAnyAuthority', () => {
-  it('should return false when authorities is invalid', () => {
-    expect(hasAnyAuthority(undefined, [])).toBe(false);
-    expect(hasAnyAuthority(null, [])).toBe(false);
-    expect(hasAnyAuthority([], [])).toBe(false);
+  it('should return true without authorities when hasAnyAuthorities is empty', () => {
+    expect(hasAnyAuthority(undefined, [])).toBe(true);
+    expect(hasAnyAuthority(null, [])).toBe(true);
+    expect(hasAnyAuthority([], [])).toBe(true);
+  });
+
+  it('should return false without authorities when hasAnyAuthorities contains an authority', () => {
+    expect(hasAnyAuthority(undefined, [Authority.USER])).toBe(false);
+    expect(hasAnyAuthority(null, [Authority.USER])).toBe(false);
     expect(hasAnyAuthority([], [Authority.USER])).toBe(false);
   });
 

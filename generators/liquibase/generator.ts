@@ -476,7 +476,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         const checkProperty = (property: string) => {
           if (!source.hasJavaManagedProperty?.(property) && !source.hasJavaProperty?.(property)) {
             const message = `${property} is required by maven-liquibase-plugin, make sure to add it to your pom.xml`;
-            if (this.skipChecks) {
+            if (this.skipConsistencyChecks) {
               this.log.warn(message);
             } else {
               throw new Error(message);

@@ -38,6 +38,7 @@ import { GENERATOR_JHIPSTER } from '../generator-constants.ts';
 
 import { getBlueprintsResolver } from './internal/index.ts';
 import {
+  NEXT_VERSION_MIGRATIONS,
   type NextVersionMigration,
   getStoredJHipsterMigrations,
   getStoredJHipsterVersion,
@@ -63,6 +64,8 @@ import type {
 const { WRITING } = PRIORITY_NAMES;
 
 const CONTEXT_DATA_CONFIG_CHANGES = 'jhipster:configChanges';
+const CONTEXT_DATA_PERSISTED_CONFIG = 'jhipster:persistedConfig';
+const CONTEXT_DATA_APPLIED_MIGRATIONS = 'jhipster:appliedMigrations';
 
 type ConfigChanges = Record<string, { newValue: any; oldValue: any }>;
 
@@ -184,7 +187,7 @@ export default class BaseGenerator<
         const jhipsterMigrations = getStoredJHipsterMigrations({
           unreleased,
           newApplication: !jhipsterOldVersion,
-          appliedMigrations: this.jhipsterConfig.jhipsterMigrations,
+          appliedMigrations: this.#appliedMigrations,
         });
         if (jhipsterMigrations) {
           this.jhipsterConfig.jhipsterMigrations = jhipsterMigrations;
@@ -195,6 +198,26 @@ export default class BaseGenerator<
       if ((this.fromBlueprint || !this.delegateToBlueprint) && queueCommandTasks) {
         this._queueCurrentJHipsterCommandTasks();
       }
+    });
+  }
+
+  /** The config of the application persisted on the disk when the run started: the one in memory may be changed or replaced. */
+  get #persistedConfig(): Config | undefined {
+    return this.getContextData<Config | undefined>(CONTEXT_DATA_PERSISTED_CONFIG, {
+      factory: () => (existsSync(this.config.path) ? JSON.parse(readFileSync(this.config.path, 'utf-8'))[GENERATOR_JHIPSTER] : undefined),
+    });
+  }
+
+  /**
+   * The migrations the application has: the ones persisted on the disk and the ones the generators asked for in this run. A new
+   * application has them all.
+   */
+  get #appliedMigrations(): string[] {
+    return this.getContextData<string[]>(CONTEXT_DATA_APPLIED_MIGRATIONS, {
+      factory: () => {
+        const persistedConfig = this.#persistedConfig;
+        return persistedConfig?.jhipsterVersion ? [...(persistedConfig.jhipsterMigrations ?? [])] : [...NEXT_VERSION_MIGRATIONS];
+      },
     });
   }
 
@@ -285,8 +308,6 @@ export default class BaseGenerator<
     const generator = this;
     return this.getContextData<Control>('jhipster:control', {
       factory: () => {
-        let jhipsterOldVersion: string | null;
-        let jhipsterOldMigrations: string[] | undefined;
         const customizeRemoveFiles: ((file: string) => string | undefined)[] = [];
 
         const collectCleanupFiles = (cleanup: CleanupArgumentType) =>
@@ -317,12 +338,7 @@ export default class BaseGenerator<
             }
           },
           get jhipsterOldVersion(): string | null {
-            if (jhipsterOldVersion == null && existsSync(generator.config.path)) {
-              const storedConfig = JSON.parse(readFileSync(generator.config.path, 'utf-8'))[GENERATOR_JHIPSTER];
-              jhipsterOldVersion = storedConfig?.jhipsterVersion ?? null;
-              jhipsterOldMigrations = storedConfig?.jhipsterMigrations;
-            }
-            return jhipsterOldVersion ?? null;
+            return generator.#persistedConfig?.jhipsterVersion ?? null;
           },
           /** Whether `docker compose` is installed, see `isDockerComposeAvailable`: detected when read, once for the process. */
           get environmentHasDockerCompose(): boolean {
@@ -339,16 +355,18 @@ export default class BaseGenerator<
           isMigrationPending(migration: NextVersionMigration, version: string): boolean {
             const { jhipsterOldVersion } = this;
             const pending =
-              jhipsterOldVersion ? isStoredMigrationPending(jhipsterOldVersion, version, migration, jhipsterOldMigrations) : false;
+              jhipsterOldVersion ?
+                isStoredMigrationPending(jhipsterOldVersion, version, migration, generator.#persistedConfig?.jhipsterMigrations)
+              : false;
             // The config of the generator asking, a generator shared by every application has none.
             const applicationConfig: Config | undefined = (this as any)[APPLICATION_CONFIG];
-            const appliedMigrations = applicationConfig?.jhipsterMigrations ?? [];
-            if (applicationConfig && !appliedMigrations.includes(migration) && !generator.options.reproducibleTests) {
+            const appliedMigrations = generator.#appliedMigrations;
+            if (applicationConfig && !generator.options.reproducibleTests) {
               // The generator of the migration is running: the application has the migration from this run on.
-              const jhipsterMigrations = getStoredJHipsterMigrations({
-                unreleased: this.jhipsterUnreleased,
-                appliedMigrations: [...appliedMigrations, migration],
-              });
+              if (!appliedMigrations.includes(migration)) {
+                appliedMigrations.push(migration);
+              }
+              const jhipsterMigrations = getStoredJHipsterMigrations({ unreleased: this.jhipsterUnreleased, appliedMigrations });
               if (jhipsterMigrations) {
                 applicationConfig.jhipsterMigrations = jhipsterMigrations;
               }
@@ -861,7 +879,7 @@ export default class BaseGenerator<
    */
   async #composeBlueprint(blueprint: string, subGen: string) {
     blueprint = normalizeBlueprintName(blueprint);
-    if (!this.skipChecks && blueprint !== LOCAL_BLUEPRINT_PACKAGE_NAMESPACE) {
+    if (!this.skipEnvironmentChecks && blueprint !== LOCAL_BLUEPRINT_PACKAGE_NAMESPACE) {
       this.#checkBlueprint(blueprint);
     }
 

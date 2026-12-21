@@ -208,6 +208,17 @@ describe(`generator - ${generator}`, () => {
           expect(jhipsterMigrations).toEqual(unreleased ? [...NEXT_VERSION_MIGRATIONS] : undefined);
         });
 
+        it('should keep every migration in a new application when a generator asks for one', async () => {
+          await helpers
+            .run(VersionGenerator)
+            .withOptions({ reproducibleTests: false, unreleased })
+            .withJHipsterGenerators({ useDefaultMocks: true })
+            .withTask('initializing', function (this, { control }) {
+              control.isMigrationPending('plural-names', '10.0.0-beta.1');
+            });
+          expect(readStoredConfig().jhipsterMigrations).toEqual(unreleased ? [...NEXT_VERSION_MIGRATIONS] : undefined);
+        });
+
         it('should keep the migrations of an existing application when no generator asks for another', async () => {
           await helpers
             .run(VersionGenerator)
@@ -217,6 +228,49 @@ describe(`generator - ${generator}`, () => {
             .withJHipsterGenerators({ useDefaultMocks: true })
             .withTask('initializing', () => {});
           expect(readStoredConfig().jhipsterMigrations).toEqual(unreleased ? ['plural-names'] : undefined);
+        });
+
+        describe('with the config replaced in the run, as by the config of a sample copied over a generated application', () => {
+          const runReplacing = (replaceConfig: (this: BaseGenerator) => void, migrations?: string[]) =>
+            helpers
+              .run(
+                class extends VersionGenerator {
+                  beforeQueue() {
+                    super.beforeQueue();
+                    replaceConfig.call(this);
+                  }
+                },
+              )
+              .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+unreleased', jhipsterMigrations: ['text-blob-large-objects'] })
+              .commitFiles()
+              .withOptions({ reproducibleTests: false, unreleased })
+              .withJHipsterGenerators({ useDefaultMocks: true })
+              .withTask('initializing', function (this, { control }) {
+                if (migrations) {
+                  (this as unknown as BaseGenerator).jhipsterConfig.jhipsterMigrations = migrations.length > 0 ? migrations : undefined;
+                  control.isMigrationPending('plural-names', '10.0.0-beta.1');
+                }
+              });
+
+          it('should keep the migrations stored on the disk when the config has none', async () => {
+            await runReplacing(function () {
+              delete this.jhipsterConfig.jhipsterMigrations;
+            });
+            expect(readStoredConfig().jhipsterMigrations).toEqual(unreleased ? ['text-blob-large-objects'] : undefined);
+          });
+
+          it('should add the migration a generator asks for to the ones stored on the disk when the config has none', async () => {
+            await runReplacing(() => {}, []);
+            expect(readStoredConfig().jhipsterMigrations).toEqual(unreleased ? ['plural-names', 'text-blob-large-objects'] : undefined);
+          });
+
+          it('should store the ones of the disk and the one asked whatever the config has', async () => {
+            await runReplacing(() => {}, ['plural-names']);
+            // A release leaves what the task set.
+            expect(readStoredConfig().jhipsterMigrations).toEqual(
+              unreleased ? ['plural-names', 'text-blob-large-objects'] : ['plural-names'],
+            );
+          });
         });
 
         it('should store the migration a generator asks for in an existing application', async () => {
@@ -725,6 +779,47 @@ describe(`generator - ${generator}`, () => {
 
       expect(generator.config.get('lastChangelogTimestamp')).toBe(last + 1000);
       expect(generator.config.get('lastLiquibaseTimestamp')).toBeUndefined();
+    });
+  });
+  describe('skipChecks options', () => {
+    const runWithOptions = async (options: Record<string, boolean>) => {
+      let skips: { environment?: boolean; consistency?: boolean; failure?: string } = {};
+      await helpers
+        .run(BaseGenerator)
+        .withOptions(options)
+        .withJHipsterGenerators({ useDefaultMocks: true })
+        .withTask('initializing', function (this) {
+          const generator = this as unknown as BaseGenerator;
+          skips = { environment: generator.skipEnvironmentChecks, consistency: generator.skipConsistencyChecks };
+          try {
+            generator.handleCheckFailure('inconsistent');
+          } catch (error) {
+            skips.failure = (error as Error).message;
+          }
+        });
+      return skips;
+    };
+
+    it('should skip every check with skipChecks', async () => {
+      expect(await runWithOptions({ skipChecks: true, skipEnvironmentChecks: false, skipConsistencyChecks: false })).toEqual({
+        environment: true,
+        consistency: true,
+      });
+    });
+
+    it('should skip only the checks of the environment with skipEnvironmentChecks', async () => {
+      expect(await runWithOptions({ skipChecks: false, skipEnvironmentChecks: true })).toEqual({
+        environment: true,
+        consistency: undefined,
+        failure: "inconsistent\nYou can ignore this error by passing '--skip-consistency-checks' to jhipster command.",
+      });
+    });
+
+    it('should skip only the checks of consistency with skipConsistencyChecks', async () => {
+      expect(await runWithOptions({ skipChecks: false, skipConsistencyChecks: true })).toEqual({
+        environment: undefined,
+        consistency: true,
+      });
     });
   });
 });

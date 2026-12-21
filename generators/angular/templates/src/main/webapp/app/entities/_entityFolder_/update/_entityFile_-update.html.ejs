@@ -36,7 +36,7 @@
                         <legend class="form-label fs-6"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</legend>
     <%_ for (const option of ['null', 'false', 'true']) { _%>
                         <div class="form-check form-check-inline">
-                            <input type="radio" class="form-check-input" name="<%- fieldName %>" id="field_<%- fieldName %>_<%- option %>" data-cy="<%- fieldName %>-<%- option %>"
+                            <input type="radio" class="form-check-input" name="<%- fieldName %>" id="field_<%- fieldName %>_<%- option %>" data-cy="<%- fieldName %>-<%- option %>"<%- field.clientFormReadOnly ? ` ${field.clientFormReadOnly}` : '' %>
                                    [checked]="editForm.<%- fieldName %>().value() === <%- option %>"
                                    [class.is-invalid]="(editForm.<%- fieldName %>().touched() || editForm.<%- fieldName %>().dirty()) && editForm.<%- fieldName %>().invalid()"
                                    (change)="editForm.<%- fieldName %>().value.set(<%- option %>); editForm.<%- fieldName %>().markAsDirty()"
@@ -83,23 +83,30 @@
                             <a class="pull-start" (click)="openFile(<%- fieldName %>Ref.value(), editForm.<%- contentTypeFieldName %>().value())">__jhiTranslateTag__('entity.action.open')</a><br>
         <%_ } _%>
                             <span class="pull-start">{{ editForm.<%- contentTypeFieldName %>().value() }}, {{ byteSize(<%- fieldName %>Ref.value()) }}</span>
-        <%_ if (field.blobContentTypeImage) { _%>
+        <%_ if (field.clientFormReadOnly) { _%>
+        <%_ } else if (field.blobContentTypeImage) { _%>
                             <button type="button" (click)="clearInputImage('<%- fieldName %>', '<%- contentTypeFieldName %>', 'file_<%- fieldName %>')" class="btn btn-secondary btn-xs pull-end">
         <%_ } else { _%>
                             <button type="button" (click)="editForm.<%- fieldName %>().value.set(''); editForm.<%- contentTypeFieldName %>().value.set('')"
                                     class="btn btn-secondary btn-xs pull-end">
         <%_ } _%>
+        <%_ if (!field.clientFormReadOnly) { _%>
                                   <fa-icon icon="xmark" />
                             </button>
+        <%_ } _%>
                         </div>
                     }
+        <%_ if (!field.clientFormReadOnly) { _%>
                         <input type="file" id="file_<%- fieldName %>" data-cy="<%- fieldName %>" (change)="setFileData($event, '<%- fieldName %>', <% if (fieldTypeBlobContent === 'image') { %>true)<%- markAsDirty %>" accept="image/*"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addimage"<% } %><% } else { %>false)<%- markAsDirty %>"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addblob"<% } %><% } %> aria-label="<%- fieldNameHumanized %>"/>
+        <%_ } _%>
                     </div>
       <%_ } _%>
       <%_ if (field.fieldTypeLocalDate) { _%>
                     <div class="input-group">
                         <input id="field_<%- fieldName %>" data-cy="<%- fieldName %>" type="text" class="form-control" ngbDatepicker #<%- fieldName %>Dp="ngbDatepicker" [formField]="editForm.<%- fieldName %>"/>
+        <%_ if (!field.clientFormReadOnly) { _%>
                         <button type="button" class="btn btn-secondary" (click)="<%- fieldName %>Dp.toggle()"><fa-icon icon="calendar-days" /></button>
+        <%_ } _%>
                     </div>
       <%_ } else if (field.fieldTypeTimed) { _%>
                     <div class="d-flex">

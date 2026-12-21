@@ -1,10 +1,10 @@
 {
   "dependencies": {
-    "@angular/common": "22.3.3",
+    "@angular/common": "22.3.4",
     "@fortawesome/angular-fontawesome": "5.1.0",
     "@fortawesome/free-solid-svg-icons": "7.3.1",
     "@ng-bootstrap/ng-bootstrap": "21.0.0",
-    "@ngx-translate/core": "18.1.0",
+    "@ngx-translate/core": "18.2.0",
     "@stomp/rx-stomp": "2.4.0",
     "bootstrap": "5.3.9",
     "bootswatch": "5.3.8",
@@ -18,9 +18,9 @@
   "devDependencies": {
     "@angular-architects/native-federation": "22.3.1",
     "@angular-builders/custom-esbuild": "22.0.2-beta.4",
-    "@angular-devkit/architect": "0.2203.1",
-    "@angular/build": "22.3.1",
-    "@angular/cli": "22.3.1",
+    "@angular-devkit/architect": "0.2203.2",
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
     "@eslint/js": "10.0.1",
     "@softarc/native-federation-orchestrator": "4.11.0",
     "@stylistic/eslint-plugin": "6.1.0",

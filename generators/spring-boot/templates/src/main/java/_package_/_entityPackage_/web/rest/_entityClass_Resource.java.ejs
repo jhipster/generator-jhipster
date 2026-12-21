@@ -19,6 +19,9 @@
 package <%- entityAbsolutePackage %>.web.rest;
 
 <%_ const viaService = !serviceNo;
+    const restAccessReadOnlyFields = fields.filter(field => field.restAccessReadOnly);
+    // The validation of the body refuses an invalid value of these fields, which the create and the update then ignore.
+    const validatedReadOnlyFields = readOnly ? [] : restAccessReadOnlyFields.filter(field => field.fieldValidate);
     const injectVariables = [];
     if (!readOnly && updatableEntity) {
       injectVariables.push({ classPath: 'tools.jackson.databind.ObjectMapper', fieldName: 'om' });
@@ -33,7 +36,7 @@ _%>
 <%_ for (const { classPath } of injectVariables) { _%>
 import <%- classPath %>;
 <%_ } _%>
-<%_ if (!dtoMapstruct || serviceNo || !paginationNo) { _%>
+<%_ if (!dtoMapstruct || serviceNo || !paginationNo || (!reactive && !readOnly && updatableEntity && restAccessReadOnlyFields.length > 0)) { _%>
 import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
 <%_ } _%>
 <%_ if (!paginationNo && entityAbsolutePackage !== packageName) { _%>
@@ -118,6 +121,9 @@ import org.springframework.http.ResponseEntity;
 <%_ if (databaseTypeSql && !viaService && (!saveUserSnapshot || isUsingMapsId)) { _%>
 import org.springframework.transaction.annotation.Transactional;
 <%_ } _%>
+<%_ if (validatedReadOnlyFields.length > 0) { _%>
+import org.springframework.web.bind.WebDataBinder;
+<%_ } _%>
 import org.springframework.web.bind.annotation.*;
 <%_ if (reactive || (!readOnly && updatableEntity)) { _%>
 import org.springframework.web.server.ResponseStatusException;
@@ -181,6 +187,22 @@ public class <%- entityClass %>Resource {
       idToString = '.toPath()';
     }
 _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService, constructorName: `${entityClass}Resource`, queryService: jpaMetamodelFiltering, isUsingMapsId, mapsIdAssoc, isController: true, reactive, injectVariables }) -%>
+<%_ if (validatedReadOnlyFields.length > 0) { _%>
+
+    /**
+     * Clears the readonly fields of the body before its validation: the REST API ignores their values, valid or not.
+     *
+     * @param binder the binder of the body to create or to update.
+     */
+    @InitBinder
+    public static void clearReadonlyFields(WebDataBinder binder) {
+        if (binder.getTarget() instanceof <%- instanceType %> <%- instanceName %>) {
+  <%_ for (const field of validatedReadOnlyFields) { _%>
+            <%- instanceName %>.<%- field.propertyConsumerName %>(null);
+  <%_ } _%>
+        }
+    }
+<%_ } _%>
 <%_ if (!readOnly) { _%>
 
     /**
@@ -234,6 +256,12 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
   <%_ if (!isUsingMapsId) { _%>
     <%_ for (field of primaryKey.fields.filter(f => f.autoGenerateByService)) { _%>
         <%- instanceName %>.<%- field.propertyConsumerName %>(UUID.randomUUID());
+    <%_ } _%>
+  <%_ } _%>
+  <%_ if (restAccessReadOnlyFields.length > 0) { _%>
+        // The REST API does not write the readonly fields
+    <%_ for (const field of restAccessReadOnlyFields) { _%>
+        <%- instanceName %>.<%- field.propertyConsumerName %>(null);
     <%_ } _%>
   <%_ } _%>
   <%_ if (!primaryKey.autoGenerate && reactive) { _%>
@@ -318,13 +346,28 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
         LOG.debug("REST request to update <%- entityClass %> : {}, {}", <%- primaryKey.name %>, <%- instanceName %>);
 <%- include('../../_partials_entity_/validate_id_template') -%>
 
-  <%_ if (reactive) { _%>
+  <%_ if (reactive && restAccessReadOnlyFields.length > 0) { _%>
+        return <%- entityInstance %>Repository
+            .findById(<%- primaryKey.name %>)
+            .switchIfEmpty(Mono.error(NotFoundAlertException.idnotfound(ENTITY_NAME)))
+            .flatMap(stored<%- persistClass %> -> {
+                // The REST API keeps the stored values of the readonly fields
+    <%_ for (const field of restAccessReadOnlyFields) { _%>
+                <%- instanceName %>.<%- field.propertyConsumerName %>(stored<%- persistClass %>.<%- field.propertySupplierName %>());
+    <%_ } _%>
+  <%_ } else if (reactive) { _%>
         return <%- entityInstance %>Repository
             .existsById(<%- primaryKey.name %>)
             .flatMap(exists -> {
                 if (!exists) {
                     return Mono.error(NotFoundAlertException.idnotfound(ENTITY_NAME));
                 }
+  <%_ } else if (restAccessReadOnlyFields.length > 0) { _%>
+        <%- persistClass %> stored<%- persistClass %> = <%- entityInstance %>Repository.findById(<%- primaryKey.name %>).orElseThrow(() -> NotFoundAlertException.idnotfound(ENTITY_NAME));
+        // The REST API keeps the stored values of the readonly fields
+    <%_ for (const field of restAccessReadOnlyFields) { _%>
+        <%- instanceName %>.<%- field.propertyConsumerName %>(stored<%- persistClass %>.<%- field.propertySupplierName %>());
+    <%_ } _%>
   <%_ } else { _%>
         if (!<%- entityInstance %>Repository.existsById(<%- primaryKey.name %>)) {
             throw NotFoundAlertException.idnotfound(ENTITY_NAME);
@@ -411,6 +454,12 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
         if (<%- primaryKey.typeUUID ? `!${primaryKey.name}.toString().equalsIgnoreCase(idNode.stringValue())` : `!Objects.equals(${primaryKey.name}, idNode.${idNodeValue}())` %>) {
             throw BadRequestAlertException.idinvalid(ENTITY_NAME);
         }
+  <%_ } _%>
+  <%_ if (restAccessReadOnlyFields.length > 0) { _%>
+        // The REST API does not write the readonly fields
+    <%_ for (const field of restAccessReadOnlyFields) { _%>
+        <%- instanceName %>.remove("<%- field.propertyName %>");
+    <%_ } _%>
   <%_ } _%>
 
   <%_ const mapOrFlatMap = reactive ? 'flatMap' : 'map'; _%>

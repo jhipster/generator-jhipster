@@ -20,7 +20,7 @@ import { mutateData, mutateDefaults, overrideMutateDataProperty } from '../../..
 import { fieldIsEnum } from '../../../base-application/support/field-utils.ts';
 import { mutateApplication } from '../../application.ts';
 import clientCommand from '../../command.ts';
-import { mutateEntity, mutateField } from '../../entity.ts';
+import { mutateEntity, mutateField, mutatePreparedField } from '../../entity.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 import {
   filterEntitiesForClient,
@@ -152,6 +152,11 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
         entity.restDomainNewProperties ??= getRestDomainNewProperties(entity);
         // The fields of the JSON: the ones of the client, the content type field of each blob included.
         entity.restDomainFields ??= entity.fields.filter(field => isClientField(field));
+      },
+      prepareFormFields({ entity }) {
+        for (const field of entity.fields) {
+          mutateDefaults(field, mutatePreparedField);
+        }
       },
       prepareFormAndListFields({ entity }) {
         const { builtInUserManagement } = entity;

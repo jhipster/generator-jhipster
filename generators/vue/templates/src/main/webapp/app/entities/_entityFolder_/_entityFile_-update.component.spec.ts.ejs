@@ -546,7 +546,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ const blobField = fields.find(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.hidden); _%>
+<%_ const blobField = fields.find(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.hidden && !field.clientFormReadOnly); _%>
 <%_ if (blobField) { _%>
       it('Should mark a blob once its file changes', async () => {
         // GIVEN
@@ -560,6 +560,26 @@ _%>
 
         // THEN
         expect(comp.v$.<%- blobField.fieldName %>.$dirty).toBe(true);
+      });
+
+<%_ } _%>
+<%_ const readOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly); _%>
+<%_ if (readOnlyFields.length > 0) { _%>
+      it('Should keep the readonly fields from being changed', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        await wrapper.vm.$nextTick();
+
+        // THEN
+  <%_ for (const field of readOnlyFields) { _%>
+    <%_ if (field.fieldTypeBinary && !field.blobContentTypeText) { _%>
+        expect(wrapper.find('#file_<%- field.fieldName %>').exists()).toBe(false);
+    <%_ } else if (field.clientFormOptionalBoolean) { _%>
+        expect(wrapper.findAll('[name="<%- field.fieldName %>"]:disabled')).toHaveLength(3);
+    <%_ } else { _%>
+        expect(wrapper.find('[data-cy="<%- field.fieldName %>"]').attributes('<%- field.clientFormReadOnly %>')).toBeDefined();
+    <%_ } _%>
+  <%_ } _%>
       });
 
 <%_ } _%>

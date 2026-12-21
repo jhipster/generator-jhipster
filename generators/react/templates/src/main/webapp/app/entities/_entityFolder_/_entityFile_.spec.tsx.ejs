@@ -104,16 +104,16 @@ const sampleWithoutContentType = {
 };
 <%_ } _%>
 
-const renderPage = (path = '') =>
+// A user with the authorities of every route of the entity, unless other ones are given: an entity without authorities only
+// asks for an authenticated user.
+const renderPage = (path = '', authorities = [<%- entityReactRoutesAuthorities ?? "'ROLE_USER'" %>]) =>
   renderWithStore(
     <Routes>
       <Route path={`${page}/*`} element={<<%- entityReactName %>Routes />} />
       <Route path="/404" element={<div data-cy="notFound" />} />
     </Routes>,
     `${page}${path}`,
-<%_ if (builtInUserManagement) { _%>
-    { authentication: { account: { login: 'current' } } },
-<%_ } _%>
+    { authentication: { isAuthenticated: true, sessionHasBeenFetched: true, account: { <%- builtInUserManagement ? "login: 'current', " : '' %>authorities } } },
   );
 
 const heading = () => document.querySelector('#<%- entityFileName %>-heading');
@@ -203,6 +203,40 @@ describe('<%- entityReactName %> screens', () => {
   });
 
 <%_ } _%>
+  describe('authorities', () => {
+<%_ if (entityReactReadAuthorities) { _%>
+    it('should refuse the list to a user without the authorities of the entity', () => {
+      const { container } = renderPage('', []);
+
+      expect(container.querySelector('.insufficient-authority')).not.toBeNull();
+      expect(heading()).toBeNull();
+    });
+<%_ } else { _%>
+    it('should show the list to an authenticated user without authorities', () => {
+      const { container } = renderPage('', []);
+
+      expect(container.querySelector('.insufficient-authority')).toBeNull();
+    });
+<%_ } _%>
+<%_ if (!readOnly) { _%>
+
+  <%_ if (entityReactAuthorities) { _%>
+    it('should refuse the form to a user without the authorities changing the entity', () => {
+      const { container } = renderPage('/new', []);
+
+      expect(container.querySelector('.insufficient-authority')).not.toBeNull();
+      expect(document.querySelector('#save-entity')).toBeNull();
+    });
+  <%_ } else { _%>
+    it('should show the form to an authenticated user without authorities', () => {
+      const { container } = renderPage('/new', []);
+
+      expect(container.querySelector('.insufficient-authority')).toBeNull();
+    });
+  <%_ } _%>
+<%_ } _%>
+  });
+
   describe('list', () => {
     it('should show the entities', async () => {
       const { container } = renderPage();
@@ -579,6 +613,22 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(axios.put).toHaveBeenCalledWith(`${apiUrl}/${sample.<%- primaryKeyName %>}`, expect.anything()));
       await waitFor(() => expect(heading()).not.toBeNull());
     });
+  <%_ const readOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly); _%>
+  <%_ if (readOnlyFields.length > 0) { _%>
+
+    it('should keep the readonly fields from being changed', async () => {
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+
+    <%_ for (const field of readOnlyFields) { _%>
+      <%_ if (field.clientFormOptionalBoolean) { _%>
+      expect(container.querySelectorAll('[name="<%- field.fieldName %>"]:disabled')).toHaveLength(3);
+      <%_ } else { _%>
+      expect(container.querySelector('[data-cy="<%- field.fieldName %>"]')?.hasAttribute('<%- field.clientFormReadOnly %>')).toBe(true);
+      <%_ } _%>
+    <%_ } _%>
+    });
+  <%_ } _%>
   <%_ if (paginationInfiniteScroll) { _%>
 
     it('should load the list once, by its first page, after an update', async () => {

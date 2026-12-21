@@ -143,6 +143,7 @@ export type ValidatedBooleanFieldProps = {
   optionLabels: [ReactNode, ReactNode, ReactNode];
   /** The error told instead of the one of the form, like the one of the server. */
   error?: FieldError;
+  disabled?: boolean;
   /** Called when an option is chosen. */
   onChange?: () => void;
   'data-cy'?: string;
@@ -160,6 +161,7 @@ export const ValidatedBooleanField = ({
   label,
   optionLabels,
   error: givenError,
+  disabled,
   onChange,
   'data-cy': dataCy,
 }: ValidatedBooleanFieldProps) => {
@@ -188,6 +190,7 @@ export const ValidatedBooleanField = ({
           data-cy={dataCy ? `${dataCy}-${String(option)}` : undefined}
           label={optionLabels[index]}
           checked={value === option}
+          disabled={disabled}
           isInvalid={!!error}
           onChange={() => {
             setValue(name, option, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
@@ -282,11 +285,13 @@ export const ValidatedBlobField = ({
                 {contentType}, {byteSize(blob)}
               </span>
             </Col>
-            <Col md="1">
-              <Button variant="danger" size="sm" onClick={() => setBlob(undefined, undefined)}>
-                <strong>&nbsp;x&nbsp;</strong>
-              </Button>
-            </Col>
+            {attributes.disabled ? null : (
+              <Col md="1">
+                <Button variant="danger" size="sm" onClick={() => setBlob(undefined, undefined)}>
+                  <strong>&nbsp;x&nbsp;</strong>
+                </Button>
+              </Col>
+            )}
           </Row>
         </div>
       ) : null}
