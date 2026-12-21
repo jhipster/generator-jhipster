@@ -40,6 +40,7 @@ describe('generator - base-core - internal - build-script-data', () => {
       '.devcontainer/Dockerfile',
       '.github/workflows/main.yml',
       'Jenkinsfile',
+      '.travis.yml',
       'server\\pom.xml',
     ]) {
       it(`should give the fallback filter to ${file}`, () => {

@@ -32,7 +32,7 @@ export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<C
         {
           ci: {
             files: file =>
-              /(?:^|\/)(?:Jenkinsfile|\.gitlab-ci\.yml|azure-pipelines\.yml)$|(?:^|\/)(?:\.github\/workflows|\.circleci)\//.test(file),
+              /(?:^|\/)(?:Jenkinsfile|\.gitlab-ci\.yml|\.travis\.yml|azure-pipelines\.yml)$|(?:^|\/)(?:\.github\/workflows|\.circleci)\//.test(file),
             objects: ['githubActions'],
           },
         },
