@@ -31,7 +31,7 @@ import {
   createReproducibleSecret,
 } from '../../../../lib/utils/secret.ts';
 import { createFaker } from '../../../base-application/support/index.ts';
-import { SHELL_UNSAFE_CHARACTERS } from '../../../base-core/internal/build-script-data.ts';
+import { mergeBuildScriptFilters, sanitizeShellValue } from '../../../base-core/support/index.ts';
 import BaseWorkspacesGenerator from '../../../base-workspaces/index.ts';
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../../../base-workspaces/internal/docker-dependencies.ts';
 import { getDeploymentKeycloakRealm } from '../../../docker/support/index.ts';
@@ -54,10 +54,12 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
   constructor(...[args, options, features]: ConstructorParameters<typeof BaseKubernetesGenerator>) {
     super(args, options, {
       ...features,
-      buildScriptFilters: {
-        shell: { files: /\.sh$/, unsafeCharacters: SHELL_UNSAFE_CHARACTERS, objects: ['appConfigs'] },
-        ...features?.buildScriptFilters,
-      },
+      buildScriptFilters: mergeBuildScriptFilters(
+        {
+          shell: { files: file => file.endsWith('.sh'), sanitize: sanitizeShellValue, lazyObjects: ['appConfigs'] },
+        },
+        features?.buildScriptFilters,
+      ),
     });
   }
 

@@ -20,6 +20,7 @@ import chalk from 'chalk';
 import { parse as parseYaml } from 'yaml';
 
 import { mutateData } from '../../../../lib/utils/object.ts';
+import { mergeBuildScriptFilters } from '../../../base-core/support/index.ts';
 import BaseSimpleApplicationGenerator from '../../../base-simple-application/index.ts';
 import type { Application as CiCdApplication } from '../../types.ts';
 
@@ -27,13 +28,16 @@ export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<C
   constructor(...[args, options, features]: ConstructorParameters<typeof BaseSimpleApplicationGenerator<CiCdApplication>>) {
     super(args, options, {
       ...features,
-      buildScriptFilters: {
-        ci: {
-          files: /(?:^|\/)(?:Jenkinsfile|\.gitlab-ci\.yml|azure-pipelines\.yml)$|(?:^|\/)(?:\.github\/workflows|\.circleci)\//,
-          objects: ['githubActions'],
+      buildScriptFilters: mergeBuildScriptFilters(
+        {
+          ci: {
+            files: file =>
+              /(?:^|\/)(?:Jenkinsfile|\.gitlab-ci\.yml|azure-pipelines\.yml)$|(?:^|\/)(?:\.github\/workflows|\.circleci)\//.test(file),
+            objects: ['githubActions'],
+          },
         },
-        ...features?.buildScriptFilters,
-      },
+        features?.buildScriptFilters,
+      ),
     });
   }
 

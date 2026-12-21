@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+export * from './build-script-filters.ts';
 export * from './constants.ts';
 export * from './needles.ts';
 // TODO Backwards compatibility, to be removed in v10

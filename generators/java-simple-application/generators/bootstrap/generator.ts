@@ -19,6 +19,7 @@
 import { basename } from 'node:path';
 
 import { mutateData } from '../../../../lib/utils/object.ts';
+import { mergeBuildScriptFilters } from '../../../base-core/support/index.ts';
 import { editPropertiesFileCallback } from '../../../base-core/support/properties-file.ts';
 import { addJavaAnnotation, addJavaImport } from '../../../java/support/add-java-annotation.ts';
 import { createEnumNeedleCallback } from '../../../java/support/java-enum.ts';
@@ -33,28 +34,30 @@ export default class BootstrapGenerator extends JavaSimpleApplicationGenerator {
   constructor(...[args, options, features]: ConstructorParameters<typeof JavaSimpleApplicationGenerator>) {
     super(args, options, {
       ...features,
-      buildScriptFilters: {
-        pom: {
-          files: /(?:^|\/)pom\.xml$/,
-          unsafeCharacters: /[<>\r\n]/g,
-          objects: ['javaCompatibleVersions', 'javaDependencies', 'javaIntegrationTestExclude', 'springBootDependencies'],
+      buildScriptFilters: mergeBuildScriptFilters(
+        {
+          pom: {
+            files: file => /(?:^|\/)pom\.xml$/.test(file),
+            sanitize: value => value.replaceAll(/[<>\r\n]/g, ''),
+            objects: ['javaCompatibleVersions', 'javaDependencies', 'javaIntegrationTestExclude', 'springBootDependencies'],
+          },
+          gradle: {
+            files: file => /\.gradle$|(?:^|\/)buildSrc\//.test(file),
+            sanitize: value => value.replaceAll(/["'\\$\r\n]/g, ''),
+            objects: [
+              'dockerContainers',
+              'javaCompatibleVersions',
+              'javaDependencies',
+              'javaIntegrationTestExclude',
+              'javaNodeBuildPaths',
+              'languagesDefinition',
+              'nativeLanguageDefinition',
+              'nodeDependencies',
+            ],
+          },
         },
-        gradle: {
-          files: /\.gradle$|(?:^|\/)buildSrc\//,
-          unsafeCharacters: /["'\\$\r\n]/g,
-          objects: [
-            'dockerContainers',
-            'javaCompatibleVersions',
-            'javaDependencies',
-            'javaIntegrationTestExclude',
-            'javaNodeBuildPaths',
-            'languagesDefinition',
-            'nativeLanguageDefinition',
-            'nodeDependencies',
-          ],
-        },
-        ...features?.buildScriptFilters,
-      },
+        features?.buildScriptFilters,
+      ),
     });
   }
 

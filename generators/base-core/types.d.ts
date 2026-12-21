@@ -24,7 +24,7 @@ import type { BaseFeatures as YeomanFeatures, BaseOptions as YeomanOptions } fro
 import type { JHipsterCommandDefinition, JHipsterConfigs } from '../../lib/command/types.ts';
 import type { JDLDefinitions } from '../../lib/jdl/core/parsing/index.ts';
 
-import type { BuildScriptFilter } from './internal/build-script-data.ts';
+import type { BuildScriptFilter } from './support/build-script-filters.ts';
 
 /**
  * A transform a generator adds to the commit. A stream runs once only: create it at the factory.
@@ -114,7 +114,7 @@ export type Features = YeomanFeatures & {
 
   /**
    * Filters of the data of the build scripts, the files that run when the project is built, by their name: the templates of
-   * the files of a filter get the strings without its unsafe characters, and only the objects it keeps. A filter with the name
+   * the files of a filter get the strings sanitized by it, and only the objects it keeps. A filter with the name
    * of a registered one replaces what it sets and adds its objects. They are shared by the generators of the project.
    */
   buildScriptFilters?: Record<string, Partial<BuildScriptFilter>>;

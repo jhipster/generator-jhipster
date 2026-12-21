@@ -18,8 +18,9 @@
  */
 import { describe, expect, it } from 'expect-node';
 
+import { type BuildScriptFilter, mergeBuildScriptFilters, sanitizeShellValue } from '../support/build-script-filters.ts';
+
 import {
-  type BuildScriptFilter,
   type BuildScriptFilters,
   createBuildScriptData,
   fallbackBuildScriptFilter,
@@ -51,38 +52,68 @@ describe('generator - base-core - internal - build-script-data', () => {
     });
 
     it('should give the registered filter of the file, completed by the fallback one', () => {
-      const filters: BuildScriptFilters = new Map([['pom', { files: /pom\.xml$/, objects: ['dependencies'] }]]);
-      expect(findBuildScriptFilter(filters, 'pom.xml')).toEqual({
-        files: /pom\.xml$/,
-        unsafeCharacters: fallbackBuildScriptFilter.unsafeCharacters,
+      const files = (file: string) => file.endsWith('pom.xml');
+      const filters: BuildScriptFilters = new Map([['pom', { files, objects: ['dependencies'] }]]);
+      expect(findBuildScriptFilter(filters, 'server\\pom.xml')).toEqual({
+        files,
+        sanitize: fallbackBuildScriptFilter.sanitize,
         objects: ['dependencies'],
       });
       expect(findBuildScriptFilter(filters, 'run.sh')).toBe(fallbackBuildScriptFilter);
     });
 
     it('should give the named filter, whatever the file', () => {
-      const filters: BuildScriptFilters = new Map([['pom', { unsafeCharacters: /</g }]]);
-      expect(findBuildScriptFilter(filters, 'notes.txt', 'pom')!.unsafeCharacters).toEqual(/</g);
+      const sanitize = (value: string) => value.trim();
+      const filters: BuildScriptFilters = new Map([['pom', { sanitize }]]);
+      expect(findBuildScriptFilter(filters, 'notes.txt', 'pom')!.sanitize).toBe(sanitize);
       expect(() => findBuildScriptFilter(filters, 'notes.txt', 'gradle')).toThrow(
         'The build script filter gradle of notes.txt is not registered',
       );
+    });
+
+    it('should remove with the fallback filter the characters that close a literal or a command', () => {
+      expect(fallbackBuildScriptFilter.sanitize('a"b\'c`d\\e;f|g&h$i<j>k(l)m{n}o\r\np')).toBe('abcdefghijklmnop');
+    });
+  });
+
+  describe('sanitizeShellValue', () => {
+    it('should remove the characters that close a literal or a command', () => {
+      expect(sanitizeShellValue('a"b\'c`d\\e;f|g&h$i<j>k(l)m{n}o\r\np')).toBe('abcdefghijklm{n}op');
+    });
+  });
+
+  describe('mergeBuildScriptFilters', () => {
+    it('should keep what a filter of the same name does not set', () => {
+      const files = (file: string) => file.endsWith('pom.xml');
+      const sanitize = (value: string) => value.trim();
+      expect(mergeBuildScriptFilters({ pom: { files, sanitize, objects: ['a'] } }, undefined, { pom: { objects: ['b'] } })).toEqual({
+        pom: { files, sanitize, objects: ['a', 'b'], lazyObjects: [] },
+      });
     });
   });
 
   describe('registerBuildScriptFilters', () => {
     it('should replace what a filter of the same name sets and add its objects', () => {
+      const files = (file: string) => file.endsWith('pom.xml');
+      const first = (value: string) => value;
+      const second = (value: string) => value.trim();
       const filters: BuildScriptFilters = new Map();
-      registerBuildScriptFilters(filters, { pom: { files: /pom\.xml$/, unsafeCharacters: /</g, objects: ['a'] } });
-      registerBuildScriptFilters(filters, { pom: { unsafeCharacters: />/g, objects: ['b', 'a'] }, gradle: { files: /\.gradle$/ } });
+      registerBuildScriptFilters(filters, { pom: { files, sanitize: first, objects: ['a'], lazyObjects: ['c'] } });
+      registerBuildScriptFilters(filters, { pom: { sanitize: second, objects: ['b', 'a'], lazyObjects: ['d'] }, gradle: { files } });
       expect(Object.fromEntries(filters)).toEqual({
-        pom: { files: /pom\.xml$/, unsafeCharacters: />/g, objects: ['a', 'b'] },
-        gradle: { files: /\.gradle$/, objects: [] },
+        pom: { files, sanitize: second, objects: ['a', 'b'], lazyObjects: ['c', 'd'] },
+        gradle: { files, objects: [], lazyObjects: [] },
       });
     });
   });
 
   describe('createBuildScriptData', () => {
-    const filter: BuildScriptFilter = { files: /\.gradle$/, unsafeCharacters: /["'\\$\r\n]/g, objects: ['apps', 'versions'] };
+    const filter: BuildScriptFilter = {
+      files: file => file.endsWith('.gradle'),
+      sanitize: value => value.replaceAll(/["'\\$\r\n]/g, ''),
+      objects: ['versions'],
+      lazyObjects: ['apps'],
+    };
     const filtered = (data: object, options: object = {}) => createBuildScriptData(data, { filter, ...options }) as any;
 
     it('should remove the unsafe characters from every string', () => {
@@ -118,26 +149,21 @@ describe('generator - base-core - internal - build-script-data', () => {
       });
     });
 
-    it('should filter the strings read from the kept objects, without changing them', () => {
-      const apps = [{ name: "a'b", ports: [{ host: '$h' }] }];
-      const data = filtered({ apps, versions: { core: "'CORE-VERSION'" } }, { allowValue: /^'[A-Z0-9-]+-VERSION'$/ });
-      expect(data.apps.map((app: any) => app.name)).toEqual(['ab']);
-      expect(data.apps[0].ports[0].host).toBe('h');
-      expect(data.versions.core).toBe("'CORE-VERSION'");
-      expect(apps[0].name).toBe("a'b");
+    it('should copy the kept objects with their strings sanitized, without changing them', () => {
+      const versions = { core: "'CORE-VERSION'", other: "'1'", list: ['$a', { b: '"b"', enabled: true }] };
+      const data = filtered({ versions }, { allowValue: /^'[A-Z0-9-]+-VERSION'$/ });
+      expect(data.versions).toEqual({ core: "'CORE-VERSION'", other: '1', list: ['a', { b: 'b', enabled: true }] });
+      expect(versions.other).toBe("'1'");
     });
 
-    it('should filter the strings read below a frozen object', () => {
-      const data = filtered({ versions: Object.freeze({ inner: Object.freeze({ core: '"1"' }) }) });
-      expect(data.versions.inner.core).toBe('1');
-    });
-
-    it('should call the methods of a Map and of a Date, filtering what they return', () => {
-      const data = filtered({ versions: new Map([['core', '"1"']]), apps: { date: new Date(0) } });
-      expect(data.versions.get('core')).toBe('1');
-      expect(data.versions.size).toBe(1);
-      expect([...data.versions.values()]).toEqual(['1']);
-      expect(data.apps.date.toISOString()).toBe('1970-01-01T00:00:00.000Z');
+    it('should sanitize the strings read from the lazy objects, without copying nor changing them', () => {
+      const app: any = { name: "a'b", ports: [{ host: '$h' }] };
+      app.self = app;
+      const data = filtered({ apps: [app] });
+      expect(data.apps.map((item: any) => item.name)).toEqual(['ab']);
+      expect(data.apps[0].self.ports[0].host).toBe('h');
+      expect(data.apps[0].self).toBe(data.apps[0]);
+      expect(app.name).toBe("a'b");
     });
   });
 });

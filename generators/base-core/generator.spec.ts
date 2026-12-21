@@ -211,9 +211,9 @@ describe('generator - base-core', () => {
 
       it('should filter a file with the filter it names', async () => {
         await runBuildScriptGenerator(writeFiles({ file: 'notes.txt', buildScript: 'notes' }), {
-          buildScriptFilters: { notes: { unsafeCharacters: /[a;]/g } },
+          buildScriptFilters: { notes: { sanitize: (value: string) => value.toUpperCase() } },
         });
-        expect(written('notes.txt')).toBe('" id "');
+        expect(written('notes.txt')).toBe('A"; ID; "');
       });
 
       it('should refuse a filter that is not registered', async () => {
@@ -233,7 +233,7 @@ describe('generator - base-core', () => {
 
       it('should keep the objects of the registered filter of the destination, filtering their strings', async () => {
         await runBuildScriptGenerator(writeFiles({ file: 'list.sh' }), {
-          buildScriptFilters: { shell: { files: /\.sh$/, objects: ['apps'] } },
+          buildScriptFilters: { shell: { files: (file: string) => file.endsWith('.sh'), objects: ['apps'] } },
         });
         expect(written('list.sh')).toBe('echo "bid"');
       });

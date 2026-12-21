@@ -1294,9 +1294,8 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
             root: templatesRoots,
           };
           const copyOptions = { noGlob: true, transformOptions, metadata };
-          const templateFile = appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom;
           const renderData = this.filterBuildScriptData(targetFile, templateData as any, buildScript);
-          this.renderTemplate(templateFile, targetFile, renderData, copyOptions);
+          this.renderTemplate(appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom, targetFile, renderData, copyOptions);
         }
       } catch (error) {
         throw new Error(`Error rendering template ${sourceFileFrom} to ${targetFile}: ${error}`, { cause: error });

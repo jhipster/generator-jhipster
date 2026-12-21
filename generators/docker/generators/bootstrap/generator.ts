@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { SHELL_UNSAFE_CHARACTERS } from '../../../base-core/internal/build-script-data.ts';
+import { mergeBuildScriptFilters, sanitizeShellValue } from '../../../base-core/support/index.ts';
 import BaseSimpleApplicationGenerator from '../../../base-simple-application/index.ts';
 import { mutateApplicationLoading, mutateApplicationPreparing } from '../../application.ts';
 import { DOCKER_COMPOSE_SOURCES_DIR, SERVICE_HEALTHY } from '../../constants.ts';
@@ -48,14 +48,16 @@ export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<
   ) {
     super(args, options, {
       ...features,
-      buildScriptFilters: {
-        dockerfile: {
-          files: /(?:^|\/)(?:[^/]*\.)?Dockerfile[^/]*$/,
-          unsafeCharacters: SHELL_UNSAFE_CHARACTERS,
-          objects: ['dockerContainers'],
+      buildScriptFilters: mergeBuildScriptFilters(
+        {
+          dockerfile: {
+            files: file => /(?:^|\/)(?:[^/]*\.)?Dockerfile[^/]*$/.test(file),
+            sanitize: sanitizeShellValue,
+            objects: ['dockerContainers'],
+          },
         },
-        ...features?.buildScriptFilters,
-      },
+        features?.buildScriptFilters,
+      ),
     });
   }
 
