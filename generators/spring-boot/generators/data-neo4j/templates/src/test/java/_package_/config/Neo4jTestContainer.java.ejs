@@ -31,7 +31,7 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 public class Neo4jTestContainer {
     private static final Neo4jContainer NEO4J_CONTAINER = new Neo4jContainer(DockerImageName.parse("<%- dockerContainers.neo4j %>"))
-        .withoutAuthentication()
+        .withAdminPassword("password")
         .withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger(Neo4jTestContainer.class)));
 
     @Bean
@@ -43,7 +43,11 @@ public class Neo4jTestContainer {
 
     @Bean
     DynamicPropertyRegistrar neo4jProperties(Neo4jContainer neo4jContainer) {
-        return registry -> registry.add("spring.liquibase.url", () -> "jdbc:neo4j:" + neo4jContainer.getBoltUrl());
+        return registry -> {
+            registry.add("spring.liquibase.url", () -> "jdbc:neo4j:" + neo4jContainer.getBoltUrl());
+            registry.add("spring.liquibase.user", () -> "neo4j");
+            registry.add("spring.liquibase.password", neo4jContainer::getAdminPassword);
+        };
     }
 <%_ } _%>
 }

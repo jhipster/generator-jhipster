@@ -113,6 +113,11 @@ spec:
 <%_ if (app.databaseTypeNeo4j) { _%>
         - name: SPRING_NEO4J_URI
           value: bolt://<%- app.baseName.toLowerCase() %>-neo4j.<%- kubernetesNamespace %>.svc.cluster.local:7687
+        - name: SPRING_NEO4J_AUTHENTICATION_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: <%- app.baseName.toLowerCase() %>-neo4j
+              key: neo4j-password
 <%_ } _%>
 <%_ if (app.databaseTypeCouchbase) { _%>
         - name: SPRING_COUCHBASE_CONNECTION_STRING
