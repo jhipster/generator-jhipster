@@ -407,15 +407,49 @@ describe('generator - Knative', () => {
             istio: true,
           });
       });
-      it('has the secret of neo4j in the file of the database', () => {
+      it('deploys neo4j with the application', () => {
         runResult.assertFile('./knative/msneo4j-knative/msneo4j-neo4j.yml');
-        runResult.assertNoFile('./knative/msneo4j-knative/templates/neo4j-secret.yml');
       });
       it('sets the uri of the neo4j service', () => {
         runResult.assertFileContent(
           './knative/msneo4j-knative/msneo4j-service.yml',
           '- name: SPRING_NEO4J_URI\n          value: bolt://msneo4j-neo4j.default.svc.cluster.local:7687\n',
         );
+      });
+    });
+
+    describe('neo4j microservice with helm', () => {
+      before(async () => {
+        await helpers
+          .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+          .withWorkspaceApplicationAtFolder('neo4j', {
+            applicationType: 'microservice',
+            baseName: 'msneo4j',
+            databaseType: 'neo4j',
+            serverPort: 8081,
+          })
+          .withGenerateWorkspaceApplications();
+
+        await helpers
+          .runJHipsterDeployment(GENERATOR_KUBERNETES_KNATIVE)
+          .withOptions({
+            askAnswered: true,
+          })
+          .withAnswers({
+            deploymentApplicationType: 'microservice',
+            directoryPath: '../',
+            chosenApps: ['neo4j'],
+            dockerRepositoryName: 'jhipster',
+            dockerPushCommand: 'docker push',
+            kubernetesNamespace: 'default',
+            jhipsterConsole: false,
+            clusteredDbApps: [],
+            generatorType: 'helm',
+            istio: true,
+          });
+      });
+      it('deploys neo4j with the application, as no chart is required for it', () => {
+        runResult.assertFile('./knative/msneo4j-knative/templates/msneo4j-neo4j.yml');
       });
     });
 

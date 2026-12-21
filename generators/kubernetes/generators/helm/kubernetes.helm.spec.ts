@@ -459,8 +459,8 @@ describe('generator - Kubernetes Helm', () => {
           istio: false,
         });
     });
-    it('creates the secret the deployment reads the password of neo4j from', () => {
-      runResult.assertFile('./helm/msneo4j-helm/templates/neo4j-secret.yml');
+    it('deploys neo4j with the application, as no chart is required for it', () => {
+      runResult.assertFile('./helm/msneo4j-helm/templates/msneo4j-neo4j.yml');
     });
   });
 

@@ -64,10 +64,10 @@ export const applicationKubernetesFiles = (suffix: string) =>
         templates: ['secret/couchbase-secret.yml'],
       },
       {
-        // The deployment reads the password of the database from this secret.
+        // No chart is required for neo4j: the database is deployed with the application, with the secret of its password.
         condition: data => data.app.databaseTypeNeo4j,
-        renameTo: data => `${data.app.baseName.toLowerCase()}-${suffix}/templates/neo4j-secret.yml`,
-        templates: ['secret/neo4j-secret.yml'],
+        renameTo: data => `${data.app.baseName.toLowerCase()}-${suffix}/templates/${data.app.baseName.toLowerCase()}-neo4j.yml`,
+        templates: ['db/neo4j.yml'],
       },
     ],
     istio: [
