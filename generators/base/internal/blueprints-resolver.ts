@@ -114,7 +114,7 @@ export class BlueprintsResolver {
       this.#generator.config.set('blueprints', blueprints);
     }
 
-    if (!this.#generator.skipChecks) {
+    if (!this.#generator.skipEnvironmentChecks) {
       const namespaces = blueprints.map(blueprint => packageNameToNamespace(blueprint.name));
       // Verify if the blueprints have been registered.
       const missing = namespaces.filter(namespace => !this.#env.isPackageRegistered(namespace));
@@ -179,7 +179,7 @@ export class BlueprintsResolver {
       throw new Error(
         `The installed ${chalk.yellow(
           blueprintPkgName,
-        )} blueprint targets JHipster v${compatibleJhipsterRange} and is not compatible with this JHipster version. Either update the blueprint or JHipster. You can also disable this check using --skip-checks at your own risk`,
+        )} blueprint targets JHipster v${compatibleJhipsterRange} and is not compatible with this JHipster version. Either update the blueprint or JHipster. You can also disable this check using --skip-environment-checks at your own risk`,
       );
     }
     this.#log.warn(`Could not retrieve version of JHipster declared by blueprint '${blueprintPkgName}'`);

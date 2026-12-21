@@ -177,4 +177,27 @@ describe(`generator - ${generator}`, () => {
       runResult.assertJsonFileContent('.jhipster/Foo.json', { jpaMetamodelFiltering: false });
     });
   });
+
+  describe('without a database', () => {
+    const runWithEntity = (pagination?: 'pagination') =>
+      helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipClient: true, databaseType: 'no' }, [
+          { name: 'Foo', changelogDate: '20160926101210', pagination, fields: [] },
+        ])
+        .withOptions({ skipChecks: false, skipEnvironmentChecks: true })
+        .withSkipWritingPriorities()
+        .withMockedJHipsterGenerators();
+
+    it('should reject an entity with pagination', async () => {
+      await expect(runWithEntity('pagination')).rejects.toThrow(
+        "Pagination is not supported for entity Foo when the app doesn't use a database.",
+      );
+    });
+
+    it('should accept an entity without pagination', async () => {
+      await runWithEntity();
+      runResult.assertJsonFileContent('.jhipster/Foo.json', { name: 'Foo' });
+    });
+  });
 });

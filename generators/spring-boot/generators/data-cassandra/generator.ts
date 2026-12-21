@@ -104,7 +104,7 @@ export default class CassandraGenerator extends SpringBootApplicationGenerator {
       checkEntities({ entityName, entityConfig }) {
         if (entityConfig.pagination && entityConfig.pagination !== NO_PAGINATION) {
           const errorMessage = `Pagination is not supported for entity ${entityName} when the app uses Cassandra.`;
-          if (!this.skipChecks) {
+          if (!this.skipConsistencyChecks) {
             throw new Error(errorMessage);
           }
 

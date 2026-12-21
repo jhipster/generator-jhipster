@@ -67,11 +67,11 @@ export default class HerokuGenerator extends BaseSimpleApplicationGenerator<Hero
         if (!this.hasHerokuCli) {
           const error =
             "You don't have the Heroku CLI installed. See https://devcenter.heroku.com/articles/heroku-cli#install-the-heroku-cli to learn how to install it.";
-          if (this.skipChecks) {
+          if (this.skipEnvironmentChecks) {
             this.log.warn(error);
             this.log.warn('Generation will continue with limited support');
           } else {
-            throw new Error(`${error} To ignore this error run 'jhipster heroku --skip-checks'`);
+            throw new Error(`${error} To ignore this error run 'jhipster heroku --skip-environment-checks'`);
           }
         }
       },

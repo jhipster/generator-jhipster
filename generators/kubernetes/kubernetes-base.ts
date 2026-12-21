@@ -34,7 +34,7 @@ export async function spawnCheckCommand(this: BaseKubernetesGenerator, command: 
 }
 
 export async function checkHelm(this: BaseKubernetesGenerator) {
-  if (this.skipChecks) return;
+  if (this.skipEnvironmentChecks) return;
 
   // `--short` prints the client version only (`v3.16.1+g5a5449d`) on helm 3 and 4, which has no `--client` flag.
   // helm 2 prints `Client: v2.16.12+g47f0b88` before failing when it cannot reach Tiller, so the version is read whatever the exit code.

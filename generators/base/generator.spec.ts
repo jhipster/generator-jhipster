@@ -781,4 +781,45 @@ describe(`generator - ${generator}`, () => {
       expect(generator.config.get('lastLiquibaseTimestamp')).toBeUndefined();
     });
   });
+  describe('skipChecks options', () => {
+    const runWithOptions = async (options: Record<string, boolean>) => {
+      let skips: { environment?: boolean; consistency?: boolean; failure?: string } = {};
+      await helpers
+        .run(BaseGenerator)
+        .withOptions(options)
+        .withJHipsterGenerators({ useDefaultMocks: true })
+        .withTask('initializing', function (this) {
+          const generator = this as unknown as BaseGenerator;
+          skips = { environment: generator.skipEnvironmentChecks, consistency: generator.skipConsistencyChecks };
+          try {
+            generator.handleCheckFailure('inconsistent');
+          } catch (error) {
+            skips.failure = (error as Error).message;
+          }
+        });
+      return skips;
+    };
+
+    it('should skip every check with skipChecks', async () => {
+      expect(await runWithOptions({ skipChecks: true, skipEnvironmentChecks: false, skipConsistencyChecks: false })).toEqual({
+        environment: true,
+        consistency: true,
+      });
+    });
+
+    it('should skip only the checks of the environment with skipEnvironmentChecks', async () => {
+      expect(await runWithOptions({ skipChecks: false, skipEnvironmentChecks: true })).toEqual({
+        environment: true,
+        consistency: undefined,
+        failure: "inconsistent\nYou can ignore this error by passing '--skip-consistency-checks' to jhipster command.",
+      });
+    });
+
+    it('should skip only the checks of consistency with skipConsistencyChecks', async () => {
+      expect(await runWithOptions({ skipChecks: false, skipConsistencyChecks: true })).toEqual({
+        environment: undefined,
+        consistency: true,
+      });
+    });
+  });
 });
