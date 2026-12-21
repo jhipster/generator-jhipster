@@ -54,7 +54,7 @@ export default class UpdateGeneratorsGenerator extends BaseCoreGenerator {
   get [BaseCoreGenerator.WRITING]() {
     return this.asAnyTaskGroup({
       async writeFiles() {
-        const generators = await lookupGenerators({ firstLevelOnly: true, absolute: true });
+        const generators = lookupGenerators({ firstLevelOnly: true, absolute: true });
         for (const generator of generators) {
           const generatorModule = await import(generator);
           const parentGenerator = await detectGeneratorType(generatorModule);
