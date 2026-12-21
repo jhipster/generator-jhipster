@@ -274,6 +274,10 @@ function generateFakeDataForField(
     data = fileBlobFakeData(field);
   } else if (field.fieldTypeBinary && field.fieldTypeBlobContent === TEXT) {
     data = '../fake-data/blob/hipster.txt';
+  } else if (field.fieldType === STRING && field.id && (field.fieldValidateRulesMaxlength ?? ID_FAKE_DATA_LENGTH) < 2) {
+    // A one-character id cut from a UUID has 16 values only, fewer than a batch of samples: the lowercase letters and digits
+    // give 36, still told apart by a database that compares them without case.
+    data = faker.string.alphanumeric({ length: 1, casing: 'lower' });
   } else if (field.fieldType === STRING) {
     data = field.id ? faker.string.uuid() : faker.helpers.fake(fakeStringTemplateForFieldName((field as DatabaseProperty).columnName!));
   } else if (field.fieldType === UUID) {

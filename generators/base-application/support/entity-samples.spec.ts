@@ -202,6 +202,21 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     expect(values.filter(value => !/^[0-9a-f]{4}$/.test(value))).toEqual([]);
   });
 
+  it('should draw enough distinct one-character ids for a batch', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      columnName: 'code',
+      id: true,
+      autoGenerate: false,
+      fieldValidateRules: ['maxlength'],
+      fieldValidateRulesMaxlength: 1,
+    });
+    const values = samples([field], 30).map(({ code }) => String(code));
+    expect(values).toHaveLength(30);
+    expect(values.filter(value => !/^[0-9a-z]$/.test(value))).toEqual([]);
+  });
+
   it('should draw an id of a long min length within it', () => {
     const field = prepareField({
       fieldName: 'code',
