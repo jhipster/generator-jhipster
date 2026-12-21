@@ -137,6 +137,12 @@ function generateFakeDataForField(
     }
   }
 
+  // An id whose length leaves out the ids drawn from the default pattern takes a UUID, cut or completed to its length.
+  const idOfOtherLength =
+    field.fieldValidateRulesPatternDefault &&
+    ((field.fieldValidateRulesMinlength ?? 0) > ID_FAKE_DATA_LENGTH ||
+      (field.fieldValidateRulesMaxlength ?? ID_FAKE_DATA_LENGTH) < ID_FAKE_DATA_LENGTH);
+
   // The text of a faker template is a value of the field when the template gives values of its type, like UUIDs for a UUID
   // field: else the field takes the values of its type.
   const templateCheck = checkFakerTemplate(field);
@@ -152,7 +158,7 @@ function generateFakeDataForField(
   if (templateDataOfFieldType) {
     originalData = toFakeDataOfFieldType(field, templateData);
     data = originalData;
-  } else if (field.fieldValidateRules?.includes('pattern')) {
+  } else if (field.fieldValidateRules?.includes('pattern') && !idOfOtherLength) {
     originalData = field.generateFakeDataFromPattern!();
     if (!originalData) {
       return {};
@@ -205,6 +211,10 @@ function generateFakeDataForField(
     data = fileBlobFakeData(field);
   } else if (field.fieldTypeBinary && field.fieldTypeBlobContent === TEXT) {
     data = '../fake-data/blob/hipster.txt';
+  } else if (field.fieldType === STRING && field.id && (field.fieldValidateRulesMaxlength ?? ID_FAKE_DATA_LENGTH) < 2) {
+    // A one-character id cut from a UUID has 16 values only, fewer than a batch of samples: the lowercase letters and digits
+    // give 36, still told apart by a database that compares them without case.
+    data = faker.string.alphanumeric({ length: 1, casing: 'lower' });
   } else if (field.fieldType === STRING) {
     data = field.id ? faker.string.uuid() : faker.helpers.fake(fakeStringTemplateForFieldName((field as DatabaseProperty).columnName!));
   } else if (field.fieldType === UUID) {
@@ -361,8 +371,7 @@ export function prepareCommonFieldForTemplates(
     const rules = field.fieldValidateRules ?? [];
     const min = rules.includes(MINLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMinlength), 10) || 0 : 0;
     const max = rules.includes(MAXLENGTH) ? Number.parseInt(String(field.fieldValidateRulesMaxlength), 10) || 255 : 255;
-    const drawnAsId = field.fieldValidateRulesPatternDefault && min <= ID_FAKE_DATA_LENGTH && max >= ID_FAKE_DATA_LENGTH;
-    const re = faker.createRandexp(drawnAsId ? ID_FAKE_DATA_PATTERN : field.fieldValidateRulesPattern!);
+    const re = faker.createRandexp(field.fieldValidateRulesPatternDefault ? ID_FAKE_DATA_PATTERN : field.fieldValidateRulesPattern!);
     if (!re) {
       generator.log.warn(`Error creating generator for pattern ${field.fieldValidateRulesPattern}`);
       return undefined;
