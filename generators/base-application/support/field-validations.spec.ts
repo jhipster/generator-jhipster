@@ -1,0 +1,88 @@
+/**
+ * Copyright 2013-2026 the original author or authors from the JHipster project.
+ *
+ * This file is part of the JHipster project, see https://www.jhipster.tech/
+ * for more information.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { describe, expect, it } from 'expect-node';
+
+import { checkFieldValidations } from './field-validations.ts';
+
+const entityWith = (field: Record<string, unknown>) =>
+  [{ name: 'Foo', fields: [{ fieldName: 'bar', fieldType: 'String', ...field }] }] as any;
+
+describe('generator - base-application - support - field-validations', () => {
+  describe('checkFieldValidations', () => {
+    for (const [minRule, maxRule, minProperty, maxProperty] of [
+      ['min', 'max', 'fieldValidateRulesMin', 'fieldValidateRulesMax'],
+      ['minlength', 'maxlength', 'fieldValidateRulesMinlength', 'fieldValidateRulesMaxlength'],
+      ['minbytes', 'maxbytes', 'fieldValidateRulesMinbytes', 'fieldValidateRulesMaxbytes'],
+    ]) {
+      it(`should refuse a ${minRule} greater than its ${maxRule}`, () => {
+        const entities = entityWith({ fieldValidateRules: [minRule, maxRule], [minProperty]: '10', [maxProperty]: 9.5 });
+        expect(checkFieldValidations(entities)).toEqual({
+          warning: [],
+          error: [`The ${minRule} (10) of the field 'bar' of the entity 'Foo' is greater than its ${maxRule} (9.5): no value is valid.`],
+        });
+      });
+
+      it(`should accept a ${minRule} equal to its ${maxRule}`, () => {
+        const entities = entityWith({ fieldValidateRules: [minRule, maxRule], [minProperty]: 2, [maxProperty]: 2 });
+        expect(checkFieldValidations(entities)).toEqual({ warning: [], error: [] });
+      });
+
+      it(`should not compare a ${minRule} with a ${maxRule} that is not a rule of the field`, () => {
+        const entities = entityWith({ fieldValidateRules: [minRule], [minProperty]: 10, [maxProperty]: 5 });
+        expect(checkFieldValidations(entities)).toEqual({ warning: [], error: [] });
+      });
+    }
+
+    it('should refuse a pattern that does not compile', () => {
+      const result = checkFieldValidations(entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '[a-z+' }));
+      expect(result.warning).toEqual([]);
+      expect(result.error).toEqual([
+        expect.stringMatching(
+          /^The pattern of the field 'bar' of the entity 'Foo' does not compile as a JavaScript regular expression: .+/,
+        ),
+      ]);
+    });
+
+    it('should tell a pattern that does not compile as a warning when no client compiles it', () => {
+      const result = checkFieldValidations(entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: 'a*+' }), {
+        patternCompiledByClient: false,
+      });
+      expect(result.error).toEqual([]);
+      expect(result.warning).toEqual([
+        expect.stringMatching(
+          /^The pattern of the field 'bar' of the entity 'Foo' does not compile as a JavaScript regular expression: .+/,
+        ),
+      ]);
+    });
+
+    it('should accept a pattern that compiles', () => {
+      const entities = entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[a-z]+$' });
+      expect(checkFieldValidations(entities)).toEqual({ warning: [], error: [] });
+    });
+
+    it('should not compile a pattern that is not a rule of the field', () => {
+      const entities = entityWith({ fieldValidateRules: [], fieldValidateRulesPattern: '[a-z+' });
+      expect(checkFieldValidations(entities)).toEqual({ warning: [], error: [] });
+    });
+
+    it('should accept an entity without fields and a field without rules', () => {
+      expect(checkFieldValidations([{ name: 'Foo' } as any, ...entityWith({})])).toEqual({ warning: [], error: [] });
+    });
+  });
+});

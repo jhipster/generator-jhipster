@@ -98,6 +98,41 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a field whose validations no value can satisfy', () => {
+    const runWithField = (field: Record<string, unknown>, config: Record<string, unknown> = {}) =>
+      helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipUserManagement: true, ...config }, [
+          { name: 'Foo', fields: [{ fieldName: 'bar', fieldType: 'String', ...field }] } as any,
+        ])
+        // The specs skip the checks by default.
+        .withOptions({ skipChecks: false })
+        .withSkipWritingPriorities();
+    const reversed = { fieldValidateRules: ['minlength', 'maxlength'], fieldValidateRulesMinlength: 2, fieldValidateRulesMaxlength: 1 };
+    const malformed = { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '[a-z+' };
+
+    it('should refuse a minimum greater than its maximum', async () => {
+      await expect(runWithField(reversed)).rejects.toThrow(
+        "The minlength (2) of the field 'bar' of the entity 'Foo' is greater than its maxlength (1): no value is valid.",
+      );
+    });
+
+    it('should refuse a pattern that does not compile', async () => {
+      await expect(runWithField(malformed)).rejects.toThrow(
+        "The pattern of the field 'bar' of the entity 'Foo' does not compile as a JavaScript regular expression",
+      );
+    });
+
+    it('should accept a pattern that does not compile when the application has no client', async () => {
+      await expect(runWithField(malformed, { skipClient: true })).resolves.toBeDefined();
+      await expect(runWithField(malformed, { clientFramework: 'no' })).resolves.toBeDefined();
+    });
+
+    it('should accept them when the consistency checks are skipped', async () => {
+      await expect(runWithField(reversed).withOptions({ skipConsistencyChecks: true })).resolves.toBeDefined();
+    });
+  });
+
   describe('with an entity of an older version with a changelog date and an incremental one', () => {
     it('should refuse the entity, as it does once the migration generator moved its date', async () => {
       await expect(
