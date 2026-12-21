@@ -162,7 +162,7 @@ describe('Component Tests', () => {
 
         // THEN
         expect(<%- entityInstance %>ServiceStub.retrieve.mock.lastCall?.[0]).toMatchObject({
-          sort: ['id,asc'],
+          sort: ['<%- primaryKey.name %>,asc'],
         });
       });
 <%_ } _%>
@@ -253,13 +253,14 @@ describe('Component Tests', () => {
         await flushPromises();
 
         // WHEN
+        // The first column is the one of the default sort, which the click reverses.
         await wrapper.find('th button').trigger('click');
         // The order is kept in the route, which the click navigates.
         await flushPromises();
 
         // THEN
         expect(wrapper.vm.propOrder).toBe('<%- primaryKey.name %>');
-        expect(wrapper.find('th').attributes('aria-sort')).toBe('<%- primaryKey.name === 'id' ? 'descending' : 'ascending' %>');
+        expect(wrapper.find('th').attributes('aria-sort')).toBe('descending');
       });
     });
 

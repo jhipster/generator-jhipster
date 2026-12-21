@@ -67,6 +67,14 @@ describe('useEntityList', () => {
   };
 
   describe('without pagination', () => {
+    it('should sort by the field identifying an item', async () => {
+      const retrieve = vi.fn().mockResolvedValue(response([{ id: 1 }]));
+      mountList({ retrieve, idField: 'slug' });
+      await flushPromises();
+
+      expect(retrieve).toHaveBeenCalledExactlyOnceWith({ sort: ['slug,asc'], signal: expect.any(AbortSignal) });
+    });
+
     it('should load the whole list', async () => {
       const retrieve = vi.fn().mockResolvedValue(response([{ id: 1 }]));
       const { list } = mountList({ retrieve });

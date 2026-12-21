@@ -266,6 +266,9 @@ const { <%- listProperties.join(', ') %> } = useEntityList({
 <%_ if (!paginationNo) { _%>
   pagination: '<%- paginationInfiniteScroll ? 'infinite-scroll' : 'pagination' %>',
 <%_ } _%>
+<%_ if (primaryKey.name !== 'id') { _%>
+  idField: '<%- primaryKey.name %>',
+<%_ } _%>
   onError: error => alertService.showHttpError((error as AxiosError).response),
 });
 <%_ if (!readOnly) { _%>
