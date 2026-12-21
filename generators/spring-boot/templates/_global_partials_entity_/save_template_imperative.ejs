@@ -22,6 +22,18 @@
 <%_ if (!saveNewEntityOperation && requiresPersistableImplementation) { _%>
         <%- persistInstance %>.setIsPersisted();
 <%_ } _%>
+<%_ if (!saveNewEntityOperation && databaseTypeSql && !reactive) { _%>
+  <%_ const readonlyFields = fields.filter(field => field.readonly && !field.id && !field.transient); _%>
+  <%_ if (readonlyFields.length > 0) { _%>
+        // The client cannot write a readonly field: keep the value the database holds, so the response and the search index have it.
+        <%- persistClass %> stored<%- persistClass %> = <%- entityInstance %>Repository.findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>()).orElse(null);
+        if (stored<%- persistClass %> != null) {
+    <%_ for (const field of readonlyFields) { _%>
+            <%- persistInstance %>.<%- field.propertyConsumerName %>(stored<%- persistClass %>.<%- field.propertySupplierName %>());
+    <%_ } _%>
+        }
+  <%_ } _%>
+<%_ } _%>
 <%_ if (saveNewEntityOperation && isUsingMapsId) { _%>
         <%- mapsIdAssoc.otherEntity.primaryKey.type %> <%- mapsIdAssoc.otherEntityName %>Id = <%- persistInstance %>.<%- mapsIdAssoc.propertySupplierName %>().<%- mapsIdAssoc.otherEntity.primaryKey.propertySupplierName %>();
         <%- mapsIdAssoc.otherEntity.entityInstance %>Repository.findById(<%- mapsIdAssoc.otherEntityName %>Id).ifPresent(<%- persistInstance %>::<%- fluentMethods ? mapsIdAssoc.relationshipName : mapsIdAssoc.propertyConsumerName %>);
