@@ -135,6 +135,13 @@ export default function prepareEntity(entityWithConfig: BaseApplicationEntity, g
     }
   }
 
+  for (const option of ['entityAuthority', 'entityReadAuthority'] as const) {
+    // The authorities are written in string literals of the server and of the clients.
+    if (/['"\\]/.test(entityWithConfig[option] ?? '')) {
+      throw new Error(`The ${option} of the entity ${entityName} cannot contain quotes or backslashes: ${entityWithConfig[option]}`);
+    }
+  }
+
   entityWithConfig.useMicroserviceJson ||= entityWithConfig.microserviceName !== undefined;
   entityWithConfig.microserviceAppName = '';
   if ((generator.jhipsterConfig as any).applicationType === APPLICATION_TYPE_GATEWAY && entityWithConfig.useMicroserviceJson) {

@@ -386,7 +386,18 @@ type BaseApplicationAddedEntityProperties = {
    * `<frontendAppName>.<entityAlertName>.created`: the same for every backend.
    */
   entityAlertName: string;
+  /**
+   * The authorities writing the entity, separated by commas: ROLE_USER when it declares none (ROLE_ADMIN for an entity of
+   * the administration), none when it declares an empty one, an authenticated user being enough.
+   */
   entityAuthority?: string;
+  /**
+   * The entity declares no writing authority, `entityAuthority` being ROLE_USER, its default: ROLE_USER does not read an
+   * entity that declares the authorities reading it. Not for an entity of the administration, whose ROLE_ADMIN default
+   * reads it.
+   */
+  entityAuthorityFromDefault?: boolean;
+  /** The authorities reading the entity besides the writing ones, separated by commas: none when it declares an empty one. */
   entityReadAuthority?: string;
 
   builtIn?: boolean;
@@ -484,7 +495,8 @@ export const mutateEntity = {
   entityNamePluralizedAndSpinalCased: ({ name }) => kebabCase(pluralize(name, { force: false })),
   entityInstance: ({ name }) => lowerFirst(name),
   entityInstancePlural: ({ entityNamePlural }) => lowerFirst(entityNamePlural),
-  entityAuthority: ({ adminEntity }) => (adminEntity ? 'ROLE_ADMIN' : undefined),
+  entityAuthorityFromDefault: ({ entityAuthority, adminEntity }) => entityAuthority === undefined && !adminEntity,
+  entityAuthority: ({ adminEntity }) => (adminEntity ? 'ROLE_ADMIN' : 'ROLE_USER'),
   entityAlertName: ({ clientRootFolder, skipUiGrouping, entityClass, entityInstance }) =>
     clientRootFolder && !skipUiGrouping ? camelCase(`${clientRootFolder}${entityClass}`) : entityInstance,
 
