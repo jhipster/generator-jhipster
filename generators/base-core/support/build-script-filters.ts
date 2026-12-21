@@ -31,8 +31,11 @@ export type BuildScriptFilter = {
    * For plain data, without circular references.
    */
   objects?: string[];
-  /** Kept objects that are not copied, like the applications of a deployment: their strings are sanitized when read. */
-  lazyObjects?: string[];
+  /**
+   * The objects and the arrays of objects of the data that are data too, like the applications of a deployment: each one is
+   * filtered as the data, by this filter.
+   */
+  dataObjects?: string[];
 };
 
 /** Removes the characters that close a literal or a command of a shell script. */
@@ -54,7 +57,7 @@ export const mergeBuildScriptFilters = (
       ...existing,
       ...filter,
       objects: mergeNames(existing?.objects, filter.objects),
-      lazyObjects: mergeNames(existing?.lazyObjects, filter.lazyObjects),
+      dataObjects: mergeNames(existing?.dataObjects, filter.dataObjects),
     };
   }
   return merged;

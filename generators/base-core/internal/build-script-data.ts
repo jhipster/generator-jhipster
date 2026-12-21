@@ -65,7 +65,7 @@ type BuildScriptDataOptions = {
  * reading one of them fails. The other values, like the booleans, the numbers and the functions, are kept.
  */
 export const createBuildScriptData = <T extends object>(data: T, { filter, allowValue }: BuildScriptDataOptions): T => {
-  const { objects = [], lazyObjects = [] } = filter;
+  const { objects = [], dataObjects = [] } = filter;
   const sanitize = (value: string): string => (allowValue?.test(value) ? value : filter.sanitize(value));
   const copy = (value: unknown): unknown => {
     if (typeof value === 'string') return sanitize(value);
@@ -75,21 +75,7 @@ export const createBuildScriptData = <T extends object>(data: T, { filter, allow
     }
     return value;
   };
-  const proxies = new WeakMap<object, object>();
-  const wrap = (target: object): object => {
-    let proxy = proxies.get(target);
-    if (!proxy) {
-      proxy = new Proxy(target, {
-        get(object, property, receiver) {
-          const value = Reflect.get(object, property, receiver);
-          if (typeof value === 'string') return sanitize(value);
-          return value !== null && typeof value === 'object' ? wrap(value) : value;
-        },
-      });
-      proxies.set(target, proxy);
-    }
-    return proxy;
-  };
+  const filterData = (value: object): object => createBuildScriptData(value, { filter, allowValue });
 
   const filteredData: Record<string, unknown> = {};
   // Every enumerable property, the inherited ones included, as EJS copies its data.
@@ -98,8 +84,8 @@ export const createBuildScriptData = <T extends object>(data: T, { filter, allow
     const value = (data as Record<string, unknown>)[key];
     if (value === null || typeof value !== 'object') {
       filteredData[key] = copy(value);
-    } else if (lazyObjects.includes(key)) {
-      filteredData[key] = wrap(value);
+    } else if (dataObjects.includes(key)) {
+      filteredData[key] = Array.isArray(value) ? value.map(filterData) : filterData(value);
     } else if (objects.includes(key)) {
       filteredData[key] = copy(value);
     }

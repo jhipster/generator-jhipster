@@ -56,7 +56,7 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
       ...features,
       buildScriptFilters: mergeBuildScriptFilters(
         {
-          shell: { files: file => file.endsWith('.sh'), sanitize: sanitizeShellValue, lazyObjects: ['appConfigs'] },
+          shell: { files: file => file.endsWith('.sh'), sanitize: sanitizeShellValue, dataObjects: ['appConfigs'] },
         },
         features?.buildScriptFilters,
       ),

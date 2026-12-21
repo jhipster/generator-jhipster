@@ -87,7 +87,7 @@ describe('generator - base-core - internal - build-script-data', () => {
       const files = (file: string) => file.endsWith('pom.xml');
       const sanitize = (value: string) => value.trim();
       expect(mergeBuildScriptFilters({ pom: { files, sanitize, objects: ['a'] } }, undefined, { pom: { objects: ['b'] } })).toEqual({
-        pom: { files, sanitize, objects: ['a', 'b'], lazyObjects: [] },
+        pom: { files, sanitize, objects: ['a', 'b'], dataObjects: [] },
       });
     });
   });
@@ -98,11 +98,11 @@ describe('generator - base-core - internal - build-script-data', () => {
       const first = (value: string) => value;
       const second = (value: string) => value.trim();
       const filters: BuildScriptFilters = new Map();
-      registerBuildScriptFilters(filters, { pom: { files, sanitize: first, objects: ['a'], lazyObjects: ['c'] } });
-      registerBuildScriptFilters(filters, { pom: { sanitize: second, objects: ['b', 'a'], lazyObjects: ['d'] }, gradle: { files } });
+      registerBuildScriptFilters(filters, { pom: { files, sanitize: first, objects: ['a'], dataObjects: ['c'] } });
+      registerBuildScriptFilters(filters, { pom: { sanitize: second, objects: ['b', 'a'], dataObjects: ['d'] }, gradle: { files } });
       expect(Object.fromEntries(filters)).toEqual({
-        pom: { files, sanitize: second, objects: ['a', 'b'], lazyObjects: ['c', 'd'] },
-        gradle: { files, objects: [], lazyObjects: [] },
+        pom: { files, sanitize: second, objects: ['a', 'b'], dataObjects: ['c', 'd'] },
+        gradle: { files, objects: [], dataObjects: [] },
       });
     });
   });
@@ -112,7 +112,7 @@ describe('generator - base-core - internal - build-script-data', () => {
       files: file => file.endsWith('.gradle'),
       sanitize: value => value.replaceAll(/["'\\$\r\n]/g, ''),
       objects: ['versions'],
-      lazyObjects: ['apps'],
+      dataObjects: ['apps'],
     };
     const filtered = (data: object, options: object = {}) => createBuildScriptData(data, { filter, ...options }) as any;
 
@@ -156,13 +156,12 @@ describe('generator - base-core - internal - build-script-data', () => {
       expect(versions.other).toBe("'1'");
     });
 
-    it('should sanitize the strings read from the lazy objects, without copying nor changing them', () => {
-      const app: any = { name: "a'b", ports: [{ host: '$h' }] };
+    it('should filter the data objects as the data, without changing them', () => {
+      const app: any = { name: "a'b", enabled: true, versions: { core: '$1' }, entities: [{ name: '"' }] };
       app.self = app;
       const data = filtered({ apps: [app] });
-      expect(data.apps.map((item: any) => item.name)).toEqual(['ab']);
-      expect(data.apps[0].self.ports[0].host).toBe('h');
-      expect(data.apps[0].self).toBe(data.apps[0]);
+      expect(data.apps).toEqual([{ name: 'ab', enabled: true, versions: { core: '1' } }]);
+      expect(filtered({ apps: app }).apps).toEqual({ name: 'ab', enabled: true, versions: { core: '1' } });
       expect(app.name).toBe("a'b");
     });
   });
