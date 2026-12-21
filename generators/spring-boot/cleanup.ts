@@ -22,7 +22,7 @@ import { JAVA_DOCKER_DIR } from '../generator-constants.ts';
 import cleanupOauth2 from './cleanup-oauth2.ts';
 
 /**
- * Removes server files that where generated in previous JHipster versions and therefore
+ * Removes server files that were generated in previous JHipster versions and therefore
  * need to be removed.
  */
 export default asWritingTask(async function cleanupTask(this, taskParam) {
