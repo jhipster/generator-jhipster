@@ -37,7 +37,6 @@ const expectedFiles = {
   mspsql: [
     './knative/mspsql-knative/mspsql-service.yml',
     './knative/mspsql-knative/mspsql-postgresql.yml',
-    './knative/mspsql-knative/mspsql-service.yml',
     './knative/mspsql-knative/mspsql-elasticsearch.yml',
   ],
   msmongodb: ['./knative/msmongodb-knative/msmongodb-service.yml', './knative/msmongodb-knative/msmongodb-mongodb.yml'],
@@ -105,12 +104,8 @@ const helmExpectedFiles = {
     './knative/msmariadb-knative/values.yml',
     './knative/msmariadb-knative/templates/_helpers.tpl',
     './knative/msmariadb-knative/templates/msmariadb-service.yml',
-    './knative/msmariadb-knative/templates/msmariadb-service.yml',
   ],
-  kafka: [
-    './knative/samplekafka-knative/templates/samplekafka-service.yml',
-    './knative/samplekafka-knative/templates/samplekafka-service.yml',
-  ],
+  kafka: ['./knative/samplekafka-knative/templates/samplekafka-service.yml'],
   jhgategateway: [
     './knative/jhgate-knative/templates/jhgate-gateway.yml',
     './knative/jhgate-knative/templates/jhgate-destination-rule.yml',
