@@ -21,6 +21,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 
+<%_ if (enableTranslation) { _%>
+import { translate } from 'app/shared/language/translate';
+<%_ } _%>
 import { TranslatorContext } from 'app/shared/language/translator-context';
 import { renderWithStore } from 'app/shared/util/test-utils';
 
@@ -115,12 +118,12 @@ describe('RegisterPage', () => {
     fireEvent.change(container.querySelector('[name="email"]')!, { target: { value: 'new-user' } });
     fireEvent.click(screen.getByRole('button'));
 
-<%_ if (enableTranslation) { _%>
-    await waitFor(() => expect(container.querySelector('[name="email"] ~ .invalid-feedback')?.textContent).toBe('Your email is invalid.'));
-<%_ } else { _%>
-    // Without i18n the message is embedded in the application language.
-    await waitFor(() => expect(container.querySelector('[name="email"].is-invalid')).not.toBeNull());
-<%_ } _%>
+    // Without i18n the message is embedded in the application language, here too.
+    await waitFor(() =>
+      expect(container.querySelector('[name="email"] ~ .invalid-feedback')?.textContent).toBe(
+        translate('global.messages.validate.email.invalid'),
+      ),
+    );
     expect(axiosPost).not.toHaveBeenCalled();
   });
 
@@ -131,16 +134,11 @@ describe('RegisterPage', () => {
     fireEvent.change(container.querySelector('[name="secondPassword"]')!, { target: { value: 'password2' } });
     fireEvent.click(screen.getByRole('button'));
 
-<%_ if (enableTranslation) { _%>
     await waitFor(() =>
       expect(container.querySelector('[name="secondPassword"] ~ .invalid-feedback')?.textContent).toBe(
-        'The password and its confirmation do not match!',
+        translate('global.messages.error.dontmatch'),
       ),
     );
-<%_ } else { _%>
-    // Without i18n the message is embedded in the application language.
-    await waitFor(() => expect(container.querySelector('[name="secondPassword"].is-invalid')).not.toBeNull());
-<%_ } _%>
     expect(axiosPost).not.toHaveBeenCalled();
   });
 });
