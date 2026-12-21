@@ -288,7 +288,7 @@ export function convertAstToFiles(
   runtime: JDLRuntime,
   customizations: JDLConversionCustomizations = {},
 ): JDLFiles {
-  const statements = getStatements<JDLStatement>(ast) ?? [];
+  const statements = getStatements(ast) ?? [];
   const enums = new Map(ast.enums.map(jdlEnum => [jdlEnum.name, jdlEnum]));
   const entities = new Map<string, JSONEntity>();
   const applications: ParsedJDLApplication[] = [];
