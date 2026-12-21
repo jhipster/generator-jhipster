@@ -1159,7 +1159,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         // Add a new parent entity
         <%_ if (!alreadyGeneratedEntities.includes(otherEntityName)) { _%>
         <%- relationship.otherEntity.persistClass %> <%- otherEntityName %> = <%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.create<%- relationship.otherEntityUser ? '' : 'Updated' %>Entity(<%- (databaseTypeSql && otherEntity.anyRelationshipIsRequired) ? entityManagerVariable : '' %>);
-          <%_ if (databaseTypeSql && !reactive) { _%>
+          <%_ if (!reactive) { _%>
         em.persist(<%- otherEntityName %>);
         em.flush();
           <%_ } _%>
@@ -1171,7 +1171,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         // Load the <%- entityInstance %>
         <%- persistClass %> updated<%- persistClass %> = <%- entityInstance %>Repository.findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>())<%- reactive ? '.block()' : '.orElseThrow()' %>;
         assertThat(updated<%- persistClass %>).isNotNull();
-    <%_ if (databaseTypeSql && !reactive) { _%>
+    <%_ if (!reactive) { _%>
         // Disconnect from session so that the updates on updated<%- persistClass %> are not directly saved in db
         em.detach(updated<%- persistClass %>);
     <%_ } _%>
@@ -1452,7 +1452,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         assertThat(<%- entityInstance %>List).hasSize(1);
         <%- persistClass %> test<%- entityClass %> = <%- entityInstance %>List.getFirst();
 
-  <%_ if (reactive && databaseTypeSql) { _%>
+  <%_ if (databaseTypeSql) { _%>
         // Test fails because reactive API returns an empty object instead of null
         // assert<%- persistClass %>AllPropertiesEquals(<%- persistInstance %>, test<%- entityClass %>);
         assert<%- persistClass %>UpdatableFieldsEquals(<%- persistInstance %>, test<%- entityClass %>);
