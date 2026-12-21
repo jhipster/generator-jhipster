@@ -35,6 +35,9 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     const fieldsToTest = fields.filter(field => !field.id && !field.autoGenerate && !field.transient);
     // Fields a request may not set to null. Each is patched to null by the same test.
     const requiredFields = fieldsToTest.filter(field => field.fieldValidate && field.fieldValidationRequired);
+    // A readonly field with an invalid value to send, which the REST API ignores. A longer text may not reach the REST API: a reactive
+    // application reads a body of 256 KB at most by default.
+    const invalidReadOnlyField = !readOnly && updatableEntity ? fields.find(field => field.restAccessReadOnly && field.fieldTypeString && field.fieldValidateRules?.includes('maxlength') && field.fieldValidateRulesMaxlength < 65536) : undefined;
     // Owner side relationships whose related entity has a field that can be observed after a request carrying a
     // nested related object, to check the request does not write into the related entity.
     const noCascadeRelationships = readOnly || primaryKey.ids.length > 1 ? [] : filterTestableRelationships
@@ -181,7 +184,7 @@ import <%- entityAbsolutePackage %>.service.mapper.<%- entityClass %>Mapper;
 import <%- entityAbsolutePackage %>.service.criteria.<%- entityClass %>Criteria;
 <%_ } _%>
 import tools.jackson.databind.ObjectMapper;
-<%_ if ((updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0) { _%>
+<%_ if ((updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0 || invalidReadOnlyField) { _%>
 import tools.jackson.databind.node.ObjectNode;
 <%_ } _%>
 <%_ if (noCascadeRelationships.some(({ relationship }) => relationship.collection)) { _%>
@@ -655,6 +658,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         var returned<%- persistClass %> = <%- entityInstance %>Mapper.toEntity(returned<%- dtoClass %>);
   <%_ } _%>
         assert<%- persistClass %>UpdatableFieldsEquals(returned<%- persistClass %>, getPersisted<%- persistClass %>(returned<%- persistClass %>));
+  <%_ for (const field of fields.filter(field => field.restAccessReadOnly)) { _%>
+        assertThat(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>()).as("the REST API does not write the readonly <%- field.propertyName %>").isNull();
+  <%_ } _%>
   <%_ if (searchEngineElasticsearch) { _%>
     <%_ if (databaseTypeSql && !reactive) { _%>
 
@@ -676,6 +682,69 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         inserted<%- persistClass %> = returned<%- persistClass %>;
     }
 
+  <%_ if (invalidReadOnlyField) { _%>
+    @Test<%- transactionalAnnotation %>
+    void ignoreInvalidReadonlyValue() throws Exception {
+    <%_ if (reactive && databaseTypeSql && primaryKey.typeUUID && !isUsingMapsId) { _%>
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(null);
+    <%_ } _%>
+        // Create the <%- entityClass %> with an invalid value of a readonly field
+        ObjectNode createNode = om.valueToTree(<%- dtoMapstruct ? `${entityInstance}Mapper.toDto(${persistInstance})` : persistInstance %>);
+        createNode.put("<%- invalidReadOnlyField.propertyName %>", "a".repeat(<%- invalidReadOnlyField.fieldValidateRulesMaxlength %> + 1));
+    <%_ if (reactive) { _%>
+        var returned<%- restClass %> = webTestClient.post().uri(ENTITY_API_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(createNode))
+            .exchange()
+            .expectStatus()
+            .isCreated()
+            .expectBody(<%- restClass %>.class)
+            .returnResult()
+            .getResponseBody();
+    <%_ } else { _%>
+        var returned<%- restClass %> = om.readValue(
+            rest<%- entityClass %>MockMvc
+                .perform(
+                  post(ENTITY_API_URL)
+      <%_ if (serverUsesCsrf) { _%>
+                  .with(csrf())
+      <%_ } _%>
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(om.writeValueAsBytes(createNode))
+                )
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(),
+            <%- restClass %>.class
+        );
+    <%_ } _%>
+        inserted<%- persistClass %> = <%- dtoMapstruct ? `${entityInstance}Mapper.toEntity(returned${dtoClass})` : `returned${persistClass}` %>;
+
+        // Update it with the invalid value
+        ObjectNode updateNode = om.valueToTree(returned<%- restClass %>);
+        updateNode.put("<%- invalidReadOnlyField.propertyName %>", "a".repeat(<%- invalidReadOnlyField.fieldValidateRulesMaxlength %> + 1));
+    <%_ if (reactive) { _%>
+        webTestClient.put().uri(ENTITY_API_URL_ID, returned<%- restClass %>.<%- primaryKey.propertySupplierName %>())
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(updateNode))
+            .exchange()
+            .expectStatus()
+            .isOk();
+    <%_ } else { _%>
+        rest<%- entityClass %>MockMvc.perform(put(ENTITY_API_URL_ID, <%- idUriVariablesStart %>returned<%- restClass %>.<%- primaryKey.propertySupplierName %>()<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(om.writeValueAsBytes(updateNode)))
+            .andExpect(status().isOk());
+    <%_ } _%>
+
+    <%_ if (databaseTypeCouchbase) { _%>
+        SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
+    <%_ } _%>
+        assertThat(getPersisted<%- persistClass %>(inserted<%- persistClass %>).<%- invalidReadOnlyField.propertySupplierName %>()).isNull();
+    }
+
+  <%_ } _%>
     @Test<%- transactionalAnnotation %>
     void create<%- entityClass %>WithExistingId() throws Exception {
         // Create the <%- entityClass %> with an existing ID
@@ -2029,6 +2098,12 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
   <%_ } _%>
         assertSameRepositoryCount(databaseSizeBeforeUpdate);
+  <%_ if (fields.some(field => field.restAccessReadOnly)) { _%>
+        // The REST API keeps the stored values of the readonly fields
+    <%_ for (const field of fields.filter(field => field.restAccessReadOnly)) { _%>
+        updated<%- persistClass %>.<%- field.propertyConsumerName %>(DEFAULT_<%- field.fieldNameUnderscored.toUpperCase() %>);
+    <%_ } _%>
+  <%_ } _%>
         assertPersisted<%- persistClass %>ToMatchAllProperties(updated<%- persistClass %>);
 
   <%_ if (searchEngineElasticsearch) { _%>

@@ -38,7 +38,8 @@
     const formRelationships = relationships.filter(relationship => relationship.persistableRelationship);
     const editableId = !primaryKey.autoGenerate && !builtInUserManagement;
     const signalFormsImports = ['FieldTree', 'FormOptions', 'form'];
-    if (fields.some(field => field.id && field.autoGenerate) || fields.some(field => field.readonly)) signalFormsImports.push('readonly');
+    if (fields.some(field => field.id && field.autoGenerate) || fields.some(field => field.clientFormReadOnly === 'readonly')) signalFormsImports.push('readonly');
+    if (fields.some(field => field.clientFormReadOnly === 'disabled')) signalFormsImports.push('disabled');
     if (editableId) signalFormsImports.push('readonly');
     if (fields.some(field => field.fieldValidationEmail)) signalFormsImports.push('email');
     if (fields.some(field => field.fieldValidationMax)) signalFormsImports.push('max');
@@ -161,8 +162,8 @@ export class <%- entityAngularName %>FormService {
         readonly(path.<%- fieldName %>);
   <%_ } else if (field.id && editableId) { _%>
         readonly(path.<%- fieldName %>, { when: () => editing() });
-  <%_ } else if (field.readonly) { _%>
-        readonly(path.<%- fieldName %>);
+  <%_ } else if (field.clientFormReadOnly) { _%>
+        <%- field.clientFormReadOnly %>(path.<%- fieldName %>);
   <%_ } _%>
   <%_ if (field.clientFormRequired) { _%>
         required(path.<%- fieldName %>);

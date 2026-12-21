@@ -23,8 +23,9 @@
 <%_ const optionalBooleanFields = fields.filter(field => field.clientFormOptionalBoolean && !field.transient); _%>
 <%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.fieldTsDefaultValue); _%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
-<%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one.
-    const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
+<%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one. Not a read only
+    // one: the form does not validate it.
+    const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.clientFormReadOnly && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
     const minBytes = field => field.fieldValidationMinBytes ? Math.trunc(field.fieldValidateRulesMinbytes) : 0;
     const acceptedSize = field => Math.max(1, minBytes(field));
     const rejectedSizes = sizedFileFields.flatMap(field => [
@@ -193,6 +194,17 @@ describe('<%- entityAngularName %> Form Service', () => {
 
   <%_ for (const { fieldName } of primaryKey.fields) { _%>
         expect(form.<%- fieldName %>().readonly()).toBe(true);
+  <%_ } _%>
+      });
+<%_ } _%>
+<%_ const readOnlyFields = fields.filter(field => field.clientFormReadOnly); _%>
+<%_ if (readOnlyFields.length > 0) { _%>
+
+      it('should keep the readonly fields from being changed', () => {
+        const form = TestBed.runInInjectionContext(() => service.create<%- entityAngularName %>Form(signal(service.create<%- entityAngularName %>FormModel())<%- editableId ? ', signal(false)' : '' %>));
+
+  <%_ for (const field of readOnlyFields) { _%>
+        expect(form.<%- field.fieldName %>().<%- field.clientFormReadOnly %>()).toBe(true);
   <%_ } _%>
       });
 <%_ } _%>

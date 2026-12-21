@@ -34,6 +34,29 @@ describe('mutation object test', () => {
   }
 });
 
+describe('how the form keeps a readonly field from being changed', () => {
+  const formReadOnly = (field: Record<string, unknown>) =>
+    entityData.mutatePreparedField.clientFormReadOnly({ readonly: true, htmlInputType: 'text', ...field } as any);
+
+  it('is none for a field that is not readonly, or for the id', () => {
+    expect(formReadOnly({ readonly: false })).toBeUndefined();
+    expect(formReadOnly({ id: true })).toBeUndefined();
+  });
+
+  it('is readonly for an input of text, a number, a date or a time', () => {
+    for (const htmlInputType of ['text', 'number', 'date', 'datetime-local', 'time']) {
+      expect(formReadOnly({ htmlInputType })).toBe('readonly');
+    }
+  });
+
+  it('is disabled for a checkbox, a select or a file, which ignore readonly', () => {
+    for (const htmlInputType of ['checkbox', 'select', 'hidden']) {
+      expect(formReadOnly({ htmlInputType })).toBe('disabled');
+    }
+    expect(formReadOnly({ clientConstantsAsValues: true })).toBe('disabled');
+  });
+});
+
 describe('a Boolean the form does not require', () => {
   const optional = (field: Record<string, unknown>) =>
     entityData.mutateField.clientFormOptionalBoolean({ fieldTypeBoolean: true, fieldValidationRequired: false, ...field } as any);
