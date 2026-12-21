@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 
-import { databaseTypes } from '../../../lib/jhipster/index.ts';
+import { databaseTypes, searchEngineTypes } from '../../../lib/jhipster/index.ts';
 import { lowerFirst, pluralize, upperFirst } from '../../../lib/utils/string-utils.ts';
 import type { ValidationResult } from '../../base-core/api.d.ts';
 import { pluralOf } from '../internal/property-names.ts';
@@ -32,6 +32,7 @@ import { stringifyApplicationData } from './debug.ts';
 import { findEntityInEntities } from './entity.ts';
 
 const { NO: NO_DATABASE, SQL, NEO4J, MONGODB, COUCHBASE } = databaseTypes;
+const { ELASTICSEARCH } = searchEngineTypes;
 
 /**
  * The version from which a back reference without a name is named after its relationship, see `backReferenceName`.
@@ -94,6 +95,13 @@ const RELATIONSHIPS_STORED_IN_PLURAL: Record<string, string[]> = {
   [MONGODB]: ['many-to-many'],
 };
 
+/** Returns the double-plural name older JHipster versions produced when it differs from `pluralOf`. */
+const legacyPluralName = (relationshipName: string): string | undefined => {
+  const relationshipFieldName = lowerFirst(relationshipName);
+  const legacyName = pluralize(relationshipFieldName, { force: true });
+  return legacyName !== pluralOf(relationshipFieldName) ? legacyName : undefined;
+};
+
 /**
  * Up to 10.0.0-beta.0 a collection named in the plural had a second plural ending, `jobses` for `jobs`. Saves that name as the
  * `columnName` option of each such relationship of an application written by such a version, so a document database
@@ -115,10 +123,48 @@ export const saveLegacyColumnNames = (
     ) {
       continue;
     }
-    const relationshipFieldName = lowerFirst(relationship.relationshipName);
-    const legacyName = pluralize(relationshipFieldName, { force: true });
-    if (legacyName !== pluralOf(relationshipFieldName)) {
+    const legacyName = legacyPluralName(relationship.relationshipName);
+    if (legacyName) {
       relationship.options = { ...relationship.options, columnName: legacyName };
+      saved = true;
+    }
+  }
+  return saved;
+};
+
+/**
+ * Up to 10.0.0-beta.0 a collection named in the plural had a second plural ending, `jobses` for `jobs`. Saves that name as the
+ * `elasticsearchFieldName` option of each indexed collection relationship of an Elasticsearch-backed entity written by such a
+ * version, so existing Elasticsearch indexes remain readable. Only the relationships `generated` tells are saved, the ones the
+ * older version generated. Returns whether it saved any.
+ */
+export const saveLegacyElasticsearchFieldNames = (
+  relationships: BaseApplicationRelationship[],
+  searchEngine: string | boolean | undefined,
+  generated: (relationship: BaseApplicationRelationship) => boolean = () => true,
+  { reactive = false }: { reactive?: boolean } = {},
+): boolean => {
+  if (searchEngine !== ELASTICSEARCH) {
+    return false;
+  }
+  let saved = false;
+  for (const relationship of relationships) {
+    const isCollection = relationship.relationshipType === 'many-to-many' || relationship.relationshipType === 'one-to-many';
+    const isIndexed =
+      reactive ||
+      (relationship.ownerSide ?? (relationship.relationshipType === 'many-to-many' && relationship.relationshipSide === 'left'));
+    if (
+      !isCollection ||
+      !isIndexed ||
+      relationship.options?.elasticsearchFieldName !== undefined ||
+      (relationship as { elasticsearchFieldName?: string }).elasticsearchFieldName !== undefined ||
+      !generated(relationship)
+    ) {
+      continue;
+    }
+    const legacyName = legacyPluralName(relationship.relationshipName);
+    if (legacyName) {
+      relationship.options = { ...relationship.options, elasticsearchFieldName: legacyName };
       saved = true;
     }
   }
