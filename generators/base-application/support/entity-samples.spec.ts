@@ -250,11 +250,41 @@ describe('generator - base-application - support - generateEntitySamples', () =>
       fieldValidateRules: ['maxlength'],
       fieldValidateRulesMaxlength: 4,
     });
-    const pattern = new RegExp(ID_PATH_SEGMENT_PATTERN);
     const values = samples([field], 10).map(({ code }) => String(code));
-    expect(values.filter(value => !pattern.test(value) || value.length > 4)).toEqual([]);
-    // Drawn from the default pattern, not cut from the longer ids.
-    expect(values.some(value => /[^a-z0-9]/.test(value))).toBe(true);
+    expect(values).toHaveLength(10);
+    // Cut from a UUID: no ids that differ by case only, none starting with `#` nor equal to `null`, which the database
+    // loader does not load.
+    expect(values.filter(value => !/^[0-9a-f]{4}$/.test(value))).toEqual([]);
+  });
+
+  it('should draw enough distinct one-character ids for a batch', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      columnName: 'code',
+      id: true,
+      autoGenerate: false,
+      fieldValidateRules: ['maxlength'],
+      fieldValidateRulesMaxlength: 1,
+    });
+    const values = samples([field], 30).map(({ code }) => String(code));
+    expect(values).toHaveLength(30);
+    expect(values.filter(value => !/^[0-9a-z]$/.test(value))).toEqual([]);
+  });
+
+  it('should draw an id of a long min length within it', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      columnName: 'code',
+      id: true,
+      autoGenerate: false,
+      fieldValidateRules: ['minlength'],
+      fieldValidateRulesMinlength: 40,
+    });
+    const values = samples([field], 10).map(({ code }) => String(code));
+    expect(values).toHaveLength(10);
+    expect(values.filter(value => !/^[0-9a-f-]{36}X{4}$/.test(value))).toEqual([]);
   });
 
   it('should take a value of the type of a field whose faker template gives a text of another type', () => {

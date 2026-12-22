@@ -18,9 +18,29 @@
 -%>
 import { describe, expect, it } from 'vitest';
 
-import { formatDate } from './date-utils';
+import { convertDateTimeFromServer, convertDateTimeToServer, formatDate } from './date-utils';
 
 describe('date-utils', () => {
+  describe('convertDateTimeFromServer', () => {
+    it('should format a date of the server as the local date and time of an input', () => {
+      expect(convertDateTimeFromServer(new Date(2026, 0, 2, 3, 4, 5).toISOString())).toBe('2026-01-02T03:04');
+    });
+
+    it('should give null without a date', () => {
+      expect([null, undefined, ''].map(date => convertDateTimeFromServer(date))).toEqual([null, null, null]);
+    });
+  });
+
+  describe('convertDateTimeToServer', () => {
+    it('should convert a local date and time to the ISO date of the server', () => {
+      expect(convertDateTimeToServer('2026-01-02T03:04')).toBe(new Date(2026, 0, 2, 3, 4).toISOString());
+    });
+
+    it('should give null without a date', () => {
+      expect([undefined, ''].map(date => convertDateTimeToServer(date))).toEqual([null, null]);
+    });
+  });
+
   describe('formatDate', () => {
     it('should format a date with the format given', () => {
       expect(formatDate('2026-01-02T03:04:00', 'YYYY-MM-DD HH:mm')).toBe('2026-01-02 03:04');

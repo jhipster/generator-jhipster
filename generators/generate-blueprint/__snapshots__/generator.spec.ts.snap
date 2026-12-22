@@ -367,6 +367,21 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
   "generators/base-application/generators/database-fake-data/templates/template-file-base-application:database-fake-data.ejs": {
     "stateCleared": "modified",
   },
+  "generators/base-application/generators/migration/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/migration/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/migration/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/migration/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/migration/templates/template-file-base-application:migration.ejs": {
+    "stateCleared": "modified",
+  },
   "generators/base-application/index.ts": {
     "stateCleared": "modified",
   },

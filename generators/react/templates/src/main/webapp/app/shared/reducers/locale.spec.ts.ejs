@@ -16,12 +16,16 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+<%_ const otherLanguage = languages.find(language => language !== nativeLanguage); _%>
+import { beforeEach, describe, expect, it, <%- otherLanguage ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import locale, { <%- microfrontend ? 'addTranslationSourcePrefix, ' : '' %>loaded, <%- microfrontend ? 'registerTranslations, ' : '' %>setLocale, updateLocale } from 'app/shared/reducers/locale';
 
 vi.mock('../../../i18n/<%- nativeLanguage %>/<%- nativeLanguage %>.js', () => ({ default: { key: 'value'<%- applicationTypeMicroservice ? ", global: { title: 'Microfrontend' }" : '' %> } }));
+<%_ if (otherLanguage) { _%>
+vi.mock('../../../i18n/<%- otherLanguage %>/<%- otherLanguage %>.js', () => ({ default: { key: 'other value' } }));
+<%_ } _%>
 
 const defaultLocale = '<%- nativeLanguage %>';
 const dispatch = vi.fn();
@@ -114,6 +118,21 @@ describe('Locale reducer tests', () => {
         expect(dispatch).toHaveBeenCalledWith(updateLocale(defaultLocale));
         expect(setLocale.fulfilled.match(result)).toBe(true);
       });
+<%_ if (otherLanguage) { _%>
+
+      it('registers the translations of another locale', async () => {
+        const translations = { ...TranslatorContext.context.translations };
+        onTestFinished(() => {
+          TranslatorContext.context.translations = translations;
+        });
+        const getState = vi.fn(() => ({ locale: { loadedKeys: [defaultLocale] } }));
+        const result = await setLocale('<%- otherLanguage %>')(dispatch, getState, extra);
+        expect(TranslatorContext.context.translations['<%- otherLanguage %>']).toEqual({ key: 'other value' });
+        expect(dispatch).toHaveBeenCalledWith(loaded({ keys: ['<%- otherLanguage %>'] }));
+        expect(dispatch).toHaveBeenCalledWith(updateLocale('<%- otherLanguage %>'));
+        expect(result.payload).toBe('<%- otherLanguage %>');
+      });
+<%_ } _%>
     });
   });
 <%_ if (microfrontend) { _%>

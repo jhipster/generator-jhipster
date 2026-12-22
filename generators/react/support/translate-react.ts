@@ -38,6 +38,9 @@ const TRANSLATE_IMPORT = [TRANSLATE_IMPORT_1, TRANSLATE_IMPORT_2].join('|');
 const TRANSLATE_FUNCTION = /translate\(\s*'(?<key>[^']+)'(?:,\s*(?<interpolate>\{(?:[^}'"]|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")*\}))?\s*\)/g
   .source;
 
+// The text of a translation in a TypeScript file, like the message a reducer keeps, shown as text and not as html.
+const TRANSLATE_TEXT = /__jhiTransformTranslate__\(\s*'(?<key>[^']+)'\s*\)/g.source;
+
 const CONTENT_TYPE_ATTRIBUTE = String.raw`contentKey=(?:"(?<key>[^\"]+)"|\{[^\}]+\})\s*`;
 const INTERPOLATE_ATTRIBUTE = String.raw`interpolate=\{(?<interpolate>\{[^\}]+\})\}\s*`;
 const COMPONENT_ATTRIBUTE = String.raw`component="(?<component>[^\"]+)"\s*`;
@@ -120,6 +123,14 @@ const replaceTranslationKeysWithText = (
  */
 export const createTranslationReplacer = (getWebappTranslation: GetWebappTranslationCallback) =>
   function replaceReactTranslations(body: string, filePath: string) {
+    if (filePath.endsWith('.ts')) {
+      // The tags of a translation are for the html it is shown as with translations enabled.
+      const getTranslationText: GetWebappTranslationCallback = (key, data) =>
+        getWebappTranslation(key, data)
+          .replaceAll(/<[^>]+>/g, '')
+          .trim();
+      body = replaceTranslationKeysWithText(getTranslationText, body, TRANSLATE_TEXT, { literal: '"' });
+    }
     if (filePath.endsWith('.tsx')) {
       body = body.replace(new RegExp(TRANSLATE_IMPORT, 'g'), '');
       // A translation in braces is the value of a jsx attribute, the other ones are strings of TypeScript.
@@ -136,7 +147,7 @@ export const createTranslationReplacer = (getWebappTranslation: GetWebappTransla
     return body;
   };
 
-const minimatch = new Minimatch('**/*.tsx', { dot: true });
+const minimatch = new Minimatch('**/*.{ts,tsx}', { dot: true });
 export const isTranslatedReactFile = (file: MemFsEditorFile) => minimatch.match(file.path);
 
 const translateReactFilesTransform = (getWebappTranslation: GetWebappTranslationCallback) => {

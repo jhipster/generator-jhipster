@@ -21,6 +21,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 
+<%_ if (enableTranslation) { _%>
+import { translate } from 'app/shared/language/translate';
+<%_ } _%>
 import { TranslatorContext } from 'app/shared/language/translator-context';
 import { renderWithStore } from 'app/shared/util/test-utils';
 
@@ -43,6 +46,8 @@ describe('RegisterPage', () => {
     axiosPost.mockReset();
     TranslatorContext.registerTranslations('en', {
       'entity.validation.maxbytes': 'This field cannot be more than {{ max }} bytes.',
+      'global.messages.error.dontmatch': 'The password and its confirmation do not match!',
+      'global.messages.validate.email.invalid': 'Your email is invalid.',
       'global.messages.validate.newpassword.minlength': 'Your password is required to be at least {{ min }} characters.',
     });
     TranslatorContext.setLocale('en');
@@ -103,6 +108,37 @@ describe('RegisterPage', () => {
     // Without i18n the message is embedded in the application language; it still carries the byte limit.
     await waitFor(() => expect(container.textContent).toContain('<%- userPasswordMaxBytes %>'));
 <%_ } _%>
+    expect(axiosPost).not.toHaveBeenCalled();
+  });
+
+  it('should reject an invalid email', async () => {
+    const { container } = renderRegister();
+
+    fillRegisterForm(container, 'password1');
+    fireEvent.change(container.querySelector('[name="email"]')!, { target: { value: 'new-user' } });
+    fireEvent.click(screen.getByRole('button'));
+
+    // Without i18n the message is embedded in the application language, here too.
+    await waitFor(() =>
+      expect(container.querySelector('[name="email"] ~ .invalid-feedback')?.textContent).toBe(
+        translate('global.messages.validate.email.invalid'),
+      ),
+    );
+    expect(axiosPost).not.toHaveBeenCalled();
+  });
+
+  it('should reject a confirmation different from the password', async () => {
+    const { container } = renderRegister();
+
+    fillRegisterForm(container, 'password1');
+    fireEvent.change(container.querySelector('[name="secondPassword"]')!, { target: { value: 'password2' } });
+    fireEvent.click(screen.getByRole('button'));
+
+    await waitFor(() =>
+      expect(container.querySelector('[name="secondPassword"] ~ .invalid-feedback')?.textContent).toBe(
+        translate('global.messages.error.dontmatch'),
+      ),
+    );
     expect(axiosPost).not.toHaveBeenCalled();
   });
 });

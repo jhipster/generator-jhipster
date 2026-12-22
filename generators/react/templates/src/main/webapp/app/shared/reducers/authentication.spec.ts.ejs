@@ -248,6 +248,23 @@ describe('Authentication reducer tests', () => {
       expect(axios.get).toHaveBeenCalledWith('api/account');
     });
 <%_ } _%>
+<%_ if (authenticationTypeSession) { _%>
+
+    it('posts the encoded credentials and fetches the session on login', async () => {
+      axios.post = vi.fn().mockResolvedValue({});
+      axios.get = vi.fn().mockResolvedValue({ data: { activated: true } });
+      const sessionStore = configureStore({ reducer: { authentication } });
+
+      sessionStore.dispatch(login({ username: 'user@localhost', password: 'p&ss word=1' }));
+
+      await vi.waitFor(() => expect(sessionStore.getState().authentication.isAuthenticated).toBe(true));
+      expect(axios.post).toHaveBeenCalledWith('api/authentication', 'username=user%40localhost&password=p%26ss%20word%3D1<%- authenticationUsesRememberMe ? '&remember-me=false' : '' %>&submit=Login', {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      });
+      expect(axios.get).toHaveBeenCalledWith('api/account');
+      expect(sessionStore.getState().authentication).toMatchObject({ loginSuccess: true, loginError: false });
+    });
+<%_ } _%>
 
 <%_ if (enableTranslation) { _%>
     it('sets the language of the account on getSession', async () => {
@@ -274,6 +291,20 @@ describe('Authentication reducer tests', () => {
       sessionStore.dispatch(getSession());
 
       await vi.waitFor(() => expect(sessionStore.getState().locale.currentLocale).toBe('<%- nativeLanguage %>'));
+    });
+
+    it('keeps the language on getSession when the one of the account is not supported', async () => {
+      axios.get = vi.fn().mockResolvedValue({ data: { activated: true, langKey: 'zz' } });
+      const sessionStore = configureStore({
+        reducer: { authentication, locale, types: (state: string[] = [], action) => [...state, action.type] },
+        preloadedState: { locale: { ...locale(undefined, { type: '' }), currentLocale: '<%- nativeLanguage %>', loadedKeys: ['<%- nativeLanguage %>'] } },
+      });
+
+      sessionStore.dispatch(getSession());
+
+      await vi.waitFor(() => expect(sessionStore.getState().authentication.account).toEqual({ activated: true, langKey: 'zz' }));
+      expect(sessionStore.getState().types.filter(type => type.startsWith('locale/'))).toEqual([]);
+      expect(sessionStore.getState().locale).toMatchObject({ currentLocale: '<%- nativeLanguage %>', loadedKeys: ['<%- nativeLanguage %>'] });
     });
 
 <%_ } _%>

@@ -21,13 +21,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { Control } from '../base/types.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { withContentTypeFields } from '../base-application/internal/content-type-fields.ts';
+import { hasLegacyBackReferenceNames, saveLegacyBackReferenceNames } from '../base-application/internal/legacy-names.ts';
 import { PRIORITY_NAMES } from '../base-application/priorities.ts';
-import {
-  hasLegacyBackReferenceNames,
-  loadEntitiesAnnotations,
-  loadEntitiesOtherSide,
-  saveLegacyBackReferenceNames,
-} from '../base-application/support/index.ts';
+import { loadEntitiesAnnotations, loadEntitiesOtherSide } from '../base-application/support/index.ts';
 import type { TaskTypes as ApplicationTaskTypes } from '../base-application/tasks.ts';
 import type { TaskParamWithApplication } from '../base-simple-application/tasks.ts';
 import { relationshipEquals, relationshipNeedsForeignKeyRecreationOnly } from '../liquibase/support/index.ts';

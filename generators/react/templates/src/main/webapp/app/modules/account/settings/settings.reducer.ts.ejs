@@ -83,7 +83,7 @@ export const SettingsSlice = createSlice({
 <%_ if (enableTranslation) { _%>
         state.successMessage = 'settings.messages.success';
 <%_ } else { _%>
-        state.successMessage = 'Settings saved!';
+        state.successMessage = __jhiTransformTranslate__('settings.messages.success');
 <%_ } _%>
       });
   },

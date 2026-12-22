@@ -1,0 +1,30 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+
+import { render } from '@testing-library/react';
+
+import { Brand } from './header-components';
+
+describe('Brand', () => {
+  const renderVersion = (version: string) => {
+    vi.stubGlobal('VERSION', version);
+    const { container } = render(
+      <MemoryRouter>
+        <Brand />
+      </MemoryRouter>,
+    );
+    return container.querySelector('.navbar-version')?.textContent;
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('should prefix the version with v', () => {
+    expect(renderVersion('1.2.3')).toBe('v1.2.3');
+  });
+
+  it('should keep a version that starts with v, in any case', () => {
+    expect([renderVersion('v1.2.3'), renderVersion('V1.2.3')]).toEqual(['v1.2.3', 'V1.2.3']);
+  });
+});

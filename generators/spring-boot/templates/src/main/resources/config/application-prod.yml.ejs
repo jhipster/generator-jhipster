@@ -87,6 +87,9 @@ spring:
     pool:
       metrics-enabled: true
     uri: bolt://localhost:7687
+    authentication:
+      username: neo4j
+      password: password
 <%_ } _%>
 <%_ if (serviceDiscoveryEureka) { _%>
   cloud:

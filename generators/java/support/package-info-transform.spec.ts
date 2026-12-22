@@ -17,10 +17,40 @@
  * limitations under the License.
  */
 import { describe, expect, it } from 'expect-node';
+import { join, relative, sep } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
-import { matchMainJavaFiles } from './package-info-transform.ts';
+import type { MemFsEditorFile } from 'mem-fs-editor';
+
+import packageInfoTransform, { matchMainJavaFiles } from './package-info-transform.ts';
+
+const javaRoot = join(sep, 'non-existing', 'app', 'src', 'main', 'java');
+const javaFile = (path: string) => ({ path: join(javaRoot, path), contents: Buffer.from('') }) as unknown as MemFsEditorFile;
 
 describe('generator - java - package-info transform', () => {
+  describe('packageInfoTransform', () => {
+    it('should write the package-info.java of each package after one that has it', async () => {
+      const files = [
+        javaFile('com/example/first/package-info.java'),
+        javaFile('com/example/first/First.java'),
+        javaFile('com/example/second/Second.java'),
+      ];
+      const output: string[] = [];
+      await pipeline(Readable.from(files), packageInfoTransform({ javaRoots: [javaRoot] }), async source => {
+        for await (const file of source) {
+          output.push(relative(javaRoot, (file as MemFsEditorFile).path).replaceAll(sep, '/'));
+        }
+      });
+      expect(output.toSorted()).toEqual([
+        'com/example/first/First.java',
+        'com/example/first/package-info.java',
+        'com/example/second/Second.java',
+        'com/example/second/package-info.java',
+      ]);
+    });
+  });
+
   describe('matchMainJavaFiles', () => {
     const mainJavaFiles = matchMainJavaFiles('src/main/java/');
 

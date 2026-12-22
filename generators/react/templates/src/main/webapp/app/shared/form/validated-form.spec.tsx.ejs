@@ -246,6 +246,14 @@ describe('ValidatedBlobField', () => {
     expect(await submittedValues(onSubmit)).toEqual({ document: undefined, documentContentType: undefined });
   });
 
+  it('should not offer to clear the blob of a disabled field', () => {
+    renderBlob({ disabled: true }, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
+
+    expect(screen.getByText('text/plain, 5 bytes')).toBeTruthy();
+    expect(screen.queryByText('x', { exact: false, selector: 'strong' })).toBeNull();
+    expect((screen.getByLabelText('Document') as HTMLInputElement).disabled).toBe(true);
+  });
+
   it('should clear the blob when no file is chosen', async () => {
     const { onSubmit } = renderBlob({}, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
 

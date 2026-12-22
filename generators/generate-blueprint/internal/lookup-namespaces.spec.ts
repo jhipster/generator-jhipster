@@ -34,6 +34,7 @@ describe('lookupGeneratorsNamespaces', () => {
   "base-application:database-bootstrap",
   "base-application:database-changelogs",
   "base-application:database-fake-data",
+  "base-application:migration",
   "base-core",
   "base-entity-changes",
   "base-simple-application",

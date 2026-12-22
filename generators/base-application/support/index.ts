@@ -33,6 +33,7 @@ export {
 } from './entity-samples.ts';
 export * from './faker.ts';
 export * from './field-utils.ts';
+export * from './field-validations.ts';
 export { default as prepareEntity } from './prepare-entity.ts';
 export * from './prepare-entity.ts';
 export * from './prepare-field.ts';

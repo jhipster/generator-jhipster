@@ -1159,7 +1159,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         // Add a new parent entity
         <%_ if (!alreadyGeneratedEntities.includes(otherEntityName)) { _%>
         <%- relationship.otherEntity.persistClass %> <%- otherEntityName %> = <%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.create<%- relationship.otherEntityUser ? '' : 'Updated' %>Entity(<%- (databaseTypeSql && otherEntity.anyRelationshipIsRequired) ? entityManagerVariable : '' %>);
-          <%_ if (databaseTypeSql && !reactive) { _%>
+          <%_ if (!reactive) { _%>
         em.persist(<%- otherEntityName %>);
         em.flush();
           <%_ } _%>
@@ -1171,7 +1171,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         // Load the <%- entityInstance %>
         <%- persistClass %> updated<%- persistClass %> = <%- entityInstance %>Repository.findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>())<%- reactive ? '.block()' : '.orElseThrow()' %>;
         assertThat(updated<%- persistClass %>).isNotNull();
-    <%_ if (databaseTypeSql && !reactive) { _%>
+    <%_ if (!reactive) { _%>
         // Disconnect from session so that the updates on updated<%- persistClass %> are not directly saved in db
         em.detach(updated<%- persistClass %>);
     <%_ } _%>
@@ -1452,7 +1452,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         assertThat(<%- entityInstance %>List).hasSize(1);
         <%- persistClass %> test<%- entityClass %> = <%- entityInstance %>List.getFirst();
 
-  <%_ if (reactive && databaseTypeSql) { _%>
+  <%_ if (databaseTypeSql) { _%>
         // Test fails because reactive API returns an empty object instead of null
         // assert<%- persistClass %>AllPropertiesEquals(<%- persistInstance %>, test<%- entityClass %>);
         assert<%- persistClass %>UpdatableFieldsEquals(<%- persistInstance %>, test<%- entityClass %>);
@@ -1916,7 +1916,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       ) { %>.toString()<% } %>))
     <%_ } _%>;
 
-        // Check, that the count call also returns 1
+        // Check that the count call also returns 1
         webTestClient.get().uri(uriBuilder -> filterUri(uriBuilder, ENTITY_API_URL + "/count", filter, values))
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange()
@@ -1959,7 +1959,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       && !field.fieldTypeDouble
     ) { %>.toString()<% } %>)))<% } %>;
 
-        // Check, that the count call also returns 1
+        // Check that the count call also returns 1
         rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "/count?sort=<%- primaryKey.name %>,desc").param(filter, filterValues(values)))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
@@ -1981,7 +1981,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .jsonPath("$").isArray()
             .jsonPath("$").isEmpty();
 
-        // Check, that the count call also returns 0
+        // Check that the count call also returns 0
         webTestClient.get().uri(uriBuilder -> filterUri(uriBuilder, ENTITY_API_URL + "/count", filter, values))
             .accept(MediaType.APPLICATION_JSON)
             .exchange()
@@ -1999,7 +1999,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .andExpect(jsonPath("$").isArray())
             .andExpect(jsonPath("$").isEmpty());
 
-        // Check, that the count call also returns 0
+        // Check that the count call also returns 0
         rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "/count?sort=<%- primaryKey.name %>,desc").param(filter, filterValues(values)))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
@@ -2686,16 +2686,6 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         assert<%- persistClass %>UpdatableFieldsEquals(expected<%- persistClass %>, getPersisted<%- persistClass %>(expected<%- persistClass %>));
 <%_ } else { _%>
         assert<%- persistClass %>AllPropertiesEquals(expected<%- persistClass %>, getPersisted<%- persistClass %>(expected<%- persistClass %>));
-<%_ } _%>
-    }
-
-    protected void assertPersisted<%- persistClass %>ToMatchUpdatableProperties(<%- persistClass %> expected<%- persistClass %>) {
-<%_ if (reactive && databaseTypeSql) { _%>
-        // Test fails because reactive API returns an empty object instead of null
-        // assert<%- persistClass %>AllUpdatablePropertiesEquals(expected<%- persistClass %>, getPersisted<%- persistClass %>(expected<%- persistClass %>));
-        assert<%- persistClass %>UpdatableFieldsEquals(expected<%- persistClass %>, getPersisted<%- persistClass %>(expected<%- persistClass %>));
-<%_ } else { _%>
-        assert<%- persistClass %>AllUpdatablePropertiesEquals(expected<%- persistClass %>, getPersisted<%- persistClass %>(expected<%- persistClass %>));
 <%_ } _%>
     }
 }

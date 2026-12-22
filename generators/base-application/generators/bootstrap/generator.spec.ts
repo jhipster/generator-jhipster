@@ -80,118 +80,81 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
-  describe('with an entity written by an older version', () => {
+  describe('with an entity of an older version, run alone like by the workspaces generators', () => {
     before(async () => {
       await helpers
         .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, incrementalChangelog: true, fields: [] } as any,
-        ])
-        // The older version of the application is read from the .yo-rc.json file of the disk.
-        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.5.0' } } })
-        .commitFiles()
+        .withJHipsterConfig({ skipUserManagement: true }, [{ name: 'Foo', changelogDate: '20200101000100', fields: [] } as any])
         .withSkipWritingPriorities();
     });
 
-    it('should store the incrementalChangelog flag as the incrementalChangelogDate', () => {
-      result.assertJsonFileContent('.jhipster/Foo.json', { annotations: { incrementalChangelogDate: '20200101000100' } });
-      result.assertNoFileContent('.jhipster/Foo.json', '"changelogDate"');
-      result.assertNoFileContent('.jhipster/Foo.json', '"incrementalChangelog"');
+    it('should read its changelog date', () => {
+      expect(result.entities!.Foo.changelogDate).toBe('20200101000100');
+    });
+
+    it('should not write the changelog date in the annotations, the migration generator moves it', () => {
+      const { annotations } = result.fs.readJSON(join(result.cwd, '.jhipster/Foo.json')) as { annotations?: Record<string, string> };
+      expect(annotations?.changelogDate).toBeUndefined();
     });
   });
 
-  describe('with entities of an older version', () => {
-    before(async () => {
-      await helpers
+  describe('with a field whose validations no value can satisfy', () => {
+    const runWithField = (field: Record<string, unknown>, config: Record<string, unknown> = {}) =>
+      helpers
         .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
-          { name: 'Bar', annotations: { changelogDate: '20200101000200', entityAuthority: 'ROLE_EDITOR' }, fields: [] } as any,
-          // An entity file written by hand, or by a much older version: its options out of the annotations, and no date.
-          { name: 'Baz', entityAuthority: 'ROLE_EDITOR', fields: [] } as any,
-          // The date is saved by the same task, after the authority.
-          { name: 'Qux', fields: [] } as any,
+        .withJHipsterConfig({ skipUserManagement: true, ...config }, [
+          { name: 'Foo', fields: [{ fieldName: 'bar', fieldType: 'String', ...field }] } as any,
         ])
-        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.5.0' } } })
-        .commitFiles()
+        // The specs skip the checks by default.
+        .withOptions({ skipChecks: false })
         .withSkipWritingPriorities();
+    const reversed = { fieldValidateRules: ['minlength', 'maxlength'], fieldValidateRulesMinlength: 2, fieldValidateRulesMaxlength: 1 };
+    const malformed = { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '[a-z+' };
+
+    it('should refuse a minimum greater than its maximum', async () => {
+      await expect(runWithField(reversed)).rejects.toThrow(
+        "The minlength (2) of the field 'bar' of the entity 'Foo' is greater than its maxlength (1): no value is valid.",
+      );
     });
 
-    it('should keep an entity declaring no authority for an authenticated user only', () => {
-      result.assertJsonFileContent('.jhipster/Foo.json', { annotations: { changelogDate: '20200101000100', entityAuthority: '' } });
+    it('should refuse a pattern that does not compile', async () => {
+      await expect(runWithField(malformed)).rejects.toThrow(
+        "The pattern of the field 'bar' of the entity 'Foo' does not compile as a JavaScript regular expression",
+      );
     });
 
-    it('should keep the authority an entity declares', () => {
-      result.assertJsonFileContent('.jhipster/Bar.json', { annotations: { entityAuthority: 'ROLE_EDITOR' } });
+    it('should accept a pattern that does not compile when the application has no client', async () => {
+      await expect(runWithField(malformed, { skipClient: true })).resolves.toBeDefined();
+      await expect(runWithField(malformed, { clientFramework: 'no' })).resolves.toBeDefined();
     });
 
-    it('should keep the authority an entity declares out of its annotations', () => {
-      result.assertJsonFileContent('.jhipster/Baz.json', { entityAuthority: 'ROLE_EDITOR' });
-      result.assertNoFileContent('.jhipster/Baz.json', '"entityAuthority": ""');
+    it('should accept a pattern that compiles in the form the angular and vue clients take', async () => {
+      const doubled = { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: String.raw`\\(` };
+      await expect(runWithField(doubled, { clientFramework: 'angular' })).resolves.toBeDefined();
+      await expect(runWithField(doubled, { clientFramework: 'vue' })).resolves.toBeDefined();
+      await expect(runWithField(doubled, { clientFramework: 'react' })).rejects.toThrow('does not compile');
     });
 
-    it('should save the empty authority with the date the entity gets', () => {
-      const { annotations } = result.fs.readJSON(join(result.cwd, '.jhipster/Qux.json')) as { annotations: Record<string, unknown> };
-      expect(annotations).toEqual({ entityAuthority: '', changelogDate: expect.any(String) });
+    it('should accept them when the consistency checks are skipped', async () => {
+      await expect(runWithField(reversed).withOptions({ skipConsistencyChecks: true })).resolves.toBeDefined();
     });
   });
 
-  describe('with an administration entity of an older version and an entity added in this run', () => {
-    before(async () => {
-      const written = [
-        { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [], relationships: [] },
-        // The jdl stores its options as annotations.
-        { name: 'Bar', annotations: { changelogDate: '20200101000200', adminEntity: true }, fields: [], relationships: [] },
-        { name: 'Baz', adminEntity: true, annotations: { changelogDate: '20200101000300' }, fields: [], relationships: [] },
-      ];
-      await helpers
-        .runJHipster(generator)
-        // Qux is added in this run, like by a jdl import: it has no entity file on the disk.
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          { name: 'Qux', annotations: { changelogDate: '20200101000400' }, fields: [] } as any,
-        ])
-        .doInDir(cwd => {
-          writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.5.0' } }));
-          mkdirSync(join(cwd, '.jhipster'), { recursive: true });
-          for (const entity of written) {
-            writeFileSync(join(cwd, `.jhipster/${entity.name}.json`), JSON.stringify(entity));
-          }
-        })
-        .withSkipWritingPriorities();
-    });
-
-    it('should keep an entity of the older version for an authenticated user only', () => {
-      expect(result.entities!.Foo).toMatchObject({ entityAuthority: '' });
-    });
-
-    it('should keep ROLE_ADMIN for the administration entities, also the ones of the annotations', () => {
-      expect(result.entities!.Bar).toMatchObject({ entityAuthority: 'ROLE_ADMIN' });
-      expect(result.entities!.Baz).toMatchObject({ entityAuthority: 'ROLE_ADMIN' });
-    });
-
-    it('should give ROLE_USER to the entity added in this run', () => {
-      expect(result.entities!.Qux).toMatchObject({ entityAuthority: 'ROLE_USER' });
-    });
-  });
-
-  describe('with an entity of 10.0.0-beta.0, a version main shares with the prerelease', () => {
-    before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          { name: 'Foo', annotations: { changelogDate: '20200101000100' }, fields: [] } as any,
-        ])
-        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '10.0.0-beta.0' } } })
-        .commitFiles()
-        .withSkipWritingPriorities();
-    });
-
-    it('should not migrate an entity declaring no authority', () => {
-      result.assertNoFileContent('.jhipster/Foo.json', 'entityAuthority');
-    });
-
-    it('should prepare the ROLE_USER default', () => {
-      expect(result.entities!.Foo).toMatchObject({ entityAuthority: 'ROLE_USER' });
+  describe('with an entity of an older version with a changelog date and an incremental one', () => {
+    it('should refuse the entity, as it does once the migration generator moved its date', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipUserManagement: true }, [
+            {
+              name: 'Foo',
+              changelogDate: '20200101000100',
+              annotations: { incrementalChangelogDate: '20200101000200' },
+              fields: [],
+            } as any,
+          ])
+          .withSkipWritingPriorities(),
+      ).rejects.toThrow('Entity Foo cannot have both changelogDate and incrementalChangelogDate.');
     });
   });
 
@@ -262,7 +225,7 @@ describe(`generator - ${generator}`, () => {
     }
   });
 
-  describe('with relationships written by an older version', () => {
+  describe('with relationships written by an older version, run alone like by the workspaces generators', () => {
     const publisher = {
       relationshipName: 'publisher',
       otherEntityName: 'member',
@@ -297,163 +260,8 @@ describe(`generator - ${generator}`, () => {
         .withSkipWritingPriorities();
     });
 
-    it('should save the back reference name the older version derived for the relationships it generated', () => {
-      const { relationships } = result.fs.readJSON(join(result.cwd, '.jhipster/Order.json')) as { relationships: any[] };
-      expect(relationships.map(({ relationshipName, options }) => ({ relationshipName, options }))).toEqual([
-        { relationshipName: 'publisher', options: { backReferenceName: 'order' } },
-        { relationshipName: 'owner', options: undefined },
-        { relationshipName: 'recipient', options: undefined },
-      ]);
-    });
-  });
-
-  for (const { databaseType, jhipsterVersion, jhipsterMigrations, expected } of [
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0', expected: { jobs: 'jobses' } },
-    { databaseType: 'couchbase', jhipsterVersion: '9.5.0', expected: { jobs: 'jobses', classes: 'classeses' } },
-    { databaseType: 'sql', jhipsterVersion: '9.5.0', expected: {} },
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.1', expected: {} },
-    // Checkouts from before the change of the plural names, and with it.
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+unreleased', expected: { jobs: 'jobses' } },
-    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+unreleased', jhipsterMigrations: ['plural-names'], expected: {} },
-  ] as {
-    databaseType: 'mongodb' | 'couchbase' | 'sql';
-    jhipsterVersion: string;
-    jhipsterMigrations?: string[];
-    expected: Record<string, string>;
-  }[]) {
-    describe(`with collections of a ${databaseType} application written by ${jhipsterVersion}${jhipsterMigrations ? ` with ${jhipsterMigrations}` : ''}`, () => {
-      const relationship = { otherEntityName: 'member', otherEntityRelationshipName: 'order', relationshipSide: 'left' };
-      const jobs = { ...relationship, relationshipName: 'jobs', relationshipType: 'many-to-many' };
-      const generated = [
-        jobs,
-        { ...relationship, relationshipName: 'tag', otherEntityRelationshipName: 'taggedOrder', relationshipType: 'many-to-many' },
-        { ...relationship, relationshipName: 'classes', otherEntityRelationshipName: 'classOrder', relationshipType: 'one-to-many' },
-        { ...relationship, relationshipName: 'settings', otherEntityRelationshipName: 'settingOrder', relationshipType: 'many-to-one' },
-      ];
-      before(async () => {
-        await helpers
-          .runJHipster(generator)
-          .withJHipsterConfig({ skipUserManagement: true, databaseType }, [
-            {
-              name: 'Order',
-              annotations: { changelogDate: '20200101000100' },
-              fields: [],
-              // parents is added in this run, like by a jdl import: it is not in the entity file on the disk.
-              relationships: [...generated, { ...jobs, relationshipName: 'parents', otherEntityRelationshipName: 'parentOrder' }],
-            } as any,
-            {
-              name: 'Member',
-              annotations: { changelogDate: '20200101000200' },
-              fields: [],
-              relationships: [
-                ['order', 'jobs', 'many-to-many'],
-                ['taggedOrder', 'tag', 'many-to-many'],
-                ['classOrder', 'classes', 'many-to-one'],
-                ['settingOrder', 'settings', 'one-to-many'],
-                ['parentOrder', 'parents', 'many-to-many'],
-              ].map(([relationshipName, otherEntityRelationshipName, relationshipType]) => ({
-                relationshipName,
-                otherEntityName: 'order',
-                otherEntityRelationshipName,
-                relationshipType,
-                relationshipSide: 'right',
-              })),
-            } as any,
-          ])
-          .doInDir(cwd => {
-            writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion, jhipsterMigrations } }));
-            mkdirSync(join(cwd, '.jhipster'), { recursive: true });
-            writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: generated }));
-          })
-          .withSkipWritingPriorities();
-      });
-
-      it('should save the fields of the documents it stored with another plural name', () => {
-        const { relationships } = result.fs.readJSON(join(result.cwd, '.jhipster/Order.json')) as { relationships: any[] };
-        const saved = relationships.filter(({ options }) => options).map(({ relationshipName, options }) => [relationshipName, options]);
-        expect(saved).toEqual(Object.entries(expected).map(([name, columnName]) => [name, { columnName }]));
-      });
-    });
-  }
-
-  describe('with relationships of an application a development build generated with derived names', () => {
-    const publisher = {
-      relationshipName: 'publisher',
-      otherEntityName: 'member',
-      relationshipType: 'one-to-one',
-      relationshipSide: 'left',
-    };
-    before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          { name: 'Order', annotations: { changelogDate: '20200101000100' }, fields: [], relationships: [publisher] } as any,
-          { name: 'Member', annotations: { changelogDate: '20200101000200' }, fields: [] } as any,
-        ])
-        .doInDir(cwd => {
-          // A build of main writes a snapshot of the next version.
-          writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion: '9.5.1-snapshot' } }));
-          mkdirSync(join(cwd, '.jhipster'), { recursive: true });
-          writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: [publisher] }));
-        })
-        .withSkipWritingPriorities();
-    });
-
-    it('should save no back reference name', () => {
+    it('should save no back reference name, the migration generator saves them', () => {
       result.assertNoFileContent('.jhipster/Order.json', 'backReferenceName');
-    });
-  });
-
-  describe('with relationships of a new application', () => {
-    before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          {
-            name: 'Order',
-            annotations: { changelogDate: '20200101000100' },
-            fields: [],
-            relationships: [
-              { relationshipName: 'publisher', otherEntityName: 'member', relationshipType: 'one-to-one', relationshipSide: 'left' },
-              { relationshipName: 'owner', otherEntityName: 'member', relationshipType: 'many-to-one', relationshipSide: 'left' },
-            ],
-          } as any,
-          { name: 'Member', annotations: { changelogDate: '20200101000200' }, fields: [] } as any,
-        ])
-        .withSkipWritingPriorities();
-    });
-
-    it('should save no back reference name', () => {
-      result.assertNoFileContent('.jhipster/Order.json', 'backReferenceName');
-    });
-  });
-
-  describe('with an entity with blob fields stored as byte[]', () => {
-    before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ skipUserManagement: true }, [
-          {
-            name: 'Foo',
-            fields: [
-              { fieldName: 'attachment', fieldType: 'byte[]', fieldTypeBlobContent: 'any' },
-              { fieldName: 'picture', fieldType: 'byte[]', fieldTypeBlobContent: 'image' },
-              { fieldName: 'description', fieldType: 'byte[]', fieldTypeBlobContent: 'text' },
-            ],
-          } as any,
-        ])
-        .withSkipWritingPriorities();
-    });
-
-    it('should store every blob field with its blob type', () => {
-      result.assertJsonFileContent('.jhipster/Foo.json', {
-        fields: [
-          { fieldName: 'attachment', fieldType: 'AnyBlob' },
-          { fieldName: 'picture', fieldType: 'ImageBlob' },
-          { fieldName: 'description', fieldType: 'TextBlob' },
-        ],
-      });
-      result.assertNoFileContent('.jhipster/Foo.json', 'fieldTypeBlobContent');
     });
   });
 

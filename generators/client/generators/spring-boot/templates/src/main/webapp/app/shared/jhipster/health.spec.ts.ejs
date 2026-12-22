@@ -58,6 +58,17 @@ describe('health', () => {
 
       expect(check.label.text).toBe('custom');
     });
+
+    it('should keep a status without a text', () => {
+      // The texts of the statuses, in the language of the application.
+      const statusTexts: Record<string, string> = __jhiTransformTranslateStringify__('health.status');
+      const checks = toHealthChecks({ status: 'DOWN', components: { ping: { status: 'UP' }, custom: { status: 'DEGRADED' } } });
+
+      expect(checks.map(({ status, healthy }) => [status.text, healthy])).toEqual([
+        [statusTexts.UP, true],
+        ['DEGRADED', false],
+      ]);
+    });
 <%_ } _%>
 
     it('should tell a status other than UP as not healthy', () => {

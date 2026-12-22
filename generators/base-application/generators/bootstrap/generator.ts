@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
 
 import { passthrough } from '@yeoman/transform';
 import chalk from 'chalk';
@@ -34,7 +33,7 @@ import { mutateRelationship, mutateRelationshipWithEntity } from '../../entity.t
 import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
 import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
-import { convertFieldBlobType, getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
+import { getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
 import {
   createAuthorityEntity,
   createUserEntity,
@@ -45,9 +44,9 @@ import {
   ENUMS_CUSTOM_OBJECT,
   addEntitiesOtherRelationships,
   addFakerToEntity,
+  checkFieldValidations,
   derivedPrimaryKeyProperties,
   hasCyclicRequiredRelationship,
-  hasLegacyBackReferenceNames,
   isRequiredRelationship,
   loadEntitiesAnnotations,
   loadEntitiesOtherSide,
@@ -57,8 +56,6 @@ import {
   prepareEntityPrimaryKeyForTemplates,
   preparePostEntityCommonDerivedProperties,
   prepareRelationship,
-  saveLegacyBackReferenceNames,
-  saveLegacyColumnNames,
   stringifyApplicationData,
 } from '../../support/index.ts';
 import type { EntityToLoad } from '../../tasks.ts';
@@ -151,73 +148,17 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
 
   get configuringEachEntity() {
     return this.asConfiguringEachEntityTaskGroup({
-      configureEntity({ application, control, entityName, entityStorage, entityConfig }) {
+      configureEntity({ application, entityName, entityStorage, entityConfig }) {
         entityStorage.defaults({ fields: [], relationships: [], annotations: {} });
 
-        // Saved once: saving writes the file, which gives the storage a new store, the fields left would be converted in the old one.
-        const blobFields = entityConfig.fields!.filter(field => field.fieldType === 'byte[]');
-        if (blobFields.length > 0) {
-          blobFields.forEach(field => convertFieldBlobType(field));
-          entityStorage.save();
-        }
-
-        if (entityConfig.changelogDate) {
-          entityConfig.annotations!.changelogDate = entityConfig.changelogDate;
-          delete entityConfig.changelogDate;
-        }
-        // Up to the 10.0.0-beta.0 prerelease, an entity declaring no authority required an authenticated user only, which an
-        // empty authority keeps: ROLE_USER is the default of the entities created since. The built-in entities keep theirs.
-        // Only the versions before 10.0.0-beta.0 are migrated, as main generates that version too, with ROLE_USER, until the
-        // next release: the entities of the prerelease get ROLE_USER. An entity added in this run, like by a jdl import, is in
-        // memory only: the older version did not generate it.
-        if (
-          control.isJhipsterVersionLessThan('10.0.0-beta.0') &&
-          !['User', 'UserManagement', 'Authority'].includes(entityName) &&
-          existsSync(this.getEntityConfigPath(entityName)) &&
-          !(entityConfig as { adminEntity?: boolean }).adminEntity &&
-          !entityConfig.annotations!.adminEntity &&
-          (entityConfig as { entityAuthority?: string }).entityAuthority === undefined &&
-          entityConfig.annotations!.entityAuthority === undefined
-        ) {
-          entityConfig.annotations = { ...entityConfig.annotations, entityAuthority: '' };
-        }
-        // Older versions stored the creation of an entity in incremental mode as a flag.
-        if (control.isJhipsterVersionLessThan('9.5.1') && 'incrementalChangelog' in entityConfig) {
-          const { incrementalChangelog } = entityConfig as { incrementalChangelog?: boolean };
-          delete (entityConfig as { incrementalChangelog?: boolean }).incrementalChangelog;
-          const { changelogDate, ...otherAnnotations } = entityConfig.annotations!;
-          if (incrementalChangelog && changelogDate && !otherAnnotations.incrementalChangelogDate) {
-            entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
-          }
-        }
-        const namedByOlderPlural = control.isMigrationPending('plural-names', '10.0.0-beta.1');
-        if (namedByOlderPlural || hasLegacyBackReferenceNames(control)) {
-          // The relationships of the entity file on the disk, the ones the older version generated: a jdl imported in this run
-          // writes its relationships in memory only.
-          const entityConfigPath = this.getEntityConfigPath(entityName);
-          const generatedRelationships: { relationshipName: string; otherEntityName: string }[] =
-            existsSync(entityConfigPath) ? (JSON.parse(readFileSync(entityConfigPath, 'utf-8')).relationships ?? []) : [];
-          const isGenerated = (relationship: { relationshipName: string; otherEntityName: string }) =>
-            generatedRelationships.some(
-              generated =>
-                generated.relationshipName === relationship.relationshipName && generated.otherEntityName === relationship.otherEntityName,
-            );
-          const databaseType = (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType;
-          // Older versions named the back reference of a relationship without a name after the entity, kept for the existing fields and columns.
-          const savedBackReferenceNames =
-            hasLegacyBackReferenceNames(control) &&
-            saveLegacyBackReferenceNames({ name: entityName, relationships: entityConfig.relationships }, databaseType, isGenerated);
-          // Older versions stored a collection named in the plural with another plural ending, kept for the existing documents.
-          const savedColumnNames = namedByOlderPlural && saveLegacyColumnNames(entityConfig.relationships!, databaseType, isGenerated);
-          if (savedBackReferenceNames || savedColumnNames) {
-            entityStorage.save();
-          }
-        }
         const annotations = entityConfig.annotations!;
-        if (annotations.changelogDate && annotations.incrementalChangelogDate) {
+        // An entity file of an older version the migration generator did not migrate, read by another generator: its date is
+        // read when the entity is loaded, and the file is left as it is.
+        const { changelogDate: legacyChangelogDate } = entityConfig as { changelogDate?: string };
+        if ((annotations.changelogDate || legacyChangelogDate) && annotations.incrementalChangelogDate) {
           throw new Error(`Entity ${entityName} cannot have both changelogDate and incrementalChangelogDate.`);
         }
-        if (!annotations.changelogDate && !annotations.incrementalChangelogDate) {
+        if (!annotations.changelogDate && !annotations.incrementalChangelogDate && !legacyChangelogDate) {
           if (
             (entityName === 'UserManagement' && application.generateUserManagement) ||
             (entityName === 'User' && application.generateBuiltInUserEntity) ||
@@ -342,6 +283,14 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         const entities = entitiesToLoad.map(({ entityBootstrap }) => entityBootstrap);
         loadEntitiesAnnotations(entities);
         this.validateResult(loadEntitiesOtherSide(entities, { application }));
+        const { skipClient, clientFramework } = this.jhipsterConfigWithDefaults as { skipClient?: boolean; clientFramework?: string };
+        this.validateResult(
+          checkFieldValidations(entities, {
+            patternCompiledByClient: !skipClient && clientFramework !== 'no',
+            clientUnescapesBackslashes: clientFramework === 'angular' || clientFramework === 'vue',
+          }),
+          { throwOnError: !this.skipConsistencyChecks },
+        );
 
         for (const entity of entities) {
           for (const field of entity.fields) {
