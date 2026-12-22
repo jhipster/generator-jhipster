@@ -50,8 +50,9 @@
     // An id the user gives is a field of the form too.
     const refusedField = formInputFields[0] ?? (readOnly ? undefined : fields.find(field => field.id && !field.autoGenerate && !field.hidden && !field.readonly && !field.transient));
     const translatorContext = validatedForm || (enableTranslation && refusedField);
+    const validationMessages = validatedForm || (enableTranslation && refusedField?.clientFormRequired);
 _%>
-import { afterEach, <%- validatedForm ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, <%- validationMessages ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (translatorContext) { _%>
   <%_ if (enableTranslation && refusedField?.clientFormRequired) { _%>
 import { translate } from 'app/shared/language/translate';
@@ -196,7 +197,7 @@ describe('<%- entityReactName %> screens', () => {
 <%_ } _%>
   });
 
-<%_ if (validatedForm) { _%>
+<%_ if (validationMessages) { _%>
   beforeAll(() => {
     // The message of a validation is the one that tells it failed.
     TranslatorContext.registerTranslations('en', {});
