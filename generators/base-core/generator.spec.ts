@@ -168,14 +168,14 @@ describe('generator - base-core', () => {
   });
 
   describe('rendering a build script', () => {
-    const runBuildScriptGenerator = (writing: (this: any) => any, features?: object) =>
+    const runBuildScriptGenerator = (writing: (this: any) => any, features?: object, destinationRoot = '.') =>
       helpers
         .run('dummy')
         .withGenerators([
           [
             class extends Base {
               constructor(args: any, options: any) {
-                super(args, options, features);
+                super(args, { ...options, destinationRoot: join(process.cwd(), destinationRoot) }, features);
               }
 
               async [Base.WRITING]() {
@@ -240,6 +240,28 @@ describe('generator - base-core', () => {
       });
     });
 
+    describe('with a destination root other than the current folder', () => {
+      for (const [title, files] of [
+        ['templates', { templates: ['list.sh'] }],
+        ['blocks', { blocks: [{ templates: ['list.sh'] }] }],
+      ] as const) {
+        it(`should give the path from the destination root to the filters with ${title}`, async () => {
+          await runBuildScriptGenerator(
+            async function (this: any) {
+              await this.writeFiles({
+                ...files,
+                context: { apps: [{ name: 'b$(id)' }] },
+                rootTemplatesPath: join(process.cwd(), 'templates'),
+              });
+            },
+            { buildScriptFilters: { shell: { files: (file: string) => file === 'list.sh', objects: ['apps'] } } },
+            'app',
+          );
+          expect(runResult.memFs.get(join(runResult.cwd, 'app/list.sh')).contents?.toString()).toBe('echo "bid"');
+        });
+      }
+    });
+
     describe('with writeFile', () => {
       const writeFile = (options?: object) =>
         function (this: any) {
@@ -257,26 +279,33 @@ describe('generator - base-core', () => {
       });
 
       describe('outside the destination root', () => {
-        const writeOutside = (options?: object) =>
-          function (this: any) {
-            const template = this.destinationPath('templates/run.sh.ejs');
-            this.destinationRoot(this.destinationPath('app'));
-            this.writeFile(template, '../run.sh', { name: 'a"; id; "' }, options);
-          };
+        const runOutside = (options?: object) =>
+          runBuildScriptGenerator(
+            function (this: any) {
+              this.writeFile(join(process.cwd(), 'templates/run.sh.ejs'), '../run.sh', { name: 'a"; id; "' }, options);
+            },
+            { buildScriptFilters: { shell: { files: (file: string) => file.endsWith('.sh'), sanitize: () => 'filtered' } } },
+            'app',
+          );
         const writtenOutside = () => runResult.memFs.get(join(runResult.cwd, 'run.sh')).contents?.toString();
 
-        it('should filter a build script allowed there', async () => {
-          await runBuildScriptGenerator(writeOutside({ allowOutsideRoot: true }));
-          expect(writtenOutside()).toBe('echo "a id "');
+        it('should filter a build script with the filters of the destination root', async () => {
+          await runOutside({ allowOutsideRoot: true });
+          expect(writtenOutside()).toBe('echo "filtered"');
         });
 
-        it('should write a build script allowed there and opted out', async () => {
-          await runBuildScriptGenerator(writeOutside({ allowOutsideRoot: true, buildScript: false }));
+        it('should filter a build script with the filter it names', async () => {
+          await runOutside({ allowOutsideRoot: true, buildScript: 'shell' });
+          expect(writtenOutside()).toBe('echo "filtered"');
+        });
+
+        it('should not filter a build script opted out', async () => {
+          await runOutside({ allowOutsideRoot: true, buildScript: false });
           expect(writtenOutside()).toBe('echo "a"; id; ""');
         });
 
         it('should refuse it without the option', async () => {
-          await expect(runBuildScriptGenerator(writeOutside())).rejects.toThrow('outside the destination root');
+          await expect(runOutside()).rejects.toThrow('outside the destination root');
         });
       });
     });

@@ -22,7 +22,7 @@
  * of the data sanitized, so a value cannot close a literal, an element or a command, and only the objects the filter keeps.
  */
 export type BuildScriptFilter = {
-  /** Whether a file is of the filter, by its path relative to the project, with `/` as separator. */
+  /** Whether a file is of the filter, by its path relative to the destination root, with `/` as separator. */
   files: (file: string) => boolean;
   /** The string a template gets for a string of the data, like without the characters that close a literal. */
   sanitize: (value: string) => string;

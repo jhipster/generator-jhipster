@@ -1093,14 +1093,7 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
     const templateData = data === undefined ? (this as any) : { ...templateUtilities, ...(data as object) };
     try {
       // Without data the generator is the data: it is not filtered, a template of a build script takes its data.
-      const renderData =
-        data === undefined ? templateData : (
-          this.filterBuildScriptData(
-            this.destinationPath(destination, { allowOutsideRoot: copyOptions.allowOutsideRoot }),
-            templateData,
-            buildScript,
-          )
-        );
+      const renderData = data === undefined ? templateData : this.filterBuildScriptData(destination, templateData, buildScript);
       return this.renderTemplate(source, destination, renderData, {
         noGlob: true,
         ...copyOptions,
@@ -1116,12 +1109,15 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
    * a literal of the build script and append code to it.
    * The filter is the one `buildScript` names, else the one registered for the destination, like the one of a `pom.xml`;
    * `false` renders the file with the data as it is.
+   * The filters, named or not, are the ones of the destination root, a workspace has other ones for each of its applications,
+   * and get the path of the file relative to it: a file outside of it is filtered too.
    */
   private filterBuildScriptData<DataType extends object>(destinationFile: string, data: DataType, buildScript?: string | false): DataType {
     if (buildScript === false) {
       return data;
     }
-    const filter = findBuildScriptFilter(this.#buildScriptFilters, relative(this.destinationRoot(), destinationFile), buildScript);
+    const file = relative(this.destinationRoot(), resolve(this.destinationRoot(), destinationFile));
+    const filter = findBuildScriptFilter(this.#buildScriptFilters, file, buildScript);
     if (!filter) {
       return data;
     }
