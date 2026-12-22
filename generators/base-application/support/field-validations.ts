@@ -34,10 +34,11 @@ const BOUNDS = [
  * Checks the validations of the fields that no value can satisfy: a minimum greater than its maximum, and a pattern that
  * does not compile.
  * A pattern is checked as JavaScript compiles it, as the client does: the syntax particular to Java, like a possessive
- * quantifier, is refused too. Without a client the backend is the only one to compile it, so it is told as a warning.
+ * quantifier, is refused too. Without a client the backend is the only one to compile it, so it is told as a warning: an
+ * application without a client, and a field or an entity the client skips.
  */
 export const checkFieldValidations = (
-  entities: Pick<BaseApplicationEntity, 'name' | 'fields'>[],
+  entities: (Pick<BaseApplicationEntity, 'name' | 'fields'> & { skipClient?: boolean })[],
   { patternCompiledByClient = true }: { patternCompiledByClient?: boolean } = {},
 ): ValidationResult => {
   const result: { warning: string[]; error: string[] } = { warning: [], error: [] };
@@ -57,7 +58,7 @@ export const checkFieldValidations = (
         try {
           new RegExp(pattern);
         } catch (error) {
-          result[patternCompiledByClient ? 'error' : 'warning'].push(
+          result[patternCompiledByClient && !entity.skipClient && !field.skipClient ? 'error' : 'warning'].push(
             `The pattern of ${fieldId} does not compile as a JavaScript regular expression: ${(error as Error).message}`,
           );
         }

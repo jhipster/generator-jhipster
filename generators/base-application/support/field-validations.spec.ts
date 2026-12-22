@@ -71,6 +71,31 @@ describe('generator - base-application - support - field-validations', () => {
       ]);
     });
 
+    it('should tell a pattern that does not compile as a warning when the client skips the field', () => {
+      const result = checkFieldValidations(
+        entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: 'a*+', skipClient: true }),
+      );
+      expect(result.error).toEqual([]);
+      expect(result.warning).toHaveLength(1);
+    });
+
+    it('should tell a pattern that does not compile as a warning when the client skips the entity', () => {
+      const [entity] = entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: 'a*+' });
+      const result = checkFieldValidations([{ ...entity, skipClient: true }]);
+      expect(result.error).toEqual([]);
+      expect(result.warning).toHaveLength(1);
+    });
+
+    it('should refuse the reversed bounds of a field the client skips', () => {
+      const entities = entityWith({
+        fieldValidateRules: ['min', 'max'],
+        fieldValidateRulesMin: 2,
+        fieldValidateRulesMax: 1,
+        skipClient: true,
+      });
+      expect(checkFieldValidations(entities).error).toHaveLength(1);
+    });
+
     it('should accept a pattern that compiles', () => {
       const entities = entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[a-z]+$' });
       expect(checkFieldValidations(entities)).toEqual({ warning: [], error: [] });
