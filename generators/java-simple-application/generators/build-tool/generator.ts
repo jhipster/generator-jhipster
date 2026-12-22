@@ -184,7 +184,7 @@ export default class BuildToolGenerator extends JavaApplicationGenerator {
           optionsOrDefinition: JavaNeedleOptions | ConditionalJavaDefinition,
           ...definitions: ConditionalJavaDefinition[]
         ) => {
-          let options: JavaNeedleOptions | undefined = undefined;
+          let options: JavaNeedleOptions | undefined;
           if ('gradleFile' in optionsOrDefinition || 'gradleVersionCatalogFile' in optionsOrDefinition) {
             options = optionsOrDefinition;
           } else {
