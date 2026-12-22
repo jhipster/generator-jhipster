@@ -125,6 +125,7 @@ export default defineConfig(
     rules: {
       'import-x/extensions': ['error', 'ignorePackages', { checkTypeImports: true, fix: true }],
       'import-x/newline-after-import': 'error',
+      'import-x/first': 'error',
       'import-x/namespace': 'off',
       'import-x/no-named-as-default-member': 'off',
     },
