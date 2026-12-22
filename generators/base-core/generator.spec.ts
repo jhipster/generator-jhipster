@@ -18,6 +18,7 @@
  */
 
 import { before, beforeEach, describe, exnode, expect, it } from 'expect-node';
+import { join } from 'node:path';
 
 import { createJHipsterLogger, finalizeMutations, mutateData } from '../../lib/utils/index.ts';
 
@@ -253,6 +254,30 @@ describe('generator - base-core', () => {
       it('should not filter a build script opted out', async () => {
         await runBuildScriptGenerator(writeFile({ buildScript: false }));
         expect(written('run.sh')).toBe('echo "a"; id; ""');
+      });
+
+      describe('outside the destination root', () => {
+        const writeOutside = (options?: object) =>
+          function (this: any) {
+            const template = this.destinationPath('templates/run.sh.ejs');
+            this.destinationRoot(this.destinationPath('app'));
+            this.writeFile(template, '../run.sh', { name: 'a"; id; "' }, options);
+          };
+        const writtenOutside = () => runResult.memFs.get(join(runResult.cwd, 'run.sh')).contents?.toString();
+
+        it('should filter a build script allowed there', async () => {
+          await runBuildScriptGenerator(writeOutside({ allowOutsideRoot: true }));
+          expect(writtenOutside()).toBe('echo "a id "');
+        });
+
+        it('should write a build script allowed there and opted out', async () => {
+          await runBuildScriptGenerator(writeOutside({ allowOutsideRoot: true, buildScript: false }));
+          expect(writtenOutside()).toBe('echo "a"; id; ""');
+        });
+
+        it('should refuse it without the option', async () => {
+          await expect(runBuildScriptGenerator(writeOutside())).rejects.toThrow('outside the destination root');
+        });
       });
     });
   });

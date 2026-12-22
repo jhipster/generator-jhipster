@@ -1094,7 +1094,13 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
     try {
       // Without data the generator is the data: it is not filtered, a template of a build script takes its data.
       const renderData =
-        data === undefined ? templateData : this.filterBuildScriptData(this.destinationPath(destination), templateData, buildScript);
+        data === undefined ? templateData : (
+          this.filterBuildScriptData(
+            this.destinationPath(destination, { allowOutsideRoot: copyOptions.allowOutsideRoot }),
+            templateData,
+            buildScript,
+          )
+        );
       return this.renderTemplate(source, destination, renderData, {
         noGlob: true,
         ...copyOptions,
