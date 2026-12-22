@@ -56,20 +56,18 @@ public class InitialSetupMigration {
     @RollbackExecution
     public void rollback() {}
 
-    private Authority createAuthority(String authority) {
-        Authority adminAuthority = new Authority();
-        adminAuthority.setName(authority);
-        return adminAuthority;
+    private Authority createAuthority(String name) {
+        Authority authority = new Authority();
+        authority.setName(name);
+        return authority;
     }
 
     private Authority createAdminAuthority() {
-        Authority adminAuthority = createAuthority(AuthoritiesConstants.ADMIN);
-        return adminAuthority;
+        return createAuthority(AuthoritiesConstants.ADMIN);
     }
 
     private Authority createUserAuthority() {
-        Authority userAuthority = createAuthority(AuthoritiesConstants.USER);
-        return userAuthority;
+        return createAuthority(AuthoritiesConstants.USER);
     }
 <%_ if (generateUserManagement) { _%>
 
