@@ -16,14 +16,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { isDeepStrictEqual } from 'node:util';
+
 import type { MergeFormat } from '@yeoman/format-editor';
 import isPlainObject from 'lodash-es/isPlainObject.js';
-import { Document, type Node, type ParsedNode, isMap, isScalar, isSeq, parse, parseDocument } from 'yaml';
+import { Document, type ParsedNode, type Scalar, isMap, isScalar, isSeq, parse, parseDocument } from 'yaml';
+
+/** A value written in the line of its key, not in a block of its own. */
+const isInlineScalar = (node: ParsedNode | null | undefined): node is Scalar.Parsed =>
+  isScalar(node) && !node.anchor && !node.tag && node.type !== 'BLOCK_FOLDED' && node.type !== 'BLOCK_LITERAL';
 
 type TextEdit = { start: number; end: number; text: string; indent: number };
-
-/** What the text edits don't cover, like a flow collection: the content is written again from its document. */
-class UnsupportedYamlEditError extends Error {}
 
 const stringifyYaml = (value: unknown): string => new Document(value).toString({ lineWidth: 0 });
 
@@ -50,10 +53,10 @@ const mergeIntoDocument = (document: Document, path: (string | number)[], value:
  * The edits of the text of a yaml content which merge a value into it. A yaml document written again loses where its
  * comments were, as it keeps them by the node they follow or precede: the comment after a key without a value would go
  * into its block, and the one at the end of the line of a key would go to the next line.
+ *
+ * What has no edit, like a flow collection to merge into, is left as it is: the caller checks the data of the result.
  */
 const getMergeEdits = (content: string, value: Record<string | number, unknown>): TextEdit[] => {
-  const document = parseDocument(content);
-  if (document.errors.length > 0) throw new UnsupportedYamlEditError();
   const edits: TextEdit[] = [];
   const lineEnding = content.includes('\r\n') ? '\r\n' : '\n';
   const columnOf = (offset: number): number => offset - (content.lastIndexOf('\n', offset - 1) + 1);
@@ -78,10 +81,8 @@ const getMergeEdits = (content: string, value: Record<string | number, unknown>)
     edits.push({ start, end: start, indent, text: start === content.length && !content.endsWith('\n') ? `${lineEnding}${block}` : block });
   };
   const mergeIntoNode = (node: ParsedNode | null, merged: unknown): void => {
-    if (isMap(node) && isPlainObject(merged)) {
-      const [firstPair] = node.items;
-      if (node.flow || !firstPair) throw new UnsupportedYamlEditError();
-      const indent = columnOf(firstPair.key.range[0]);
+    if (isMap(node) && !node.flow && node.items.length > 0 && isPlainObject(merged)) {
+      const indent = columnOf(node.items[0].key.range[0]);
       const added: Record<string, unknown> = {};
       for (const [key, child] of Object.entries(merged as Record<string, unknown>)) {
         if (child === undefined) continue;
@@ -89,29 +90,24 @@ const getMergeEdits = (content: string, value: Record<string | number, unknown>)
         const current = pair?.value;
         if (!pair) {
           added[key] = child;
-        } else if ((isMap(current) && isPlainObject(child)) || isSeq(current)) {
+        } else if (isMap(current) || isSeq(current)) {
           mergeIntoNode(current, child);
-        } else if (current && isScalar(current) && !current.anchor && !current.tag && !isPlainObject(child) && !Array.isArray(child)) {
+        } else if (isInlineScalar(current) && !isPlainObject(child) && !Array.isArray(child)) {
           const text = stringifyYaml(child).trimEnd();
-          if (text.includes('\n')) throw new UnsupportedYamlEditError();
+          if (text.includes('\n')) continue;
           const [start, end] = current.range;
-          // A key without a value has none to replace: its value follows the colon.
-          edits.push({ start, end, indent, text: content[start - 1] === ':' ? ` ${text}` : text });
-        } else {
-          throw new UnsupportedYamlEditError();
+          // A key without a value has none to replace: its value goes between the colon and the comment of the line.
+          edits.push({ start, end, indent, text: `${content[start - 1] === ':' ? ' ' : ''}${text}${content[end] === '#' ? ' ' : ''}` });
         }
       }
       if (Object.keys(added).length > 0) addBlock(node, added, indent);
-    } else if (isSeq(node)) {
-      const [firstItem] = node.items as Node[];
-      if (node.flow || !firstItem?.range) throw new UnsupportedYamlEditError();
+    } else if (isSeq(node) && !node.flow && node.items.length > 0) {
       // A list gets the items added, like a value merged into it.
-      addBlock(node, Array.isArray(merged) ? merged : [merged], columnOf(content.lastIndexOf('-', firstItem.range[0])));
-    } else {
-      throw new UnsupportedYamlEditError();
+      const added = Array.isArray(merged) ? merged : [merged];
+      if (added.length > 0) addBlock(node, added, columnOf(content.lastIndexOf('-', node.items[0].range[0] - 1)));
     }
   };
-  mergeIntoNode(document.contents, value);
+  mergeIntoNode(parseDocument(content).contents, value);
   return edits;
 };
 
@@ -119,22 +115,24 @@ const getMergeEdits = (content: string, value: Record<string | number, unknown>)
  * Merges a value into a yaml content: the keys it has are added or replaced, the items of its lists added, and the rest of
  * the content is kept as written, its comments and its style included.
  *
- * The value is merged by edits of the text, which keep every other character. A content they don't cover, like one with a
- * flow collection to merge into, is written again from its document, which keeps its comments but may move them.
+ * The value is merged by edits of the text, which keep every other character. When they don't give the data of the merge, like
+ * with a flow collection to merge into, the content is written again from its document, which keeps its comments but may
+ * move them.
  */
 export const mergeYamlContent = (content: string, value: Record<string | number, unknown>): string => {
-  try {
-    // Applied from the end, each one keeps the offsets of the ones before it. At the same offset, the block of the deeper
-    // node is applied last, to come first.
-    return getMergeEdits(content, value)
-      .toSorted((a, b) => b.start - a.start || a.indent - b.indent)
-      .reduce((text, edit) => `${text.slice(0, edit.start)}${edit.text}${text.slice(edit.end)}`, content);
-  } catch (error) {
-    if (!(error instanceof UnsupportedYamlEditError)) throw error;
-  }
   const document = parseDocument(content);
   mergeIntoDocument(document, [], value);
-  return document.toString({ lineWidth: 0 });
+  const rewritten = document.toString({ lineWidth: 0 });
+
+  // Applied from the end, each one keeps the offsets of the ones before it. At the same offset, the block of the deeper
+  // node is applied last, to come first.
+  const edited = getMergeEdits(content, value)
+    .toSorted((a, b) => b.start - a.start || a.indent - b.indent)
+    .reduce((text, edit) => `${text.slice(0, edit.start)}${edit.text}${text.slice(edit.end)}`, content);
+  const editedDocument = parseDocument(edited);
+  return editedDocument.errors.length === 0 && isDeepStrictEqual(editedDocument.toJS(), parseDocument(rewritten).toJS()) ?
+      edited
+    : rewritten;
 };
 
 /**

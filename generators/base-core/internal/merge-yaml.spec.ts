@@ -131,6 +131,42 @@ services:
     expect(mergeYamlContent('a: { b: 1 }\nc: [1]\n', { a: { d: 2 }, c: [2] })).toBe('a: { b: 1, d: 2 }\nc: [ 1, 2 ]\n');
   });
 
+  it('should replace a value of several lines', () => {
+    expect(mergeYamlContent('a: |\n  text\n  more\nb: # the b\n  c: 1\n', { a: 'x' })).toBe('a: |-\n  x\nb:\n  # the b\n  c: 1\n');
+  });
+
+  it('should keep the comment of a value of several lines', () => {
+    expect(mergeYamlContent('a: | # the a\n  text\n', { a: 'x' })).toBe('a: |- # the a\n  x\n');
+  });
+
+  it('should give a value to a key without one before the comment of its line', () => {
+    expect(mergeYamlContent("a:\n  name: # the name\n  ports: ['1']\n", { a: { name: 'x' } })).toBe(
+      "a:\n  name: x # the name\n  ports: ['1']\n",
+    );
+  });
+
+  it('should not change a list when an empty one is merged into it', () => {
+    expect(mergeYamlContent("a: # the a\n  - 'x'\nb: 1\n", { a: [] })).toBe("a: # the a\n  - 'x'\nb: 1\n");
+  });
+
+  it('should add an item to a list of items starting with a dash', () => {
+    expect(mergeYamlContent('a: # the a\n  - -1\nb:\n  - - x\n', { a: [2], b: [['y']] })).toBe(
+      'a: # the a\n  - -1\n  - 2\nb:\n  - - x\n  - - y\n',
+    );
+  });
+
+  for (const [title, content, value, expected] of [
+    ['a last key without a value nor a new line', 'a:\n  b:', { a: { b: 1, c: 2 } }, 'a:\n  b: 1\n  c: 2\n'],
+    ['a byte order mark', '\uFEFFa: 1\n', { b: 2 }, 'a: 1\nb: 2\n'],
+    ['a byte order mark and nested keys', '\uFEFFa:\n  b: 1\n', { c: 3 }, 'a:\n  b: 1\nc: 3\n'],
+    ['an explicit key', '? a\n: 1\nb: 2\n', { c: 3 }, 'a: 1\nb: 2\nc: 3\n'],
+    ['a dash in the comment of an item', 'a:\n  - # well-known\n    n: 1\n', { a: [{ n: 2 }] }, 'a:\n  # well-known\n  - n: 1\n  - n: 2\n'],
+  ] as const) {
+    it(`should write the content again when the edits do not give the data of the merge, with ${title}`, () => {
+      expect(mergeYamlContent(content, value)).toBe(expected);
+    });
+  }
+
   it('should merge into an empty content', () => {
     expect(mergeYamlContent('', { services: { app: { image: 'jhipster' } } })).toBe('services:\n  app:\n    image: jhipster\n');
   });
