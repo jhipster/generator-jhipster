@@ -40,6 +40,7 @@ import { annotationsToOptions, entityAnnotationsToOptions } from '../../core/uti
 import { formatComment } from '../../core/utils/format-utils.ts';
 
 import { jhipsterCustomizations } from './jhipster-customizations.ts';
+
 const {
   Validations: { PATTERN, REQUIRED, UNIQUE },
 } = validations;

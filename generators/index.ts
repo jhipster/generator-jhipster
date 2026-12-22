@@ -22,6 +22,7 @@ import type { ConfigAll, OptionsAll } from '../lib/types/command-all.ts';
 import type { SourceAll } from '../lib/types/source-all.d.ts';
 
 import BaseApplicationGenerator from './base-application/index.ts';
+
 export {
   CLIENT_MAIN_SRC_DIR as JAVA_WEBAPP_SOURCES_DIR,
   CLIENT_MAIN_SRC_DIR as TEMPLATES_WEBAPP_SOURCES_DIR,
