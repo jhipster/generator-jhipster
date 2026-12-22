@@ -53,7 +53,7 @@
 _%>
 import { afterEach, <%- validatedForm ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (translatorContext) { _%>
-  <%_ if (enableTranslation && refusedField?.fieldValidationRequired) { _%>
+  <%_ if (enableTranslation && refusedField?.clientFormRequired) { _%>
 import { translate } from 'app/shared/language/translate';
   <%_ } _%>
 import { TranslatorContext } from 'app/shared/language/translator-context';
@@ -972,7 +972,7 @@ describe('<%- entityReactName %> screens', () => {
 
       fireEvent.change(container.querySelector('[name="<%- refusedField.fieldName %>"]')!, { target: { value: '' } });
 
-    <%_ if (refusedField.fieldValidationRequired) { _%>
+    <%_ if (refusedField.clientFormRequired) { _%>
       // The rules of the field show again, in the native language without translations.
       await waitFor(() => expect(refusedMessage(container)).toBe(translate('entity.validation.required')));
     <%_ } else { _%>
