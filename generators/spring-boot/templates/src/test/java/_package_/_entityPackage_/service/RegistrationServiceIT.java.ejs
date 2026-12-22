@@ -107,9 +107,7 @@ class RegistrationServiceIT {
 <%_ if (searchEngineElasticsearch) { _%>
 
     /**
-     * This repository is mocked in the <%- packageName %>.repository.search test package.
-     *
-     * @see <%- packageName %>.repository.search.UserSearchRepositoryMockConfiguration
+     * This repository is spied to verify the calls to the Elasticsearch index.
      */
     @MockitoSpyBean
     private UserSearchRepository spiedUserSearchRepository;
@@ -194,7 +192,7 @@ class RegistrationServiceIT {
         assertThat(users).isEmpty();
 <%_ if (searchEngineElasticsearch) { _%>
 
-        // Verify Elasticsearch mock
+        // Verify Elasticsearch spy
         verify(spiedUserSearchRepository, times(1)).delete<%- reactive ? '' : 'FromIndex' %>(user);
 <%_ } _%>
     }
@@ -225,7 +223,7 @@ class RegistrationServiceIT {
         assertThat(maybeDbUser).contains(dbUser);
 <%_ if (searchEngineElasticsearch) { _%>
 
-        // Verify Elasticsearch mock
+        // Verify Elasticsearch spy
         verify(spiedUserSearchRepository, never()).delete<%- reactive ? '' : 'FromIndex' %>(user);
 <%_ } _%>
     }
