@@ -29,8 +29,6 @@ import { lookupGeneratorsNamespaces } from './internal/lookup-namespaces.ts';
  */
 export const BLUEPRINT_PRIORITY_NAMES_LIST = PRIORITY_NAMES_LIST.filter(priority => priority !== 'loadingTranslations');
 
-const prioritiesForSub = (_subGen: string) => BLUEPRINT_PRIORITY_NAMES_LIST;
-
 export const GENERATE_SNAPSHOTS = 'generateSnapshots';
 export const LINK_JHIPSTER_DEPENDENCY = 'linkJhipsterDependency';
 export const SUB_GENERATORS = 'subGenerators';
@@ -64,10 +62,10 @@ export const defaultSubGeneratorConfig = () => ({
   [PRIORITIES]: [],
 });
 
-const allSubGeneratorConfig = (subGenerator: string) => ({
+const allSubGeneratorConfig = () => ({
   [SBS]: true,
   [COMMAND]: false,
-  [PRIORITIES]: prioritiesForSub(subGenerator),
+  [PRIORITIES]: BLUEPRINT_PRIORITY_NAMES_LIST,
 });
 
 export const allGeneratorsConfig = () => ({
@@ -75,7 +73,7 @@ export const allGeneratorsConfig = () => ({
   [ADDITIONAL_SUB_GENERATORS]: '',
   [DYNAMIC]: false,
   [JS]: true,
-  generators: Object.fromEntries(lookupGeneratorsNamespaces().map(subGenerator => [subGenerator, allSubGeneratorConfig(subGenerator)])),
+  generators: Object.fromEntries(lookupGeneratorsNamespaces().map(subGenerator => [subGenerator, allSubGeneratorConfig()])),
 });
 
 export const prompts = () => {
@@ -147,9 +145,9 @@ export const subGeneratorPrompts = ({
       type: 'checkbox',
       name: PRIORITIES,
       message: `What task do you want to implement at ${chalk.yellow(subGenerator)} generator?`,
-      choices: prioritiesForSub(subGenerator),
+      choices: BLUEPRINT_PRIORITY_NAMES_LIST,
       pageSize: 30,
-      default: (answers: any) => (answers.sbs || additionalSubGenerator ? [] : prioritiesForSub(subGenerator)),
+      default: (answers: any) => (answers.sbs || additionalSubGenerator ? [] : BLUEPRINT_PRIORITY_NAMES_LIST),
       loop: false,
     },
   ] as const;
