@@ -167,6 +167,15 @@ services:
     });
   }
 
+  it('should replace the value of a numeric key', () => {
+    expect(mergeYamlContent('ports:\n  8080: a # the port\n', { ports: { 8080: 'b' } })).toBe('ports:\n  8080: b # the port\n');
+  });
+
+  it('should merge into a content with more aliases than the parser resolves', () => {
+    const aliases = `a: &a\n  x: 1\nb:\n${'  - *a\n'.repeat(100)}`;
+    expect(mergeYamlContent(aliases, { c: 1 })).toBe(`${aliases}c: 1\n`);
+  });
+
   it('should merge into an empty content', () => {
     expect(mergeYamlContent('', { services: { app: { image: 'jhipster' } } })).toBe('services:\n  app:\n    image: jhipster\n');
   });

@@ -111,6 +111,15 @@ const getMergeEdits = (content: string, value: Record<string | number, unknown>)
   return edits;
 };
 
+/** Whether two yaml contents have the same data: not when one has no data to compare, like with too many aliases for the parser. */
+const isSameData = (content: string, other: string): boolean => {
+  try {
+    return isDeepStrictEqual(parse(content, { logLevel: 'error' }), parse(other, { logLevel: 'error' }));
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Merges a value into a yaml content: the keys it has are added or replaced, the items of its lists added, and the rest of
  * the content is kept as written, its comments and its style included.
@@ -129,10 +138,7 @@ export const mergeYamlContent = (content: string, value: Record<string | number,
   const edited = getMergeEdits(content, value)
     .toSorted((a, b) => b.start - a.start || a.indent - b.indent)
     .reduce((text, edit) => `${text.slice(0, edit.start)}${edit.text}${text.slice(edit.end)}`, content);
-  const editedDocument = parseDocument(edited);
-  return editedDocument.errors.length === 0 && isDeepStrictEqual(editedDocument.toJS(), parseDocument(rewritten).toJS()) ?
-      edited
-    : rewritten;
+  return isSameData(edited, rewritten) ? edited : rewritten;
 };
 
 /**
