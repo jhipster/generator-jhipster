@@ -38,8 +38,8 @@ export type BuildScriptFilter = {
   dataObjects?: string[];
 };
 
-/** Removes the characters that close a literal or a command of a shell script. */
-export const sanitizeShellValue = (value: string): string => value.replaceAll(/["'`\\;|&$<>()\r\n]/g, '');
+/** Removes the characters that close a literal, an argument or a command of a shell script, the spaces included. */
+export const sanitizeShellValue = (value: string): string => value.replaceAll(/["'`\\;|&$<>()\s]/g, '');
 
 const mergeNames = (existing: string[] = [], added: string[] = []): string[] => [...new Set([...existing, ...added])];
 

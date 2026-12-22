@@ -23,7 +23,7 @@ import { type BuildScriptFilter, mergeBuildScriptFilters } from '../support/buil
 export type BuildScriptFilters = Map<string, Partial<BuildScriptFilter>>;
 
 const FALLBACK_FILES =
-  /(?:^|\/)(?:pom\.xml|Jenkinsfile|\.gitlab-ci\.yml|\.travis\.yml|azure-pipelines\.yml|(?:[^/]*\.)?Dockerfile[^/]*)$|\.(?:gradle|sh)$|(?:^|\/)(?:buildSrc|\.github\/workflows|\.circleci)\//;
+  /(?:^|\/)(?:pom\.xml|Jenkinsfile|\.gitlab-ci\.yml|\.travis\.yml|azure-pipelines\.yml|(?:[^/]*\.)?Dockerfile[^/]*|(?:p?npmw|mvnw|gradlew)(?:\.cmd|\.bat)?)$|\.(?:gradle|sh)$|(?:^|\/)(?:buildSrc|\.github\/workflows|\.circleci|\.husky)\//;
 
 /** The filter of the build scripts no registered filter takes: the strictest one, without objects. */
 export const fallbackBuildScriptFilter: BuildScriptFilter = {

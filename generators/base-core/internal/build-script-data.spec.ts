@@ -40,6 +40,9 @@ describe('generator - base-core - internal - build-script-data', () => {
       '.devcontainer/Dockerfile',
       '.github/workflows/main.yml',
       'Jenkinsfile',
+      '.husky/pre-commit',
+      'npmw',
+      'pnpmw.cmd',
       '.travis.yml',
       'server\\pom.xml',
     ]) {
@@ -79,7 +82,7 @@ describe('generator - base-core - internal - build-script-data', () => {
 
   describe('sanitizeShellValue', () => {
     it('should remove the characters that close a literal or a command', () => {
-      expect(sanitizeShellValue('a"b\'c`d\\e;f|g&h$i<j>k(l)m{n}o\r\np')).toBe('abcdefghijklm{n}op');
+      expect(sanitizeShellValue('a"b\'c`d\\e;f|g&h$i<j>k(l)m{n}o\r\np --q\tr')).toBe('abcdefghijklm{n}op--qr');
     });
   });
 

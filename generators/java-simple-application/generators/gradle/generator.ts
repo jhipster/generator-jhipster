@@ -205,7 +205,8 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
         const { gradleVersion } = application;
         if (gradleVersion !== this.gradleVersionFromWrapper) {
           this.editFile('gradle/wrapper/gradle-wrapper.properties', content =>
-            content.replace(`-${this.gradleVersionFromWrapper!}-`, `-${gradleVersion!}-`),
+            // Another character could end the url of the distribution the wrapper runs, and give another one.
+            content.replace(`-${this.gradleVersionFromWrapper!}-`, `-${gradleVersion!.replaceAll(/[^\w.+-]/g, '')}-`),
           );
         }
       },
