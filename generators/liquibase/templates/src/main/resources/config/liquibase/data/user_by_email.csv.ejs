@@ -17,5 +17,6 @@
  limitations under the License.
 -%>
 email;id
-admin@localhost;1
-user@localhost;2
+<%_ for (const [index, initialUser] of initialUsers.entries()) { _%>
+<%- initialUser.email %>;<%- index + 1 %>
+<%_ } _%>

@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 import { asWriteFilesSection, asWritingTask } from '../../../base-application/support/task-type-inference.ts';
+import type { InitialUser } from '../../../common/support/initial-users.ts';
 import { SERVER_MAIN_RES_DIR, SERVER_MAIN_SRC_DIR, SERVER_TEST_SRC_DIR } from '../../../generator-constants.ts';
 import { moveToJavaPackageSrcDir, moveToJavaPackageTestDir } from '../../../java/support/index.ts';
 import type { Application as JavaApplication } from '../../../java/types.ts';
@@ -63,8 +64,6 @@ export const couchbaseFiles = asWriteFilesSection<JavaApplication>({
       templates: [
         'config/couchmove/changelog/V0.1__initial_setup/authority/ROLE_ADMIN.json',
         'config/couchmove/changelog/V0.1__initial_setup/authority/ROLE_USER.json',
-        'config/couchmove/changelog/V0.1__initial_setup/user/admin.json',
-        'config/couchmove/changelog/V0.1__initial_setup/user/user.json',
       ],
     },
   ],
@@ -77,6 +76,16 @@ export const couchbaseFiles = asWriteFilesSection<JavaApplication>({
         'config/EntityReferencesMappingCouchbaseConverterTest.java',
         'repository/JHipsterCouchbaseRepositoryTest.java',
       ],
+    },
+  ],
+});
+
+const couchbaseInitialUserFiles = asWriteFilesSection<JavaApplication & { initialUser: InitialUser }>({
+  initialUser: [
+    {
+      path: SERVER_MAIN_RES_DIR,
+      renameTo: ({ initialUser }) => `${SERVER_MAIN_RES_DIR}config/couchmove/changelog/V0.1__initial_setup/user/${initialUser.login}.json`,
+      templates: ['config/couchmove/changelog/V0.1__initial_setup/user/_login_.json'],
     },
   ],
 });
@@ -109,4 +118,12 @@ export default asWritingTask(async function writeCouchbaseFilesTask({ applicatio
     sections: couchbaseFiles,
     context: application,
   });
+  if (application.generateBuiltInUserEntity) {
+    for (const initialUser of (application as unknown as { initialUsers: InitialUser[] }).initialUsers) {
+      await this.writeFiles({
+        sections: couchbaseInitialUserFiles,
+        context: { ...application, initialUser },
+      });
+    }
+  }
 });

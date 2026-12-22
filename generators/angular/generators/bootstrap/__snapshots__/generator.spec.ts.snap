@@ -172,6 +172,7 @@ exports[`generator - angular:bootstrap bootstrapping default config should prepa
   "humanizedBaseName": "JHipster",
   "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",

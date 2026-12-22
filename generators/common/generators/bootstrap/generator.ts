@@ -22,6 +22,7 @@ import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { mutateApplication } from '../../application.ts';
 import { mutateEntity as commonMutateEntity, mutateField as commonMutateField } from '../../entity.ts';
 import { getJsonType, jsonTypeDerivedProperties } from '../../internal/json-type.ts';
+import { checkInitialUsers, getDefaultInitialUsers, getInitialUsersCredentials, resolveInitialUsers } from '../../support/initial-users.ts';
 import type {
   Application as CommonApplication,
   Config as CommonConfig,
@@ -62,6 +63,9 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
           jwtSecretKey: undefined,
         });
       },
+      prepareInitialUsers({ application }) {
+        application.initialUsers ??= getDefaultInitialUsers(application);
+      },
       syncUserWithIdp({ application }) {
         if (application.syncUserWithIdp && application.authenticationType !== 'oauth2') {
           throw new Error('syncUserWithIdp is only supported with oauth2 authenticationType');
@@ -72,6 +76,20 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
 
   get [BaseApplicationGenerator.PREPARING]() {
     return this.preparing;
+  }
+
+  get postPreparing() {
+    return this.asPostPreparingTaskGroup({
+      resolveInitialUsers({ application }) {
+        application.initialUsers = resolveInitialUsers(application.initialUsers, application);
+        checkInitialUsers(application.initialUsers);
+        Object.assign(application, getInitialUsersCredentials(application.initialUsers, application));
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING]() {
+    return this.postPreparing;
   }
 
   get postLoadingEntities() {

@@ -264,6 +264,35 @@ exports[`generator - ci-cd cli with multiples values should match context snapsh
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
   "indent": "",
+  "initialUsers": [
+    {
+      "activated": true,
+      "email": "admin@localhost",
+      "firstName": "Administrator",
+      "langKey": "en",
+      "lastName": "Administrator",
+      "login": "admin",
+      "password": "admin",
+      "passwordHash": "$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC",
+      "roles": [
+        "ADMIN",
+        "USER",
+      ],
+    },
+    {
+      "activated": true,
+      "email": "user@localhost",
+      "firstName": "User",
+      "langKey": "en",
+      "lastName": "User",
+      "login": "user",
+      "password": "user",
+      "passwordHash": "$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K",
+      "roles": [
+        "USER",
+      ],
+    },
+  ],
   "insideDocker": false,
   "javaCompatibleVersions": [
     "21",

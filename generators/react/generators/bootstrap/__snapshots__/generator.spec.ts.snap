@@ -134,6 +134,7 @@ exports[`generator - react:bootstrap bootstrapping default config should prepare
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
   "i18nKeyRoot": "jhipsterApp",
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",

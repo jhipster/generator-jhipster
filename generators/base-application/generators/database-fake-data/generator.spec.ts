@@ -132,6 +132,19 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with initial users', () => {
+    for (const logins of [[], ['admin'], ['admin', 'user', 'jane']]) {
+      it(`gives the built-in user ${logins.length} rows`, async () => {
+        await helpers
+          .runJHipster(generator)
+          .withSharedApplication({ initialUsers: logins.map(login => ({ login })) } as any)
+          .withJHipsterConfig({}, entities);
+        expect(entity('User').databaseFakeData).toEqual(logins.map((_login, row) => ({ id: row + 1 })));
+        expect(entity('User').databaseFakeDataCount).toBe(logins.length);
+      });
+    }
+  });
+
   describe('with UUID ids', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ pkType: 'UUID' }, entities);

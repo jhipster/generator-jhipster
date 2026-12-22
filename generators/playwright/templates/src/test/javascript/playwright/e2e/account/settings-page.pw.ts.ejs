@@ -82,6 +82,7 @@ test.describe('/account/settings', () => {
     await page.locator(submitSettingsSelector).click();
     expect((await response).status()).toBe(200);
   });
+<%_ if (defaultUserUsername !== defaultAdminUsername) { _%>
 
   test.describe('if there is another user with an email', () => {
     const testAdminEmail = 'admin@localhost.fr';
@@ -113,4 +114,5 @@ test.describe('/account/settings', () => {
       expect((await response).status()).toBe(400);
     });
   });
+<%_ } _%>
 });

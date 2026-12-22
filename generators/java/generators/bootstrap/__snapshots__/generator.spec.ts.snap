@@ -155,6 +155,7 @@ exports[`generator - java:bootstrap bootstrapping default config should prepare 
   "i18nKeyRoot": "jhipsterApp",
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaCompatibleVersions": Any<Array>,
   "javaDependencies": Any<Object>,
   "javaIntegrationTestExclude": Any<Array>,

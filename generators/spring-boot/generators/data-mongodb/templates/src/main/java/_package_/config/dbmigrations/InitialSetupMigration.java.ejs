@@ -29,6 +29,9 @@ import io.mongock.api.annotations.RollbackExecution;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 import java.time.Instant;
+<%_ if (generateUserManagement && initialUsers.length > 0) { _%>
+import java.util.Set;
+<%_ } _%>
 
 /**
  * Creates the initial database setup.
@@ -48,7 +51,7 @@ public class InitialSetupMigration {
         userAuthority = template.save(userAuthority);
         Authority adminAuthority = createAdminAuthority();
         adminAuthority = template.save(adminAuthority);
-<%_ if (generateUserManagement) { _%>
+<%_ if (generateUserManagement && initialUsers.length > 0) { _%>
         addUsers(userAuthority, adminAuthority);
 <%_ } _%>
     }
@@ -69,46 +72,50 @@ public class InitialSetupMigration {
     private Authority createUserAuthority() {
         return createAuthority(AuthoritiesConstants.USER);
     }
-<%_ if (generateUserManagement) { _%>
+<%_ if (generateUserManagement && initialUsers.length > 0) { _%>
 
     private void addUsers(Authority userAuthority, Authority adminAuthority) {
-        <%- user.persistClass %> user = createUser(userAuthority);
-        template.save(user);
-        <%- user.persistClass %> admin = createAdmin(adminAuthority, userAuthority);
-        template.save(admin);
+  <%_ for (const [index, initialUser] of initialUsers.entries()) { _%>
+        template.save(
+            createUser(
+                "user-<%- index + 1 %>",
+                "<%- initialUser.login %>",
+                "<%- initialUser.passwordHash %>",
+                "<%- initialUser.firstName %>",
+                "<%- initialUser.lastName %>",
+                "<%- initialUser.email %>",
+                <%- initialUser.activated %>,
+                "<%- initialUser.langKey %>",
+                Set.of(<%- initialUser.roles.map(role => `${role.toLowerCase()}Authority`).join(', ') %>)
+            )
+        );
+  <%_ } _%>
     }
 
-    private <%- user.persistClass %> createUser(Authority userAuthority) {
-        <%- user.persistClass %> userUser = new <%- user.persistClass %>();
-        userUser.setId("user-2");
-        userUser.setLogin("user");
-        userUser.setPassword("$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K");
-        userUser.setFirstName("User");
-        userUser.setLastName("User");
-        userUser.setEmail("user@localhost");
-        userUser.setActivated(true);
-        userUser.setLangKey("<%- nativeLanguage %>");
-        userUser.setCreatedBy(Constants.SYSTEM);
-        userUser.setCreatedDate(Instant.now());
-        userUser.getAuthorities().add(userAuthority);
-        return userUser;
-    }
-
-    private <%- user.persistClass %> createAdmin(Authority adminAuthority, Authority userAuthority) {
-        <%- user.persistClass %> adminUser = new <%- user.persistClass %>();
-        adminUser.setId("user-1");
-        adminUser.setLogin("admin");
-        adminUser.setPassword("$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC");
-        adminUser.setFirstName("admin");
-        adminUser.setLastName("Administrator");
-        adminUser.setEmail("admin@localhost");
-        adminUser.setActivated(true);
-        adminUser.setLangKey("<%- nativeLanguage %>");
-        adminUser.setCreatedBy(Constants.SYSTEM);
-        adminUser.setCreatedDate(Instant.now());
-        adminUser.getAuthorities().add(adminAuthority);
-        adminUser.getAuthorities().add(userAuthority);
-        return adminUser;
+    private <%- user.persistClass %> createUser(
+        String id,
+        String login,
+        String passwordHash,
+        String firstName,
+        String lastName,
+        String email,
+        boolean activated,
+        String langKey,
+        Set<Authority> authorities
+    ) {
+        <%- user.persistClass %> user = new <%- user.persistClass %>();
+        user.setId(id);
+        user.setLogin(login);
+        user.setPassword(passwordHash);
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setEmail(email);
+        user.setActivated(activated);
+        user.setLangKey(langKey);
+        user.setCreatedBy(Constants.SYSTEM);
+        user.setCreatedDate(Instant.now());
+        user.getAuthorities().addAll(authorities);
+        return user;
     }
 <%_ } _%>
 }

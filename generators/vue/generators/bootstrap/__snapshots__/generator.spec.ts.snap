@@ -134,6 +134,7 @@ exports[`generator - vue:bootstrap bootstrapping default config should prepare a
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
   "i18nKeyRoot": "jhipsterApp",
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",

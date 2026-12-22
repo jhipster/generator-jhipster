@@ -5385,7 +5385,7 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "Admin",
+          "firstName": "Administrator",
           "lastName": "Administrator",
           "email": "admin@localhost",
           "credentials": [
@@ -5413,7 +5413,7 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "",
+          "firstName": "User",
           "lastName": "User",
           "email": "user@localhost",
           "credentials": [
@@ -8993,7 +8993,7 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "Admin",
+          "firstName": "Administrator",
           "lastName": "Administrator",
           "email": "admin@localhost",
           "credentials": [
@@ -9021,7 +9021,7 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "",
+          "firstName": "User",
           "lastName": "User",
           "email": "user@localhost",
           "credentials": [

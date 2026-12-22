@@ -173,6 +173,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
   "humanizedBaseName": "JHipster",
   "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",
