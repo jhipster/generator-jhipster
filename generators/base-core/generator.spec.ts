@@ -249,6 +249,42 @@ describe('generator - base-core', () => {
     });
   });
 
+  describe('merging a value into a yaml file', () => {
+    const content = 'app: # the application\n  name:\n\n# The ports\nports:\n  - 8080\n';
+    const merged = 'app: # the application\n  name:\n  title: JHipster\n\n# The ports\nports:\n  - 8080\n  - 8081\n';
+    const value = { app: { title: 'JHipster' }, ports: [8081] };
+    const runMerging = (file: string, merge: (generator: Base, filePath: string) => void) =>
+      helpers
+        .run('jhipster:dummy')
+        .withGenerators([
+          [
+            helpers.createDummyGenerator(Base, {
+              [Base.WRITING]() {
+                merge(this as unknown as Base, file);
+              },
+            }),
+            { namespace: 'jhipster:dummy' },
+          ],
+        ])
+        .withOptions({ reproducibleTests: true })
+        .withFiles({ [file]: content })
+        .commitFiles();
+
+    it('should keep the rest of the file as written with mergeDestinationYaml', async () => {
+      const result = await runMerging('app.yml', (generator, file) => generator.mergeDestinationYaml(file, value));
+      expect(result.fs.read(`${result.cwd}/app.yml`)).toBe(merged);
+    });
+
+    for (const file of ['app.yml', 'app.yaml']) {
+      it(`should keep the rest of ${file} as written with the merge of the editor`, async () => {
+        const result = await runMerging(file, (generator, filePath) =>
+          (generator.fs as unknown as { merge: (path: string, merged: unknown) => void }).merge(generator.destinationPath(filePath), value),
+        );
+        expect(result.fs.read(`${result.cwd}/${file}`)).toBe(merged);
+      });
+    }
+  });
+
   describe('writeFiles with override false', () => {
     const OverrideGenerator = helpers.createDummyGenerator(Base, {
       async [Base.WRITING]() {
