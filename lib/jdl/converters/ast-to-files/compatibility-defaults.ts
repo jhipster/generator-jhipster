@@ -26,6 +26,7 @@ import { binaryOptions } from '../../core/built-in-options/index.ts';
 import logger from '../../core/utils/objects/logger.ts';
 
 import type { JDLFiles } from './ast-to-files.ts';
+
 const { SERVICE_CLASS } = binaryOptions.Values.service;
 
 /*

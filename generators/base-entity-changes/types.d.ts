@@ -3,6 +3,7 @@ import type {
   Field as BaseApplicationField,
   Relationship as BaseApplicationRelationship,
 } from '../base-application/types.ts';
+
 export type { Application, Config, Features, Options, Relationship, Source } from '../base-application/types.ts';
 
 export type Field = BaseApplicationField & {
