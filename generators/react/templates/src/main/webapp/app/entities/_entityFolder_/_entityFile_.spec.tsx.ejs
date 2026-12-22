@@ -47,12 +47,14 @@
     // The relationships of the form, that the server refuses by the name of their property.
     const formRelationships = readOnly ? [] : persistableRelationships.filter(rel => !rel.otherEntity.embedded);
     const numericIdCollections = requiredCollections.filter(rel => !rel.relationshipSerializePrimaryKeyOnly && rel.otherEntity.primaryKey?.typeNumeric);
-    const refusedField = formInputFields[0];
+    // An id the user gives is a field of the form too.
+    const refusedField = formInputFields[0] ?? (readOnly ? undefined : fields.find(field => field.id && !field.autoGenerate && !field.hidden && !field.readonly && !field.transient));
     const translatorContext = validatedForm || (enableTranslation && refusedField);
+    const validationMessages = validatedForm || (enableTranslation && refusedField?.clientFormRequired);
 _%>
-import { afterEach, <%- validatedForm ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, <%- validationMessages ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (translatorContext) { _%>
-  <%_ if (enableTranslation && refusedField?.fieldValidationRequired) { _%>
+  <%_ if (enableTranslation && refusedField?.clientFormRequired) { _%>
 import { translate } from 'app/shared/language/translate';
   <%_ } _%>
 import { TranslatorContext } from 'app/shared/language/translator-context';
@@ -195,7 +197,7 @@ describe('<%- entityReactName %> screens', () => {
 <%_ } _%>
   });
 
-<%_ if (validatedForm) { _%>
+<%_ if (validationMessages) { _%>
   beforeAll(() => {
     // The message of a validation is the one that tells it failed.
     TranslatorContext.registerTranslations('en', {});
@@ -971,7 +973,7 @@ describe('<%- entityReactName %> screens', () => {
 
       fireEvent.change(container.querySelector('[name="<%- refusedField.fieldName %>"]')!, { target: { value: '' } });
 
-    <%_ if (refusedField.fieldValidationRequired) { _%>
+    <%_ if (refusedField.clientFormRequired) { _%>
       // The rules of the field show again, in the native language without translations.
       await waitFor(() => expect(refusedMessage(container)).toBe(translate('entity.validation.required')));
     <%_ } else { _%>

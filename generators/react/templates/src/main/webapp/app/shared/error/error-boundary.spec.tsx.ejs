@@ -16,7 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { render } from '@testing-library/react';
 
@@ -32,6 +32,11 @@ describe('error component', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it('should throw an error when component is not enclosed in Error Boundary', () => {
     expect(() => render(<ErrorComp />)).toThrow(Error);
   });
@@ -44,5 +49,30 @@ describe('error component', () => {
       </ErrorBoundary>,
     );
     expect(spy).toHaveBeenCalled();
+  });
+
+  it('should show only the message of the error out of development', () => {
+    const { container } = render(
+      <ErrorBoundary>
+        <ErrorComp />
+      </ErrorBoundary>,
+    );
+
+    expect(container.querySelector('h2.error')?.textContent).toBe('An unexpected error has occurred.');
+    expect(container.querySelector('details')).toBeNull();
+  });
+
+  it('should show the details of the error in development', () => {
+    vi.stubGlobal('DEVELOPMENT', true);
+    const { container } = render(
+      <ErrorBoundary>
+        <ErrorComp />
+      </ErrorBoundary>,
+    );
+
+    expect(container.querySelector('h2.error')?.textContent).toBe('An unexpected error has occurred.');
+    const details = container.querySelector('details.preserve-space');
+    expect(details?.textContent).toMatch(/^Error: test/);
+    expect(details?.textContent).toContain('ErrorComp');
   });
 });

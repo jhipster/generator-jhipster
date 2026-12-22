@@ -36,6 +36,25 @@ describe('generator - react - transform', () => {
     });
 
     describe('with translation disabled', () => {
+      describe('.ts files', () => {
+        it('should replace the text of a translation, without its tags', () => {
+          const replace = createTranslationReplacer(key => ` <strong>${key} "saved"!</strong> Check <a href="#">it</a>. `);
+          expect(replace("state.message = __jhiTransformTranslate__('a.key');", 'reducer.ts')).toBe(
+            String.raw`state.message = "a.key \"saved\"! Check it.";`,
+          );
+        });
+
+        it('should keep the calls that translate a key', () => {
+          const body = "toast.success(translate('a.key'));";
+          expect(replaceReactTranslations(body, 'reducer.ts')).toBe(body);
+        });
+
+        it('should not replace the text of a translation of a tsx file', () => {
+          const body = "const message = __jhiTransformTranslate__('a.key');";
+          expect(replaceReactTranslations(body, 'page.tsx')).toBe(body);
+        });
+      });
+
       describe('.tsx files', () => {
         const extension = '.tsx';
 
@@ -392,8 +411,12 @@ export default Home;
         expect(isTranslatedReactFile({ path: `${folder}/src/main/webapp/app/app.tsx` } as any)).toBe(true);
       });
 
+      it(`should match the TypeScript files of an application in ${folder}`, () => {
+        expect(isTranslatedReactFile({ path: `${folder}/src/main/webapp/app/app.ts` } as any)).toBe(true);
+      });
+
       it(`should not match the other files of an application in ${folder}`, () => {
-        expect(isTranslatedReactFile({ path: `${folder}/src/main/webapp/app/app.ts` } as any)).toBe(false);
+        expect(isTranslatedReactFile({ path: `${folder}/src/main/webapp/app/app.scss` } as any)).toBe(false);
       });
     }
   });

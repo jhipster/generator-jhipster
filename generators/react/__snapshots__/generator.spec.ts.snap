@@ -670,10 +670,16 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/shared/jhipster/rest.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/language/translator-context.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/footer/footer.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/layout/header/header-components.spec.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/header/header-components.tsx": {
@@ -716,6 +722,9 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/password/password-strength-bar.scss": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/layout/password/password-strength-bar.spec.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/password/password-strength-bar.tsx": {
@@ -1747,10 +1756,16 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/shared/language/translate.tsx": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/language/translator-context.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/footer/footer.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/layout/header/header-components.spec.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/header/header-components.tsx": {
@@ -1796,6 +1811,9 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/password/password-strength-bar.scss": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/layout/password/password-strength-bar.spec.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/password/password-strength-bar.tsx": {
@@ -2084,12 +2102,13 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
 exports[`generator - react microfrontend translations should keep the translations registered by the host when registering its own - snapshot 1`] = `
 {
   "src/main/webapp/app/shared/reducers/locale.spec.ts": {
-    "contents": "import { beforeEach, describe, expect, it, vi } from 'vitest';
+    "contents": "import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import locale, { addTranslationSourcePrefix, loaded, registerTranslations, setLocale, updateLocale } from 'app/shared/reducers/locale';
 
 vi.mock('../../../i18n/en/en.js', () => ({ default: { key: 'value', global: { title: 'Microfrontend' } } }));
+vi.mock('../../../i18n/fr/fr.js', () => ({ default: { key: 'other value' } }));
 
 const defaultLocale = 'en';
 const dispatch = vi.fn();
@@ -2177,6 +2196,19 @@ describe('Locale reducer tests', () => {
         expect(dispatch).toHaveBeenCalledWith(loaded({ keys: [defaultLocale] }));
         expect(dispatch).toHaveBeenCalledWith(updateLocale(defaultLocale));
         expect(setLocale.fulfilled.match(result)).toBe(true);
+      });
+
+      it('registers the translations of another locale', async () => {
+        const translations = { ...TranslatorContext.context.translations };
+        onTestFinished(() => {
+          TranslatorContext.context.translations = translations;
+        });
+        const getState = vi.fn(() => ({ locale: { loadedKeys: [defaultLocale] } }));
+        const result = await setLocale('fr')(dispatch, getState, extra);
+        expect(TranslatorContext.context.translations['fr']).toEqual({ key: 'other value' });
+        expect(dispatch).toHaveBeenCalledWith(loaded({ keys: ['fr'] }));
+        expect(dispatch).toHaveBeenCalledWith(updateLocale('fr'));
+        expect(result.payload).toBe('fr');
       });
     });
   });
@@ -3008,10 +3040,16 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/shared/jhipster/rest.model.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/language/translator-context.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/footer/footer.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/layout/header/header-components.spec.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/header/header-components.tsx": {
@@ -3054,6 +3092,9 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/password/password-strength-bar.scss": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/layout/password/password-strength-bar.spec.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/password/password-strength-bar.tsx": {
@@ -4118,10 +4159,16 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/shared/language/translate.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/language/translator-context.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/layout/header/header-components.spec.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/header/header-components.tsx": {
@@ -4167,6 +4214,9 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/password/password-strength-bar.scss": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/layout/password/password-strength-bar.spec.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/password/password-strength-bar.tsx": {
@@ -5365,10 +5415,16 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/shared/language/translate.tsx": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/language/translator-context.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/layout/header/header-components.spec.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/header/header-components.tsx": {
@@ -5414,6 +5470,9 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/password/password-strength-bar.scss": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/layout/password/password-strength-bar.spec.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/password/password-strength-bar.tsx": {
@@ -6339,10 +6398,16 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/language/translator-context.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/layout/header/header-components.spec.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/header/header-components.tsx": {
@@ -6385,6 +6450,9 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/password/password-strength-bar.scss": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/layout/password/password-strength-bar.spec.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/password/password-strength-bar.tsx": {
@@ -7280,10 +7348,16 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/app/shared/jhipster/rest.model.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/language/translator-context.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/language/translator-context.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/footer/footer.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/layout/header/header-components.spec.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/header/header-components.tsx": {
@@ -7326,6 +7400,9 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/password/password-strength-bar.scss": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/layout/password/password-strength-bar.spec.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/password/password-strength-bar.tsx": {

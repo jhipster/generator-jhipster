@@ -250,7 +250,7 @@ export const ValidatedBlobField = ({
 
   const setBlob = (data: string | undefined, dataContentType: string | undefined) => {
     setValue(contentTypeName, dataContentType, { shouldValidate: true, shouldDirty: true });
-    setValue(name, data, { shouldValidate: true, shouldDirty: true });
+    setValue(name, data, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
     onChange?.();
   };
 

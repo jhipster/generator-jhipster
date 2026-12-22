@@ -28,7 +28,9 @@ import axios from 'axios';
 import { getStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
 
-import account, { reset, <%- enableTranslation ? 'saveAccountSettings, ' : '' %>updateAccount } from './settings.reducer';
+import authentication from 'app/shared/reducers/authentication';
+
+import account, { reset, saveAccountSettings, updateAccount } from './settings.reducer';
 
 describe('Settings reducer tests', () => {
 <%_ if (enableTranslation) { _%>
@@ -115,6 +117,17 @@ describe('Settings reducer tests', () => {
       );
       expect(updateAccount.fulfilled.match(result)).toBe(true);
       expect(result.payload).toBe(resolvedObject);
+    });
+    it('saves the account and then fetches the session again', async () => {
+      const settingsStore = configureStore({ reducer: { settings: account, authentication } });
+      const saved = { login: 'user', firstName: 'First' };
+
+      settingsStore.dispatch(saveAccountSettings(saved));
+
+      await vi.waitFor(() => expect(axios.get).toHaveBeenCalledExactlyOnceWith('api/account'));
+      expect(axios.post).toHaveBeenCalledExactlyOnceWith('api/account', saved);
+      expect(vi.mocked(axios.post).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(axios.get).mock.invocationCallOrder[0]);
+      expect(settingsStore.getState().settings).toMatchObject({ updateSuccess: true, successMessage: <%- enableTranslation ? "'settings.messages.success'" : "__jhiTransformTranslate__('settings.messages.success')" %> });
     });
     it('dispatches RESET actions', async () => {
       await store.dispatch(reset());

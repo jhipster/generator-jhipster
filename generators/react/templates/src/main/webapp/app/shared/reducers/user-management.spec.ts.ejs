@@ -39,6 +39,14 @@ describe('User management reducer tests', () => {
     });
   });
 
+  describe('Requests', () => {
+    it('should keep the state while the users are requested', () => {
+      const state = { users: [{ login: 'user' }], errorMessage: 'error' };
+
+      expect(userManagement(state, { type: getUsers.pending.type })).toBe(state);
+    });
+  });
+
   describe('Failures', () => {
     it('should set state to failed and put an error message in errorMessage', () => {
       expect(
