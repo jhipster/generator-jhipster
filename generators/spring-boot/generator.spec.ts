@@ -702,6 +702,7 @@ describe(`generator - ${generator}`, () => {
         springBootDependencies: expect.any(Object),
         dockerComposeFiles: expect.any(Object),
         addLanguageCallbacks: expect.any(Array),
+        initialUsers: expect.any(Array),
         supportedLanguages: expect.any(Array),
       });
     });
@@ -749,6 +750,7 @@ describe(`generator - ${generator}`, () => {
         springBootDependencies: expect.any(Object),
         dockerComposeFiles: expect.any(Object),
         addLanguageCallbacks: expect.any(Array),
+        initialUsers: expect.any(Array),
         supportedLanguages: expect.any(Array),
       });
     });

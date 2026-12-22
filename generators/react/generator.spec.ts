@@ -110,6 +110,7 @@ describe(`generator - ${clientFramework}`, () => {
           dockerComposeFiles: expect.any(Object),
           dockerContainers: expect.any(Object),
           entities: expect.any(Array),
+          initialUsers: expect.any(Array),
           languages: expect.any(Array),
           javaNodeBuildPaths: expect.any(Array),
           jhipsterPackageJson: expect.any(Object),
