@@ -30,7 +30,8 @@ export const applicationKubernetesFiles = (suffix = '') =>
       },
       {
         // If we choose microservice with no DB, it is trying to move _no.yml as prodDatabaseType is getting tagged as 'string' type
-        condition: data => data.app.databaseTypeCouchbase && !data.generatorTypeK8s,
+        // No chart is required for these databases: they are deployed with the application.
+        condition: data => (data.app.databaseTypeCouchbase || data.app.databaseTypeNeo4j) && !data.generatorTypeK8s,
         renameTo: data =>
           `${data.app.baseName.toLowerCase()}-${suffix}/templates/${data.app.baseName.toLowerCase()}-${data.app.prodDatabaseType ?? data.app.databaseType}.yml`,
         templates: [{ sourceFile: data => `db/${data.app.prodDatabaseType ?? data.app.databaseType}.yml` }],

@@ -76,8 +76,13 @@ spec:
       - name: neo4j
         image: <%- dockerContainers.neo4j %>
         env:
+        - name: NEO4J_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: <%- app.baseName.toLowerCase() %>-neo4j
+              key: neo4j-password
         - name: NEO4J_AUTH
-          value: 'none'
+          value: neo4j/$(NEO4J_PASSWORD)
         ports:
         - containerPort: 7474
         - containerPort: 7687
