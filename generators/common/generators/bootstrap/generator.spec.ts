@@ -100,6 +100,47 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
+    describe('with a single user kept in memory', () => {
+      const runInMemory = () =>
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withJHipsterConfig({ skipUserManagement: true })
+          .withSharedApplication({ generateInMemoryUserCredentials: true });
+      const adminCredentials = {
+        defaultAdminUsername: 'admin',
+        defaultAdminPassword: 'admin',
+        defaultAdminRoles: ['ADMIN', 'USER'],
+        defaultUserUsername: 'admin',
+        defaultUserPassword: 'admin',
+        defaultUserRoles: ['ADMIN', 'USER'],
+      };
+
+      it('should prepare the admin only', async () => {
+        await runInMemory();
+        expect(result.application!.initialUsers.map(({ login }) => login)).toEqual(['admin']);
+        expect(result.application).toMatchObject(adminCredentials);
+      });
+
+      it('should use the credentials of the admin with other initial users', async () => {
+        await runInMemory().withTask('preparing', ({ application }: any) => {
+          application.initialUsers = [
+            { ...jane, password: 'user', roles: ['USER'] },
+            { ...jane, login: 'root', email: 'root@localhost' },
+          ];
+        });
+        expect(result.application).toMatchObject({
+          defaultAdminUsername: 'root',
+          defaultAdminPassword: 'admin',
+          defaultAdminRoles: ['ADMIN'],
+          defaultUserUsername: 'root',
+          defaultUserPassword: 'admin',
+          defaultUserRoles: ['ADMIN'],
+        });
+      });
+    });
+
     it('should refuse invalid ones', async () => {
       await expect(
         helpers

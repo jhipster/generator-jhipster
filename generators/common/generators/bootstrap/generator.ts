@@ -64,7 +64,9 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
         });
       },
       prepareInitialUsers({ application }) {
-        application.initialUsers ??= getDefaultInitialUsers(application);
+        const [admin, user] = getDefaultInitialUsers(application);
+        // A single user is kept in memory.
+        application.initialUsers ??= application.generateInMemoryUserCredentials ? [admin] : [admin, user];
       },
       syncUserWithIdp({ application }) {
         if (application.syncUserWithIdp && application.authenticationType !== 'oauth2') {
@@ -84,6 +86,13 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
         application.initialUsers = resolveInitialUsers(application.initialUsers, application);
         checkInitialUsers(application.initialUsers);
         Object.assign(application, getInitialUsersCredentials(application.initialUsers, application));
+      },
+      inMemoryUserCredentials({ application }) {
+        if (!application.generateInMemoryUserCredentials) return;
+        // The admin is the user kept in memory, whichever the other initial users are.
+        application.defaultUserUsername = application.defaultAdminUsername;
+        application.defaultUserPassword = application.defaultAdminPassword;
+        application.defaultUserRoles = application.defaultAdminRoles;
       },
     });
   }

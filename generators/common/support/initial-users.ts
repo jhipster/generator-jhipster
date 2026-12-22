@@ -68,12 +68,12 @@ const withPasswordHash = <const Access extends Partial<InitialUserAccess>>(acces
 };
 
 /**
- * The initial users of an application by default: an admin and, unless the application keeps a single user in memory, a user.
+ * The initial users of an application by default, an admin and a user.
  * They read the default credentials of the application, to follow the changes a blueprint makes to them.
  */
 export const getDefaultInitialUsers = (
-  application: InitialUsersCredentials & { nativeLanguage: string; generateInMemoryUserCredentials?: boolean },
-): InitialUser[] => {
+  application: InitialUsersCredentials & { nativeLanguage: string },
+): [admin: InitialUser, user: InitialUser] => {
   const admin: InitialUser = {
     get login() {
       return application.defaultAdminUsername;
@@ -110,7 +110,7 @@ export const getDefaultInitialUsers = (
       return application.defaultUserRoles;
     },
   };
-  return application.generateInMemoryUserCredentials ? [admin] : [admin, user];
+  return [admin, user];
 };
 
 /** The values set for each profile, without the profiles that set none. */
@@ -199,10 +199,8 @@ export const getInitialUsersCredentials = (
     defaultAdminUsername,
     defaultAdminRoles,
     defaultUserUsername,
-    generateInMemoryUserCredentials,
     generateUserManagement,
   }: Pick<InitialUsersCredentials, 'defaultAdminUsername' | 'defaultAdminRoles' | 'defaultUserUsername'> & {
-    generateInMemoryUserCredentials?: boolean;
     generateUserManagement?: boolean;
   },
   /** The profiles the tests run with, every profile by default. */
@@ -224,10 +222,7 @@ export const getInitialUsersCredentials = (
   const admins = users.filter(({ roles }) => isAdmin(roles));
   const admin = admins.find(({ login }) => login === defaultAdminUsername.toLowerCase()) ?? admins[0] ?? none;
   const user =
-    // The user kept in memory is a single one.
-    (generateInMemoryUserCredentials ? undefined : (
-      (users.find(({ login }) => login === defaultUserUsername.toLowerCase()) ?? users.find(({ roles }) => !isAdmin(roles)))
-    )) ?? admin;
+    users.find(({ login }) => login === defaultUserUsername.toLowerCase()) ?? users.find(({ roles }) => !isAdmin(roles)) ?? admin;
   return {
     defaultAdminUsername: admin.login,
     defaultAdminPassword: admin.password!,

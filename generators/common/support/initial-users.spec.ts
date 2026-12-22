@@ -75,10 +75,6 @@ describe('common - support - initial-users', () => {
       ]);
     });
 
-    it('should return the admin only for the user kept in memory', () => {
-      expect(getDefaultInitialUsers({ ...defaults, generateInMemoryUserCredentials: true }).map(({ login }) => login)).toEqual(['admin']);
-    });
-
     it('should follow the default credentials changed afterwards', () => {
       const application = { ...defaults };
       const [admin, user] = getDefaultInitialUsers(application);
@@ -255,15 +251,6 @@ describe('common - support - initial-users', () => {
       const values = { ...database, defaultAdminUsername: 'Root', defaultAdminRoles: ['SUPER'] };
       expect(getInitialUsersCredentials(users, values)).toMatchObject({ defaultAdminUsername: 'root', defaultUserUsername: 'jane' });
       expect(getInitialUsersCredentials(users, database)).toMatchObject({ defaultAdminUsername: '', defaultUserUsername: 'jane' });
-    });
-
-    it('should use the admin for both when a single user is kept in memory', () => {
-      expect(getInitialUsersCredentials([admin, createUser('user')], { ...defaults, generateInMemoryUserCredentials: true })).toMatchObject(
-        {
-          defaultAdminUsername: 'admin',
-          defaultUserUsername: 'admin',
-        },
-      );
     });
   });
 });
