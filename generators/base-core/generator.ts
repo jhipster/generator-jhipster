@@ -1078,9 +1078,7 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
     data?: Parameters<CoreGenerator['renderTemplate']>[2],
     copyOptions: Parameters<CoreGenerator['renderTemplate']>[3] = {},
   ) {
-    // Convert to any because ejs types doesn't support string[] https://github.com/DefinitelyTyped/DefinitelyTyped/pull/63315
-
-    const root: any = this.jhipsterTemplatesFolders ?? this.templatePath();
+    const root = this.jhipsterTemplatesFolders ?? this.templatePath();
     // Without data, the generator is the data of the template.
     const templateData = data === undefined ? (this as any) : { ...templateUtilities, ...(data as object) };
     try {
