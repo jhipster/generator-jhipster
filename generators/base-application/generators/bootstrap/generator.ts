@@ -284,9 +284,13 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         loadEntitiesAnnotations(entities);
         this.validateResult(loadEntitiesOtherSide(entities, { application }));
         const { skipClient, clientFramework } = this.jhipsterConfigWithDefaults as { skipClient?: boolean; clientFramework?: string };
-        this.validateResult(checkFieldValidations(entities, { patternCompiledByClient: !skipClient && clientFramework !== 'no' }), {
-          throwOnError: !this.skipConsistencyChecks,
-        });
+        this.validateResult(
+          checkFieldValidations(entities, {
+            patternCompiledByClient: !skipClient && clientFramework !== 'no',
+            clientUnescapesBackslashes: clientFramework === 'angular' || clientFramework === 'vue',
+          }),
+          { throwOnError: !this.skipConsistencyChecks },
+        );
 
         for (const entity of entities) {
           for (const field of entity.fields) {

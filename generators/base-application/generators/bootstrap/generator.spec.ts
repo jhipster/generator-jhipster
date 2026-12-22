@@ -128,6 +128,13 @@ describe(`generator - ${generator}`, () => {
       await expect(runWithField(malformed, { clientFramework: 'no' })).resolves.toBeDefined();
     });
 
+    it('should accept a pattern that compiles in the form the angular and vue clients take', async () => {
+      const doubled = { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: String.raw`\\(` };
+      await expect(runWithField(doubled, { clientFramework: 'angular' })).resolves.toBeDefined();
+      await expect(runWithField(doubled, { clientFramework: 'vue' })).resolves.toBeDefined();
+      await expect(runWithField(doubled, { clientFramework: 'react' })).rejects.toThrow('does not compile');
+    });
+
     it('should accept them when the consistency checks are skipped', async () => {
       await expect(runWithField(reversed).withOptions({ skipConsistencyChecks: true })).resolves.toBeDefined();
     });

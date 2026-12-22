@@ -96,6 +96,31 @@ describe('generator - base-application - support - field-validations', () => {
       expect(checkFieldValidations(entities).error).toHaveLength(1);
     });
 
+    describe('with a client taking a doubled backslash as a single one', () => {
+      const options = { clientUnescapesBackslashes: true };
+
+      it('should tell a pattern that compiles only in the form of the client as a warning', () => {
+        const entities = entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: String.raw`\\(` });
+        expect(checkFieldValidations(entities).error).toHaveLength(1);
+        const result = checkFieldValidations(entities, options);
+        expect(result.error).toEqual([]);
+        expect(result.warning).toHaveLength(1);
+      });
+
+      it('should refuse a pattern that does not compile in the form of the client', () => {
+        const entities = entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: String.raw`\\(x)` });
+        expect(checkFieldValidations(entities)).toEqual({ warning: [], error: [] });
+        const result = checkFieldValidations(entities, options);
+        expect(result.warning).toEqual([]);
+        expect(result.error).toHaveLength(1);
+      });
+
+      it('should not unescape the pattern of an application without client', () => {
+        const entities = entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: String.raw`\\(x)` });
+        expect(checkFieldValidations(entities, { ...options, patternCompiledByClient: false })).toEqual({ warning: [], error: [] });
+      });
+    });
+
     it('should accept a pattern that compiles', () => {
       const entities = entityWith({ fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[a-z]+$' });
       expect(checkFieldValidations(entities)).toEqual({ warning: [], error: [] });

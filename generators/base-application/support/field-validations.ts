@@ -30,16 +30,30 @@ const BOUNDS = [
   [MINBYTES, MAXBYTES, 'fieldValidateRulesMinbytes', 'fieldValidateRulesMaxbytes'],
 ] as const;
 
+const patternCompileError = (pattern: string): string | undefined => {
+  try {
+    new RegExp(pattern);
+    return undefined;
+  } catch (error) {
+    return (error as Error).message;
+  }
+};
+
 /**
  * Checks the validations of the fields that no value can satisfy: a minimum greater than its maximum, and a pattern that
  * does not compile.
- * A pattern is checked as JavaScript compiles it, as the client does: the syntax particular to Java, like a possessive
- * quantifier, is refused too. Without a client the backend is the only one to compile it, so it is told as a warning: an
- * application without a client, and a field or an entity the client skips.
+ * A pattern is checked as JavaScript compiles it, in the form the client compiles: the syntax particular to Java, like a
+ * possessive quantifier, is refused too. Angular and Vue take a doubled backslash as a single one
+ * (`clientUnescapesBackslashes`), so a pattern they compile is not refused.
+ * A pattern only the backend compiles is told as a warning, as Java is the one to compile it: an application without a
+ * client, a field or an entity the client skips, and a pattern that compiles only in the form of the client.
  */
 export const checkFieldValidations = (
   entities: (Pick<BaseApplicationEntity, 'name' | 'fields'> & { skipClient?: boolean })[],
-  { patternCompiledByClient = true }: { patternCompiledByClient?: boolean } = {},
+  {
+    patternCompiledByClient = true,
+    clientUnescapesBackslashes = false,
+  }: { patternCompiledByClient?: boolean; clientUnescapesBackslashes?: boolean } = {},
 ): ValidationResult => {
   const result: { warning: string[]; error: string[] } = { warning: [], error: [] };
   for (const entity of entities) {
@@ -55,11 +69,14 @@ export const checkFieldValidations = (
       }
       const pattern = field.fieldValidateRulesPattern;
       if (rules.includes(PATTERN) && pattern !== undefined) {
-        try {
-          new RegExp(pattern);
-        } catch (error) {
-          result[patternCompiledByClient && !entity.skipClient && !field.skipClient ? 'error' : 'warning'].push(
-            `The pattern of ${fieldId} does not compile as a JavaScript regular expression: ${(error as Error).message}`,
+        const clientError =
+          patternCompiledByClient && !entity.skipClient && !field.skipClient ?
+            patternCompileError(clientUnescapesBackslashes ? pattern.replaceAll('\\\\', '\\') : pattern)
+          : undefined;
+        const compileError = clientError ?? patternCompileError(pattern);
+        if (compileError) {
+          result[clientError ? 'error' : 'warning'].push(
+            `The pattern of ${fieldId} does not compile as a JavaScript regular expression: ${compileError}`,
           );
         }
       }
