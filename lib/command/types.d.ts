@@ -1,4 +1,5 @@
 import type {
+  AllUnionFields,
   IsNever,
   PascalCase,
   Replace,
@@ -16,7 +17,7 @@ import type GeneratorsByNamespace from '../../generators/types.ts';
 import type { JHipsterNamedChoice } from '../core/types.ts';
 import type { JHipsterOptionDefinition } from '../jdl/core/parsing/index.ts';
 
-import type { MergeUnion } from './support/merge-union.ts';
+type MergeUnion<Union> = IsNever<Union> extends false ? AllUnionFields<Union> : Record<string, never>;
 
 /** Strips `[]` and `.` from a choice string so it can be used as a `Capitalize`-compatible key fragment. */
 type NormalizeChoiceKey<Input extends string> = Replace<Replace<Input, '[]', ''>, '.', ''>;
