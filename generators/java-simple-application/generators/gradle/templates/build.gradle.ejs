@@ -30,8 +30,8 @@ version = "0.0.1-SNAPSHOT"
 description = ""
 
 java {
-    sourceCompatibility=<%- javaVersion %>
-    targetCompatibility=<%- javaVersion %>
+    sourceCompatibility=<%- `${javaVersion}`.replaceAll(/\W/g, '') %>
+    targetCompatibility=<%- `${javaVersion}`.replaceAll(/\W/g, '') %>
 }
 assert System.properties["java.specification.version"] == <%- javaCompatibleVersions.map(ver => `"${ver}"`).join(' || ') %>
 

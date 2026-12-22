@@ -19,6 +19,7 @@
 import { basename } from 'node:path';
 
 import { mutateData } from '../../../../lib/utils/object.ts';
+import { mergeBuildScriptFilters } from '../../../base-core/support/index.ts';
 import { editPropertiesFileCallback } from '../../../base-core/support/properties-file.ts';
 import { addJavaAnnotation, addJavaImport } from '../../../java/support/add-java-annotation.ts';
 import { createEnumNeedleCallback } from '../../../java/support/java-enum.ts';
@@ -30,6 +31,36 @@ import { getGradleLibsVersionsProperties } from '../gradle/support/dependabot-gr
 import { getPomVersionProperties } from '../maven/support/dependabot-maven.ts';
 
 export default class BootstrapGenerator extends JavaSimpleApplicationGenerator {
+  constructor(...[args, options, features]: ConstructorParameters<typeof JavaSimpleApplicationGenerator>) {
+    super(args, options, {
+      ...features,
+      buildScriptFilters: mergeBuildScriptFilters(
+        {
+          pom: {
+            files: file => /(?:^|\/)pom\.xml$/.test(file),
+            sanitize: value => value.replaceAll(/[<>\r\n]/g, ''),
+            objects: ['javaCompatibleVersions', 'javaDependencies', 'javaIntegrationTestExclude', 'springBootDependencies'],
+          },
+          gradle: {
+            files: file => /\.gradle$|(?:^|\/)buildSrc\//.test(file),
+            sanitize: value => value.replaceAll(/["'\\$\r\n]/g, ''),
+            objects: [
+              'dockerContainers',
+              'javaCompatibleVersions',
+              'javaDependencies',
+              'javaIntegrationTestExclude',
+              'javaNodeBuildPaths',
+              'languagesDefinition',
+              'nativeLanguageDefinition',
+              'nodeDependencies',
+            ],
+          },
+        },
+        features?.buildScriptFilters,
+      ),
+    });
+  }
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();

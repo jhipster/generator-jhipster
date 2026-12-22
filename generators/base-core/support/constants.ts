@@ -18,3 +18,4 @@
  */
 /** Context data key holding the directory where the `jhipster:git` generator initializes the repository. */
 export const CONTEXT_DATA_GIT_ROOT_KEY = 'jhipster:git:root';
+export const CONTEXT_DATA_BUILD_SCRIPT_FILTERS_KEY = 'jhipster:build-script-filters';

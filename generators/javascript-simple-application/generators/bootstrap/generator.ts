@@ -19,6 +19,8 @@
 import { mutateApplicationLoading, mutateApplicationPreparing } from '../../application.ts';
 import { JavascriptSimpleApplicationGenerator } from '../../generator.ts';
 
+const NODE_PACKAGE_MANAGERS = ['npm', 'pnpm'];
+
 export default class JavascriptBootstrapGenerator extends JavascriptSimpleApplicationGenerator {
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -55,6 +57,15 @@ export default class JavascriptBootstrapGenerator extends JavascriptSimpleApplic
           });
         }
         applicationDefaults(mutateApplicationPreparing);
+      },
+      checkNodePackageManager({ application }) {
+        // It is the command of the scripts, of the hooks and of the ci: a stored value is not one of the choices of the option.
+        const { nodePackageManager } = application;
+        if (!NODE_PACKAGE_MANAGERS.includes(nodePackageManager)) {
+          throw new Error(
+            `The nodePackageManager ${JSON.stringify(nodePackageManager)} is not supported, use ${NODE_PACKAGE_MANAGERS.join(' or ')}.`,
+          );
+        }
       },
       addSource({ application, source }) {
         source.mergeClientPackageJson = args => {

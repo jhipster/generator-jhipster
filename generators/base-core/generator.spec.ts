@@ -18,6 +18,7 @@
  */
 
 import { before, beforeEach, describe, exnode, expect, it } from 'expect-node';
+import { join } from 'node:path';
 
 import { createJHipsterLogger, finalizeMutations, mutateData } from '../../lib/utils/index.ts';
 
@@ -163,6 +164,150 @@ describe('generator - base-core', () => {
     it('should keep .ejs of the folder in the destination', () => {
       expect(runResult.memFs.get(runResult.generator.destinationPath('my.ejs-app/file.txt')).contents?.toString()).toBe('content');
       expect(runResult.memFs.existsInMemory(runResult.generator.destinationPath('my-app/file.txt'))).toBe(false);
+    });
+  });
+
+  describe('rendering a build script', () => {
+    const runBuildScriptGenerator = (writing: (this: any) => any, features?: object, destinationRoot = '.') =>
+      helpers
+        .run('dummy')
+        .withGenerators([
+          [
+            class extends Base {
+              constructor(args: any, options: any) {
+                super(args, { ...options, destinationRoot: join(process.cwd(), destinationRoot) }, features);
+              }
+
+              async [Base.WRITING]() {
+                await writing.call(this);
+              }
+            },
+            { namespace: 'dummy' },
+          ],
+        ])
+        .withFiles({
+          'templates/run.sh.ejs': 'echo "<%- name %>"',
+          'templates/notes.txt.ejs': '<%- name %>',
+          'templates/list.sh.ejs': 'echo "<%- apps.map(app => app.name).join() %>"',
+        })
+        .commitFiles();
+    const written = (file: string) => runResult.memFs.get(runResult.generator.destinationPath(file)).contents?.toString();
+
+    describe('with writeFiles', () => {
+      const context = { name: 'a"; id; "', apps: [{ name: 'b$(id)' }] };
+      const writeFiles = (template: object) =>
+        async function (this: any) {
+          await this.writeFiles({ blocks: [{ templates: [template] }], context, rootTemplatesPath: this.destinationPath('templates') });
+        };
+
+      it('should remove the unsafe characters of the strings, by the destination', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'run.sh' }));
+        expect(written('run.sh')).toBe('echo "a id "');
+      });
+
+      it('should not filter a file that is not a build script', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'notes.txt' }));
+        expect(written('notes.txt')).toBe('a"; id; "');
+      });
+
+      it('should filter a file with the filter it names', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'notes.txt', buildScript: 'notes' }), {
+          buildScriptFilters: { notes: { sanitize: (value: string) => value.toUpperCase() } },
+        });
+        expect(written('notes.txt')).toBe('A"; ID; "');
+      });
+
+      it('should refuse a filter that is not registered', async () => {
+        await expect(runBuildScriptGenerator(writeFiles({ file: 'notes.txt', buildScript: 'notes' }))).rejects.toThrow(
+          'The build script filter notes of notes.txt is not registered',
+        );
+      });
+
+      it('should not filter a build script opted out', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'run.sh', buildScript: false }));
+        expect(written('run.sh')).toBe('echo "a"; id; ""');
+      });
+
+      it('should remove the objects from the data', async () => {
+        await expect(runBuildScriptGenerator(writeFiles({ file: 'list.sh' }))).rejects.toThrow('apps is not defined');
+      });
+
+      it('should keep the objects of the registered filter of the destination, filtering their strings', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'list.sh' }), {
+          buildScriptFilters: { shell: { files: (file: string) => file.endsWith('.sh'), objects: ['apps'] } },
+        });
+        expect(written('list.sh')).toBe('echo "bid"');
+      });
+    });
+
+    describe('with a destination root other than the current folder', () => {
+      for (const [title, files] of [
+        ['templates', { templates: ['list.sh'] }],
+        ['blocks', { blocks: [{ templates: ['list.sh'] }] }],
+      ] as const) {
+        it(`should give the path from the destination root to the filters with ${title}`, async () => {
+          await runBuildScriptGenerator(
+            async function (this: any) {
+              await this.writeFiles({
+                ...files,
+                context: { apps: [{ name: 'b$(id)' }] },
+                rootTemplatesPath: join(process.cwd(), 'templates'),
+              });
+            },
+            { buildScriptFilters: { shell: { files: (file: string) => file === 'list.sh', objects: ['apps'] } } },
+            'app',
+          );
+          expect(runResult.memFs.get(join(runResult.cwd, 'app/list.sh')).contents?.toString()).toBe('echo "bid"');
+        });
+      }
+    });
+
+    describe('with writeFile', () => {
+      const writeFile = (options?: object) =>
+        function (this: any) {
+          this.writeFile(this.destinationPath('templates/run.sh.ejs'), 'run.sh', { name: 'a"; id; "' }, options);
+        };
+
+      it('should remove the unsafe characters of the strings, by the destination', async () => {
+        await runBuildScriptGenerator(writeFile());
+        expect(written('run.sh')).toBe('echo "a id "');
+      });
+
+      it('should not filter a build script opted out', async () => {
+        await runBuildScriptGenerator(writeFile({ buildScript: false }));
+        expect(written('run.sh')).toBe('echo "a"; id; ""');
+      });
+
+      describe('outside the destination root', () => {
+        const runOutside = (options?: object) =>
+          runBuildScriptGenerator(
+            function (this: any) {
+              this.writeFile(join(process.cwd(), 'templates/run.sh.ejs'), '../run.sh', { name: 'a"; id; "' }, options);
+            },
+            { buildScriptFilters: { shell: { files: (file: string) => file.endsWith('.sh'), sanitize: () => 'filtered' } } },
+            'app',
+          );
+        const writtenOutside = () => runResult.memFs.get(join(runResult.cwd, 'run.sh')).contents?.toString();
+
+        it('should filter a build script with the filters of the destination root', async () => {
+          await runOutside({ allowOutsideRoot: true });
+          expect(writtenOutside()).toBe('echo "filtered"');
+        });
+
+        it('should filter a build script with the filter it names', async () => {
+          await runOutside({ allowOutsideRoot: true, buildScript: 'shell' });
+          expect(writtenOutside()).toBe('echo "filtered"');
+        });
+
+        it('should not filter a build script opted out', async () => {
+          await runOutside({ allowOutsideRoot: true, buildScript: false });
+          expect(writtenOutside()).toBe('echo "a"; id; ""');
+        });
+
+        it('should refuse it without the option', async () => {
+          await expect(runOutside()).rejects.toThrow('outside the destination root');
+        });
+      });
     });
   });
 

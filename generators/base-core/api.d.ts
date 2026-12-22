@@ -55,6 +55,11 @@ export type WriteFileTemplate<DataType, Generator = CoreGenerator> =
       transform?: boolean | (() => string)[];
       /** binary files skips ejs render, ejs extension and file transform */
       binary?: boolean;
+      /**
+       * The name of the build script filter of the file, see the `buildScriptFilters` feature: the template gets its data
+       * filtered. By default the filter registered for the destination file; `false` renders the file with the data as it is.
+       */
+      buildScript?: string | false;
       /** ejs options. Refer to https://ejs.co/#docs */
       options?: Record<string, object>;
       /** Metadata attached to the file, merged over the generator's `editorMetadata`. */
@@ -74,6 +79,8 @@ export type WriteFileBlock<DataType, Generator = CoreGenerator> = {
   condition?: DataCallback<boolean | undefined, DataType, Generator>;
   /** transforms (files processing) to be applied */
   transform?: boolean | (() => string)[];
+  /** The build script filter of the files of the block, see the `buildScript` of a template. */
+  buildScript?: string | false;
   templates: WriteFileTemplate<DataType, Generator>[];
 };
 

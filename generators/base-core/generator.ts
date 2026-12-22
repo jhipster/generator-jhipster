@@ -88,6 +88,12 @@ import type {
   WriteFileOptions,
 } from './api.ts';
 import {
+  type BuildScriptFilters,
+  createBuildScriptData,
+  findBuildScriptFilter,
+  registerBuildScriptFilters,
+} from './internal/build-script-data.ts';
+import {
   convertWriteFileSectionsToBlocks,
   loadConfig,
   mergeYamlContent,
@@ -107,7 +113,13 @@ import {
   customObjectPriorityName,
   writingObjectsPriorities,
 } from './priorities.ts';
-import { CONTEXT_DATA_GIT_ROOT_KEY, type NeedleInsertion, createNeedleCallback, joinCallbacks } from './support/index.ts';
+import {
+  CONTEXT_DATA_BUILD_SCRIPT_FILTERS_KEY,
+  CONTEXT_DATA_GIT_ROOT_KEY,
+  type NeedleInsertion,
+  createNeedleCallback,
+  joinCallbacks,
+} from './support/index.ts';
 import type { Config as CoreConfig, Features as CoreFeatures, GenericTask, Options as CoreOptions, TaskGroup } from './types.ts';
 
 const {
@@ -283,7 +295,10 @@ export default class CoreGenerator<
       return;
     }
 
-    const { blueprintSupport = false, queueCommandTasks = true } = this.features;
+    const { blueprintSupport = false, queueCommandTasks = true, buildScriptFilters } = this.features;
+    if (buildScriptFilters) {
+      registerBuildScriptFilters(this.#buildScriptFilters, buildScriptFilters);
+    }
 
     // Add base template folder.
     this.jhipsterTemplatesFolders = [this.templatePath()];
@@ -303,6 +318,10 @@ export default class CoreGenerator<
     return this.getContextData('jhipster:mutationsToFinalize', {
       factory: () => new Map<string, Set<object> | null>(),
     });
+  }
+
+  get #buildScriptFilters(): BuildScriptFilters {
+    return this.getContextData(CONTEXT_DATA_BUILD_SCRIPT_FILTERS_KEY, { factory: (): BuildScriptFilters => new Map() });
   }
 
   get #commandsToLoad(): Set<string> {
@@ -1070,13 +1089,14 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
    * @param source
    * @param destination - destination
    * @param data - template data
-   * @param copyOptions
+   * @param copyOptions - the options of the copy, and `buildScript`, the name of the build script filter of the data (by
+   *   default the one of the destination), or `false` to render the file with the data as it is
    */
   writeFile(
     source: string,
     destination: string,
     data?: Parameters<CoreGenerator['renderTemplate']>[2],
-    copyOptions: Parameters<CoreGenerator['renderTemplate']>[3] = {},
+    { buildScript, ...copyOptions }: Parameters<CoreGenerator['renderTemplate']>[3] & { buildScript?: string | false } = {},
   ) {
     // Convert to any because ejs types doesn't support string[] https://github.com/DefinitelyTyped/DefinitelyTyped/pull/63315
 
@@ -1084,7 +1104,9 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
     // Without data, the generator is the data of the template.
     const templateData = data === undefined ? (this as any) : { ...templateUtilities, ...(data as object) };
     try {
-      return this.renderTemplate(source, destination, templateData, {
+      // Without data the generator is the data: it is not filtered, a template of a build script takes its data.
+      const renderData = data === undefined ? templateData : this.filterBuildScriptData(destination, templateData, buildScript);
+      return this.renderTemplate(source, destination, renderData, {
         noGlob: true,
         ...copyOptions,
         transformOptions: { root, ...copyOptions.transformOptions },
@@ -1092,6 +1114,27 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
     } catch (error) {
       throw new Error(`Error writing file ${source} to ${destination}: ${error}`, { cause: error });
     }
+  }
+
+  /**
+   * The data to render a template with: the data of a build script is filtered, so a value of the configuration cannot close
+   * a literal of the build script and append code to it.
+   * The filter is the one `buildScript` names, else the one registered for the destination, like the one of a `pom.xml`;
+   * `false` renders the file with the data as it is.
+   * The filters, named or not, are the ones of the destination root, a workspace has other ones for each of its applications,
+   * and get the path of the file relative to it: a file outside of it is filtered too.
+   */
+  private filterBuildScriptData<DataType extends object>(destinationFile: string, data: DataType, buildScript?: string | false): DataType {
+    if (buildScript === false) {
+      return data;
+    }
+    const file = relative(this.destinationRoot(), resolve(this.destinationRoot(), destinationFile));
+    const filter = findBuildScriptFilter(this.#buildScriptFilters, file, buildScript);
+    if (!filter) {
+      return data;
+    }
+    // The tests take the versions as quoted placeholders.
+    return createBuildScriptData(data, { filter, allowValue: this.useVersionPlaceholders ? /^'[A-Z0-9-]+-VERSION'$/ : undefined });
   }
 
   /**
@@ -1159,6 +1202,7 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
       transform?: any[];
       binary?: boolean;
       metadata?: EditorMetadata;
+      buildScript?: string | false;
     };
 
     const renderTemplate = ({
@@ -1170,6 +1214,7 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
       transform,
       binary,
       metadata,
+      buildScript,
     }: RenderTemplateParam): undefined | string => {
       if (condition !== undefined && !resolveCallback(condition)) {
         return undefined;
@@ -1263,7 +1308,8 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
             root: templatesRoots,
           };
           const copyOptions = { noGlob: true, transformOptions, metadata };
-          this.renderTemplate(appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom, targetFile, templateData as any, copyOptions);
+          const renderData = this.filterBuildScriptData(targetFile, templateData as any, buildScript);
+          this.renderTemplate(appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom, targetFile, renderData, copyOptions);
         }
       } catch (error) {
         throw new Error(`Error rendering template ${sourceFileFrom} to ${targetFile}: ${error}`, { cause: error });
@@ -1287,6 +1333,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
             condition: blockConditionCallback,
             transform: blockTransform = [],
             renameTo: blockRenameTo,
+            buildScript: blockBuildScript,
           } = block;
 
           // Temporary variable added to identify section/block
@@ -1327,10 +1374,19 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
               } else {
                 destinationFile = this.destinationPath(blockTo, fileSpec);
               }
-              return { sourceFile, destinationFile, noEjs, transform: derivedTransform };
+              return { sourceFile, destinationFile, noEjs, transform: derivedTransform, buildScript: blockBuildScript };
             }
 
-            const { condition, options, file, renameTo, transform: fileTransform = [], binary, metadata } = fileSpec;
+            const {
+              condition,
+              options,
+              file,
+              renameTo,
+              transform: fileTransform = [],
+              binary,
+              metadata,
+              buildScript = blockBuildScript,
+            } = fileSpec;
             let { sourceFile, destinationFile } = fileSpec;
 
             if (typeof fileTransform === 'boolean') {
@@ -1370,6 +1426,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
               transform: derivedTransform,
               noEjs,
               binary,
+              buildScript,
               // Flagged when written from its template too: the file is the generator's until it exists.
               metadata: writeOnce ? { ...metadata, writeOnce: true } : metadata,
             };

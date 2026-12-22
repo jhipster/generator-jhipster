@@ -67,6 +67,17 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a gradleVersion that ends the url of the distribution', () => {
+    before(async () => {
+      const gradleVersion = '9.0-bin.zip\ndistributionUrl=https\\://localhost/gradle-9.0';
+      await helpers.runJHipster(generator).withSharedApplication({ gradleVersion }).withJHipsterConfig();
+    });
+    it('should keep a single distribution at gradle-wrapper.properties', () => {
+      const lines = runResult.fs.read(`${runResult.cwd}/gradle/wrapper/gradle-wrapper.properties`).split('\n');
+      expect(lines.filter(line => line.startsWith('distributionUrl='))).toHaveLength(1);
+    });
+  });
+
   describe('with Gradle applications in workspaces', () => {
     before(async () => {
       await helpers
