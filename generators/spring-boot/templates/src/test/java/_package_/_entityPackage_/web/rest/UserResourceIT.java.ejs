@@ -24,9 +24,6 @@ import <%- packageName %>.IntegrationTest;
 import <%- packageName %>.config.Constants;
 <%_ } _%>
 import <%- user.entityAbsoluteClass %>;
-<%_ if (databaseTypeSql && reactive) { _%>
-import <%- packageName %>.repository.AuthorityRepository;
-<%_ } _%>
 import <%- packageName %>.repository.UserRepository;
 <%_ if (!authenticationTypeOauth2) { _%>
 import <%- packageName %>.service.UserService;
@@ -76,9 +73,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 <%_ } _%>
 
-<%_ if (databaseTypeSql && !reactive) { _%>
-import jakarta.persistence.EntityManager;
-<%_ } _%>
 import java.util.*;
 import java.util.function.Consumer;
 <%_ if (!authenticationTypeOauth2) { _%>
@@ -172,11 +166,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     @Autowired
     private UserService userService;
 <%_ } _%>
-<%_ if (databaseTypeSql && reactive) { _%>
-
-    @Autowired
-    private AuthorityRepository authorityRepository;
-<%_ } _%>
 <%_ if (searchEngineElasticsearch) { _%>
 
     @Autowired
@@ -190,11 +179,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     /** The mail server of the creation email, which the creation of a user sends within the request. */
     @MockitoBean
     private JavaMailSender javaMailSender;
-<%_ } _%>
-<%_ if (databaseTypeSql) { _%>
-
-    @Autowired
-    private <%- reactive ? 'R2dbcEntityTemplate template' : 'EntityManager em' %>;
 <%_ } _%>
 <%_ if (cacheProviderAny) { _%>
 
