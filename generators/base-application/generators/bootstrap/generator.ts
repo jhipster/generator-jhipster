@@ -44,6 +44,7 @@ import {
   ENUMS_CUSTOM_OBJECT,
   addEntitiesOtherRelationships,
   addFakerToEntity,
+  checkFieldValidations,
   derivedPrimaryKeyProperties,
   hasCyclicRequiredRelationship,
   isRequiredRelationship,
@@ -282,6 +283,14 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         const entities = entitiesToLoad.map(({ entityBootstrap }) => entityBootstrap);
         loadEntitiesAnnotations(entities);
         this.validateResult(loadEntitiesOtherSide(entities, { application }));
+        const { skipClient, clientFramework } = this.jhipsterConfigWithDefaults as { skipClient?: boolean; clientFramework?: string };
+        this.validateResult(
+          checkFieldValidations(entities, {
+            patternCompiledByClient: !skipClient && clientFramework !== 'no',
+            clientUnescapesBackslashes: clientFramework === 'angular' || clientFramework === 'vue',
+          }),
+          { throwOnError: !this.skipConsistencyChecks },
+        );
 
         for (const entity of entities) {
           for (const field of entity.fields) {
