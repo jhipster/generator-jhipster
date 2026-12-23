@@ -99,6 +99,20 @@ export const mapIdList = (idList: readonly any[], toId: (id: any) => any = id =>
   idList?.filter(id => id !== '').map(id => ({ id: toId(id) }));
 
 /**
+ * The options of a relationship with the related entities the record holds: the server gives a page of the options, that
+ * may be without them.
+ *
+ * @param options The entities loaded.
+ * @param current The related entity of the record, or its related entities.
+ * @param key The name of the primary key of the entities.
+ */
+export const addMissingOptions = <T>(options: readonly T[], current: T | readonly T[] | null | undefined, key: keyof T): readonly T[] => {
+  const keys = new Set(options.map(option => String(option[key])));
+  const missing = ([] as T[]).concat(current ?? []).filter(entity => !keys.has(String(entity[key])));
+  return [...missing, ...options];
+};
+
+/**
  * A record that does not exist anymore leaves for the page not found.
  *
  * @param navigate The navigation of the page that loads the record.
