@@ -7,3 +7,36 @@ entity EntityWithStringId {
   id String required
   name String
 }
+
+/*
+ * User provided ids of other types
+ */
+@ChangelogDate(20200805000901)
+entity EntityWithAssignedUuidId {
+  @AutoGenerate(false)
+  id UUID
+  name String
+}
+
+@ChangelogDate(20200805000902)
+entity EntityWithAssignedLongId {
+  @AutoGenerate(false)
+  id Long
+  name String
+}
+
+/*
+ * Filter by a relationship to the same entity, which has an unique field
+ */
+@ChangelogDate(20200805000903)
+entity EntityWithParent {
+  name String required unique
+}
+
+relationship ManyToOne {
+  EntityWithParent{parent(name)} to EntityWithParent
+}
+
+service EntityWithAssignedLongId, EntityWithParent with serviceClass
+filter EntityWithAssignedLongId, EntityWithParent
+skipClient EntityWithAssignedUuidId, EntityWithAssignedLongId, EntityWithParent
