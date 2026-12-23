@@ -543,6 +543,45 @@ relationship ManyToOne {
     });
   });
 
+  describe('when creating again two entities, the first one with a relationship to the second one', () => {
+    const jdlOther = `
+${jdlApplication()}
+entity Account`;
+    const jdlCreatedAgain = `
+${jdlOther}
+entity CustomerOrder
+entity Customer
+relationship ManyToOne {
+  CustomerOrder to Customer
+}`;
+    const expectedChangelogs = [
+      '20200103000100_added_entity_CustomerOrder',
+      '20200103000200_added_entity_Customer',
+      '20200103000100_added_entity_constraints_CustomerOrder',
+    ];
+    const lastChangelogs = () => masterChangelogs().slice(-expectedChangelogs.length);
+
+    before(async () => {
+      await helpers
+        .runJDL(jdlCreatedAgain)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlOther).doInDir(folder => {
+        for (const entityName of ['Customer', 'CustomerOrder']) {
+          rmSync(join(folder, `.jhipster/${entityName}.json`));
+        }
+      });
+      await runInApplication(jdlCreatedAgain).withOptions({ creationTimestamp: '2020-01-03' });
+    });
+
+    it('should include the constraints after both tables', () => {
+      expect(lastChangelogs()).toEqual(expectedChangelogs);
+    });
+    it('should keep the order when regenerating', async () => {
+      await runInApplication(jdlCreatedAgain).withOptions({ creationTimestamp: '2020-01-04' });
+      expect(lastChangelogs()).toEqual(expectedChangelogs);
+    });
+  });
   describe('when regenerating without the changelog of an update', () => {
     before(async () => {
       await helpers

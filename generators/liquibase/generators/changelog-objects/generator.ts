@@ -221,8 +221,22 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
           }
         }
         // Every changelog the changelog objects record, in their order, the ones of this generation included.
-        for (const changelog of this.changelogs) {
-          const { liquibaseFiles = [] } = (this.getObjectConfig(changelog.name) ?? {}) as Pick<ChangelogObject, 'liquibaseFiles'>;
+        const recordedChangelogs = this.changelogs.map(({ name, operation }) => ({
+          operation,
+          liquibaseFiles: ((this.getObjectConfig(name) ?? {}) as Pick<ChangelogObject, 'liquibaseFiles'>).liquibaseFiles ?? [],
+        }));
+        for (const [index, { operation, liquibaseFiles }] of recordedChangelogs.entries()) {
+          if (operation === 'create' && recordedChangelogs[index - 1]?.operation !== 'create') {
+            // The tables of the entities created one after the other first: the constraints of each one can reference any of them.
+            const following = recordedChangelogs.slice(index);
+            const otherIndex = following.findIndex(changelog => changelog.operation !== 'create');
+            for (const { liquibaseFiles: createdFiles } of following.slice(0, otherIndex === -1 ? undefined : otherIndex)) {
+              const [tableFile] = createdFiles;
+              if (tableFile?.section === 'incremental') {
+                source.addLiquibaseChangelog!(tableFile);
+              }
+            }
+          }
           for (const changelogFile of liquibaseFiles) {
             source.addLiquibaseChangelog!(changelogFile);
           }

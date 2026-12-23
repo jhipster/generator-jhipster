@@ -1199,6 +1199,55 @@ relationship OneToOne {
     });
   });
 
+  describe('when adding entities with relationships to one added after them', () => {
+    const entities = `
+entity Room
+entity Zone
+entity Equipment
+relationship ManyToOne {
+  Room to Zone
+}
+relationship ManyToMany {
+  Room{equipment} to Equipment
+}
+`;
+    const addedChangelogs = () => {
+      const masterXml = runResult.fs.read(`${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`);
+      return [...masterXml.matchAll(/\/(20200102\d+_\w+)\.xml/g)].map(([, name]) => name);
+    };
+    const expectedChangelogs = [
+      '20200102000100_added_entity_Room',
+      '20200102000200_added_entity_Zone',
+      '20200102000300_added_entity_Equipment',
+      '20200102000100_added_entity_constraints_Room',
+    ];
+
+    before(async () => {
+      await helpers
+        .runJDL(jdlApplicationWithEntities)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(`${jdlApplicationWithEntities}${entities}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' });
+    });
+
+    it('should include the constraints after every table they can reference', () => {
+      expect(addedChangelogs()).toEqual(expectedChangelogs);
+    });
+    it('should keep the order when changing them again', async () => {
+      await helpers
+        .runJDLInApplication(`${jdlApplicationWithEntities}${entities.replace('entity Zone', 'entity Zone {\n  name String\n}')}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-03' });
+      expect(addedChangelogs()).toEqual(expectedChangelogs);
+    });
+  });
+
   describe('when adding a relationship with on handlers', () => {
     before(async () => {
       await helpers
