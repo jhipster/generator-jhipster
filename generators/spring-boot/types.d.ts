@@ -103,6 +103,10 @@ export interface Relationship extends ServerRelationship, SpringBootAddedPropert
    * Defaults to the java property name; set it to keep an existing mapping when the property is renamed.
    */
   elasticsearchFieldName?: string;
+  /** Who reads the entity but cannot read the related one, to tell it: undefined when every reader reads both. */
+  readersWithoutRelatedEntity?: string;
+  /** The entity declares its reading authorities and some of them cannot read the related entity: it only returns some of its properties. */
+  relatedEntityRestricted?: boolean;
   /** The relationship name in upper snake case, naming the Neo4j relationship type. */
   relationshipNameUpperSnakeCase?: string;
 }
@@ -231,6 +235,8 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
 
     /** Whether an entity whose server is generated has a composite primary key, which the sort validator takes as a column. */
     sortsCompositePrimaryKeys?: boolean;
+    /** Some relationship only has some properties of its related entity in the JSON, the others are not sorted by either. */
+    sortsRestrictedRelatedEntities?: boolean;
 
     hibernateNamingPhysicalStrategy?: string;
     hibernateNamingImplicitStrategy?: string;

@@ -51,6 +51,9 @@ package <%- entityAbsolutePackage %>.domain;
 <%_ if (relationshipsContainOtherSideIgnore) { _%>
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 <%_ } _%>
+<%_ if (relationships.some(relationship => relationship.relatedEntityJsonProperties)) { _%>
+import com.fasterxml.jackson.annotation.JsonIncludeProperties;
+<%_ } _%>
 <%_ if (!embedded && primaryKey.composite) { _%>
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 <%_ } _%>
@@ -163,7 +166,9 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
   <%_ } _%>
 <&- fragments.relationship<%- relationship.relationshipNameCapitalized %>AnnotationSection() -&>
   <%_ if (relationship.relationshipOneToMany) { _%>
-    <%_ if (relationship.ignoreOtherSideProperty) { _%>
+    <%_ if (relationship.relatedEntityJsonProperties) { _%>
+    @JsonIncludeProperties({ <%- relationship.relatedEntityJsonProperties.map(property => `"${property}"`).join(', ') %> })
+    <%_ } else if (relationship.ignoreOtherSideProperty) { _%>
     @JsonIgnoreProperties(value = {
       <%_ for (const otherRelationship of relationship.otherEntity.relationships) { _%>
         "<%- otherRelationship.propertyName %>",
@@ -173,7 +178,9 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
     private Set<<%- relationship.otherEntity.persistClass %>> <%- relationship.relationshipFieldNamePlural %> = new HashSet<>();
 
   <%_ } else if (relationship.relationshipManyToOne) { _%>
-    <%_ if (relationship.ignoreOtherSideProperty) { _%>
+    <%_ if (relationship.relatedEntityJsonProperties) { _%>
+    @JsonIncludeProperties({ <%- relationship.relatedEntityJsonProperties.map(property => `"${property}"`).join(', ') %> })
+    <%_ } else if (relationship.ignoreOtherSideProperty) { _%>
     @JsonIgnoreProperties(value = {
       <%_ for (const otherRelationship of relationship.otherEntity.relationships) { _%>
         "<%- otherRelationship.propertyName %>",
@@ -183,7 +190,9 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
     private <%- relationship.otherEntity.persistClass %> <%- relationship.relationshipFieldName %>;
 
   <%_ } else if (relationship.relationshipManyToMany) { _%>
-    <%_ if (relationship.ignoreOtherSideProperty) { _%>
+    <%_ if (relationship.relatedEntityJsonProperties) { _%>
+    @JsonIncludeProperties({ <%- relationship.relatedEntityJsonProperties.map(property => `"${property}"`).join(', ') %> })
+    <%_ } else if (relationship.ignoreOtherSideProperty) { _%>
     @JsonIgnoreProperties(value = {
       <%_ for (const otherRelationship of relationship.otherEntity.relationships) { _%>
         "<%- otherRelationship.propertyName %>",
@@ -193,6 +202,9 @@ public class <%- persistClass %> <&- fragments.extendsSection() -&>implements Se
     private Set<<%- relationship.otherEntity.persistClass %>> <%- relationship.relationshipFieldNamePlural %> = new HashSet<>();
 
   <%_ } else { _%>
+    <%_ if (relationship.relatedEntityJsonProperties) { _%>
+    @JsonIncludeProperties({ <%- relationship.relatedEntityJsonProperties.map(property => `"${property}"`).join(', ') %> })
+    <%_ } _%>
     private <%- relationship.otherEntity.persistClass %> <%- relationship.relationshipFieldName %>;
   <%_ } _%>
 

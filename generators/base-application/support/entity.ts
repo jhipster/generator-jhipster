@@ -44,3 +44,25 @@ export const getEntityAuthorities = (entity: {
   const readAuthorities = entity.entityReadAuthority === '' ? [] : [...writingAuthoritiesReading, ...readingAuthorities];
   return { authorities, readAuthorities };
 };
+
+/** The authority Spring Security gives to a request without user, which asking for an authenticated user leaves out. */
+const ANONYMOUS_AUTHORITY = 'ROLE_ANONYMOUS';
+
+type EntityWithAuthorities = Parameters<typeof getEntityAuthorities>[0];
+
+/**
+ * Who reads an entity but cannot read an entity related to it, to tell it: the authorities, or any authenticated user when the
+ * entity asks for no authority. Undefined when every reader can read both. The default authority is the one of every user: a
+ * related entity declaring none is only closed to the anonymous ones.
+ */
+export const getReadersWithoutRelatedEntity = (entity: EntityWithAuthorities, otherEntity: EntityWithAuthorities): string | undefined => {
+  const { readAuthorities } = getEntityAuthorities(entity);
+  const { readAuthorities: otherReadAuthorities } = getEntityAuthorities(otherEntity);
+  const withoutAuthority = readAuthorities.filter(authority => !otherReadAuthorities.includes(authority));
+  const isOpenToUsers = otherReadAuthorities.length === 0 || (otherEntity.entityAuthorityFromDefault && !otherEntity.entityReadAuthority);
+  if (isOpenToUsers) {
+    return withoutAuthority.find(authority => authority === ANONYMOUS_AUTHORITY);
+  }
+  if (readAuthorities.length === 0) return 'any authenticated user';
+  return withoutAuthority.length > 0 ? withoutAuthority.join(', ') : undefined;
+};

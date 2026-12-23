@@ -500,6 +500,19 @@ ${classProperties
           );
         }
       },
+      checkRelatedEntityAuthorities({ entity, entityName, relationship }) {
+        const { otherEntity, otherEntityField, readersWithoutRelatedEntity, relatedEntityRestricted } = relationship;
+        // Returned by the entity saving the relationship, and by the other one of a one-to-one when it has no DTO, which leaves it out.
+        if (entity.skipServer || !entity.entityRestLayer || !readersWithoutRelatedEntity) return;
+        if (!relationship.persistableRelationship && (!relationship.relationshipOneToOne || entity.dtoMapstruct)) return;
+
+        const shownField = otherEntityField === otherEntity.primaryKey?.name ? '' : ` and the ${otherEntityField}`;
+        const returned =
+          relatedEntityRestricted || entity.dtoMapstruct ? `only the ${otherEntity.primaryKey?.name}${shownField} of` : 'all of';
+        this.log.warn(
+          `Entity ${entityName} returns ${returned} its ${relationship.relationshipName} relationship to ${readersWithoutRelatedEntity}, who cannot read the entity ${otherEntity.name}. To let them read it, add them to the @EntityReadAuthority of ${otherEntity.name}; not to return it, restrict who reads ${entityName} or remove the relationship.`,
+        );
+      },
       checkDtoRelationships({ entity, entityName, relationship }) {
         if (
           entity.dto !== relationship.otherEntity.dto &&
@@ -557,6 +570,13 @@ ${classProperties
       prepareSortsCompositePrimaryKeys({ application, entities }) {
         mutateDefaults(application, {
           sortsCompositePrimaryKeys: entities.some(entity => entity.primaryKey?.composite && !entity.embedded && !entity.skipServer),
+        });
+      },
+      prepareSortsRestrictedRelatedEntities({ application, entities }) {
+        mutateDefaults(application, {
+          sortsRestrictedRelatedEntities: entities.some(
+            entity => !entity.skipServer && entity.relationships.some(relationship => relationship.relatedEntityJsonProperties),
+          ),
         });
       },
       checkCompositeKeyRelationships({ entities }) {
