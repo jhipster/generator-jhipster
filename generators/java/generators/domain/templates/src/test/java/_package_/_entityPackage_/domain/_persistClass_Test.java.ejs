@@ -35,6 +35,7 @@ import <%- packageName %>.test.util.TestUtil;
 <%_ const restrictedRelationships = relationships.filter(relationship => relationship.relatedEntityJsonProperties && relationship.otherEntity.entityDomainLayer); _%>
 <%_ if (restrictedRelationships.length > 0) { _%>
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.introspect.DefaultAccessorNamingStrategy;
 import tools.jackson.databind.json.JsonMapper;
 <%_ } _%>
 
@@ -137,7 +138,9 @@ class <%- persistClass %>Test {
         <%- persistClass %> <%- persistInstance %> = new <%- persistClass %>();
         <%- persistInstance %>.<%- relationship.propertyConsumerName %>(<%- relationship.collection ? `new HashSet<>(Set.of(get${relationship.otherEntity.persistClass}Sample1()))` : `get${relationship.otherEntity.persistClass}Sample1()` %>);
 
-        JsonNode json = JsonMapper.builder().build().valueToTree(<%- persistInstance %>).get("<%- relationship.propertyName %>")<%- relationship.collection ? '.get(0)' : '' %>;
+        // The accessors of a field like kValue, getkValue(), are only read with this, as the application does
+        var accessorNaming = new DefaultAccessorNamingStrategy.Provider().withFirstCharAcceptance(true, false);
+        JsonNode json = JsonMapper.builder().accessorNaming(accessorNaming).build().valueToTree(<%- persistInstance %>).get("<%- relationship.propertyName %>")<%- relationship.collection ? '.get(0)' : '' %>;
         assertThat(json.propertyNames()).containsExactlyInAnyOrder(<%- relationship.relatedEntityJsonProperties.map(property => `"${property}"`).join(', ') %>);
     }
 <%_ } _%>
