@@ -65,6 +65,11 @@ export interface Relationship extends BaseApplicationRelationship, JavaAddedRela
   relationshipUpdateBackReference?: boolean;
   relationshipNameCapitalizedPlural?: string;
   ignoreOtherSideProperty?: boolean;
+  /**
+   * The only properties of the related entity the JSON of the entity has, its id and the field the relationship shows, when
+   * some readers of the entity cannot read the related one. Undefined to have them all.
+   */
+  relatedEntityJsonProperties?: string[];
 }
 
 type DomainCommandEntity = ExportEntityDerivedPropertiesFromCommand<typeof DomainCommand>;

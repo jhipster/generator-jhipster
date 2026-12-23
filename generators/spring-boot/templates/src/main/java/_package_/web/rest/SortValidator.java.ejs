@@ -20,11 +20,17 @@ package <%- packageName %>.web.rest;
 
 import <%- packageName %>.domain.NotSortable;
 import <%- packageName %>.web.rest.errors.BadRequestAlertException;
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+import com.fasterxml.jackson.annotation.JsonIncludeProperties;
+<%_ } _%>
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.time.temporal.Temporal;
 import java.time.temporal.TemporalAmount;
 import java.util.Collection;
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+import java.util.List;
+<%_ } _%>
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,6 +50,9 @@ import org.springframework.data.mongodb.core.mapping.DBRef;
  * An entity can be sorted by its columns, and by the columns of an entity it relates to (one level, like
  * {@code relationship.name}), but not by a field marked {@link NotSortable}, nor by a transient or a static field, nor by a
  * {@link UUID} but the id, whose order only keeps the pages of a list stable.
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+ * An entity it only returns some properties of ({@link JsonIncludeProperties}) can only be sorted by these.
+<%_ } _%>
 <%_ if (databaseTypeMongodb) { _%>
  * A referenced document ({@link DBRef}) can only be sorted by its id.
 <%_ } _%>
@@ -157,6 +166,9 @@ public final class SortValidator {
 <%_ } _%>
         return field
             .filter(relationship -> !isColumn(relationship) && !isCollection(relationship.getType()))
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+            .filter(relationship -> isReturned(relationship, path[1]))
+<%_ } _%>
 <%_ if (databaseTypeMongodb) { _%>
             .flatMap(relationship ->
                 sortableField(relationship.getType(), path[1]).filter(
@@ -170,6 +182,13 @@ public final class SortValidator {
             .isPresent();
     }
 
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+    private static boolean isReturned(Field relationship, String name) {
+        JsonIncludeProperties returned = relationship.getAnnotation(JsonIncludeProperties.class);
+        return returned == null || List.of(returned.value()).contains(name);
+    }
+
+<%_ } _%>
     private static Optional<Field> sortableField(Class<?> type, String name) {
         for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
             for (Field field : current.getDeclaredFields()) {

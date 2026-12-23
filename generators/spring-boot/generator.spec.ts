@@ -1150,6 +1150,99 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with relationships to entities some of their readers cannot read', () => {
+    type Options = { entityAuthority?: string; entityReadAuthority?: string; dto?: string };
+    const generate = async (
+      { dto, ...annotations }: Options,
+      { relationshipType = 'many-to-one', otherEntityField = 'name' }: { relationshipType?: string; otherEntityField?: string } = {},
+    ) => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Visit',
+          changelogDate: '20160926101210',
+          annotations,
+          dto,
+          fields: [{ fieldName: 'note', fieldType: 'String' }],
+          relationships: [
+            {
+              relationshipName: 'patient',
+              otherEntityName: 'Patient',
+              otherEntityField,
+              relationshipType,
+              otherEntityRelationshipName: 'visit',
+              relationshipSide: 'left',
+            },
+          ],
+        },
+        {
+          name: 'Patient',
+          changelogDate: '20160926101211',
+          annotations: { entityAuthority: 'ROLE_ADMIN' },
+          dto,
+          fields: [
+            { fieldName: 'name', fieldType: 'String' },
+            { fieldName: 'history', fieldType: 'String' },
+          ],
+        },
+      ] as any);
+      const warnings: string[] = (runResult.env.adapter.log as any).warn.mock.calls
+        .map(({ arguments: [message] }: { arguments: [string] }) => message)
+        .filter((message: string) => message.includes('@EntityReadAuthority'));
+      const visit = runResult.entities?.Visit as SpringBootEntity;
+      const patient = visit.relationships.find(({ relationshipName }) => relationshipName === 'patient');
+      return { warnings, returnedProperties: patient?.relatedEntityJsonProperties };
+    };
+    const readByUsers = { entityAuthority: 'ROLE_ADMIN', entityReadAuthority: 'ROLE_USER' };
+
+    it('should only return what the relationship shows to the reading authorities the entity declares', async () => {
+      expect(await generate(readByUsers)).toEqual({
+        returnedProperties: ['id', 'name'],
+        warnings: [
+          'Entity Visit returns only the id and the name of its patient relationship to ROLE_USER, who cannot read the entity Patient. To let them read it, add them to the @EntityReadAuthority of Patient; not to return it, restrict who reads Visit or remove the relationship.',
+        ],
+      });
+    });
+
+    it('should only return the id of a relationship showing no other field', async () => {
+      expect(await generate(readByUsers, { otherEntityField: 'id' })).toEqual({
+        returnedProperties: ['id'],
+        warnings: [expect.stringContaining('returns only the id of its patient relationship')],
+      });
+    });
+
+    it('should do it for a many-to-many relationship', async () => {
+      expect(await generate(readByUsers, { relationshipType: 'many-to-many' })).toEqual({
+        returnedProperties: ['id', 'name'],
+        warnings: [expect.stringContaining('returns only the id and the name of its patient relationship')],
+      });
+    });
+
+    it('should not warn of a collection the other entity saves', async () => {
+      expect(await generate(readByUsers, { relationshipType: 'one-to-many' })).toEqual({
+        returnedProperties: ['id', 'name'],
+        warnings: [],
+      });
+    });
+
+    it('should only warn when the entity declares no reading authority', async () => {
+      expect(await generate({})).toEqual({
+        returnedProperties: undefined,
+        warnings: [expect.stringContaining('returns all of its patient relationship to ROLE_USER')],
+      });
+    });
+
+    it('should tell what a dto returns', async () => {
+      expect(await generate({ dto: 'mapstruct' })).toEqual({
+        returnedProperties: undefined,
+        warnings: [expect.stringContaining('returns only the id and the name of its patient relationship to ROLE_USER')],
+      });
+    });
+
+    it('should not change the relationships every reader can read', async () => {
+      expect(await generate({ entityAuthority: 'ROLE_ADMIN' })).toEqual({ returnedProperties: undefined, warnings: [] });
+    });
+  });
+
   describe('with a gateway and a microservice entity with a composite primary key', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ applicationType: 'gateway', reactive: true, skipClient: true }, [

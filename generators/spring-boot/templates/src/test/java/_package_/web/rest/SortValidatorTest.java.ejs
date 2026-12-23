@@ -24,6 +24,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import <%- packageName %>.domain.NotSortable;
 import <%- packageName %>.web.rest.errors.BadRequestAlertException;
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+import com.fasterxml.jackson.annotation.JsonIncludeProperties;
+<%_ } _%>
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Set;
@@ -85,6 +88,11 @@ class SortValidatorTest {
 
         @NotSortable
         Related hidden;
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+
+        @JsonIncludeProperties({ "id" })
+        Related restricted;
+<%_ } _%>
 
         Set<Related> others;
 <%_ if (databaseTypeMongodb) { _%>
@@ -141,6 +149,14 @@ class SortValidatorTest {
         assertThat(SortValidator.isSortable(Sample.class, Sort.by("hidden.name"))).isFalse();
     }
 
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+    @Test
+    void acceptsOnlyTheReturnedFieldsOfARestrictedRelationship() {
+        assertThat(SortValidator.isSortable(Sample.class, Sort.by("restricted.id"))).isTrue();
+        assertThat(SortValidator.isSortable(Sample.class, Sort.by("restricted.name"))).isFalse();
+    }
+
+<%_ } _%>
     @Test
     void rejectsWhatIsNotAColumn() {
         for (String property : new String[] { "doesNotExist", "CONSTANT", "computed", <%- (databaseTypeSql && !reactive) ? '"notPersisted", ' : '' %>"notStored", "picture", "related", "others", "others.name" }) {

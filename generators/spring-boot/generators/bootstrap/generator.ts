@@ -27,7 +27,12 @@ import databaseData from '../../../base-application/generators/database-bootstra
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
-import { ID_PATH_SEGMENT_PATTERN, generateEntitySamples, getEntityAuthorities } from '../../../base-application/support/index.ts';
+import {
+  ID_PATH_SEGMENT_PATTERN,
+  generateEntitySamples,
+  getEntityAuthorities,
+  getReadersWithoutRelatedEntity,
+} from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
 import { javaValue } from '../../../java/support/index.ts';
 import {
@@ -312,6 +317,21 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get preparingEachEntityRelationship() {
     return this.asPreparingEachEntityRelationshipTaskGroup({
+      prepareRelatedEntityReaders({ entity, relationship }) {
+        const { otherEntity } = relationship;
+        if (otherEntity.builtInUser || otherEntity.builtInAuthority || otherEntity.embedded) return;
+        const readersWithoutRelatedEntity = getReadersWithoutRelatedEntity(entity, otherEntity);
+        if (!readersWithoutRelatedEntity) return;
+        mutateDefaults(relationship, {
+          readersWithoutRelatedEntity,
+          // An entity declaring who only reads it is made to be read by them: they get what the relationship shows.
+          relatedEntityRestricted: entity.entityReadAuthority !== undefined,
+        });
+        if (relationship.relatedEntityRestricted) {
+          // The relationships of the related entity are left out with its other properties.
+          relationship.ignoreOtherSideProperty = false;
+        }
+      },
       prepareEntity({ relationship }) {
         const { primaryKey } = relationship.otherEntity;
         if (!primaryKey) return;
@@ -332,6 +352,13 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
     return this.asPostPreparingEachEntityTaskGroup({
       checkRequiredReadOnlyFields({ entity }) {
         checkRequiredReadOnlyFields(entity);
+      },
+      prepareRelatedEntityJsonProperties({ entity }) {
+        for (const relationship of entity.relationships.filter(({ relatedEntityRestricted }) => relatedEntityRestricted)) {
+          const { otherEntity, otherEntityField } = relationship;
+          const idName = otherEntity.primaryKey!.name;
+          mutateDefaults(relationship, { relatedEntityJsonProperties: () => [...new Set([idName, otherEntityField ?? idName])] });
+        }
       },
       prepareEntity({ entity }) {
         const { primaryKey } = entity;
