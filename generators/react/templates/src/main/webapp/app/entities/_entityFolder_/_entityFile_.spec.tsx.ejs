@@ -623,7 +623,7 @@ describe('<%- entityReactName %> screens', () => {
       const getEntities = vi.mocked(axios.get).getMockImplementation()!;
       vi.mocked(axios.get).mockImplementation(async (url: string, config?: object) => {
         const response: any = await getEntities(url, config);
-        return url.startsWith(apiUrl) ? response : { ...response, data: [] };
+        return url === `${apiUrl}/${sample.<%- primaryKeyName %>}` ? response : { ...response, data: [] };
       });
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
 
