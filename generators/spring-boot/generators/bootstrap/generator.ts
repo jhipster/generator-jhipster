@@ -48,6 +48,9 @@ import { prepareSpringBootInitialUsers } from '../../internal/initial-users.ts';
 
 const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
 
+/** The length of a UUID written as a text, the value the tests give to a String id. */
+const UUID_LENGTH = 36;
+
 export default class BootstrapGenerator extends SpringBootApplicationGenerator {
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -342,6 +345,30 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
                 `new ${primaryKey.type}(${primaryKey.fields.map(field => field.fieldJavaValueGenerator).join(', ')})`
               : getJavaValueGeneratorForType(primaryKey.type),
           });
+        }
+      },
+      prepareTestIds({ entity }) {
+        for (const field of entity.primaryKey?.fields ?? []) {
+          const { fieldValidateRulesMinlength = 0, fieldValidateRulesMaxlength = Infinity } = field;
+          // Only a declared pattern is validated, the default one of a String id is for the fake data.
+          const acceptsUuid =
+            entity.builtIn ||
+            !field.fieldTypeString ||
+            ((!field.fieldValidateRules?.includes('pattern') || field.fieldValidateRulesPatternDefault) &&
+              fieldValidateRulesMinlength <= UUID_LENGTH &&
+              fieldValidateRulesMaxlength >= UUID_LENGTH);
+          if (!acceptsUuid) {
+            const [samples] = generateEntitySamples(entity, { seed: 'resource-it-id', batches: [{ fields: [field], count: 30 }] });
+            // The id is a segment of the url of the entity.
+            const values = samples.map(sample => String(sample[field.fieldName])).filter(value => /^[\w-]+$/.test(value));
+            if (values.length > 0) {
+              mutateDefaults(field, {
+                sbTestIdGenerator: `next${field.fieldNameCapitalized}()`,
+                sbTestIdValues: values.map(value => javaValue(field, value)!),
+              });
+            }
+          }
+          mutateDefaults(field, { sbTestIdGenerator: field.fieldJavaValueGenerator });
         }
       },
       prepareTestValues({ entity }) {

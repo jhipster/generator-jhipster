@@ -40,3 +40,15 @@ relationship ManyToOne {
 service EntityWithAssignedLongId, EntityWithParent with serviceClass
 filter EntityWithAssignedLongId, EntityWithParent
 skipClient EntityWithAssignedUuidId, EntityWithAssignedLongId, EntityWithParent
+
+/*
+ * User provided id with validations
+ */
+@ChangelogDate(20200805000904)
+entity EntityWithPatternId {
+  @AutoGenerate(false)
+  id String required maxlength(7) pattern(/^[A-Z]{3}[0-9]{4}$/)
+  name String
+}
+
+skipClient EntityWithPatternId

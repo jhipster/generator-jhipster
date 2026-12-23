@@ -806,6 +806,56 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with String ids of several validations', () => {
+    const idOf = (name: string, field: Record<string, any>) => ({
+      name,
+      changelogDate: '20160926101210',
+      fields: [{ fieldName: 'code', fieldType: 'String', options: { id: true }, ...field }],
+    });
+    const testIdOf = (name: string) => {
+      const [{ sbTestIdGenerator, sbTestIdValues }] = (runResult.entities![name] as SpringBootEntity).primaryKey!.fields;
+      return { sbTestIdGenerator, values: sbTestIdValues?.map(value => JSON.parse(value) as string) };
+    };
+
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        idOf('Free', { fieldValidateRules: ['required'] }),
+        idOf('Wide', { fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: '36' }),
+        idOf('ShortId', {
+          fieldValidateRules: ['minlength', 'maxlength'],
+          fieldValidateRulesMinlength: '2',
+          fieldValidateRulesMaxlength: '3',
+        }),
+        idOf('LongId', {
+          fieldValidateRules: ['minlength', 'maxlength'],
+          fieldValidateRulesMinlength: '40',
+          fieldValidateRulesMaxlength: '60',
+        }),
+        idOf('Plate', { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[A-Z]{3}[0-9]{4}$' }),
+      ]);
+    });
+
+    it('should give a UUID to the ones accepting it', () => {
+      for (const name of ['Free', 'Wide']) {
+        expect(testIdOf(name)).toEqual({ sbTestIdGenerator: 'UUID.randomUUID().toString()', values: undefined });
+      }
+    });
+
+    it('should give the other ones different values their validations accept', () => {
+      for (const [name, accepted] of [
+        ['ShortId', /^[\w-]{2,3}$/],
+        ['LongId', /^[\w-]{40,60}$/],
+        ['Plate', /^[A-Z]{3}[0-9]{4}$/],
+      ] as const) {
+        const { sbTestIdGenerator, values = [] } = testIdOf(name);
+        expect(sbTestIdGenerator).toBe('nextCode()');
+        expect(values.length).toBeGreaterThan(5);
+        expect(new Set(values).size).toBe(values.length);
+        expect(values.filter(value => !accepted.test(value))).toEqual([]);
+      }
+    });
+  });
+
   describe('with relationships to an entity with a derived primary key', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [

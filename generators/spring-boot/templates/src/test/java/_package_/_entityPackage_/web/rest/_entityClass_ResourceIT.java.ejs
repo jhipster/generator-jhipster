@@ -95,14 +95,23 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
           value: `${persistInstance}.${primaryKey.propertySupplierName}().${field.propertySupplierName}()${idJsonPathSuffixes[field.javaFieldType] ?? '.intValue()'}`,
         }))
       : [{ path: primaryKey.name, value: idValue }];
+    // Another value at each evaluation, a composite primary key is built from its parts.
+    const newPrimaryKeyValue = primaryKey.composite
+      ? `new ${primaryKey.type}(${primaryKey.fields.map(field => field.sbTestIdGenerator).join(', ')})`
+      : primaryKey.fields[0].sbTestIdGenerator;
+    // The ids with validations a UUID does not pass.
+    const idsWithValues = primaryKey.fields.filter(field => field.sbTestIdValues);
+    // The ids the validations let be any short text, like `a b`.
+    const freeTextIds = primaryKey.fields.filter(field => field.fieldTypeString && (!field.fieldValidateRules?.includes('pattern') || field.fieldValidateRulesPatternDefault)
+      && (field.fieldValidateRulesMinlength ?? 0) <= 3 && (field.fieldValidateRulesMaxlength ?? 3) >= 3);
     // Primary key setters, a composite primary key is set as a whole.
     const primaryKeySetters = primaryKey.composite
       ? [
-          `${persistInstance}.${primaryKey.propertyConsumerName}(new ${primaryKey.type}(${primaryKey.fields.map(field => field.fieldJavaValueGenerator).join(', ')}))`,
+          `${persistInstance}.${primaryKey.propertyConsumerName}(${newPrimaryKeyValue})`,
         ]
       : primaryKey.fields
           .filter(field => !field.autoGenerateByRepository)
-          .map(field => `${persistInstance}.${field.propertyConsumerName}(${field.fieldJavaValueGenerator})`);
+          .map(field => `${persistInstance}.${field.propertyConsumerName}(${field.sbTestIdGenerator})`);
     // A primary key value that is not expected to exist, a composite primary key is built from its parts.
     const nonExistingValueByType = {
       Integer: 'Integer.MAX_VALUE',
@@ -125,7 +134,7 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     const declareLongCount = primaryKey.hasLong && ((!readOnly && updatableEntity) || primaryKey.composite || primaryKeyAssigned);
     const declareIntCount = primaryKey.hasInteger;
     // A String part of a composite primary key is generated with a random UUID string.
-    const primaryKeyGeneratorUsesUuid = primaryKey.composite && primaryKey.fields.some(field => field.fieldTypeString || field.fieldTypeUUID);
+    const primaryKeyGeneratorUsesUuid = primaryKey.composite && primaryKey.fields.some(field => (field.fieldTypeString && !field.sbTestIdValues) || field.fieldTypeUUID);
     const transactionalAnnotation = databaseTypeSql && !reactive ? '\n    @Transactional' : '';
     // A composite primary key is given in the url as one uri variable by part.
     const idUriVariablesStart = primaryKey.composite ? 'idUriVariables(' : '';
@@ -297,7 +306,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 <%_ } _%>
 import java.util.List;
-<%_ if (anyFieldIsUUID || primaryKey.typeString || otherEntityPrimaryKeyTypesIncludesUUID || primaryKeyGeneratorUsesUuid) { _%>
+<%_ if (anyFieldIsUUID || (primaryKey.typeString && idsWithValues.length === 0) || otherEntityPrimaryKeyTypesIncludesUUID || primaryKeyGeneratorUsesUuid) { _%>
 import java.util.UUID;
 <%_ } _%>
 <%_ if (!embedded && (primaryKey.hasLong || primaryKey.hasInteger)) { _%>
@@ -305,9 +314,9 @@ import java.util.Random;
   <%_ if (declareLongCount) { _%>
 import java.util.concurrent.atomic.AtomicLong;
   <%_ } _%>
-  <%_ if (declareIntCount) { _%>
+<%_ } _%>
+<%_ if (declareIntCount || idsWithValues.length > 0) { _%>
 import java.util.concurrent.atomic.AtomicInteger;
-  <%_ } _%>
 <%_ } _%>
 
 <%_ if (anyFieldIsBigDecimal || fieldsToTest.some(field => field.fieldTypeLong || field.fieldTypeDouble)) { _%>
@@ -381,6 +390,12 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 <%_ if (searchEngineAny) { _%>
     private static final String ENTITY_SEARCH_API_URL = "/api/<%- entityApiUrl %>/_search";
 <%_ } _%>
+<%_ for (const field of idsWithValues) { _%>
+
+    // Accepted by the validations of the field, each call of next<%- field.fieldNameCapitalized %> gives another one
+    private static final List<String> <%- field.fieldNameUnderscored.toUpperCase() %>_VALUES = List.of(<%- field.sbTestIdValues.join(', ') %>);
+    private static final AtomicInteger <%- field.fieldName %>Count = new AtomicInteger();
+<%_ } _%>
 <%_ if (!embedded && (primaryKey.hasLong || primaryKey.hasInteger)) { _%>
 
   <%_ if (declareLongCount || declareIntCount) { _%>
@@ -446,6 +461,12 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     private <%- otherEntity.entityNameCapitalized %>Repository <%- otherEntity.persistInstance %>Repository;
   <%_ } _%>
 <%_ } _%>
+<%_ for (const field of idsWithValues) { _%>
+    private static <%- field.javaFieldType %> next<%- field.fieldNameCapitalized %>() {
+        return <%- field.fieldNameUnderscored.toUpperCase() %>_VALUES.get(<%- field.fieldName %>Count.getAndIncrement() % <%- field.fieldNameUnderscored.toUpperCase() %>_VALUES.size());
+    }
+
+<%_ } _%>
 <%_ for (const fieldStatus of ['DEFAULT_', 'UPDATED_']) { _%>
   <%_ const createInstance = fieldStatus === 'UPDATED_' ? `updated${persistClass}` : persistInstance; _%>
     /**
@@ -457,11 +478,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     public static <%- persistClass %> create<%- (fieldStatus === 'UPDATED_') ? 'Updated' : '' %>Entity(<%- (databaseTypeSql && anyRelationshipIsRequired) ? `${reactive ? 'R2dbcEntityTemplate template' : 'EntityManager em'}` : '' %>) {
   <%_ if (fluentMethods) { _%>
         <% if (anyRelationshipIsRequired) { %><%- persistClass %> <%- createInstance %> = <% } else { %>return <% } %>new <%- persistClass %>()
-    <%_ if (primaryKeyAssigned || primaryKeyGeneratedByService) { _%>
-            .<%- primaryKey.name %>(<%- primaryKey.fields[0].fieldJavaValueGenerator %>)
-    <%_ } _%>
-    <%_ if (primaryKey.composite) { _%>
-            .<%- primaryKey.name %>(new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldJavaValueGenerator).join(', ') %>))
+    <%_ if (primaryKeyAssigned || primaryKeyGeneratedByService || primaryKey.composite) { _%>
+            .<%- primaryKey.name %>(<%- newPrimaryKeyValue %>)
     <%_ } _%>
     <%_ for (field of fieldsToTest) { _%>
             .<%- field.fieldName %>(<%- fieldStatus + field.fieldNameUnderscored.toUpperCase() %>)
@@ -472,11 +490,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ } _%>
   <%_ } else { _%>
         <%- persistClass %> <%- createInstance %> = new <%- persistClass %>();
-    <%_ if (primaryKeyAssigned || primaryKeyGeneratedByService) { _%>
-        <%- createInstance %>.<%- primaryKey.propertyConsumerName %>(<%- primaryKey.fields[0].fieldJavaValueGenerator %>);
-    <%_ } _%>
-    <%_ if (primaryKey.composite) { _%>
-        <%- createInstance %>.<%- primaryKey.propertyConsumerName %>(new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field.fieldJavaValueGenerator).join(', ') %>));
+    <%_ if (primaryKeyAssigned || primaryKeyGeneratedByService || primaryKey.composite) { _%>
+        <%- createInstance %>.<%- primaryKey.propertyConsumerName %>(<%- newPrimaryKeyValue %>);
     <%_ } _%>
     <%_ for (field of fieldsToTest) { _%>
         <%- createInstance %>.<%- field.propertyConsumerName %>(<%- fieldStatus + field.fieldNameUnderscored.toUpperCase() %>);
@@ -835,7 +850,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ } _%>
         assertSameRepositoryCount(databaseSizeBeforeCreate);
     }
-    <%_ if (primaryKey.typeString) { _%>
+    <%_ if (primaryKey.typeString && freeTextIds.length > 0) { _%>
 
     @Test<%- transactionalAnnotation %>
     void create<%- entityClass %>WithIdNotPathSegment() throws Exception {
@@ -922,7 +937,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     void patch<%- entityClass %>WithUpperCaseId() throws Exception {
         // Initialize the database
     <%_ for (field of primaryKey.fields.filter(f => !f.autoGenerateByRepository)) { _%>
-        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.fieldJavaValueGenerator %>);
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.sbTestIdGenerator %>);
     <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
 
@@ -957,7 +972,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     void patch<%- entityClass %>WithOutOfRangeId() throws Exception {
         // Initialize the database
     <%_ for (field of primaryKey.fields.filter(f => !f.autoGenerateByRepository)) { _%>
-        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.fieldJavaValueGenerator %>);
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.sbTestIdGenerator %>);
     <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
 
@@ -1025,7 +1040,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 
         assertSameRepositoryCount(databaseSizeBeforeCreate);
     }
-    <%_ for (const field of primaryKey.fields.filter(field => field.fieldTypeString)) { _%>
+    <%_ for (const field of freeTextIds) { _%>
 
     @Test<%- transactionalAnnotation %>
     void create<%- entityClass %>With<%- field.fieldNameCapitalized %>NotPathSegment() throws Exception {
@@ -1515,7 +1530,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         // Initialize the database
   <%_ if (!primaryKey.derived) { _%>
     <%_ for (field of primaryKey.fields.filter(f => !f.autoGenerateByRepository)) { _%>
-        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.fieldJavaValueGenerator %>);
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.sbTestIdGenerator %>);
     <%_ } _%>
   <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
@@ -2138,7 +2153,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (searchEngineElasticsearch) { _%>
         int searchDatabaseSizeBefore = IterableUtil.sizeOf(<%- entityInstance %>SearchRepository.findAll()<%- callListBlock %>);
   <%_ } _%>
-        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- primaryKey.javaValueGenerator %>);
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- newPrimaryKeyValue %>);
 
   <%_ if (dtoMapstruct) { _%>
         // Create the <%- entityClass %>
@@ -2178,7 +2193,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (searchEngineElasticsearch) { _%>
         int searchDatabaseSizeBefore = IterableUtil.sizeOf(<%- entityInstance %>SearchRepository.findAll()<%- callListBlock %>);
   <%_ } _%>
-        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- primaryKey.javaValueGenerator %>);
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- newPrimaryKeyValue %>);
 
   <%_ if (dtoMapstruct) { _%>
         // Create the <%- entityClass %>
@@ -2187,14 +2202,14 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ } _%>
         // If URL ID doesn't match entity ID, it will throw BadRequestAlertException
   <%_ if (reactive) { _%>
-        webTestClient.put().uri(ENTITY_API_URL_ID, <%- primaryKey.javaValueGenerator %>)
+        webTestClient.put().uri(ENTITY_API_URL_ID, <%- newPrimaryKeyValue %>)
             .contentType(MediaType.APPLICATION_JSON)
             .bodyValue(om.writeValueAsBytes(<%- restInstance %>))
             .exchange()
             .expectStatus()
             .isBadRequest();
   <%_ } else { _%>
-        rest<%- entityClass %>MockMvc.perform(put(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- primaryKey.javaValueGenerator %><%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+        rest<%- entityClass %>MockMvc.perform(put(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- newPrimaryKeyValue %><%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
             .contentType(MediaType.APPLICATION_JSON)
             .content(om.writeValueAsBytes(<%- restInstance %>)))
             .andExpect(status().isBadRequest());
@@ -2217,7 +2232,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (searchEngineElasticsearch) { _%>
         int searchDatabaseSizeBefore = IterableUtil.sizeOf(<%- entityInstance %>SearchRepository.findAll()<%- callListBlock %>);
   <%_ } _%>
-        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- primaryKey.javaValueGenerator %>);
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- newPrimaryKeyValue %>);
 
   <%_ if (dtoMapstruct) { _%>
         // Create the <%- entityClass %>
@@ -2407,7 +2422,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (searchEngineElasticsearch) { _%>
         int searchDatabaseSizeBefore = IterableUtil.sizeOf(<%- entityInstance %>SearchRepository.findAll()<%- callListBlock %>);
   <%_ } _%>
-        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- primaryKey.javaValueGenerator %>);
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- newPrimaryKeyValue %>);
 
   <%_ if (dtoMapstruct) { _%>
             // Create the <%- entityClass %>
@@ -2446,7 +2461,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (searchEngineElasticsearch) { _%>
         int searchDatabaseSizeBefore = IterableUtil.sizeOf(<%- entityInstance %>SearchRepository.findAll()<%- callListBlock %>);
   <%_ } _%>
-        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- primaryKey.javaValueGenerator %>);
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- newPrimaryKeyValue %>);
 
   <%_ if (dtoMapstruct) { _%>
             // Create the <%- entityClass %>
@@ -2455,14 +2470,14 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ } _%>
         // If URL ID doesn't match entity ID, it will throw BadRequestAlertException
   <%_ if (reactive) { _%>
-        webTestClient.patch().uri(ENTITY_API_URL_ID, <%- primaryKey.javaValueGenerator %>)
+        webTestClient.patch().uri(ENTITY_API_URL_ID, <%- newPrimaryKeyValue %>)
             .contentType(MediaType.valueOf("application/merge-patch+json"))
             .bodyValue(om.writeValueAsBytes(<%- restInstance %>))
             .exchange()
             .expectStatus()
             .isBadRequest();
   <%_ } else { _%>
-        rest<%- entityClass %>MockMvc.perform(patch(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- primaryKey.javaValueGenerator %><%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+        rest<%- entityClass %>MockMvc.perform(patch(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- newPrimaryKeyValue %><%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
             .contentType("application/merge-patch+json")
             .content(om.writeValueAsBytes(<%- restInstance %>)))
             .andExpect(status().isBadRequest());
@@ -2485,7 +2500,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (searchEngineElasticsearch) { _%>
       int searchDatabaseSizeBefore = IterableUtil.sizeOf(<%- entityInstance %>SearchRepository.findAll()<%- callListBlock %>);
   <%_ } _%>
-        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- primaryKey.javaValueGenerator %>);
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(<%- newPrimaryKeyValue %>);
 
   <%_ if (dtoMapstruct) { _%>
             // Create the <%- entityClass %>
