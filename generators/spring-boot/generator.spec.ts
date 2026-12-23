@@ -831,6 +831,8 @@ describe(`generator - ${generator}`, () => {
           fieldValidateRulesMinlength: '40',
           fieldValidateRulesMaxlength: '60',
         }),
+        idOf('Dotted', { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: String.raw`^[A-Z]{2}\.[0-9]{3}$` }),
+        idOf('Spaced', { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[A-Z]{2} [0-9]{3}$' }),
         idOf('Plate', { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[A-Z]{3}[0-9]{4}$' }),
       ]);
     });
@@ -845,6 +847,8 @@ describe(`generator - ${generator}`, () => {
       for (const [name, accepted] of [
         ['ShortId', /^[\w-]{2,3}$/],
         ['LongId', /^[\w-]{40,60}$/],
+        ['Dotted', /^[A-Z]{2}\.[0-9]{3}$/],
+        ['Spaced', /^[A-Z]{2} [0-9]{3}$/],
         ['Plate', /^[A-Z]{3}[0-9]{4}$/],
       ] as const) {
         const { sbTestIdGenerator, values = [] } = testIdOf(name);

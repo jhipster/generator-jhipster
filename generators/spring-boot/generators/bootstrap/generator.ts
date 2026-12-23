@@ -27,7 +27,7 @@ import databaseData from '../../../base-application/generators/database-bootstra
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
-import { generateEntitySamples, getEntityAuthorities } from '../../../base-application/support/index.ts';
+import { ID_PATH_SEGMENT_PATTERN, generateEntitySamples, getEntityAuthorities } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
 import { javaValue } from '../../../java/support/index.ts';
 import {
@@ -50,6 +50,9 @@ const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.Relation
 
 /** The length of a UUID written as a text, the value the tests give to a String id. */
 const UUID_LENGTH = 36;
+
+/** The ids that are a segment of the url of their entity. */
+const ID_PATH_SEGMENT = new RegExp(ID_PATH_SEGMENT_PATTERN);
 
 export default class BootstrapGenerator extends SpringBootApplicationGenerator {
   async beforeQueue() {
@@ -360,7 +363,7 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           if (!acceptsUuid) {
             const [samples] = generateEntitySamples(entity, { seed: 'resource-it-id', batches: [{ fields: [field], count: 30 }] });
             // The id is a segment of the url of the entity.
-            const values = samples.map(sample => String(sample[field.fieldName])).filter(value => /^[\w-]+$/.test(value));
+            const values = samples.map(sample => String(sample[field.fieldName])).filter(value => ID_PATH_SEGMENT.test(value));
             if (values.length > 0) {
               mutateDefaults(field, {
                 sbTestIdGenerator: `next${field.fieldNameCapitalized}()`,
