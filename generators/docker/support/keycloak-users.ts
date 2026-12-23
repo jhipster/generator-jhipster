@@ -79,10 +79,22 @@ export const getKeycloakRealmUsers = (initialUsers: InitialUser[]): KeycloakReal
   });
 
 /**
- * The initial users of the applications of a deployment, which share the realm: the first one of each login. A user one of the
- * applications does not have is still in the realm for the other ones.
+ * The initial users of the applications of a deployment that share the realm, the OAuth2 ones: the first one of each login. A user
+ * one of the applications does not have is still in the realm for the other ones. Keycloak refuses two users with the same email.
  */
-export const getDeploymentInitialUsers = (applications: { initialUsers?: InitialUser[] }[]): InitialUser[] =>
-  applications
-    .flatMap(({ initialUsers = [] }) => initialUsers)
-    .filter(({ login }, index, initialUsers) => initialUsers.findIndex(initialUser => initialUser.login === login) === index);
+export const getDeploymentInitialUsers = (
+  applications: { authenticationTypeOauth2?: boolean; initialUsers?: InitialUser[] }[],
+): InitialUser[] => {
+  const users = new Map<string, InitialUser>();
+  for (const initialUser of applications.flatMap(app => (app.authenticationTypeOauth2 ? (app.initialUsers ?? []) : []))) {
+    if (users.has(initialUser.login)) continue;
+    const sameEmail = [...users.values()].find(({ email }) => email === initialUser.email);
+    if (sameEmail) {
+      throw new Error(
+        `The initial users '${sameEmail.login}' and '${initialUser.login}' of the applications have the same email '${initialUser.email}', the Keycloak realm they share needs a different one for each.`,
+      );
+    }
+    users.set(initialUser.login, initialUser);
+  }
+  return [...users.values()];
+};

@@ -24,6 +24,8 @@ const NO_PASSWORD_HASH = '!';
 /** The profiles the end to end tests run with: the known password of a user must be the one of both. */
 const E2E_PROFILES = ['dev', 'prod'];
 
+const BCRYPT_HASH = /^\$2[aby]\$\d{2}\$[./A-Za-z\d]{53}$/;
+
 const SUPPORTED_ROLES = ['ADMIN', 'USER'];
 
 /**
@@ -64,6 +66,9 @@ export const prepareSpringBootInitialUsers = (
     for (const { password, passwordHash } of [initialUser, ...Object.values(profiles)]) {
       if (password !== undefined && !passwordHash) {
         throw new Error(`The initial user '${login}' has a password without its BCrypt hash, set it as the passwordHash of the user.`);
+      }
+      if (passwordHash && !BCRYPT_HASH.test(passwordHash)) {
+        throw new Error(`The passwordHash of the initial user '${login}' is not a BCrypt hash.`);
       }
     }
     initialUser.passwordHash ??= NO_PASSWORD_HASH;

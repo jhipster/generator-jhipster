@@ -22,6 +22,8 @@ import type { InitialUser } from '../../common/support/initial-users.ts';
 
 import { prepareSpringBootInitialUsers } from './initial-users.ts';
 
+const PASSWORD_HASH = '$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC';
+
 const createUser = (values: Partial<InitialUser> = {}): InitialUser => ({
   login: 'jane',
   firstName: 'Jane',
@@ -50,9 +52,9 @@ const prepare = (initialUser: InitialUser, values: Partial<Parameters<typeof pre
 
 describe('spring-boot - internal - initial-users', () => {
   it('should keep the hash of a password', () => {
-    const user = createUser({ password: 'secret', passwordHash: 'hash' });
+    const user = createUser({ password: 'secret', passwordHash: PASSWORD_HASH });
     prepare(user);
-    expect(user.passwordHash).toBe('hash');
+    expect(user.passwordHash).toBe(PASSWORD_HASH);
   });
 
   it('should give a hash no password matches to a user without password', () => {
@@ -70,7 +72,7 @@ describe('spring-boot - internal - initial-users', () => {
       defaultUserPassword: 'admin',
       defaultUserRoles: ['ADMIN'],
     };
-    const access = { activated: true, password: 'admin', passwordHash: 'hash' };
+    const access = { activated: true, password: 'admin', passwordHash: PASSWORD_HASH };
     const prepareProfiles = (profiles: InitialUser['profiles']) => {
       const application = {
         ...credentials,
@@ -88,6 +90,14 @@ describe('spring-boot - internal - initial-users', () => {
   it('should refuse a password without its hash', () => {
     expect(() => prepare(createUser({ password: 'secret' }))).toThrow("The initial user 'jane' has a password without its BCrypt hash");
     expect(() => prepare(createUser({ profiles: { test: { password: 'secret' } } }))).toThrow('has a password without its BCrypt hash');
+  });
+
+  it('should refuse a hash that is not a BCrypt one', () => {
+    const message = "The passwordHash of the initial user 'jane' is not a BCrypt hash.";
+    for (const passwordHash of ['secret', `${PASSWORD_HASH}"`, `${PASSWORD_HASH};`, `{noop}secret`]) {
+      expect(() => prepare(createUser({ passwordHash }))).toThrow(message);
+      expect(() => prepare(createUser({ profiles: { prod: { passwordHash } } }))).toThrow(message);
+    }
   });
 
   it('should accept an email as the login of its own user only', () => {

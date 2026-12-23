@@ -172,6 +172,7 @@ describe('common - support - initial-users', () => {
       ['missing roles', [createUser('one', { roles: undefined })], "The roles of the initial user 'one' are required."],
       ['a missing name', [createUser('one', { firstName: undefined })], "The firstName of the initial user 'one' is required"],
       ['a missing email', [createUser('one', { email: undefined })], "The email of the initial user 'one' is required"],
+      ['a user without login', [{ ...createUser('one'), login: undefined! }], "The login 'undefined' of an initial user must have only"],
       ['a password with a quote', [createUser('one', { password: "a'b" })], "The password of the initial user 'one' must not have"],
       [
         'a password of a profile with a quote',
@@ -250,6 +251,7 @@ describe('common - support - initial-users', () => {
       expect(getAdmin({ dev: known, prod: { ...known, password: 'other' } })).toBe('');
       expect(getAdmin({ dev: known, prod: known })).toBe('secret');
       expect(getAdmin({ prod: { activated: false } }, admin)).toBe('');
+      expect(getAdmin({ prod: { passwordHash: 'hash' } }, admin)).toBe('');
       expect(getAdmin({ test: { activated: false } }, admin)).toBe('admin-password');
     });
 

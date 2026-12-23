@@ -106,6 +106,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
     await this.dependsOnBootstrap('java');
     await this.dependsOnBootstrap('server');
+    // An existing database refuses changes in the data of its initial changelog, like other emails of the initial users.
+    await this.dependsOnJHipster('jhipster:base-application:migration');
     // The fake data rows the changelogs load.
     this.#fakeDataGenerator = await this.dependsOnJHipster('jhipster:base-application:database-fake-data');
     if (this.#numberOfRows !== undefined) {

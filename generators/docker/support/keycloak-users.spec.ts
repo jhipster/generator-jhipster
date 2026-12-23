@@ -83,11 +83,32 @@ describe('docker - support - keycloak-users', () => {
       const first = createUser('admin', { firstName: 'Gateway' });
       expect(
         getDeploymentInitialUsers([
-          { initialUsers: [first, createUser('user')] },
-          {},
-          { initialUsers: [createUser('admin'), createUser('jane')] },
+          { authenticationTypeOauth2: true, initialUsers: [first, createUser('user')] },
+          { authenticationTypeOauth2: true },
+          { authenticationTypeOauth2: true, initialUsers: [createUser('admin'), createUser('jane')] },
         ]),
       ).toEqual([first, createUser('user'), createUser('jane')]);
+    });
+
+    it('should refuse two users with the same email', () => {
+      const root = createUser('root', { email: 'admin@localhost' });
+      const oauth2 = { authenticationTypeOauth2: true };
+      expect(() =>
+        getDeploymentInitialUsers([
+          { ...oauth2, initialUsers: [createUser('admin')] },
+          { ...oauth2, initialUsers: [root] },
+        ]),
+      ).toThrow("The initial users 'admin' and 'root' of the applications have the same email 'admin@localhost'");
+    });
+
+    it('should not return the users of an application without the realm', () => {
+      const root = createUser('root', { email: 'admin@localhost' });
+      expect(
+        getDeploymentInitialUsers([
+          { authenticationTypeOauth2: true, initialUsers: [createUser('admin')] },
+          { authenticationTypeOauth2: false, initialUsers: [root] },
+        ]),
+      ).toEqual([createUser('admin')]);
     });
   });
 });

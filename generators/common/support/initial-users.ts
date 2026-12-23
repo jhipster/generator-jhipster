@@ -128,7 +128,7 @@ export const resolveInitialUsers = (initialUsers: InitialUser[], { nativeLanguag
     const resolvedProfiles = profiles && resolveProfiles(profiles);
     return {
       ...withPasswordHash(values),
-      login: values.login.toLowerCase(),
+      login: values.login?.toLowerCase(),
       email: values.email?.toLowerCase(),
       langKey: values.langKey ?? nativeLanguage,
       activated: values.activated ?? true,
@@ -181,7 +181,8 @@ export const checkInitialUsers = (initialUsers: InitialUser[]): void => {
 const findPassword = (initialUser: InitialUser, { usesProfiles, loginProfiles }: { usesProfiles: boolean; loginProfiles?: string[] }) => {
   const profiles = usesProfiles ? (initialUser.profiles ?? {}) : {};
   const passwords = (loginProfiles ? loginProfiles.map(profile => profiles[profile] ?? {}) : [{}, ...Object.values(profiles)])
-    .map(access => ({ ...initialUser, ...access }))
+    // A profile that changes the hash only has another password, not known.
+    .map(access => ({ ...initialUser, ...(access.passwordHash && { password: undefined }), ...access }))
     .map(({ activated, password }) => (activated !== false && password ? password : undefined));
   if (loginProfiles) {
     return new Set(passwords).size === 1 ? passwords[0] : undefined;
