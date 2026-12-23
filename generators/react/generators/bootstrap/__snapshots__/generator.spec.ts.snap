@@ -146,6 +146,7 @@ exports[`generator - react:bootstrap bootstrapping default config should prepare
   "languagesDefinition": Any<Array>,
   "languagesToGenerate": Any<Array>,
   "languagesToGenerateDefinition": Any<Array>,
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",

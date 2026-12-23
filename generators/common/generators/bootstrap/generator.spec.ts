@@ -70,6 +70,15 @@ describe(`generator - ${generator}`, () => {
       ]);
     });
 
+    it('should keep the emails at localhost stored in the application', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({ localhostUserEmails: true } as any);
+      expect(result.application!.initialUsers.map(({ email }) => email)).toEqual(['admin@localhost', 'user@localhost']);
+    });
+
     it('should follow the default credentials changed at the preparing priority', async () => {
       await helpers
         .runJHipster(generator)

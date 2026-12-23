@@ -35,6 +35,11 @@ const command = {
       default: 'prod',
       scope: 'storage',
     },
+    localhostUserEmails: {
+      description: 'Keep the emails at localhost of the default initial users, the ones of the applications of older versions',
+      internal: { type: Boolean },
+      scope: 'storage',
+    },
     skipClient: {
       cli: {
         description: 'Skip the client-side application generation',

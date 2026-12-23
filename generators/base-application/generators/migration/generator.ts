@@ -49,6 +49,13 @@ export default class MigrationGenerator extends BaseApplicationGenerator {
 
   get configuring() {
     return this.asConfiguringTaskGroup({
+      keepInitialUserEmails({ control }) {
+        // Up to 10.0.0-beta.0 the emails of the default users were at localhost. An existing database refuses other ones: they are
+        // in the checksum of its initial changelog. The option is stored, for the next generations to keep them too.
+        if (control.isMigrationPending('initial-user-emails', '10.0.0-beta.1')) {
+          (this.jhipsterConfig as { localhostUserEmails?: boolean }).localhostUserEmails ??= true;
+        }
+      },
       migrateEntities({ control }) {
         for (const entityName of this.getExistingEntityNames()) {
           const entityStorage = this.getEntityConfig(entityName)!;

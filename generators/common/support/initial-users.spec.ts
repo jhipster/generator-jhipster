@@ -75,6 +75,13 @@ describe('common - support - initial-users', () => {
       ]);
     });
 
+    it('should keep the emails at localhost of an application that has them', () => {
+      expect(getDefaultInitialUsers({ ...defaults, localhostUserEmails: true }).map(({ email }) => email)).toEqual([
+        'admin@localhost',
+        'user@localhost',
+      ]);
+    });
+
     it('should follow the default credentials changed afterwards', () => {
       const application = { ...defaults };
       const [admin, user] = getDefaultInitialUsers(application);

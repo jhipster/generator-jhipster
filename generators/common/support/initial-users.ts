@@ -72,7 +72,7 @@ const withPasswordHash = <const Access extends Partial<InitialUserAccess>>(acces
  * They read the default credentials of the application, to follow the changes a blueprint makes to them.
  */
 export const getDefaultInitialUsers = (
-  application: InitialUsersCredentials & { nativeLanguage: string },
+  application: InitialUsersCredentials & { nativeLanguage: string; localhostUserEmails?: boolean },
 ): [admin: InitialUser, user: InitialUser] => {
   const admin: InitialUser = {
     get login() {
@@ -83,7 +83,7 @@ export const getDefaultInitialUsers = (
     },
     firstName: 'Administrator',
     lastName: 'Administrator',
-    email: 'jhipster@example.com',
+    email: application.localhostUserEmails ? 'admin@localhost' : 'jhipster@example.com',
     activated: true,
     get langKey() {
       return application.nativeLanguage;
@@ -101,7 +101,7 @@ export const getDefaultInitialUsers = (
     },
     firstName: 'User',
     lastName: 'User',
-    email: 'user@example.com',
+    email: application.localhostUserEmails ? 'user@localhost' : 'user@example.com',
     activated: true,
     get langKey() {
       return application.nativeLanguage;
