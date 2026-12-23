@@ -162,6 +162,31 @@ describe(`generator - ${generator}`, () => {
           }),
       ).rejects.toThrow("The login 'jane' is the one of more than one initial user.");
     });
+
+    for (const [fieldName, maxlength] of [
+      ['login', 50],
+      ['firstName', 50],
+      ['lastName', 50],
+      ['email', 191],
+      ['langKey', 10],
+    ] as const) {
+      const runWithLength = (length: number, config = {}) =>
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withJHipsterConfig(config)
+          .withTask('preparing', ({ application }: any) => {
+            application.initialUsers = [{ ...jane, [fieldName]: 'a'.repeat(length) }];
+          });
+
+      it(`should refuse a ${fieldName} longer than its field`, async () => {
+        await runWithLength(maxlength);
+        await expect(runWithLength(maxlength + 1)).rejects.toThrow(
+          new RegExp(`The ${fieldName} of the initial user '\\w+' must have at most ${maxlength} characters.`),
+        );
+      });
+    }
   });
 
   describe('with entities', () => {

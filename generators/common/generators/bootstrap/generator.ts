@@ -22,7 +22,13 @@ import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { mutateApplication } from '../../application.ts';
 import { mutateEntity as commonMutateEntity, mutateField as commonMutateField } from '../../entity.ts';
 import { getJsonType, jsonTypeDerivedProperties } from '../../internal/json-type.ts';
-import { checkInitialUsers, getDefaultInitialUsers, getInitialUsersCredentials, resolveInitialUsers } from '../../support/initial-users.ts';
+import {
+  checkInitialUsers,
+  checkInitialUsersLength,
+  getDefaultInitialUsers,
+  getInitialUsersCredentials,
+  resolveInitialUsers,
+} from '../../support/initial-users.ts';
 import type {
   Application as CommonApplication,
   Config as CommonConfig,
@@ -145,6 +151,11 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkInitialUsersLength({ application, entity }) {
+        if (entity.builtInUser && application.generateUserManagement) {
+          checkInitialUsersLength(application.initialUsers, entity.fields);
+        }
+      },
       primaryKeyJsonType({ entity }) {
         const { primaryKey } = entity;
         if (primaryKey) {

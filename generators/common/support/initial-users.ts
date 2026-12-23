@@ -174,6 +174,21 @@ export const checkInitialUsers = (initialUsers: InitialUser[]): void => {
   }
 };
 
+/** Refuses the values longer than the fields of the user entity they are saved in. */
+export const checkInitialUsersLength = (
+  initialUsers: InitialUser[],
+  fields: { fieldName: string; fieldValidateRulesMaxlength?: string | number }[],
+): void => {
+  for (const initialUser of initialUsers) {
+    for (const { fieldName, fieldValidateRulesMaxlength: maxlength } of fields) {
+      const value = initialUser[fieldName as keyof InitialUser];
+      if (maxlength !== undefined && typeof value === 'string' && value.length > Number(maxlength)) {
+        throw new Error(`The ${fieldName} of the initial user '${initialUser.login}' must have at most ${maxlength} characters.`);
+      }
+    }
+  }
+};
+
 /**
  * The password the user logs in with: the one valid in every profile given, or without them its own one, else the first one of
  * its profiles.

@@ -146,7 +146,8 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         if (application.generateInMemoryUserCredentials) {
           mutateData(dockerApplicationEnvironment, {
             SPRING_SECURITY_USER_NAME: application.defaultAdminUsername,
-            SPRING_SECURITY_USER_PASSWORD: application.defaultAdminPassword,
+            // Docker compose interpolates a single dollar.
+            SPRING_SECURITY_USER_PASSWORD: application.defaultAdminPassword.replaceAll('$', '$$$$'),
             SPRING_SECURITY_USER_ROLES: application.defaultAdminRoles.join(','),
           });
         }
