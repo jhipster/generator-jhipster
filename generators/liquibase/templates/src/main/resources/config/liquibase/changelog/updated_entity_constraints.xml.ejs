@@ -77,17 +77,19 @@
     <changeSet id="<%- changelogDate %>-relationship-constraints" author="jhipster">
   <%_ for (const relationshipData of addedRelationships) { _%>
     <%_ if (relationshipData.unique) { _%>
-      <%_ const idField = relationshipData.otherEntity.primaryKey.ownFields[0];
-          const uniqueConstraintName = relationshipData.relationshipType === 'one-to-one' ? relationshipData.liquibaseUniqueConstraintNames[idField.columnName] : null;
+      <%_ const idFields = relationshipData.otherEntity.primaryKey.fields;
+          const uniqueConstraintName = relationshipData.relationshipType === 'one-to-one' ? relationshipData.liquibaseUniqueConstraintNames[idFields[0].columnName] : null;
       _%>
         <addUniqueConstraint tableName="<%- entityTableName %>"
-            columnNames="<%- relationshipData.columnName %>_id"
+            columnNames="<%- idFields.map(idField => `${relationshipData.columnName}_${idField.columnName}`).join(', ') %>"
             constraintName="<%- uniqueConstraintName %>"/>
     <%_ } _%>
     <%_ if (relationshipData.columnRequired) { _%>
+      <%_ for (const idField of relationshipData.otherEntity.primaryKey.fields) { _%>
         <addNotNullConstraint tableName="<%- entityTableName %>"
-            columnName="<%- relationshipData.columnName %>_id"
-            columnDataType="<%- relationshipData.columnDataType %>"/>
+            columnName="<%- relationshipData.columnName %>_<%- idField.columnName %>"
+            columnDataType="<%- idField.columnType %>"/>
+      <%_ } _%>
     <%_ } _%>
   <%_ } _%>
     </changeSet>

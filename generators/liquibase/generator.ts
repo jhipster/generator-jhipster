@@ -1038,6 +1038,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     if (databaseChangelog.newEntity) {
       entityChanges.fields = entityChanges.allFields;
     } else {
+      // The rows to update are found by their primary key, which an embedded entity does not have.
+      entityChanges.skipFakeData ||= !entity.primaryKey;
       entityChanges.addedFields = databaseChangelog.addedFields.filter(field => !field.transient);
       entityChanges.removedFields = databaseChangelog.removedFields.filter(field => !field.transient);
     }

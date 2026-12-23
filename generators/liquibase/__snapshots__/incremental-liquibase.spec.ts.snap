@@ -1041,9 +1041,9 @@ exports[`generator - app - --incremental-changelog when adding a many-to-many re
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="one_id"
                   tableName="one">
-            <column name="id" type="numeric"/>
+            <column name="one_id" type="numeric"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
     </changeSet>
@@ -1305,7 +1305,7 @@ exports[`generator - app - --incremental-changelog when adding a relationship sh
     -->
     <changeSet id="20200102000100-relationship-constraints" author="jhipster">
         <addUniqueConstraint tableName="one"
-            columnNames="another_id"
+            columnNames="another_another_id"
             constraintName="ux_one__another_another_id"/>
     </changeSet>
 
@@ -1348,10 +1348,10 @@ exports[`generator - app - --incremental-changelog when adding a relationship sh
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="one_id"
                   tableName="one">
-            <column name="id" type="numeric"/>
-            <column name="another" type="string"/>
+            <column name="one_id" type="numeric"/>
+            <column name="another_another_id" type="numeric"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
     </changeSet>
@@ -1649,10 +1649,185 @@ exports[`generator - app - --incremental-changelog when adding a relationship wi
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="one_id"
                   tableName="one">
-            <column name="id" type="numeric"/>
-            <column name="another" type="string"/>
+            <column name="one_id" type="numeric"/>
+            <column name="another_another_id" type="numeric"/>
+            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
+        </loadUpdateData>
+    </changeSet>
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+</databaseChangeLog>
+",
+    "stateCleared": "modified",
+  },
+}
+`;
+
+exports[`generator - app - --incremental-changelog when adding required relationships to an entity whose primary key is not named id should match snapshot 1`] = `
+{
+  "src/main/resources/config/liquibase/changelog/20200102000100_updated_entity_Seat.xml": {
+    "contents": "<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Added columns to the entity Seat.
+    -->
+    <changeSet id="20200102000100-1-add-columns" author="jhipster">
+        <addColumn tableName="seat">
+            <column name="note" type="varchar(255)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+</databaseChangeLog>
+",
+    "stateCleared": "modified",
+  },
+  "src/main/resources/config/liquibase/changelog/20200102000100_updated_entity_migrate_Seat.xml": {
+    "contents": "<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <changeSet id="20200102000100-columns-faker" author="jhipster" context="faker">
+    <!--
+        Load sample data generated with Faker.js
+        - This data can be easily edited using a CSV editor (or even MS Excel) and
+          is located in the 'src/main/resources/config/liquibase/fake-data' directory
+        - By default this data is applied when running with the JHipster 'dev' profile.
+          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
+          Spring Boot configuration key.
+    -->
+        <loadUpdateData
+                  file="../fake-data/20200102000100_entity_seat.csv"
+                  relativeToChangelogFile="true"
+                  separator=";"
+                  onlyUpdate="true"
+                  primaryKey="row,place"
+                  tableName="seat">
+            <column name="row" type="string"/>
+            <column name="place" type="numeric"/>
+            <column name="note" type="string"/>
+            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
+        </loadUpdateData>
+    </changeSet>
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+</databaseChangeLog>
+",
+    "stateCleared": "modified",
+  },
+  "src/main/resources/config/liquibase/changelog/20200102000200_updated_entity_Device.xml": {
+    "contents": "<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Added relationships to the entity Device.
+    -->
+    <changeSet id="20200102000200-1-add-relationships" author="jhipster">
+        <addColumn tableName="device">
+                <column name="spare_slug" type="varchar(255)"/>
+                <column name="category_slug" type="varchar(255)"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+</databaseChangeLog>
+",
+    "stateCleared": "modified",
+  },
+  "src/main/resources/config/liquibase/changelog/20200102000200_updated_entity_constraints_Device.xml": {
+    "contents": "<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Added the relationship constraints for entity Device.
+    -->
+    <changeSet id="20200102000200-relationship-constraints" author="jhipster">
+        <addUniqueConstraint tableName="device"
+            columnNames="spare_slug"
+            constraintName="ux_device__spare_slug"/>
+        <addNotNullConstraint tableName="device"
+            columnName="spare_slug"
+            columnDataType="varchar(255)"/>
+        <addNotNullConstraint tableName="device"
+            columnName="category_slug"
+            columnDataType="varchar(255)"/>
+    </changeSet>
+
+    <!--
+        Added the relationship constraints for entity Device.
+    -->
+    <changeSet id="20200102000200-relationship-foreign-keys" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="spare_slug"
+                                 baseTableName="device"
+                                 constraintName="fk_device__spare_id"
+                                 referencedColumnNames="slug"
+                                 referencedTableName="category"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="category_slug"
+                                 baseTableName="device"
+                                 constraintName="fk_device__category_id"
+                                 referencedColumnNames="slug"
+                                 referencedTableName="category"
+                                 />
+    </changeSet>
+</databaseChangeLog>
+",
+    "stateCleared": "modified",
+  },
+  "src/main/resources/config/liquibase/changelog/20200102000200_updated_entity_migrate_Device.xml": {
+    "contents": "<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <changeSet id="20200102000200-columns-faker" author="jhipster" context="faker">
+    <!--
+        Load sample data generated with Faker.js
+        - This data can be easily edited using a CSV editor (or even MS Excel) and
+          is located in the 'src/main/resources/config/liquibase/fake-data' directory
+        - By default this data is applied when running with the JHipster 'dev' profile.
+          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
+          Spring Boot configuration key.
+    -->
+        <loadUpdateData
+                  file="../fake-data/20200102000200_entity_device.csv"
+                  relativeToChangelogFile="true"
+                  separator=";"
+                  onlyUpdate="true"
+                  primaryKey="code"
+                  tableName="device">
+            <column name="code" type="string"/>
+            <column name="spare_slug" type="string"/>
+            <column name="category_slug" type="string"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
     </changeSet>
@@ -2871,10 +3046,10 @@ exports[`generator - app - --incremental-changelog when modifying a relationship
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="one_id"
                   tableName="one">
-            <column name="id" type="numeric"/>
-            <column name="another" type="string"/>
+            <column name="one_id" type="numeric"/>
+            <column name="another_another_id" type="numeric"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
     </changeSet>
@@ -3098,10 +3273,10 @@ exports[`generator - app - --incremental-changelog when modifying an existing re
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="one_id"
                   tableName="one">
-            <column name="id" type="numeric"/>
-            <column name="another_ent" type="string"/>
+            <column name="one_id" type="numeric"/>
+            <column name="another_ent_another_id" type="numeric"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
     </changeSet>
@@ -3288,9 +3463,9 @@ exports[`generator - app - --incremental-changelog when modifying default values
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="uuid"
                   tableName="one">
-            <column name="id" type="numeric"/>
+            <column name="uuid" type="\${uuidType}"/>
             <column name="another_boolean" type="boolean"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
@@ -3432,9 +3607,9 @@ exports[`generator - app - --incremental-changelog when modifying default values
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="uuid"
                   tableName="one">
-            <column name="id" type="numeric"/>
+            <column name="uuid" type="\${uuidType}"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
     </changeSet>
@@ -3527,7 +3702,7 @@ exports[`generator - app - --incremental-changelog when modifying default values
                   primaryKey="id"
                   tableName="two">
             <column name="id" type="numeric"/>
-            <column name="one" type="string"/>
+            <column name="one_uuid" type="\${uuidType}"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
     </changeSet>
@@ -3909,9 +4084,9 @@ exports[`generator - app - --incremental-changelog when modifying fields and rel
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="one_id"
                   tableName="one">
-            <column name="id" type="numeric"/>
+            <column name="one_id" type="numeric"/>
             <column name="new_field_of_one" type="boolean"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
@@ -3978,9 +4153,9 @@ exports[`generator - app - --incremental-changelog when modifying fields and rel
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="another_id"
                   tableName="another">
-            <column name="id" type="numeric"/>
+            <column name="another_id" type="numeric"/>
             <column name="original_changed" type="string"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
@@ -4063,10 +4238,10 @@ exports[`generator - app - --incremental-changelog when modifying fields and rel
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="another_id"
                   tableName="another">
-            <column name="id" type="numeric"/>
-            <column name="one" type="string"/>
+            <column name="another_id" type="numeric"/>
+            <column name="one_one_id" type="numeric"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadUpdateData>
     </changeSet>

@@ -1015,6 +1015,69 @@ relationship ManyToOne {
     });
   });
 
+  describe('when adding required relationships to an entity whose primary key is not named id', () => {
+    before(async () => {
+      const entities = `
+${jdlApplication}
+entity Device {
+  @Id code String
+}
+entity Category {
+  @Id slug String
+}
+entity Seat {
+  @Id row String
+  @Id place Integer
+  name String
+}`;
+      await helpers
+        .runJDL(entities)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(
+          `${entities.replace('name String', 'name String\n  note String')}
+relationship ManyToOne {
+  Device{category required} to Category
+}
+relationship OneToOne {
+  Device{spare required} to Category
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should match snapshot', () => {
+      expect(runResult.getSnapshot('**/changelog/20200102*')).toMatchSnapshot();
+    });
+  });
+
+  describe('when adding a field to an embedded entity', () => {
+    before(async () => {
+      await helpers
+        .runJDL(`${jdlApplication}\n@Embedded entity Address {\n  street String\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(`${jdlApplication}\n@Embedded entity Address {\n  street String\n  city String\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' });
+    });
+
+    it('should write the update changelog without fake data, an embedded entity has no primary key', () => {
+      const changelogs = Object.keys(runResult.getSnapshot('**/changelog/20200102*')).map(file => basename(file));
+      expect(changelogs).toEqual(['20200102000100_updated_entity_Address.xml']);
+    });
+  });
+
   describe('when adding a many-to-many relationship', () => {
     before(async () => {
       await helpers
