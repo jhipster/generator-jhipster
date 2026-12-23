@@ -23,5 +23,6 @@ export * from './prepare-entity.ts';
 export { default as prepareField } from './prepare-field.ts';
 export * from './prepare-relationship.ts';
 export * from './relationship.ts';
+export * from './rest-access.ts';
 export * from './string.ts';
 export * from './templates/field-values.ts';
