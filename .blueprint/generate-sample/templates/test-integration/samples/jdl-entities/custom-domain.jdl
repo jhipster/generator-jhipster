@@ -20,3 +20,4 @@ relationship ManyToOne {
 
 dto CustomPackageParent, CustomPackageChild with mapstruct
 service CustomPackageParent, CustomPackageChild with serviceClass
+filter CustomPackageParent, CustomPackageChild
