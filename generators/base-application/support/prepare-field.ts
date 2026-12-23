@@ -88,6 +88,15 @@ export const withoutRequired = (field: Pick<BaseApplicationField, 'fieldValidate
   };
 };
 
+/** The validations of a field with the required one. */
+export const withRequired = ({
+  fieldValidateRules = [],
+}: Pick<BaseApplicationField, 'fieldValidateRules'>): Partial<BaseApplicationField> => ({
+  fieldValidateRules: fieldValidateRules.includes(REQUIRED) ? fieldValidateRules : [REQUIRED, ...fieldValidateRules],
+  fieldValidationRequired: true,
+  fieldValidate: true,
+});
+
 const FAKE_TEMPLATE_BY_COLUMN_NAME = new Map([
   ['first_name', 'person.firstName'],
   ['last_name', 'person.lastName'],

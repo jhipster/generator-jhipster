@@ -37,7 +37,7 @@ import type { Entity as BaseApplicationEntity, Field as BaseApplicationField, Pr
 
 import { createFaker } from './faker.ts';
 import { fieldIsEnum } from './field-utils.ts';
-import { withoutDefaultIdPattern, withoutRequired } from './prepare-field.ts';
+import { withRequired, withoutDefaultIdPattern, withoutRequired } from './prepare-field.ts';
 
 const { CommonDBTypes } = fieldTypes;
 
@@ -192,6 +192,13 @@ export function derivedPrimaryKeyProperties(primaryKey: PrimaryKey) {
   });
 }
 
+/** Whether a field of a primary key is required where the caller gives it, through the entities that only copy it. */
+const isRequiredPrimaryKeyField = (field: BaseApplicationField & { derivedEntity?: BaseApplicationEntity }): boolean =>
+  Boolean(
+    field.fieldValidationRequired ||
+    field.derivedEntity?.primaryKey!.fields.some(source => source.fieldName === field.fieldName && isRequiredPrimaryKeyField(source)),
+  );
+
 export function prepareEntityPrimaryKeyForTemplates(
   this: CoreGenerator | void,
   {
@@ -270,9 +277,10 @@ export function prepareEntityPrimaryKeyForTemplates(
             // The id is taken from the relationship, not given by the caller.
             Object.assign(derivedField, withoutDefaultIdPattern(field));
             // Alone, it is copied when the entity is saved, after its validation: the caller gives the relationship instead.
-            return idCount === 1 && field.fieldValidationRequired ?
-                Object.assign(derivedField, withoutRequired(derivedField))
-              : derivedField;
+            if (idCount === 1) {
+              return field.fieldValidationRequired ? Object.assign(derivedField, withoutRequired(derivedField)) : derivedField;
+            }
+            return isRequiredPrimaryKeyField(field) ? Object.assign(derivedField, withRequired(derivedField)) : derivedField;
           });
         },
       };
