@@ -193,8 +193,8 @@ export default abstract class BaseEntityChangesGenerator<
       this._debug(`Calculating diffs for ${entityName}`);
 
       const oldFields = (oldConfig.fields || []).filter(field => !field.transient);
-      const oldFieldNames: string[] = oldFields.filter(field => !field.id).map(field => field.fieldName);
-      const newFieldNames: string[] = newFields.filter(field => !field.id).map(field => field.fieldName);
+      const oldFieldNames = this.#nonIdFieldNames(oldFields, oldConfig.relationships);
+      const newFieldNames = this.#nonIdFieldNames(newFields, newRelationships);
 
       // Calculate new fields
       const addedFieldNames = new Set(newFieldNames.filter(fieldName => !oldFieldNames.includes(fieldName)));
@@ -279,6 +279,15 @@ export default abstract class BaseEntityChangesGenerator<
         addedDefaultValueFields,
       } satisfies BaseEntityChangesChangelog<Entity>;
     });
+  }
+
+  /**
+   * The names of the fields that are not part of the primary key: without a declared one, it is the field named id, which only
+   * the prepared entities have as id.
+   */
+  #nonIdFieldNames(fields: BaseEntityChangesField[], relationships: Entity['relationships'] = []): string[] {
+    const hasDeclaredId = [...fields, ...relationships].some(({ id }) => id);
+    return fields.filter(field => (hasDeclaredId ? !field.id : field.fieldName !== 'id')).map(field => field.fieldName);
   }
 
   /** The fields and the relationships an entity file declares as its primary key. */

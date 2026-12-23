@@ -227,6 +227,45 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
   });
 
+  describe('when changing the fields and adding relationships to an entity at the same time', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerAndOrder)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(`
+${jdlCustomerAndOrder.replace('code String', 'number String')}
+relationship ManyToOne {
+  CustomerOrder{customer required} to Customer
+}
+relationship ManyToMany {
+  CustomerOrder{follower} to Customer
+}`);
+    });
+
+    it('should write the changes of the fields and of the relationships', () => {
+      const [updateFile] = masterChangelogs().filter(name => name.endsWith('_updated_entity_CustomerOrder'));
+      for (const change of [
+        '<column name="number" type="varchar(255)"/>',
+        '<column name="code"/>',
+        '<column name="customer_id" type="bigint"/>',
+        '<createTable tableName="rel_customer_order__follower">',
+      ]) {
+        runResult.assertFileContent(`${changelogDir}/${updateFile}.xml`, change);
+      }
+    });
+    it('should load the fake data of the fields and of the relationships', () => {
+      const [migrateFile] = masterChangelogs().filter(name => name.endsWith('_updated_entity_migrate_CustomerOrder'));
+      const [changelogDate] = migrateFile.split('_');
+      const [header] = runResult.fs.read(`${fakeDataDir}/${changelogDate}_entity_customer_order.csv`).split('\n');
+      expect(header).toBe('id;number;customer_id');
+    });
+    it('should include each changelog once', () => {
+      const changelogs = masterChangelogs();
+      expect(changelogs).toEqual([...new Set(changelogs)]);
+      expect(changelogs.filter(name => name.includes('_updated_entity_'))).toHaveLength(3);
+    });
+  });
   describe('when removing a relationship', () => {
     before(async () => {
       await helpers
