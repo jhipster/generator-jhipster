@@ -269,6 +269,12 @@ describe(`generator - ${generator}`, () => {
       );
     });
 
+    it('should reject one of a MapStruct expression, which the bootstrap makes readonly', async () => {
+      await expect(
+        runWithRequiredReadonly({ readonly: undefined, mapstructExpression: 'java(null)' }, { dto: 'mapstruct', service: 'serviceClass' }),
+      ).rejects.toThrow("The create can't fill the readonly field isbn of Book, so it can't be required");
+    });
+
     for (const [title, entity] of [
       ['a read only entity', { readOnly: true }],
       ['an entity without a REST layer', { entityRestLayer: false }],

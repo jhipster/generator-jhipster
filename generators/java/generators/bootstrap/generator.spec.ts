@@ -85,6 +85,36 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a MapStruct expression', () => {
+    const runWithExpression = (fieldType: string, entity: Record<string, unknown> = { dto: 'mapstruct' }) =>
+      helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', ...entity, fields: [{ fieldName: 'label', fieldType, options: { mapstructExpression: 'java(null)' } }] } as any,
+        ])
+        .withSkipWritingPriorities();
+
+    for (const fieldType of ['String', 'TextBlob']) {
+      it(`should make a ${fieldType} field readonly and store it in no column`, async () => {
+        await runWithExpression(fieldType);
+        const label = result.entities!.Foo.fields!.find(field => field.fieldName === 'label');
+        expect(label).toMatchObject({ readonly: true, transient: true });
+      });
+    }
+
+    it('should refuse it in an entity without MapStruct DTOs', async () => {
+      await expect(runWithExpression('String', {})).rejects.toThrow(
+        '@MapstructExpression requires an Entity with mapstruct dto [Foo.label].',
+      );
+    });
+
+    it('should refuse it in a blob of a file, whose content type it does not give', async () => {
+      await expect(runWithExpression('ImageBlob')).rejects.toThrow('@MapstructExpression does not support a blob of a file [Foo.label].');
+    });
+  });
+
   describe('without client', () => {
     before(async () => {
       await helpers.runJHipster(generator).withMockedJHipsterGenerators().withMockedSource().withJHipsterConfig({ clientFramework: 'no' });
