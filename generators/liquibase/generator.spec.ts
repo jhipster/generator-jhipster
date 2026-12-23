@@ -355,6 +355,15 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
+    it('should keep the emails of the initial users of an application of an older version', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipClient: true })
+        .withFiles({ '.yo-rc.json': { 'generator-jhipster': { jhipsterVersion: '9.5.0' } } })
+        .commitFiles();
+      expect(runResult.application!.initialUsers.map(({ email }) => email)).toEqual(['admin@localhost', 'user@localhost']);
+    });
+
     for (const [jhipsterMigrations, migrated] of [
       [['plural-names'], true],
       [['plural-names', 'text-blob-large-objects'], false],

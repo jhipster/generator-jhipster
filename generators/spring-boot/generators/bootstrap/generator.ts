@@ -40,6 +40,7 @@ import {
 } from '../../application.ts';
 import command from '../../command.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
+import { prepareSpringBootInitialUsers } from '../../internal/initial-users.ts';
 
 const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
 const { REQUIRED } = validations.Validations;
@@ -101,6 +102,9 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get postPreparing() {
     return this.asPostPreparingTaskGroup({
+      prepareInitialUsers({ application }) {
+        prepareSpringBootInitialUsers(application);
+      },
       dockerEnvironment({ application }) {
         const { baseName, dockerApplicationEnvironment } = application;
 
@@ -142,7 +146,8 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         if (application.generateInMemoryUserCredentials) {
           mutateData(dockerApplicationEnvironment, {
             SPRING_SECURITY_USER_NAME: application.defaultAdminUsername,
-            SPRING_SECURITY_USER_PASSWORD: application.defaultAdminPassword,
+            // Docker compose interpolates a single dollar.
+            SPRING_SECURITY_USER_PASSWORD: application.defaultAdminPassword.replaceAll('$', '$$$$'),
             SPRING_SECURITY_USER_ROLES: application.defaultAdminRoles.join(','),
           });
         }

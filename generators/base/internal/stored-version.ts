@@ -30,7 +30,7 @@ const UNRELEASED_BUILD = 'unreleased';
  * The migrations to the next version. An unreleased JHipster stores in an application the names of the ones the application has: it
  * has the version of the last release until the next one. A release needs no name, its version tells.
  */
-export const NEXT_VERSION_MIGRATIONS = ['plural-names', 'text-blob-large-objects'] as const;
+export const NEXT_VERSION_MIGRATIONS = ['plural-names', 'text-blob-large-objects', 'initial-user-emails'] as const;
 
 export type NextVersionMigration = (typeof NEXT_VERSION_MIGRATIONS)[number];
 

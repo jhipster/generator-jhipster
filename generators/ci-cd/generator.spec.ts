@@ -67,6 +67,7 @@ describe(`generator - ${generator}`, () => {
           dockerComposeFiles: expect.any(Object),
           dockerContainers: expect.any(Object),
           addLanguageCallbacks: expect.any(Array),
+          initialUsers: expect.any(Array),
           supportedLanguages: expect.any(Array),
           user: expect.any(Object),
           authority: expect.any(Object),

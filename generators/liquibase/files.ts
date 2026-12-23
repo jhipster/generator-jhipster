@@ -42,17 +42,17 @@ export const liquibaseFiles = asWriteFilesSection({
       ],
     },
     {
-      condition: generator => generator.generateUserManagement,
+      condition: generator => generator.generateUserManagement && generator.initialUsers.length > 0,
       path: SERVER_MAIN_RES_DIR,
       templates: ['config/liquibase/data/user.csv'],
     },
     {
-      condition: generator => generator.generateUserManagement && !generator.databaseTypeCassandra,
+      condition: generator => generator.generateUserManagement && generator.initialUsers.length > 0 && !generator.databaseTypeCassandra,
       path: SERVER_MAIN_RES_DIR,
       templates: ['config/liquibase/data/user_authority.csv'],
     },
     {
-      condition: generator => generator.generateUserManagement && generator.databaseTypeCassandra,
+      condition: generator => generator.generateUserManagement && generator.initialUsers.length > 0 && generator.databaseTypeCassandra,
       path: SERVER_MAIN_RES_DIR,
       templates: ['config/liquibase/data/user_by_login.csv', 'config/liquibase/data/user_by_email.csv'],
     },

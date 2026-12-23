@@ -144,7 +144,7 @@
             <column name="name" type="string"/>
         </loadData>
   <%_ } _%>
-  <%_ if (generateUserManagement) { _%>
+  <%_ if (generateUserManagement && initialUsers.length > 0) { _%>
         <loadData
                   file="config/liquibase/data/user.csv"
                   separator=";"
@@ -168,6 +168,27 @@
 <%_ } _%>
     </changeSet>
 
+<%_ if (generateUserManagement) { _%>
+  <%_ for (const { login, profiles = {} } of initialUsers) { _%>
+    <%_ for (const [profile, { activated, passwordHash }] of Object.entries(profiles)) { _%>
+    <!--
+        The access of an initial user in a context.
+    -->
+    <changeSet author="jhipster" id="00000000000001:<%- login %>:<%- profile %>" context="<%- profile %>">
+        <update tableName="<%- user.entityTableName %>">
+      <%_ if (passwordHash !== undefined) { _%>
+            <column name="password_hash" value="<%- passwordHash %>"/>
+      <%_ } _%>
+      <%_ if (activated !== undefined) { _%>
+            <column name="activated" valueBoolean="<%- activated %>"/>
+      <%_ } _%>
+            <where>login = '<%- login %>'</where>
+        </update>
+    </changeSet>
+
+    <%_ } _%>
+  <%_ } _%>
+<%_ } _%>
     <changeSet author="jhipster" id="00000000000002" context="test">
         <createTable tableName="<%- jhiTablePrefix %>_date_time_wrapper">
             <column<%- isAutoIncrementDB ? ' autoIncrement="true"' : '' %> name="id" type="BIGINT">

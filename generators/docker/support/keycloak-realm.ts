@@ -17,6 +17,10 @@
  * limitations under the License.
  */
 
+import type { InitialUser } from '../../common/support/initial-users.ts';
+
+import { getKeycloakRealmUsers } from './keycloak-users.ts';
+
 /** The values of the Keycloak realm template (`realm-config/jhipster-realm.json` of the docker templates). */
 export type KeycloakRealm = {
   /** Whether the realm has the internal client of the gateway and its service account user. */
@@ -27,6 +31,8 @@ export type KeycloakRealm = {
   keycloakRealmRedirectUris: string[];
   /** The web origins of the web_app client. */
   keycloakRealmWebOrigins: string[];
+  /** The users of the realm. */
+  keycloakRealmUsers: ReturnType<typeof getKeycloakRealmUsers>;
 };
 
 /**
@@ -38,12 +44,15 @@ export const getDeploymentKeycloakRealm = ({
   entryPort,
   keycloakWebAppRedirectUris,
   keycloakAppSchemes,
+  initialUsers,
 }: {
   includesApplicationTypeGateway: boolean;
   entryPort: number;
   keycloakWebAppRedirectUris: string[];
   keycloakAppSchemes: string[];
+  initialUsers: InitialUser[];
 }): KeycloakRealm => ({
+  keycloakRealmUsers: getKeycloakRealmUsers(initialUsers),
   keycloakRealmGateway: includesApplicationTypeGateway,
   keycloakRealmRootPort: entryPort,
   keycloakRealmRedirectUris: [
@@ -65,11 +74,14 @@ export const getApplicationKeycloakRealm = ({
   applicationTypeGateway,
   serverPort,
   oauth2AppSchemes = [],
+  initialUsers,
 }: {
   applicationTypeGateway?: boolean;
   serverPort: number;
   oauth2AppSchemes?: string[];
+  initialUsers: InitialUser[];
 }): KeycloakRealm => ({
+  keycloakRealmUsers: getKeycloakRealmUsers(initialUsers),
   keycloakRealmGateway: Boolean(applicationTypeGateway),
   keycloakRealmRootPort: serverPort,
   keycloakRealmRedirectUris: [

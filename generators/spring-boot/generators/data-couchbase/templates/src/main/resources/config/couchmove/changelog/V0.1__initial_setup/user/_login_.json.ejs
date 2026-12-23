@@ -1,0 +1,15 @@
+{
+  "login": "<%- initialUser.login %>",
+<%_ if (!authenticationTypeOauth2) { _%>
+  "password": "<%- initialUser.passwordHash %>",
+<%_ } _%>
+  "firstName": "<%- initialUser.firstName %>",
+  "lastName": "<%- initialUser.lastName %>",
+  "email": "<%- initialUser.email %>",
+  "activated": <%- initialUser.activated %>,
+  "langKey": "<%- initialUser.langKey %>",
+  "createdBy": "system",
+  "lastModifiedBy": "system",
+  "authorities": [<%- initialUser.roles.toReversed().map(role => `"ROLE_${role}"`).join(', ') %>],
+  "type": "user"
+}

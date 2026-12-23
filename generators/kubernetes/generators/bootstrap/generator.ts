@@ -34,7 +34,7 @@ import { createFaker } from '../../../base-application/support/index.ts';
 import { mergeBuildScriptFilters, sanitizeShellValue } from '../../../base-core/support/index.ts';
 import BaseWorkspacesGenerator from '../../../base-workspaces/index.ts';
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../../../base-workspaces/internal/docker-dependencies.ts';
-import { getDeploymentKeycloakRealm } from '../../../docker/support/index.ts';
+import { getDeploymentInitialUsers, getDeploymentKeycloakRealm } from '../../../docker/support/index.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../../../spring-boot/generators/data-relational/support/index.ts';
 import { BaseKubernetesGenerator } from '../../generator.ts';
 import { spawnCheckCommand } from '../../kubernetes-base.ts';
@@ -240,6 +240,7 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
             entryPort: deployment.entryPort,
             keycloakWebAppRedirectUris,
             keycloakAppSchemes: deployment.keycloakAppSchemes,
+            initialUsers: getDeploymentInitialUsers(deployment.appConfigs!),
           }),
           { keycloakRealmConfigMap: true },
         );

@@ -50,6 +50,145 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with initial users', () => {
+    const jane = {
+      login: 'jane',
+      password: 'admin',
+      firstName: 'Jane',
+      lastName: 'Doe',
+      email: 'jane@localhost',
+      activated: true,
+      langKey: 'en',
+      roles: ['ADMIN'],
+    };
+
+    it('should prepare the default ones', async () => {
+      await helpers.runJHipster(generator).withMockedJHipsterGenerators().withMockedSource().withJHipsterConfig();
+      expect(result.application!.initialUsers.map(({ login, passwordHash }) => ({ login, passwordHash }))).toEqual([
+        { login: 'admin', passwordHash: '$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC' },
+        { login: 'user', passwordHash: '$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K' },
+      ]);
+    });
+
+    it('should keep the emails at localhost stored in the application', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({ localhostUserEmails: true } as any);
+      expect(result.application!.initialUsers.map(({ email }) => email)).toEqual(['admin@localhost', 'user@localhost']);
+    });
+
+    it('should follow the default credentials changed at the preparing priority', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig()
+        .withTask('preparing', ({ application }: any) => {
+          application.defaultAdminUsername = 'root';
+        });
+      expect(result.application!.initialUsers[0].login).toBe('root');
+      expect(result.application!.defaultAdminUsername).toBe('root');
+    });
+
+    it('should follow the initial users changed at the preparing priority', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig()
+        .withTask('preparing', ({ application }: any) => {
+          application.initialUsers = [jane];
+        });
+      expect(result.application).toMatchObject({
+        initialUsers: [{ login: 'jane' }],
+        defaultAdminUsername: 'jane',
+        defaultAdminPassword: 'admin',
+        defaultUserUsername: 'jane',
+      });
+    });
+
+    describe('with a single user kept in memory', () => {
+      const runInMemory = () =>
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withJHipsterConfig({ skipUserManagement: true })
+          .withSharedApplication({ generateInMemoryUserCredentials: true });
+      const adminCredentials = {
+        defaultAdminUsername: 'admin',
+        defaultAdminPassword: 'admin',
+        defaultAdminRoles: ['ADMIN', 'USER'],
+        defaultUserUsername: 'admin',
+        defaultUserPassword: 'admin',
+        defaultUserRoles: ['ADMIN', 'USER'],
+      };
+
+      it('should prepare the admin only', async () => {
+        await runInMemory();
+        expect(result.application!.initialUsers.map(({ login }) => login)).toEqual(['admin']);
+        expect(result.application).toMatchObject(adminCredentials);
+      });
+
+      it('should use the credentials of the admin with other initial users', async () => {
+        await runInMemory().withTask('preparing', ({ application }: any) => {
+          application.initialUsers = [
+            { ...jane, password: 'user', roles: ['USER'] },
+            { ...jane, login: 'root', email: 'root@localhost' },
+          ];
+        });
+        expect(result.application).toMatchObject({
+          defaultAdminUsername: 'root',
+          defaultAdminPassword: 'admin',
+          defaultAdminRoles: ['ADMIN'],
+          defaultUserUsername: 'root',
+          defaultUserPassword: 'admin',
+          defaultUserRoles: ['ADMIN'],
+        });
+      });
+    });
+
+    it('should refuse invalid ones', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withJHipsterConfig()
+          .withTask('preparing', ({ application }: any) => {
+            application.initialUsers = [jane, jane];
+          }),
+      ).rejects.toThrow("The login 'jane' is the one of more than one initial user.");
+    });
+
+    for (const [fieldName, maxlength] of [
+      ['login', 50],
+      ['firstName', 50],
+      ['lastName', 50],
+      ['email', 191],
+      ['langKey', 10],
+    ] as const) {
+      const runWithLength = (length: number, config = {}) =>
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withJHipsterConfig(config)
+          .withTask('preparing', ({ application }: any) => {
+            application.initialUsers = [{ ...jane, [fieldName]: 'a'.repeat(length) }];
+          });
+
+      it(`should refuse a ${fieldName} longer than its field`, async () => {
+        await runWithLength(maxlength);
+        await expect(runWithLength(maxlength + 1)).rejects.toThrow(
+          new RegExp(`The ${fieldName} of the initial user '\\w+' must have at most ${maxlength} characters.`),
+        );
+      });
+    }
+  });
+
   describe('with entities', () => {
     // A transient and a @NotSortable field, as the JDL annotations give them.
     const orderNote = { fieldName: 'orderNote', fieldType: 'String', transient: true };

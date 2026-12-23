@@ -31,6 +31,9 @@ const { LONG: TYPE_LONG, INTEGER: TYPE_INTEGER } = fieldTypes.CommonDBTypes;
 /** The fake data rows generated for each entity. */
 export const DEFAULT_FAKE_DATA_ROWS = 30;
 
+/** The admin and the user, for an application prepared without the `common:bootstrap` generator. */
+const DEFAULT_INITIAL_USERS = ['admin', 'user'];
+
 type Field = DatabaseFakeDataEntity['fields'][number];
 
 /** The relationship keeps a reference to one row of the other entity in the entity. */
@@ -69,14 +72,15 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
     return this.asPostPreparingEachEntityTaskGroup({
       prepareBuiltInUserFakeData({ application, entity }) {
         if (!entity.builtInUser || !entity.primaryKey) return;
-        // The users the application creates, admin and user, when it manages them.
+        // The initial users the application creates, when it manages them.
+        const { initialUsers = DEFAULT_INITIAL_USERS } = application as { initialUsers?: readonly unknown[] };
         const idField = entity.primaryKey.fields[0];
         // The ids continue the faker of the entity, without a seed of their own: the users are data of every
         // environment, so their ids must not change.
         entity.databaseFakeData =
           application.generateUserManagement ?
-            [1, 2].map(rowNumber => ({
-              [idField.fieldName]: isNumericId(idField) ? rowNumber : idField.generateFakeData!('json-serializable'),
+            initialUsers.map((_, row) => ({
+              [idField.fieldName]: isNumericId(idField) ? row + 1 : idField.generateFakeData!('json-serializable'),
             }))
           : [];
         entity.databaseFakeDataCount = entity.databaseFakeData.length;

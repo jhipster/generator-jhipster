@@ -264,6 +264,7 @@ exports[`generator - ci-cd cli with multiples values should match context snapsh
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
   "indent": "",
+  "initialUsers": Any<Array>,
   "insideDocker": false,
   "javaCompatibleVersions": [
     "21",
@@ -322,6 +323,7 @@ exports[`generator - ci-cd cli with multiples values should match context snapsh
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
   "listOrFlux": "List",
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",

@@ -19,6 +19,7 @@
 import { type MutateDataParam, type MutateDataPropertiesWithRequiredProperties, finalizeDefault } from '../../lib/utils/object.ts';
 import { LOGIN_REGEX } from '../generator-constants.ts';
 
+import type { InitialUser } from './support/initial-users.ts';
 import type { Application as CommonApplication } from './types.ts';
 
 export type CommonAddedApplicationProperties = {
@@ -55,6 +56,14 @@ export type CommonAddedApplicationProperties = {
   generateUserTracker: boolean;
 
   generateInMemoryUserCredentials: boolean;
+  /**
+   * The users the application is created with, whichever the authentication type is: the ones of the database, of the
+   * Keycloak realm or, the first admin only, in memory. A blueprint changes them at the preparing priority of its
+   * `common:bootstrap`, the default credentials follow them at the post preparing one: changing the default credentials
+   * after the preparing priority does not change the users.
+   */
+  initialUsers: InitialUser[];
+  /** The credentials of the initial users the tests log in with: empty when no initial user can log in. */
   defaultUserUsername: string;
   defaultUserPassword: string;
   defaultUserRoles: string[];
@@ -100,4 +109,7 @@ export const mutateApplication = {
   defaultUserUsername: data => (data.generateInMemoryUserCredentials ? data.defaultAdminUsername : 'user'),
   defaultUserPassword: data => (data.generateInMemoryUserCredentials ? data.defaultAdminPassword : 'user'),
   defaultUserRoles: data => (data.generateInMemoryUserCredentials ? data.defaultAdminRoles : ['USER']),
-} as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<CommonApplication>, CommonAddedApplicationProperties>;
+} as const satisfies MutateDataPropertiesWithRequiredProperties<
+  MutateDataParam<CommonApplication>,
+  Omit<CommonAddedApplicationProperties, 'initialUsers'>
+>;

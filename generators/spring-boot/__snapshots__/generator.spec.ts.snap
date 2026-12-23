@@ -1175,6 +1175,7 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "i18nKeyRoot": "jhipsterApp",
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaCompatibleVersions": [
     "21",
     "25",
@@ -1274,6 +1275,7 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
   "listOrFlux": "List",
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -2138,6 +2140,7 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "i18nKeyRoot": "jhipsterApp",
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaCompatibleVersions": [
     "21",
     "25",
@@ -2237,6 +2240,7 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
   "listOrFlux": "List",
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",

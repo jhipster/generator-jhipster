@@ -5385,9 +5385,9 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "Admin",
+          "firstName": "Administrator",
           "lastName": "Administrator",
-          "email": "admin@localhost",
+          "email": "jhipster@example.com",
           "credentials": [
             {
               "id": "b860462b-9b02-48ba-9523-d3a8926a917b",
@@ -5413,9 +5413,9 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "",
+          "firstName": "User",
           "lastName": "User",
-          "email": "user@localhost",
+          "email": "user@example.com",
           "credentials": [
             {
               "id": "7821832b-1e82-45a2-b8d3-f1a6ad909e64",
@@ -8993,9 +8993,9 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "Admin",
+          "firstName": "Administrator",
           "lastName": "Administrator",
-          "email": "admin@localhost",
+          "email": "jhipster@example.com",
           "credentials": [
             {
               "id": "b860462b-9b02-48ba-9523-d3a8926a917b",
@@ -9021,9 +9021,9 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "",
+          "firstName": "User",
           "lastName": "User",
-          "email": "user@localhost",
+          "email": "user@example.com",
           "credentials": [
             {
               "id": "7821832b-1e82-45a2-b8d3-f1a6ad909e64",

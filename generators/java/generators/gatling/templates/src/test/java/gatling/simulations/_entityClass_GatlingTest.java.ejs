@@ -126,8 +126,8 @@ public class <%- entityClass %>GatlingTest extends Simulation {
 <%_ if (authenticationTypeSession) { _%>
         .post("/api/authentication")
         .headers(headersHttpAuthenticated)
-        .formParam("username", "admin")
-        .formParam("password", "admin")
+        .formParam("username", "<%- defaultAdminUsername %>")
+        .formParam("password", "<%- defaultAdminPassword %>")
         .formParam("remember-me", "true")
         .formParam("submit", "Login")
         .check(headerRegex("Set-Cookie", "XSRF-TOKEN=(.*);[\\s]").saveAs("xsrf_token"))).exitHereIfFailed()
@@ -146,8 +146,8 @@ public class <%- entityClass %>GatlingTest extends Simulation {
         .post("${kc-form-login}")
         .silent()
         .headers(keycloakHeaders)
-        .formParam("username", "admin")
-        .formParam("password", "admin")
+        .formParam("username", "<%- defaultAdminUsername %>")
+        .formParam("password", "<%- defaultAdminPassword %>")
         .formParam("submit", "Login")
         .check(status().is(302))
         .check(header("Location").saveAs("afterLoginUrl"))).exitHereIfFailed()
@@ -165,7 +165,7 @@ public class <%- entityClass %>GatlingTest extends Simulation {
 <%_ } else if (authenticationTypeJwt) { _%>
         .post("/api/authenticate")
         .headers(headersHttpAuthentication)
-        .body(StringBody("{\"username\":\"admin\", \"password\":\"admin\"}")).asJson()
+        .body(StringBody("{\"username\":\"<%- defaultAdminUsername %>\", \"password\":\"<%- defaultAdminPassword %>\"}")).asJson()
         .check(header("Authorization").saveAs("access_token"))).exitHereIfFailed()
 <%_ } _%>
         .pause(2)

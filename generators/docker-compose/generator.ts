@@ -36,7 +36,7 @@ import {
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../base-workspaces/internal/index.ts';
 import { askForDirectoryPath } from '../base-workspaces/prompts.ts';
 import type { Features as BaseWorkspacesFeatures, Options as BaseWorkspacesOptions } from '../base-workspaces/types.ts';
-import { createDockerDeploymentServices, getDeploymentKeycloakRealm } from '../docker/support/index.ts';
+import { createDockerDeploymentServices, getDeploymentInitialUsers, getDeploymentKeycloakRealm } from '../docker/support/index.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { writeFiles } from './files.ts';
@@ -306,6 +306,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
             entryPort: deployment.entryPort!,
             keycloakWebAppRedirectUris,
             keycloakAppSchemes: deployment.keycloakAppSchemes,
+            initialUsers: getDeploymentInitialUsers(deployment.appConfigs!),
           }),
         );
       },

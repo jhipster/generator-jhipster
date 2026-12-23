@@ -44,6 +44,18 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a dollar in the password of the user kept in memory', () => {
+    it('should escape it in the environment of docker compose', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withSharedApplication({ defaultAdminPassword: 'a$b$$c' })
+        .withJHipsterConfig({ databaseType: 'no' });
+      expect(result.application!.dockerApplicationEnvironment.SPRING_SECURITY_USER_PASSWORD).toBe('a$$b$$$$c');
+    });
+  });
+
   describe('with an entity declaring only the authority reading it', () => {
     before(async () => {
       await helpers

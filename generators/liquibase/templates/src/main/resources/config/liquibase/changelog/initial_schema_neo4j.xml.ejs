@@ -32,7 +32,7 @@
             <column name="name" type="string"/>
         </loadData>
 <%_ } _%>
-<%_ if (generateUserManagement) { _%>
+<%_ if (generateUserManagement && initialUsers.length > 0) { _%>
         <loadData
                   file="config/liquibase/data/user.csv"
                   separator=";"

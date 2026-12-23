@@ -22,6 +22,13 @@ import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { mutateApplication } from '../../application.ts';
 import { mutateEntity as commonMutateEntity, mutateField as commonMutateField } from '../../entity.ts';
 import { getJsonType, jsonTypeDerivedProperties } from '../../internal/json-type.ts';
+import {
+  checkInitialUsers,
+  checkInitialUsersLength,
+  getDefaultInitialUsers,
+  getInitialUsersCredentials,
+  resolveInitialUsers,
+} from '../../support/initial-users.ts';
 import type {
   Application as CommonApplication,
   Config as CommonConfig,
@@ -62,6 +69,11 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
           jwtSecretKey: undefined,
         });
       },
+      prepareInitialUsers({ application }) {
+        const [admin, user] = getDefaultInitialUsers(application);
+        // A single user is kept in memory.
+        application.initialUsers ??= application.generateInMemoryUserCredentials ? [admin] : [admin, user];
+      },
       syncUserWithIdp({ application }) {
         if (application.syncUserWithIdp && application.authenticationType !== 'oauth2') {
           throw new Error('syncUserWithIdp is only supported with oauth2 authenticationType');
@@ -72,6 +84,27 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
 
   get [BaseApplicationGenerator.PREPARING]() {
     return this.preparing;
+  }
+
+  get postPreparing() {
+    return this.asPostPreparingTaskGroup({
+      resolveInitialUsers({ application }) {
+        application.initialUsers = resolveInitialUsers(application.initialUsers, application);
+        checkInitialUsers(application.initialUsers);
+        Object.assign(application, getInitialUsersCredentials(application.initialUsers, application));
+      },
+      inMemoryUserCredentials({ application }) {
+        if (!application.generateInMemoryUserCredentials) return;
+        // The admin is the user kept in memory, whichever the other initial users are.
+        application.defaultUserUsername = application.defaultAdminUsername;
+        application.defaultUserPassword = application.defaultAdminPassword;
+        application.defaultUserRoles = application.defaultAdminRoles;
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.POST_PREPARING]() {
+    return this.postPreparing;
   }
 
   get postLoadingEntities() {
@@ -118,6 +151,11 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkInitialUsersLength({ application, entity }) {
+        if (entity.builtInUser && application.generateUserManagement) {
+          checkInitialUsersLength(application.initialUsers, entity.fields);
+        }
+      },
       primaryKeyJsonType({ entity }) {
         const { primaryKey } = entity;
         if (primaryKey) {
