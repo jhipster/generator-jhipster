@@ -459,32 +459,34 @@ entity Customer {
       });
     });
   }
-  describe('when changing another entity than the one with a field named id', () => {
-    const entityWithId = `
+  for (const idField of ['id UUID', '@AutoGenerate(false) id UUID']) {
+    describe(`when changing another entity than the one with the field ${idField}`, () => {
+      const entityWithId = `
 ${jdlApplication}
 entity Visit {
-  @AutoGenerate(false) id UUID
+  ${idField}
   note String
 }
 `;
-    before(async () => {
-      await helpers
-        .runJDL(`${entityWithId}entity Other`)
-        .withMockedSource({ except: exceptSourceMethods })
-        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      before(async () => {
+        await helpers
+          .runJDL(`${entityWithId}entity Other`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
 
-      await helpers
-        .runJDLInApplication(`${entityWithId}entity Other {\n  added String\n}`)
-        .withMockedSource({ except: exceptSourceMethods })
-        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
-        .withOptions({ creationTimestamp: '2020-01-02' });
-    });
+        await helpers
+          .runJDLInApplication(`${entityWithId}entity Other {\n  added String\n}`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+          .withOptions({ creationTimestamp: '2020-01-02' });
+      });
 
-    it('should only write the update changelog of the entity changed', () => {
-      const changelogs = Object.keys(runResult.getSnapshot('**/changelog/*_updated_entity_*')).map(file => basename(file));
-      expect(changelogs).toEqual(['20200102000100_updated_entity_Other.xml', '20200102000100_updated_entity_migrate_Other.xml']);
+      it('should only write the update changelog of the entity changed', () => {
+        const changelogs = Object.keys(runResult.getSnapshot('**/changelog/*_updated_entity_*')).map(file => basename(file));
+        expect(changelogs).toEqual(['20200102000100_updated_entity_Other.xml', '20200102000100_updated_entity_migrate_Other.xml']);
+      });
     });
-  });
+  }
 
   describe('when regenerating without incremental changelog the entities created incrementally', () => {
     const entities = `
