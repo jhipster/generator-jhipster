@@ -83,7 +83,7 @@ export const getDefaultInitialUsers = (
     },
     firstName: 'Administrator',
     lastName: 'Administrator',
-    email: 'admin@localhost',
+    email: 'jhipster@example.com',
     activated: true,
     get langKey() {
       return application.nativeLanguage;
@@ -101,7 +101,7 @@ export const getDefaultInitialUsers = (
     },
     firstName: 'User',
     lastName: 'User',
-    email: 'user@localhost',
+    email: 'user@example.com',
     activated: true,
     get langKey() {
       return application.nativeLanguage;

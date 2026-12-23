@@ -218,7 +218,7 @@ describe(`generator - ${databaseType}`, () => {
         runResult.assertNoFile(`${liquibaseDataDir}user_authority.csv`);
         runResult.assertFileContent(
           `${liquibaseDataDir}user.csv`,
-          "1;admin;$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC;Administrator;Administrator;admin@localhost;true;en;{'ROLE_USER','ROLE_ADMIN'}",
+          "1;admin;$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC;Administrator;Administrator;jhipster@example.com;true;en;{'ROLE_USER','ROLE_ADMIN'}",
         );
         runResult.assertFileContent(`${javaPackageDir}repository/UserRepository.java`, 'user_by_activation_key');
       });
