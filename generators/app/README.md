@@ -77,6 +77,8 @@ Secure the entity with the authority.
 entity Department {}
 ```
 
+A related entity is returned with the entity that has the relationship. The generation warns when some authorities read that one but not the related one. If the entity declares its `@EntityReadAuthority`, it only returns the id of the related entity and the field the relationship shows.
+
 ##### Admin Entity
 
 Declare the entity as an admin entity like User and Authority.

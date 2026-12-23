@@ -18,7 +18,7 @@
  */
 import { describe, expect, it } from 'expect-node';
 
-import { getEntityAuthorities } from './entity.ts';
+import { getEntityAuthorities, getReadersWithoutRelatedEntity } from './entity.ts';
 
 describe('generator - base-application - support - entity', () => {
   describe('getEntityAuthorities', () => {
@@ -77,6 +77,46 @@ describe('generator - base-application - support - entity', () => {
         authorities: ['ROLE_EDITOR'],
         readAuthorities: [],
       });
+    });
+  });
+
+  describe('getReadersWithoutRelatedEntity', () => {
+    const byDefault = { entityAuthority: 'ROLE_USER', entityAuthorityFromDefault: true };
+    const adminOnly = { entityAuthority: 'ROLE_ADMIN' };
+
+    it('should tell the default authority reading an entity of another one', () => {
+      expect(getReadersWithoutRelatedEntity(byDefault, adminOnly)).toBe('ROLE_USER');
+    });
+
+    it('should tell any authenticated user', () => {
+      expect(getReadersWithoutRelatedEntity({ entityAuthority: '' }, adminOnly)).toBe('any authenticated user');
+      expect(getReadersWithoutRelatedEntity({ ...adminOnly, entityReadAuthority: '' }, adminOnly)).toBe('any authenticated user');
+    });
+
+    it('should only tell the authorities that cannot read the related entity', () => {
+      expect(getReadersWithoutRelatedEntity({ ...adminOnly, entityReadAuthority: 'ROLE_USER,ROLE_NURSE' }, adminOnly)).toBe(
+        'ROLE_USER, ROLE_NURSE',
+      );
+    });
+
+    it('should tell nobody when every reader reads both', () => {
+      expect(getReadersWithoutRelatedEntity(byDefault, { ...adminOnly, entityReadAuthority: 'ROLE_USER' })).toBeUndefined();
+      expect(getReadersWithoutRelatedEntity(adminOnly, adminOnly)).toBeUndefined();
+      expect(getReadersWithoutRelatedEntity(byDefault, { ...adminOnly, entityReadAuthority: '' })).toBeUndefined();
+    });
+
+    it('should tell nobody of a related entity open to the users', () => {
+      const viewer = { ...byDefault, entityReadAuthority: 'ROLE_VIEWER' };
+      expect(getReadersWithoutRelatedEntity(viewer, byDefault)).toBeUndefined();
+      expect(getReadersWithoutRelatedEntity(viewer, { entityAuthority: '' })).toBeUndefined();
+    });
+
+    it('should tell the anonymous users of a related entity open to the authenticated ones only', () => {
+      const anonymous = { ...adminOnly, entityReadAuthority: 'ROLE_USER,ROLE_ANONYMOUS' };
+      expect(getReadersWithoutRelatedEntity(anonymous, byDefault)).toBe('ROLE_ANONYMOUS');
+      expect(getReadersWithoutRelatedEntity(anonymous, { entityAuthority: '' })).toBe('ROLE_ANONYMOUS');
+      expect(getReadersWithoutRelatedEntity(anonymous, adminOnly)).toBe('ROLE_USER, ROLE_ANONYMOUS');
+      expect(getReadersWithoutRelatedEntity(anonymous, anonymous)).toBeUndefined();
     });
   });
 });

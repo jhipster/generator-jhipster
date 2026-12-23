@@ -9,3 +9,24 @@ entity Authority {}
 relationship ManyToOne {
   AuthorityRelationship{authority} to Authority
 }
+
+/*
+ * Read by users who cannot read the related entity
+ */
+@ChangelogDate(20230200000001)
+@EntityAuthority(ROLE_ADMIN)
+entity AdminOnlyEntity {
+  name String
+  note String
+}
+
+@ChangelogDate(20230200000002)
+@EntityAuthority(ROLE_ADMIN)
+@EntityReadAuthority(ROLE_USER)
+entity RestrictedRelationship {
+  name String
+}
+
+relationship ManyToOne {
+  RestrictedRelationship{restricted(name)} to AdminOnlyEntity
+}
