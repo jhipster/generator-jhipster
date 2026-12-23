@@ -838,6 +838,42 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a required primary key copied by other entities', () => {
+    before(async () => {
+      const copyOf = (otherEntityName: string) => [
+        { relationshipName: 'source', otherEntityName, relationshipType: 'one-to-one', options: { id: true } },
+      ];
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Vehicle',
+          changelogDate: '20160926101217',
+          fields: [
+            {
+              fieldName: 'plate',
+              fieldType: 'String',
+              options: { id: true },
+              fieldValidateRules: ['required', 'maxlength'],
+              fieldValidateRulesMaxlength: '40',
+            },
+          ],
+        },
+        { name: 'VehicleDetail', changelogDate: '20160926101218', relationships: copyOf('Vehicle') },
+        { name: 'VehicleNote', changelogDate: '20160926101219', relationships: copyOf('VehicleDetail') },
+      ] as any);
+    });
+
+    const validatorsOf = (name: string) =>
+      (runResult.entities![name] as SpringBootEntity).fields
+        .filter(field => field.id)
+        .map(field => field.javaFieldValidatorsPartial!.trim().split(/\n\s*/));
+
+    it('should require it only where the caller gives it', () => {
+      expect(validatorsOf('Vehicle')).toEqual([['@NotNull', '@Size(max = 40)']]);
+      expect(validatorsOf('VehicleDetail')).toEqual([['@Size(max = 40)']]);
+      expect(validatorsOf('VehicleNote')).toEqual([['@Size(max = 40)']]);
+    });
+  });
+
   describe('with eager load relationship and no pagination', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [

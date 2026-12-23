@@ -37,7 +37,7 @@ import type { Entity as BaseApplicationEntity, Field as BaseApplicationField, Pr
 
 import { createFaker } from './faker.ts';
 import { fieldIsEnum } from './field-utils.ts';
-import { withoutDefaultIdPattern } from './prepare-field.ts';
+import { withoutDefaultIdPattern, withoutRequired } from './prepare-field.ts';
 
 const { CommonDBTypes } = fieldTypes;
 
@@ -268,7 +268,11 @@ export function prepareEntityPrimaryKeyForTemplates(
               },
             };
             // The id is taken from the relationship, not given by the caller.
-            return Object.assign(derivedField, withoutDefaultIdPattern(field));
+            Object.assign(derivedField, withoutDefaultIdPattern(field));
+            // Alone, it is copied when the entity is saved, after its validation: the caller gives the relationship instead.
+            return idCount === 1 && field.fieldValidationRequired ?
+                Object.assign(derivedField, withoutRequired(derivedField))
+              : derivedField;
           });
         },
       };

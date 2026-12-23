@@ -103,6 +103,9 @@ describe('generator - base-application - support - prepareEntity', () => {
                 columnName: 'id',
                 fieldType: 'String',
                 id: true,
+                fieldValidate: true,
+                fieldValidateRules: ['required'],
+                fieldValidationRequired: true,
                 path: ['id'],
               },
             ],
@@ -120,6 +123,9 @@ describe('generator - base-application - support - prepareEntity', () => {
                 fieldType: 'UUID',
                 id: true,
                 autoGenerate: true,
+                fieldValidate: true,
+                fieldValidateRules: ['required'],
+                fieldValidationRequired: true,
                 path: ['uuid'],
               },
             ],
@@ -216,6 +222,22 @@ describe('generator - base-application - support - prepareEntity', () => {
           expect(entity3.primaryKey.fields[0]).toMatchObject({
             fieldName: 'uuid',
             autoGenerate: true,
+          });
+        });
+
+        it('should not require a primary key that only copies the one of the relationship', () => {
+          expect(entity3.primaryKey.fields[0]).toMatchObject({
+            fieldValidate: false,
+            fieldValidateRules: [],
+            fieldValidationRequired: false,
+          });
+        });
+
+        it('should keep requiring the part of a composite primary key that copies the one of a relationship', () => {
+          expect(entity4.primaryKey.fields[1]).toMatchObject({
+            fieldValidate: true,
+            fieldValidateRules: ['required'],
+            fieldValidationRequired: true,
           });
         });
 
