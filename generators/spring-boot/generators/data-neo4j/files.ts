@@ -61,7 +61,12 @@ export default asWritingTask<JavaEntity, JavaApplication>(async function writeFi
     context: application,
   });
   if (application.generateBuiltInUserEntity && !application.databaseMigrationLiquibase) {
-    for (const initialUser of (application as unknown as { initialUsers: InitialUser[] }).initialUsers) {
+    const { initialUsers } = application as unknown as { initialUsers: InitialUser[] };
+    // The database creates every user it finds in the folder: the default ones of an older generation too.
+    for (const login of ['admin', 'user'].filter(login => initialUsers.every(initialUser => initialUser.login !== login))) {
+      this.removeFile(`${SERVER_MAIN_RES_DIR}config/neo4j/migrations/user__${login}.json`);
+    }
+    for (const initialUser of initialUsers) {
       await this.writeFiles({
         sections: neo4jInitialUserFiles,
         context: { ...application, initialUser },

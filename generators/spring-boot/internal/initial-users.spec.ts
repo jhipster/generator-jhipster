@@ -109,6 +109,7 @@ describe('spring-boot - internal - initial-users', () => {
     expect(() => prepare(createUser({ roles: ['USER', 'EDITOR'] }))).toThrow(
       "The role 'EDITOR' of the initial user 'jane' is not supported",
     );
+    expect(() => prepare(createUser({ roles: ['', 'USER'] }))).toThrow("The role '' of the initial user 'jane' is not supported");
   });
 
   it('should accept the profiles with a SQL database only', () => {

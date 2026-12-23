@@ -53,7 +53,7 @@ export const prepareSpringBootInitialUsers = (
       throw new Error(`The login '${login}' of an initial user is an email, it must be the email of the user.`);
     }
     const unsupportedRole = roles.find(role => !SUPPORTED_ROLES.includes(role));
-    if (unsupportedRole) {
+    if (unsupportedRole !== undefined) {
       throw new Error(
         `The role '${unsupportedRole}' of the initial user '${login}' is not supported, use ${SUPPORTED_ROLES.join(' or ')}.`,
       );

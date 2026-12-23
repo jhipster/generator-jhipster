@@ -173,6 +173,17 @@ describe('common - support - initial-users', () => {
       ['a missing name', [createUser('one', { firstName: undefined })], "The firstName of the initial user 'one' is required"],
       ['a missing email', [createUser('one', { email: undefined })], "The email of the initial user 'one' is required"],
       ['a user without login', [{ ...createUser('one'), login: undefined! }], "The login 'undefined' of an initial user must have only"],
+      ['a name with a tab', [createUser('one', { firstName: 'a\tb' })], "The firstName of the initial user 'one' is required, without"],
+      [
+        'a name that is null in a csv',
+        [createUser('one', { lastName: 'Null' })],
+        "The lastName of the initial user 'one' must not be 'Null'",
+      ],
+      ['a login that is null in a csv', [createUser('null')], "The login of the initial user 'null' must not be 'null'"],
+      ['a password with a tab', [createUser('one', { password: 'a\tb' })], "The password of the initial user 'one' must not have"],
+      ['a password with an expression', [createUser('one', { password: 'a#{b}' })], "The password of the initial user 'one' must not have"],
+      // eslint-disable-next-line no-template-curly-in-string
+      ['a password with a placeholder', [createUser('one', { password: 'a${b}' })], "The password of the initial user 'one' must not have"],
       ['a password with a quote', [createUser('one', { password: "a'b" })], "The password of the initial user 'one' must not have"],
       [
         'a password of a profile with a quote',

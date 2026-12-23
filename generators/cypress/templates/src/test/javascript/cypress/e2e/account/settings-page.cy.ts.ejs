@@ -25,7 +25,7 @@ import {
 import type { Account } from '../../support/account';
 
 describe('/account/settings', () => {
-<%_ if (defaultUserUsername !== defaultAdminUsername) { _%>
+<%_ if (defaultAdminUsername && defaultUserUsername !== defaultAdminUsername) { _%>
   let adminUsername;
   let adminPassword;
 <%_ } _%>
@@ -38,7 +38,7 @@ describe('/account/settings', () => {
 
   before(() => {
     cy.credentials().then(credentials => {
-      ({ <%- defaultUserUsername === defaultAdminUsername ? '' : 'adminUsername, adminPassword, ' %>username, password } = credentials);
+      ({ <%- defaultAdminUsername && defaultUserUsername !== defaultAdminUsername ? 'adminUsername, adminPassword, ' : '' %>username, password } = credentials);
     });
   });
 
@@ -99,7 +99,7 @@ describe('/account/settings', () => {
     cy.get(submitSettingsSelector).click();
     cy.wait('@settingsSave').its('response.statusCode').should('eq', 200);
   });
-<%_ if (defaultUserUsername !== defaultAdminUsername) { _%>
+<%_ if (defaultAdminUsername && defaultUserUsername !== defaultAdminUsername) { _%>
 
   describe('if there is another user with an email', () => {
     let originalAdminAccount: Account;

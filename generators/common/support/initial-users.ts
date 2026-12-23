@@ -145,9 +145,17 @@ export const checkInitialUsers = (initialUsers: InitialUser[]): void => {
     if (!login || !/^[\w.@-]+$/.test(login)) {
       throw new Error(`The login '${login}' of an initial user must have only letters, digits, '_', '.', '@' and '-'.`);
     }
+    for (const [name, value] of Object.entries({ login, firstName, lastName, email, langKey })) {
+      if (/^null$/i.test(value ?? '')) {
+        // Liquibase loads it from a csv file as a null, in any case.
+        throw new Error(`The ${name} of the initial user '${login}' must not be '${value}'.`);
+      }
+    }
     for (const [name, value] of Object.entries({ firstName, lastName, email, langKey })) {
-      if (value === undefined || /[";\\\r\n]/.test(value)) {
-        throw new Error(`The ${name} of the initial user '${login}' is required, without quotes, semicolons, backslashes or line breaks.`);
+      if (value === undefined || /[";\\\p{Cc}]/u.test(value)) {
+        throw new Error(
+          `The ${name} of the initial user '${login}' is required, without quotes, semicolons, backslashes or control characters.`,
+        );
       }
     }
     if (!roles) {
@@ -160,8 +168,11 @@ export const checkInitialUsers = (initialUsers: InitialUser[]): void => {
       throw new Error(`The email '${email}' is the one of more than one initial user.`);
     }
     for (const value of [password, ...Object.values(profiles).map(access => access.password)]) {
-      if (value !== undefined && /["'\\\r\n]/.test(value)) {
-        throw new Error(`The password of the initial user '${login}' must not have quotes, backslashes or line breaks.`);
+      if (value !== undefined && /["'\\\p{Cc}]|[#$]\{/u.test(value)) {
+        // Gatling and Spring replace an expression, '#{' and '${'.
+        throw new Error(
+          `The password of the initial user '${login}' must not have quotes, backslashes, control characters, '#{' or '\${'.`,
+        );
       }
     }
     for (const profile of Object.keys(profiles)) {
