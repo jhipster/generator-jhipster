@@ -14,9 +14,3 @@ bracketSameLine: false
 
 plugins:
   - prettier-plugin-packagejson
-
-overrides:
-  # xml rules:
-  - files: '*.xml'
-    options:
-      tabWidth: 4
