@@ -431,6 +431,34 @@ entity Customer {
     });
   });
 
+  for (const { change, before: previous, after } of [
+    { change: 'making a field the primary key', before: 'code String', after: '@Id code String' },
+    { change: 'making the primary key a field', before: '@Id code String', after: 'code String' },
+    {
+      change: 'making another field than the one named id the primary key',
+      before: 'id UUID\n  code String',
+      after: 'id UUID\n  @Id code String',
+    },
+  ]) {
+    describe(`when ${change}`, () => {
+      before(async () => {
+        await helpers
+          .runJDL(`${jdlApplication}\nentity Customer {\n  ${previous}\n}`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+        await helpers
+          .runJDLInApplication(`${jdlApplication}\nentity Customer {\n  ${after}\n}`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+          .withOptions({ creationTimestamp: '2020-01-02' });
+      });
+
+      it('should not write an update changelog adding or dropping a column the table has', () => {
+        expect(Object.keys(runResult.getSnapshot('**/changelog/*_updated_entity_*'))).toEqual([]);
+      });
+    });
+  }
   describe('when changing another entity than the one with a field named id', () => {
     const entityWithId = `
 ${jdlApplication}
