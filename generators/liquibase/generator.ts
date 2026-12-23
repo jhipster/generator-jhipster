@@ -356,7 +356,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         for (const databaseChangelog of entityChanges) {
           // A removal is written last, see below.
           if (databaseChangelog.removedEntity) continue;
-          if (databaseChangelog.newEntity) {
+          // An update recorded with its date is written whole: another changelog would have the same date, and so the same files.
+          if (databaseChangelog.newEntity || databaseChangelog.changelogDate) {
             this.#addChangelogOf(databaseChangelog, {
               databaseChangelog: {
                 ...databaseChangelog,
@@ -383,6 +384,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         for (const databaseChangelog of entityChanges) {
           if (
             databaseChangelog.incremental &&
+            !databaseChangelog.changelogDate &&
             (databaseChangelog.addedRelationships.length > 0 ||
               databaseChangelog.removedRelationships.length > 0 ||
               databaseChangelog.removedDefaultValueFields.length > 0 ||

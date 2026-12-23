@@ -193,17 +193,23 @@ export default abstract class BaseEntityChangesGenerator<
       this._debug(`Calculating diffs for ${entityName}`);
 
       const oldFields = (oldConfig.fields || []).filter(field => !field.transient);
-      const oldFieldNames: string[] = oldFields.filter(field => !field.id).map(field => field.fieldName);
-      const newFieldNames: string[] = newFields.filter(field => !field.id).map(field => field.fieldName);
+      const oldRelationships = oldConfig.relationships || [];
+      const oldFieldNames = new Set(oldFields.map(field => field.fieldName));
+      const newFieldNames = new Set(newFields.map(field => field.fieldName));
+      // Without a declared id, the id is the field with that name, which only the prepared entities have as id.
+      const oldIdDeclared = [...oldFields, ...oldRelationships].some(({ id }) => id);
+      const isOldId = (field: BaseEntityChangesField) => (oldIdDeclared ? field.id : field.fieldName === 'id');
 
-      // Calculate new fields
-      const addedFieldNames = new Set(newFieldNames.filter(fieldName => !oldFieldNames.includes(fieldName)));
+      // Calculate new fields. A field becoming the id, or no longer the id, is neither new nor removed: its column is kept.
+      const addedFieldNames = new Set(
+        newFields.filter(field => !field.id && !oldFieldNames.has(field.fieldName)).map(field => field.fieldName),
+      );
       const addedFields = newFields.filter(field => addedFieldNames.has(field.fieldName));
       // Calculate removed fields
-      const removedFieldNames = new Set(oldFieldNames.filter(fieldName => !newFieldNames.includes(fieldName)));
+      const removedFieldNames = new Set(
+        oldFields.filter(field => !isOldId(field) && !newFieldNames.has(field.fieldName)).map(field => field.fieldName),
+      );
       const removedFields = oldFields.filter(field => removedFieldNames.has(field.fieldName));
-
-      const oldRelationships = oldConfig.relationships || [];
 
       if (previousIdSignatures[entityName] !== this.#idSignature(this.fs.readJSON(this.getEntityConfigPath(entityName)))) {
         // The changes of the primary key are not written to the incremental changelog.
