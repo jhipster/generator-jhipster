@@ -18,7 +18,7 @@
 -%>
 <%- include('/liquibase-changelog-header') -%>
 
-<%_ const { entityTableName } = entity; _%>
+<%_ const { entityTableName, primaryKey } = entity; _%>
 <%_ if (addedFields.length || addedRelationships.length) { _%>
     <changeSet id="<%- changelogDate %>-columns-faker" author="jhipster" context="faker">
     <!--
@@ -34,15 +34,19 @@
                   relativeToChangelogFile="true"
                   separator=";"
                   onlyUpdate="true"
-                  primaryKey="id"
+                  primaryKey="<%- primaryKey.fields.map(field => field.columnName).join(',') %>"
                   tableName="<%- entityTableName %>">
-            <column name="id" type="numeric"/>
+  <%_ for (const field of primaryKey.fields) { _%>
+            <column name="<%- field.columnName %>" type="<%- field.loadColumnType %>"/>
+  <%_ } _%>
   <%_ for (field of addedFields) { _%>
             <column name="<%- field.columnName %>" type="<%- field.loadColumnType %>"/>
   <%_ } _%>
   <%_ for (relationship of addedRelationships) { _%>
     <%_ if (relationship.shouldWriteRelationship) { _%>
-            <column name="<%- relationship.columnName %>" type="string"/>
+      <%_ for (const field of relationship.otherEntity.primaryKey.fields) { _%>
+            <column name="<%- relationship.columnName %>_<%- field.columnName %>" type="<%- field.loadColumnType %>"/>
+      <%_ } _%>
     <%_ } _%>
   <%_ } _%>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
