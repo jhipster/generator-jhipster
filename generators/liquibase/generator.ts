@@ -687,6 +687,14 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   get postWritingEntities() {
     return this.asPostWritingEntitiesTaskGroup({
       postWriteChangelogs({ source }) {
+        // The incremental section has the constraints of the new entities among their tables: the tables are added first, the
+        // constraints added with each entity can reference any of them.
+        for (const databaseChangelog of this.databaseChangelogs) {
+          if (databaseChangelog.newEntity && databaseChangelog.incremental && !databaseChangelog.entity.skipServer) {
+            const [tableFile] = this.#addedEntityFiles(databaseChangelog.entity, databaseChangelog);
+            source.addLiquibaseChangelog!(tableFile);
+          }
+        }
         return Promise.all(
           this.databaseChangelogs.map(databaseChangelog => {
             const { entity } = databaseChangelog;
@@ -811,7 +819,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     }
   }
 
-  /** The files the changelogs of a new entity write, by the section of master.xml they are added to. */
+  /** The files the changelogs of a new entity write, its table then its constraints, by the section of master.xml they are added to. */
   #addedEntityFiles(entity: LiquibaseEntity, databaseChangelog: LiquibaseDatabaseChangelog): LiquibaseChangelogSection[] {
     const { changelogDate, incremental } = databaseChangelog;
     return [
