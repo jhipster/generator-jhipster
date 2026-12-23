@@ -361,6 +361,10 @@ describe(`generator - ${generator}`, () => {
             fields: [{ fieldName: 'serial', fieldType: 'String', columnName: 'serial', id: true }],
             relationships: [],
           }),
+          ...creation('20200101000002', 'Seat', {
+            fields: ['row', 'number'].map(fieldName => ({ fieldName, fieldType: 'Integer', columnName: fieldName, id: true })),
+            relationships: [],
+          }),
           ...creation('20200101000100', 'Order', {
             fields: [
               idField,
@@ -413,6 +417,11 @@ describe(`generator - ${generator}`, () => {
       expect([buyer.otherEntity.name, buyer.otherEntity.primaryKey?.name]).toEqual(['Customer', 'id']);
       expect([discount.otherEntity.name, discount.otherEntity.primaryKey?.name]).toEqual(['Coupon', 'serial']);
       expect(discount.otherEntity).toBe(getPreviousEntityOfChangelog(result.generator as Generator, changelogOf('Coupon')));
+    });
+
+    it('gives the composite primary key of a previous entity its type', () => {
+      const { primaryKey } = getPreviousEntityOfChangelog(result.generator as Generator, changelogOf('Seat'))!;
+      expect(primaryKey).toMatchObject({ composite: true, type: 'SeatId' });
     });
 
     it('leaves the changelogs as they are recorded', () => {

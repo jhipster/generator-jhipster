@@ -47,7 +47,8 @@ const linkedPreviousEntities = (generator: Generator): Map<string, BaseApplicati
       const previousEntities = new Map<string, any>(
         changelogs.map(({ entityName, previousEntity }) => [
           entityName,
-          { fields: [], relationships: [], ...structuredClone(previousEntity!), name: entityName },
+          // The type of a composite primary key is named after the class.
+          { fields: [], relationships: [], ...structuredClone(previousEntity!), name: entityName, entityClass: upperFirst(entityName) },
         ]),
       );
       const removedNames = changelogs.filter(({ operation }) => operation === 'remove').map(({ entityName }) => entityName);
