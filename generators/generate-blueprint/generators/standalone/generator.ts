@@ -230,7 +230,7 @@ export default class StandaloneBlueprintGenerator extends GenerateBlueprintBaseG
           dependencySpec = jhipsterPackageJson.version;
         }
         const jhipsterDependency = (spec: string) => ({ 'generator-jhipster': spec });
-        let allowScripts = undefined;
+        let allowScripts;
         if (dependencySpec !== jhipsterPackageJson.version) {
           allowScripts = { [dependencySpec]: true };
         }

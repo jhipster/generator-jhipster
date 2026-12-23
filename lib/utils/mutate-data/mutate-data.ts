@@ -93,7 +93,7 @@ const applyDelayedMutations = (
         onDroppedMutation?.({ key, waitingFor: waitingFor?.[key], value: (context as any)[key] });
         delete waitingFor?.[key];
       } else {
-        let result = undefined;
+        let result;
         for (const fn of value) {
           result = handleMutateDataCallback(fn, context, { finalizing, key });
           if (

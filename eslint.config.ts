@@ -138,6 +138,7 @@ export default defineConfig(
       'no-multi-str': 'error',
       'no-console': 'error',
       'no-template-curly-in-string': 'error',
+      'no-undef-init': 'error',
       'no-useless-concat': 'error',
       'no-nested-ternary': 'error',
       'no-restricted-syntax': [
