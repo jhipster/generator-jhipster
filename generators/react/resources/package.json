@@ -13,7 +13,7 @@
     "react-dom": "19.3.1",
     "react-hook-form": "7.94.0",
     "react-infinite-scroll-component": "7.2.1",
-    "react-redux": "9.3.1",
+    "react-redux": "9.3.2",
     "react-router": "8.5.5",
     "react-toastify": "11.2.0",
     "react-top-loading-bar": "3.0.2",
