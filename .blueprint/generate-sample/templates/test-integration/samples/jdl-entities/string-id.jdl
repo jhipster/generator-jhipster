@@ -37,6 +37,6 @@ relationship ManyToOne {
   EntityWithParent{parent(name)} to EntityWithParent
 }
 
-service EntityWithParent with serviceClass
-filter EntityWithParent
+service EntityWithAssignedLongId, EntityWithParent with serviceClass
+filter EntityWithAssignedLongId, EntityWithParent
 skipClient EntityWithAssignedUuidId, EntityWithAssignedLongId, EntityWithParent

@@ -1934,7 +1934,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
     <%_ const primaryKeyConversion = {
-          Long: '.intValue()',
+          Long: longIdFromCounter ? '' : '.intValue()',
           UUID: '.toString()',
         }[primaryKey.type] || '';
         const primaryKeyAssertions = primaryKey.composite
