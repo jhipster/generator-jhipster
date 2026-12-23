@@ -468,6 +468,41 @@ relationship ManyToMany {
     });
   });
 
+  describe('when adding a relationship to an entity created again at the same time', () => {
+    // Declared before the entity created again, as the entities are listed.
+    const jdlAccount = `
+${jdlApplication()}
+entity Account {
+  code String
+}`;
+    const jdlAccountAndCustomer = `
+${jdlAccount}
+entity Customer {
+  original String
+}`;
+
+    before(async () => {
+      await helpers
+        .runJDL(jdlAccountAndCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runRemovingCustomer(jdlAccount);
+      await runInApplication(`
+${jdlAccountAndCustomer}
+relationship ManyToOne {
+  Account to Customer
+}`).withOptions({ creationTimestamp: '2020-01-03' });
+    });
+
+    it('should create the entity before the changelogs referencing it', () => {
+      expect(masterChangelogs().filter(name => name.startsWith('20200103'))).toEqual([
+        '20200103000100_added_entity_Customer',
+        '20200103000200_updated_entity_Account',
+        '20200103000200_updated_entity_migrate_Account',
+        '20200103000200_updated_entity_constraints_Account',
+      ]);
+    });
+  });
   describe('when regenerating without changes', () => {
     const addedEntity = `${changelogDir}/20200101000100_added_entity_Customer.xml`;
     before(async () => {

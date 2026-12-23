@@ -268,6 +268,7 @@ const recordChangelogs = (generator: Generator): EntityChangelogObject[] => {
     lastChangelogs.set(changelog.entityName, changelog);
   }
 
+  // The created entities first, the updates of this generation can add relationships to them.
   for (const [name, { prepared, entity }] of entities) {
     const last = lastChangelogs.get(name);
     if (!last || last.operation === 'remove') {
@@ -278,7 +279,12 @@ const recordChangelogs = (generator: Generator): EntityChangelogObject[] => {
         changelogDate: last ? nextChangelogDate(generator, last) : changelogDateOf(generator, prepared),
         entity,
       });
-    } else if (!isDeepStrictEqual(last.entity, entity)) {
+    }
+  }
+
+  for (const [name, { entity }] of entities) {
+    const last = lastChangelogs.get(name);
+    if (last && last.operation !== 'remove' && !isDeepStrictEqual(last.entity, entity)) {
       // Only a change of the database schema records a changelog.
       const before = last.entity!;
       const changedProperties = changedEntityProperties(before, entity);
