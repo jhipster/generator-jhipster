@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 import { packageJson } from '../../../../lib/index.ts';
+import { PRETTIER_EXTENSIONS } from '../../../generator-constants.ts';
 import { JavascriptSimpleApplicationGenerator } from '../../generator.ts';
 
 export default class PrettierGenerator extends JavascriptSimpleApplicationGenerator {
@@ -85,8 +86,8 @@ export default class PrettierGenerator extends JavascriptSimpleApplicationGenera
         if (this.fromInit) {
           this.packageJson.merge({
             scripts: {
-              'prettier-check': 'prettier --check "{,**/}*.{md,json,yml,html,cjs,mjs,js,cts,mts,ts,tsx,css,scss,vue,java}"',
-              'prettier-format': 'prettier --write "{,**/}*.{md,json,yml,html,cjs,mjs,js,cts,mts,ts,tsx,css,scss,vue,java}"',
+              'prettier-check': `prettier --check "{,**/}*.{${PRETTIER_EXTENSIONS}}"`,
+              'prettier-format': `prettier --write "{,**/}*.{${PRETTIER_EXTENSIONS}}"`,
             },
           });
         } else {
