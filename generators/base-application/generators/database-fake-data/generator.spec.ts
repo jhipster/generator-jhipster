@@ -186,6 +186,58 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with many-to-many relationships', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Skill',
+          changelogDate: '20200101000100',
+          // Two values of a required unique field: two rows.
+          fields: [{ fieldName: 'active', fieldType: 'Boolean', fieldValidateRules: ['required', 'unique'] }],
+          relationships: [
+            {
+              relationshipName: 'process',
+              otherEntityName: 'process',
+              otherEntityRelationshipName: 'skill',
+              relationshipType: 'many-to-many',
+              relationshipSide: 'right',
+              relationshipValidateRules: 'required',
+            },
+          ],
+        },
+        {
+          name: 'Process',
+          changelogDate: '20200101000200',
+          fields: [{ fieldName: 'name', fieldType: 'String' }],
+          relationships: [
+            {
+              relationshipName: 'skill',
+              otherEntityName: 'skill',
+              otherEntityRelationshipName: 'process',
+              relationshipType: 'many-to-many',
+              relationshipSide: 'left',
+              relationshipValidateRules: 'required',
+            },
+            { relationshipName: 'optionalSkill', otherEntityName: 'skill', relationshipType: 'many-to-many', relationshipSide: 'left' },
+          ],
+        },
+      ] as any[]);
+    });
+
+    it('joins each row to a row of the other entity of a required one', () => {
+      const { databaseFakeDataJoinRows, databaseFakeDataRows } = relationship('Process', 'skill');
+      expect(databaseFakeDataRows).toBeUndefined();
+      expect(databaseFakeDataJoinRows).toHaveLength(30);
+      expect(databaseFakeDataJoinRows.slice(0, 2)).toEqual([0, 1]);
+      expect(new Set(databaseFakeDataJoinRows)).toEqual(new Set([0, 1]));
+    });
+
+    it('joins no rows of an optional one, nor from the side without the join table', () => {
+      expect(relationship('Process', 'optionalSkill').databaseFakeDataJoinRows).toBeUndefined();
+      expect(relationship('Skill', 'process').databaseFakeDataJoinRows).toBeUndefined();
+    });
+  });
+
   describe('with a cycle of required unique relationships', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({}, [

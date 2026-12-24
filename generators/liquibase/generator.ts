@@ -52,6 +52,7 @@ import type { Application as SpringDataRelationalApplication } from '../spring-b
 import {
   addEntityFiles,
   fakeFiles,
+  fakeJoinTableFiles,
   migratedTextBlobLargeObjectsFiles,
   removeEntityFiles,
   updateConstraintsFiles,
@@ -311,6 +312,17 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             relationship.liquibaseFakeDataReferences = relationship.databaseFakeDataRows!.map(row =>
               row < otherCount ? otherEntity.liquibaseFakeData[row][otherEntity.primaryKey!.name] : undefined,
             );
+          }
+          for (const relationship of entity.relationships.filter(({ joinTable }) => joinTable?.joinColumns.length === 1)) {
+            const { otherEntity, databaseFakeDataJoinRows, joinTable } = relationship;
+            if (!databaseFakeDataJoinRows || otherEntity.skipDbChangelog || joinTable!.inverseJoinColumns.length > 1) continue;
+            relationship.liquibaseFakeDataJoinRows = databaseFakeDataJoinRows
+              .map((otherRow, row): [number, number] => [row, otherRow])
+              .filter(([, otherRow]) => otherRow < (otherEntity.databaseFakeDataCount ?? 0))
+              .map(([row, otherRow]) => [
+                entity.liquibaseFakeData[row][entity.primaryKey!.name],
+                otherEntity.liquibaseFakeData[otherRow][otherEntity.primaryKey!.name],
+              ]);
           }
         }
       },
@@ -805,6 +817,9 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     promises.push(this.writeFiles({ sections: addEntityFiles, context }));
     if (!changelogData.skipFakeData) {
       promises.push(this.writeFiles({ sections: fakeFiles, context }));
+      for (const relationship of changelogData.relationships.filter(({ liquibaseFakeDataJoinRows }) => liquibaseFakeDataJoinRows?.length)) {
+        promises.push(this.writeFiles({ sections: fakeJoinTableFiles, context: { ...context, relationship } }));
+      }
     }
 
     return Promise.all(promises);

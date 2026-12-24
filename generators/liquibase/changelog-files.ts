@@ -170,3 +170,20 @@ export const fakeFiles = asWriteFilesSection<any>({
     },
   ],
 });
+
+/** The rows of the join table of a relationship. */
+export const fakeJoinTableFiles = asWriteFilesSection<any>({
+  fakeData: [
+    {
+      path: SERVER_MAIN_RES_DIR,
+      templates: [
+        {
+          override,
+          file: 'config/liquibase/fake-data/join_table.csv',
+          renameTo: ({ incrementalChangelog, databaseChangelog, relationship }) =>
+            `config/liquibase/fake-data/${incrementalChangelog ? `${databaseChangelog.changelogDate}_` : ''}${relationship.joinTable.name}.csv`,
+        },
+      ],
+    },
+  ],
+});

@@ -85,6 +85,59 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
+    describe('with a required many-to-many relationship', () => {
+      const cityWithCountries = {
+        ...fakeDataEntities[1],
+        relationships: [
+          {
+            relationshipName: 'countries',
+            otherEntityName: 'country',
+            relationshipType: 'many-to-many',
+            relationshipSide: 'left',
+            relationshipValidateRules: 'required',
+          },
+        ],
+      };
+      const joinRows = () => (result.entities!.City as any).relationships[0].liquibaseFakeDataJoinRows;
+      const joinTableFile = 'src/main/resources/config/liquibase/fake-data/rel_city__countries.csv';
+
+      describe('by default', () => {
+        before(async () => {
+          await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [fakeDataEntities[0], cityWithCountries]);
+        });
+
+        it('joins the id of each row to the id of a row of the other entity', () => {
+          const { databaseFakeDataJoinRows } = (result.entities!.City as any).relationships[0];
+          expect(joinRows()).toHaveLength(30);
+          expect(joinRows()).toEqual(databaseFakeDataJoinRows.map((otherRow: number, row: number) => [row + 1, otherRow + 1]));
+        });
+
+        it('writes the rows of the join table', () => {
+          result.assertFile(joinTableFile);
+        });
+
+        it('loads them after the tables of both entities, whichever is created first', () => {
+          const { changelogDate } = result.entities!.City as any;
+          const changelogFile = (name: string) => `src/main/resources/config/liquibase/changelog/${changelogDate}_${name}_City.xml`;
+          result.assertNoFileContent(changelogFile('added_entity'), 'rel_city__countries.csv');
+          result.assertFileContent(changelogFile('added_entity_constraints'), 'rel_city__countries.csv');
+        });
+      });
+
+      describe('with the other entity without changelog', () => {
+        before(async () => {
+          await helpers
+            .runJHipster(generator)
+            .withJHipsterConfig({ skipClient: true }, [{ ...fakeDataEntities[0], skipDbChangelog: true }, cityWithCountries]);
+        });
+
+        it('joins no rows, the table of the other entity having no fake data', () => {
+          expect(joinRows()).toBeUndefined();
+          result.assertNoFile(joinTableFile);
+        });
+      });
+    });
+
     describe('with numberOfRows set', () => {
       before(async () => {
         await helpers

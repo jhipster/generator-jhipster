@@ -40,6 +40,10 @@ type Field = DatabaseFakeDataEntity['fields'][number];
 const isReferenceRelationship = (relationship: DatabaseFakeDataRelationship) =>
   Boolean(relationship.persistableRelationship) && !relationship.collection;
 
+/** The rows of the entity need a row in the join table the relationship owns. */
+const isRequiredJoinRelationship = (relationship: DatabaseFakeDataRelationship) =>
+  Boolean(relationship.persistableRelationship && relationship.relationshipManyToMany && relationship.relationshipRequired);
+
 /** A row of the other entity is referenced by one row of the entity at most. */
 const isUniqueRelationship = (relationship: DatabaseFakeDataRelationship) =>
   Boolean(relationship.id) || Boolean(relationship.ownerSide && relationship.relationshipOneToOne);
@@ -148,13 +152,20 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
       prepareFakeDataRelationshipRows({ application, entities }) {
         // Drawn once every entity has its rows, each relationship from a seed of its own.
         for (const entity of entities.filter(entity => !entity.builtIn && entity.databaseFakeData)) {
-          for (const relationship of entity.relationships.filter(isReferenceRelationship)) {
+          for (const relationship of entity.relationships.filter(
+            relationship => isReferenceRelationship(relationship) || isRequiredJoinRelationship(relationship),
+          )) {
             const otherCount = relationship.otherEntity.databaseFakeDataCount ?? 0;
             const unique = isUniqueRelationship(relationship);
             entity.resetFakerSeed!(`${application.baseName}-${entity.entityClass}-${relationship.relationshipName}-fake-data`);
-            relationship.databaseFakeDataRows = Array.from({ length: entity.databaseFakeDataCount! }, (_, row) =>
+            const rows = Array.from({ length: entity.databaseFakeDataCount! }, (_, row) =>
               otherCount > 0 && row >= otherCount && !unique ? entity.faker!.number.int({ min: 0, max: otherCount - 1 }) : row,
             );
+            if (relationship.collection) {
+              relationship.databaseFakeDataJoinRows = rows;
+            } else {
+              relationship.databaseFakeDataRows = rows;
+            }
           }
         }
       },

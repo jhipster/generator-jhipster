@@ -26,6 +26,11 @@ export interface DatabaseFakeDataRelationship extends DatabaseRelationship {
    * reference in the entity only, neither a collection nor its inverse side.
    */
   databaseFakeDataRows?: number[];
+  /**
+   * For each fake data row of the entity, the index of the fake data row of the other entity a required many-to-many
+   * relationship joins it to: a row of the join table for each one. The owner side of the relationship only.
+   */
+  databaseFakeDataJoinRows?: number[];
 }
 
 export interface DatabaseFakeDataEntity<
