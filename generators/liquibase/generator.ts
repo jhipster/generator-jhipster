@@ -25,7 +25,11 @@ import {
   mutateRelationshipWithEntity as mutateBaseApplicationRelationshipWithEntity,
 } from '../base-application/entity.ts';
 import { getJdbcUrl } from '../base-application/generators/database-bootstrap/support/database-url.ts';
-import { getFKConstraintName, getUXConstraintName } from '../base-application/generators/database-bootstrap/support/index.ts';
+import {
+  getFKConstraintName,
+  getUXConstraintName,
+  hibernateSnakeCase,
+} from '../base-application/generators/database-bootstrap/support/index.ts';
 import type DatabaseFakeDataGenerator from '../base-application/generators/database-fake-data/generator.ts';
 import { DEFAULT_FAKE_DATA_ROWS } from '../base-application/generators/database-fake-data/generator.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
@@ -323,6 +327,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             const entity = databaseChangelog.previousEntity!;
             // TODO fix types
             prepareEntity(entity, this);
+            // The table an entity file does not declare, like the current entities: the join tables are named after it.
+            entity.entityTableName ??= hibernateSnakeCase(entity.entityNameCapitalized);
             // TODO fix types
             prepareEntityForServer(entity, application);
             if (!entity.embedded && !entity.primaryKey) {

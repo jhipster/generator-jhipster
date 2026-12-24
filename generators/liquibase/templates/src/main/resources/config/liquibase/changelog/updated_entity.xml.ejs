@@ -61,7 +61,7 @@
         }
 
         // at least one relationship must update fields
-        if (!relationshipsToRecreateForeignKeysOnly.includes(relationship)) {
+        if (relationship.shouldWriteRelationship && !relationshipsToRecreateForeignKeysOnly.includes(relationship)) {
           hasRelationshipWithFieldUpdates = true;
         }
       }
@@ -122,7 +122,7 @@
         }
 
         // at least one relationship must update fields
-        if (!relationshipsToRecreateForeignKeysOnly.includes(relationship)) {
+        if (relationship.shouldWriteRelationship && !relationshipsToRecreateForeignKeysOnly.includes(relationship)) {
           hasRelationshipWithFieldUpdates = true;
         }
       }
@@ -160,7 +160,10 @@
     <%_ /* ======== End hasRelationShips ======== */ _%>
     <%_ /* ======== Start for joinTable ======== */ _%>
     <%_ for (relationship of removedRelationships) { _%>
-      <%_ if (relationship.shouldWriteJoinTable) { _%>
+      <%_ if (relationship.shouldWriteJoinTable && relationshipsToRecreateForeignKeysOnly.includes(relationship)) { _%>
+        <dropForeignKeyConstraint baseTableName="<%- relationship.joinTable.name %>" constraintName="<%- relationship.joinTable.constraintName %>"/>
+        <dropForeignKeyConstraint baseTableName="<%- relationship.joinTable.name %>" constraintName="<%- relationship.joinTable.otherConstraintName %>"/>
+      <%_ } else if (relationship.shouldWriteJoinTable) { _%>
         <dropTable cascadeConstraints="true" tableName="<%- relationship.joinTable.name %>"/>
       <%_ } _%>
     <%_ } _%>

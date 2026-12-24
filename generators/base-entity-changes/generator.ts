@@ -23,7 +23,7 @@ import BaseApplicationGenerator from '../base-application/index.ts';
 import { withContentTypeFields } from '../base-application/internal/content-type-fields.ts';
 import { hasLegacyBackReferenceNames, saveLegacyBackReferenceNames } from '../base-application/internal/legacy-names.ts';
 import { PRIORITY_NAMES } from '../base-application/priorities.ts';
-import { loadEntitiesAnnotations, loadEntitiesOtherSide } from '../base-application/support/index.ts';
+import { isOwnerSideByDefault, loadEntitiesAnnotations, loadEntitiesOtherSide } from '../base-application/support/index.ts';
 import type { TaskTypes as ApplicationTaskTypes } from '../base-application/tasks.ts';
 import type { TaskParamWithApplication } from '../base-simple-application/tasks.ts';
 import { relationshipEquals, relationshipNeedsForeignKeyRecreationOnly } from '../liquibase/support/index.ts';
@@ -140,6 +140,10 @@ export default abstract class BaseEntityChangesGenerator<
     for (const entity of Object.values(previousEntitiesByName)) {
       // The content type fields of the blobs, which the entity files never have, like the current entities.
       entity.fields = withContentTypeFields(entity.fields ?? []) as Entity['fields'];
+      // The side of the relationships, like the current entities: the back reference added to the other entity takes the opposite one.
+      for (const relationship of entity.relationships ?? []) {
+        relationship.ownerSide ??= isOwnerSideByDefault(relationship);
+      }
       // The back references these files had, as the bootstrap saves them for the current entities.
       if (legacyBackReferenceNames) {
         saveLegacyBackReferenceNames(entity, entity.databaseType ?? application.databaseType);

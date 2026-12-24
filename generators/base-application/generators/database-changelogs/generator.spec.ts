@@ -213,6 +213,46 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a many-to-many changed after its changelog', () => {
+    const tag = { name: 'Tag', changelogDate: '20200101000000', fields: [], relationships: [] };
+    const orderWith = (options: Record<string, any>) => ({
+      ...order,
+      relationships: [
+        { relationshipName: 'tags', otherEntityName: 'tag', relationshipType: 'many-to-many', relationshipSide: 'left', ...options },
+      ],
+    });
+    const tagWith = (relationshipName: string) => ({
+      ...tag,
+      relationships: [
+        {
+          relationshipName,
+          otherEntityName: 'order',
+          otherEntityRelationshipName: 'tags',
+          relationshipType: 'many-to-many',
+          relationshipSide: 'right',
+        },
+      ],
+    });
+    const orderUpdates = () =>
+      Object.values(changelogObjects()).filter(object => object.operation === 'update' && object.entityName === 'Order');
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ databaseType: 'sql', prodDatabaseType: 'postgresql' }, [tag, orderWith({}) as any]);
+    });
+
+    it('records no changelog of its other side declared', async () => {
+      await generateAgain([tagWith('orders'), orderWith({ otherEntityRelationshipName: 'orders' })]);
+      expect(orderUpdates()).toEqual([]);
+    });
+
+    it('records its handlers as a change of its options only', async () => {
+      await generateAgain([tagWith('orders'), orderWith({ otherEntityRelationshipName: 'orders', options: { onDelete: 'CASCADE' } })]);
+      expect(orderUpdates()).toMatchObject([{ recreatedRelationships: [], optionsChangedRelationships: ['tags'] }]);
+    });
+  });
+
   describe('with an entity changed outside of its database schema after its changelog', () => {
     const customer = { name: 'Customer', changelogDate: '20200101000000', fields: [], relationships: [] };
     const recorded = {

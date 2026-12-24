@@ -1199,6 +1199,73 @@ relationship OneToOne {
     });
   });
 
+  describe('when changing a many-to-many relationship', () => {
+    const manyToMany = (relationship: string) => `
+${jdlApplication}
+entity Item {
+  title String
+}
+entity Tag {
+  name String
+}
+relationship ManyToMany {
+  ${relationship}
+}`;
+    const updateFile = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_Item.xml`;
+    const updateChangelogs = () => Object.keys(runResult.getSnapshot('**/config/liquibase/changelog/20200102*.xml'));
+    const runChange = async (before: string, after: string) => {
+      await helpers
+        .runJDL(manyToMany(before))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await helpers
+        .runJDLInApplication(manyToMany(after))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' });
+    };
+
+    for (const [change, from, to] of [
+      ['adding its inverse side', 'Item{tag} to Tag', 'Item{tag} to Tag{item}'],
+      ['removing its inverse side', 'Item{tag} to Tag{item}', 'Item{tag} to Tag'],
+      ['making it required', 'Item{tag} to Tag{item}', 'Item{tag required} to Tag{item}'],
+    ]) {
+      describe(change, () => {
+        before(() => runChange(from, to));
+
+        it('should write no changelog, its join table being the same', () => {
+          expect(updateChangelogs()).toEqual([]);
+        });
+      });
+    }
+
+    describe('at its on delete handler', () => {
+      before(() => runChange('Item{tag} to Tag{item}', 'Item{tag} to @OnDelete("CASCADE") Tag{item}'));
+
+      it('should drop the foreign keys of the join table only', () => {
+        runResult.assertFileContent(
+          updateFile,
+          'dropForeignKeyConstraint baseTableName="rel_item__tag" constraintName="fk_rel_item__tag__item_id"',
+        );
+        runResult.assertFileContent(
+          updateFile,
+          'dropForeignKeyConstraint baseTableName="rel_item__tag" constraintName="fk_rel_item__tag__tag_id"',
+        );
+        runResult.assertNoFileContent(updateFile, 'dropTable');
+        runResult.assertNoFileContent(updateFile, 'createTable');
+      });
+    });
+
+    describe('at its name', () => {
+      before(() => runChange('Item{tag} to Tag{item}', 'Item{label} to Tag{item}'));
+
+      it('should drop the former join table and create the new one', () => {
+        runResult.assertFileContent(updateFile, 'dropTable cascadeConstraints="true" tableName="rel_item__tag"');
+        runResult.assertFileContent(updateFile, 'createTable tableName="rel_item__label"');
+      });
+    });
+  });
+
   describe('when adding entities with relationships to one added after them', () => {
     const entities = `
 entity Room

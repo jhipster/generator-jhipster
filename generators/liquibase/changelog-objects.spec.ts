@@ -307,6 +307,55 @@ relationship ManyToMany {
     });
   });
 
+  describe('when changing a many-to-many relationship', () => {
+    const updateFile = `${changelogDir}/20200102000100_updated_entity_Customer.xml`;
+    const runChange = async (before: string, after: string) => {
+      const manyToMany = (relationship: string) => `${jdlCustomerAndOrder}\nrelationship ManyToMany {\n  ${relationship}\n}`;
+      await helpers
+        .runJDL(manyToMany(before))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(manyToMany(after));
+    };
+
+    for (const [change, from, to] of [
+      ['adding its inverse side', 'Customer{order} to CustomerOrder', 'Customer{order} to CustomerOrder{customer}'],
+      ['removing its inverse side', 'Customer{order} to CustomerOrder{customer}', 'Customer{order} to CustomerOrder'],
+      ['making it required', 'Customer{order} to CustomerOrder{customer}', 'Customer{order required} to CustomerOrder{customer}'],
+    ]) {
+      describe(change, () => {
+        before(() => runChange(from, to));
+
+        it('should write no changelog, its join table being the same', () => {
+          expect(Object.keys(runResult.getSnapshot(`**/${changelogDir}/20200102*.xml`))).toEqual([]);
+        });
+      });
+    }
+
+    describe('at its on delete handler', () => {
+      before(() =>
+        runChange('Customer{order} to CustomerOrder{customer}', 'Customer{order} to @OnDelete("CASCADE") CustomerOrder{customer}'),
+      );
+
+      it('should drop the foreign keys of the join table only', () => {
+        const dropForeignKey = 'dropForeignKeyConstraint baseTableName="rel_customer__order" constraintName=';
+        runResult.assertFileContent(updateFile, `${dropForeignKey}"fk_rel_customer__order__customer_id"`);
+        runResult.assertFileContent(updateFile, `${dropForeignKey}"fk_rel_customer__order__order_id"`);
+        runResult.assertNoFileContent(updateFile, 'dropTable');
+        runResult.assertNoFileContent(updateFile, 'createTable');
+      });
+    });
+
+    describe('at its name', () => {
+      before(() => runChange('Customer{order} to CustomerOrder{customer}', 'Customer{purchase} to CustomerOrder{customer}'));
+
+      it('should drop the former join table and create the new one', () => {
+        runResult.assertFileContent(updateFile, 'dropTable cascadeConstraints="true" tableName="rel_customer__order"');
+        runResult.assertFileContent(updateFile, 'createTable tableName="rel_customer__purchase"');
+      });
+    });
+  });
+
   describe('when changing the default value of a field', () => {
     before(async () => {
       await helpers
