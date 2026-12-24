@@ -40,7 +40,7 @@
     "happy-dom": "21.0.4",
     "jiti": "2.7.0",
     "postcss-rtlcss": "6.1.0",
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "sass": "1.77.6",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
