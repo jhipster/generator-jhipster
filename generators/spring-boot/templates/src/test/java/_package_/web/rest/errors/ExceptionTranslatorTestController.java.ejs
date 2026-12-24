@@ -53,6 +53,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.ErrorResponseException;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -214,6 +216,19 @@ public class ExceptionTranslatorTestController {
     @GetMapping("/response-status-exception")
     public void responseStatusException() {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    @GetMapping("/problem-detail")
+    public void problemDetail() {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The room is not free");
+        problem.setTitle("Room not free");
+        problem.setProperty("room", 12);
+        throw new ErrorResponseException(HttpStatus.CONFLICT, problem, null);
+    }
+
+    @GetMapping("/problem-detail-without-detail")
+    public void problemDetailWithoutDetail() {
+        throw new ErrorResponseException(HttpStatus.CONFLICT);
     }
 
     @GetMapping("/binding-failure")
