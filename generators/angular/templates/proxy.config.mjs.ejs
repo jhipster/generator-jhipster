@@ -11,7 +11,8 @@ export default {
     ws: true,
   },
 <%_ } _%>
-  '^/(api|management|v3/api-docs<%- locals.databaseTypeSql && locals.devDatabaseTypeH2Any ? '|h2-console' : '' %><%- authenticationTypeOauth2 ? '|oauth2|login' : '' %><%- authenticationTypeSession ? '|login' : '' %><%- applicationTypeGateway || applicationTypeMicroservice ? '|services' : '' %>)': {
+  // The paths of the server and the ones below them, not a page starting with one of their names, like /api-key.
+  '^/(api|management|v3/api-docs(?:\\.yaml)?<%- locals.databaseTypeSql && locals.devDatabaseTypeH2Any ? '|h2-console' : '' %><%- authenticationTypeOauth2 ? '|oauth2|login' : '' %><%- authenticationTypeSession ? '|login' : '' %><%- applicationTypeGateway || applicationTypeMicroservice ? '|services' : '' %>)(?:[/?]|$)': {
     target: `http://${backendHost}:${backendPort}`,
     xfwd: true,
   },

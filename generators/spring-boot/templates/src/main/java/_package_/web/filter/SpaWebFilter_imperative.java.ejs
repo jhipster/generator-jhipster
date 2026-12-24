@@ -23,9 +23,23 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.regex.Pattern;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+<%_ const serverPaths = [
+      'api',
+      'management',
+      'v3/api-docs',
+      ...devDatabaseTypeH2Any ? ['h2-console'] : [],
+      ...authenticationTypeOauth2 && (applicationTypeGateway || applicationTypeMonolith) ? ['login', 'oauth2'] : [],
+      ...applicationTypeGateway ? ['services'] : [],
+      ...communicationSpringWebsocket ? ['websocket'] : [],
+    ];
+_%>
 public class SpaWebFilter extends OncePerRequestFilter {
+
+    /** The paths of the server and the ones below them: a page of the client may start with one of their names, like {@code /api-key}. */
+    private static final Pattern SERVER_PATHS = Pattern.compile("/(?:<%- serverPaths.join('|') %>)(?:/.*)?");
 
     /**
      * Forwards any unmapped paths (except those containing a period) to the client {@code index.html}.
@@ -36,22 +50,7 @@ public class SpaWebFilter extends OncePerRequestFilter {
         // Request URI includes the contextPath if any, removed it.
         String path = request.getRequestURI().substring(request.getContextPath().length());
         if (
-            !path.startsWith("/api") &&
-            !path.startsWith("/management") &&
-            !path.startsWith("/v3/api-docs") &&
-<%_ if (devDatabaseTypeH2Any) { _%>
-            !path.startsWith("/h2-console") &&
-<%_ } _%>
-<%_ if (authenticationTypeOauth2 && (applicationTypeGateway || applicationTypeMonolith)) { _%>
-            !path.startsWith("/login") &&
-            !path.startsWith("/oauth2") &&
-<%_ } _%>
-<%_ if (applicationTypeGateway) { _%>
-            !path.startsWith("/services") &&
-<%_ } _%>
-<%_ if (communicationSpringWebsocket) { _%>
-            !path.startsWith("/websocket") &&
-<%_ } _%>
+            !SERVER_PATHS.matcher(path).matches() &&
             !path.contains(".") &&
             path.matches("/(.*)")
         ) {

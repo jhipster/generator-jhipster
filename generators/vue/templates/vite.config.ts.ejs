@@ -104,6 +104,7 @@ const config = defineConfig({
         '/api',
         '/management',
         '/v3/api-docs',
+        '/v3/api-docs.yaml',
 <%_ if (databaseTypeSql && devDatabaseTypeH2Any) { _%>
         '/h2-console',
 <%_ } _%>
@@ -121,7 +122,8 @@ const config = defineConfig({
         '/websocket',
 <%_ } _%>
       ].map(res => [
-        res,
+        // The path and the ones below it, not a page starting with its name, like /api-key.
+        `^${res}(?:[/?]|$)`,
         {
           target: 'http://<%- loopbackAddress %>:<%- applicationTypeMicroservice ? gatewayServerPort : serverPort %>',
 <%_ if (websocketAny) { _%>
