@@ -160,7 +160,7 @@ export const addGradlePropertyCallback = ({ comment, property, value }: GradlePr
   createNeedleCallback({
     needle: 'gradle-property',
     contentToAdd: `${typeof comment === 'string' ? `## ${comment}\n` : ''}${property}${typeof value === 'string' ? `=${value}` : ''}`,
-    contentToCheck: new RegExp(`\n${property}${typeof value === 'string' ? '=' : '\n'}`),
+    contentToCheck: new RegExp(`(?:^|\n)${property}${typeof value === 'string' ? '=' : '\n'}`),
     autoIndent: false,
   });
 
