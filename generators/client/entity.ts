@@ -37,6 +37,9 @@ import { getTypescriptType } from './support/types-utils.ts';
 type ClientAddedFieldProperties = {
   tsType: string;
   htmlInputType: string;
+  /** The web clients leave the field out of the list, the details and the form. The REST API has it. */
+  clientHidden?: boolean;
+  /** @deprecated use clientHidden */
   hidden?: boolean;
   hideListView?: boolean;
   /** The TypeScript type of the JSON value of the field in the REST API, written by client:rest-domain. */

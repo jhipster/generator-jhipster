@@ -27,29 +27,29 @@
     const [firstKey, secondKey] = primaryKey.tsSampleValues;
     // The numbers the form validates, the id the user gives too.
     const numericFormFields = readOnly ? [] : entityClientFormFields.filter(field => field.fieldTypeNumeric && field.clientFormValidate && !field.clientFormReadOnly);
-    const optionalNumberFields = readOnly ? [] : fields.filter(field => field.fieldTypeNumeric && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly);
+    const optionalNumberFields = readOnly ? [] : fields.filter(field => field.fieldTypeNumeric && !field.fieldValidationRequired && !field.id && !field.clientHidden && !field.readonly);
     const emptyNumbers = optionalNumberFields.map(field => `${field.fieldName}: ''`).join(', ');
     const nullNumbers = optionalNumberFields.map(field => `${field.fieldName}: null`).join(', ');
-    const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.hidden);
+    const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.clientHidden);
     // The Booleans the form doesn't require, whose radio buttons hold null when not informed.
     const optionalBooleanFields = booleanFields.filter(field => field.clientFormOptionalBoolean);
     const listBooleanFields = entityClientListFields.filter(field => booleanFields.includes(field) && !(builtInUserManagement && field.fieldName === 'activated'));
     const optionalFormBooleans = readOnly ? [] : optionalBooleanFields.filter(field => !field.readonly && !field.autoGenerate);
     const nullBooleans = optionalBooleanFields.map(field => `${field.fieldName}: null`).join(', ');
-    const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.hidden);
+    const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.clientHidden);
     const requiredCollections = readOnly ? [] : screenRelationships.filter(rel => rel.collection && rel.relationshipRequired);
     const validatedForm = numericFormFields.length > 0 || builtInUserManagement || requiredCollections.length > 0;
-    const formInputFields = readOnly ? [] : fields.filter(field => !field.id && !field.hidden && !field.readonly && !field.autoGenerate && (!field.fieldTypeBinary || field.blobContentTypeText) && !field.fieldTypeBoolean && !field.fieldIsEnum);
+    const formInputFields = readOnly ? [] : fields.filter(field => !field.id && !field.clientHidden && !field.readonly && !field.autoGenerate && (!field.fieldTypeBinary || field.blobContentTypeText) && !field.fieldTypeBoolean && !field.fieldIsEnum);
     // The optional fields whose empty text is not one of their values.
     const blankFields = formInputFields.filter(field => !field.fieldValidationRequired && !field.fieldTypeString && !field.fieldTypeNumeric && !field.fieldTypeTimed);
     // The fields nobody fills in a new form: an optional enum, a date and time.
-    const optionalEnums = readOnly ? [] : fields.filter(field => field.fieldIsEnum && !field.clientConstantsAsValues && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly);
+    const optionalEnums = readOnly ? [] : fields.filter(field => field.fieldIsEnum && !field.clientConstantsAsValues && !field.fieldValidationRequired && !field.id && !field.clientHidden && !field.readonly);
     const untouchedEnums = optionalEnums.filter(field => field.clientDefaultValue === undefined && !field.clientDefaultValueNow);
-    const timedFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeTimed && !field.id && !field.hidden && !field.readonly);
+    const timedFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeTimed && !field.id && !field.clientHidden && !field.readonly);
     const untouchedTimedFields = timedFormFields.filter(field => field.clientDefaultValue === undefined && !field.clientDefaultValueNow);
     // The fields a new form starts with their default value. The input of a time leaves out the seconds.
-    const defaultValueFields = readOnly ? [] : fields.filter(field => field.clientDefaultValue !== undefined && !field.fieldTypeLocalTime && !field.id && !field.hidden && !field.readonly && !field.autoGenerate && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
-    const defaultMomentFields = readOnly ? [] : fields.filter(field => field.clientDefaultValueNow && !field.id && !field.hidden && !field.readonly && !field.autoGenerate);
+    const defaultValueFields = readOnly ? [] : fields.filter(field => field.clientDefaultValue !== undefined && !field.fieldTypeLocalTime && !field.id && !field.clientHidden && !field.readonly && !field.autoGenerate && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
+    const defaultMomentFields = readOnly ? [] : fields.filter(field => field.clientDefaultValueNow && !field.id && !field.clientHidden && !field.readonly && !field.autoGenerate);
     const localDateFields = formInputFields.filter(field => field.fieldTypeLocalDate);
     const optionalTimedFields = timedFormFields.filter(field => !field.fieldValidationRequired);
     // The optional fields with a choice of constants, one of them the choice of a new form.
@@ -66,7 +66,7 @@
     const uniqueOptionsRelationships = optionRelationships.filter(rel => rel.clientUniqueOptionsFilter);
     const numericIdCollections = requiredCollections.filter(rel => !rel.relationshipSerializePrimaryKeyOnly && rel.otherEntity.primaryKey?.typeNumeric);
     // An id the user gives is a field of the form too.
-    const newFormFields = readOnly ? [] : fields.filter(field => !field.autoGenerate && !field.hidden && !field.readonly);
+    const newFormFields = readOnly ? [] : fields.filter(field => !field.autoGenerate && !field.clientHidden && !field.readonly);
     const refusedField = formInputFields[0] ?? newFormFields.find(field => field.id) ?? newFormFields.find(field => field.fieldIsEnum);
     const translatorContext = validatedForm || (enableTranslation && (refusedField || booleanFields.length > 0));
     const validationMessages = validatedForm || (enableTranslation && (refusedField?.clientFormRequired || booleanFields.length > 0));

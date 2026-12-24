@@ -166,7 +166,7 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
       prepareFormAndListFields({ entity }) {
         const { builtInUserManagement } = entity;
         // The fields the clients skip, like the content type the server keeps next to a blob, are left out.
-        const clientFields = entity.fields.filter(field => isClientField(field) && !field.hidden);
+        const clientFields = entity.fields.filter(field => isClientField(field) && !field.clientHidden);
         mutateDefaults(entity, {
           entityClientFormFields: () =>
             clientFields.filter(

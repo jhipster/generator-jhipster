@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, expect, it } from 'expect-node';
+import { before, describe, exnode, expect, it } from 'expect-node';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
@@ -88,6 +88,52 @@ describe(`generator - ${generator}`, () => {
     it('should accept another field', async () => {
       await run([{ fieldName: 'bio', fieldType: 'String' }]);
       expect((result.entities as any).Profile.fields.map(({ fieldName }: any) => fieldName)).toEqual(['id', 'bio']);
+    });
+  });
+
+  describe('with fields hidden from the clients', () => {
+    const foo: any = {
+      name: 'Foo',
+      changelogDate: '20200101000100',
+      fields: [
+        { fieldName: 'annotated', fieldType: 'String', options: { hidden: true } },
+        { fieldName: 'declared', fieldType: 'String', hidden: true },
+        { fieldName: 'renamed', fieldType: 'String', options: { clientHidden: true } },
+        { fieldName: 'shown', fieldType: 'String' },
+      ],
+    };
+    let warn: ReturnType<typeof exnode.spyOn>;
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({}, [foo])
+        .onGenerator(generator => {
+          warn = exnode.spyOn(generator.log, 'warn');
+        });
+    });
+
+    it('should take the former name as the new one, and keep it as its alias', () => {
+      const fields = (result.entities!.Foo.fields as any[]).filter(field => !field.id);
+      expect(fields.map(({ fieldName, clientHidden, hidden }) => [fieldName, clientHidden, hidden])).toEqual([
+        ['annotated', true, true],
+        ['declared', true, true],
+        ['renamed', true, true],
+        ['shown', undefined, undefined],
+      ]);
+    });
+
+    it('should tell the fields to rename, the ones of the project only', () => {
+      const messages = warn.mock.calls
+        .map((args: unknown[]) => String(args[0]))
+        .filter((message: string) => message.includes('@ClientHidden'));
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toContain('The field annotation @Hidden is renamed to @ClientHidden, rename it in: Foo.annotated, Foo.declared.');
+      expect(messages[0]).toContain('the API still gives its value');
+    });
+
+    it('should not rename them in the entity file', () => {
+      result.assertJsonFileContent('.jhipster/Foo.json', { fields: foo.fields });
     });
   });
 

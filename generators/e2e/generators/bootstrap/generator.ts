@@ -110,7 +110,7 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
             // Cannot generate the required data to test.
             !e2eFakeData,
           e2eCreateTestFields: ({ fields }) =>
-            fields.filter(field => (!field.id || !field.autoGenerate) && !field.hidden && !field.readonly),
+            fields.filter(field => (!field.id || !field.autoGenerate) && !field.clientHidden && !field.readonly),
         });
       },
     });

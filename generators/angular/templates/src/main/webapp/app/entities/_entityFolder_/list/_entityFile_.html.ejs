@@ -76,7 +76,7 @@ _%>
         <table class="table table-striped" aria-describedby="page-heading">
             <thead>
                 <tr <%- jhiPrefix %>Sort [sortState]="sortState()" (sortStateChange)="sortState.set($event); navigateToWithComponentValues($event)">
-<%_ for (const field of fields.filter(field => !field.hidden && !field.hideListView)) { _%>
+<%_ for (const field of fields.filter(field => !field.clientHidden && !field.hideListView)) { _%>
   <%_ const { fieldSupportsSortBy } = field; _%>
   <%_ if (builtInUserManagement && field.fieldName === 'activated') { _%>
                     <th scope="col"></th>
@@ -119,7 +119,7 @@ _%>
             @for (<%- entityInstance %> of <%- entityInstancePlural %>(); track track<%- primaryKey.nameCapitalized %>(<%- entityInstance %>)) {
                 <tr data-cy="entityTable">
 <%_ const routerLink = ` [routerLink]="['/${entityPage}', ${primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ')}, 'view']"`; _%>
-<%_ for (field of fields.filter(field => !field.hidden && !field.hideListView)) { _%>
+<%_ for (field of fields.filter(field => !field.clientHidden && !field.hideListView)) { _%>
   <%_ const { fieldName, fieldType, contentTypeFieldName } = field; _%>
   <%_ if (field.fieldTypeBinary && (field.blobContentTypeImage || field.blobContentTypeAny)) { _%>
                     <td>

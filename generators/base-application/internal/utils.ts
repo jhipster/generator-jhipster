@@ -241,7 +241,7 @@ export function createUserManagementEntity(
     { fieldName: 'login', id: true },
     {
       fieldName: 'id',
-      hidden: true,
+      clientHidden: true,
       id: false,
       // Set id type fallback since it's not id anymore and will not be calculated.
       fieldType: ({ fieldType }) => fieldType ?? application.defaultIdType,
@@ -251,7 +251,7 @@ export function createUserManagementEntity(
   ]);
 
   if (user.hasImageField) {
-    mutateFields(userManagement.fields!, [{ fieldName: 'imageUrl', hidden: true }]);
+    mutateFields(userManagement.fields!, [{ fieldName: 'imageUrl', clientHidden: true }]);
   }
 
   if (application.enableTranslation) {
@@ -273,7 +273,7 @@ export function createUserManagementEntity(
     mutateFields(userManagement.fields!, [
       {
         fieldName: 'createdBy',
-        hidden: true,
+        clientHidden: true,
       },
     ]);
   }

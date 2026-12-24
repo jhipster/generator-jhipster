@@ -21,7 +21,7 @@
       .values(relationshipsByOtherEntity)
       .map(relationships => relationships.filter(rel => rel.persistableRelationship && !rel.otherEntity.embedded))
       .filter(relationships => relationships.length > 0);
-    const invalidValueFields = fields.filter(field => field.vueInvalidValue && (!field.id || builtInUserManagement || !field.autoGenerate) && !field.hidden && !(builtInUserManagement && field.readonly));
+    const invalidValueFields = fields.filter(field => field.vueInvalidValue && (!field.id || builtInUserManagement || !field.autoGenerate) && !field.clientHidden && !(builtInUserManagement && field.readonly));
 _%>
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
@@ -184,7 +184,7 @@ describe('Component Tests', () => {
 
       it('Should call update service on save for existing entity', async () => {
         // GIVEN
-<%_ if (!builtInUserManagement && fields.some(field => field.id && !field.autoGenerate && !field.hidden)) { _%>
+<%_ if (!builtInUserManagement && fields.some(field => field.id && !field.autoGenerate && !field.clientHidden)) { _%>
         // The primary key is given by the user: the route tells an existing entity.
         <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
         route = {
@@ -489,7 +489,7 @@ _%>
     });
 
     describe('Form', () => {
-<%_ const editableDateField = fields.find(field => field.fieldTypeLocalDate && !field.hidden && !field.id && !field.clientFormReadOnly); _%>
+<%_ const editableDateField = fields.find(field => field.fieldTypeLocalDate && !field.clientHidden && !field.id && !field.clientFormReadOnly); _%>
 <%_ if (editableDateField) { _%>
       it('Should take a date, and none once it is cleared', async () => {
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -507,7 +507,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ if (fields.some(field => !field.hidden && !field.id)) { _%>
+<%_ if (fields.some(field => !field.clientHidden && !field.id)) { _%>
       it('Should mark the fields only once they are touched', async () => {
         // GIVEN
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -538,7 +538,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ const optionalBooleans = fields.filter(field => field.clientFormOptionalBoolean && !field.hidden && !field.readonly && !field.autoGenerate && !field.transient); _%>
+<%_ const optionalBooleans = fields.filter(field => field.clientFormOptionalBoolean && !field.clientHidden && !field.readonly && !field.autoGenerate && !field.transient); _%>
 <%_ const newOptionalBooleans = optionalBooleans.filter(field => field.clientFormOptionalBooleanDefault === 'null'); _%>
 <%_ if (newOptionalBooleans.length > 0) { _%>
       it('Should start the booleans of a new entity not informed', async () => {
@@ -588,7 +588,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ const blurredField = fields.find(field => !field.hidden && !field.id && !field.readonly && !field.fieldTypeBinary && !field.clientFormOptionalBoolean); _%>
+<%_ const blurredField = fields.find(field => !field.clientHidden && !field.id && !field.readonly && !field.fieldTypeBinary && !field.clientFormOptionalBoolean); _%>
 <%_ if (blurredField) { _%>
       it('Should mark a field once it is left', async () => {
         // GIVEN
@@ -606,7 +606,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ const blobField = fields.find(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.hidden && !field.clientFormReadOnly); _%>
+<%_ const blobField = fields.find(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.clientHidden && !field.clientFormReadOnly); _%>
 <%_ if (blobField) { _%>
       it('Should mark a blob once its file changes', async () => {
         // GIVEN

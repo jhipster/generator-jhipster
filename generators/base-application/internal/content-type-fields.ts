@@ -31,7 +31,7 @@ export type ContentTypeField = Field & {
   /** The name of the blob field whose content type it keeps. */
   contentTypeOf: string;
   /** The clients show it with its blob, not as a field of its own. */
-  hidden: true;
+  clientHidden: true;
   /** Stored in no column, like its blob. */
   transient?: true;
   fakerTemplate: string;
@@ -67,7 +67,7 @@ export const withContentTypeFields = <F extends Field>(fields: F[]): (F | Conten
         fieldName: `${field.fieldName}ContentType`,
         fieldType: 'String',
         contentTypeOf: field.fieldName,
-        hidden: true,
+        clientHidden: true,
         ...(isTransient(field) ? { transient: true } : {}),
         // The clients have it with its blob.
         ...(isSkipClient(field) ? { skipClient: true } : {}),

@@ -23,7 +23,7 @@
 
             <div>
                 <<%- jhiPrefixDashed %>-alert-error [formFields]="serverErrorFields" />
-<%_ for (const field of fields.filter(field => !field.hidden && !(builtInUserManagement && field.readonly))) { _%>
+<%_ for (const field of fields.filter(field => !field.clientHidden && !(builtInUserManagement && field.readonly))) { _%>
   <%_ const { fieldName, fieldNameHumanized, fieldType, fieldTypeBlobContent, contentTypeFieldName } = field; _%>
   <%_ // A field the form does not let change is never invalid.
       const showsValidation = field.clientFormValidate && !field.clientFormReadOnly && !(field.id && field.autoGenerate);

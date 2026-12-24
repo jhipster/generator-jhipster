@@ -25,14 +25,14 @@
     }
     const primaryKeyName = primaryKey.name;
     const [firstKey, secondKey] = primaryKey.tsSampleProperties;
-    const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.hidden);
+    const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.clientHidden);
     // The user management shows its own texts for activated.
     const listBooleanFields = booleanFields.filter(field => !field.hideListView && !(builtInUserManagement && field.fieldName === 'activated'));
     const falseBooleans = booleanFields.map(field => `${field.fieldName}: false`).join(', ');
-    const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
+    const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.clientHidden);
     // The properties of the update form whose messages of validation the screen shows: a readonly field is never touched nor changed.
     const validatedProperties = [
-      ...fields.filter(field => field.clientFormValidate && !field.hidden && !field.readonly && !field.clientFormReadOnly && !(field.id && field.autoGenerate)).map(field => field.fieldName),
+      ...fields.filter(field => field.clientFormValidate && !field.clientHidden && !field.readonly && !field.clientFormReadOnly && !(field.id && field.autoGenerate)).map(field => field.fieldName),
       ...relationships.filter(relationship => relationship.otherEntity.primaryKey && relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
 _%>
@@ -207,7 +207,7 @@ describe('<%- entityAngularName %> screens', () => {
     });
 
 <%_ if (searchEngineAny) { _%>
-  <%_ const notSortableFieldName = fields.find(field => !field.hidden && !field.fieldTypeBoolean && !field.fieldTypeNumeric && !field.fieldTypeTemporal)?.fieldName; _%>
+  <%_ const notSortableFieldName = fields.find(field => !field.clientHidden && !field.fieldTypeBoolean && !field.fieldTypeNumeric && !field.fieldTypeTemporal)?.fieldName; _%>
   <%_ if (notSortableFieldName) { _%>
     it('should drop a sort that a search does not accept', async () => {
       Object.assign(TestBed.inject(ActivatedRoute), { queryParamMap: of(convertToParamMap({ search: 'term', sort: '<%- notSortableFieldName %>,asc' })) });

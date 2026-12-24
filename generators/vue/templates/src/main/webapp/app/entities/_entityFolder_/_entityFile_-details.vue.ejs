@@ -5,7 +5,7 @@
         <h2 class="jh-entity-heading" data-cy="<%- entityInstance %>DetailsHeading"><span>{{ t$('<%- i18nKeyPrefix %>.detail.title') }}</span></h2>
         <hr />
         <dl class="row-md jh-entity-details">
-<%_ for (field of fields.filter(field => !field.hidden)) { _%>
+<%_ for (field of fields.filter(field => !field.clientHidden)) { _%>
   <%_ const { fieldName, fieldType, contentTypeFieldName } = field; _%>
           <dt>
             <span>{{ t$('<%- field.propertyTranslationKey %>') }}</span>

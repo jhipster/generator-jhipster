@@ -32,6 +32,7 @@ import { mutateApplication } from '../../application.ts';
 import { mutateRelationship, mutateRelationshipWithEntity } from '../../entity.ts';
 import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
+import { aliasHiddenField, renameHiddenFields } from '../../internal/client-hidden.ts';
 import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
 import { getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
 import {
@@ -283,6 +284,16 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
 
         const entities = entitiesToLoad.map(({ entityBootstrap }) => entityBootstrap);
         loadEntitiesAnnotations(entities);
+        const renamedFields = entities.flatMap(entity => {
+          const fields = renameHiddenFields(entity);
+          // The fields of a built-in entity are declared by a generator, not by the project.
+          return entity.builtIn ? [] : fields.map(({ fieldName }) => `${entity.name}.${fieldName}`);
+        });
+        if (renamedFields.length > 0) {
+          this.log.warn(
+            `The field annotation @Hidden is renamed to @ClientHidden, rename it in: ${renamedFields.join(', ')}. It leaves the field out of the screens only, the API still gives its value.`,
+          );
+        }
         this.validateResult(loadEntitiesOtherSide(entities, { application }));
         const { skipClient, clientFramework } = this.jhipsterConfigWithDefaults as { skipClient?: boolean; clientFramework?: string };
         this.validateResult(
@@ -398,6 +409,7 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
       prepareFieldsForTemplates({ entity, field }) {
         requireContentTypeFieldWithBlob(field, entity.fields);
         prepareCommonFieldForTemplates(entity, field, this);
+        aliasHiddenField(field);
       },
     });
   }

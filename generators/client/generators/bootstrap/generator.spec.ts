@@ -198,7 +198,7 @@ describe(`generator - ${generator}`, () => {
       it('should keep the content type field of a blob as a hidden field, and the anyField properties', () => {
         const { application, entities } = runResult;
         const [bar] = application!.filterEntitiesAndPropertiesForClient!([entities!.Bar as ClientEntity]);
-        expect(bar.fields.map(field => [field.fieldName, Boolean(field.hidden)])).toEqual([
+        expect(bar.fields.map(field => [field.fieldName, Boolean(field.clientHidden)])).toEqual([
           ['id', false],
           ['picture', false],
           ['pictureContentType', true],
