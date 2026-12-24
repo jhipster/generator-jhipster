@@ -1072,6 +1072,46 @@ relationship ManyToOne {
     });
   });
 
+  describe('when adding required relationships without a column in the entity', () => {
+    const constraintsFile = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_One.xml`;
+    const runChange = async (before: string, after: string) => {
+      await helpers
+        .runJDL(`${jdlApplicationWithEntities}${before}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await helpers
+        .runJDLInApplication(`${jdlApplicationWithEntities}${after}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' });
+    };
+    const manyToMany = '\nrelationship ManyToMany {\n  One{another required} to Another{one}\n}';
+
+    for (const [change, from] of [
+      ['a new many-to-many', ''],
+      ['a many-to-one made many-to-many', '\nrelationship ManyToOne {\n  One{another required} to Another\n}'],
+    ]) {
+      describe(change, () => {
+        before(() => runChange(from, manyToMany));
+
+        it('should add the foreign keys of the join table, without a constraint of a column', () => {
+          runResult.assertFileContent(constraintsFile, 'baseTableName="rel_one__another"');
+          runResult.assertNoFileContent(constraintsFile, 'addNotNullConstraint');
+          runResult.assertNoFileContent(constraintsFile, '-relationship-constraints"');
+        });
+      });
+    }
+
+    describe('with a required relationship having one', () => {
+      before(() => runChange('', `${manyToMany}\nrelationship ManyToOne {\n  One{owner required} to Another\n}`));
+
+      it('should add the not null constraint of its column only', () => {
+        runResult.assertFileContent(constraintsFile, 'columnName="owner_another_id"');
+        runResult.assertNoFileContent(constraintsFile, 'columnName="another_another_id"');
+      });
+    });
+  });
+
   describe('when adding required relationships to an entity whose primary key is not named id', () => {
     before(async () => {
       const entities = `

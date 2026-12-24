@@ -1102,9 +1102,11 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       }
       entityChanges.hasDefaultValueChange =
         entityChanges.addedDefaultValueFields.length > 0 || entityChanges.removedDefaultValueFields.length > 0;
+      // Only a relationship with a column in the table of the entity has them: the columns of a join table are required by its creation.
       entityChanges.hasRelationshipConstraint = entityChanges.addedRelationships.some(
         relationship =>
-          (relationship.shouldWriteRelationship || relationship.shouldWriteJoinTable) && (relationship.unique || !relationship.nullable),
+          relationship.shouldWriteRelationship &&
+          ((relationship.unique && !entityChanges.relationshipsToRecreateForeignKeysOnly.includes(relationship)) || !relationship.nullable),
       );
       entityChanges.shouldWriteAnyRelationship =
         entityChanges.addedRelationships.some(relationship => relationship.shouldWriteRelationship || relationship.shouldWriteJoinTable) ||

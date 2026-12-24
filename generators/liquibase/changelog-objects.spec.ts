@@ -307,6 +307,24 @@ relationship ManyToMany {
     });
   });
 
+  describe('when changing the on delete handler of a one-to-one relationship', () => {
+    const constraintsFile = `${changelogDir}/20200102000100_updated_entity_constraints_Customer.xml`;
+
+    before(async () => {
+      const oneToOne = (relationship: string) => `${jdlCustomerAndOrder}\nrelationship OneToOne {\n  ${relationship}\n}`;
+      await helpers
+        .runJDL(oneToOne('Customer{order required} to CustomerOrder'))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(oneToOne('Customer{order required} to @OnDelete("CASCADE") CustomerOrder'));
+    });
+
+    it('should create its foreign key again and keep its unique constraint', () => {
+      runResult.assertFileContent(constraintsFile, 'onDelete="CASCADE"');
+      runResult.assertNoFileContent(constraintsFile, 'addUniqueConstraint');
+    });
+  });
+
   describe('when changing a many-to-many relationship', () => {
     const updateFile = `${changelogDir}/20200102000100_updated_entity_Customer.xml`;
     const runChange = async (before: string, after: string) => {
