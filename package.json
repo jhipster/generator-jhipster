@@ -201,7 +201,7 @@
     "eslint-plugin-n": "18.6.0",
     "eslint-plugin-prettier": "5.5.7",
     "expect-node": "0.7.1",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "jiti": "2.7.0",
     "jsdoc": "4.0.5",
     "rimraf": "6.1.6",
