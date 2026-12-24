@@ -56,23 +56,6 @@ _%>
     <%_ } _%>
   <%_ } _%>
     }
-
-    /**
-     * {@code GET  /<%- entityApiUrl %>/count} : count all the <%- entityInstancePlural %>.
-     *
-     * @param criteria the criteria which the requested entities should match.
-     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and the count in body.
-     */
-    @GetMapping("/count")
-    public <%- reactive ? 'Mono<' : '' %>ResponseEntity<Long><%- reactive ? '>' : '' %> count<%- entityClassPlural %>(<%- entityClass %>Criteria criteria) {
-        LOG.debug("REST request to count <%- entityClassPlural %> by criteria: {}", criteria);
-  <%_ if (reactive) { _%>
-        return <%- entityInstance %>Service.countByCriteria(criteria)
-                .map(count -> ResponseEntity.status(HttpStatus.OK).body(count));
-  <%_ } else { _%>
-        return ResponseEntity.ok().body(<%- entityInstance %>QueryService.countByCriteria(criteria));
-  <%_ } _%>
-    }
 <%_ } else { _%>
   <%_ if (paginationNo) { _%>
     public <%- reactive ? 'Mono<' : '' %>List<<%- restClass %>><%- reactive ? '>' : '' %> getAll<%- entityClassPlural %>(<%- fieldsContainNoOwnerOneToOne ? '@RequestParam(name = "filter", required = false) String filter' : '' %><%- implementsEagerLoadApis && fieldsContainNoOwnerOneToOne ? ',' : '' %><%- implementsEagerLoadApis ? '@RequestParam(name = "eagerload", required = false, defaultValue = "true") boolean eagerload' : '' %>) {<%- include('get_all_stream_template', { viaService }) -%>

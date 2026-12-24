@@ -2373,16 +2373,6 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         && !field.fieldTypeDouble
       ) { %>.toString()<% } %>))
     <%_ } _%>;
-
-        // Check that the count call also returns 1
-        webTestClient.get().uri(uriBuilder -> filterUri(uriBuilder, ENTITY_API_URL + "/count", filter, values))
-                .accept(MediaType.APPLICATION_JSON)
-                .exchange()
-                .expectStatus().isOk()
-                .expectHeader().contentType(MediaType.APPLICATION_JSON)
-                .expectBody()
-                .jsonPath("$")
-                .value(is(1));
     }
   <%_ } else { _%>
     private void default<%- entityClass %>ShouldBeFound(String filter, Object... values) throws Exception {
@@ -2416,12 +2406,6 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       && !field.fieldTypeInteger
       && !field.fieldTypeDouble
     ) { %>.toString()<% } %>)))<% } %>;
-
-        // Check that the count call also returns 1
-        rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "/count?sort=<%- primaryKey.name %>,desc").param(filter, filterValues(values)))
-            .andExpect(status().isOk())
-            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
-            .andExpect(content().string("1"));
     }
   <%_ } _%>
 
@@ -2438,16 +2422,6 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .expectBody()
             .jsonPath("$").isArray()
             .jsonPath("$").isEmpty();
-
-        // Check that the count call also returns 0
-        webTestClient.get().uri(uriBuilder -> filterUri(uriBuilder, ENTITY_API_URL + "/count", filter, values))
-            .accept(MediaType.APPLICATION_JSON)
-            .exchange()
-            .expectStatus().isOk()
-            .expectHeader().contentType(MediaType.APPLICATION_JSON)
-            .expectBody()
-            .jsonPath("$")
-            .value(is(0));
     }
   <%_ } else { _%>
     private void default<%- entityClass %>ShouldNotBeFound(String filter, Object... values) throws Exception {
@@ -2456,12 +2430,6 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$").isArray())
             .andExpect(jsonPath("$").isEmpty());
-
-        // Check that the count call also returns 0
-        rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "/count?sort=<%- primaryKey.name %>,desc").param(filter, filterValues(values)))
-            .andExpect(status().isOk())
-            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
-            .andExpect(content().string("0"));
     }
   <%_ } _%>
   <%_ if (reactive) { _%>
