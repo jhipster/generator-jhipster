@@ -50,7 +50,7 @@
                            data-cy="<%- fieldName %>" [formField]="editForm.<%- fieldName %>"/>
                     <label class="form-check-label" for="field_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>
   <%_ } else { _%>
-                    <label class="form-label" for="field_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>
+                    <label class="form-label" for="<%- field.fieldTypeBinary && !field.blobContentTypeText ? 'file' : 'field' %>_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>
     <%_ if (field.clientConstantsAsValues) { _%>
                     <select class="form-select" [formField]="editForm.<%- fieldName %>" id="field_<%- fieldName %>" data-cy="<%- fieldName %>"<%- field.collection ? ` multiple [${jhiPrefix}SelectOptions]="${fieldName}Values"` : '' %>>
       <%_ if (!field.collection) { _%>
