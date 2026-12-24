@@ -43,6 +43,7 @@
     // The fields nobody fills in a new form: an optional enum, a date and time.
     const untouchedEnums = readOnly ? [] : fields.filter(field => field.fieldIsEnum && !field.clientConstantsAsValues && field.defaultValue === undefined && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly && !field.transient);
     const timedFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeTimed && !field.id && !field.hidden && !field.readonly && !field.transient);
+    const localDateFields = formInputFields.filter(field => field.fieldTypeLocalDate);
     const optionalTimedFields = timedFormFields.filter(field => !field.fieldValidationRequired);
     // The relationships of the form, that the server refuses by the name of their property.
     const formRelationships = readOnly ? [] : persistableRelationships.filter(rel => !rel.otherEntity.embedded);
@@ -634,6 +635,10 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() =>
         expect(container.querySelector<HTMLSelectElement>('[name="<%- rel.relationshipFieldName %>"]')?.value).toBe(String(related.<%- rel.otherEntity.primaryKey.name %>)),
       );
+    <%_ } _%>
+    <%_ if (localDateFields.length > 0) { _%>
+      // The server gives the dates as text, the sample as objects a date field doesn't show.
+      await fillForm(container, { <%- localDateFields.map(field => `${field.fieldName}: sample.${field.fieldName}`).join(', ') %> });
     <%_ } _%>
       fireEvent.click(container.querySelector('#save-entity')!);
 
