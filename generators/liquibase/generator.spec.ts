@@ -160,10 +160,56 @@ describe(`generator - ${generator}`, () => {
           .withJHipsterConfig({ skipClient: true }, [{ ...fakeDataEntities[0], skipDbChangelog: true }, fakeDataEntities[1]]);
       });
 
-      it('references no row of it, its table having no fake data', () => {
-        const { databaseFakeDataRows, liquibaseFakeDataReferences } = cityCountry();
-        expect(databaseFakeDataRows).toHaveLength(30);
-        expect(liquibaseFakeDataReferences).toEqual(Array.from({ length: 30 }, () => undefined));
+      it('loads no row requiring it, its table having no fake data', () => {
+        expect((result.entities!.City as any).databaseFakeDataCount).toBe(0);
+        expect(cityCountry().liquibaseFakeDataReferences).toEqual([]);
+      });
+    });
+
+    describe('with a chain of entities requiring the built-in user', () => {
+      const relationship = (otherEntityName: string, relationshipType: string) => ({
+        relationshipName: otherEntityName,
+        otherEntityName,
+        relationshipType,
+        relationshipSide: 'left',
+        relationshipValidateRules: 'required',
+      });
+      const chain: any[] = [
+        {
+          name: 'Attorney',
+          changelogDate: '20200101000100',
+          fields: [],
+          relationships: [relationship('user', 'one-to-one'), relationship('area', 'many-to-many')],
+        },
+        { name: 'Area', changelogDate: '20200101000200', fields: [], relationships: [] },
+        { name: 'Hearing', changelogDate: '20200101000300', fields: [], relationships: [relationship('attorney', 'many-to-one')] },
+        { name: 'Team', changelogDate: '20200101000400', fields: [], relationships: [relationship('user', 'many-to-many')] },
+      ];
+      const references = (name: string) => (result.entities![name] as any).relationships[0].liquibaseFakeDataReferences;
+      const joinRows = (name: string, index: number) => (result.entities![name] as any).relationships[index].liquibaseFakeDataJoinRows;
+
+      for (const pkType of ['Long', 'UUID', 'String']) {
+        it(`references the ids of the users loaded, with ${pkType} ids`, async () => {
+          await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, pkType } as any, chain);
+          const userIds = (result.entities!.User as any).liquibaseFakeData.map(({ id }: any) => id);
+          const attorneyIds = (result.entities!.Attorney as any).liquibaseFakeData.slice(0, 2).map(({ id }: any) => id);
+          expect(userIds).toHaveLength(2);
+          expect(references('Attorney')).toEqual(userIds);
+          expect(joinRows('Attorney', 1).map(([id]: any) => id)).toEqual(attorneyIds);
+          expect(references('Hearing')).toHaveLength(30);
+          expect(new Set(references('Hearing'))).toEqual(new Set(attorneyIds));
+          expect(new Set(joinRows('Team', 0).map(([, id]: any) => id))).toEqual(new Set(userIds));
+        });
+      }
+
+      it('loads none without the users of the application', async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true, authenticationType: 'oauth2', syncUserWithIdp: true } as any, chain);
+        expect(references('Attorney')).toEqual([]);
+        expect(joinRows('Attorney', 1)).toEqual([]);
+        expect(references('Hearing')).toEqual([]);
+        expect(joinRows('Team', 0)).toBeUndefined();
       });
     });
 

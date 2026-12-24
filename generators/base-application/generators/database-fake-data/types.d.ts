@@ -44,6 +44,9 @@ export interface DatabaseFakeDataEntity<
    * aside.
    */
   databaseFakeData?: EntitySample[];
-  /** The rows of databaseFakeData to load: fewer when a required unique relationship has fewer rows to reference. */
+  /**
+   * The rows of databaseFakeData to load, the ones the table has: fewer when a required unique relationship has fewer rows to
+   * reference, and none when the entity has no changelog, skips the fake data or requires an entity without rows.
+   */
   databaseFakeDataCount?: number;
 }

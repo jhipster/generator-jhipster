@@ -124,17 +124,26 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
         Object.defineProperty(entity, 'databaseFakeDataCount', {
           // Each row of a required unique relationship references a row of its own of the other entity.
           get: () => {
+            // No fake data fills its table. The built-in user has no changelog of its own either, but its rows are loaded.
+            if (entity.skipDbChangelog || (entity as { skipFakeData?: boolean }).skipFakeData) return 0;
             if (counting) {
               // A cycle of required unique relationships: the entity limits none of them.
               return undefined;
             }
             counting = true;
             try {
+              const requiredRelationships = entity.relationships.filter(
+                relationship => isReferenceRelationship(relationship) && (relationship.columnRequired || relationship.id),
+              );
+              // A required reference needs a row to reference: without rows in the other entity there are none in this one.
+              if (
+                requiredRelationships.some(({ otherEntity }) => !otherEntity.databaseFakeData || otherEntity.databaseFakeDataCount === 0)
+              ) {
+                return 0;
+              }
               return min([
                 entity.databaseFakeData!.length,
-                ...entity.relationships
-                  .filter(relationship => isUniqueRelationship(relationship) && (relationship.columnRequired || relationship.id))
-                  .map(relationship => relationship.otherEntity.databaseFakeDataCount),
+                ...requiredRelationships.filter(isUniqueRelationship).map(relationship => relationship.otherEntity.databaseFakeDataCount),
               ]);
             } finally {
               counting = false;

@@ -303,22 +303,21 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   get default() {
     return this.asDefaultTaskGroup({
       prepareLiquibaseFakeDataReferences({ entities }) {
-        // The id of the row of the other entity each row references, none past the rows the other entity loads, and none
-        // of an entity without changelog, whose table no fake data fills.
+        // The id of the row of the other entity each row references, none past the rows the other entity loads.
         for (const entity of entities.filter(entity => entity.databaseFakeData)) {
           for (const relationship of entity.relationships.filter(relationship => relationship.databaseFakeDataRows)) {
             const { otherEntity } = relationship;
-            const otherCount = otherEntity.skipDbChangelog ? 0 : (otherEntity.databaseFakeDataCount ?? 0);
+            const otherCount = otherEntity.databaseFakeDataCount ?? 0;
             relationship.liquibaseFakeDataReferences = relationship.databaseFakeDataRows!.map(row =>
               row < otherCount ? otherEntity.liquibaseFakeData[row][otherEntity.primaryKey!.name] : undefined,
             );
           }
           for (const relationship of entity.relationships.filter(({ joinTable }) => joinTable?.joinColumns.length === 1)) {
             const { otherEntity, databaseFakeDataJoinRows, joinTable } = relationship;
-            if (!databaseFakeDataJoinRows || otherEntity.skipDbChangelog || joinTable!.inverseJoinColumns.length > 1) continue;
+            if (!databaseFakeDataJoinRows || !otherEntity.databaseFakeDataCount || joinTable!.inverseJoinColumns.length > 1) continue;
             relationship.liquibaseFakeDataJoinRows = databaseFakeDataJoinRows
               .map((otherRow, row): [number, number] => [row, otherRow])
-              .filter(([, otherRow]) => otherRow < (otherEntity.databaseFakeDataCount ?? 0))
+              .filter(([, otherRow]) => otherRow < otherEntity.databaseFakeDataCount!)
               .map(([row, otherRow]) => [
                 entity.liquibaseFakeData[row][entity.primaryKey!.name],
                 otherEntity.liquibaseFakeData[otherRow][otherEntity.primaryKey!.name],

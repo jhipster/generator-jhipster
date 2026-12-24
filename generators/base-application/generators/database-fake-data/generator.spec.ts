@@ -145,6 +145,80 @@ describe(`generator - ${generator}`, () => {
     }
   });
 
+  describe('with a required reference to an entity without rows', () => {
+    const reference = (relationshipName: string, otherEntityName: string, options = {}) => ({
+      relationshipName,
+      otherEntityName,
+      relationshipType: 'many-to-one',
+      relationshipSide: 'left',
+      relationshipValidateRules: 'required',
+      ...options,
+    });
+    const fields = [{ fieldName: 'name', fieldType: 'String' }];
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withSharedApplication({ initialUsers: [] } as any)
+        .withJHipsterConfig({}, [
+          { name: 'Part', changelogDate: '20200101000100', fields, relationships: [reference('member', 'member')] },
+          { name: 'Member', changelogDate: '20200101000200', fields, relationships: [reference('user', 'user')] },
+          {
+            name: 'Note',
+            changelogDate: '20200101000300',
+            fields,
+            relationships: [reference('member', 'member', { relationshipValidateRules: undefined })],
+          },
+          { name: 'Node', changelogDate: '20200101000400', fields, relationships: [reference('parent', 'node')] },
+        ] as any[]);
+    });
+
+    it('loads none, nor in the entities requiring it', () => {
+      expect(entity('Member').databaseFakeDataCount).toBe(0);
+      expect(entity('Part').databaseFakeDataCount).toBe(0);
+      expect(relationship('Part', 'member').databaseFakeDataRows).toEqual([]);
+    });
+
+    it('loads the rows of an optional reference, and of a reference to the entity itself', () => {
+      expect(entity('Note').databaseFakeDataCount).toBe(30);
+      expect(entity('Node').databaseFakeDataCount).toBe(30);
+    });
+  });
+
+  describe('with a chain of required references', () => {
+    const fields = [{ fieldName: 'name', fieldType: 'String' }];
+    const reference = (otherEntityName: string, relationshipType = 'many-to-one') => ({
+      relationshipName: otherEntityName,
+      otherEntityName,
+      relationshipType,
+      relationshipSide: 'left',
+      relationshipValidateRules: 'required',
+    });
+    const counts = async (attorney: Record<string, unknown> = {}, userRelationship = 'one-to-one', config = {}) => {
+      await helpers.runJHipster(generator).withJHipsterConfig(config, [
+        { name: 'Attorney', changelogDate: '20200101000100', fields, relationships: [reference('user', userRelationship)], ...attorney },
+        { name: 'Hearing', changelogDate: '20200101000200', fields, relationships: [reference('attorney')] },
+        { name: 'Minute', changelogDate: '20200101000300', fields, relationships: [reference('hearing')] },
+      ] as any[]);
+      return ['Attorney', 'Hearing', 'Minute'].map(name => entity(name).databaseFakeDataCount);
+    };
+
+    it('counts the rows of the built-in user, loaded without a changelog of its own', async () => {
+      expect(await counts()).toEqual([2, 30, 30]);
+      expect(await counts({}, 'many-to-one')).toEqual([30, 30, 30]);
+    });
+
+    it('counts none without the users of the application', async () => {
+      expect(await counts({}, 'one-to-one', { authenticationType: 'oauth2', syncUserWithIdp: true })).toEqual([0, 0, 0]);
+    });
+
+    for (const option of ['skipDbChangelog', 'skipFakeData']) {
+      it(`counts none of an entity with ${option}, nor of the ones requiring it`, async () => {
+        expect(await counts({ [option]: true, relationships: [] })).toEqual([0, 0, 0]);
+      });
+    }
+  });
+
   describe('with UUID ids', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ pkType: 'UUID' }, entities);
