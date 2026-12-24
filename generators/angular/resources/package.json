@@ -34,7 +34,7 @@
     "folder-hash": "6.0.0",
     "globals": "17.15.0",
     "jiti": "2.7.0",
-    "jsdom": "31.2.0",
+    "jsdom": "31.3.0",
     "postcss-rtlcss": "6.0.0",
     "rimraf": "6.1.6",
     "sonar-scanner": "3.1.0",
