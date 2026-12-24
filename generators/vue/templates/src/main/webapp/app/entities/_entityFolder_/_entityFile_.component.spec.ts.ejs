@@ -17,6 +17,9 @@
  limitations under the License.
 -%>
 <%_ const tsKeyId = primaryKey.tsSampleValues[0]; _%>
+<%_ const usesCurrentAccount = builtInUserManagement || (!readOnly && entityVueAuthorities);
+    const currentAccount = `{ ${[builtInUserManagement && "username: ref('admin')", !readOnly && entityVueAuthorities && 'hasAnyAuthority'].filter(Boolean).join(', ')} }`;
+_%>
 import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (builtInUserManagement) { _%>
 import { ref } from 'vue';
@@ -30,7 +33,7 @@ import axios from 'axios';
 import { createBootstrap } from 'bootstrap-vue-next';
 
 import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
-<%_ if (builtInUserManagement) { _%>
+<%_ if (usesCurrentAccount) { _%>
 import { currentAccountKey } from '@/config/injection-keys';
 <%_ } _%>
 <%_ if (!paginationNo) { _%>
@@ -65,12 +68,18 @@ describe('Component Tests', () => {
 
   describe('<%- entityAngularName %> Management Component', () => {
     let <%- entityInstance %>ServiceStub: Record<string, Mock>;
+<%_ if (!readOnly && entityVueAuthorities) { _%>
+    const hasAnyAuthority = vi.fn<(authorities: string | string[]) => boolean>();
+<%_ } _%>
     let mountOptions: NonNullable<MountingOptions<<%- entityAngularName %>ComponentType>['global']>;
 <%_ if (!paginationNo) { _%>
     let router: Router;
 <%_ } _%>
 
     beforeEach(async () => {
+<%_ if (!readOnly && entityVueAuthorities) { _%>
+      hasAnyAuthority.mockReturnValue(true);
+<%_ } _%>
 <%_ if (!paginationNo) { _%>
       router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] });
       await router.push('/');
@@ -114,8 +123,8 @@ describe('Component Tests', () => {
         provide: {
           [alertServiceKey as symbol]: alertService,
           [<%- entityInstance %>ServiceKey as symbol]: () => <%- entityInstance %>ServiceStub,
-<%_ if (builtInUserManagement) { _%>
-          [currentAccountKey as symbol]: { username: ref('admin') },
+<%_ if (usesCurrentAccount) { _%>
+          [currentAccountKey as symbol]: <%- currentAccount %>,
 <%_ } _%>
         },
       };
@@ -301,6 +310,25 @@ describe('Component Tests', () => {
         expect(<%- entityInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- builtInUserManagement ? "'other'" : tsKeyId %>);
 <%_ } _%>
       });
+<%_ if (!readOnly && entityVueAuthorities) { _%>
+
+      it('Should hide the buttons changing the entity from a user without its authorities', async () => {
+        // GIVEN
+        hasAnyAuthority.mockReturnValue(false);
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(hasAnyAuthority).toHaveBeenCalledWith([<%- entityVueAuthorities %>]);
+        expect(wrapper.find('[data-cy="entityDetailsButton"]').exists()).toBe(true);
+        for (const button of ['entityCreateButton', 'entityEditButton', 'entityDeleteButton']) {
+          expect(wrapper.find(`[data-cy="${button}"]`).exists()).toBe(false);
+        }
+      });
+<%_ } _%>
     });
 
 <%_ if (builtInUserManagement) { _%>
@@ -358,7 +386,7 @@ describe('Component Tests', () => {
         const get = vi.spyOn(axios, 'get').mockResolvedValue({ headers: {}, data: [] });
 
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>List, { global: { ...mountOptions, provide: {<%- builtInUserManagement ? " [currentAccountKey as symbol]: { username: ref('admin') } " : '' %>}, plugins: [...(mountOptions?.plugins ?? []), createBootstrap()] } });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: { ...mountOptions, provide: {<%- usesCurrentAccount ? ` [currentAccountKey as symbol]: ${currentAccount} ` : '' %>}, plugins: [...(mountOptions?.plugins ?? []), createBootstrap()] } });
         await flushPromises();
 
         // THEN

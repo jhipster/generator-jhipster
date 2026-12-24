@@ -1,3 +1,6 @@
+<%_ // The buttons changing the entity are for the users with one of its authorities, when it asks for some.
+    const hidesWriteButtons = !readOnly && entityVueAuthorities;
+_%>
 <template>
   <div>
     <h2 id="page-heading" data-cy="<%- entityNameCapitalized %>Heading">
@@ -7,7 +10,7 @@
           <font-awesome-icon icon="arrows-rotate" :spin="isFetching"></font-awesome-icon> <span>{{ t$('<%- i18nKeyPrefix %>.home.refreshListLabel') }}</span>
         </button>
 <%_ if (!readOnly) { _%>
-        <router-link :to="{name: '<%- entityAngularName %>Create'}" custom v-slot="{ navigate }">
+        <router-link<%- hidesWriteButtons ? ' v-if="canWrite"' : '' %> :to="{name: '<%- entityAngularName %>Create'}" custom v-slot="{ navigate }">
           <button @click="navigate" id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary">
             <font-awesome-icon icon="plus"></font-awesome-icon>
             <span>{{ t$('<%- i18nKeyPrefix %>.home.createLabel') }}</span>
@@ -149,9 +152,9 @@ _%>
               </router-link>
 <%_ if (!readOnly) { _%>
   <%_ if (authenticationTypeSession) { _%>
-              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
+              <router-link<%- hidesWriteButtons ? ' v-if="canWrite"' : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } else { _%>
-              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
+              <router-link<%- hidesWriteButtons ? ' v-if="canWrite"' : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
                 <button @click="navigate" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } _%>
                   <font-awesome-icon icon="pencil"></font-awesome-icon>
@@ -160,7 +163,7 @@ _%>
                 </button>
   <%_ } _%>
               </router-link>
-              <b-button @click="prepareRemove(<%- entityInstance %>)"
+              <b-button<%- hidesWriteButtons ? ' v-if="canWrite"' : '' %> @click="prepareRemove(<%- entityInstance %>)"
                   variant="danger"
                   size="sm"
   <%_ if (builtInUserManagement) { _%>
@@ -212,7 +215,7 @@ _%>
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue';
+import { <%- hidesWriteButtons ? 'computed, ' : '' %>inject } from 'vue';
 <%_ if (enableTranslation) { _%>
 import { useI18n } from 'vue-i18n';
 <%_ } _%>
@@ -220,7 +223,7 @@ import { useI18n } from 'vue-i18n';
 import { type AxiosError } from 'axios';
 
 import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
-<%_ const composables = [...anyFieldIsDuration || anyFieldIsTimeDerived ? ['useDateFormat'] : [], 'useEntityList', ...readOnly ? [] : ['useEntityRemove'], ...builtInUserManagement ? ['useCurrentAccount'] : []]; _%>
+<%_ const composables = [...anyFieldIsDuration || anyFieldIsTimeDerived ? ['useDateFormat'] : [], 'useEntityList', ...readOnly ? [] : ['useEntityRemove'], ...builtInUserManagement || hidesWriteButtons ? ['useCurrentAccount'] : []]; _%>
 import { <%- composables.join(', ') %> } from '@/composables';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import useDataUtils from '@/composables/data-utils';
@@ -244,8 +247,12 @@ const dataUtils = useDataUtils();
 <%_ } _%>
 const <%- entityInstance %>Service = inject(<%- entityInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
 const alertService = inject(alertServiceKey, () => useAlertService(), true);
-<%_ if (builtInUserManagement) { _%>
-const { username } = useCurrentAccount();
+<%_ if (builtInUserManagement || hidesWriteButtons) { _%>
+const { <%- [builtInUserManagement && 'username', hidesWriteButtons && 'hasAnyAuthority'].filter(Boolean).join(', ') %> } = useCurrentAccount();
+<%_ } _%>
+<%_ if (hidesWriteButtons) { _%>
+// The server refuses the changes of the other users.
+const canWrite = computed(() => hasAnyAuthority([<%- entityVueAuthorities %>]));
 <%_ } _%>
 
 <%_ const listProperties = [

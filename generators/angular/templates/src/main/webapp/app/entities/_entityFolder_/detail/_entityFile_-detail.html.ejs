@@ -16,6 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+<%_ // The buttons changing the entity are for the users with one of its authorities, when it asks for some.
+    const writeAuthority = entityAngularAuthorities ? ` *${jhiPrefix}HasAnyAuthority="[${entityAngularAuthorities}]"` : '';
+_%>
 <div class="d-flex justify-content-center">
   <div class="col-8">
   @if (<%- entityInstance %>(); as <%- entityInstance %>Ref) {
@@ -132,7 +135,7 @@
       </button>
 <%_ if (!readOnly && updatableEntity) { _%>
 
-      <button type="button"
+      <button<%- writeAuthority %> type="button"
           [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}Ref.${field.fieldName}`).join(', ') %>, 'edit']"
           class="btn btn-primary">
         <fa-icon icon="pencil" />&nbsp;<span>__jhiTranslateTag__('entity.action.edit')</span>
@@ -140,7 +143,7 @@
 
 <%_ } _%>
 <%_ if (!readOnly) { _%>
-      <button type="button"
+      <button<%- writeAuthority %> type="button"
           (click)="delete(<%- entityInstance %>Ref)"
           class="btn btn-danger"
   <%_ if (builtInUserManagement) { _%>

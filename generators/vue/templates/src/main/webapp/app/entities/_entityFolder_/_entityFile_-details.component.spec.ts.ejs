@@ -17,6 +17,9 @@
  limitations under the License.
 -%>
 <%_ const tsKeyId = primaryKey.tsSampleValues[0]; _%>
+<%_ const usesCurrentAccount = builtInUserManagement || (!readOnly && entityVueAuthorities);
+    const currentAccount = `{ ${[builtInUserManagement && "username: ref('admin')", !readOnly && entityVueAuthorities && 'hasAnyAuthority'].filter(Boolean).join(', ')} }`;
+_%>
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { <%- builtInUserManagement ? 'reactive, ref' : 'reactive' %> } from 'vue';
 import { type RouteLocation } from 'vue-router';
@@ -26,7 +29,7 @@ import axios, { CanceledError } from 'axios';
 import { createBootstrap } from 'bootstrap-vue-next';
 
 import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
-<%_ if (builtInUserManagement) { _%>
+<%_ if (usesCurrentAccount) { _%>
 import { currentAccountKey } from '@/config/injection-keys';
 <%_ } _%>
 import { bButtonStub, bModalStub, routerLinkStub, triggerAll } from '@/testing/stubs';
@@ -73,9 +76,15 @@ describe('Component Tests', () => {
 
   describe('<%- entityAngularName %> Management Detail Component', () => {
     let <%- entityInstance %>ServiceStub: Record<string, Mock>;
+<%_ if (!readOnly && entityVueAuthorities) { _%>
+    const hasAnyAuthority = vi.fn<(authorities: string | string[]) => boolean>();
+<%_ } _%>
     let mountOptions: NonNullable<MountingOptions<<%- entityAngularName %>DetailsComponentType>['global']>;
 
     beforeEach(() => {
+<%_ if (!readOnly && entityVueAuthorities) { _%>
+      hasAnyAuthority.mockReturnValue(true);
+<%_ } _%>
       route = {};
       <%- entityInstance %>ServiceStub = {
         find: vi.fn(),
@@ -103,8 +112,8 @@ describe('Component Tests', () => {
         provide: {
           [alertServiceKey as symbol]: alertService,
           [<%- entityInstance %>ServiceKey as symbol]: () => <%- entityInstance %>ServiceStub,
-<%_ if (builtInUserManagement) { _%>
-          [currentAccountKey as symbol]: { username: ref('admin') },
+<%_ if (usesCurrentAccount) { _%>
+          [currentAccountKey as symbol]: <%- currentAccount %>,
 <%_ } _%>
         },
       };
@@ -196,6 +205,29 @@ describe('Component Tests', () => {
         expect(<%- entityInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- tsKeyId %>);
 <%_ } _%>
       });
+<%_ if (!readOnly && entityVueAuthorities) { _%>
+
+      it('Should hide the buttons changing the entity from a user without its authorities', async () => {
+        // GIVEN
+        hasAnyAuthority.mockReturnValue(false);
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        route = {
+          params: {
+            <%- entityInstance %>Id: '' + <%- tsKeyId %>,
+          },
+        };
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>Details, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(hasAnyAuthority).toHaveBeenCalledWith([<%- entityVueAuthorities %>]);
+        expect(wrapper.find('[data-cy="entityDetailsBackButton"]').exists()).toBe(true);
+        expect(wrapper.find('[data-cy="entityDeleteButton"]').exists()).toBe(false);
+        expect(wrapper.find('.btn-primary').exists()).toBe(false);
+      });
+<%_ } _%>
     });
 
     describe('Route changes', () => {
@@ -292,7 +324,7 @@ describe('Component Tests', () => {
         };
 
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>Details, { global: { ...mountOptions, provide: {<%- builtInUserManagement ? " [currentAccountKey as symbol]: { username: ref('admin') } " : '' %>}, plugins: [createBootstrap()] } });
+        const wrapper = shallowMount(<%- entityAngularName %>Details, { global: { ...mountOptions, provide: {<%- usesCurrentAccount ? ` [currentAccountKey as symbol]: ${currentAccount} ` : '' %>}, plugins: [createBootstrap()] } });
         await flushPromises();
 
         // THEN

@@ -16,6 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+<%_ // The buttons changing the entity are for the users with one of its authorities, when it asks for some.
+    const writeAuthority = entityAngularAuthorities ? ` *${jhiPrefix}HasAnyAuthority="[${entityAngularAuthorities}]"` : '';
+_%>
 <div>
     <h2 id="page-heading" data-cy="<%- entityNameCapitalized %>Heading">
         <span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.title')</span>
@@ -27,7 +30,7 @@
             </button>
 <%_ if (!readOnly) { _%>
 
-            <button id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary" [routerLink]="['/<%- entityPage %>/new']">
+            <button<%- writeAuthority %> id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary" [routerLink]="['/<%- entityPage %>/new']">
                 <fa-icon icon="plus" />
                 <span <%- searchEngineAny ? 'class="hidden-sm-down" ' : '' %>>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.createLabel')</span>
             </button>
@@ -214,7 +217,7 @@
                             </a>
 <%_ if (!readOnly && updatableEntity) { _%>
 
-                            <a [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>, 'edit']"
+                            <a<%- writeAuthority %> [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>, 'edit']"
                                class="btn btn-primary btn-sm" data-cy="entityEditButton">
                                 <fa-icon icon="pencil" />
                                 <span class="d-none d-md-inline">__jhiTranslateTag__('entity.action.edit')</span>
@@ -222,7 +225,7 @@
 <%_ } _%>
 <%_ if (!readOnly) { _%>
 
-                            <button type="button" (click)="delete(<%- entityInstance %>)"
+                            <button<%- writeAuthority %> type="button" (click)="delete(<%- entityInstance %>)"
                                     class="btn btn-danger btn-sm"
   <%_ if (builtInUserManagement) { _%>
                                     [disabled]="!currentAccount() || currentAccount()?.login === <%- entityInstance %>.login"

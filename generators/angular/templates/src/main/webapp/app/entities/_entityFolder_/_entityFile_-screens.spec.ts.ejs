@@ -59,7 +59,7 @@ import relativeTime from 'dayjs/esm/plugin/relativeTime';
 <%_ } _%>
 import { of } from 'rxjs';
 
-<%_ if (builtInUserManagement) { _%>
+<%_ if (builtInUserManagement || (!readOnly && entityAngularAuthorities)) { _%>
 import { Account } from 'app/core/auth/account.model';
 import { AccountService } from 'app/core/auth/account.service';
 
@@ -259,8 +259,8 @@ describe('<%- entityAngularName %> screens', () => {
 
 <%_ } _%>
     it('should accept the actions of the rows', async () => {
-<%_ if (builtInUserManagement) { _%>
-      TestBed.inject(AccountService).authenticate({ login: 'other' } as Account);
+<%_ if (builtInUserManagement || (!readOnly && entityAngularAuthorities)) { _%>
+      TestBed.inject(AccountService).authenticate({ <%- [builtInUserManagement && "login: 'other'", !readOnly && entityAngularAuthorities && `authorities: [${entityAngularAuthorities}]`].filter(Boolean).join(', ') %> } as Account);
 <%_ } _%>
       const fixture = await render([sample<%- builtInUserManagement ? ', { ...sample, activated: false }' : '' %>]);
 
@@ -268,6 +268,23 @@ describe('<%- entityAngularName %> screens', () => {
 
       expect(fixture.nativeElement.querySelector('h2')).not.toBeNull();
     });
+<%_ if (!readOnly && entityAngularAuthorities) { _%>
+
+    it('should show the buttons changing the entity to the users with its authorities only', async () => {
+      const fixture = await render([sample]);
+      const buttons = (): number =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll('[data-cy="entityCreateButton"], [data-cy="entityEditButton"], [data-cy="entityDeleteButton"]').length;
+
+      TestBed.inject(AccountService).authenticate({ authorities: ['ROLE_OTHER'] } as Account);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-cy="entityDetailsButton"]')).not.toBeNull();
+      expect(buttons()).toBe(0);
+
+      TestBed.inject(AccountService).authenticate({ authorities: [<%- entityAngularAuthorities %>] } as Account);
+      await fixture.whenStable();
+      expect(buttons()).toBe(<%- updatableEntity ? 3 : 2 %>);
+    });
+<%_ } _%>
   });
 
   describe('detail', () => {
@@ -297,8 +314,8 @@ describe('<%- entityAngularName %> screens', () => {
     });
 
     it('should accept the actions', async () => {
-<%_ if (builtInUserManagement) { _%>
-      TestBed.inject(AccountService).authenticate({ login: 'other' } as Account);
+<%_ if (builtInUserManagement || (!readOnly && entityAngularAuthorities)) { _%>
+      TestBed.inject(AccountService).authenticate({ <%- [builtInUserManagement && "login: 'other'", !readOnly && entityAngularAuthorities && `authorities: [${entityAngularAuthorities}]`].filter(Boolean).join(', ') %> } as Account);
 <%_ } _%>
       const fixture = await render(sample);
 
@@ -306,6 +323,21 @@ describe('<%- entityAngularName %> screens', () => {
 
       expect(fixture.nativeElement.querySelector('dd')).not.toBeNull();
     });
+<%_ if (!readOnly && entityAngularAuthorities) { _%>
+
+    it('should show the buttons changing the entity to the users with its authorities only', async () => {
+      const fixture = await render(sample);
+
+      TestBed.inject(AccountService).authenticate({ authorities: ['ROLE_OTHER'] } as Account);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-cy="entityDetailsBackButton"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.btn-primary, [data-cy="entityDeleteButton"]')).toBeNull();
+
+      TestBed.inject(AccountService).authenticate({ authorities: [<%- entityAngularAuthorities %>] } as Account);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-cy="entityDeleteButton"]')).not.toBeNull();
+    });
+<%_ } _%>
   });
 <%_ if (!readOnly) { _%>
 

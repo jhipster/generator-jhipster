@@ -49,6 +49,9 @@ import { AccountService } from 'app/core/auth';
 import { DataUtils } from 'app/core/util';
 <%_ } _%>
 import { Alert, AlertError } from 'app/shared/alert';
+<%_ if (!readOnly && entityAngularAuthorities) { _%>
+import { HasAnyAuthorityDirective } from 'app/shared/auth';
+<%_ } _%>
 import { DurationPipe, FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 <%_ if (anyFieldIsBlobDerived) { _%>
 import { type BlobType } from 'app/shared/jhipster/data-utils';
@@ -66,6 +69,9 @@ import { <%- entityAngularName %>DeleteDialog } from '../delete/<%- entityFileNa
     templateUrl: './<%- entityFileName %>-detail.html',
     imports: [
       FontAwesomeModule,
+<%_ if (!readOnly && entityAngularAuthorities) { _%>
+      HasAnyAuthorityDirective,
+<%_ } _%>
 <%_ if (anyFieldHasDocumentation) { _%>
       NgbTooltip,
 <%_ } _%>
