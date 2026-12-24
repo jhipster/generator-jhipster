@@ -46,6 +46,7 @@ import io.r2dbc.spi.R2dbcException;
 import org.springframework.stereotype.Component;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
+import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.PropertyValueException;
 import org.hibernate.TransientObjectException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
@@ -588,8 +589,8 @@ _%>
         for (Throwable cause = err; cause != null; cause = cause.getCause()) {
             if (cause instanceof TransientObjectException) return true;
         }
-        // A reference to an unknown entity may fail when the referenced entity is loaded.
-        if (err instanceof ObjectRetrievalFailureException) return true;
+        // A reference to an unknown entity may fail when the referenced entity is loaded, by the repository or after it.
+        if (err instanceof ObjectRetrievalFailureException || err instanceof EntityNotFoundException) return true;
   <%_ } _%>
   <%_ if (databaseTypeSql && reactive) { _%>
         // A data exception (class 22 of the SQL states), like a value too long, has no exception of its own.
