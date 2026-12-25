@@ -78,6 +78,25 @@ export const withoutDefaultIdPattern = (field: BaseApplicationField): Partial<Ba
   };
 };
 
+/** The validations of a field without the required one, for a field filled after the validation. */
+export const withoutRequired = (field: Pick<BaseApplicationField, 'fieldValidateRules'>): Partial<BaseApplicationField> => {
+  const fieldValidateRules = field.fieldValidateRules?.filter(rule => rule !== REQUIRED);
+  return {
+    fieldValidateRules,
+    fieldValidationRequired: false,
+    fieldValidate: Boolean(fieldValidateRules?.some(rule => rule !== UNIQUE)),
+  };
+};
+
+/** The validations of a field with the required one. */
+export const withRequired = ({
+  fieldValidateRules = [],
+}: Pick<BaseApplicationField, 'fieldValidateRules'>): Partial<BaseApplicationField> => ({
+  fieldValidateRules: fieldValidateRules.includes(REQUIRED) ? fieldValidateRules : [REQUIRED, ...fieldValidateRules],
+  fieldValidationRequired: true,
+  fieldValidate: true,
+});
+
 const FAKE_TEMPLATE_BY_COLUMN_NAME = new Map([
   ['first_name', 'person.firstName'],
   ['last_name', 'person.lastName'],
