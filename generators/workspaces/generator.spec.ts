@@ -24,7 +24,7 @@ import { CONTEXT_DATA_APPLICATION_KEY } from '../base-simple-application/support
 import Generator from './generator.ts';
 
 import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
-import { defaultHelpers as helpers, result } from '#testing';
+import { createBlueprintFiles, defaultHelpers as helpers, result } from '#testing';
 
 const generator = basename(import.meta.dirname);
 
@@ -112,6 +112,66 @@ describe(`generator - ${generator}`, () => {
         });
         result.assertNoFileContent('package.json', /--workspace mobile/);
       });
+    });
+  });
+
+  describe('with an application whose backend is the one of a blueprint', () => {
+    const blueprint = 'generator-jhipster-backend';
+    let applications: Record<string, any>;
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withFiles(
+          createBlueprintFiles(blueprint, {
+            generator: 'common/generators/bootstrap',
+            generatorContent: `export const createGenerator = async env => {
+  const BaseGenerator = await env.requireGenerator('jhipster:base-application');
+  return class extends BaseGenerator {
+    sbsBlueprint = true;
+    get [BaseGenerator.LOADING]() {
+      return {
+        backendType({ applicationDefaults }) {
+          applicationDefaults({ backendType: 'NodeJS', backendTypeJavaAny: false });
+        },
+      };
+    }
+  };
+};
+`,
+          }),
+        )
+        // Installed on the disk, where the blueprints are looked up.
+        .commitFiles()
+        .withOptions({ workspaces: true, monorepository: true, workspacesFolders: ['backend', 'mobile', 'gateway'] })
+        .withJHipsterConfig({ baseName: 'workspaces' })
+        // A database Spring Boot does not support.
+        .withWorkspaceApplicationAtFolder('backend', {
+          baseName: 'backend',
+          applicationType: 'monolith',
+          prodDatabaseType: 'postgresql',
+          devDatabaseType: 'sqlite',
+          blueprints: [{ name: blueprint }],
+        })
+        .withWorkspaceApplicationAtFolder('mobile', { baseName: 'mobile', applicationType: 'expo' })
+        .withWorkspaceApplicationAtFolder('gateway', { baseName: 'gateway', applicationType: 'gateway' })
+        .withFiles({ 'mobile/package.json': { name: 'mobile' } });
+      applications = Object.fromEntries(
+        ['backend', 'gateway'].map(folder => [
+          folder,
+          result.env.getContextMap(join(result.cwd, folder)).get(CONTEXT_DATA_APPLICATION_KEY),
+        ]),
+      );
+    });
+
+    it('prepares each application with its own blueprints', () => {
+      expect(applications.backend).toMatchObject({ backendType: 'NodeJS', backendTypeSpringBoot: false, backendTypeJavaAny: false });
+      expect(applications.gateway).toMatchObject({ backendType: 'Java', backendTypeSpringBoot: true });
+    });
+
+    it('does not prepare the backend of the blueprint as a Spring Boot one', () => {
+      expect(applications.backend.dockerApplicationEnvironment).not.toHaveProperty('SPRING_PROFILES_ACTIVE');
+      expect(applications.gateway.dockerApplicationEnvironment).toHaveProperty('SPRING_PROFILES_ACTIVE');
     });
   });
 
