@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import type { Entity as BaseApplicationEntity } from '../../entity.ts';
 import type { ApplicationObjectConfig } from '../../objects.ts';
 
 /** What a changelog does to its entity: creates it, changes it or removes it. */
@@ -56,4 +57,25 @@ export type EntityChangelogObject = ApplicationObjectConfig & {
   renamedFields?: Record<string, string>;
   /** Written by hand, never by the generator: the relationships the changelog renames, from their former name to their new one. */
   renamedRelationships?: Record<string, string>;
+};
+
+/** What a changelog changes in the entity it updates, the fields and the relationships themselves (see getEntityChangelogChanges). */
+export type EntityChangelogChanges<E extends BaseApplicationEntity = BaseApplicationEntity> = {
+  /** The entity before the changelog, with its primary key and the other entity of its relationships. */
+  previousEntity: E;
+  addedFields: E['fields'];
+  removedFields: E['fields'];
+  /** The fields whose default value changed, with their new one: the ones that have one. */
+  addedDefaultValueFields: E['fields'];
+  /** The fields whose default value changed, with their former one: the ones that had one. */
+  removedDefaultValueFields: E['fields'];
+  /** The added relationships and the recreated ones, as they are now. */
+  addedRelationships: E['relationships'];
+  /** The removed relationships and the recreated ones, as they were. */
+  removedRelationships: E['relationships'];
+  /**
+   * The relationships neither added, removed nor recreated, as they are now and as they were: any other property recorded can
+   * have changed, columnRequired as well as onDelete and onUpdate.
+   */
+  optionsChangedRelationships: { relationship: E['relationships'][number]; previousRelationship: E['relationships'][number] }[];
 };
