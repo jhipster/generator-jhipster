@@ -109,6 +109,10 @@ public class RegistrationService {
 <%_ } _%>
     public <%- reactive ? 'Mono' : 'Optional' %><<%- user.persistClass %>> activateRegistration(String key) {
         LOG.debug("Activating user for activation key {}", key);
+        if (key == null || key.isBlank()) {
+            // The key is required.
+            return <%- reactive ? 'Mono' : 'Optional' %>.empty();
+        }
         return userRepository
             .findOneByActivationKey(key)
             .<%- reactive ? 'flatMap' : 'map' %>(user -> {

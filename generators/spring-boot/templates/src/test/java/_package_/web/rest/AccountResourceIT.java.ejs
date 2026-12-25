@@ -48,6 +48,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 <%_ if (reactive) { _%>
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
@@ -1283,6 +1285,33 @@ class AccountResourceIT {
         assertThat(passwordEncoder.matches(keyAndPassword.getNewPassword(), updatedUser.getPassword())).isFalse();
 
         userService.deleteUser("finish-password-reset-too-long-in-bytes")<%- reactorBlock %>;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\"newPassword\":\"new password\"}",
+        "{\"newPassword\":\"new password\",\"key\":null}",
+        "{\"newPassword\":\"new password\",\"key\":\"\"}",
+        "{\"newPassword\":\"new password\",\"key\":\" \"}",
+    })
+    void testFinishPasswordResetRequiresTheKey(String body)<%- reactive ? '' : ' throws Exception' %> {
+<%_ if (reactive) { _%>
+        accountWebTestClient
+            .post()
+            .uri("/api/account/reset-password/finish")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(body)
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+<%_ } else { _%>
+        restAccountMockMvc.perform(
+            post("/api/account/reset-password/finish")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)<% if (serverUsesCsrf) { %>
+                .with(csrf())<% } %>)
+            .andExpect(status().isBadRequest());
+<%_ } _%>
     }
 
     @Test
