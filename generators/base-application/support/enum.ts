@@ -91,6 +91,8 @@ const extractEnumInstance = (field: Pick<BaseApplicationField, 'fieldType'>): st
   return lowerFirst(fieldType);
 };
 
+export { splitEnumValues };
+
 const extractEnumEntries = (field: Pick<BaseApplicationField, 'fieldValues'>): string[] => splitEnumValues(field.fieldValues!);
 
 /**

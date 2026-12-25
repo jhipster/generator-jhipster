@@ -285,6 +285,16 @@ title: "C:\\l'\"été",`,
         });
       });
 
+      describe('an enum with the characters of the html and of the expressions in its texts', () => {
+        it('should write them by their codes', () => {
+          const getTexts = (() => ({ A: '{1} & <b>"x"</b>', B: 'plain' })) as unknown as GetWebappTranslationCallback;
+          const replaceTranslations = createTranslationReplacer(getTexts, { jhiPrefix: 'jhi', enableTranslation: false });
+          expect(replaceTranslations(`<b>__jhiTranslatePipeEnum__('app.Size', { "value": "size" })</b>`, '.html')).toBe(
+            String.raw`<b>{{ {"A":"\u007b1\u007d \u0026 \u003cb\u003e\"x\"\u003c/b\u003e","B":"plain"}[size] }}</b>`,
+          );
+        });
+      });
+
       describe('.module.ts files', () => {
         const extension = '.module.ts';
 
