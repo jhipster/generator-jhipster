@@ -40,7 +40,7 @@ FROM memcached:1.6.47-alpine
 
 FROM redis:8.12.2
 
-FROM apache/kafka-native:4.3.1
+FROM apache/kafka-native:4.4.0
 LABEL ALIAS=kafka
 
 FROM apachepulsar/pulsar:5.0.1
