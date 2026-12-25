@@ -28,6 +28,7 @@ import <%- packageName %>.repository.AuthorityRepository;
 <%_ } _%>
 import <%- packageName %>.repository.UserRepository;
 import <%- packageName %>.security.AuthoritiesConstants;
+import <%- packageName %>.service.RegistrationService;
 import <%- packageName %>.service.UserService;
 import <%- packageName %>.service.dto.<%- user.adminUserDto %>;
 import <%- packageName %>.web.rest.vm.ManagedUserVM;
@@ -38,7 +39,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 <%_ if (reactive) { _%>
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
@@ -97,6 +101,9 @@ class RegistrationResourceIT {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private RegistrationService registrationService;
 
     @Autowired
 <%_ if (reactive) { _%>
@@ -637,6 +644,97 @@ class RegistrationResourceIT {
         assertThat(user.isActivated()).isTrue();
 
         userService.deleteUser("activate-account")<%- reactorBlock %>;
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "deactivated-user,another@example.com", "another-login,deactivated-user@example.com" })
+<%_ if (databaseTypeSql && !reactive) { _%>
+    @Transactional
+<%_ } _%>
+    void testRegisterWithTheLoginOrTheEmailOfADeactivatedUser(String login, String email)<%- reactive ? '' : ' throws Exception' %> {
+        <%- user.persistClass %> user = saveNotActivatedUser("deactivated-user", null);
+
+        ManagedUserVM validUser = new ManagedUserVM();
+        validUser.setLogin(login);
+        validUser.setPassword("password");
+        validUser.setEmail(email);
+        validUser.setLangKey(Constants.DEFAULT_LANGUAGE);
+
+<%_ if (reactive) { _%>
+        accountWebTestClient
+            .post()
+            .uri("/api/register")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(validUser))
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+<%_ } else { _%>
+        restAccountMockMvc.perform(
+            post("/api/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(om.writeValueAsBytes(validUser))<% if (serverUsesCsrf) { %>
+                .with(csrf())<% } %>)
+            .andExpect(status().is4xxClientError());
+<%_ } _%>
+
+        <%- user.persistClass %> storedUser = userRepository.findOneByLogin("deactivated-user")<%- reactiveBlockOrElseNull %>;
+        assertThat(storedUser).isNotNull();
+        assertThat(storedUser.getId()).isEqualTo(user.getId());
+
+        userService.deleteUser("deactivated-user")<%- reactorBlock %>;
+    }
+
+    @Test
+<%_ if (databaseTypeSql && !reactive) { _%>
+    @Transactional
+<%_ } _%>
+    void testActivationByAnAdministratorEndsTheRegistration() {
+        <%- user.persistClass %> user = saveNotActivatedUser("activated-by-admin", "registration key");
+        <%- user.adminUserDto %> userDTO = new <%- user.adminUserDto %>(user);
+
+        userDTO.setActivated(true);
+        userService.updateUser(userDTO)<%- reactorBlock %>;
+        userDTO.setActivated(false);
+        userService.updateUser(userDTO)<%- reactorBlock %>;
+
+        assertThat(registrationService.activateRegistration("registration key")<%- reactive ? '.blockOptional()' : '' %>).isEmpty();
+        assertThat(userRepository.findOneByLogin("activated-by-admin")<%- reactiveBlockOrElseNull %>.isActivated()).isFalse();
+
+        userService.deleteUser("activated-by-admin")<%- reactorBlock %>;
+    }
+
+    private <%- user.persistClass %> saveNotActivatedUser(String login, String activationKey) {
+        <%- user.persistClass %> user = new <%- user.persistClass %>();
+<%_ if (databaseTypeCassandra) { _%>
+        user.setId(UUID.randomUUID().toString());
+<%_ } _%>
+        user.setLogin(login);
+        user.setEmail(login + "@example.com");
+        user.setPassword(RandomStringUtils.insecure().nextAlphanumeric(60));
+        user.setActivated(false);
+        user.setActivationKey(activationKey);
+<%_ if (databaseTypeSql && reactive) { _%>
+        user.setCreatedBy(Constants.SYSTEM);
+<%_ } _%>
+        return userRepository.save<%- databaseTypeSql && !reactive ? 'AndFlush' : '' %>(user)<%- reactive ? '.block()' : '' %>;
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = " ")
+<%_ if (databaseTypeSql && !reactive) { _%>
+    @Transactional
+<%_ } _%>
+    void testActivationRequiresTheKey(String activationKey) {
+        <%- user.persistClass %> user = saveNotActivatedUser("activate-without-key", null);
+
+        assertThat(registrationService.activateRegistration(activationKey)<%- reactive ? '.blockOptional()' : '' %>).isEmpty();
+
+        user = userRepository.findOneByLogin(user.getLogin())<%- reactiveBlockOrElseNull %>;
+        assertThat(user.isActivated()).isFalse();
+
+        userService.deleteUser("activate-without-key")<%- reactorBlock %>;
     }
 
     @Test

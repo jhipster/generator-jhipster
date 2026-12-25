@@ -372,6 +372,10 @@ public class UserService {
     <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
                 user.setImageUrl(userDTO.getImageUrl());
     <%_ } _%>
+                if (user.isActivated() || userDTO.isActivated()) {
+                    // The registration is over: its key does not activate the account later.
+                    user.setActivationKey(null);
+                }
                 user.setActivated(userDTO.isActivated());
     <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
                 if (!userDTO.isActivated()) {
