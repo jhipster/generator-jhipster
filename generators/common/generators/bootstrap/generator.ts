@@ -30,6 +30,7 @@ import {
   getInitialUsersCredentials,
   resolveInitialUsers,
 } from '../../support/initial-users.ts';
+import { checkRestHiddenFields } from '../../support/rest-hidden.ts';
 import type {
   Application as CommonApplication,
   Config as CommonConfig,
@@ -178,11 +179,14 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
       checkEntitiesApiConflicts({ application, entities }) {
         checkEntitiesApiConflicts(entities, application);
       },
+      checkRestHiddenFields({ entities }) {
+        checkRestHiddenFields(entities);
+      },
       postPreparingEntities({ entities }) {
         for (const entity of entities) {
           mutateDefaults(entity, {
             restProperties: () => [
-              ...entity.fields,
+              ...entity.fields.filter(field => !field.restHidden),
               ...entity.relationships.filter(
                 relationship =>
                   relationship.persistableRelationship || relationship.relationshipEagerLoad || relationship.otherEntity.embedded,

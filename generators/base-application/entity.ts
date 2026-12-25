@@ -48,6 +48,7 @@ type Property = {
   propertyNameCapitalized?: string;
   propertyApiDescription?: string;
 
+  /** Left out of the API of the clients: a client has the property neither in its model nor in its screens. */
   skipClient?: boolean;
   skipServer?: boolean;
 };
@@ -99,6 +100,11 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     id?: boolean;
     autoGenerate?: boolean;
     readonly?: boolean;
+    /**
+     * The REST API does not have the field (the `@RestHidden` annotation of the JDL): it gives it in no response, ignores a value sent,
+     * and neither filters nor sorts by it. Only the code of the application writes it. The clients do not have it either.
+     */
+    restHidden?: boolean;
     /** The max length of the field is the default one: the field declares none. */
     defaultMaxlength?: boolean;
     /** The field holds a list of values (rendered as a multiple select / badges on clients). */

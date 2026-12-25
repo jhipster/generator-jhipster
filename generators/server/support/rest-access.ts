@@ -30,19 +30,22 @@ const isDeclaredReadOnly = (entity: ServerEntity, field: ServerField): boolean =
 
 /** Whether the REST API reads the field without writing it, see `restAccessReadOnly` of the field. */
 export const isRestAccessReadOnly = (entity: ServerEntity, field: ServerField): boolean =>
-  isDeclaredReadOnly(entity, field) && !field.autoGenerate && !field.transient;
+  isDeclaredReadOnly(entity, field) && !field.autoGenerate && !field.transient && !field.restHidden;
 
 /**
- * Refuses a required readonly field: the create leaves it empty, as the REST API ignores its value, and the form can't fill a
- * transient one. For a backend whose REST API ignores the readonly fields, called once the server prepared the entity.
+ * Refuses a required readonly or `@RestHidden` field: the create leaves it empty, as the REST API ignores its value, and the form
+ * can't fill a transient one. For a backend whose REST API ignores those fields and whose create does not fill the default values,
+ * called once the server prepared the entity.
  */
 export const checkRequiredReadOnlyFields = (entity: ServerEntity & { entityRestLayer?: boolean }): void => {
   // A read only or an embedded entity, and one without a REST layer, have no create.
   if (entity.entityRestLayer === false || entity.readOnly || entity.embedded) return;
   for (const field of entity.fields) {
-    const leftEmpty = field.restAccessReadOnly || (isDeclaredReadOnly(entity, field) && field.transient);
+    const leftEmpty = field.restHidden || field.restAccessReadOnly || (isDeclaredReadOnly(entity, field) && field.transient);
     if (leftEmpty && field.fieldValidateRules?.includes(REQUIRED)) {
-      throw new Error(`The create can't fill the readonly field ${field.fieldName} of ${entity.name}, so it can't be required`);
+      throw new Error(
+        `The create can't fill the ${field.restHidden ? '@RestHidden' : 'readonly'} field ${field.fieldName} of ${entity.name}, so it can't be required`,
+      );
     }
   }
 };

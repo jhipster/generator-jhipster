@@ -405,7 +405,8 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       prepareServerErrors({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            angularShowsServerError: ({ clientHidden, readonly, id, autoGenerate }) => !clientHidden && !readonly && !(id && autoGenerate),
+            angularShowsServerError: ({ clientHidden, skipClient, readonly, id, autoGenerate }) =>
+              !clientHidden && !skipClient && !readonly && !(id && autoGenerate),
           });
         }
         for (const relationship of entity.relationships) {

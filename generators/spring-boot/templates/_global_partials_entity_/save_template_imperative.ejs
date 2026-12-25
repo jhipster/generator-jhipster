@@ -19,6 +19,16 @@
 <%_ if (dtoMapstruct) { _%>
         <%- persistClass %> <%- persistInstance %> = <%- entityInstance %>Mapper.toEntity(<%- restInstance %>);
 <%_ } _%>
+<%_ const keptFields = dtoMapstruct && !saveNewEntityOperation ? fields.filter(field => field.restHidden && !field.transient) : []; _%>
+<%_ if (keptFields.length > 0) { _%>
+        // The DTO does not have the fields the REST API does not give, their stored values are kept
+        <%- persistClass %> persisted<%- persistClass %> = <%- entityInstance %>Repository.findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>()).orElse(null);
+        if (persisted<%- persistClass %> != null) {
+  <%_ for (const field of keptFields) { _%>
+            <%- persistInstance %>.<%- field.propertyConsumerName %>(persisted<%- persistClass %>.<%- field.propertySupplierName %>());
+  <%_ } _%>
+        }
+<%_ } _%>
 <%_ if (!saveNewEntityOperation && requiresPersistableImplementation) { _%>
         <%- persistInstance %>.setIsPersisted();
 <%_ } _%>

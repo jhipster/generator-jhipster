@@ -287,6 +287,75 @@ describe(`generator - ${generator}`, () => {
     }
   });
 
+  describe('with @RestHidden fields', () => {
+    const runWithRestHidden = (
+      field: Record<string, unknown> = {},
+      entity: Record<string, unknown> = {},
+      config: Record<string, unknown> = {},
+    ) =>
+      helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, ...config }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          ...entity,
+          fields: [
+            { fieldName: 'title', fieldType: 'String' },
+            { fieldName: 'secret', fieldType: 'String', ...field, options: { restHidden: true, readonly: true } },
+            { fieldName: 'cover', fieldType: 'ImageBlob', options: { restHidden: true } },
+          ],
+        } as any,
+      ]);
+
+    it('should neither filter, sort, write nor give them in the DTO', async () => {
+      await runWithRestHidden(
+        { fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 10 },
+        { dto: 'mapstruct', service: 'serviceClass', jpaMetamodelFiltering: true },
+      );
+      const book = runResult.entities!.Book as any;
+      const hiddenFields = book.fields.filter((field: any) => ['secret', 'cover', 'coverContentType'].includes(field.fieldName));
+      expect(
+        hiddenFields.map(({ filterableField, notSortable, restAccessReadOnly, sbTestRejectedLength }: any) => ({
+          filterableField,
+          notSortable,
+          restAccessReadOnly,
+          sbTestRejectedLength,
+        })),
+      ).toEqual(
+        Array.from({ length: 3 }, () => ({
+          filterableField: false,
+          notSortable: true,
+          restAccessReadOnly: false,
+          sbTestRejectedLength: undefined,
+        })),
+      );
+      expect(book.restProperties.map(({ propertyName }: any) => propertyName)).toEqual(['id', 'title']);
+      expect(book.entityJavaFilterableProperties.map(({ propertyName }: any) => propertyName)).toEqual(['id', 'title']);
+    });
+
+    it('should reject a required one, which the create leaves empty', async () => {
+      await expect(runWithRestHidden({ fieldValidateRules: ['required'] })).rejects.toThrow(
+        "The create can't fill the @RestHidden field secret of Book, so it can't be required",
+      );
+    });
+
+    it('should accept a required one in a read only entity, which has no create', async () => {
+      await runWithRestHidden({ fieldValidateRules: ['required'] }, { readOnly: true });
+      expect(runResult.entities!.Book.fields!.find(field => field.fieldName === 'secret')).toMatchObject({ restHidden: true });
+    });
+
+    it('should reject one of an embedded entity, whose value an update would erase', async () => {
+      await expect(runWithRestHidden({}, { embedded: true }, { databaseType: 'mongodb' })).rejects.toThrow(
+        "The field secret of the embedded entity Book can't be @RestHidden",
+      );
+    });
+
+    it('should reject one of an entity searched by Couchbase', async () => {
+      await expect(
+        runWithRestHidden({}, { searchEngine: 'couchbase' }, { databaseType: 'couchbase', searchEngine: 'couchbase' }),
+      ).rejects.toThrow("The field secret of Book can't be @RestHidden: the search of Couchbase finds the entity by its value");
+    });
+  });
+
   describe('with a field of a pattern of two values', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [

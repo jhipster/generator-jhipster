@@ -20,6 +20,9 @@ package <%- entityAbsolutePackage %>.web.rest;
 
 <%_ const viaService = !serviceNo;
     const restAccessReadOnlyFields = fields.filter(field => field.restAccessReadOnly);
+    // The body has no value of a @RestHidden field, the update keeps the stored one. With a DTO, once it is mapped to the entity.
+    const restHiddenFields = fields.filter(field => field.restHidden && !field.transient);
+    const restAccessKeptFields = [...restAccessReadOnlyFields, ...dtoMapstruct ? [] : restHiddenFields];
     // The validation of the body refuses an invalid value of these fields, which the create and the update then ignore.
     const validatedReadOnlyFields = readOnly ? [] : restAccessReadOnlyFields.filter(field => field.fieldValidate);
     const injectVariables = [];
@@ -36,7 +39,7 @@ _%>
 <%_ for (const { classPath } of injectVariables) { _%>
 import <%- classPath %>;
 <%_ } _%>
-<%_ if (!dtoMapstruct || serviceNo || !paginationNo || (!reactive && !readOnly && updatableEntity && restAccessReadOnlyFields.length > 0)) { _%>
+<%_ if (!dtoMapstruct || serviceNo || !paginationNo || (!reactive && !readOnly && updatableEntity && restAccessKeptFields.length > 0)) { _%>
 import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
 <%_ } _%>
 <%_ if (!paginationNo && entityAbsolutePackage !== packageName) { _%>
@@ -344,13 +347,13 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
         LOG.debug("REST request to update <%- entityClass %> : {}, {}", <%- primaryKey.name %>, <%- instanceName %>);
 <%- include('../../_partials_entity_/validate_id_template') -%>
 
-  <%_ if (reactive && restAccessReadOnlyFields.length > 0) { _%>
+  <%_ if (reactive && restAccessKeptFields.length > 0) { _%>
         return <%- entityInstance %>Repository
             .findById(<%- primaryKey.name %>)
             .switchIfEmpty(Mono.error(NotFoundAlertException.idnotfound(ENTITY_NAME)))
             .flatMap(stored<%- persistClass %> -> {
-                // The REST API keeps the stored values of the readonly fields
-    <%_ for (const field of restAccessReadOnlyFields) { _%>
+                // The REST API keeps the stored values of the fields it does not write
+    <%_ for (const field of restAccessKeptFields) { _%>
                 <%- instanceName %>.<%- field.propertyConsumerName %>(stored<%- persistClass %>.<%- field.propertySupplierName %>());
     <%_ } _%>
   <%_ } else if (reactive) { _%>
@@ -360,10 +363,10 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
                 if (!exists) {
                     return Mono.error(NotFoundAlertException.idnotfound(ENTITY_NAME));
                 }
-  <%_ } else if (restAccessReadOnlyFields.length > 0) { _%>
+  <%_ } else if (restAccessKeptFields.length > 0) { _%>
         <%- persistClass %> stored<%- persistClass %> = <%- entityInstance %>Repository.findById(<%- primaryKey.name %>).orElseThrow(() -> NotFoundAlertException.idnotfound(ENTITY_NAME));
-        // The REST API keeps the stored values of the readonly fields
-    <%_ for (const field of restAccessReadOnlyFields) { _%>
+        // The REST API keeps the stored values of the fields it does not write
+    <%_ for (const field of restAccessKeptFields) { _%>
         <%- instanceName %>.<%- field.propertyConsumerName %>(stored<%- persistClass %>.<%- field.propertySupplierName %>());
     <%_ } _%>
   <%_ } else { _%>
@@ -500,6 +503,27 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
     <%_ if (requiresPersistableImplementation) { _%>
             // The entity mapped from the DTO is an update of an existing one, as save_template marks it
             .map(<%- persistClass %>::setIsPersisted)
+    <%_ } _%>
+    <%_ if (restHiddenFields.length > 0) { _%>
+      <%_ if (reactive) { _%>
+            // The DTO does not have the fields the REST API does not give, their stored values are kept
+            .flatMap(<%- persistInstance %> -> <%- entityInstance %>Repository.findById(<%- primaryKey.name %>).map(persisted<%- persistClass %> -> {
+        <%_ for (const field of restHiddenFields) { _%>
+                <%- persistInstance %>.<%- field.propertyConsumerName %>(persisted<%- persistClass %>.<%- field.propertySupplierName %>());
+        <%_ } _%>
+                return <%- persistInstance %>;
+            }))
+      <%_ } else { _%>
+            .map(<%- persistInstance %> -> {
+                // The DTO does not have the fields the REST API does not give, their stored values are kept
+                <%- entityInstance %>Repository.findById(<%- primaryKey.name %>).ifPresent(persisted<%- persistClass %> -> {
+        <%_ for (const field of restHiddenFields) { _%>
+                    <%- persistInstance %>.<%- field.propertyConsumerName %>(persisted<%- persistClass %>.<%- field.propertySupplierName %>());
+        <%_ } _%>
+                });
+                return <%- persistInstance %>;
+            })
+      <%_ } _%>
     <%_ } _%>
   <%_ } _%>
             .<%- mapOrFlatMap %>(<%- entityInstance %><%- serviceNo ? 'Repository::save' : 'Service::update' %>)

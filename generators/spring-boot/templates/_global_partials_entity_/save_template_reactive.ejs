@@ -19,8 +19,23 @@
 <%_ const mapper = `${entityInstance}Mapper`;
     const dtoToEntity = `${mapper}.toEntity`;
     const entityToDtoReference = `${mapper}::toDto`;
+    const keptFields = dtoMapstruct && !saveNewEntityOperation ? fields.filter(field => field.restHidden && !field.transient) : [];
 _%>
+<%_ if (keptFields.length > 0) { _%>
+        return <%- entityInstance %>Repository
+            .findById(<%- restInstance %>.<%- primaryKey.propertySupplierName %>())
+            .map(persisted<%- persistClass %> -> {
+                // The DTO does not have the fields the REST API does not give, their stored values are kept
+                <%- persistClass %> <%- persistInstance %> = <%- dtoToEntity %>(<%- restInstance %>);
+  <%_ for (const field of keptFields) { _%>
+                <%- persistInstance %>.<%- field.propertyConsumerName %>(persisted<%- persistClass %>.<%- field.propertySupplierName %>());
+  <%_ } _%>
+                return <%- persistInstance %><%- requiresPersistableImplementation ? '.setIsPersisted()' : '' %>;
+            })
+            .flatMap(<%- entityInstance %>Repository::save)
+<%_ } else { _%>
         return <%- entityInstance %>Repository.save(<% if (dtoMapstruct) { %><%- dtoToEntity %>(<% } %><%- restInstance %><%- dtoMapstruct ? ')' : '' %><%- !saveNewEntityOperation && requiresPersistableImplementation ? '.setIsPersisted()' : '' %>)
+<%_ } _%>
 <%_ if (searchEngineElasticsearch) { _%>
             .flatMap(<%- entityInstance %>SearchRepository::index)
 <%_ } -%>

@@ -215,6 +215,8 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
     springBootBaseRepositoryClass?: string;
     /** Import of springBootBaseRepositoryClass */
     springBootBaseRepositoryImport?: string;
+    /** The Elasticsearch indexes leave out the fields the REST API does not give, as an entity has a `@RestHidden` one. */
+    elasticsearchSkipsRestHiddenFields?: boolean;
     /**
      * The versions of the Spring Boot BOM, keyed by their property without `.version`, with the ones of the overrides.
      * Only the version of Spring Boot is given with version placeholders.

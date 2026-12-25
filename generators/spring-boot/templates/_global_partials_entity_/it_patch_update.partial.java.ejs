@@ -51,9 +51,10 @@ rest<%- entityClass %>MockMvc.perform(patch(ENTITY_API_URL_ID, <%- primaryKey.co
 .andExpect(status().isOk());
 <%_ } _%>
 
-<%_ if (fields.some(field => field.restAccessReadOnly)) { _%>
-// The REST API keeps the stored values of the readonly fields
-  <%_ for (const field of fields.filter(field => field.restAccessReadOnly)) { _%>
+<%_ const keptFields = fields.filter(field => field.restAccessReadOnly || field.restHidden); _%>
+<%_ if (keptFields.length > 0) { _%>
+// The REST API keeps the stored values of the fields it does not write
+  <%_ for (const field of keptFields) { _%>
 partialUpdated<%- persistClass %>.<%- field.propertyConsumerName %>(DEFAULT_<%- field.fieldNameUnderscored.toUpperCase() %>);
   <%_ } _%>
 <%_ } _%>
