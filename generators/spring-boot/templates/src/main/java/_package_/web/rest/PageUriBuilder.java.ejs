@@ -1,0 +1,104 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.web.rest;
+
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+<%_ if (reactive) { _%>
+import org.springframework.http.server.reactive.ServerHttpRequest;
+<%_ } _%>
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+<%_ if (reactive) { _%>
+import org.springframework.web.util.ForwardedHeaderUtils;
+<%_ } else { _%>
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+<%_ } _%>
+import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
+
+/**
+ * The address of a request for a page, which the links to the other pages are built from.
+ * <p>
+ * The values of the query of a request are encoded already, and a {@link UriComponentsBuilder} encodes them again: the link
+ * of a request by {@code a%26b} would ask for {@code a%2526b}. This one encodes them once.
+ */
+public final class PageUriBuilder extends UriComponentsBuilder {
+
+    private PageUriBuilder(UriComponentsBuilder request) {
+        super(request);
+        replaceQueryParams(encodeOnce(request.build().getQueryParams()));
+    }
+
+<%_ if (reactive) { _%>
+    /**
+     * The address of a request, the one its client sees behind a proxy.
+     *
+     * @param request the request.
+     * @return the builder of the links.
+     */
+    public static UriComponentsBuilder fromRequest(ServerHttpRequest request) {
+        var headers = request.getHeaders();
+        var forwarded = headers.containsHeader("Forwarded")
+            ? ForwardedHeaderUtils.parseStandardHeader(request.getURI(), headers)
+            : ForwardedHeaderUtils.parseXForwardedHeaders(request.getURI(), headers);
+        return new PageUriBuilder(forwarded.uriComponentsBuilder());
+    }
+<%_ } else { _%>
+    /**
+     * The address of the current request.
+     *
+     * @return the builder of the links.
+     */
+    public static UriComponentsBuilder fromCurrentRequest() {
+        return new PageUriBuilder(ServletUriComponentsBuilder.fromCurrentRequest());
+    }
+<%_ } _%>
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The values are encoded.
+     */
+    @Override
+    public String toUriString() {
+        return build(true).toUriString();
+    }
+
+    private static MultiValueMap<String, String> encodeOnce(MultiValueMap<String, String> params) {
+        MultiValueMap<String, String> encoded = new LinkedMultiValueMap<>();
+        params.forEach((name, values) ->
+            values.forEach(value -> encoded.add(encodeOnce(name), value == null ? null : encodeOnce(value)))
+        );
+        return encoded;
+    }
+
+    private static String encodeOnce(String value) {
+        return UriUtils.encode(decode(value), StandardCharsets.UTF_8);
+    }
+
+    private static String decode(String value) {
+        try {
+            return URLDecoder.decode(value, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            // Not encoded, like a lone percent sign.
+            return value;
+        }
+    }
+}

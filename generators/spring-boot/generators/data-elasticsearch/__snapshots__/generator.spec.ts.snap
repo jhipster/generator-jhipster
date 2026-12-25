@@ -197,6 +197,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/main/java/tech/jhipster/web/rest/AuthorityResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/web/rest/PublicUserResource.java": {
     "stateCleared": "modified",
   },
@@ -446,6 +449,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/test/java/tech/jhipster/web/rest/AuthorityResourceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/PageUriBuilderTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/PublicUserResourceIT.java": {
     "stateCleared": "modified",
   },
@@ -682,6 +688,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
   "src/main/java/com/mycompany/web/rest/AnotherSimpleResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/SimpleResource.java": {
     "stateCleared": "modified",
   },
@@ -839,6 +848,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/AnotherSimpleResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/SimpleResourceIT.java": {
@@ -1083,6 +1095,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/main/java/com/mycompany/web/rest/AuthorityResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/PublicUserResource.java": {
     "stateCleared": "modified",
   },
@@ -1261,6 +1276,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/AuthorityResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/PublicUserResourceIT.java": {
@@ -1451,6 +1469,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
   "src/main/java/tech/jhipster/web/rest/MicroserviceResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/web/rest/SimpleResource.java": {
     "stateCleared": "modified",
   },
@@ -1626,6 +1647,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/MicroserviceResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/SimpleResourceIT.java": {
@@ -1840,6 +1864,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
   "src/main/java/com/mycompany/web/rest/MicroserviceResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/SimpleResource.java": {
     "stateCleared": "modified",
   },
@@ -2003,6 +2030,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/MicroserviceResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/SimpleResourceIT.java": {
@@ -2217,6 +2247,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
   "src/main/java/com/mycompany/web/rest/MicroserviceResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/SimpleResource.java": {
     "stateCleared": "modified",
   },
@@ -2380,6 +2413,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/MicroserviceResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/SimpleResourceIT.java": {
@@ -3079,6 +3115,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
   "src/main/java/com/mycompany/web/rest/MicroserviceResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/SimpleResource.java": {
     "stateCleared": "modified",
   },
@@ -3242,6 +3281,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/MicroserviceResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/SimpleResourceIT.java": {
@@ -3438,6 +3480,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
   "src/main/java/tech/jhipster/web/rest/MicroserviceResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/web/rest/SimpleResource.java": {
     "stateCleared": "modified",
   },
@@ -3616,6 +3661,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/MicroserviceResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/SimpleResourceIT.java": {
@@ -3839,6 +3887,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
   "src/main/java/com/mycompany/web/rest/MicroserviceResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/SimpleResource.java": {
     "stateCleared": "modified",
   },
@@ -4008,6 +4059,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/MicroserviceResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/SimpleResourceIT.java": {
@@ -4273,6 +4327,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
   "src/main/java/tech/jhipster/web/rest/MicroserviceResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/tech/jhipster/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/tech/jhipster/web/rest/PublicUserResource.java": {
     "stateCleared": "modified",
   },
@@ -4531,6 +4588,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/web/rest/MicroserviceResourceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/PageUriBuilderTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/PublicUserResourceIT.java": {
     "stateCleared": "modified",
   },
@@ -4773,6 +4833,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
   "src/main/java/com/mycompany/web/rest/MicroserviceResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/web/rest/SimpleResource.java": {
     "stateCleared": "modified",
   },
@@ -4942,6 +5005,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/MicroserviceResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/SimpleResourceIT.java": {
