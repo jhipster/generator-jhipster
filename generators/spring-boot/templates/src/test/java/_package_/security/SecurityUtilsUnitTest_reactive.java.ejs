@@ -47,6 +47,9 @@ import java.util.*;
 <%_ } else { _%>
 import java.util.ArrayList;
 import java.util.Collection;
+  <%_ if (authenticationTypeJwt && user?.primaryKey.hasUUID) { _%>
+import java.util.UUID;
+  <%_ } _%>
 <%_ } _%>
 
 /**
