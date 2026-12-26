@@ -230,13 +230,7 @@ const recordAfter = (generator: Generator, last: EntityChangelogObject, changelo
 };
 
 /** The date of a changelog after the last one of its entity, a changelog after the ones it changes. */
-const nextChangelogDate = (generator: Generator, last: EntityChangelogObject): string => {
-  let changelogDate = generator.nextTimestamp();
-  while (changelogDate <= last.changelogDate) {
-    changelogDate = generator.nextTimestamp();
-  }
-  return changelogDate;
-};
+const nextChangelogDate = (generator: Generator, last: EntityChangelogObject): string => generator.nextTimestamp(last.changelogDate);
 
 /** The date of the changelog creating an entity: the one of its incremental changelog, else its changelog date. */
 const changelogDateOf = (generator: Generator, entity: EntityConfig): string =>

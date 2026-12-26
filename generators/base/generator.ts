@@ -50,6 +50,7 @@ import {
   CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP,
   LOCAL_BLUEPRINT_PACKAGE_NAMESPACE,
   formatDateForChangelog,
+  parseChangelog,
 } from './support/index.ts';
 import type { TaskTypes as BaseTasks } from './tasks.ts';
 import type {
@@ -423,8 +424,9 @@ export default class BaseGenerator<
 
   /**
    * Generate the changelog date of an entity, after the last one given, stored as `lastChangelogTimestamp`.
+   * @param after - a changelog date the new one comes after too, which can be far in the future.
    */
-  nextTimestamp(): string {
+  nextTimestamp(after?: string): string {
     if (this.features.uniqueGlobally) {
       throw new Error('Timestamp generation is not supported in unique globally generators.');
     }
@@ -433,8 +435,9 @@ export default class BaseGenerator<
     // lastLiquibaseTimestamp is its former name, read from the projects that have it.
     const { lastChangelogTimestamp = this.jhipsterConfig.lastLiquibaseTimestamp ?? 0 } = this.jhipsterConfig;
     const creationTimestamp = this.options.creationTimestamp ? this.config.get('creationTimestamp') : undefined;
+    const reproducible = this.options.reproducible || creationTimestamp;
     let next: number;
-    if (this.options.reproducible || creationTimestamp) {
+    if (reproducible) {
       // One minute per changelog from the creation timestamp, after the changelogs of a previous run.
       const previous = this.getContextData<Date>(CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP, {
         factory: () =>
@@ -443,11 +446,16 @@ export default class BaseGenerator<
           ),
       });
       next = toSeconds(previous.getTime()) + 60_000;
-      this.getContextData(CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP, { replacement: new Date(next) });
     } else {
       // The stored timestamp can be in the future, after a reproducible run.
       const now = toSeconds(Date.now());
       next = lastChangelogTimestamp >= now ? toSeconds(lastChangelogTimestamp) + 1000 : now;
+    }
+    if (after && formatDateForChangelog(new Date(next)) <= after) {
+      next = parseChangelog(after).getTime() + (reproducible ? 60_000 : 1000);
+    }
+    if (reproducible) {
+      this.getContextData(CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP, { replacement: new Date(next) });
     }
     this.jhipsterConfig.lastChangelogTimestamp = next;
     this.config.delete('lastLiquibaseTimestamp');

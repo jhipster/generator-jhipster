@@ -184,6 +184,23 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
   });
 
+  describe('when changing an entity with a changelog date far in the future', () => {
+    const jdlFutureCustomer = (jdl: string) => jdl.replace('entity Customer', '@ChangelogDate("29991231235959")\nentity Customer');
+
+    before(async () => {
+      await helpers
+        .runJDL(jdlFutureCustomer(jdlCustomer))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlFutureCustomer(jdlCustomerWithField));
+    });
+
+    it('should record the changelog of the field right after it', () => {
+      const update = changelogObjects().find(({ operation }) => operation === 'update');
+      expect(update).toMatchObject({ entityName: 'Customer', addedFields: ['foo'], changelogDate: '30000101000059' });
+    });
+  });
+
   describe('when removing a field', () => {
     before(async () => {
       await helpers
