@@ -75,6 +75,36 @@ describe('ValidatedForm', () => {
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('John'));
   });
 
+  it('should show the values of its selects once their options come', async () => {
+    const onSubmit = vi.fn();
+    const defaultValues = { role: 2, groups: ['1', '3'] };
+    const form = (options: number[]) => (
+      <ValidatedForm defaultValues={defaultValues} onSubmit={onSubmit}>
+        {['role', 'groups'].map(name => (
+          <ValidatedField key={name} name={name} label={name} type="select" multiple={name === 'groups'} required>
+            <option value="" />
+            {options.map(option => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </ValidatedField>
+        ))}
+        <button type="submit">Save</button>
+      </ValidatedForm>
+    );
+    const { rerender } = render(form([]));
+    rerender(form([1, 2, 3]));
+
+    const selected = (label: string) => Array.from(screen.getByLabelText<HTMLSelectElement>(label).selectedOptions, ({ value }) => value);
+    expect(selected('role')).toEqual(['2']);
+    expect(selected('groups')).toEqual(['1', '3']);
+
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toEqual(defaultValues);
+  });
+
   it('should tell the error of a field touched, and that it is valid once fixed', async () => {
     const onSubmit = vi.fn();
     render(

@@ -46,6 +46,8 @@
     const optionalTimedFields = timedFormFields.filter(field => !field.fieldValidationRequired);
     // The relationships of the form, that the server refuses by the name of their property.
     const formRelationships = readOnly ? [] : persistableRelationships.filter(rel => !rel.otherEntity.embedded);
+    // The relationships whose related entity is chosen from a page of options.
+    const optionRelationships = readOnly ? [] : formRelationships.filter(rel => !rel.collection && !rel.relationshipSerializePrimaryKeyOnly);
     const numericIdCollections = requiredCollections.filter(rel => !rel.relationshipSerializePrimaryKeyOnly && rel.otherEntity.primaryKey?.typeNumeric);
     // An id the user gives is a field of the form too.
     const refusedField = formInputFields[0] ?? (readOnly ? undefined : fields.find(field => field.id && !field.autoGenerate && !field.hidden && !field.readonly && !field.transient));
@@ -615,6 +617,30 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(axios.put).toHaveBeenCalledWith(`${apiUrl}/${sample.<%- primaryKeyName %>}`, expect.anything()));
       await waitFor(() => expect(heading()).not.toBeNull());
     });
+  <%_ if (optionRelationships.length > 0) { _%>
+
+    it('should keep the related entities that are not among the options', async () => {
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      vi.mocked(axios.get).mockImplementation(async (url: string, config?: object) => {
+        const response: any = await getEntities(url, config);
+        return url === `${apiUrl}/${sample.<%- primaryKeyName %>}` ? response : { ...response, data: [] };
+      });
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+
+    <%_ for (const rel of optionRelationships) { _%>
+      await waitFor(() =>
+        expect(container.querySelector<HTMLSelectElement>('[name="<%- rel.relationshipFieldName %>"]')?.value).toBe(String(related.<%- rel.otherEntity.primaryKey.name %>)),
+      );
+    <%_ } _%>
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() => expect(axios.put).toHaveBeenCalled());
+      const body = vi.mocked(axios.put).mock.calls[0][1] as any;
+    <%_ for (const rel of optionRelationships) { _%>
+      expect(body.<%- rel.propertyName %>.<%- rel.otherEntity.primaryKey.name %>).toBe(related.<%- rel.otherEntity.primaryKey.name %>);
+    <%_ } _%>
+    });
+  <%_ } _%>
   <%_ const readOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly); _%>
   <%_ if (readOnlyFields.length > 0) { _%>
 
