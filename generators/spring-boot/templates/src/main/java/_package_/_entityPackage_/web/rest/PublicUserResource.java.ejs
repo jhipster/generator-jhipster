@@ -113,9 +113,7 @@ public class PublicUserResource {
   <%_ if (reactive) { _%>
     public Mono<ResponseEntity<Flux<<%- user.dtoClass %>>>> getAllPublicUsers(ServerHttpRequest request, @org.springdoc.core.annotations.ParameterObject Pageable pageable) {
         LOG.debug("REST request to get all public User names");
-    <%_ if (!authenticationTypeOauth2) { _%>
         SortValidator.checkSortable(<%- user.dtoClass %>.class, pageable.getSort(), "user");
-    <%_ } _%>
 
         return userService.countManagedUsers()
             .map(total -> new PageImpl<>(new ArrayList<>(), pageable, total))
@@ -125,9 +123,7 @@ public class PublicUserResource {
   <%_ } else { _%>
     public ResponseEntity<List<<%- user.dtoClass %>>> getAllPublicUsers(@org.springdoc.core.annotations.ParameterObject Pageable pageable) {
         LOG.debug("REST request to get all public User names");
-    <%_ if (!authenticationTypeOauth2) { _%>
         SortValidator.checkSortable(<%- user.dtoClass %>.class, pageable.getSort(), "user");
-    <%_ } _%>
 
         final Page<<%- user.dtoClass %>> page = userService.getAllPublicUsers(pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(PageUriBuilder.fromCurrentRequest(), page);
