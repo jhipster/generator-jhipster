@@ -21,8 +21,8 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
 import { expect } from 'vitest';
 
-import { ReducersMapObject, <%- microfrontend || applicationTypeGateway ? 'combineReducers, ' : '' %>configureStore } from '@reduxjs/toolkit';
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { type EnhancedStore, ReducersMapObject, <%- microfrontend || applicationTypeGateway ? 'combineReducers, ' : '' %>configureStore } from '@reduxjs/toolkit';
+import { type RenderResult, fireEvent, render, waitFor } from '@testing-library/react';
 import dayjs from 'dayjs';
 
 import { APP_LOCAL_DATETIME_FORMAT } from 'app/config/constants';
@@ -33,7 +33,11 @@ import sharedReducers from 'app/shared/reducers';
 /**
  * Renders an element within a router at the given location and a store of its own.
  */
-export const renderWithStore = (element: ReactElement, location: string, preloadedState?: Record<string, unknown>) => {
+export const renderWithStore = (
+  element: ReactElement,
+  location: string,
+  preloadedState?: Record<string, unknown>,
+): RenderResult & { store: EnhancedStore } => {
   const store = configureStore({
 <%_ if (microfrontend || applicationTypeGateway) { _%>
     reducer: { ...sharedReducers, <%- lowercaseBaseName %>: combineReducers(entitiesReducers as ReducersMapObject) } as ReducersMapObject,
