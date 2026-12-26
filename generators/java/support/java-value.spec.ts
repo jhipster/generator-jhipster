@@ -46,6 +46,10 @@ describe('generator - java - support - java-value', () => {
       expect(javaValue(field('Duration'), 'PT5M')).toBe('Duration.parse("PT5M")');
     });
 
+    it('should complete an instant, as Java parses it', () => {
+      expect(javaValue(field('Instant'), '2026-01-01T00:00')).toBe('Instant.parse("2026-01-01T00:00:00Z")');
+    });
+
     it('should write no value of a blob', () => {
       expect(javaValue(field('byte[]'), 'file')).toBeUndefined();
     });

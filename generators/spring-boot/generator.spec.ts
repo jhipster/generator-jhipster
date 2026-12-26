@@ -259,14 +259,29 @@ describe(`generator - ${generator}`, () => {
 
     it('should reject it, as the REST API does not create it', async () => {
       await expect(runWithRequiredReadonly()).rejects.toThrow(
-        "The create can't fill the readonly field isbn of Book, so it can't be required",
+        "The create can't fill the readonly field isbn of Book, so it can't be required without a @DefaultValue the create can fill",
+      );
+    });
+
+    it('should reject one whose default value only the database computes', async () => {
+      await expect(runWithRequiredReadonly({ defaultValueComputed: 'now()' })).rejects.toThrow(
+        'without a @DefaultValue the create can fill',
       );
     });
 
     it('should reject a transient one, as the form does not fill it', async () => {
-      await expect(runWithRequiredReadonly({ transient: true })).rejects.toThrow(
-        "The create can't fill the readonly field isbn of Book, so it can't be required",
+      await expect(runWithRequiredReadonly({ transient: true, defaultValue: 'new' })).rejects.toThrow(
+        /The create can't fill the readonly field isbn of Book, so it can't be required$/,
       );
+    });
+
+    it('should accept one the create fills with its default value', async () => {
+      await runWithRequiredReadonly({ defaultValue: 'a "new" one' });
+      expect(runResult.entities!.Book.fields!.find(field => field.fieldName === 'isbn')).toMatchObject({
+        restAccessReadOnly: true,
+        javaDefaultValue: String.raw`"a \"new\" one"`,
+        javaDefaultValueImports: [],
+      });
     });
 
     it('should reject one of a MapStruct expression, which the bootstrap makes readonly', async () => {
@@ -336,6 +351,14 @@ describe(`generator - ${generator}`, () => {
       await expect(runWithRestHidden({ fieldValidateRules: ['required'] })).rejects.toThrow(
         "The create can't fill the @RestHidden field secret of Book, so it can't be required",
       );
+    });
+
+    it('should accept a required one the create fills with its default value', async () => {
+      await runWithRestHidden({ fieldType: 'BigDecimal', fieldValidateRules: ['required'], defaultValue: '1.5' });
+      expect(runResult.entities!.Book.fields!.find(field => field.fieldName === 'secret')).toMatchObject({
+        javaDefaultValue: 'new BigDecimal("1.5")',
+        javaDefaultValueImports: ['java.math.BigDecimal'],
+      });
     });
 
     it('should accept a required one in a read only entity, which has no create', async () => {

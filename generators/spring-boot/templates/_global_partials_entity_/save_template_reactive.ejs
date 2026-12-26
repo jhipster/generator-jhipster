@@ -20,8 +20,16 @@
     const dtoToEntity = `${mapper}.toEntity`;
     const entityToDtoReference = `${mapper}::toDto`;
     const keptFields = dtoMapstruct && !saveNewEntityOperation ? fields.filter(field => field.restHidden && !field.transient) : [];
+    const defaultFields = dtoMapstruct && saveNewEntityOperation ? fields.filter(field => field.restHidden && field.javaDefaultValue) : [];
 _%>
-<%_ if (keptFields.length > 0) { _%>
+<%_ if (defaultFields.length > 0) { _%>
+        // The DTO does not have the fields the REST API does not give: they start with their default value
+        <%- persistClass %> <%- persistInstance %> = <%- dtoToEntity %>(<%- restInstance %>);
+  <%_ for (const field of defaultFields) { _%>
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- field.javaDefaultValue %>);
+  <%_ } _%>
+        return <%- entityInstance %>Repository.save(<%- persistInstance %>)
+<%_ } else if (keptFields.length > 0) { _%>
         return <%- entityInstance %>Repository
             .findById(<%- restInstance %>.<%- primaryKey.propertySupplierName %>())
             .map(persisted<%- persistClass %> -> {

@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { toInstantText } from '../../../lib/utils/date-time.ts';
 import type { Field as JavaField } from '../types.ts';
 
 type JavaValueField = Pick<JavaField, 'fieldIsEnum' | 'javaFieldType'>;
@@ -32,10 +33,21 @@ const javaValues: Partial<Record<string, JavaCode>> = {
   BigDecimal: value => `new BigDecimal("${value}")`,
   UUID: value => `UUID.fromString("${value}")`,
   LocalDate: value => `LocalDate.parse("${value}")`,
-  Instant: value => `Instant.parse("${value}")`,
-  ZonedDateTime: value => `ZonedDateTime.ofInstant(Instant.parse("${value}"), ZoneOffset.UTC)`,
+  Instant: value => `Instant.parse("${toInstantText(String(value)) ?? value}")`,
+  ZonedDateTime: value => `ZonedDateTime.ofInstant(Instant.parse("${toInstantText(String(value)) ?? value}"), ZoneOffset.UTC)`,
   LocalTime: value => `LocalTime.parse("${value}")`,
   Duration: value => `Duration.parse("${value}")`,
+};
+
+/** The classes the values of a Java type use, see `javaValue`. */
+export const javaValueImports: Partial<Record<string, string[]>> = {
+  BigDecimal: ['java.math.BigDecimal'],
+  UUID: ['java.util.UUID'],
+  LocalDate: ['java.time.LocalDate'],
+  Instant: ['java.time.Instant'],
+  ZonedDateTime: ['java.time.Instant', 'java.time.ZoneOffset', 'java.time.ZonedDateTime'],
+  LocalTime: ['java.time.LocalTime'],
+  Duration: ['java.time.Duration'],
 };
 
 /**

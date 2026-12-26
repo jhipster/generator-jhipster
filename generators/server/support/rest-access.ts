@@ -34,17 +34,22 @@ export const isRestAccessReadOnly = (entity: ServerEntity, field: ServerField): 
 
 /**
  * Refuses a required readonly or `@RestHidden` field: the create leaves it empty, as the REST API ignores its value, and the form
- * can't fill a transient one. For a backend whose REST API ignores those fields and whose create does not fill the default values,
- * called once the server prepared the entity.
+ * can't fill a transient one. For a backend whose REST API ignores those fields, called once the server prepared the entity.
+ * @param fillsDefaultValue - whether the create of the backend fills the default value of the field, never by default: a stored
+ * field it fills can be required.
  */
-export const checkRequiredReadOnlyFields = (entity: ServerEntity & { entityRestLayer?: boolean }): void => {
+export const checkRequiredReadOnlyFields = (
+  entity: ServerEntity & { entityRestLayer?: boolean },
+  { fillsDefaultValue }: { fillsDefaultValue?: (field: ServerField) => boolean } = {},
+): void => {
   // A read only or an embedded entity, and one without a REST layer, have no create.
   if (entity.entityRestLayer === false || entity.readOnly || entity.embedded) return;
   for (const field of entity.fields) {
     const leftEmpty = field.restHidden || field.restAccessReadOnly || (isDeclaredReadOnly(entity, field) && field.transient);
-    if (leftEmpty && field.fieldValidateRules?.includes(REQUIRED)) {
+    if (leftEmpty && field.fieldValidateRules?.includes(REQUIRED) && (field.transient || !fillsDefaultValue?.(field))) {
+      const solution = fillsDefaultValue && !field.transient ? ' without a @DefaultValue the create can fill' : '';
       throw new Error(
-        `The create can't fill the ${field.restHidden ? '@RestHidden' : 'readonly'} field ${field.fieldName} of ${entity.name}, so it can't be required`,
+        `The create can't fill the ${field.restHidden ? '@RestHidden' : 'readonly'} field ${field.fieldName} of ${entity.name}, so it can't be required${solution}`,
       );
     }
   }

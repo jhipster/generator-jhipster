@@ -34,7 +34,7 @@ import {
   getReadersWithoutRelatedEntity,
 } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
-import { javaValue } from '../../../java/support/index.ts';
+import { javaValue, javaValueImports } from '../../../java/support/index.ts';
 import {
   checkRequiredReadOnlyFields,
   compositeIdFieldTypes,
@@ -357,8 +357,23 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      prepareDefaultValues({ entity }) {
+        for (const field of entity.fields.filter(({ restAccessReadOnly, restHidden }) => restAccessReadOnly || restHidden)) {
+          const { defaultValue } = field as { defaultValue?: string | number | boolean };
+          if (defaultValue === undefined || field.transient) continue;
+          mutateDefaults(field, {
+            javaDefaultValue: () => javaValue(field, defaultValue),
+            javaDefaultValueImports: () =>
+              field.fieldIsEnum ?
+                [`${entity.entityAbsolutePackage}.domain.enumeration.${field.javaFieldType}`]
+              : (javaValueImports[field.javaFieldType] ?? []),
+          });
+        }
+      },
       checkRequiredReadOnlyFields({ entity }) {
-        checkRequiredReadOnlyFields(entity);
+        checkRequiredReadOnlyFields(entity, {
+          fillsDefaultValue: field => (field as { javaDefaultValue?: string }).javaDefaultValue !== undefined,
+        });
       },
       checkRestHiddenFields({ entity }) {
         const restHiddenField = entity.fields.find(field => field.restHidden);

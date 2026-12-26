@@ -85,6 +85,10 @@ export type Field = ServerField &
 
     requiresPersistableImplementation?: boolean;
     fieldNameAsDatabaseColumn?: string;
+    /** The default value (`@DefaultValue`) of the field, written as Java code: the create fills the fields the REST API does not write with it. */
+    javaDefaultValue?: string;
+    /** The classes the `javaDefaultValue` uses. */
+    javaDefaultValueImports?: string[];
     /** An expression giving another value of an id at each call in the resource integration test, written as Java code. */
     sbTestIdGenerator?: string;
     /** The values the generator of an id gives, written as Java code: the ones its validations accept, unset when they accept a UUID. */

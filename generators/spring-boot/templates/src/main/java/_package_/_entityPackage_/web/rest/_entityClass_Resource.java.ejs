@@ -24,7 +24,12 @@ package <%- entityAbsolutePackage %>.web.rest;
     const restHiddenFields = fields.filter(field => field.restHidden && !field.transient);
     const restAccessKeptFields = [...restAccessReadOnlyFields, ...dtoMapstruct ? [] : restHiddenFields];
     // The validation of the body refuses an invalid value of these fields, which the create and the update then ignore.
-    const validatedReadOnlyFields = readOnly ? [] : restAccessReadOnlyFields.filter(field => field.fieldValidate);
+    // Their default value passes the validation in place of an empty required field.
+    const validatedReadOnlyFields = readOnly ? [] : restAccessKeptFields.filter(field => field.fieldValidate);
+    // The create fills them with their default value, or leaves them empty. With a DTO, a @RestHidden field once it is mapped to the entity.
+    const createFilledFields = readOnly ? [] : restAccessKeptFields.filter(field => field.restAccessReadOnly || field.javaDefaultValue);
+    const mappedDefaultFields = !readOnly && dtoMapstruct && serviceNo ? restHiddenFields : [];
+    const defaultValueImports = new Set([...createFilledFields, ...mappedDefaultFields].flatMap(field => field.javaDefaultValueImports ?? []));
     const injectVariables = [];
     if (!readOnly && updatableEntity) {
       injectVariables.push({ classPath: 'tools.jackson.databind.ObjectMapper', fieldName: 'om' });
@@ -38,6 +43,11 @@ package <%- entityAbsolutePackage %>.web.rest;
 _%>
 <%_ for (const { classPath } of injectVariables) { _%>
 import <%- classPath %>;
+<%_ } _%>
+<%_ for (const defaultValueImport of defaultValueImports) { _%>
+  <%_ if (!primaryKey.hasUUID || defaultValueImport !== 'java.util.UUID') { _%>
+import <%- defaultValueImport %>;
+  <%_ } _%>
 <%_ } _%>
 <%_ if (!dtoMapstruct || serviceNo || !paginationNo || (!reactive && !readOnly && updatableEntity && restAccessKeptFields.length > 0)) { _%>
 import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
@@ -191,15 +201,15 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
 <%_ if (validatedReadOnlyFields.length > 0) { _%>
 
     /**
-     * Clears the readonly fields of the body before its validation: the REST API ignores their values, valid or not.
+     * Resets the fields of the body the REST API does not write before its validation: their values are ignored, valid or not.
      *
      * @param binder the binder of the body to create or to update.
      */
     @InitBinder
-    public static void clearReadonlyFields(WebDataBinder binder) {
+    public static void resetReadonlyFields(WebDataBinder binder) {
         if (binder.getTarget() instanceof <%- instanceType %> <%- instanceName %>) {
   <%_ for (const field of validatedReadOnlyFields) { _%>
-            <%- instanceName %>.<%- field.propertyConsumerName %>(null);
+            <%- instanceName %>.<%- field.propertyConsumerName %>(<%- field.javaDefaultValue ?? 'null' %>);
   <%_ } _%>
         }
     }
@@ -259,10 +269,10 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
         <%- instanceName %>.<%- field.propertyConsumerName %>(UUID.randomUUID());
     <%_ } _%>
   <%_ } _%>
-  <%_ if (restAccessReadOnlyFields.length > 0) { _%>
-        // The REST API does not write the readonly fields
-    <%_ for (const field of restAccessReadOnlyFields) { _%>
-        <%- instanceName %>.<%- field.propertyConsumerName %>(null);
+  <%_ if (createFilledFields.length > 0) { _%>
+        // The REST API does not write these fields: they start with their default value
+    <%_ for (const field of createFilledFields) { _%>
+        <%- instanceName %>.<%- field.propertyConsumerName %>(<%- field.javaDefaultValue ?? 'null' %>);
     <%_ } _%>
   <%_ } _%>
   <%_ if (!primaryKey.autoGenerate && reactive) { _%>

@@ -45,16 +45,24 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     const restFieldsToTest = fieldsToTest.filter(field => !field.restHidden);
     // The fields the REST API does not write, whose stored value an update keeps.
     const restKeptFields = fields.filter(field => field.restAccessReadOnly || restHiddenFields.includes(field));
-    // Fields a request may not set to null. Each is patched to null by the same test.
-    const requiredFields = fieldsToTest.filter(field => field.fieldValidate && field.fieldValidationRequired);
+    // A value to send that is not the one the create gives, to tell the REST API ignores it: a project may give one instead of the
+    // default value. None for a field of a single value.
+    const ignoredValues = new Map(restKeptFields.map(field => [
+      field,
+      [['DEFAULT', field.sbTestDefaultValue], ['UPDATED', field.sbTestUpdatedValue]]
+        .filter(([, value]) => value === undefined || value !== field.javaDefaultValue)
+        .map(([prefix]) => `${prefix}_${field.fieldNameUnderscored.toUpperCase()}`),
+    ]));
+    // Fields a request may not set to null. Each is patched to null by the same test. The REST API ignores the ones it does not write.
+    const requiredFields = fieldsToTest.filter(field => !restKeptFields.includes(field) && field.fieldValidate && field.fieldValidationRequired);
     // A field a patch may write, given a JSON object no field reads its value from.
     const patchTestable = !readOnly && updatableEntity && databaseTypeSql && !reactive;
-    const patchableField = patchTestable ? fieldsToTest.find(field => !field.restAccessReadOnly) : undefined;
+    const patchableField = patchTestable ? fieldsToTest.find(field => !restKeptFields.includes(field)) : undefined;
     // An entity without fields: a relationship does not read its value from a text.
     const patchableRelationships = patchTestable && !patchableField ? relationships.filter(rel => rel.persistableRelationship && !rel.id && !rel.otherEntity.embedded) : [];
     const requiredPatchableRelationship = patchableRelationships.find(rel => rel.relationshipRequired);
     // An entity without required fields: another validation tells the patch validates what it writes.
-    const patchMaxLengthField = !patchableField || requiredFields.length > 0 ? undefined : fieldsToTest.find(field => !field.restAccessReadOnly
+    const patchMaxLengthField = !patchableField || requiredFields.length > 0 ? undefined : fieldsToTest.find(field => !restKeptFields.includes(field)
       && field.fieldTypeString && field.fieldValidateRules?.includes('maxlength') && field.fieldValidateRulesMaxlength < 65536);
     // The changes a patch is refused for, each one a test.
     const refusedPatches = [
@@ -747,6 +755,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (primaryKeyGeneratedByService) { _%>
         <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(null);
   <%_ } _%>
+  <%_ for (const field of restKeptFields.filter(field => field.restAccessReadOnly && ignoredValues.get(field).length > 0)) { _%>
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- ignoredValues.get(field)[0] %>);
+  <%_ } _%>
         // Create the <%- entityClass %>
   <%_ if (dtoMapstruct) { _%>
         <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(<%- persistInstance %>);
@@ -788,9 +799,15 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (dtoMapstruct) { _%>
         var returned<%- persistClass %> = <%- entityInstance %>Mapper.toEntity(returned<%- dtoClass %>);
   <%_ } _%>
+  <%_ if (restHiddenFields.length > 0) { _%>
+        // The response does not have the fields the REST API does not give
+    <%_ for (const field of restHiddenFields) { _%>
+        returned<%- persistClass %>.<%- field.propertyConsumerName %>(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>());
+    <%_ } _%>
+  <%_ } _%>
         assert<%- persistClass %>UpdatableFieldsEquals(returned<%- persistClass %>, getPersisted<%- persistClass %>(returned<%- persistClass %>));
-  <%_ for (const field of restKeptFields) { _%>
-        assertThat(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>()).as("the REST API does not write <%- field.propertyName %>").isNull();
+  <%_ for (const field of restKeptFields.filter(field => field.restAccessReadOnly && ignoredValues.get(field).length > 0)) { _%>
+        assertThat(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>()).as("the REST API does not write <%- field.propertyName %>").<%- field.fieldTypeBigDecimal ? 'isNotEqualByComparingTo' : 'isNotEqualTo' %>(<%- ignoredValues.get(field)[0] %>);
   <%_ } _%>
   <%_ if (searchEngineElasticsearch) { _%>
     <%_ if (databaseTypeSql && !reactive) { _%>
@@ -872,7 +889,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ if (databaseTypeCouchbase) { _%>
         SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
     <%_ } _%>
-        assertThat(getPersisted<%- persistClass %>(inserted<%- persistClass %>).<%- invalidReadOnlyField.propertySupplierName %>()).isNull();
+        assertThat(getPersisted<%- persistClass %>(inserted<%- persistClass %>).<%- invalidReadOnlyField.propertySupplierName %>()).isNotEqualTo("a".repeat(<%- invalidReadOnlyField.fieldValidateRulesMaxlength %> + 1));
     }
 
   <%_ } _%>
@@ -885,7 +902,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         // Create the <%- entityClass %> with a value the REST API ignores
         ObjectNode createNode = om.valueToTree(<%- dtoMapstruct ? `${entityInstance}Mapper.toDto(${persistInstance})` : persistInstance %>);
     <%_ for (const field of restHiddenFields) { _%>
-        createNode.set("<%- field.propertyName %>", om.valueToTree(UPDATED_<%- field.fieldNameUnderscored.toUpperCase() %>));
+        createNode.set("<%- field.propertyName %>", om.valueToTree(<%- ignoredValues.get(field).at(-1) ?? `UPDATED_${field.fieldNameUnderscored.toUpperCase()}` %>));
     <%_ } _%>
     <%_ if (reactive) { _%>
         var returned<%- restClass %> = om.readValue(
@@ -929,8 +946,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ } _%>
         inserted<%- persistClass %> = <%- dtoMapstruct ? `${entityInstance}Mapper.toEntity(returned${dtoClass})` : `returned${persistClass}` %>;
         <%- persistClass %> stored<%- persistClass %> = getPersisted<%- persistClass %>(inserted<%- persistClass %>);
-    <%_ for (const field of restHiddenFields) { _%>
-        assertThat(stored<%- persistClass %>.<%- field.propertySupplierName %>()).isNull();
+    <%_ for (const field of restHiddenFields.filter(field => ignoredValues.get(field).length > 0)) { _%>
+        assertThat(stored<%- persistClass %>.<%- field.propertySupplierName %>()).<%- field.fieldTypeBigDecimal ? 'isNotEqualByComparingTo' : 'isNotEqualTo' %>(<%- ignoredValues.get(field).at(-1) %>);
     <%_ } _%>
     <%_ if (updatableEntity) { _%>
 
@@ -1618,7 +1635,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     }
   <%_ } _%>
   <%_ for (field of fieldsToTest) { _%>
-    <%_ if (field.fieldValidate) { _%>
+    <%_ if (field.fieldValidate && !restKeptFields.includes(field)) { _%>
       <%_ if (field.fieldValidationRequired) { _%>
 
     @Test<%- transactionalAnnotation %>

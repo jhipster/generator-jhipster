@@ -85,20 +85,20 @@ _%>
     <%_ } _%>
     <%_ if (field.fieldTypeLocalDate) { _%>
             <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> type="date" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
-              <%- field.fieldValidate && field.fieldValidationRequired ? ' required' : '' %>
+              <%- field.fieldValidate && field.clientFormRequired ? ' required' : '' %>
               :value="v$.<%- fieldName %>.$model ?? ''"
               <%- field.clientFormReadOnly ? '' : `@input="${model} = ($event.target as HTMLInputElement).value || null"` %>/>
     <%_ } else if (field.fieldTypeInstant) { _%>
             <div class="d-flex">
               <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> type="datetime-local" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
-              <%- field.fieldValidate && field.fieldValidationRequired ? ' required' : '' %>
+              <%- field.fieldValidate && field.clientFormRequired ? ' required' : '' %>
               :value="dateFormat.convertDateTimeFromServer(v$.<%- fieldName %>.$model)"
               <%- field.clientFormReadOnly ? '' : `@change="dateFormat.updateInstantField('${fieldName}', $event)"` %>/>
             </div>
     <%_ } else if (field.fieldTypeZonedDateTime) { _%>
             <div class="d-flex">
               <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> type="datetime-local" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
-              <%- field.fieldValidate && field.fieldValidationRequired ? ' required' : '' %>
+              <%- field.fieldValidate && field.clientFormRequired ? ' required' : '' %>
               :value="dateFormat.convertDateTimeFromServer(v$.<%- fieldName %>.$model)"
               <%- field.clientFormReadOnly ? '' : `@change="dateFormat.updateZonedDateTimeField('${fieldName}', $event)"` %>/>
             </div>
