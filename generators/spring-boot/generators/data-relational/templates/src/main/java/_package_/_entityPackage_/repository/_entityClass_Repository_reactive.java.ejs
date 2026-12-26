@@ -19,6 +19,7 @@
 <%_ const joinTableRelationships = relationships.filter(rel => rel.shouldWriteJoinTable);
     const joinColumnRelationships = relationships.filter(rel => rel.shouldWriteJoinColumn);
     const populateRelations = relationships.some(rel => rel.ownerSide && !rel.collection) || joinTableRelationships.some(rel => rel.relationshipEagerLoad);
+    const lockedUpdate = !readOnly && updatableEntity && fields.some(field => field.restAccessReadOnly || (field.restHidden && !field.transient));
 _%>
 package <%- entityAbsolutePackage %>.repository;
 
@@ -27,6 +28,10 @@ import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
 import <%- entityAbsolutePackage %>.domain.criteria.<%- entityClass %>Criteria;
 <%_ } _%>
 import org.springframework.data.r2dbc.repository.Query;
+<%_ if (lockedUpdate) { _%>
+import org.springframework.data.relational.core.sql.LockMode;
+import org.springframework.data.relational.repository.Lock;
+<%_ } _%>
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Pageable;
@@ -78,6 +83,14 @@ public interface <%- entityClass %>Repository extends ReactiveCrudRepository<<%-
     @Query("SELECT * FROM <%- entityTableName %> entity WHERE NOT EXISTS (SELECT 1 FROM <%- relationship.otherEntity.entityTableName %> owner_side WHERE owner_side.<%- relationship.otherRelationship.joinColumnNames[0] %> = entity.<%- primaryKey.fields[0].columnName %>)")
     Flux<<%- persistClass %>> findAllWhere<%- relationship.relationshipNameCapitalized %>IsNull();
   <%_ } _%>
+<%_ } _%>
+<%_ if (lockedUpdate) { _%>
+
+    /**
+     * Finds the entity and locks its row until the transaction ends. Its relationships are not loaded.
+     */
+    @Lock(LockMode.PESSIMISTIC_WRITE)
+    Mono<<%- persistClass %>> findWithLockBy<%- primaryKey.nameCapitalized %>(<%- primaryKey.type %> <%- primaryKey.name %>);
 <%_ } _%>
 
     @Override

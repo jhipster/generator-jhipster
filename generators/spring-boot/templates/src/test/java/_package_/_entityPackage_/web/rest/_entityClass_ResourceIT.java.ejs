@@ -132,6 +132,15 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     // The relationships no test by the id of the related entity sets. Each one is a case of the same parameterized test.
     const unsetFilterRelationships = jpaMetamodelFiltering && !reactive ? relationships.filter(rel => !filterTestableRelationships.includes(rel)) : [];
 
+    // A field the REST API does not write, to write by the application while a request updates the entity. The transactions of
+    // the test are its own: without a reactive application nothing would remove the entities a required relationship creates. The
+    // embedded H2 waits for a locked row blocking the thread, which the tests of a reactive application refuse.
+    const concurrentKeptField = databaseTypeSql && !readOnly && updatableEntity && !isUsingMapsId && (reactive ? !devDatabaseTypeH2Any : !anyRelationshipIsRequired)
+      ? restKeptFields.find(field => field.fieldTypeString || field.fieldTypeInteger || field.fieldTypeLong || field.fieldTypeBoolean || field.fieldTypeLocalDate || field.fieldIsEnum)
+      : undefined;
+    // The request changes another field: with nothing to change the entity may not be written.
+    const concurrentChangedField = restFieldsToTest.find(field => !restKeptFields.includes(field) && field.sbTestUpdatedValue !== undefined);
+
     const callBlock = reactive ? '.block()' : '';
     const callListBlock = reactive ? '.collectList().block()' : '';
     const saveMethod = !reactive && databaseTypeSql ? 'saveAndFlush' : 'save';
@@ -399,6 +408,21 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 <%_ } _%>
 import java.util.List;
+<%_ if (concurrentKeptField) { _%>
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+  <%_ if (!searchEngineAny) { _%>
+import java.util.concurrent.TimeUnit;
+  <%_ } _%>
+  <%_ if (reactive) { _%>
+import org.springframework.transaction.ReactiveTransactionManager;
+import org.springframework.transaction.reactive.TransactionalOperator;
+  <%_ } else { _%>
+import java.util.concurrent.locks.LockSupport;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+  <%_ } _%>
+<%_ } _%>
 <%_ if (anyFieldIsUUID || (primaryKey.typeString && idsWithValues.length === 0) || otherEntityPrimaryKeyTypesIncludesUUID || primaryKeyGeneratorUsesUuid) { _%>
 import java.util.UUID;
 <%_ } _%>
@@ -553,6 +577,11 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     private <%- reactive ? 'R2dbcEntityTemplate template' : 'EntityManager em' %>;
 <%_ } _%>
 
+<%_ if (concurrentKeptField) { _%>
+    @Autowired
+    private <%- reactive ? 'Reactive' : 'Platform' %>TransactionManager transactionManager;
+
+<%_ } _%>
     @Autowired
 <%_ if (reactive) { _%>
     private WebTestClient webTestClient;
@@ -2677,6 +2706,76 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 <%_ } _%>
     }
 <%_ if (!readOnly && updatableEntity) { _%>
+  <%_ if (concurrentKeptField) { _%>
+    <%_ const keptGetter = `${concurrentKeptField.propertySupplierName}()`;
+        const keptValue = `UPDATED_${concurrentKeptField.fieldNameUnderscored.toUpperCase()}`;
+    _%>
+    <%_ for (const method of ['put', 'patch']) { _%>
+
+    @Test
+    void <%- method %>KeepsTheValueTheApplicationWritesMeanwhile() throws Exception {
+        // Initialize the database
+      <%_ if (!primaryKey.derived) { _%>
+        <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+        <%- primaryKeySetter %>;
+        <%_ } _%>
+      <%_ } _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+        var id = inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>();
+      <%_ if (concurrentChangedField) { _%>
+        inserted<%- persistClass %>.<%- concurrentChangedField.propertyConsumerName %>(UPDATED_<%- concurrentChangedField.fieldNameUnderscored.toUpperCase() %>);
+      <%_ } _%>
+      <%_ if (dtoMapstruct) { _%>
+        <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(inserted<%- persistClass %>);
+      <%_ } _%>
+        byte[] content = om.writeValueAsBytes(<%- dtoMapstruct ? dtoInstance : `inserted${persistClass}` %>);
+
+        // The application writes the field the REST API does not write, its transaction ends after the request starts
+        CountDownLatch written = new CountDownLatch(1);
+      <%_ if (reactive) { _%>
+        CompletableFuture<?> operation = <%- entityInstance %>Repository
+            .findById(id)
+            .flatMap(stored -> {
+                stored.<%- concurrentKeptField.propertyConsumerName %>(<%- keptValue %>);
+                return <%- entityInstance %>Repository.save(stored);
+            })
+            .doOnNext(saved -> written.countDown())
+            .delayElement(Duration.ofMillis(500))
+            .as(TransactionalOperator.create(transactionManager)::transactional)
+            .toFuture();
+      <%_ } else { _%>
+        CompletableFuture<?> operation = CompletableFuture.runAsync(() ->
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                <%- persistClass %> stored = <%- entityInstance %>Repository.findById(id).orElseThrow();
+                stored.<%- concurrentKeptField.propertyConsumerName %>(<%- keptValue %>);
+                <%- entityInstance %>Repository.saveAndFlush(stored);
+                written.countDown();
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(500));
+            })
+        );
+      <%_ } _%>
+        assertThat(written.await(10, TimeUnit.SECONDS)).isTrue();
+
+      <%_ const contentType = method === 'put' ? 'MediaType.APPLICATION_JSON' : '"application/merge-patch+json"'; _%>
+      <%_ if (reactive) { _%>
+        webTestClient.<%- method %>().uri(ENTITY_API_URL_ID, id)
+            .<%- method === 'put' ? 'contentType' : 'header' %>(<%- method === 'put' ? contentType : `"Content-Type", ${contentType}` %>)
+            .bodyValue(content)
+            .exchange()
+            .expectStatus()
+            .isOk();
+      <%_ } else { _%>
+        rest<%- entityClass %>MockMvc.perform(<%- method %>(ENTITY_API_URL_ID, <%- idUriVariablesStart %>id<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            .contentType(<%- contentType %>)
+            .content(content))
+            .andExpect(status().isOk());
+      <%_ } _%>
+        operation.get(10, TimeUnit.SECONDS);
+
+        assertThat(<%- entityInstance %>Repository.findById(id)<%- reactive ? '.block()' : '.orElseThrow()' %>.<%- keptGetter %>).isEqualTo(<%- keptValue %>);
+    }
+    <%_ } _%>
+  <%_ } _%>
 
     @Test<%- transactionalAnnotation %>
     void putExisting<%- entityClass %>() throws Exception {

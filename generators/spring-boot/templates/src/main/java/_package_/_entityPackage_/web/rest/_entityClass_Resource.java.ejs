@@ -30,6 +30,10 @@ package <%- entityAbsolutePackage %>.web.rest;
     const createFilledFields = readOnly ? [] : restAccessKeptFields.filter(field => field.restAccessReadOnly || field.javaDefaultValue);
     const mappedDefaultFields = !readOnly && dtoMapstruct && serviceNo ? restHiddenFields : [];
     const defaultValueImports = new Set([...createFilledFields, ...mappedDefaultFields].flatMap(field => field.javaDefaultValueImports ?? []));
+    // The update reads a stored value of a field the REST API does not write, then writes it back: the row is locked in between.
+    const lockedUpdate = databaseTypeSql && !readOnly && updatableEntity && (restAccessReadOnlyFields.length > 0 || restHiddenFields.length > 0);
+    const lockedUpdateTransactional = lockedUpdate && (viaService || saveUserSnapshot);
+    const findWithLock = `findWithLockBy${primaryKey.nameCapitalized}`;
     const injectVariables = [];
     if (!readOnly && updatableEntity) {
       injectVariables.push({ classPath: 'tools.jackson.databind.ObjectMapper', fieldName: 'om' });
@@ -49,7 +53,7 @@ import <%- classPath %>;
 import <%- defaultValueImport %>;
   <%_ } _%>
 <%_ } _%>
-<%_ if (!dtoMapstruct || serviceNo || !paginationNo || (!reactive && !readOnly && updatableEntity && restAccessKeptFields.length > 0)) { _%>
+<%_ if (!dtoMapstruct || serviceNo || !paginationNo || (!reactive && !readOnly && updatableEntity && (restAccessKeptFields.length > 0 || lockedUpdate))) { _%>
 import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
 <%_ } _%>
 <%_ if (!paginationNo && entityAbsolutePackage !== packageName) { _%>
@@ -96,6 +100,9 @@ import <%- entityAbsolutePackage %>.domain.criteria.<%- entityClass %>Criteria;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.node.ObjectNode;
 <%_ } _%>
+<%_ if (lockedUpdate && !reactive) { _%>
+import jakarta.persistence.LockModeType;
+<%_ } _%>
 <%_ if (!readOnly && updatableEntity && anyPropertyHasValidation) { _%>
 import jakarta.validation.ConstraintViolationException;
 <%_ } _%>
@@ -129,7 +136,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 <%_ } _%>
 import org.springframework.http.ResponseEntity;
-<%_ if (databaseTypeSql && !viaService && (!saveUserSnapshot || isUsingMapsId)) { _%>
+<%_ if (lockedUpdateTransactional || (databaseTypeSql && !viaService && (!saveUserSnapshot || isUsingMapsId))) { _%>
 import org.springframework.transaction.annotation.Transactional;
 <%_ } _%>
 <%_ if (validatedReadOnlyFields.length > 0) { _%>
@@ -345,6 +352,9 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
   <%_ if (entitySpringPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringPreAuthorize %>")
   <%_ } _%>
+  <%_ if (lockedUpdateTransactional) { _%>
+    @Transactional
+  <%_ } _%>
     public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> update<%- entityClass %>(
   <%_ for (const field of primaryKey.fields) { _%>
         @PathVariable(value = "<%- field.fieldName %>", required = false) final <%- field.javaFieldType %> <%- field.fieldName %>,
@@ -358,14 +368,23 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
 <%- include('../../_partials_entity_/validate_id_template') -%>
 
   <%_ if (reactive && restAccessKeptFields.length > 0) { _%>
+    <%_ if (lockedUpdate) { _%>
+        // Locked until the update ends: the application does not write the kept fields in between
+    <%_ } _%>
         return <%- entityInstance %>Repository
-            .findById(<%- primaryKey.name %>)
+            .<%- lockedUpdate ? findWithLock : 'findById' %>(<%- primaryKey.name %>)
             .switchIfEmpty(Mono.error(NotFoundAlertException.idnotfound(ENTITY_NAME)))
             .flatMap(stored<%- persistClass %> -> {
                 // The REST API keeps the stored values of the fields it does not write
     <%_ for (const field of restAccessKeptFields) { _%>
                 <%- instanceName %>.<%- field.propertyConsumerName %>(stored<%- persistClass %>.<%- field.propertySupplierName %>());
     <%_ } _%>
+  <%_ } else if (reactive && lockedUpdate) { _%>
+        // Locked until the update ends: the application does not write the kept fields in between
+        return <%- entityInstance %>Repository
+            .<%- findWithLock %>(<%- primaryKey.name %>)
+            .switchIfEmpty(Mono.error(NotFoundAlertException.idnotfound(ENTITY_NAME)))
+            .flatMap(stored<%- persistClass %> -> {
   <%_ } else if (reactive) { _%>
         return <%- entityInstance %>Repository
             .existsById(<%- primaryKey.name %>)
@@ -374,11 +393,24 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
                     return Mono.error(NotFoundAlertException.idnotfound(ENTITY_NAME));
                 }
   <%_ } else if (restAccessKeptFields.length > 0) { _%>
+    <%_ if (lockedUpdate) { _%>
+        // Locked until the update ends: the application does not write the kept fields in between
+        <%- persistClass %> stored<%- persistClass %> = em.find(<%- persistClass %>.class, <%- primaryKey.name %>, LockModeType.PESSIMISTIC_WRITE);
+        if (stored<%- persistClass %> == null) {
+            throw NotFoundAlertException.idnotfound(ENTITY_NAME);
+        }
+    <%_ } else { _%>
         <%- persistClass %> stored<%- persistClass %> = <%- entityInstance %>Repository.findById(<%- primaryKey.name %>).orElseThrow(() -> NotFoundAlertException.idnotfound(ENTITY_NAME));
+    <%_ } _%>
         // The REST API keeps the stored values of the fields it does not write
     <%_ for (const field of restAccessKeptFields) { _%>
         <%- instanceName %>.<%- field.propertyConsumerName %>(stored<%- persistClass %>.<%- field.propertySupplierName %>());
     <%_ } _%>
+  <%_ } else if (lockedUpdate) { _%>
+        // Locked until the update ends: the application does not write the kept fields in between
+        if (em.find(<%- persistClass %>.class, <%- primaryKey.name %>, LockModeType.PESSIMISTIC_WRITE) == null) {
+            throw NotFoundAlertException.idnotfound(ENTITY_NAME);
+        }
   <%_ } else { _%>
         if (!<%- entityInstance %>Repository.existsById(<%- primaryKey.name %>)) {
             throw NotFoundAlertException.idnotfound(ENTITY_NAME);
@@ -428,6 +460,9 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
   <%_ if (entitySpringPreAuthorize) { _%>
     @PreAuthorize("<%- entitySpringPreAuthorize %>")
   <%_ } _%>
+  <%_ if (lockedUpdateTransactional) { _%>
+    @Transactional
+  <%_ } _%>
     public <%- reactive ? 'Mono<' : '' %>ResponseEntity<<%- instanceType %>><%- reactive ? '>' : '' %> partialUpdate<%- entityClass %>(
   <%_ for (const field of primaryKey.fields) { _%>
         @PathVariable(value = "<%- field.fieldName %>", required = false) final <%- field.javaFieldType %> <%- field.fieldName %>,
@@ -473,8 +508,22 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
     <%_ } _%>
   <%_ } _%>
 
-  <%_ const mapOrFlatMap = reactive ? 'flatMap' : 'map'; _%>
-        return <%- entityInstance %><%- serviceNo ? 'Repository.findById' : 'Service.findOne' %>(<%- primaryKey.name %>)
+  <%_ const mapOrFlatMap = reactive ? 'flatMap' : 'map';
+      const findExisting = `${entityInstance}${serviceNo ? 'Repository.findById' : 'Service.findOne'}(${primaryKey.name})`;
+  _%>
+  <%_ if (lockedUpdate) { _%>
+        // Locked until the update ends: the application does not write the kept fields in between
+  <%_ } _%>
+  <%_ if (lockedUpdate && reactive) { _%>
+        return <%- entityInstance %>Repository
+            .<%- findWithLock %>(<%- primaryKey.name %>)
+            .then(<%- findExisting %>)
+  <%_ } else { _%>
+    <%_ if (lockedUpdate) { _%>
+        em.find(<%- persistClass %>.class, <%- primaryKey.name %>, LockModeType.PESSIMISTIC_WRITE);
+    <%_ } _%>
+        return <%- findExisting %>
+  <%_ } _%>
   <%_ if (serviceNo && dtoMapstruct) { _%>
             .map(<%- mapper %>::toDto)
   <%_ } _%>
