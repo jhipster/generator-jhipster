@@ -21,7 +21,8 @@
     const formFieldsNoId = entityClientFormFields.filter(field => !field.id);
     const clientConstantImports = [...new Set(entityClientFormFields.map(field => field.reactFieldClientConstant?.reactConstantImport).filter(Boolean))];
     const relationshipsWithOptions = persistableRelationships.filter(rel => !rel.otherEntity.embedded && !rel.relationshipSerializePrimaryKeyOnly);
-    const formServerErrors = entityClientFormFields.length > 0 || persistableRelationships.some(rel => !rel.otherEntity.embedded);
+    // Nobody can correct a form of readonly fields: the notification of the error of the server is enough.
+    const formServerErrors = entityClientFormFields.some(field => !field.clientFormReadOnly) || persistableRelationships.some(rel => !rel.otherEntity.embedded);
 _%>
 import { useEffect, useMemo<%- formServerErrors ? ', useState' : '' %> } from 'react';
 import {
@@ -277,7 +278,9 @@ _%>
             id="<%- entityFileName %>-<%- fieldName %>"
             name="<%- fieldName %>"
             data-cy="<%- fieldName %>"
+  <%_ if (formServerErrors) { _%>
             {...serverErrorProps('<%- fieldName %>')}
+  <%_ } _%>
   <%_ if (field.clientFormReadOnly) { _%>
             <%- field.clientFormReadOnly === 'readonly' ? 'readOnly' : 'disabled' %>
   <%_ } _%>

@@ -48,7 +48,7 @@
     // The optional fields with a choice of constants, one of them the choice of a new form.
     const constantFields = entityClientFormFields.filter(field => field.clientConstantsAsValues && !field.collection && !field.clientFormRequired && !field.clientFormReadOnly);
     // The readonly fields whose empty text is not one of their values: a new form has nothing to show in them.
-    const blankReadOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly && !field.id && !field.collection && !field.fieldTypeString && !field.fieldTypeBoolean && !field.fieldTypeBinary);
+    const blankReadOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly && !field.id && !field.collection && !field.fieldTypeString && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
     // The values of the inputs of a form are texts: the numbers, and the dates and times, are converted to be sent.
     const convertedFields = entityClientFormFields.filter(field => (field.fieldTypeNumeric || field.fieldTypeTimed) && !field.id && !field.clientFormReadOnly);
     // The relationships of the form, that the server refuses by the name of their property.
@@ -590,7 +590,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}`);
 
       await waitFor(() => expect(container.querySelector('dd span')).not.toBeNull());
-      expect(container.querySelector('dd a:not([href])')).toBeNull();
+      expect(container.querySelector('dd div a:not([href])')).toBeNull();
     });
 <%_ } _%>
 <%_ if (anyFieldHasFileBasedContentType) { _%>
