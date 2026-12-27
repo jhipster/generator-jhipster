@@ -16,7 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, <%- enableI18nRTL ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 <%_ if (enableTranslation) { _%>
 import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
@@ -26,6 +26,9 @@ import axios from 'axios';
 
 <%_ if (enableTranslation) { _%>
 import { getStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
+<%_ } _%>
+<%_ if (enableI18nRTL) { _%>
+import { languages } from 'app/config/translation';
 <%_ } _%>
 
 import authentication from 'app/shared/reducers/authentication';
@@ -142,6 +145,19 @@ describe('Settings reducer tests', () => {
       saveAccountSettings({ langKey: '<%- nativeLanguage %>' })(dispatch, getState, extra);
       await vi.waitFor(() => expect(getStoredLocale()).toBeNull());
     });
+  <%_ if (enableI18nRTL) { _%>
+    it('writes in the direction of the language saved', async () => {
+      const { dir } = document.documentElement;
+      onTestFinished(() => {
+        document.documentElement.dir = dir;
+      });
+      const rtlLanguage = Object.keys(languages).find(language => languages[language].rtl)!;
+
+      saveAccountSettings({ langKey: rtlLanguage })(dispatch, getState, extra);
+
+      await vi.waitFor(() => expect(document.documentElement.dir).toBe('rtl'));
+    });
+  <%_ } _%>
 <%_ } _%>
   });
 });
