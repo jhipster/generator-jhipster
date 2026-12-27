@@ -1,0 +1,108 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import org.infinispan.configuration.global.GlobalConfiguration;
+import org.infinispan.remoting.transport.jgroups.JGroupsTransport;
+import org.jgroups.protocols.TCPPING;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.BeanInitializationException;
+import org.springframework.cloud.client.DefaultServiceInstance;
+import org.springframework.cloud.client.ServiceInstance;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.cloud.client.serviceregistry.Registration;
+import tech.jhipster.config.JHipsterProperties;
+
+/**
+ * Unit tests for the {@link CacheConfiguration} class.
+ */
+class CacheConfigurationTest {
+
+    private static final List<ServiceInstance> INSTANCES = List.of(new DefaultServiceInstance("1", "service", "<%- loopbackAddress %>", 8081, false));
+
+    private final JHipsterProperties jHipsterProperties = new JHipsterProperties();
+
+    private final DiscoveryClient discoveryClient = mock(DiscoveryClient.class);
+
+    private final Registration registration = mock(Registration.class);
+
+    private final CacheConfiguration cacheConfiguration = new CacheConfiguration();
+
+    @BeforeEach
+    void setup() {
+        when(registration.getServiceId()).thenReturn("service");
+        cacheConfiguration.setDiscoveryClient(discoveryClient);
+    }
+
+    @Test
+    void usesItsConfigurationFileWithoutADiscoveryService() {
+        var transport = globalConfiguration().transport();
+
+        assertThat(transport.clusterName()).isEqualTo("infinispan-<%- baseName %>-cluster");
+        assertThat(transport.properties()).containsEntry(
+            "configurationFile",
+            jHipsterProperties.getCache().getInfinispan().getConfigFile()
+        );
+    }
+
+    @Test
+    void usesTheDefaultTransportWithoutInstances() {
+        cacheConfiguration.setRegistration(registration);
+        when(discoveryClient.getInstances("service")).thenReturn(List.of());
+
+        assertThat(globalConfiguration().transport().transport()).isInstanceOfSatisfying(JGroupsTransport.class, transport ->
+            assertThat(transport.getChannel()).isNull()
+        );
+    }
+
+    @Test
+    void joinsTheHostsOfTheInstances() {
+        cacheConfiguration.setRegistration(registration);
+        when(discoveryClient.getInstances("service")).thenReturn(INSTANCES);
+
+        assertThat(globalConfiguration().transport().transport()).isInstanceOfSatisfying(JGroupsTransport.class, transport -> {
+            try (var channel = transport.getChannel()) {
+                TCPPING tcpping = channel.getProtocolStack().findProtocol(TCPPING.class);
+                assertThat(tcpping.getInitialHosts()).hasSize(2);
+            }
+        });
+    }
+
+    @Test
+    void failsWhenTheInstancesAreUnavailable() {
+        cacheConfiguration.setRegistration(registration);
+        when(discoveryClient.getInstances("service")).thenReturn(INSTANCES).thenThrow(new IllegalStateException("unavailable"));
+        var configurer = cacheConfiguration.globalConfiguration(jHipsterProperties);
+
+        assertThatExceptionOfType(BeanInitializationException.class)
+            .isThrownBy(configurer::getGlobalConfiguration)
+            .withRootCauseInstanceOf(IllegalStateException.class);
+    }
+
+    private GlobalConfiguration globalConfiguration() {
+        return cacheConfiguration.globalConfiguration(jHipsterProperties).getGlobalConfiguration();
+    }
+}

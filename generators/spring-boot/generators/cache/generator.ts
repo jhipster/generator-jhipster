@@ -139,6 +139,12 @@ export default class SpringCacheGenerator extends SpringBootApplicationGenerator
                 templates: [`config/CacheConfiguration_${application.cacheProvider}.java`],
               },
               {
+                condition: () => application.cacheProviderInfinispan && application.serviceDiscoveryAny,
+                path: `${SERVER_TEST_SRC_DIR}_package_/`,
+                renameTo: moveToJavaPackageTestDir,
+                templates: [`config/CacheConfigurationTest_${application.cacheProvider}.java`],
+              },
+              {
                 condition: () => application.cacheProviderRedis,
                 path: `${SERVER_TEST_SRC_DIR}_package_/`,
                 renameTo: moveToJavaPackageTestDir,

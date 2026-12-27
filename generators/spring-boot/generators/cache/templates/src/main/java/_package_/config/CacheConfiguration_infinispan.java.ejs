@@ -46,7 +46,6 @@ import org.jgroups.protocols.*;
 import org.jgroups.protocols.pbcast.GMS;
 import org.jgroups.protocols.pbcast.NAKACK2;
 import org.jgroups.protocols.pbcast.STABLE;
-import org.jgroups.stack.ProtocolStack;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import org.springframework.beans.factory.BeanInitializationException;
@@ -251,7 +250,6 @@ public class CacheConfiguration {
      * from registry and sends only unicast messages to the host list.
      */
     private JChannel getTransportChannel() {
-        JChannel channel;
         List<InetSocketAddress> initialHosts = new ArrayList<>();
         try {
             for (ServiceInstance instance : discoveryClient.getInstances(registration.getServiceId())) {
@@ -279,27 +277,24 @@ public class CacheConfiguration {
             fd.setInterval(15000);
             fd.setTimeoutCheckInterval(5000);
 
-            ProtocolStack stack = new ProtocolStack();
             // Order shouldn't be changed
-            stack
-                .addProtocol(tcp)
-                .addProtocol(tcpping)
-                .addProtocol(merge)
-                .addProtocol(new FD_SOCK())
-                .addProtocol(fd)
-                .addProtocol(new VERIFY_SUSPECT())
-                .addProtocol(nakack)
-                .addProtocol(new UNICAST3())
-                .addProtocol(new STABLE())
-                .addProtocol(new GMS())
-                .addProtocol(new MFC())
-                .addProtocol(new FRAG2());
-            channel = new JChannel(stack);
-            stack.init();
+            return new JChannel(
+                tcp,
+                tcpping,
+                merge,
+                new FD_SOCK(),
+                fd,
+                new VERIFY_SUSPECT(),
+                nakack,
+                new UNICAST3(),
+                new STABLE(),
+                new GMS(),
+                new MFC(),
+                new FRAG2()
+            );
         } catch (Exception e) {
             throw new BeanInitializationException("Cache (Infinispan protocol stack) configuration failed", e);
         }
-        return channel;
     }
 <%_ } _%>
 }
