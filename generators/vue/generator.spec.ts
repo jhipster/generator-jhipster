@@ -734,5 +734,54 @@ export default defineComponent({
       runResult.assertFileContent(vueListFile, /v-for="prepareRemoveItem in prepareRemoves"/);
       runResult.assertFileContent(vueListFile, /@click="prepareRemove\(prepareRemoveItem\)"/);
     });
+
+    it('should alias Vue collection binding when suffixed entity plural collides with dataUtils', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ ...commonConfig, skipServer: true }, [
+          {
+            name: 'Data',
+            angularJSSuffix: 'util',
+            fields: [{ fieldName: 'content', fieldType: 'byte[]', fieldTypeBlobContent: 'any' }],
+          },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+
+      const vueListFile = `${CLIENT_MAIN_SRC_DIR}app/entities/data-util/data-util.vue`;
+      const vueSpecFile = `${CLIENT_MAIN_SRC_DIR}app/entities/data-util/data-util.component.spec.ts`;
+      runResult.assertFileContent(vueListFile, /const dataUtils = useDataUtils\(\);/);
+      runResult.assertFileContent(vueListFile, /items: dataUtilsList/);
+      runResult.assertFileContent(vueListFile, /v-for="dataUtil in dataUtilsList"/);
+      runResult.assertFileContent(vueListFile, /defineExpose\(\{\s*dataUtilsList,/);
+      runResult.assertFileContent(vueSpecFile, /expect\(comp\.dataUtilsList\[0\]\)/);
+      runResult.assertFileContent(vueSpecFile, /expect\(wrapper\.vm\.dataUtilsList\)\.toEqual\(\[\]\);/);
+    });
+
+    it('should use the aliased collection name in Vue component tests when plural collides with totalItems', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ ...commonConfig, searchEngine: 'elasticsearch' }, [
+          {
+            name: 'Total',
+            angularJSSuffix: 'item',
+            pagination: 'pagination',
+            searchEngine: 'elasticsearch',
+            fields: [{ fieldName: 'amount', fieldType: 'Integer' }],
+          },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+
+      const vueListFile = `${CLIENT_MAIN_SRC_DIR}app/entities/total-item/total-item.vue`;
+      const vueSpecFile = `${CLIENT_MAIN_SRC_DIR}app/entities/total-item/total-item.component.spec.ts`;
+      runResult.assertFileContent(vueListFile, /items: totalItemsList/);
+      runResult.assertFileContent(vueListFile, /'totalItems'|totalItems\s*\}/);
+      runResult.assertFileContent(vueListFile, /:total-rows="totalItems"/);
+      runResult.assertFileContent(vueListFile, /defineExpose\(\{\s*totalItemsList,/);
+      runResult.assertFileContent(vueSpecFile, /expect\(comp\.totalItemsList\[0\]\)/);
+      runResult.assertFileContent(vueSpecFile, /expect\(wrapper\.vm\.totalItemsList\)\.toContainEqual\(/);
+      runResult.assertFileContent(vueSpecFile, /expect\(wrapper\.vm\.totalItemsList\)\.toEqual\(\[\]\);/);
+    });
   });
 });

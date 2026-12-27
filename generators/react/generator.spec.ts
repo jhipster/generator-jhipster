@@ -744,5 +744,28 @@ describe(`generator - ${clientFramework}`, () => {
       runResult.assertFileContent(updateFile, /const settingsJhies = useAppSelector/);
       runResult.assertFileContent(updateFile, /const settingsJhies2 = useAppSelector/);
     });
+
+    it('should reserve enum-value local names before allocating related-entity selectors', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ ...commonConfig, jhiPrefix: 'jhy' }, [
+          { name: 'Book', angularJSSuffix: 'statusValue', fields: [{ fieldName: 'title', fieldType: 'String' }] },
+          {
+            name: 'OrderItem',
+            fields: [{ fieldName: 'bookStatus', fieldType: 'BookStatus', fieldValues: 'OPEN,CLOSED' }],
+            relationships: [{ relationshipName: 'book', otherEntityName: 'Book', relationshipType: 'many-to-one' }],
+          },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+
+      const entityFiles = runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/entities/**`);
+      assertCleanReactEntityAst(entityFiles);
+      const updateFile = `${CLIENT_MAIN_SRC_DIR}app/entities/order-item/order-item-update.tsx`;
+      runResult.assertFileContent(updateFile, /const bookStatusValues2 = useAppSelector/);
+      runResult.assertFileContent(updateFile, /const bookStatusValues = Object\.keys\(BookStatus\);/);
+      runResult.assertFileContent(updateFile, /book: bookStatusValues2\.find\(/);
+      runResult.assertFileContent(updateFile, /\{bookStatusValues2\.map\(/);
+    });
   });
 });

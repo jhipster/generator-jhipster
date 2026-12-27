@@ -36,7 +36,6 @@
       </div>
     </div>
 <%_ } _%>
-<%_ const vueItemsVar = paginationPagination && !databaseTypeCassandra && entityTsInstancePlural === 'totalItems' ? 'totalItemsList' : entityTsInstancePlural; _%>
     <div class="alert alert-warning" v-if="!isFetching && <%- vueItemsVar %>?.length === 0">
       <span>{{ t$('<%- i18nKeyPrefix %>.home.notFound') }}</span>
     </div>

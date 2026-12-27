@@ -45,6 +45,48 @@ export const entityFiles = asWriteFilesSection({
   ],
 });
 
+const getVueItemsVar = (context: {
+  entityAngularName: string;
+  entityTsInstance: string;
+  entityTsInstancePlural: string;
+  enableTranslation?: boolean;
+  anyFieldIsDuration?: boolean;
+  anyFieldIsTimeDerived?: boolean;
+  anyFieldHasFileBasedContentType?: boolean;
+  builtInUserManagement?: boolean;
+  searchEngineAny?: boolean;
+  paginationNo?: boolean;
+  paginationPagination?: boolean;
+  paginationInfiniteScroll?: boolean;
+  databaseTypeCassandra?: boolean;
+  readOnly?: boolean;
+}): string => {
+  const activeBindings = new Set<string>([
+    'inject',
+    'alertServiceKey',
+    'useAlertService',
+    'useEntityList',
+    'alertService',
+    'isFetching',
+    'reload',
+    `${context.entityAngularName}Service`,
+    `${context.entityTsInstance}ServiceKey`,
+    `${context.entityTsInstance}Service`,
+    ...(context.enableTranslation ? ['useI18n', 't$'] : []),
+    ...(context.anyFieldIsDuration || context.anyFieldIsTimeDerived ? ['useDateFormat', 'dateFormat'] : []),
+    ...(context.anyFieldHasFileBasedContentType ? ['useDataUtils', 'dataUtils'] : []),
+    ...(context.builtInUserManagement ? ['useCurrentAccount', 'username', 'setActive'] : []),
+    ...(context.searchEngineAny ? ['currentSearch', 'search', 'clear'] : []),
+    ...(context.paginationNo ? [] : ['propOrder', 'reverse', 'changeOrder']),
+    ...(context.paginationPagination && !context.databaseTypeCassandra ? ['page', 'itemsPerPage', 'totalItems'] : []),
+    ...(context.paginationInfiniteScroll && !context.databaseTypeCassandra ? ['infiniteScrollEl'] : []),
+    ...(context.readOnly ?
+      []
+    : ['useEntityRemove', 'removeId', 'removeEntity', 'prepareRemove', 'closeDialog', `remove${context.entityAngularName}`]),
+  ]);
+  return activeBindings.has(context.entityTsInstancePlural) ? `${context.entityTsInstancePlural}List` : context.entityTsInstancePlural;
+};
+
 export const writeEntityFiles = asWritingEntitiesTask<ClientEntity, ClientApplication>(async function writeEntityFiles({
   application,
   entities,
@@ -52,9 +94,10 @@ export const writeEntityFiles = asWritingEntitiesTask<ClientEntity, ClientApplic
   for (const entity of (application.filterEntitiesAndPropertiesForClient ?? filterEntitiesForClient)(entities).filter(
     entity => !entity.skipClient && !entity.builtInUser,
   )) {
+    const context = { ...application, ...entity };
     await this.writeFiles({
       sections: entityFiles,
-      context: { ...application, ...entity },
+      context: { ...context, vueItemsVar: getVueItemsVar(context) },
     });
   }
 });

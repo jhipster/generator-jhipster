@@ -56,7 +56,23 @@ import { leaveWhenNotFound, mapIdList } from 'app/shared/util/entity-utils';
     const otherEntityActionMap = new Map();
     const filteredOtherEntities = otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded);
     const usedActionNames = new Set(['getEntity', 'updateEntity', 'createEntity', 'reset']);
-    const usedInstanceNames = new Set([`${entityTsInstance}Entity`, 'loading', 'updating', 'updateSuccess', 'fieldErrors', 'changedFields', 'saveEntity', 'handleClose', 'defaultValues', 'dispatch', 'navigate', 'id', 'isNew']);
+    const usedInstanceNames = new Set([
+      `${entityTsInstance}Entity`,
+      'loading',
+      'updating',
+      'updateSuccess',
+      'fieldErrors',
+      'changedFields',
+      'saveEntity',
+      'handleClose',
+      'defaultValues',
+      'dispatch',
+      'navigate',
+      'id',
+      'isNew',
+      ...enumTypeFields.map(enumField => `${enumField.enumInstance}Values`),
+      ...entityClientFormFields.filter(field => field.clientConstantsAsValues).map(field => `${field.fieldName}Values`),
+    ]);
     const allocateUnique = (base, used) => {
       let candidate = base;
       let counter = 2;

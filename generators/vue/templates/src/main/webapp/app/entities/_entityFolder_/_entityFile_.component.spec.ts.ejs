@@ -133,7 +133,7 @@ describe('Component Tests', () => {
 
         // THEN
         expect(<%- entityTsInstance %>ServiceStub.retrieve).toHaveBeenCalledOnce();
-        expect(comp.<%- entityTsInstancePlural %>[0]).toEqual(expect.objectContaining({<%- primaryKey.name %>: <%- tsKeyId %>}));
+        expect(comp.<%- vueItemsVar %>[0]).toEqual(expect.objectContaining({<%- primaryKey.name %>: <%- tsKeyId %>}));
       });
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 
@@ -230,7 +230,7 @@ describe('Component Tests', () => {
 
         // THEN
         expect(<%- entityTsInstance %>ServiceStub.search).toHaveBeenCalledWith('query', expect.anything());
-        expect(wrapper.vm.<%- entityTsInstancePlural %>).toContainEqual(expect.objectContaining({ <%- primaryKey.name %>: <%- tsKeyId %> }));
+        expect(wrapper.vm.<%- vueItemsVar %>).toContainEqual(expect.objectContaining({ <%- primaryKey.name %>: <%- tsKeyId %> }));
 
         // WHEN
         await wrapper.find('form').trigger('submit');
@@ -346,7 +346,7 @@ describe('Component Tests', () => {
         await flushPromises();
 
         // THEN
-        expect(wrapper.vm.<%- entityTsInstancePlural %>).toEqual([]);
+        expect(wrapper.vm.<%- vueItemsVar %>).toEqual([]);
         expect(get).toHaveBeenCalled();
         get.mockRestore();
       });
