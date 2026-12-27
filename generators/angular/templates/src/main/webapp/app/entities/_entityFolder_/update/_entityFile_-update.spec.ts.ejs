@@ -194,7 +194,7 @@ _%>
             expect(comp.<% if (relationshipsWithCustomUniqueOptions.includes(relationship)) { %><%- relationship.relationshipFieldNamePlural %><% } else { %><%- otherEntity.entityTsInstancePlural %>Shared<% } %>Collection()).toContainEqual(<%- relationship.relationshipName %>);
   <%_ } _%>
 <%_ } _%>
-<%_ const updateEntityProp = ['previousState', 'editForm', 'save', 'ngOnInit', 'byteSize', 'openFile', 'setFileData', 'clearInputImage', 'activatedRoute', 'elementRef', 'dataUtils', 'eventManager', 'serverErrorFields', 'editing'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
+<%_ const updateEntityProp = ['previousState', 'editForm', 'save', 'ngOnInit', 'byteSize', 'openFile', 'setFileData', 'clearInputImage', 'activatedRoute', 'elementRef', 'dataUtils', 'eventManager', 'serverErrorFields', 'editing', 'updateForm', 'subscribeToSaveResponse', 'onSaveSuccess', 'onSaveError', 'loadRelationshipsOptions'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
             expect(comp.<%- updateEntityProp %>).toEqual(<%- editFormEntityVar %>);
         });
     });

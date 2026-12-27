@@ -138,52 +138,52 @@ _%>
 
         describe('add<%- entityAngularName %>ToCollectionIfMissing', () => {
             it('should add a <%- entityAngularName %> to an empty array', () => {
-                const <%- entityTsInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], <%- entityTsInstance %>);
-                expect(expectedResult).toEqual([<%- entityTsInstance %>]);
+                const <%- serviceSpecEntityVar %>: I<%- entityAngularName %> = sampleWithRequiredData;
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], <%- serviceSpecEntityVar %>);
+                expect(expectedResult).toEqual([<%- serviceSpecEntityVar %>]);
             });
 
             it('should not add a <%- entityAngularName %> to an array that contains it', () => {
-                const <%- entityTsInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                const <%- entityTsInstance %>Collection: I<%- entityAngularName %>[] = [{
-                    ...<%- entityTsInstance %>,
+                const <%- serviceSpecEntityVar %>: I<%- entityAngularName %> = sampleWithRequiredData;
+                const <%- serviceSpecEntityVar %>Collection: I<%- entityAngularName %>[] = [{
+                    ...<%- serviceSpecEntityVar %>,
                 }, sampleWithPartialData];
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- entityTsInstance %>Collection, <%- entityTsInstance %>);
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- serviceSpecEntityVar %>Collection, <%- serviceSpecEntityVar %>);
                 expect(expectedResult).toHaveLength(2);
             });
 
             it("should add a <%- entityAngularName %> to an array that doesn't contain it", () => {
-                const <%- entityTsInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                const <%- entityTsInstance %>Collection: I<%- entityAngularName %>[] = [sampleWithPartialData];
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- entityTsInstance %>Collection, <%- entityTsInstance %>);
+                const <%- serviceSpecEntityVar %>: I<%- entityAngularName %> = sampleWithRequiredData;
+                const <%- serviceSpecEntityVar %>Collection: I<%- entityAngularName %>[] = [sampleWithPartialData];
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- serviceSpecEntityVar %>Collection, <%- serviceSpecEntityVar %>);
                 expect(expectedResult).toHaveLength(2);
-                expect(expectedResult).toContain(<%- entityTsInstance %>);
+                expect(expectedResult).toContain(<%- serviceSpecEntityVar %>);
             });
 
             it('should add only unique <%- entityAngularName %> to an array', () => {
-                const <%- entityTsInstance %>Array: I<%- entityAngularName %>[] = [sampleWithRequiredData, sampleWithPartialData, sampleWithFullData];
-                const <%- entityTsInstance %>Collection: I<%- entityAngularName %>[] = [sampleWithRequiredData];
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- entityTsInstance %>Collection, ...<%- entityTsInstance %>Array);
+                const <%- serviceSpecEntityVar %>Array: I<%- entityAngularName %>[] = [sampleWithRequiredData, sampleWithPartialData, sampleWithFullData];
+                const <%- serviceSpecEntityVar %>Collection: I<%- entityAngularName %>[] = [sampleWithRequiredData];
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- serviceSpecEntityVar %>Collection, ...<%- serviceSpecEntityVar %>Array);
                 expect(expectedResult).toHaveLength(3);
             });
 
             it('should accept varargs', () => {
-                const <%- entityTsInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                const <%- entityTsInstance %>2: I<%- entityAngularName %> = sampleWithPartialData;
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], <%- entityTsInstance %>, <%- entityTsInstance %>2);
-                expect(expectedResult).toEqual([<%- entityTsInstance %>, <%- entityTsInstance %>2]);
+                const <%- serviceSpecEntityVar %>: I<%- entityAngularName %> = sampleWithRequiredData;
+                const <%- serviceSpecEntityVar %>2: I<%- entityAngularName %> = sampleWithPartialData;
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], <%- serviceSpecEntityVar %>, <%- serviceSpecEntityVar %>2);
+                expect(expectedResult).toEqual([<%- serviceSpecEntityVar %>, <%- serviceSpecEntityVar %>2]);
             });
 
             it('should accept null and undefined values', () => {
-                const <%- entityTsInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], null, <%- entityTsInstance %>, undefined);
-                expect(expectedResult).toEqual([<%- entityTsInstance %>]);
+                const <%- serviceSpecEntityVar %>: I<%- entityAngularName %> = sampleWithRequiredData;
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], null, <%- serviceSpecEntityVar %>, undefined);
+                expect(expectedResult).toEqual([<%- serviceSpecEntityVar %>]);
             });
 
             it('should return initial array if no <%- entityAngularName %> is added', () => {
-                const <%- entityTsInstance %>Collection: I<%- entityAngularName %>[] = [sampleWithRequiredData];
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- entityTsInstance %>Collection, undefined, null);
-                expect(expectedResult).toEqual(<%- entityTsInstance %>Collection);
+                const <%- serviceSpecEntityVar %>Collection: I<%- entityAngularName %>[] = [sampleWithRequiredData];
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- serviceSpecEntityVar %>Collection, undefined, null);
+                expect(expectedResult).toEqual(<%- serviceSpecEntityVar %>Collection);
             });
         });
 

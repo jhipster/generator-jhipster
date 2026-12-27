@@ -74,7 +74,7 @@ _%>
       <%_ if (!field.clientFormReadOnly) { _%>
               <label for="file_<%- fieldName %>" class="btn btn-primary pull-end">{{ <%- fieldTypeBlobContent === 'image' ? 't$(\'entity.action.addimage\')' : 't$(\'entity.action.addblob\')' %> }}</label>
 <<<<<<< HEAD
-              <input type="file" ref="file_<%- fieldName %>" id="file_<%- fieldName %>" style="display: none;" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> @change="dataUtils.setFileData($event, <%- entityInstance %>, '<%- fieldName %>', <%- fieldTypeBlobContent === 'image' ? 'true' : 'false' %>); v$.<%- fieldName %>.$touch()"<%- fieldTypeBlobContent === 'image' ? ' accept="image/*"' : '' %>/>
+              <input type="file" ref="file_<%- fieldName %>" id="file_<%- fieldName %>" style="display: none;" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> @change="dataUtils.setFileData($event, <%- entityTsInstance %>, '<%- fieldName %>', <%- fieldTypeBlobContent === 'image' ? 'true' : 'false' %>); v$.<%- fieldName %>.$touch()"<%- fieldTypeBlobContent === 'image' ? ' accept="image/*"' : '' %>/>
       <%_ } _%>
 =======
               <input type="file" ref="file_<%- fieldName %>" id="file_<%- fieldName %>" style="display: none;" data-cy="<%- fieldName %>" @change="dataUtils.setFileData($event, <%- entityTsInstance %>, '<%- fieldName %>', <%- fieldTypeBlobContent === 'image' ? 'true' : 'false' %>); v$.<%- fieldName %>.$touch()"<%- fieldTypeBlobContent === 'image' ? ' accept="image/*"' : '' %>/>

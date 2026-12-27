@@ -350,7 +350,9 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-service-to-entities-component-import',
                 contentToAdd: `import ${entityAngularName}Service, { ${entityTsInstance}ServiceKey } from './${entityFolderName}/${entityFileName}.service';`,
-                contentToCheck: `${entityTsInstance}ServiceKey`,
+                contentToCheck: new RegExp(
+                  String.raw`import\s+${escapeRegExp(entityAngularName)}Service\s*,\s*\{\s*${escapeRegExp(entityTsInstance)}ServiceKey\s*\}\s*from\s*['"]\.\/${escapeRegExp(entityFolderName)}\/${escapeRegExp(entityFileName)}\.service['"]`,
+                ),
               }),
               createNeedleCallback({
                 needle: 'add-entity-service-to-entities-component',

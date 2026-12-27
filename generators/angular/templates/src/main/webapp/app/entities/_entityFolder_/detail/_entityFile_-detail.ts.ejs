@@ -120,10 +120,12 @@ export class <%- entityAngularName %>Detail {
         globalThis.history.back();
     }
 
-<%_ if (!readOnly) { _%>
-    delete(<%- entityTsInstance %>: I<%- entityAngularName %>): void {
+<%_ if (!readOnly) {
+    const deleteParam = entityTsInstance === 'modalRef' ? 'entity' : entityTsInstance;
+_%>
+    delete(<%- deleteParam %>: I<%- entityAngularName %>): void {
       const modalRef = this.modalService.open(<%- entityAngularName %>DeleteDialog, { size: 'lg', backdrop: 'static' });
-      modalRef.componentInstance.<%- deleteEntityProp %> = <%- entityTsInstance %>;
+      modalRef.componentInstance.<%- deleteEntityProp %> = <%- deleteParam %>;
       modalRef.closed
         .pipe(
           filter(reason => reason === ITEM_DELETED_EVENT),

@@ -52,19 +52,36 @@ import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { convertDateTimeFromServer, convertDateTimeToServer } from 'app/shared/util/date-utils';
 import { leaveWhenNotFound, mapIdList } from 'app/shared/util/entity-utils';
 
-<%_ const otherEntityActions = new Set(); _%>
+<%_ const otherEntityActions = new Set();
+    const otherEntityActionMap = new Map();
+    const usedActionNames = new Set(['getEntity', 'updateEntity', 'createEntity', 'reset']);
+    const usedInstanceNames = new Set([`${entityTsInstance}Entity`, 'loading', 'updating', 'updateSuccess', 'fieldErrors', 'changedFields', 'saveEntity', 'handleClose', 'defaultValues', 'dispatch', 'navigate', 'id', 'isNew']);
+    const allocateUnique = (base, used) => {
+      let candidate = base;
+      let counter = 2;
+      while (used.has(candidate)) {
+        candidate = `${base}${counter++}`;
+      }
+      used.add(candidate);
+      return candidate;
+    };
+_%>
 <%_ for (const otherEntity of otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded)) { _%>
-  <%_ otherEntityActions.add({
-        action: otherEntity.builtInUser ? 'getUsers' : `get${otherEntity.entityAngularNamePlural}`,
-        instance: otherEntity.entityTsInstancePlural,
+  <%_ const action = allocateUnique(otherEntity.builtInUser ? 'getUsers' : `get${otherEntity.entityAngularNamePlural}`, usedActionNames);
+      const instance = allocateUnique(otherEntity.entityTsInstancePlural, usedInstanceNames);
+      const entry = {
+        action,
+        instance,
         entity: otherEntity.entityAngularName,
         reducer: otherEntity.builtInUser ? `users.${otherEntity.entityInstancePlural}` : `${otherEntity.entityReactState}.entities`,
-      });
+      };
+      otherEntityActions.add(entry);
+      otherEntityActionMap.set(otherEntity.entityAngularName, entry);
   _%>
   <%_ if (otherEntity.builtInUser) { _%>
-import { getUsers } from 'app/shared/reducers/user-management';
+import { getUsers<%- action !== 'getUsers' ? ` as ${action}` : '' %> } from 'app/shared/reducers/user-management';
   <%_ } else { _%>
-import { getEntities as get<%- otherEntity.entityAngularNamePlural %> } from 'app/entities/<%- otherEntity.entityFolderName %>/<%- otherEntity.entityFileName %>.reducer';
+import { getEntities as <%- action %> } from 'app/entities/<%- otherEntity.entityFolderName %>/<%- otherEntity.entityFileName %>.reducer';
   <%_ } _%>
 <%_ } _%>
 <%_ const enumImports = entityClientEnumImports; _%>
@@ -171,7 +188,7 @@ export const <%- entityReactName %>Update = () => {
   <%_ if (rel.collection) { _%>
       <%- rel.propertyName %>: mapIdList(values.<%- rel.propertyName %><%- rel.otherEntity.primaryKey?.typeNumeric ? ', Number' : '' %>),
   <%_ } else { _%>
-      <%- rel.propertyName %>: <%- rel.otherEntity.entityTsInstancePlural %>.find(it => it.<%- rel.otherEntity.primaryKey.name %>.toString() === values.<%- rel.propertyName %>?.toString()),
+      <%- rel.propertyName %>: <%- otherEntityActionMap.get(rel.otherEntity.entityAngularName).instance %>.find(it => it.<%- rel.otherEntity.primaryKey.name %>.toString() === values.<%- rel.propertyName %>?.toString()),
   <%_ } _%>
 <%_ } _%>
     };
@@ -386,7 +403,7 @@ export const <%- entityReactName %>Update = () => {
     <%_ if (!rel.relationshipSerializePrimaryKeyOnly && !relationshipRequired) { _%>
               <option value="" key="0" />
     <%_ } _%>
-              {<%- rel.otherEntity.entityTsInstancePlural %>.map(otherEntity =>
+              {<%- otherEntityActionMap.get(rel.otherEntity.entityAngularName).instance %>.map(otherEntity =>
                 <option
                     value={otherEntity.<%- otherEntityPkName %>}
                     key={otherEntity.<%- otherEntityPkName %>}>
@@ -411,7 +428,7 @@ export const <%- entityReactName %>Update = () => {
     <%_ } _%>
           >
               <option value="" key="0" />
-              {<%- rel.otherEntity.entityTsInstancePlural %>.map(otherEntity =>
+              {<%- otherEntityActionMap.get(rel.otherEntity.entityAngularName).instance %>.map(otherEntity =>
                   <option
                     value={otherEntity.<%- otherEntityPkName %>}
                     key={otherEntity.<%- otherEntityPkName %>}>

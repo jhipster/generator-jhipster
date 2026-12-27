@@ -313,7 +313,7 @@ _%>
         // GIVEN
         const entity = { login: 'jhi' };
         // The server tells that the creation email was not sent.
-        <%- entityInstance %>ServiceStub.create.mockImplementation(async (_user, onAlert) => {
+        <%- entityTsInstance %>ServiceStub.create.mockImplementation(async (_user, onAlert) => {
   <%_ if (enableTranslation) { _%>
           onAlert({ alertKey: 'userManagement.createdWithoutEmail', param: 'The email could not be sent.' });
   <%_ } else { _%>
@@ -324,7 +324,7 @@ _%>
         const showSuccess = vi.spyOn(alertService, 'showSuccess').mockImplementation(() => {});
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
         comp = wrapper.vm;
-        comp.<%- entityInstance %> = entity;
+        comp.<%- entityTsInstance %> = entity;
         vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
 
         // WHEN

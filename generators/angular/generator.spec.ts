@@ -507,6 +507,15 @@ describe(`generator - ${clientFramework}`, () => {
           { name: 'Returned', angularJSSuffix: 'from-service', fields: [{ fieldName: 'label', fieldType: 'String' }] },
           { name: 'SampleWithRequired', angularJSSuffix: 'data', fields: [{ fieldName: 'label', fieldType: 'String' }] },
           { name: 'Save', angularJSSuffix: 'subject', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Modal', angularJSSuffix: 'Ref', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Update', angularJSSuffix: 'Form', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'BookCopy', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          {
+            name: 'Book',
+            angularJSSuffix: 'Copies',
+            fields: [{ fieldName: 'title', fieldType: 'String' }],
+            relationships: [{ relationshipName: 'bookCopy', otherEntityName: 'BookCopy', relationshipType: 'many-to-one' }],
+          },
           {
             name: 'OrderItem',
             fields: [{ fieldName: 'quantity', fieldType: 'Integer' }],
@@ -557,6 +566,19 @@ describe(`generator - ${clientFramework}`, () => {
       runResult.assertFileContent(
         `${CLIENT_MAIN_SRC_DIR}app/entities/active-modal/delete/active-modal-delete-dialog.ts`,
         /private readonly ngbActiveModal = inject\(NgbActiveModal\);/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/modal-ref/detail/modal-ref-detail.ts`,
+        /delete\(entity: IModalRef\): void/,
+      );
+      runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/entities/modal-ref/list/modal-ref.ts`, /delete\(entity: IModalRef\): void/);
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/update-form/update/update-form-update.ts`,
+        /updateFormEntity: IUpdateForm \| null = null;/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/book-copies/update/book-copies-update.ts`,
+        /bookCopiesSharedCollection\.update\(bookCopiesCollection =>/,
       );
     });
   });

@@ -680,5 +680,47 @@ export default defineComponent({
       expect(content).not.toContain('fooServiceKey');
       expect(content.match(/FooCustomService/g)).toHaveLength(2);
     });
+
+    it('should not skip importing FooService when superfooServiceKey is already present in entities.vue', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withFiles({
+          [`${CLIENT_MAIN_SRC_DIR}app/entities/entities.vue`]: `<template></template>
+<script lang="ts">
+import { defineComponent, provide } from 'vue';
+import SuperfooService, { superfooServiceKey } from './superfoo/superfoo.service';
+// jhipster-needle-add-entity-service-to-entities-component-import - JHipster will import entities services here
+
+export default defineComponent({
+  setup() {
+    provide(superfooServiceKey, () => new SuperfooService());
+    // jhipster-needle-add-entity-service-to-entities-component - JHipster will import entities services here
+  },
+});
+</script>`,
+        })
+        .withJHipsterConfig({ ...commonConfig, skipServer: true }, [{ name: 'Foo', fields: [{ fieldName: 'name', fieldType: 'String' }] }])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+
+      const entitiesVue = runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/entities/entities.vue`);
+      const content = Object.values(entitiesVue)[0]?.contents ?? '';
+      expect(content).toContain("import FooService, { fooServiceKey } from './foo/foo.service';");
+      expect(content).toContain('provide(fooServiceKey, () => new FooService());');
+    });
+
+    it('should alias Vue table loop variable when suffixed entity name collides with prepareRemove', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ ...commonConfig, skipServer: true }, [
+          { name: 'Prepare', angularJSSuffix: 'remove', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+
+      const vueListFile = `${CLIENT_MAIN_SRC_DIR}app/entities/prepare-remove/prepare-remove.vue`;
+      runResult.assertFileContent(vueListFile, /v-for="prepareRemoveItem in prepareRemoves"/);
+      runResult.assertFileContent(vueListFile, /@click="prepareRemove\(prepareRemoveItem\)"/);
+    });
   });
 });

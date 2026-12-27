@@ -115,7 +115,7 @@ import { <%- entityAngularName %>FormService } from './<%- entityFileName %>-for
 <%_ } _%>
     ],
 })
-<%_ const updateEntityProp = ['previousState', 'editForm', 'save', 'ngOnInit', 'byteSize', 'openFile', 'setFileData', 'clearInputImage', 'activatedRoute', 'elementRef', 'dataUtils', 'eventManager', 'serverErrorFields', 'editing'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
+<%_ const updateEntityProp = ['previousState', 'editForm', 'save', 'ngOnInit', 'byteSize', 'openFile', 'setFileData', 'clearInputImage', 'activatedRoute', 'elementRef', 'dataUtils', 'eventManager', 'serverErrorFields', 'editing', 'updateForm', 'subscribeToSaveResponse', 'onSaveSuccess', 'onSaveError', 'loadRelationshipsOptions'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance; _%>
 export class <%- entityAngularName %>Update implements OnInit {
     <%- updateEntityProp %>: I<%- entityAngularName %> | null = null;
 <%_ for (const enumField of enumTypeFields) { _%>
@@ -283,10 +283,12 @@ export class <%- entityAngularName %>Update implements OnInit {
     <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.relationshipOneToOne && rel.otherRelationship); _%>
     <%_ const relationshipsWithCustomSharedOptions = relationshipsByEntityNeedingOptions.filter(rel => !relationshipsWithCustomUniqueOptions.includes(rel)); _%>
     <%_ if (relationshipsWithCustomSharedOptions.length > 0) { _%>
-      <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
-        this.<%- otherEntity.entityTsInstancePlural %>SharedCollection.update(<%- otherEntity.entityTsInstancePlural %> =>
+      <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0];
+          const collectionParam = otherEntity.entityTsInstancePlural === entityTsInstance ? `${otherEntity.entityTsInstancePlural}Collection` : otherEntity.entityTsInstancePlural;
+      _%>
+        this.<%- otherEntity.entityTsInstancePlural %>SharedCollection.update(<%- collectionParam %> =>
             this.<%- otherEntity.entityTsInstance %>Service.add<%- otherEntity.entityAngularName %>ToCollectionIfMissing<I<%- otherEntity.entityAngularName %>>(
-                <%- otherEntity.entityTsInstancePlural %>,
+                <%- collectionParam %>,
       <%_ for (const relationship of relationshipsWithCustomSharedOptions) { _%>
                 <%- relationship.collection ? '...(' : '' %><%- entityTsInstance %>.<%- relationship.propertyName %><%- relationship.collection ? ' ?? [])' : '' %>,
       <%_ } _%>

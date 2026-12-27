@@ -108,11 +108,17 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
           !entity.angularJSSuffix &&
           isReservedClientClassName(entityName, application.clientFramework)
         ) {
-          const otherEntityNames = new Set(
-            this.getExistingEntityNames()
-              .filter(name => name.toUpperCase() !== entityName.toUpperCase())
-              .map(name => name.toUpperCase()),
-          );
+          const otherEntityNames = new Set<string>();
+          for (const existing of this.getExistingEntities()) {
+            if (existing.name.toUpperCase() === entityName.toUpperCase()) {
+              continue;
+            }
+            otherEntityNames.add(existing.name.toUpperCase());
+            const existingSuffix = (existing.definition as { angularJSSuffix?: string } | undefined)?.angularJSSuffix;
+            if (existingSuffix) {
+              otherEntityNames.add(`${existing.name}${upperFirstCamelCase(existingSuffix)}`.toUpperCase());
+            }
+          }
           const isSafeSuffix = (candidate: string): boolean => {
             if (!candidate || !/^[A-Za-z0-9_-]+$/.test(candidate)) {
               return false;

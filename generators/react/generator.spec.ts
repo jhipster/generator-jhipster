@@ -717,5 +717,32 @@ describe(`generator - ${clientFramework}`, () => {
       runResult.assertFileContent(updateFile, /import \{ getUsers \} from 'app\/shared\/reducers\/user-management';/);
       runResult.assertFileContent(updateFile, /dispatch\(getUsers\(\{\}\)\);/);
     });
+
+    it('should keep related-entity action aliases and selectors unique when plurals collide', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ ...commonConfig, jhiPrefix: 'jhy' }, [
+          { name: 'Settings', fields: [{ fieldName: 'configValue', fieldType: 'String' }] },
+          { name: 'SettingsJhie', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          {
+            name: 'OrderItem',
+            fields: [{ fieldName: 'quantity', fieldType: 'Integer' }],
+            relationships: [
+              { relationshipName: 'settings', otherEntityName: 'Settings', relationshipType: 'many-to-one' },
+              { relationshipName: 'settingsJhie', otherEntityName: 'SettingsJhie', relationshipType: 'many-to-one' },
+            ],
+          },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+
+      const entityFiles = runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/entities/**`);
+      assertCleanReactEntityAst(entityFiles);
+      const updateFile = `${CLIENT_MAIN_SRC_DIR}app/entities/order-item/order-item-update.tsx`;
+      runResult.assertFileContent(updateFile, /getEntities as getSettingsJhies/);
+      runResult.assertFileContent(updateFile, /getEntities as getSettingsJhies2/);
+      runResult.assertFileContent(updateFile, /const settingsJhies = useAppSelector/);
+      runResult.assertFileContent(updateFile, /const settingsJhies2 = useAppSelector/);
+    });
   });
 });

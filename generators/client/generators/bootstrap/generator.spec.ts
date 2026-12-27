@@ -430,6 +430,16 @@ describe(`generator - ${generator}`, () => {
         entityTsInstance: 'alertClient',
       });
 
+      await runBootstrap({ clientFramework: 'angular', jhiPrefix: 'foo-bar' }, [
+        { name: 'Alert' },
+        { name: 'AlertFoo', angularJSSuffix: 'bar' },
+      ]);
+      expect(runResult.entities?.Alert).toMatchObject({
+        angularJSSuffix: 'entity',
+        entityTsName: 'AlertEntity',
+        entityTsInstance: 'alertEntity',
+      });
+
       await runBootstrap({ clientFramework: 'no' }, [{ name: 'Router' }]);
       expect(runResult.entities?.Router?.angularJSSuffix).toBeUndefined();
     });

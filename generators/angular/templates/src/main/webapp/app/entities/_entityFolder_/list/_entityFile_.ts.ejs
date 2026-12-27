@@ -294,10 +294,13 @@ export class <%- componentName %> {
     }
 
 <%_ } _%>
-<%_ if (!readOnly) { _%>
-    delete(<%- entityTsInstance %>: I<%- entityAngularName %>): void {
+<%_ if (!readOnly) {
+    const deleteEntityProp = ['cancel', 'confirmDelete'].includes(entityTsInstance) ? `${entityTsInstance}Entity` : entityTsInstance;
+    const deleteParam = entityTsInstance === 'modalRef' ? 'entity' : entityTsInstance;
+_%>
+    delete(<%- deleteParam %>: I<%- entityAngularName %>): void {
       const modalRef = this.modalService.open(<%- entityAngularName %>DeleteDialog, { size: 'lg', backdrop: 'static' });
-      modalRef.componentInstance.<%- entityTsInstance %> = <%- entityTsInstance %>;
+      modalRef.componentInstance.<%- deleteEntityProp %> = <%- deleteParam %>;
       // unsubscribe not needed because closed completes on modal close
       modalRef.closed
         .pipe(

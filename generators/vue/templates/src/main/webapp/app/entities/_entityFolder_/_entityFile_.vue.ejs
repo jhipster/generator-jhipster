@@ -65,7 +65,7 @@ _%>
         </tr>
         </thead>
         <tbody>
-<%_ const vueLoopReservedBindings = new Set(['dataUtils', 'dateFormat', 'alertService', 't$', 'username', entityTsInstancePlural]);
+<%_ const vueLoopReservedBindings = new Set(['dataUtils', 'dateFormat', 'alertService', 't$', 'username', 'prepareRemove', 'setActive', entityTsInstancePlural]);
     const rowEntityVar = vueLoopReservedBindings.has(entityTsInstance) ? `${entityTsInstance}Item` : entityTsInstance;
 _%>
         <tr v-for="<%- rowEntityVar %> in <%- entityTsInstancePlural %>"
