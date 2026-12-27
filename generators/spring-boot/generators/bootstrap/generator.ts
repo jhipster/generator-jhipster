@@ -27,7 +27,12 @@ import databaseData from '../../../base-application/generators/database-bootstra
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
-import { generateEntitySamples, getEntityAuthorities, getReadersWithoutRelatedEntity } from '../../../base-application/support/index.ts';
+import {
+  ID_PATH_SEGMENT_PATTERN,
+  generateEntitySamples,
+  getEntityAuthorities,
+  getReadersWithoutRelatedEntity,
+} from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
 import { javaValue } from '../../../java/support/index.ts';
 import {
@@ -47,6 +52,12 @@ import { SpringBootApplicationGenerator } from '../../generator.ts';
 import { prepareSpringBootInitialUsers } from '../../internal/initial-users.ts';
 
 const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
+
+/** The length of a UUID written as a text, the value the tests give to a String id. */
+const UUID_LENGTH = 36;
+
+/** The ids that are a segment of the url of their entity. */
+const ID_PATH_SEGMENT = new RegExp(ID_PATH_SEGMENT_PATTERN);
 
 export default class BootstrapGenerator extends SpringBootApplicationGenerator {
   async beforeQueue() {
@@ -364,6 +375,30 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
                 `new ${primaryKey.type}(${primaryKey.fields.map(field => field.fieldJavaValueGenerator).join(', ')})`
               : getJavaValueGeneratorForType(primaryKey.type),
           });
+        }
+      },
+      prepareTestIds({ entity }) {
+        for (const field of entity.primaryKey?.fields ?? []) {
+          const { fieldValidateRulesMinlength = 0, fieldValidateRulesMaxlength = Infinity } = field;
+          // Only a declared pattern is validated, the default one of a String id is for the fake data.
+          const acceptsUuid =
+            entity.builtIn ||
+            !field.fieldTypeString ||
+            ((!field.fieldValidateRules?.includes('pattern') || field.fieldValidateRulesPatternDefault) &&
+              fieldValidateRulesMinlength <= UUID_LENGTH &&
+              fieldValidateRulesMaxlength >= UUID_LENGTH);
+          if (!acceptsUuid) {
+            const [samples] = generateEntitySamples(entity, { seed: 'resource-it-id', batches: [{ fields: [field], count: 30 }] });
+            // The id is a segment of the url of the entity.
+            const values = samples.map(sample => String(sample[field.fieldName])).filter(value => ID_PATH_SEGMENT.test(value));
+            if (values.length > 0) {
+              mutateDefaults(field, {
+                sbTestIdGenerator: `next${field.fieldNameCapitalized}()`,
+                sbTestIdValues: values.map(value => javaValue(field, value)!),
+              });
+            }
+          }
+          mutateDefaults(field, { sbTestIdGenerator: field.fieldJavaValueGenerator });
         }
       },
       prepareTestValues({ entity }) {

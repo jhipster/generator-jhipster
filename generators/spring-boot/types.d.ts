@@ -85,6 +85,10 @@ export type Field = ServerField &
 
     requiresPersistableImplementation?: boolean;
     fieldNameAsDatabaseColumn?: string;
+    /** An expression giving another value of an id at each call in the resource integration test, written as Java code. */
+    sbTestIdGenerator?: string;
+    /** The values the generator of an id gives, written as Java code: the ones its validations accept, unset when they accept a UUID. */
+    sbTestIdValues?: string[];
     /** The default value of the field in the resource integration test, written as Java code. */
     sbTestDefaultValue?: string;
     /** The updated value of the field in the resource integration test, written as Java code. */
