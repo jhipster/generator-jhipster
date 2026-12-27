@@ -223,3 +223,21 @@ relationship ManyToMany {
 }
 
 dto EntityCustomIdRequiredDTO, EntityCustomIdRequiredDTOMapsId, EntityCustomIdRequiredDTORel with mapstruct
+
+/*
+ * Required custom id given by the caller, copied by another entity
+ */
+@ChangelogDate(20200805000900)
+entity EntityWithRequiredId {
+  @Id code String required
+}
+
+@ChangelogDate(20200805000901)
+entity EntityRequiredIdMapsId {
+}
+
+relationship OneToOne {
+  EntityRequiredIdMapsId to @Id EntityWithRequiredId
+}
+
+skipClient EntityWithRequiredId, EntityRequiredIdMapsId

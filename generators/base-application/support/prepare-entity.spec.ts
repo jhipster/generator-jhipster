@@ -103,6 +103,9 @@ describe('generator - base-application - support - prepareEntity', () => {
                 columnName: 'id',
                 fieldType: 'String',
                 id: true,
+                fieldValidate: true,
+                fieldValidateRules: ['required'],
+                fieldValidationRequired: true,
                 path: ['id'],
               },
             ],
@@ -120,6 +123,9 @@ describe('generator - base-application - support - prepareEntity', () => {
                 fieldType: 'UUID',
                 id: true,
                 autoGenerate: true,
+                fieldValidate: true,
+                fieldValidateRules: ['required'],
+                fieldValidationRequired: true,
                 path: ['uuid'],
               },
             ],
@@ -219,6 +225,21 @@ describe('generator - base-application - support - prepareEntity', () => {
           });
         });
 
+        it('should not require a primary key that only copies the one of the relationship', () => {
+          expect(entity3.primaryKey.fields[0]).toMatchObject({
+            fieldValidate: false,
+            fieldValidateRules: [],
+            fieldValidationRequired: false,
+          });
+        });
+
+        it('should keep requiring the part of a composite primary key that copies the one of a relationship', () => {
+          // The last one comes from an entity that only copies its own.
+          for (const field of entity4.primaryKey.fields.slice(1)) {
+            expect(field).toMatchObject({ fieldValidate: true, fieldValidateRules: ['required'], fieldValidationRequired: true });
+          }
+        });
+
         it('should prepare correct primaryKey for entity4', () => {
           expect(entity4.primaryKey.fields).toHaveLength(3);
           expect(entity4.primaryKey).toMatchObject({
@@ -266,6 +287,9 @@ describe('generator - base-application - support - prepareEntity', () => {
           const field = entity4.primaryKey.fields[2];
           expect(field).toMatchObject({
             ...entity3.primaryKey.fields[0],
+            fieldValidate: true,
+            fieldValidateRules: ['required'],
+            fieldValidationRequired: true,
             derived: true,
             fieldName: 'otherEntity3Uuid',
             fieldNameCapitalized: 'OtherEntity3Uuid',
