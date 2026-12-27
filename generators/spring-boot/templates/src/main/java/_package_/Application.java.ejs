@@ -120,7 +120,7 @@ public class <%- mainClass %> {
             .orElse("http");
         String applicationName = env.getProperty("spring.application.name");
         String serverPort = env.getProperty("server.port");
-        String contextPath = Optional.ofNullable(env.getProperty("server.servlet.context-path"))
+        String contextPath = Optional.ofNullable(env.getProperty("<%- reactive ? 'spring.webflux.base-path' : 'server.servlet.context-path' %>"))
             .filter(StringUtils::isNotBlank)
             .orElse("/");
         var hostAddress = "localhost";
