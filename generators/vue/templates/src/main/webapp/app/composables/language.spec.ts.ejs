@@ -16,10 +16,11 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { type Mock, beforeEach, describe, expect, it, <%- microfrontend && microfrontends.some(remote => !remote.self) ? 'onTestFinished, ' : '' %>vi } from 'vitest';
+<%_ const otherMicrofrontends = microfrontend ? microfrontends.filter(remote => !remote.self) : []; _%>
+import { type Mock, beforeEach, describe, expect, it, <%- otherMicrofrontends.length > 0 ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 import { defineComponent, inject, nextTick, ref } from 'vue';
 
-<%_ if (microfrontend && microfrontends.some(remote => !remote.self)) { _%>
+<%_ if (otherMicrofrontends.length > 0) { _%>
 import { loadRemote } from '@module-federation/<%- clientBundlerVite ? '' : 'enhanced/' %>runtime';
 <%_ } _%>
 import { createTestingPinia } from '@pinia/testing';
@@ -29,7 +30,6 @@ import { changeLanguageKey, currentLanguageKey } from '@/config/injection-keys';
 import { type AccountStore, useStore } from '@/stores';
 
 import { useLanguage } from './language';
-<%_ const otherMicrofrontends = microfrontend ? microfrontends.filter(remote => !remote.self) : []; _%>
 <%_ if (microfrontend) { _%>
 
 vi.mock('@module-federation/<%- clientBundlerVite ? '' : 'enhanced/' %>runtime', () => ({

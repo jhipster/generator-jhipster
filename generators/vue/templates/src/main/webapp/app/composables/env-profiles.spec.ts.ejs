@@ -99,5 +99,4 @@ describe('env profiles', () => {
   it('should throw out of an application loading the env profiles', () => {
     expect(() => createApp({}).runWithContext(() => useCurrentEnvProfiles())).toThrow('useEnvProfiles');
   });
-
 });
