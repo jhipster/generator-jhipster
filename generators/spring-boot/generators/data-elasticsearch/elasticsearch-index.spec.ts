@@ -16,7 +16,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, it } from 'expect-node';
+import { before, describe, expect, it } from 'expect-node';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { defaultHelpers as helpers, result, runResult } from '#testing';
 
@@ -127,4 +129,225 @@ relationship ManyToMany {
       relationships: [{ relationshipName: 'bar', options: { elasticsearchFieldName: 'legacy_bar_field' } }],
     });
   });
+});
+
+describe('generator - elasticsearch - legacy pluralized relationship names (#33986)', () => {
+  for (const { databaseType, reactive, jhipsterVersion, jhipsterMigrations, entitySearchEngine, expected } of [
+    { databaseType: 'sql', reactive: false, jhipsterVersion: '8.11.0', expected: {} },
+    { databaseType: 'sql', reactive: false, jhipsterVersion: '9.0.0', expected: { jobs: 'jobses' } },
+    {
+      databaseType: 'sql',
+      reactive: true,
+      jhipsterVersion: '9.5.0',
+      expected: { jobs: 'jobses', classes: 'classeses', items: 'itemses' },
+    },
+    { databaseType: 'sql', reactive: false, jhipsterVersion: '10.0.0-beta.0', entitySearchEngine: 'no', expected: {} },
+    { databaseType: 'sql', reactive: false, jhipsterVersion: '10.0.0-beta.0', entitySearchEngine: false, expected: {} },
+    {
+      databaseType: 'sql',
+      reactive: false,
+      jhipsterVersion: '10.0.0-beta.0+unreleased',
+      jhipsterMigrations: ['plural-names'],
+      expected: {},
+    },
+    { databaseType: 'sql', reactive: false, jhipsterVersion: '10.0.0-beta.1', expected: {} },
+    { databaseType: 'mongodb', reactive: false, jhipsterVersion: '9.5.0', expected: { jobs: 'jobses' } },
+  ] as {
+    databaseType: 'sql' | 'mongodb';
+    reactive: boolean;
+    jhipsterVersion: string;
+    jhipsterMigrations?: string[];
+    entitySearchEngine?: string | boolean;
+    expected: Record<string, string>;
+  }[]) {
+    describe(`with collections of a ${databaseType} reactive=${reactive} application written by ${jhipsterVersion}${entitySearchEngine !== undefined ? ` searchEngine=${entitySearchEngine}` : ''}${jhipsterMigrations ? ` with ${jhipsterMigrations}` : ''}`, () => {
+      const jobs = {
+        relationshipName: 'jobs',
+        otherEntityName: 'member',
+        otherEntityRelationshipName: 'order',
+        relationshipType: 'many-to-many',
+        relationshipSide: 'left',
+      };
+      const generated = [
+        jobs,
+        {
+          relationshipName: 'classes',
+          otherEntityName: 'member',
+          otherEntityRelationshipName: 'classOrder',
+          relationshipType: 'one-to-many',
+          relationshipSide: 'left',
+        },
+        {
+          relationshipName: 'tag',
+          otherEntityName: 'member',
+          otherEntityRelationshipName: 'taggedOrder',
+          relationshipType: 'many-to-many',
+          relationshipSide: 'left',
+        },
+        {
+          relationshipName: 'settings',
+          otherEntityName: 'member',
+          otherEntityRelationshipName: 'settingOrder',
+          relationshipType: 'many-to-one',
+          relationshipSide: 'left',
+        },
+        {
+          relationshipName: 'items',
+          otherEntityName: 'member',
+          otherEntityRelationshipName: 'jobs',
+          relationshipType: 'many-to-many',
+          relationshipSide: 'right',
+        },
+      ];
+      before(async () => {
+        await helpers
+          .runJHipster('spring-boot')
+          .withJHipsterConfig({ skipUserManagement: true, databaseType, reactive, searchEngine: 'elasticsearch' }, [
+            {
+              name: 'Order',
+              annotations: { changelogDate: '20200101000100' },
+              ...(entitySearchEngine !== undefined ? { searchEngine: entitySearchEngine } : {}),
+              fields: [],
+              relationships: [
+                ...generated,
+                {
+                  relationshipName: 'custom',
+                  otherEntityName: 'member',
+                  otherEntityRelationshipName: 'customOrder',
+                  relationshipType: 'many-to-many',
+                  relationshipSide: 'left',
+                  options: { elasticsearchFieldName: 'explicit_custom' },
+                },
+                // parents is added in this run (e.g. by a JDL import): it is not in the entity file on disk.
+                { ...jobs, relationshipName: 'parents', otherEntityRelationshipName: 'parentOrder' },
+              ],
+            },
+            {
+              name: 'Member',
+              annotations: { changelogDate: '20200101000200' },
+              fields: [],
+              relationships: [
+                ['order', 'jobs', 'many-to-many', 'right'],
+                ['classOrder', 'classes', 'many-to-one', 'right'],
+                ['taggedOrder', 'tag', 'many-to-many', 'right'],
+                ['settingOrder', 'settings', 'one-to-many', 'right'],
+                ['jobs', 'items', 'many-to-many', 'left'],
+                ['customOrder', 'custom', 'many-to-many', 'right'],
+                ['parentOrder', 'parents', 'many-to-many', 'right'],
+              ].map(([relationshipName, otherEntityRelationshipName, relationshipType, relationshipSide]) => ({
+                relationshipName,
+                otherEntityName: 'order',
+                otherEntityRelationshipName,
+                relationshipType,
+                relationshipSide,
+              })),
+            },
+          ] as any)
+          .doInDir(cwd => {
+            writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion, jhipsterMigrations } }));
+            mkdirSync(join(cwd, '.jhipster'), { recursive: true });
+            writeFileSync(
+              join(cwd, '.jhipster/Order.json'),
+              JSON.stringify({
+                name: 'Order',
+                ...(entitySearchEngine !== undefined ? { searchEngine: entitySearchEngine } : {}),
+                relationships: [
+                  ...generated,
+                  {
+                    relationshipName: 'custom',
+                    otherEntityName: 'member',
+                    otherEntityRelationshipName: 'customOrder',
+                    relationshipType: 'many-to-many',
+                    relationshipSide: 'left',
+                    options: { elasticsearchFieldName: 'explicit_custom' },
+                  },
+                ],
+              }),
+            );
+            writeFileSync(join(cwd, '.jhipster/Member.json'), JSON.stringify({ name: 'Member', relationships: [] }));
+          })
+          .withSkipWritingPriorities();
+      });
+
+      it('should save legacy Elasticsearch field names only for affected versions and indexed collections', () => {
+        const { relationships } = runResult.fs.readJSON(join(runResult.cwd, '.jhipster/Order.json')) as { relationships: any[] };
+        const saved = relationships
+          .filter(({ relationshipName, options }) => relationshipName !== 'custom' && options?.elasticsearchFieldName)
+          .map(({ relationshipName, options }) => [relationshipName, options.elasticsearchFieldName]);
+        expect(saved).toEqual(Object.entries(expected));
+        const custom = relationships.find(({ relationshipName }) => relationshipName === 'custom');
+        expect(custom.options.elasticsearchFieldName).toBe('explicit_custom');
+      });
+    });
+  }
+
+  for (const { jhipsterVersion, expectLegacyAnnotation } of [
+    { jhipsterVersion: '8.11.0', expectLegacyAnnotation: false },
+    { jhipsterVersion: '9.5.0', expectLegacyAnnotation: true },
+  ]) {
+    describe(`generated Order.java for application written by ${jhipsterVersion}`, () => {
+      before(async () => {
+        const orderRelationships = [
+          {
+            relationshipName: 'jobs',
+            otherEntityName: 'Member',
+            otherEntityRelationshipName: 'order',
+            relationshipType: 'many-to-many',
+            relationshipSide: 'left',
+          },
+        ];
+        const memberRelationships = [
+          {
+            relationshipName: 'order',
+            otherEntityName: 'Order',
+            otherEntityRelationshipName: 'jobs',
+            relationshipType: 'many-to-many',
+            relationshipSide: 'right',
+          },
+        ];
+        await helpers
+          .runJHipster('spring-boot')
+          .withJHipsterConfig({ searchEngine: 'elasticsearch', skipUserManagement: true }, [
+            {
+              name: 'Order',
+              annotations: { changelogDate: '20200101000100' },
+              fields: [{ fieldName: 'title', fieldType: 'String' }],
+              relationships: orderRelationships,
+            },
+            {
+              name: 'Member',
+              annotations: { changelogDate: '20200101000200' },
+              fields: [{ fieldName: 'name', fieldType: 'String' }],
+              relationships: memberRelationships,
+            },
+          ] as any)
+          .doInDir(cwd => {
+            writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion } }));
+            mkdirSync(join(cwd, '.jhipster'), { recursive: true });
+            writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: orderRelationships }));
+            writeFileSync(join(cwd, '.jhipster/Member.json'), JSON.stringify({ name: 'Member', relationships: memberRelationships }));
+          });
+      });
+
+      it(
+        expectLegacyAnnotation ?
+          'should annotate the plural Java field with the legacy Elasticsearch field name'
+        : 'should not annotate the plural Java field with a double-plural Elasticsearch field name',
+        () => {
+          runResult.assertFileContent('src/main/java/com/mycompany/myapp/domain/Order.java', 'private Set<Member> jobs = new HashSet<>();');
+          if (expectLegacyAnnotation) {
+            runResult.assertFileContent(
+              'src/main/java/com/mycompany/myapp/domain/Order.java',
+              '@org.springframework.data.elasticsearch.annotations.Field(name = "jobses")',
+            );
+          } else {
+            runResult.assertNoFileContent(
+              'src/main/java/com/mycompany/myapp/domain/Order.java',
+              '@org.springframework.data.elasticsearch.annotations.Field(name = "jobses")',
+            );
+          }
+        },
+      );
+    });
+  }
 });
