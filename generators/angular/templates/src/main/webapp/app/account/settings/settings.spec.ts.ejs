@@ -21,7 +21,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { submit } from '@angular/forms/signals';
 
 <%_ if (enableTranslation) { _%>
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 <%_ } _%>
 import { of, throwError } from 'rxjs';
 
@@ -112,5 +112,57 @@ describe('Settings', () => {
 
     // THEN
     expect(comp.success()).toBe(false);
+  });
+
+  it('should save the names left empty as null<%- enableTranslation ? ' and use the language chosen' : '' %>', async () => {
+    // GIVEN
+    const accountWithoutNames: Account = { ...account, firstName: null, lastName: null };
+    mockAccountService.identity = vi.fn(() => of(accountWithoutNames));
+    mockAccountService.save = vi.fn(() => of({}));
+<%_ if (enableTranslation) { _%>
+    const use = vi.spyOn(TestBed.inject(TranslateService), 'use');
+<%_ } _%>
+
+    // WHEN
+    comp.ngOnInit();
+<%_ if (enableTranslation) { _%>
+    comp.settingsModel.update(settings => ({ ...settings, langKey: 'other' }));
+<%_ } _%>
+    await submit(comp.settingsForm);
+
+    // THEN
+    expect(mockAccountService.save).toHaveBeenCalledWith(<%- enableTranslation ? '{ ...accountWithoutNames, langKey: \'other\' }' : 'accountWithoutNames' %>);
+<%_ if (enableTranslation) { _%>
+    expect(use).toHaveBeenCalledWith('other');
+<%_ } _%>
+  });
+<%_ if (enableTranslation) { _%>
+
+  it('should keep the language in use', async () => {
+    // GIVEN
+    mockAccountService.save = vi.fn(() => of({}));
+    const translateService = TestBed.inject(TranslateService);
+    translateService.use(account.langKey);
+    const use = vi.spyOn(translateService, 'use');
+
+    // WHEN
+    comp.ngOnInit();
+    await submit(comp.settingsForm);
+
+    // THEN
+    expect(use).not.toHaveBeenCalled();
+  });
+<%_ } _%>
+
+  it('should show no form without an account', async () => {
+    // GIVEN
+    mockAccountService.identity = vi.fn(() => of(null));
+
+    // WHEN
+    await fixture.whenStable();
+
+    // THEN
+    expect(comp.login()).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });
 });

@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { <%- authenticationTypeSession ? 'HttpTestingController, ' : '' %>provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FieldTree } from '@angular/forms/signals';
@@ -154,6 +154,68 @@ describe('Account screens', () => {
     expect(fixture.nativeElement.querySelector('.alert')).not.toBeNull();
   });
 
+  it('should tell a password of more bytes than the server accepts', async () => {
+    // Fewer characters than the limit, and more bytes.
+    const password = 'é'.repeat(40);
+    const messages = (fixture: ComponentFixture<unknown>): NodeListOf<HTMLElement> =>
+      fixture.nativeElement.querySelectorAll('small.text-danger');
+
+<%_ if (generateUserRegistration) { _%>
+    const register = await render(Register);
+    register.componentInstance.registerModel.set({ login: 'user', email: 'user@localhost', password, confirmPassword: password });
+    register.componentInstance.registerForm().markAsTouched();
+    await register.whenStable();
+    expect(messages(register)).toHaveLength(2);
+
+<%_ } _%>
+    const change = await render(Password);
+    change.componentInstance.passwordModel.set({ currentPassword: 'password', newPassword: password, confirmPassword: password });
+    change.componentInstance.passwordForm().markAsTouched();
+    await change.whenStable();
+    expect(messages(change)).toHaveLength(2);
+
+    const finish = await render(PasswordResetFinish);
+    finish.componentInstance.passwordModel.set({ newPassword: password, confirmPassword: password });
+    finish.componentInstance.passwordForm().markAsTouched();
+    await finish.whenStable();
+    expect(messages(finish)).toHaveLength(2);
+  });
+
+<%_ if (generateUserRegistration) { _%>
+  it('should tell a confirmation other than the password registered', async () => {
+    const fixture = await render(Register);
+
+    fixture.componentInstance.registerModel.set({
+      login: 'user',
+      email: 'user@localhost',
+      password: 'password',
+      confirmPassword: 'other password',
+    });
+    fixture.componentInstance.registerForm().markAsTouched();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelectorAll('small.text-danger')).toHaveLength(1);
+  });
+
+<%_ } _%>
+  it('should show no password form without an account', async () => {
+    TestBed.inject(AccountService).authenticate(null);
+    const fixture = await render(Password);
+
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+  });
+
+<%_ if (enableTranslation) { _%>
+  it('should show no language in the settings without languages', async () => {
+    const fixture = TestBed.createComponent(Settings);
+    Object.assign(fixture.componentInstance, { languages: [] });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#langKey')).toBeNull();
+  });
+
+<%_ } _%>
   it('should tell when the key of the password reset is missing', async () => {
     TestBed.inject(ActivatedRoute).queryParams = of({});
     const fixture = await render(PasswordResetFinish);
@@ -194,6 +256,32 @@ describe('Account screens', () => {
 
     expect(remove).toHaveBeenCalledWith('series');
     expect(fixture.nativeElement.querySelector('.alert')).not.toBeNull();
+  });
+
+  it('should tell no user of the sessions without an account', async () => {
+    vi.spyOn(TestBed.inject(AccountService), 'identity').mockReturnValue(of(null));
+    vi.spyOn(TestBed.inject(SessionsService), 'findAll').mockReturnValue(of([]));
+
+    const fixture = await render(Sessions);
+
+    expect(fixture.nativeElement.querySelector('table')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#session-page-heading')).toBeNull();
+  });
+
+  it('should list and invalidate the sessions of the server', () => {
+    const service = TestBed.inject(SessionsService);
+    const httpMock = TestBed.inject(HttpTestingController);
+    const sessions = [new Session('series', new Date(), '127.0.0.1', 'agent')];
+    const listed = vi.fn();
+    const invalidated = vi.fn();
+
+    service.findAll().subscribe(listed);
+    httpMock.expectOne(({ method, url }) => method === 'GET' && url.endsWith('api/account/sessions')).flush(sessions);
+    service.delete('series').subscribe(invalidated);
+    httpMock.expectOne(({ method, url }) => method === 'DELETE' && url.endsWith('api/account/sessions/series')).flush({});
+
+    expect(listed).toHaveBeenCalledWith(sessions);
+    expect(invalidated).toHaveBeenCalled();
   });
 
 <%_ } _%>

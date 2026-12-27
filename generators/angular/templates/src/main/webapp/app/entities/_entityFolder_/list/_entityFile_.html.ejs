@@ -44,7 +44,7 @@
         <div class="col-sm-12">
             <div class="input-group w-100 mt-3">
                 <label class="visually-hidden" for="currentSearch">__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.search')</label>
-                <input type="text" class="form-control" [(ngModel)]="currentSearch" id="currentSearch" name="currentSearch" placeholder="__jhiTranslatePipe__('<%- i18nKeyPrefix %>.home.search')">
+                <input type="text" class="form-control" [ngModel]="currentSearch()" (ngModelChange)="currentSearch.set($event)" id="currentSearch" name="currentSearch" placeholder="__jhiTranslatePipe__('<%- i18nKeyPrefix %>.home.search')">
 
                 <button class="btn btn-info" (click)="search(currentSearch())">
                     <fa-icon icon="magnifying-glass" />

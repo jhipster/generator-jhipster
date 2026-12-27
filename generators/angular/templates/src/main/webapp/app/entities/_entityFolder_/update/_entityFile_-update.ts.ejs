@@ -57,7 +57,7 @@ import { <%- angularConstantName %> } from '<%- angularConstantImportPath %>';
 <%_ for (const [importedType, importedPath] of entityClientEnumImports) { _%>
 import { <%- importedType %> } from '<%- importedPath %>';
 <%_ } _%>
-<%_ if (anyFieldIsBlobDerived) { _%>
+<%_ if (anyFieldHasFileBasedContentType) { _%>
 import { DataUtils, EventManager, EventWithContent, FileLoadError } from 'app/core/util';
 <%_ } _%>
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
@@ -70,10 +70,10 @@ import { <%- uniqueRel.otherEntity.entityAngularName %>Service } from 'app/entit
 <%_ for (const { otherEntity } of primaryKeyOnlyRelationships) { _%>
 import { <%- otherEntity.entityAngularName %>Service } from 'app/entities/<%- otherEntity.entityFolderName %>/service/<%- otherEntity.entityFileName %>.service';
 <%_ } _%>
-import { AlertError<%- anyFieldIsBlobDerived ? ', AlertErrorModel' : '' %> } from 'app/shared/alert';
+import { AlertError<%- anyFieldHasFileBasedContentType ? ', AlertErrorModel' : '' %> } from 'app/shared/alert';
 <%_ const formImports = [usesSelectOptions && 'SelectOptionsDirective', usesServerError && 'ServerError', 'toSubmissionResult'].filter(Boolean); _%>
 import { <%- formImports.join(', ') %> } from 'app/shared/form';
-<%_ if (anyFieldIsBlobDerived) { _%>
+<%_ if (anyFieldHasFileBasedContentType) { _%>
 import { type BlobType } from 'app/shared/jhipster/data-utils';
 <%_ } _%>
 <%_ if (enableTranslation) { _%>
@@ -135,7 +135,7 @@ export class <%- entityAngularName %>Update implements OnInit {
   <%_ } _%>
 <%_ } _%>
 
-<%_ if (anyFieldIsBlobDerived) { _%>
+<%_ if (anyFieldHasFileBasedContentType) { _%>
     private readonly dataUtils = inject(DataUtils);
     private readonly eventManager = inject(EventManager);
 <%_ } _%>
@@ -196,7 +196,7 @@ export class <%- entityAngularName %>Update implements OnInit {
         });
     }
 
-<%_ if (anyFieldIsBlobDerived) { _%>
+<%_ if (anyFieldHasFileBasedContentType) { _%>
     byteSize(base64String: string): string {
         return this.dataUtils.byteSize(base64String);
     }

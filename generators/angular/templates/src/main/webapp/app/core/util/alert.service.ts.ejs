@@ -95,7 +95,7 @@ export class AlertService {
     }
 <%_ } _%>
 
-    alert.message = this.sanitizer.sanitize(SecurityContext.HTML, alert.message ?? '') ?? '';
+    alert.message = this.sanitizer.sanitize(SecurityContext.HTML, alert.message ?? null) ?? '';
     alert.timeout ??= this.timeout;
     alert.toast ??= this.toast;
     alert.position ??= this.position;

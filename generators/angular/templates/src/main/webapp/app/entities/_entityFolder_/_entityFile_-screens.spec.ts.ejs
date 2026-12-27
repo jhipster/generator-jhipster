@@ -29,7 +29,7 @@
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
     // The properties of the update form whose messages of validation the screen shows: a readonly field is never touched nor changed.
     const validatedProperties = [
-      ...fields.filter(field => field.clientFormValidate && !field.hidden && !field.readonly && !(field.id && field.autoGenerate)).map(field => field.fieldName),
+      ...fields.filter(field => field.clientFormValidate && !field.hidden && !field.readonly && !field.clientFormReadOnly && !(field.id && field.autoGenerate)).map(field => field.fieldName),
       ...relationships.filter(relationship => relationship.otherEntity.primaryKey && relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
 _%>
@@ -39,9 +39,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 <%_ if (!readOnly) { _%>
 import { submit } from '@angular/forms/signals';
 <%_ } _%>
-<%_ if (paginationInfiniteScroll) { _%>
 import { By } from '@angular/platform-browser';
-<%_ } _%>
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
@@ -70,9 +68,13 @@ import { AccountService } from 'app/core/auth/account.service';
 import { <%- entityAngularName %>DeleteDialog } from './delete/<%- entityFileName %>-delete-dialog';
 <%_ } _%>
 import { <%- entityAngularName %>Detail } from './detail/<%- entityFileName %>-detail';
+import <%- entityInstance %>Route from './<%- entityFileName %>.routes';
 import { sampleWithFullData } from './<%- entityFileName %>.test-samples';
 import { <%- entityAngularName %> } from './list/<%- entityFileName %>';
 <%_ if (!readOnly) { _%>
+  <%_ if (validatedProperties.length > 0) { _%>
+import { <%- entityAngularName %>FormService } from './update/<%- entityFileName %>-form.service';
+  <%_ } _%>
 import { <%- entityAngularName %>Update } from './update/<%- entityFileName %>-update';
 <%_ } _%>
 
@@ -90,7 +92,7 @@ const sample: any = {
 <%_ } _%>
 <%_ for (const rel of screenRelationships) { _%>
   <%_ if (rel.relationshipSerializePrimaryKeyOnly) { _%>
-  <%- rel.propertyName %>: <%- rel.collection ? `[related.${rel.otherEntity.primaryKey.name}]` : `related.${rel.otherEntity.primaryKey.name}` %>,
+  <%- rel.propertyName %>: <%- rel.collection ? `[related.${rel.otherEntity.primaryKey.name}, related.${rel.otherEntity.primaryKey.name}]` : `related.${rel.otherEntity.primaryKey.name}` %>,
   <%_ } else { _%>
   <%- rel.propertyName %>: <%- rel.collection ? '[related, related]' : 'related' %>,
   <%_ } _%>
@@ -158,6 +160,12 @@ describe('<%- entityAngularName %> screens', () => {
     vi.restoreAllMocks();
   });
 
+  it('should route to the screens', async () => {
+    const screens = await Promise.all(<%- entityInstance %>Route.map(route => route.loadComponent!()));
+
+    expect(screens).toEqual([<%- entityAngularName %>, <%- entityAngularName %>Detail<% if (!readOnly) { %>, <%- entityAngularName %>Update<% } %><% if (!readOnly && updatableEntity) { %>, <%- entityAngularName %>Update<% } %>]);
+  });
+
   describe('list', () => {
     const render = async (entities: unknown[]): Promise<ComponentFixture<<%- entityAngularName %>>> => {
       const fixture = TestBed.createComponent(<%- entityAngularName %>);
@@ -179,16 +187,25 @@ describe('<%- entityAngularName %> screens', () => {
     });
 
 <%_ if (searchEngineAny) { _%>
-  <%_ const notSortableField = fields.find(field => !field.transient && field.fieldTypeString && !field.id); _%>
-  <%_ if (notSortableField) { _%>
+  <%_ const notSortableFieldName = fields.find(field => !field.hidden && !field.fieldTypeBoolean && !field.fieldTypeNumeric && !field.fieldTypeTemporal)?.fieldName; _%>
+  <%_ if (notSortableFieldName) { _%>
     it('should drop a sort that a search does not accept', async () => {
-      Object.assign(TestBed.inject(ActivatedRoute), { queryParamMap: of(convertToParamMap({ search: 'term', sort: '<%- notSortableField.fieldName %>,asc' })) });
+      Object.assign(TestBed.inject(ActivatedRoute), { queryParamMap: of(convertToParamMap({ search: 'term', sort: '<%- notSortableFieldName %>,asc' })) });
+      const fixture = await render([sample]);
+      expect(fixture.componentInstance.sortState()).toEqual({});
+
+      fixture.componentInstance.sortState.set({ predicate: '<%- notSortableFieldName %>', order: 'asc' });
+      const navigate = vi.spyOn(fixture.componentInstance, 'navigateToWithComponentValues');
+      fixture.componentInstance.search('term');
+
+      expect(navigate).toHaveBeenCalledWith(fixture.componentInstance.getDefaultSortState());
+    });
+
+    it('should keep a sort that a search accepts', async () => {
+      Object.assign(TestBed.inject(ActivatedRoute), { queryParamMap: of(convertToParamMap({ search: 'term', sort: 'sortable,asc' })) });
       const fixture = await render([sample]);
 
-      fixture.componentInstance.sortState.set({ predicate: '<%- notSortableField.fieldName %>', order: 'asc' });
-      await clickAll(fixture, 'form button');
-
-      expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
+      expect(fixture.componentInstance.sortState()).toEqual({ predicate: 'sortable', order: 'asc' });
     });
 
   <%_ } _%>
@@ -206,6 +223,16 @@ describe('<%- entityAngularName %> screens', () => {
     });
 
 <%_ } _%>
+    it('should navigate to the sort chosen', async () => {
+      const fixture = await render([sample]);
+      const navigate = vi.spyOn(fixture.componentInstance, 'navigateToWithComponentValues');
+
+      fixture.debugElement.query(By.css('thead tr')).triggerEventHandler('sortStateChange', { predicate: 'other', order: 'desc' });
+
+      expect(fixture.componentInstance.sortState()).toEqual({ predicate: 'other', order: 'desc' });
+      expect(navigate).toHaveBeenCalledWith({ predicate: 'other', order: 'desc' });
+    });
+
     it('should use the default sort without a sort in the location', async () => {
       Object.assign(TestBed.inject(ActivatedRoute), { queryParamMap: of(convertToParamMap({})) });
       const fixture = await render([sample, sampleWithoutData]);
@@ -327,7 +354,8 @@ describe('<%- entityAngularName %> screens', () => {
     it('should set a boolean from its radio buttons, not informed included', async () => {
       const fixture = await render();
       const { editForm } = fixture.componentInstance;
-      const radio = (name: string): HTMLInputElement => (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`[data-cy="${name}"]`)!;
+      const radio = (name: string): HTMLInputElement =>
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`[data-cy="${name}"]`)!;
     <%_ for (const field of radioBooleans) { _%>
       expect(radio('<%- field.fieldName %>-true').checked).toBe(true);
     <%_ } _%>
@@ -338,6 +366,19 @@ describe('<%- entityAngularName %> screens', () => {
       expect(editForm.<%- field.fieldName %>().dirty()).toBe(true);
       radio('<%- field.fieldName %>-null').click();
       expect(editForm.<%- field.fieldName %>().value()).toBeNull();
+      radio('<%- field.fieldName %>-true').click();
+      expect(editForm.<%- field.fieldName %>().value()).toBe(true);
+    <%_ } _%>
+    });
+
+    it.each(['null', 'false', 'true'])('should touch a boolean from its radio button of %s', async option => {
+      const fixture = await render();
+      const { editForm } = fixture.componentInstance;
+    <%_ for (const field of radioBooleans) { _%>
+
+      expect(editForm.<%- field.fieldName %>().touched()).toBe(false);
+      fixture.nativeElement.querySelector(`[data-cy="<%- field.fieldName %>-${option}"]`).dispatchEvent(new Event('blur'));
+      expect(editForm.<%- field.fieldName %>().touched()).toBe(true);
     <%_ } _%>
     });
   <%_ } _%>
@@ -383,9 +424,21 @@ describe('<%- entityAngularName %> screens', () => {
       editForm().reset();
       await showErrors(['other']);
 
-      const errorKinds = fields.map(field => field().errors()).flatMap(errors => [...new Set(errors.map(error => error.kind))]);
-      const messages = fixture.nativeElement.querySelectorAll('small.text-danger:not([hidden])');
-      expect(messages).toHaveLength(errorKinds.filter(kind => kind !== 'other').length);
+      const messages = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('small.text-danger:not([hidden])');
+      const shownErrors = (): string[] =>
+        fields
+          .map(field => field().errors())
+          .flatMap(errors => [...new Set(errors.map(error => error.kind))])
+          // No message tells an error of the date picker itself.
+          .filter(kind => !['other', 'ngbDate'].includes(kind));
+      expect(messages()).toHaveLength(shownErrors().length);
+
+      // The values of an entity leave no field without what it requires.
+      fixture.componentInstance.<%- entityInstance %>Model.set(TestBed.inject(<%- entityAngularName %>FormService).create<%- entityAngularName %>FormModel(sample));
+      await showErrors(['other']);
+
+      expect(shownErrors()).not.toContain('required');
+      expect(messages()).toHaveLength(shownErrors().length);
     });
 
   <%_ } _%>
@@ -425,7 +478,9 @@ describe('<%- entityAngularName %> screens', () => {
       const fixture = await render();
 
       await clickAll(fixture, 'a:not([href]), button[type="button"]');
-      fixture.nativeElement.querySelectorAll('input[type="file"]').forEach((input: HTMLElement) => input.dispatchEvent(new Event('change')));
+      fixture.nativeElement
+        .querySelectorAll('input[type="file"]')
+        .forEach((input: HTMLElement) => input.dispatchEvent(new Event('change')));
 
       expect(fixture.nativeElement.querySelector('#save-entity')).not.toBeNull();
     });
