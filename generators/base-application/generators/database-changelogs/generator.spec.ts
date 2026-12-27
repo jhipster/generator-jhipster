@@ -20,7 +20,12 @@ import { before, describe, exnode, expect, it } from 'expect-node';
 import { basename, join, resolve } from 'node:path';
 
 import Generator from './generator.ts';
-import { hasFormerEntityChangelogs, isNewEntityChangelog } from './support/index.ts';
+import {
+  getEntityChangelogChanges,
+  getPreviousEntityOfChangelog,
+  hasFormerEntityChangelogs,
+  isNewEntityChangelog,
+} from './support/index.ts';
 
 import { shouldSupportFeatures } from '#test-support';
 import { defaultHelpers as helpers, result } from '#testing';
@@ -308,6 +313,154 @@ describe(`generator - ${generator}`, () => {
       expect(entity.fields[1]).toMatchObject({ fieldName: 'code', columnName: 'code' });
       expect(entity.fields[1]).not.toHaveProperty('maxlength');
       expect(entity.fields[2]).toMatchObject({ fieldName: 'title', maxlength: 50 });
+    });
+  });
+
+  describe('with the changes of the changelogs of a generation', () => {
+    const relationship = (relationshipName: string, options: Record<string, any> = {}) => ({
+      relationshipName,
+      otherEntityName: 'customer',
+      relationshipType: 'many-to-one' as const,
+      ...options,
+    });
+    const idField = { fieldName: 'id', fieldType: 'Long', columnName: 'id', id: true };
+    const creation = (changelogDate: string, entityName: string, entity: { fields: object[]; relationships: object[] }) => ({
+      [`_${changelogDate}_${entityName}`]: { type: 'changelog', operation: 'create', entityName, changelogDate, entity },
+    });
+    const changelogOf = (entityName: string) =>
+      (result.generator as Generator).changelogs.findLast(changelog => changelog.entityName === entityName)!;
+    const changesOf = (entityName: string) => getEntityChangelogChanges(result.generator as Generator, changelogOf(entityName))!;
+    const names = (items: { fieldName?: string; relationshipName?: string }[]) =>
+      items.map(({ fieldName, relationshipName }) => fieldName ?? relationshipName);
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({}, [
+          { name: 'Customer', changelogDate: '20200101000000', fields: [], relationships: [] },
+          {
+            ...order,
+            fields: [
+              { fieldName: 'code', fieldType: 'String' },
+              { fieldName: 'state', fieldType: 'String', options: { defaultValue: 'new' } },
+              { fieldName: 'size', fieldType: 'Long' },
+              { fieldName: 'total', fieldType: 'BigDecimal' },
+              { fieldName: 'computed', fieldType: 'String', transient: true } as any,
+            ],
+            relationships: [
+              relationship('buyer', { relationshipType: 'one-to-one' }),
+              relationship('seller', { options: { onDelete: 'SET NULL' } }),
+              relationship('payer'),
+            ],
+          },
+        ])
+        .withYoRcConfig('objects', {
+          ...creation('20200101000000', 'Customer', { fields: [idField], relationships: [] }),
+          // The entity removed, whose id has another name than the default one.
+          ...creation('20200101000001', 'Coupon', {
+            fields: [{ fieldName: 'serial', fieldType: 'String', columnName: 'serial', id: true }],
+            relationships: [],
+          }),
+          ...creation('20200101000002', 'Seat', {
+            fields: ['row', 'number'].map(fieldName => ({ fieldName, fieldType: 'Integer', columnName: fieldName, id: true })),
+            relationships: [],
+          }),
+          ...creation('20200101000100', 'Order', {
+            fields: [
+              idField,
+              { fieldName: 'code', fieldType: 'String', columnName: 'code', defaultValue: 'A' },
+              { fieldName: 'note', fieldType: 'String', columnName: 'note' },
+              { fieldName: 'state', fieldType: 'String', columnName: 'state' },
+              { fieldName: 'size', fieldType: 'Integer', columnName: 'size' },
+            ],
+            relationships: [
+              relationship('buyer', { columnName: 'buyer', ownerSide: true }),
+              relationship('seller', { columnName: 'seller', ownerSide: true, onDelete: 'CASCADE' }),
+              relationship('discount', { columnName: 'discount', ownerSide: true, otherEntityName: 'coupon' }),
+            ],
+          }),
+        });
+    });
+
+    it('gives the fields added and removed', () => {
+      const { addedFields, removedFields, previousEntity } = changesOf('Order');
+      expect(names(addedFields)).toEqual(['total']);
+      expect(names(removedFields)).toEqual(['note']);
+      expect(previousEntity.fields).toContain(removedFields[0]);
+    });
+
+    it('gives the fields whose default value changed only', () => {
+      const { addedDefaultValueFields, removedDefaultValueFields } = changesOf('Order');
+      expect(names(addedDefaultValueFields)).toEqual(['state']);
+      expect(names(removedDefaultValueFields)).toEqual(['code']);
+    });
+
+    it('gives the relationships added and removed, the recreated one in both', () => {
+      const { addedRelationships, removedRelationships } = changesOf('Order');
+      const typesOf = (relationships: { relationshipName: string; relationshipType: string }[]) =>
+        relationships.map(({ relationshipName, relationshipType }) => `${relationshipName} ${relationshipType}`);
+      expect(typesOf(addedRelationships)).toEqual(['buyer one-to-one', 'payer many-to-one']);
+      expect(typesOf(removedRelationships)).toEqual(['buyer many-to-one', 'discount many-to-one']);
+      expect(removedRelationships.map(({ relationshipFieldName }) => relationshipFieldName)).toEqual(['buyer', 'discount']);
+    });
+
+    it('gives the relationships changed in their options with their previous state', () => {
+      const { optionsChangedRelationships } = changesOf('Order');
+      expect(optionsChangedRelationships).toHaveLength(1);
+      const [{ relationship: seller, previousRelationship }] = optionsChangedRelationships;
+      expect([seller.relationshipName, seller.options?.onDelete]).toEqual(['seller', 'SET NULL']);
+      expect([previousRelationship.relationshipName, previousRelationship.options?.onDelete]).toEqual(['seller', 'CASCADE']);
+    });
+
+    it('links the removed relationships to their other entity, a removed one at its previous state', () => {
+      const [buyer, discount] = changesOf('Order').removedRelationships;
+      expect([buyer.otherEntity.name, buyer.otherEntity.primaryKey?.name]).toEqual(['Customer', 'id']);
+      expect([discount.otherEntity.name, discount.otherEntity.primaryKey?.name]).toEqual(['Coupon', 'serial']);
+      expect(discount.otherEntity).toBe(getPreviousEntityOfChangelog(result.generator as Generator, changelogOf('Coupon')));
+    });
+
+    it('gives the composite primary key of a previous entity its type', () => {
+      const { primaryKey } = getPreviousEntityOfChangelog(result.generator as Generator, changelogOf('Seat'))!;
+      expect(primaryKey).toMatchObject({ composite: true, type: 'SeatId' });
+    });
+
+    it('leaves the changelogs as they are recorded', () => {
+      const { previousEntity } = changelogOf('Order');
+      expect(previousEntity).not.toHaveProperty('primaryKey');
+      expect(previousEntity!.relationships[0]).not.toHaveProperty('otherEntity');
+      expect(previousEntity!.fields).not.toContain(changesOf('Order').previousEntity.fields[0]);
+    });
+
+    it('gives no changes for a changelog that is not an update of this generation', () => {
+      const { changelogs } = result.generator as Generator;
+      const creation = changelogs.find(({ entityName, operation }) => entityName === 'Order' && operation === 'create')!;
+      for (const changelog of [creation, changelogOf('Coupon')]) {
+        expect(getEntityChangelogChanges(result.generator as Generator, changelog)).toBeUndefined();
+      }
+      expect(getPreviousEntityOfChangelog(result.generator as Generator, creation)).toBeUndefined();
+      // An entity left without changelog is removed from the database, the application still having it.
+      const removal = { ...changelogOf('Order'), operation: 'remove' as const };
+      expect(getEntityChangelogChanges(result.generator as Generator, removal)).toBeUndefined();
+    });
+  });
+
+  describe('with a relationship removed to an entity nothing tells of', () => {
+    before(async () => {
+      const { name: entityName, changelogDate } = order;
+      const relationships = [{ relationshipName: 'buyer', otherEntityName: 'customer', relationshipType: 'many-to-one' }];
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({}, [order])
+        .withYoRcConfig('objects', {
+          _20200101000100_Order: { type: 'changelog', operation: 'create', entityName, changelogDate, entity: { ...order, relationships } },
+        });
+    });
+
+    it('tells the changelog cannot be written', () => {
+      const update = (result.generator as Generator).changelogs.find(({ operation }) => operation === 'update')!;
+      expect(() => getEntityChangelogChanges(result.generator as Generator, update)).toThrow(
+        'The relationship buyer of the entity Order references the entity customer, which does not exist: its changelog cannot be written.',
+      );
     });
   });
 

@@ -23,4 +23,5 @@ export {
   hasFormerEntityChangelogs,
   isNewEntityChangelog,
 } from './changelogs.ts';
-export type { ChangelogOperation, EntityChangelogObject } from '../types.ts';
+export { getEntityChangelogChanges, getPreviousEntityOfChangelog } from './changes.ts';
+export type { ChangelogOperation, EntityChangelogChanges, EntityChangelogObject } from '../types.ts';
