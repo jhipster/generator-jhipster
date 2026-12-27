@@ -205,7 +205,7 @@
     "jiti": "2.7.0",
     "jsdoc": "4.0.5",
     "rimraf": "6.1.6",
-    "typescript7": "npm:typescript@7.0.2",
+    "typescript7": "npm:typescript@7.1.2",
     "yeoman-test": "11.8.4"
   },
   "peerDependencies": {

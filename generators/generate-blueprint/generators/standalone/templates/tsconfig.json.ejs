@@ -7,6 +7,7 @@
     "types": ["node"],
 
     /* Modules */
+    "module": "nodenext" /* Specify what module code is generated. */,
     "rootDir": "./" /* Specify the root folder within your source files. */,
 
     /* JavaScript Support */
@@ -28,7 +29,6 @@
     "noImplicitAny": false,
 <%_ if (javascriptBlueprint) { _%>
     /* TypeScript v5 compatibility */
-    "module": "node16",
     "allowSyntheticDefaultImports": true /* Allow 'import x from y' when a module doesn't have a default export. */,
     "esModuleInterop": true /* Emit additional JavaScript to ease support for importing CommonJS modules. This enables 'allowSyntheticDefaultImports' for type compatibility. */,
     "strict": true,
