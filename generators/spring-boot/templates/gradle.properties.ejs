@@ -30,7 +30,7 @@ gradleCommonCustomUserDataPluginVersion=<%- javaDependencies['common-custom-user
 
 ## The Gradle daemon aims to improve the startup and execution time of Gradle.
 ## The daemon is enabled by default in Gradle 3+ setting this to false will disable this.
-## https://docs.gradle.org/current/userguide/gradle_daemon.html#sec:ways_to_disable_gradle_daemon
+## https://docs.gradle.org/current/userguide/gradle_daemon.html#sec:disabling_the_daemon
 ## uncomment the below line to disable the daemon
 
 #org.gradle.daemon=false
@@ -44,14 +44,14 @@ gradleCommonCustomUserDataPluginVersion=<%- javaDependencies['common-custom-user
 
 ## When configured, Gradle will run in incubating parallel mode.
 ## This option should only be used with decoupled projects. More details, visit
-## http://www.gradle.org/docs/current/userguide/multi_project_builds.html#sec:decoupled_projects
+## https://docs.gradle.org/current/userguide/configuration_on_demand.html#sec:decoupled_projects
 ## uncomment the below line to enable parallel mode
 
 #org.gradle.parallel=true
 
 ## Enables new incubating mode that makes Gradle selective when configuring projects.
 ## Only relevant projects are configured which results in faster builds for large multi-projects.
-## http://www.gradle.org/docs/current/userguide/multi_project_builds.html#sec:configuration_on_demand
+## https://docs.gradle.org/current/userguide/configuration_on_demand.html#sec:configuration_on_demand
 ## uncomment the below line to enable the selective mode
 
 #org.gradle.configureondemand=true

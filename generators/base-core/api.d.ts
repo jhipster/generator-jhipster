@@ -60,7 +60,7 @@ export type WriteFileTemplate<DataType, Generator = CoreGenerator> =
        * filtered. By default the filter registered for the destination file; `false` renders the file with the data as it is.
        */
       buildScript?: string | false;
-      /** ejs options. Refer to https://ejs.co/#docs */
+      /** ejs options. Refer to https://ejs.co/docs/ */
       options?: Record<string, object>;
       /** Metadata attached to the file, merged over the generator's `editorMetadata`. */
       metadata?: EditorMetadata;
