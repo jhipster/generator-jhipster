@@ -69,6 +69,9 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 <%_ } _%>
 
+<%_ if (optionRelationships.length > 0) { _%>
+import { entityUrl } from 'app/shared/jhipster/entity-url';
+<%_ } _%>
 import { <%- readOnly ? '' : 'fillForm, ' %>renderWithStore } from 'app/shared/util/test-utils';
 
 import <%- entityReactName %>Routes from './index';
@@ -623,7 +626,7 @@ describe('<%- entityReactName %> screens', () => {
       const getEntities = vi.mocked(axios.get).getMockImplementation()!;
       vi.mocked(axios.get).mockImplementation(async (url: string, config?: object) => {
         const response: any = await getEntities(url, config);
-        return url === `${apiUrl}/${sample.<%- primaryKeyName %>}` ? response : { ...response, data: [] };
+        return url === entityUrl(apiUrl, sample.<%- primaryKeyName %>) ? response : { ...response, data: [] };
       });
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
 
