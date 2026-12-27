@@ -421,8 +421,9 @@ _%>
       });
     });
 
-<%_ if (anyFieldIsBlobDerived && anyFieldHasImageContentType) { _%>
-  <%_ const { fieldName, contentTypeFieldName } = fields.find(field => field.blobContentTypeImage); _%>
+<%_ const editableImage = entityClientFormFields.find(field => field.blobContentTypeImage && !field.clientFormReadOnly); _%>
+<%_ if (editableImage) { _%>
+  <%_ const { fieldName, contentTypeFieldName } = editableImage; _%>
     describe('clearInputImage', () => {
       it('Should clear the image and its content type', async () => {
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -598,6 +599,8 @@ _%>
         expect(wrapper.find('[data-cy="<%- field.fieldName %>"]').attributes('<%- field.clientFormReadOnly %>')).toBeDefined();
     <%_ } _%>
   <%_ } _%>
+        // Nobody can correct them: a new entity is saved without them.
+        expect([<%- readOnlyFields.map(field => `'${field.fieldName}'`).join(', ') %>].filter(property => wrapper.vm.v$[property].$invalid)).toEqual([]);
       });
 
 <%_ } _%>
@@ -619,7 +622,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ if (fields.some(field => !field.id && field.fieldValidationRequired) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
+<%_ if (fields.some(field => !field.id && field.fieldValidationRequired && !field.clientFormReadOnly) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
       it('Should show the validation errors', async () => {
         // GIVEN
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });

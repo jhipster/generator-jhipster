@@ -87,7 +87,8 @@ export class VueApplicationGenerator extends BaseApplicationGenerator<
 
 /** The rules of the field for useEntityValidation, as a TypeScript object literal. */
 const validationRules = (field: VueField, login: boolean): string => {
-  if (!field.clientFormValidate) return '{}';
+  // Nobody can correct a field the form does not let change.
+  if (!field.clientFormValidate || field.clientFormReadOnly) return '{}';
   const rules = [
     (field.fieldValidationRequired || field.clientFormRequired) && 'required: true',
     field.fieldValidationEmail && 'email: true',
@@ -412,7 +413,7 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
       prepareFieldValidation({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            vueInvalidValue: () => (field.clientFormValidate ? invalidValue(field) : undefined),
+            vueInvalidValue: () => (field.clientFormValidate && !field.clientFormReadOnly ? invalidValue(field) : undefined),
             vueValidationRules: () => validationRules(field, Boolean(entity.builtInUserManagement && field.fieldName === 'login')),
           });
         }
