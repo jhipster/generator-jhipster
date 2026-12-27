@@ -161,7 +161,7 @@ describe('<%- entityAngularName %> screens', () => {
   });
 
   it('should route to the screens', async () => {
-    const screens = await Promise.all(<%- entityInstance %>Route.map(route => route.loadComponent!()));
+    const screens = await Promise.all(<%- entityInstance %>Route.map(route => route.loadComponent!() as Promise<unknown>));
 
     expect(screens).toEqual([<%- entityAngularName %>, <%- entityAngularName %>Detail<% if (!readOnly) { %>, <%- entityAngularName %>Update<% } %><% if (!readOnly && updatableEntity) { %>, <%- entityAngularName %>Update<% } %>]);
   });
@@ -424,7 +424,8 @@ describe('<%- entityAngularName %> screens', () => {
       editForm().reset();
       await showErrors(['other']);
 
-      const messages = (): NodeListOf<HTMLElement> => fixture.nativeElement.querySelectorAll('small.text-danger:not([hidden])');
+      const messages = (): NodeListOf<HTMLElement> =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('small.text-danger:not([hidden])');
       const shownErrors = (): string[] =>
         fields
           .map(field => field().errors())

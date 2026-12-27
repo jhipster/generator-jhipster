@@ -281,9 +281,8 @@ describe('<%- entityAngularName %> Management Component', () => {
   it('should tell no other page than the ones of the server', async () => {
     // GIVEN the last page
     TestBed.tick();
-    httpMock
-      .expectOne({ method: 'GET' })
-      .flush([<%- testEntityPrimaryKey %>], { headers: { link: '<http://localhost/api/foo?page=0&size=20>; rel="prev"' } });
+    const link = '<http://localhost/api/foo?page=0&size=20>; rel="prev"';
+    httpMock.expectOne({ method: 'GET' }).flush([<%- testEntityPrimaryKey %>], { headers: { link } });
     await vi.runAllTimersAsync();
 
     // WHEN

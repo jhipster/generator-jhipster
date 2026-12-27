@@ -16,7 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { <%- authenticationTypeOauth2 ? '' : 'HttpTestingController, ' %>provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -92,6 +92,10 @@ describe('Layout screens', () => {
 <%_ } _%>
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   describe('navbar', () => {
     const render = async (
       identity: Account | null,
@@ -110,6 +114,9 @@ describe('Layout screens', () => {
 <%_ if (!applicationTypeMicroservice) { _%>
       expect(fixture.nativeElement.querySelector('[routerLink="/admin/docs"]')).not.toBeNull();
 <%_ } _%>
+<%_ if (locals.devDatabaseTypeH2Any || locals.databaseTypeCouchbase) { _%>
+      expect(fixture.nativeElement.querySelector('fa-icon[icon="database"]')).not.toBeNull();
+<%_ } _%>
 
       await clickAll(fixture, 'a, button');
 
@@ -121,7 +128,9 @@ describe('Layout screens', () => {
 
       expect(fixture.nativeElement.querySelector('[data-cy="accountMenu"]')).not.toBeNull();
       expect(fixture.nativeElement.querySelector('[routerLink="/admin/docs"]')).toBeNull();
-      expect(fixture.nativeElement.querySelector('[href="./h2-console/"]')).toBeNull();
+<%_ if (locals.devDatabaseTypeH2Any || locals.databaseTypeCouchbase) { _%>
+      expect(fixture.nativeElement.querySelector('fa-icon[icon="database"]')).toBeNull();
+<%_ } _%>
     });
 
 <%_ if (microfrontend) { _%>
@@ -141,10 +150,11 @@ describe('Layout screens', () => {
 
     it('should show no entity of a microfrontend that does not load', async () => {
       const fixture = await render(account);
-      await new Promise(resolve => setTimeout(resolve));
-      await fixture.whenStable();
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('[data-cy="entity"]').textContent).toContain('Failed to load');
+      });
 
-      expect(fixture.nativeElement.querySelector('[data-cy="entity"]').textContent).toContain('Failed to load');
       expect(fixture.nativeElement.querySelector('[href="/foo"]')).toBeNull();
     });
 

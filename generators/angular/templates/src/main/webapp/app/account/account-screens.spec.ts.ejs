@@ -158,7 +158,7 @@ describe('Account screens', () => {
     // Fewer characters than the limit, and more bytes.
     const password = 'é'.repeat(40);
     const messages = (fixture: ComponentFixture<unknown>): NodeListOf<HTMLElement> =>
-      fixture.nativeElement.querySelectorAll('small.text-danger');
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('small.text-danger');
 
 <%_ if (generateUserRegistration) { _%>
     const register = await render(Register);
