@@ -31,11 +31,11 @@ describe('FormatMediumDatetimePipe', () => {
     formatMediumDatetimePipe = TestBed.inject(FormatMediumDatetimePipe);
   });
 
-  it('should return an empty string when receive undefined', () => {
+  it('should return an empty string when receiving undefined', () => {
     expect(formatMediumDatetimePipe.transform(undefined)).toBe('');
   });
 
-  it('should return an empty string when receive null', () => {
+  it('should return an empty string when receiving null', () => {
     expect(formatMediumDatetimePipe.transform(null)).toBe('');
   });
 

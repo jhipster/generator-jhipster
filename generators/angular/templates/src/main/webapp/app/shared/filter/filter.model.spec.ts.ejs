@@ -34,12 +34,12 @@ describe('FilterModel Tests', () => {
     });
 
     describe('addValue', () => {
-      it('adds multiples unique values and returns true', () => {
+      it('adds multiple unique values and returns true', () => {
         const ret = filterOption.addValue('bar2', 'bar3', 'bar4');
         expect(filterOption.values).toMatchObject(['bar', 'bar2', 'bar3', 'bar4']);
         expect(ret).toBe(true);
       });
-      it("doesn't add duplicated values and return false", () => {
+      it("doesn't add duplicated values and returns false", () => {
         const ret = filterOption.addValue('bar', 'bar2');
         expect(filterOption.values).toMatchObject(['bar', 'bar2']);
         expect(ret).toBe(false);
@@ -47,12 +47,12 @@ describe('FilterModel Tests', () => {
     });
 
     describe('removeValue', () => {
-      it('removes the existing value and return true', () => {
+      it('removes the existing value and returns true', () => {
         const ret = filterOption.removeValue('bar');
         expect(filterOption.values).toMatchObject(['bar2']);
         expect(ret).toBe(true);
       });
-      it("doesn't remove the value and return false", () => {
+      it("doesn't remove the value and returns false", () => {
         const ret = filterOption.removeValue('foo');
         expect(filterOption.values).toMatchObject(['bar', 'bar2']);
         expect(ret).toBe(false);
@@ -116,7 +116,7 @@ describe('FilterModel Tests', () => {
     });
 
     describe('addFilter', () => {
-      it('adds a non existing FilterOption, returns true and emit next element', () => {
+      it('adds a non existing FilterOption, returns true and emits next element', () => {
         const filters = new FilterOptions([new FilterOption('foo', ['existingFoo1', 'existingFoo2']), new FilterOption('bar')]);
         vi.spyOn(filters.filterChanges, 'next');
 
@@ -129,7 +129,7 @@ describe('FilterModel Tests', () => {
           { name: 'addedFilter', values: ['addedValue'] },
         ]);
       });
-      it('adds a non existing value to FilterOption, returns true and emit next element', () => {
+      it('adds a non existing value to FilterOption, returns true and emits next element', () => {
         const filters = new FilterOptions([new FilterOption('foo', ['existingFoo1', 'existingFoo2']), new FilterOption('bar')]);
         vi.spyOn(filters.filterChanges, 'next');
 

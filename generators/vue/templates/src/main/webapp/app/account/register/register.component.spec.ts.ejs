@@ -125,7 +125,7 @@ describe('Register Component', () => {
     expect(register.errorUserExists).toBeNull();
   });
 
-  it('should register when password match but throw error when login already exist', async () => {
+  it('should register when password match but throw error when login already exists', async () => {
     const error = { response: { status: 400, data: { type: LOGIN_ALREADY_USED_TYPE } } };
     axiosStub.post.mockRejectedValue(error);
     register.registerAccount = filledRegisterAccount;
