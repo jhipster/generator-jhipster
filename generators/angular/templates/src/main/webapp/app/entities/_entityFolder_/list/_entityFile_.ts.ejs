@@ -154,13 +154,14 @@ export class <%- componentName %> {
     private static readonly NOT_SORTABLE_FIELDS_AFTER_SEARCH = [<%- notSortableFieldsAfterSearch %>];
 
 <%_ } _%>
+<%_ const listItemsProp = paginationPagination && entityTsInstancePlural === 'totalItems' ? 'totalItemsList' : entityTsInstancePlural; _%>
 <%_ if (paginationInfiniteScroll) { _%>
-    readonly <%- entityTsInstancePlural %> = linkedSignal<I<%- entityAngularName %>[], I<%- entityAngularName %>[]>({
+    readonly <%- listItemsProp %> = linkedSignal<I<%- entityAngularName %>[], I<%- entityAngularName %>[]>({
       source: () => this.<%- entityTsInstance %>Service.<%- entityTsInstancePlural %>(),
       computation: (<%- entityTsInstancePlural %>, previous) => this.fillComponentAttributesFromResponseBody([...<%- entityTsInstancePlural %>], previous?.value ?? []),
     });
 <%_ } else { _%>
-    readonly <%- entityTsInstancePlural %> = linkedSignal(() => this.fillComponentAttributesFromResponseBody([...this.<%- entityTsInstance %>Service.<%- entityTsInstancePlural %>()]));
+    readonly <%- listItemsProp %> = linkedSignal(() => this.fillComponentAttributesFromResponseBody([...this.<%- entityTsInstance %>Service.<%- entityTsInstancePlural %>()]));
 <%_ } _%>
 
     sortState = sortStateSignal({});
@@ -250,7 +251,7 @@ export class <%- componentName %> {
 <%_ } _%>
 <%_ if (paginationInfiniteScroll) { _%>
   reset(): void {
-    this.<%- entityTsInstancePlural %>.set([]);
+    this.<%- listItemsProp %>.set([]);
     this.links.set({});
   }
 

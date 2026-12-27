@@ -36,10 +36,11 @@
       </div>
     </div>
 <%_ } _%>
-    <div class="alert alert-warning" v-if="!isFetching && <%- entityTsInstancePlural %>?.length === 0">
+<%_ const vueItemsVar = paginationPagination && !databaseTypeCassandra && entityTsInstancePlural === 'totalItems' ? 'totalItemsList' : entityTsInstancePlural; _%>
+    <div class="alert alert-warning" v-if="!isFetching && <%- vueItemsVar %>?.length === 0">
       <span>{{ t$('<%- i18nKeyPrefix %>.home.notFound') }}</span>
     </div>
-    <div class="table-responsive" v-if="<%- entityTsInstancePlural %>?.length > 0">
+    <div class="table-responsive" v-if="<%- vueItemsVar %>?.length > 0">
       <table class="table table-striped" aria-describedby="page-heading">
         <thead>
         <tr>
@@ -65,10 +66,10 @@ _%>
         </tr>
         </thead>
         <tbody>
-<%_ const vueLoopReservedBindings = new Set(['dataUtils', 'dateFormat', 'alertService', 't$', 'username', 'prepareRemove', 'setActive', entityTsInstancePlural]);
+<%_ const vueLoopReservedBindings = new Set(['dataUtils', 'dateFormat', 'alertService', 't$', 'username', 'prepareRemove', 'setActive', vueItemsVar]);
     const rowEntityVar = vueLoopReservedBindings.has(entityTsInstance) ? `${entityTsInstance}Item` : entityTsInstance;
 _%>
-        <tr v-for="<%- rowEntityVar %> in <%- entityTsInstancePlural %>"
+        <tr v-for="<%- rowEntityVar %> in <%- vueItemsVar %>"
           :key="<%- rowEntityVar %>.<%- primaryKey.name %>" data-cy="entityTable">
           <td>
             <router-link :to="{name: '<%- entityAngularName %>View', params: {<%- entityInstance %>Id: <%- rowEntityVar %>.<%- primaryKey.name %>}}">{{<%- rowEntityVar %>.<%- primaryKey.name %>}}</router-link>
@@ -202,7 +203,7 @@ _%>
     </b-modal>
 <%_ } _%>
 <%_ if (!databaseTypeCassandra && paginationPagination) { _%>
-    <div v-show="<%- entityTsInstancePlural %>?.length > 0">
+    <div v-show="<%- vueItemsVar %>?.length > 0">
       <div class="d-flex justify-content-center">
         <jhi-item-count :page="page" :total="totalItems" :items-per-page="itemsPerPage"></jhi-item-count>
       </div>
@@ -252,7 +253,7 @@ const { username } = useCurrentAccount();
 <%_ } _%>
 
 <%_ const listProperties = [
-      `items: ${entityTsInstancePlural}`,
+      `items: ${vueItemsVar}`,
       'isFetching',
       'reload',
       ...searchEngineAny ? ['currentSearch', 'search', 'clear'] : [],
@@ -301,7 +302,7 @@ const setActive = async (<%- entityTsInstance %>: I<%- entityAngularName %>, act
 <%_ } _%>
 
 defineExpose({
-  <%- entityTsInstancePlural %>,
+  <%- vueItemsVar %>,
 <%_ if (searchEngineAny) { _%>
   currentSearch,
 <%_ } _%>

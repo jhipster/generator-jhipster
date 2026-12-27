@@ -54,6 +54,7 @@ import { leaveWhenNotFound, mapIdList } from 'app/shared/util/entity-utils';
 
 <%_ const otherEntityActions = new Set();
     const otherEntityActionMap = new Map();
+    const filteredOtherEntities = otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded);
     const usedActionNames = new Set(['getEntity', 'updateEntity', 'createEntity', 'reset']);
     const usedInstanceNames = new Set([`${entityTsInstance}Entity`, 'loading', 'updating', 'updateSuccess', 'fieldErrors', 'changedFields', 'saveEntity', 'handleClose', 'defaultValues', 'dispatch', 'navigate', 'id', 'isNew']);
     const allocateUnique = (base, used) => {
@@ -65,9 +66,15 @@ import { leaveWhenNotFound, mapIdList } from 'app/shared/util/entity-utils';
       used.add(candidate);
       return candidate;
     };
+    const resolvedActions = filteredOtherEntities.map(otherEntity =>
+      allocateUnique(otherEntity.builtInUser ? 'getUsers' : `get${otherEntity.entityAngularNamePlural}`, usedActionNames),
+    );
+    for (const action of resolvedActions) {
+      usedInstanceNames.add(action);
+    }
 _%>
-<%_ for (const otherEntity of otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded)) { _%>
-  <%_ const action = allocateUnique(otherEntity.builtInUser ? 'getUsers' : `get${otherEntity.entityAngularNamePlural}`, usedActionNames);
+<%_ for (const [index, otherEntity] of filteredOtherEntities.entries()) { _%>
+  <%_ const action = resolvedActions[index];
       const instance = allocateUnique(otherEntity.entityTsInstancePlural, usedInstanceNames);
       const entry = {
         action,

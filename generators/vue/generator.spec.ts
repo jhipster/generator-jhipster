@@ -653,6 +653,11 @@ describe(`generator - ${clientFramework}`, () => {
       await helpers
         .runJHipster(generator)
         .withFiles({
+          [`${CLIENT_MAIN_SRC_DIR}app/entities/entities.routes.ts`]: `// jhipster-needle-add-entity-to-router-import - JHipster will import entities to the router here
+export default [
+  // jhipster-needle-add-entity-to-router - JHipster will add entities to the router here
+];`,
+          [`${CLIENT_MAIN_SRC_DIR}app/entities/entities-menu.vue`]: `<template><!-- jhipster-needle-add-entity-to-menu - JHipster will add entities to the menu here --></template>`,
           [`${CLIENT_MAIN_SRC_DIR}app/entities/entities.vue`]: `<template></template>
 <script lang="ts">
 import { defineComponent, provide } from 'vue';
@@ -670,6 +675,7 @@ export default defineComponent({
         .withJHipsterConfig({ ...commonConfig, skipServer: true }, [
           { name: 'Foo', angularJSSuffix: 'custom', fields: [{ fieldName: 'name', fieldType: 'String' }] },
         ])
+        .withOptions({ entities: ['Foo'], skipPriorities: ['writing', 'postWriting'] })
         .withSharedApplication({ getWebappTranslation: () => 'translations' })
         .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
 
@@ -685,6 +691,11 @@ export default defineComponent({
       await helpers
         .runJHipster(generator)
         .withFiles({
+          [`${CLIENT_MAIN_SRC_DIR}app/entities/entities.routes.ts`]: `// jhipster-needle-add-entity-to-router-import - JHipster will import entities to the router here
+export default [
+  // jhipster-needle-add-entity-to-router - JHipster will add entities to the router here
+];`,
+          [`${CLIENT_MAIN_SRC_DIR}app/entities/entities-menu.vue`]: `<template><!-- jhipster-needle-add-entity-to-menu - JHipster will add entities to the menu here --></template>`,
           [`${CLIENT_MAIN_SRC_DIR}app/entities/entities.vue`]: `<template></template>
 <script lang="ts">
 import { defineComponent, provide } from 'vue';
@@ -700,6 +711,7 @@ export default defineComponent({
 </script>`,
         })
         .withJHipsterConfig({ ...commonConfig, skipServer: true }, [{ name: 'Foo', fields: [{ fieldName: 'name', fieldType: 'String' }] }])
+        .withOptions({ entities: ['Foo'], skipPriorities: ['writing', 'postWriting'] })
         .withSharedApplication({ getWebappTranslation: () => 'translations' })
         .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
 
