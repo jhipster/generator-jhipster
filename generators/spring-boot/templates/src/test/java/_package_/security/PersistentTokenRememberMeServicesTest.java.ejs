@@ -1,0 +1,135 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+<%_ const deletesToken = databaseTypeSql ? 'deleteById("series")' : 'delete(token)';
+    const findsToken = databaseTypeCouchbase ? 'findBySeries' : 'findById';
+    const relatesUser = databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j;
+_%>
+package <%- packageName %>.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import <%- packageName %>.domain.PersistentToken;
+<%_ if (relatesUser) { _%>
+import <%- user.entityAbsoluteClass %>;
+<%_ } _%>
+import <%- packageName %>.repository.PersistentTokenRepository;
+import <%- packageName %>.repository.UserRepository;
+import jakarta.servlet.http.Cookie;
+import java.nio.charset.StandardCharsets;
+<%_ if (databaseTypeCassandra) { _%>
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+<%_ } else { _%>
+import java.time.LocalDate;
+<%_ } _%>
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.authentication.rememberme.AbstractRememberMeServices;
+import org.springframework.security.web.authentication.rememberme.CookieTheftException;
+import tech.jhipster.config.JHipsterProperties;
+
+class PersistentTokenRememberMeServicesTest {
+
+    private final PersistentTokenRepository persistentTokenRepository = mock(PersistentTokenRepository.class);
+
+    private final UserDetailsService userDetailsService = mock(UserDetailsService.class);
+
+    private PersistentTokenRememberMeServices rememberMeServices;
+
+    private PersistentToken token;
+
+    @BeforeEach
+    void setup() {
+        JHipsterProperties jHipsterProperties = new JHipsterProperties();
+        jHipsterProperties.getSecurity().getRememberMe().setKey("key");
+        rememberMeServices = new PersistentTokenRememberMeServices(
+            jHipsterProperties,
+            userDetailsService,
+            persistentTokenRepository,
+            mock(UserRepository.class)
+        );
+
+        token = new PersistentToken();
+        token.setSeries("series");
+        token.setTokenValue("value");
+        token.setTokenDate(<%- databaseTypeCassandra ? 'Instant.now()' : 'LocalDate.now()' %>);
+<%_ if (relatesUser) { _%>
+        <%- user.persistClass %> user = new <%- user.persistClass %>();
+        user.setLogin("user");
+        token.setUser(user);
+<%_ } else { _%>
+        token.setLogin("user");
+<%_ } _%>
+        when(persistentTokenRepository.<%- findsToken %>("series")).thenReturn(Optional.of(token));
+        when(userDetailsService.loadUserByUsername("user")).thenReturn(
+            new org.springframework.security.core.userdetails.User("user", "", List.of())
+        );
+    }
+
+    @Test
+    void keepsTheTokenOfALogin() {
+        assertThat(rememberMeServices.autoLogin(requestWithCookie("series:value"), new MockHttpServletResponse())).isNotNull();
+
+        verify(persistentTokenRepository, never()).<%- databaseTypeSql ? 'deleteById(any())' : 'delete(any())' %>;
+    }
+
+    @Test
+    void deletesTheTokenAtTheLogout() {
+        rememberMeServices.logout(requestWithCookie("series:value"), new MockHttpServletResponse(), null);
+
+        verify(persistentTokenRepository).<%- deletesToken %>;
+    }
+
+    @Test
+    void deletesTheTokenPresentedWithAnotherValue() {
+        MockHttpServletRequest request = requestWithCookie("series:other");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        assertThatThrownBy(() -> rememberMeServices.autoLogin(request, response)).isInstanceOf(CookieTheftException.class);
+
+        verify(persistentTokenRepository).<%- deletesToken %>;
+    }
+
+    @Test
+    void deletesAnExpiredToken() {
+        token.setTokenDate(<%- databaseTypeCassandra ? 'Instant.now().minus(40, ChronoUnit.DAYS)' : 'LocalDate.now().minusDays(40)' %>);
+
+        assertThat(rememberMeServices.autoLogin(requestWithCookie("series:value"), new MockHttpServletResponse())).isNull();
+
+        verify(persistentTokenRepository).<%- deletesToken %>;
+    }
+
+    private MockHttpServletRequest requestWithCookie(String value) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        String cookie = Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+        request.setCookies(new Cookie(AbstractRememberMeServices.SPRING_SECURITY_REMEMBER_ME_COOKIE_KEY, cookie));
+        return request;
+    }
+}

@@ -289,7 +289,11 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
       condition: generator => generator.generateUserManagement && generator.authenticationTypeSession && !generator.reactive,
       path: `${SERVER_TEST_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageTestDir,
-      templates: ['domain/PersistentTokenTest.java', 'security/OpenSessionsTest.java'],
+      templates: [
+        'domain/PersistentTokenTest.java',
+        'security/OpenSessionsTest.java',
+        'security/PersistentTokenRememberMeServicesTest.java',
+      ],
     },
     {
       condition: generator =>
