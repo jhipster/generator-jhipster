@@ -34,7 +34,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 <%_ if (locals.sortsCompositePrimaryKeys) { _%>
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -59,8 +58,6 @@ import org.springframework.data.mongodb.core.mapping.DBRef;
  */
 public final class SortValidator {
 
-    private static final Map<String, Boolean> SORTABLE_PROPERTIES = new ConcurrentHashMap<>();
-
     private SortValidator() {}
 
     /**
@@ -71,7 +68,7 @@ public final class SortValidator {
      * @return {@code true} if the entity can be sorted by every property of the sort.
      */
     public static boolean isSortable(Class<?> entityClass, Sort sort) {
-        return sort.stream().map(Sort.Order::getProperty).allMatch(property -> isSortableProperty(entityClass, property));
+        return sort.stream().map(Sort.Order::getProperty).allMatch(property -> isSortable(entityClass, property));
     }
 
     /**
@@ -86,7 +83,7 @@ public final class SortValidator {
         sort
             .stream()
             .map(Sort.Order::getProperty)
-            .filter(property -> !isSortableProperty(entityClass, property))
+            .filter(property -> !isSortable(entityClass, property))
             .findFirst()
             .ifPresent(property -> {
                 throw BadRequestAlertException.notsortable(entityName, property);
@@ -135,10 +132,6 @@ public final class SortValidator {
     }
 
 <%_ } _%>
-    private static boolean isSortableProperty(Class<?> entityClass, String property) {
-        return SORTABLE_PROPERTIES.computeIfAbsent(entityClass.getName() + "#" + property, key -> isSortable(entityClass, property));
-    }
-
     private static boolean isSortable(Class<?> entityClass, String property) {
         String[] path = property.split("\\.", -1);
         if (path.length > 2) {
