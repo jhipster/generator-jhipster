@@ -182,19 +182,20 @@ describe(`generator - ${generator}`, () => {
     });
 
     before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({}, [
-          customer,
-          { ...order, relationships: [relationship('buyer'), relationship('seller'), relationship('owner')] },
-        ]);
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        customer,
+        {
+          ...order,
+          relationships: [relationship('buyer'), relationship('seller'), relationship('owner', { relationshipType: 'one-to-one' })],
+        },
+      ]);
       await generateAgain([
         {
           ...order,
           relationships: [
             relationship('buyer', { relationshipType: 'one-to-one' }),
             relationship('seller', { options: { onDelete: 'CASCADE' } }),
-            relationship('owner', { options: { id: true } }),
+            relationship('owner', { relationshipType: 'one-to-one', options: { id: true } }),
           ],
           entityTableName: 'customer_order',
           documentation: 'The orders of a customer',
