@@ -2714,7 +2714,9 @@ describe("UserManagement screens", () => {
 
   it("should route to the screens", async () => {
     const screens = await Promise.all(
-      userManagementRoute.map((route) => route.loadComponent!()),
+      userManagementRoute.map(
+        (route) => route.loadComponent!() as Promise<unknown>,
+      ),
     );
 
     expect(screens).toEqual([
@@ -2958,7 +2960,7 @@ describe("UserManagement screens", () => {
       await showErrors(["other"]);
 
       const messages = (): NodeListOf<HTMLElement> =>
-        fixture.nativeElement.querySelectorAll(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
           "small.text-danger:not([hidden])",
         );
       const shownErrors = (): string[] =>
