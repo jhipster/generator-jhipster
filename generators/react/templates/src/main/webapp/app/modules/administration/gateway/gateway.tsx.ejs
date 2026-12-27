@@ -70,27 +70,22 @@ export const GatewayPage = () => {
     }
   };
 
-  const instanceInfo = route => {
-    if (route) {
-      return (
-        <Table striped responsive>
-          <tbody>
-            {route.serviceInstances.map((instance) =>
-              <tr key={instance.instanceInfo + '-info'}>
-                <td><a href={instance.uri} target="_blank" rel="noopener noreferrer">{instance.uri}</a></td>
-                <td>{badgeInfo(<%- serviceDiscoveryConsul ? 'instance.healthService' : 'instance.instanceInfo' %>)}</td>
-                <td>{metadata(instance.metadata)}</td>
-              </tr>
-            )}
-          </tbody>
-        </Table>);
-    }
-  };
+  const instanceInfo = route => (
+    <Table striped responsive>
+      <tbody>
+        {route.serviceInstances.map((instance) =>
+          <tr key={instance.instanceInfo + '-info'}>
+            <td><a href={instance.uri} target="_blank" rel="noopener noreferrer">{instance.uri}</a></td>
+            <td>{badgeInfo(<%- serviceDiscoveryConsul ? 'instance.healthService' : 'instance.instanceInfo' %>)}</td>
+            <td>{metadata(instance.metadata)}</td>
+          </tr>
+        )}
+      </tbody>
+    </Table>
+  );
 
   const gatewayRoutes = () => {
-    if (!isFetching) {
-      dispatch(getGatewayRoutes());
-    }
+    dispatch(getGatewayRoutes());
   };
 
     return (
