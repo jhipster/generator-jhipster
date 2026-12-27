@@ -32,7 +32,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Pageable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-<%_ if (primaryKey.typeUUID) { _%>
+<%_ if (primaryKey.typeUUID || relationships.some(rel => (rel.ownerSide || rel.shouldWriteJoinTable) && rel.otherEntity.primaryKey.typeUUID)) { _%>
 
 import java.util.UUID;
 <%_ } _%>
@@ -64,14 +64,14 @@ public interface <%- entityClass %>Repository extends ReactiveCrudRepository<<%-
   <%_ if (relationship.relationshipManyToOne || relationship.relationshipOneToOne && ownerSide) { _%>
 
     @Query("SELECT * FROM <%- entityTableName %> entity WHERE entity.<%- relationship.joinColumnNames[0] %> = :id")
-    Flux<<%- persistClass %>> findBy<%- relationship.relationshipNameCapitalized %>(<%- primaryKey.type %> id);
+    Flux<<%- persistClass %>> findBy<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.primaryKey.type %> id);
 
     @Query("SELECT * FROM <%- entityTableName %> entity WHERE entity.<%- relationship.joinColumnNames[0] %> IS NULL")
     Flux<<%- persistClass %>> findAllWhere<%- relationship.relationshipNameCapitalized %>IsNull();
   <%_ } else if (relationship.shouldWriteJoinTable) { _%>
 
-    @Query("SELECT entity.* FROM <%- entityTableName %> entity JOIN <%- relationship.joinTable.name %> joinTable ON entity.<%- primaryKey.fields[0].columnName %> = joinTable.<%- relationship.joinColumnNames[0] %> WHERE joinTable.<%- relationship.joinColumnNames[0] %> = :id")
-    Flux<<%- persistClass %>> findBy<%- relationship.relationshipNameCapitalized %>(<%- primaryKey.type %> id);
+    @Query("SELECT entity.* FROM <%- entityTableName %> entity JOIN <%- relationship.joinTable.name %> joinTable ON entity.<%- primaryKey.fields[0].columnName %> = joinTable.<%- relationship.joinTable.joinColumns[0].name %> WHERE joinTable.<%- relationship.joinColumnNames[0] %> = :id")
+    Flux<<%- persistClass %>> findBy<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.primaryKey.type %> id);
   <%_ } else if (relationship.relationshipOneToOne) { _%>
 
     <%_ // The owner side, the other entity, holds the join column, its primary key with @MapsId: NOT EXISTS, as a NOT IN of a column with nulls is never true. _%>
