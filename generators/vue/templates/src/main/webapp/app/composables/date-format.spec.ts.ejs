@@ -50,6 +50,7 @@ describe('useDateFormat', () => {
 <%_ if (enableTranslation) { _%>
     expect(dateFormat.formatDateShort('2019-10-15T11:42:00')).toEqual(expect.any(String));
     expect(dateFormat.formatDateLong('2019-10-15T11:42:00')).toEqual(expect.any(String));
+    expect(dateFormat.formatDateShort(new Date(2019, 9, 15, 11, 42))).toBe(dateFormat.formatDateShort('2019-10-15T11:42:00'));
     expect(dateFormat.formatDateI18N(undefined)).toBeNull();
 <%_ } else { _%>
     expect(dateFormat.formatDateShort('2019-10-15T11:42:00')).toBe('2019-10-15 11:42');
@@ -70,5 +71,11 @@ describe('useDateFormat', () => {
     dateFormat.updateZonedDateTimeField!('zoned', {});
     expect(entity.value.instant).toBeNull();
     expect(entity.value.zoned).toBeNull();
+  });
+
+  it('should update no field without an entity', () => {
+    const event = { target: { value: '2019-10-15T11:42' } };
+
+    expect(() => withSetup().updateInstantField!('instant', event)).not.toThrow();
   });
 });

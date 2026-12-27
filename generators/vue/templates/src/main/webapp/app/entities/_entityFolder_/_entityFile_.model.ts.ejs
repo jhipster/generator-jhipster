@@ -35,6 +35,7 @@ export interface I<%- entityAngularName %> {
     <%- variablesWithType %>;
 <%_ } _%>
 }
+<%_ if (!readOnly) { _%>
 
 export class <%- entityAngularName %> implements I<%- entityAngularName %> {
     constructor(<% for (const variablesWithType of variablesWithTypes) { %>
@@ -43,3 +44,4 @@ export class <%- entityAngularName %> implements I<%- entityAngularName %> {
         <%- defaultVariablesValue %><% } %>
     }
 }
+<%_ } _%>

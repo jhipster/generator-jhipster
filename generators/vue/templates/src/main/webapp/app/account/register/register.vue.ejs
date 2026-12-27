@@ -42,16 +42,22 @@
               data-cy="username"
             />
             <div v-if="v$.registerAccount.login.$anyDirty && v$.registerAccount.login.$invalid">
-              <small class="form-text text-danger" v-if="v$.registerAccount.login.required?.$invalid">{{
+<%_ if (user.fieldsByName.login.fieldValidationRequired) { _%>
+              <small class="form-text text-danger" v-if="v$.registerAccount.login.required.$invalid">{{
                 t$('register.messages.validate.login.required')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.registerAccount.login.minLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.login.fieldValidationMinLength) { _%>
+              <small class="form-text text-danger" v-if="v$.registerAccount.login.minLength.$invalid">{{
                 t$('register.messages.validate.login.minlength')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.registerAccount.login.maxLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.login.fieldValidationMaxLength) { _%>
+              <small class="form-text text-danger" v-if="v$.registerAccount.login.maxLength.$invalid">{{
                 t$('register.messages.validate.login.maxlength')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.registerAccount.login.pattern?.$invalid">{{
+<%_ } _%>
+              <small class="form-text text-danger" v-if="v$.registerAccount.login.pattern.$invalid">{{
                 t$('register.messages.validate.login.pattern')
               }}</small>
             </div>
@@ -74,18 +80,26 @@
               data-cy="email"
             />
             <div v-if="v$.registerAccount.email.$anyDirty && v$.registerAccount.email.$invalid">
-              <small class="form-text text-danger" v-if="v$.registerAccount.email.required?.$invalid">{{
+<%_ if (user.fieldsByName.email.fieldValidationRequired) { _%>
+              <small class="form-text text-danger" v-if="v$.registerAccount.email.required.$invalid">{{
                 t$('global.messages.validate.email.required')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.registerAccount.email.email?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.email.fieldValidationEmail) { _%>
+              <small class="form-text text-danger" v-if="v$.registerAccount.email.email.$invalid">{{
                 t$('global.messages.validate.email.invalid')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.registerAccount.email.minLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.email.fieldValidationMinLength) { _%>
+              <small class="form-text text-danger" v-if="v$.registerAccount.email.minLength.$invalid">{{
                 t$('global.messages.validate.email.minlength')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.registerAccount.email.maxLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.email.fieldValidationMaxLength) { _%>
+              <small class="form-text text-danger" v-if="v$.registerAccount.email.maxLength.$invalid">{{
                 t$('global.messages.validate.email.maxlength')
               }}</small>
+<%_ } _%>
             </div>
           </div>
           <div class="mb-3">

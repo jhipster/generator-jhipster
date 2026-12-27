@@ -20,11 +20,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import axios from 'axios';
+import { createBootstrap } from 'bootstrap-vue-next';
 
 import { loggersEndpoint, toLevelChange, toLogs } from '@/shared/jhipster/logs';
 import { type Log } from '@/shared/jhipster/logs.model';
 import JhiSortHeader from '@/components/jhi-sort-header.vue';
-import { alertServiceKey } from '@/shared/alert/alert.service';
+import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
 import { bButtonStub, contentStub } from '@/testing/stubs';
 
 import Logs from './logs.vue';
@@ -201,5 +202,37 @@ describe('Logs view', () => {
 
     // THEN
     expect(get).toHaveBeenCalledWith(loggersEndpoint);
+  });
+
+  it('should mark the level of each logger', async () => {
+    const levels = ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'OFF'];
+    vi.mocked(toLogs).mockReturnValue(levels.map(level => ({ name: level, level }) as Log));
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: loggersResponse });
+    const wrapper = shallowMount(Logs, {
+      global: {
+        provide: { [alertServiceKey as symbol]: alertService },
+        stubs: { 'jhi-sort-header': true, 'font-awesome-icon': true, BButton: bButtonStub, BButtonGroup: contentStub },
+      },
+    });
+    await flushPromises();
+
+    const marked = wrapper.findAll('button[variant]').filter(button => button.attributes('variant') !== 'light');
+    expect(marked.map(button => button.text()).sort()).toEqual([...levels].sort());
+  });
+
+  it('should alert by the service of the application by default', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(new Error('failed'));
+    const showHttpError = vi.spyOn(AlertService.prototype, 'showHttpError').mockImplementation(() => {});
+
+    shallowMount(Logs, {
+      global: {
+        plugins: [createBootstrap()],
+        stubs: { 'jhi-sort-header': true, 'font-awesome-icon': true, BButton: true, BButtonGroup: true },
+      },
+    });
+    await flushPromises();
+
+    expect(showHttpError).toHaveBeenCalledOnce();
+    showHttpError.mockRestore();
   });
 });

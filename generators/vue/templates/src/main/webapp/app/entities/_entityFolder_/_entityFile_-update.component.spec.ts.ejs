@@ -461,6 +461,24 @@ _%>
     });
 
     describe('Form', () => {
+<%_ const editableDateField = fields.find(field => field.fieldTypeLocalDate && !field.hidden && !field.id && !field.clientFormReadOnly); _%>
+<%_ if (editableDateField) { _%>
+      it('Should take a date, and none once it is cleared', async () => {
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        for (const [value, taken] of [
+          ['2020-02-03', '2020-02-03'],
+          ['', null],
+        ] as const) {
+          for (const input of wrapper.findAll('input[type="date"]:not([readonly])')) {
+            await input.setValue(value);
+          }
+          expect(comp.<%- entityInstance %>.<%- editableDateField.fieldName %>).toBe(taken);
+        }
+      });
+
+<%_ } _%>
 <%_ if (fields.some(field => !field.hidden && !field.id)) { _%>
       it('Should mark the fields only once they are touched', async () => {
         // GIVEN

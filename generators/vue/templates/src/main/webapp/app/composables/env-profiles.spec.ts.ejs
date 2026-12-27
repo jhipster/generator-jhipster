@@ -67,6 +67,25 @@ describe('env profiles', () => {
     expect(injected.ribbonOnProfiles.value).toBe('dev');
   });
 
+  it.each([undefined, {}])('should provide no env profile when the server answers %j', async data => {
+    axiosStub.get.mockResolvedValue({ data });
+
+    mountWithEnvProfiles();
+    await flushPromises();
+
+    expect(injected.activeProfiles.value).toEqual([]);
+  });
+
+  it('should provide the env profiles of a server without a ribbon', async () => {
+    axiosStub.get.mockResolvedValue({ data: { activeProfiles: ['prod'] } });
+
+    mountWithEnvProfiles();
+    await flushPromises();
+
+    expect(injected.activeProfiles.value).toEqual(['prod']);
+    expect(injected.ribbonOnProfiles.value).toBe('');
+  });
+
   it('should provide no env profile when the server does not tell them', async () => {
     axiosStub.get.mockRejectedValue(new Error());
 
@@ -80,4 +99,5 @@ describe('env profiles', () => {
   it('should throw out of an application loading the env profiles', () => {
     expect(() => createApp({}).runWithContext(() => useCurrentEnvProfiles())).toThrow('useEnvProfiles');
   });
+
 });

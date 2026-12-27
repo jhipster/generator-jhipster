@@ -416,4 +416,15 @@ describe('Alert Service test suite', () => {
     // THEN
     expect(toastStub).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ body: 'Saved', title: 'Success', variant: 'success' }));
   });
+
+  it('should tell that the server was not reached without a response', () => {
+<%_ if (enableTranslation) { _%>
+    translationStub.mockImplementation((key: string) => key);
+<%_ } _%>
+    alertService.showHttpError();
+
+    expect(toastStub).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ body: <%- enableTranslation ? '"error[\'server.not.reachable\']"' : '\'Server not reachable\'' %>, variant: 'danger' }),
+    );
+  });
 });

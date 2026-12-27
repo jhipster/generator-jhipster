@@ -110,6 +110,18 @@ describe('useControlledRequest', () => {
     });
   });
 
+  it('should leave out the data of a load that ends once aborted', async () => {
+    let load: ((value: string) => void) | undefined;
+    const loader = () => new Promise<string>(resolve => (load = resolve));
+    const request = effectScope().run(() => useControlledRequest(loader, { initialData: () => '' }))!;
+
+    request.abort();
+    load!('late');
+    await flushPromises();
+
+    expect(request.data.value).toBe('');
+  });
+
   it('should abort the load when the component unmounts', () => {
     const { loader, loads } = pendingLoader();
     const scope = effectScope();

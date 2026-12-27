@@ -39,15 +39,21 @@
               data-cy="firstname"
             />
             <div v-if="v$.settingsAccount.firstName.$anyDirty && v$.settingsAccount.firstName.$invalid">
-              <small class="form-text text-danger" v-if="v$.settingsAccount.firstName.required?.$invalid">{{
+<%_ if (user.fieldsByName.firstName.fieldValidationRequired) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.firstName.required.$invalid">{{
                 t$('settings.messages.validate.firstname.required')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.settingsAccount.firstName.minLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.firstName.fieldValidationMinLength) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.firstName.minLength.$invalid">{{
                 t$('settings.messages.validate.firstname.minlength')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.settingsAccount.firstName.maxLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.firstName.fieldValidationMaxLength) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.firstName.maxLength.$invalid">{{
                 t$('settings.messages.validate.firstname.maxlength')
               }}</small>
+<%_ } _%>
             </div>
           </div>
           <div class="mb-3">
@@ -68,15 +74,21 @@
               data-cy="lastname"
             />
             <div v-if="v$.settingsAccount.lastName.$anyDirty && v$.settingsAccount.lastName.$invalid">
-              <small class="form-text text-danger" v-if="v$.settingsAccount.lastName.required?.$invalid">{{
+<%_ if (user.fieldsByName.lastName.fieldValidationRequired) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.lastName.required.$invalid">{{
                 t$('settings.messages.validate.lastname.required')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.settingsAccount.lastName.minLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.lastName.fieldValidationMinLength) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.lastName.minLength.$invalid">{{
                 t$('settings.messages.validate.lastname.minlength')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.settingsAccount.lastName.maxLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.lastName.fieldValidationMaxLength) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.lastName.maxLength.$invalid">{{
                 t$('settings.messages.validate.lastname.maxlength')
               }}</small>
+<%_ } _%>
             </div>
           </div>
           <div class="mb-3">
@@ -97,18 +109,26 @@
               data-cy="email"
             />
             <div v-if="v$.settingsAccount.email.$anyDirty && v$.settingsAccount.email.$invalid">
-              <small class="form-text text-danger" v-if="v$.settingsAccount.email.required?.$invalid">{{
+<%_ if (user.fieldsByName.email.fieldValidationRequired) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.email.required.$invalid">{{
                 t$('global.messages.validate.email.required')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.settingsAccount.email.email?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.email.fieldValidationEmail) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.email.email.$invalid">{{
                 t$('global.messages.validate.email.invalid')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.settingsAccount.email.minLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.email.fieldValidationMinLength) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.email.minLength.$invalid">{{
                 t$('global.messages.validate.email.minlength')
               }}</small>
-              <small class="form-text text-danger" v-if="v$.settingsAccount.email.maxLength?.$invalid">{{
+<%_ } _%>
+<%_ if (user.fieldsByName.email.fieldValidationMaxLength) { _%>
+              <small class="form-text text-danger" v-if="v$.settingsAccount.email.maxLength.$invalid">{{
                 t$('global.messages.validate.email.maxlength')
               }}</small>
+<%_ } _%>
             </div>
           </div>
 <%_ if (enableTranslation) { _%>

@@ -363,10 +363,12 @@ const save = async () => {
     return;
   }
   await saveEntity();
+<%_ if (vueServerErrorProperties.length > 0) { _%>
   if (Object.keys(serverErrors.value).length > 0) {
     // The fields the server refused are marked with its messages.
     v$.value.$touch();
   }
+<%_ } _%>
 };
 <%_ if (anyFieldIsBlobDerived && anyFieldHasImageContentType) { _%>
 

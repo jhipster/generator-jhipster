@@ -56,10 +56,10 @@ export default mergeConfig(
         // The helpers of the tests.
         exclude: ['**/app/testing/**'],
         thresholds: {
-          statements: 95,
-          branches: 95,
-          functions: 95,
-          lines: 95,
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
         },
         reportsDirectory: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, temporaryDir) %>test-results/lcov-report', import.meta.url)),
       },

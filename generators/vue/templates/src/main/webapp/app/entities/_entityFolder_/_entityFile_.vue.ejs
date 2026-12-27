@@ -96,7 +96,7 @@ _%>
   <%_ } else if (field.fieldTypeDuration) { _%>
           <td>{{dateFormat.formatDuration(<%- entityInstance %>.<%- fieldName %>)}}</td>
   <%_ } else if (field.fieldTypeTimed) { _%>
-          <td>{{dateFormat.formatDateShort(<%- entityInstance %>.<%- fieldName %>) || ''}}</td>
+          <td>{{dateFormat.formatDateShort(<%- entityInstance %>.<%- fieldName %>)}}</td>
   <%_ } else { _%>
           <td>{{<%- entityInstance %>.<%- fieldName %>}}</td>
   <%_ } _%>
