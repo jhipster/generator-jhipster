@@ -192,7 +192,7 @@ public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
 
     /**
      * Couchmove cannot read the changelog from Spring Boot's nested executable jar format
-     * (https://github.com/tchlyah/couchmove/issues/48), so extract it to a temporary directory
+     * (https://github.com/tayebchlyah/couchmove/issues/48), so extract it to a temporary directory
      * and pass a plain filesystem path, which couchmove reads directly.
      * Migration checksums are computed from file names and contents only, so they are not
      * affected by the changelog location.
