@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+import { parseEnumValue, splitEnumValues } from '../../utils/enum-values.ts';
 import { lowerFirst, upperFirst } from '../../utils/string-utils.ts';
 import { asJdlRelationshipType } from '../core/basic-types/relationship-types.ts';
 import type { JDLOptionName } from '../core/built-in-options/binary-options.ts';
@@ -136,12 +137,9 @@ function addEnumsToJDL(entity: JSONEntity): void {
 
 function getEnumValuesFromString(valuesAsString: string, fieldValuesJavadocs: Record<string, string> = {}): any[] {
   // Each value trimmed, as the generators read them: `A, B (b)` is the same enum as `A,B (b)`.
-  return valuesAsString.split(',').map(value => {
-    const fieldValue = value.trim();
-    // if fieldValue looks like ENUM_VALUE (something)
-    const match = /^(\w+)\s*\((.*)\)$/.exec(fieldValue);
-    const key = match?.[1] ?? fieldValue;
-    return { key, value: match?.[2], comment: fieldValuesJavadocs[key] };
+  return splitEnumValues(valuesAsString).map(enumValue => {
+    const { name: key, value } = parseEnumValue(enumValue);
+    return { key, value, comment: fieldValuesJavadocs[key] };
   });
 }
 

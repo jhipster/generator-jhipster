@@ -20,6 +20,7 @@ import defaults from 'lodash-es/defaults.js';
 
 import { fieldTypesValues } from '../../../lib/jhipster/field-types.ts';
 import { fieldTypes, validations } from '../../../lib/jhipster/index.ts';
+import { parseEnumValue, splitEnumValues } from '../../../lib/utils/enum-values.ts';
 import { type MutateDataParam, mutateData, mutateDefaults, overrideMutateDataProperty } from '../../../lib/utils/index.ts';
 import { kebabCase, lowerFirst } from '../../../lib/utils/string-utils.ts';
 import type CoreGenerator from '../../base-core/generator.ts';
@@ -460,14 +461,8 @@ export function getEnumValuesWithCustomValues(enumValues: string): { name: strin
   if (!enumValues || enumValues === '') {
     throw new Error('Enumeration values must be passed to get the formatted values.');
   }
-  return enumValues.split(',').map(enumValue => {
-    if (!enumValue.includes('(')) {
-      return { name: enumValue.trim(), value: enumValue.trim() };
-    }
-    const matched = /\s*(.+?)\s*\((.+?)\)/.exec(enumValue);
-    return {
-      name: matched![1],
-      value: matched![2],
-    };
+  return splitEnumValues(enumValues).map(enumValue => {
+    const { name, value = name } = parseEnumValue(enumValue);
+    return { name, value };
   });
 }

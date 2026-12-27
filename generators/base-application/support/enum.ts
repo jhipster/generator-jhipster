@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { parseEnumValue, splitEnumValues } from '../../../lib/utils/enum-values.ts';
 import { lowerFirst } from '../../../lib/utils/string-utils.ts';
 import { formatDocAsJavaDoc } from '../../java/support/doc.ts';
 import type { Field as BaseApplicationField } from '../types.d.ts';
@@ -80,12 +81,8 @@ export const getEnumNameValues = (
       };
     }
 
-    const matched = /\s*(.+?)\s*\((.+?)\)/.exec(enumValue);
-    return {
-      name: matched![1],
-      value: matched![2],
-      comment: comments?.[matched![1]] && formatDocAsJavaDoc(comments[matched![1]], 4),
-    };
+    const { name, value = name } = parseEnumValue(enumValue);
+    return { name, value, comment: comments?.[name] && formatDocAsJavaDoc(comments[name], 4) };
   });
 };
 
@@ -93,9 +90,6 @@ const extractEnumInstance = (field: Pick<BaseApplicationField, 'fieldType'>): st
   const { fieldType } = field;
   return lowerFirst(fieldType);
 };
-
-/** The values of an enum as declared (`A,B (b)`), each one trimmed. */
-export const splitEnumValues = (values: string): string[] => values.split(',').map(value => value.trim());
 
 const extractEnumEntries = (field: Pick<BaseApplicationField, 'fieldValues'>): string[] => splitEnumValues(field.fieldValues!);
 

@@ -149,6 +149,22 @@ describe('jdl - JSONToJDLEntityConverter', () => {
           const { files } = astToFiles(performJDLPostParsingTasks(parse(result.toString(), runtime, { onWarning: () => {} })), runtime);
           expect(files['.jhipster/Product.json'].fields[0].fieldValuesJavadocs).toEqual(fieldValuesJavadocs);
         });
+        it('should keep the commas and the parentheses of an enum value, back and forth', () => {
+          const fieldValues = 'PAID (Paid, done),LATE (Late (30 days), due),OPEN';
+          const entities = new Map<string, any>([
+            ['Bill', { name: 'Bill', fields: [{ fieldName: 'status', fieldType: 'Status', fieldValues }], relationships: [] }],
+          ]);
+          const result = convertEntitiesToJDL(entities);
+          expect([...result.getEnum('Status')!.values.values()].map(({ name, value }) => [name, value])).toEqual([
+            ['PAID', 'Paid, done'],
+            ['LATE', 'Late (30 days), due'],
+            ['OPEN', undefined],
+          ]);
+
+          const runtime = getDefaultRuntime();
+          const { files } = astToFiles(performJDLPostParsingTasks(parse(result.toString(), runtime, { onWarning: () => {} })), runtime);
+          expect(files['.jhipster/Bill.json'].fields[0].fieldValues).toEqual(fieldValues);
+        });
         it('should parse options', () => {
           expect(
             // @ts-expect-error FIXME
