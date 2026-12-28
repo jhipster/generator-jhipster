@@ -246,6 +246,24 @@ describe('lookupBlueprintsConfigs', () => {
     ]);
   });
 
+  it('should take the last blueprint for an option of commands the app command does not import', () => {
+    const foo = option(Number);
+    const bar = option(Array);
+    const env = lookup({ 'jhipster-foo:other': { configs: { otherPort: foo } }, 'jhipster-bar:other': { configs: { otherPort: bar } } });
+    expect(lookupBlueprintsConfigs(env, ['jhipster-foo', 'jhipster-bar']).otherPort).toBe(bar);
+    expect(lookupBlueprintsConfigs(env, ['jhipster-bar', 'jhipster-foo']).otherPort).toBe(foo);
+  });
+
+  it('should take the last definition the filter accepts', () => {
+    const stored = option(Array);
+    const env = lookup({
+      'jhipster-foo:server': { configs: { fooPort: stored } },
+      'jhipster-bar:server': { configs: { fooPort: option(Number, 'blueprint') } },
+    });
+    const filter = ({ scope }: { scope: string }) => scope === 'storage';
+    expect(lookupBlueprintsConfigs(env, ['jhipster-foo', 'jhipster-bar'], { filter }).fooPort).toBe(stored);
+  });
+
   it('should have none without blueprints', () => {
     expect(lookupBlueprintsConfigs(lookup({ 'jhipster-foo:app': { configs: { fooPort: option(Number) } } }), [])).toEqual({});
   });

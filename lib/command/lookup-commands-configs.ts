@@ -55,8 +55,9 @@ export const lookupBlueprintsConfigs = (
 ): JHipsterConfigs => {
   if (namespaces.length === 0) return {};
   // The generators the app command does not import are not resolved by it.
-  const registered = lookupGeneratorsMeta(env)
-    .filter(meta => namespaces.some(namespace => meta.namespace.startsWith(`${namespace}:`)))
+  const metas = lookupGeneratorsMeta(env);
+  const registered = namespaces
+    .flatMap(namespace => metas.filter(meta => meta.namespace.startsWith(`${namespace}:`)))
     .map(meta => requireGeneratorCommand(meta));
   const jhipsterStore = getJHipsterStore();
   const resolved = resolveCommandDependencies(
@@ -66,5 +67,5 @@ export const lookupBlueprintsConfigs = (
     .filter(({ blueprintNamespace }) => blueprintNamespace)
     .map(({ command }) => command);
   const configs = [...registered, ...resolved].flatMap(command => Object.entries(command?.configs ?? {}));
-  return Object.fromEntries(Object.entries(Object.fromEntries(configs)).filter(([_name, config]) => filter(config)));
+  return Object.fromEntries(configs.filter(([_name, config]) => filter(config)));
 };
