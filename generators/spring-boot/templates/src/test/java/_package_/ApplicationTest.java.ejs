@@ -101,6 +101,28 @@ class <%- mainClass %>Test {
 <%_ } _%>
     }
 
+    @Test
+    void tellsTheAddressItListensOn(CapturedOutput output) {
+        env.setProperty("server.address", "192.0.2.1");
+
+        start();
+
+        assertThat(output).contains("http://192.0.2.1:8080/");
+    }
+
+    @Test
+    void tellsTheAddressOfTheNetworkWhenItListensOnEveryAddress(CapturedOutput output) throws Exception {
+        var networkAddress = InetAddress.getByName("192.0.2.1");
+        env.setProperty("server.address", "0.0.0.0");
+
+        try (var inetAddress = mockStatic(InetAddress.class)) {
+            inetAddress.when(InetAddress::getLocalHost).thenReturn(networkAddress);
+            start();
+        }
+
+        assertThat(output).contains("http://192.0.2.1:8080/").doesNotContain("0.0.0.0");
+    }
+
     private void start() {
         var context = mock(ConfigurableApplicationContext.class);
         when(context.getEnvironment()).thenReturn(env);

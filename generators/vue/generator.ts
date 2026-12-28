@@ -619,8 +619,8 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
             scripts: {
               'webapp:build:dev': `${nodePackageManager} run vite-build`,
               'webapp:build:prod': `${nodePackageManager} run vite-build`,
-              'webapp:dev': `${nodePackageManager} run vite-serve`,
-              'webapp:serve': `${nodePackageManager} run vite-serve`,
+              'webapp:dev': `${nodePackageManager} run vite-serve --`,
+              'webapp:serve': `${nodePackageManager} run vite-serve --`,
               'vite-serve': 'vite',
               'vite-build': 'vite build',
             },

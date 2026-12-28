@@ -36,6 +36,11 @@ file_env 'SPRING_DATASOURCE_PASSWORD'
 file_env 'SPRING_LIQUIBASE_URL'
 file_env 'SPRING_LIQUIBASE_USER'
 file_env 'SPRING_LIQUIBASE_PASSWORD'
+
+# The dev profile listens on the loopback address, which nothing out of the container reaches: listen on every address instead
+if [[ -z ${SERVER_ADDRESS:-} && ",${SPRING_PROFILES_ACTIVE:-}," != *",prod,"* ]]; then
+    export SERVER_ADDRESS=0.0.0.0
+fi
 <%_ } _%>
 file_env 'JHIPSTER_REGISTRY_PASSWORD'
 

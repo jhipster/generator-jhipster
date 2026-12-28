@@ -1583,6 +1583,9 @@ exports[`generator - couchbase gateway-oauth2-reactive(true)-gradle-enableTransl
   "src/test/java/com/mycompany/config/CouchbaseTestContainer.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/EntityReferencesMappingCouchbaseConverterTest.java": {
     "stateCleared": "modified",
   },
@@ -1934,6 +1937,9 @@ exports[`generator - couchbase microservice-jwt-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CouchbaseTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/EntityReferencesMappingCouchbaseConverterTest.java": {
@@ -3510,6 +3516,9 @@ exports[`generator - couchbase monolith-jwt-reactive(true)-gradle-enableTranslat
   "src/test/java/com/mycompany/config/CouchbaseTestContainer.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/EntityReferencesMappingCouchbaseConverterTest.java": {
     "stateCleared": "modified",
   },
@@ -3831,6 +3840,9 @@ exports[`generator - couchbase monolith-oauth2-reactive(false)-maven-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CouchbaseTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/EntityReferencesMappingCouchbaseConverterTest.java": {
@@ -4645,6 +4657,9 @@ exports[`generator - couchbase monolith-session-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CouchbaseTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/EntityReferencesMappingCouchbaseConverterTest.java": {

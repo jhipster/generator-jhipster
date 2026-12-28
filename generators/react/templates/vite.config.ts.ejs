@@ -122,7 +122,8 @@ const config = defineConfig({
     SERVER_API_URL: '""',
   },
   server: {
-    host: true,
+    // Only this computer reaches the dev server, `npm start -- --host` opens it to the network.
+    host: '<%- loopbackAddress %>',
     port: <%- devServerPort %>,
     proxy: Object.fromEntries(
       [

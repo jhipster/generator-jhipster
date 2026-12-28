@@ -386,6 +386,9 @@ exports[`generator - server - support - needles generated project should match s
   "src/test/java/com/mycompany/myapp/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/config/LiquibaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
