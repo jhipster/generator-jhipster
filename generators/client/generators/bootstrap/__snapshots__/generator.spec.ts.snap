@@ -639,6 +639,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
   simpleName: 'part regulate'}",
     "tsSampleWithRequiredData": "{
   id: 22437}",
+    "tsSampleWithTransientData": undefined,
     "updatableEntity": true,
     "useMicroserviceJson": false,
   },
@@ -914,6 +915,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
   name: 'gqvbbe731iAb'}",
     "tsSampleWithRequiredData": "{
   name: 'b17vk4sz)f2'}",
+    "tsSampleWithTransientData": undefined,
     "updatableEntity": false,
     "useMicroserviceJson": false,
   },
@@ -1268,6 +1270,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
   id: 31764}",
     "tsSampleWithRequiredData": "{
   id: 1344}",
+    "tsSampleWithTransientData": undefined,
     "updatableEntity": true,
     "useMicroserviceJson": false,
   },
@@ -2231,6 +2234,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
     "tsSampleWithRequiredData": "{
   id: 24814,
   login: 'Luke36'}",
+    "tsSampleWithTransientData": undefined,
     "updatableEntity": true,
     "useMicroserviceJson": false,
   },
@@ -3635,6 +3639,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
     "tsSampleWithRequiredData": "{
   login: 'Randall.Sauer',
   email: 'Lucienne5@hotmail.com'}",
+    "tsSampleWithTransientData": undefined,
     "updatableEntity": true,
     "useMicroserviceJson": false,
   },

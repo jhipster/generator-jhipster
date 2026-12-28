@@ -165,6 +165,8 @@ type ClientAddedEntityProperties = {
   tsSampleWithRequiredData?: string;
   tsSampleWithFullData?: string;
   tsSampleWithNewData?: string;
+  /** The fields the backend does not store, which the full data leaves out; undefined without them. */
+  tsSampleWithTransientData?: string;
   tsPrimaryKeySamples?: string[];
 
   entityAngularJSSuffix: string;

@@ -56,6 +56,10 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
   );
   entity.tsSampleWithFullData = stringifyTsEntity(fullSample, options);
 
+  const transientFields = clientFields.filter(field => field.transient);
+  const [transientSample] = generateTsSamples(6, transientFields);
+  entity.tsSampleWithTransientData = transientFields.length > 0 ? stringifyTsEntity(transientSample, options) : undefined;
+
   if (entity.primaryKey) {
     const [newSample] = generateTsSamples(
       4,
