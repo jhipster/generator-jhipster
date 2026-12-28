@@ -178,8 +178,6 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
       String: '"does-not-exist"',
       UUID: 'UUID.randomUUID()',
     };
-    // Another value of a part of a composite primary key, as a request sends it.
-    const compositeIdOtherValues = { Integer: '-1', Long: '-1L', String: '"other"', UUID: 'UUID.randomUUID().toString()' };
     const nonExistingPrimaryKeyValue = primaryKey.composite
       ? `new ${primaryKey.type}(${primaryKey.fields
         .map(field => nonExistingCompositeValueByType[field.javaFieldType])
@@ -1221,7 +1219,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         ObjectNode <%- restInstance %>Json = om.valueToTree(<%- persistInstance %>);
         var otherId = om.createObjectNode();
       <%_ for (const field of primaryKey.fields) { _%>
-        otherId.put("<%- field.fieldName %>", <%- compositeIdOtherValues[field.javaFieldType] %>);
+        otherId.put("<%- field.fieldName %>", <%- field.fieldTypeUUID ? 'UUID.randomUUID().toString()' : `id.${field.propertySupplierName}() + ${field.fieldTypeString ? '"x"' : '1'}` %>);
       <%_ } _%>
 
         for (String part : List.of(<%- primaryKey.fields.map(field => `"${field.fieldName}"`).join(', ') %>)) {
