@@ -39,7 +39,8 @@ export const formatDocAsJavaDoc = (text: string, indentSize = 0): string => {
   if (!text) {
     text = '';
   }
-  text = escapeDoubleQuotes(text);
+  // Java reads `\u` as a unicode escape, in a comment too.
+  text = escapeDoubleQuotes(text).replaceAll(String.raw`\u`, String.raw`&#92;u`);
   const indent = ' '.repeat(indentSize);
   const rows = ['/**', ...text.split(String.raw`\n`).map(row => ` * ${row}`), ' */'].map(row => `${indent}${row}`);
   return rows.join('\n');
@@ -50,5 +51,6 @@ export const formatDocAsApiDescription = (text?: string): string | undefined => 
     return text;
   }
 
-  return escapeDoubleQuotes(formatDocAsSingleLine(text));
+  // The lines of a comment are separated by `\n`, which stays a line break of the Java string.
+  return escapeDoubleQuotes(formatDocAsSingleLine(text).replaceAll(/\\(?!n)/g, String.raw`\\`));
 };

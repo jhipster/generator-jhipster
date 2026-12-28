@@ -45,6 +45,13 @@ describe('generator - server - support - doc', () => {
         expect(formatDocAsJavaDoc('Comment="KO"', 1)).toBe(' /**\n  * Comment=\\"KO\\"\n  */');
       });
     });
+    describe('when passing a comment containing a unicode escape', () => {
+      it('escapes its backslash only', () => {
+        expect(formatDocAsJavaDoc(String.raw`Like ACME\user or \d{4}`)).toBe(String.raw`/**
+ * Like ACME&#92;user or \d{4}
+ */`);
+      });
+    });
     describe('when passing a comment with newlines', () => {
       it('formats the comment correctly with line breaks', () => {
         const comment = String.raw`This is the first line.\nAnd this is the second.`;
@@ -83,6 +90,15 @@ describe('generator - server - support - doc', () => {
       describe('when having quotes', () => {
         it('formats the text to make the string valid', () => {
           expect(formatDocAsApiDescription('JHipster is "the" best')).toEqual(String.raw`JHipster is \"the\" best`);
+        });
+      });
+      describe('when having backslashes', () => {
+        it('escapes them to make the string valid', () => {
+          expect(formatDocAsApiDescription(String.raw`Like \d{4} or ACME\user`)).toEqual(String.raw`Like \\d{4} or ACME\\user`);
+          expect(formatDocAsApiDescription(String.raw`The \"short\" code`)).toEqual(String.raw`The \\\"short\\\" code`);
+        });
+        it('keeps the line breaks', () => {
+          expect(formatDocAsApiDescription(String.raw`First line\nSecond line`)).toEqual(String.raw`First line\nSecond line`);
         });
       });
     });
