@@ -151,6 +151,7 @@ describe('Settings reducer tests', () => {
       onTestFinished(() => {
         document.documentElement.dir = dir;
       });
+      document.documentElement.dir = 'ltr';
       const rtlLanguage = Object.keys(languages).find(language => languages[language].rtl)!;
 
       saveAccountSettings({ langKey: rtlLanguage })(dispatch, getState, extra);
