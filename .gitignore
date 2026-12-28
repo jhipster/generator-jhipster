@@ -58,3 +58,4 @@ nbdist/
 
 # Allow customizations without having a dirty tree
 .devcontainer
+.aider*
