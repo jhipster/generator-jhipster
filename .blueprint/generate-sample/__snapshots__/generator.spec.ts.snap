@@ -300,6 +300,9 @@ exports[`generator - generate-sample with ng-default-additional (star jdl-entity
   "entities.jdl": {
     "stateCleared": "modified",
   },
+  "resource-variations.jdl": {
+    "stateCleared": "modified",
+  },
   "string-id.jdl": {
     "stateCleared": "modified",
   },

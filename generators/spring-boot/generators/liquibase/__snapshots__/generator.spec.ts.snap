@@ -33,5 +33,8 @@ exports[`generator - spring-boot:liquibase with defaults options should match fi
   "src/main/java/com/mycompany/myapp/config/LiquibaseConfiguration.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/LiquibaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
 }
 `;

@@ -251,16 +251,25 @@ exports[`generator - cassandra gateway-jwt-reactive(false)-maven-enableTranslati
   "src/main/resources/templates/mail/passwordResetEmail.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/CassandraKeyspaceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -270,6 +279,15 @@ exports[`generator - cassandra gateway-jwt-reactive(false)-maven-enableTranslati
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CassandraTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SecurityConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -311,13 +329,25 @@ exports[`generator - cassandra gateway-jwt-reactive(false)-maven-enableTranslati
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/security/UserNotActivatedExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/MailServiceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/UserServiceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/dto/AnotherSimpleDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/PasswordChangeDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/mapper/UserMapperTest.java": {
@@ -350,6 +380,9 @@ exports[`generator - cassandra gateway-jwt-reactive(false)-maven-enableTranslati
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -357,6 +390,12 @@ exports[`generator - cassandra gateway-jwt-reactive(false)-maven-enableTranslati
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/vm/ManagedUserVMTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -601,10 +640,16 @@ exports[`generator - cassandra gateway-jwt-reactive(true)-gradle-enableTranslati
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -614,6 +659,12 @@ exports[`generator - cassandra gateway-jwt-reactive(true)-gradle-enableTranslati
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -667,6 +718,9 @@ exports[`generator - cassandra gateway-jwt-reactive(true)-gradle-enableTranslati
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -674,6 +728,9 @@ exports[`generator - cassandra gateway-jwt-reactive(true)-gradle-enableTranslati
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -927,10 +984,16 @@ exports[`generator - cassandra gateway-oauth2-reactive(true)-gradle-enableTransl
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -940,6 +1003,12 @@ exports[`generator - cassandra gateway-oauth2-reactive(true)-gradle-enableTransl
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -972,7 +1041,13 @@ exports[`generator - cassandra gateway-oauth2-reactive(true)-gradle-enableTransl
   "src/test/java/com/mycompany/service/UserServiceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/service/dto/AdminUserRestTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/service/dto/AnotherSimpleRestTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/service/dto/UserRestTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/service/mapper/UserMapperTest.java": {
@@ -1005,6 +1080,9 @@ exports[`generator - cassandra gateway-oauth2-reactive(true)-gradle-enableTransl
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -1012,6 +1090,9 @@ exports[`generator - cassandra gateway-oauth2-reactive(true)-gradle-enableTransl
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -1193,16 +1274,25 @@ exports[`generator - cassandra microservice-jwt-reactive(false)-maven-enableTran
   "src/main/resources/templates/error.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/CassandraKeyspaceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -1212,6 +1302,15 @@ exports[`generator - cassandra microservice-jwt-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CassandraTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SecurityConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -1262,6 +1361,9 @@ exports[`generator - cassandra microservice-jwt-reactive(false)-maven-enableTran
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -1269,6 +1371,9 @@ exports[`generator - cassandra microservice-jwt-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -1504,10 +1609,16 @@ exports[`generator - cassandra microservice-jwt-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -1517,6 +1628,12 @@ exports[`generator - cassandra microservice-jwt-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -1561,6 +1678,9 @@ exports[`generator - cassandra microservice-jwt-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -1568,6 +1688,9 @@ exports[`generator - cassandra microservice-jwt-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -1803,10 +1926,16 @@ exports[`generator - cassandra microservice-oauth2-reactive(true)-gradle-enableT
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -1816,6 +1945,12 @@ exports[`generator - cassandra microservice-oauth2-reactive(true)-gradle-enableT
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -1860,6 +1995,9 @@ exports[`generator - cassandra microservice-oauth2-reactive(true)-gradle-enableT
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -1867,6 +2005,9 @@ exports[`generator - cassandra microservice-oauth2-reactive(true)-gradle-enableT
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -2138,16 +2279,25 @@ exports[`generator - cassandra monolith-jwt-reactive(false)-maven-enableTranslat
   "src/main/resources/templates/mail/passwordResetEmail.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/CassandraKeyspaceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -2157,6 +2307,15 @@ exports[`generator - cassandra monolith-jwt-reactive(false)-maven-enableTranslat
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CassandraTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SecurityConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -2198,13 +2357,25 @@ exports[`generator - cassandra monolith-jwt-reactive(false)-maven-enableTranslat
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/security/UserNotActivatedExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/MailServiceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/UserServiceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/dto/AnotherSimpleDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/PasswordChangeDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/mapper/UserMapperTest.java": {
@@ -2237,6 +2408,9 @@ exports[`generator - cassandra monolith-jwt-reactive(false)-maven-enableTranslat
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -2244,6 +2418,12 @@ exports[`generator - cassandra monolith-jwt-reactive(false)-maven-enableTranslat
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/vm/ManagedUserVMTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -2479,10 +2659,16 @@ exports[`generator - cassandra monolith-jwt-reactive(true)-gradle-enableTranslat
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -2492,6 +2678,12 @@ exports[`generator - cassandra monolith-jwt-reactive(true)-gradle-enableTranslat
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -2545,6 +2737,9 @@ exports[`generator - cassandra monolith-jwt-reactive(true)-gradle-enableTranslat
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -2552,6 +2747,9 @@ exports[`generator - cassandra monolith-jwt-reactive(true)-gradle-enableTranslat
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -2733,16 +2931,25 @@ exports[`generator - cassandra monolith-oauth2-reactive(false)-maven-enableTrans
   "src/main/resources/templates/error.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/CassandraKeyspaceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -2752,6 +2959,12 @@ exports[`generator - cassandra monolith-oauth2-reactive(false)-maven-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CassandraTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -2811,6 +3024,9 @@ exports[`generator - cassandra monolith-oauth2-reactive(false)-maven-enableTrans
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -2818,6 +3034,9 @@ exports[`generator - cassandra monolith-oauth2-reactive(false)-maven-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -3050,10 +3269,16 @@ exports[`generator - cassandra monolith-oauth2-reactive(true)-gradle-enableTrans
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -3063,6 +3288,12 @@ exports[`generator - cassandra monolith-oauth2-reactive(true)-gradle-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -3116,6 +3347,9 @@ exports[`generator - cassandra monolith-oauth2-reactive(true)-gradle-enableTrans
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -3123,6 +3357,9 @@ exports[`generator - cassandra monolith-oauth2-reactive(true)-gradle-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -3400,16 +3637,25 @@ exports[`generator - cassandra monolith-session-reactive(false)-maven-enableTran
   "src/main/resources/templates/mail/passwordResetEmail.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/CassandraKeyspaceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -3419,6 +3665,12 @@ exports[`generator - cassandra monolith-session-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CassandraTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -3466,13 +3718,25 @@ exports[`generator - cassandra monolith-session-reactive(false)-maven-enableTran
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/security/UserNotActivatedExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/MailServiceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/UserServiceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/dto/AnotherSimpleDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/PasswordChangeDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/mapper/UserMapperTest.java": {
@@ -3505,6 +3769,9 @@ exports[`generator - cassandra monolith-session-reactive(false)-maven-enableTran
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -3512,6 +3779,12 @@ exports[`generator - cassandra monolith-session-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/vm/ManagedUserVMTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -3753,10 +4026,16 @@ exports[`generator - cassandra monolith-session-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -3766,6 +4045,12 @@ exports[`generator - cassandra monolith-session-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -3819,6 +4104,9 @@ exports[`generator - cassandra monolith-session-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -3826,6 +4114,9 @@ exports[`generator - cassandra monolith-session-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {

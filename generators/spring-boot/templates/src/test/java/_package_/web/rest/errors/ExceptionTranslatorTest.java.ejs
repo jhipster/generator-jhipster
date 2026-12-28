@@ -20,6 +20,48 @@ package <%- packageName %>.web.rest.errors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+<%_ if (!reactive) { _%>
+import static org.mockito.Mockito.mock;
+<%_ } _%>
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.assertj.core.api.Assertions.tuple;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+<%_ if (reactive) { _%>
+import org.springframework.web.bind.support.WebExchangeBindException;
+<%_ } else { _%>
+import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+<%_ } _%>
+import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.validation.method.MethodValidationResult;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.http.converter.HttpMessageConversionException;
+import org.springframework.core.MethodParameter;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.context.MessageSourceResolvable;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.assertj.core.api.InstanceOfAssertFactories;
+import java.util.stream.Stream;
+import java.io.Serial;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import java.net.URI;
+<%_ if (!databaseTypeNo) { _%>
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessResourceFailureException;
+<%_ } _%>
+<%_ if (!databaseTypeNo && !databaseTypeCassandra) { _%>
+import org.springframework.dao.ConcurrencyFailureException;
+<%_ } _%>
+<%_ if (!reactive && databaseTypeSql) { _%>
+import org.hibernate.query.sqm.UnknownPathException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
+import org.hibernate.exception.ConstraintViolationException;
+import java.sql.SQLException;
+<%_ } _%>
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -54,6 +96,8 @@ import tech.jhipster.web.rest.errors.ProblemDetailWithCause;
 class ExceptionTranslatorTest {
 
     private static final String CLASS_NAME_DETAIL = "Failed to map to java.lang.String";
+
+    private final ExceptionTranslator exceptionTranslator = new ExceptionTranslator(new MockEnvironment());
 
     private String detailWithProfile(String profile) {
         return detailWithProfile(profile, new IllegalStateException("Failed", new IllegalArgumentException(CLASS_NAME_DETAIL)));
@@ -230,6 +274,162 @@ class ExceptionTranslatorTest {
             .filter(event -> event.getLevel() == Level.ERROR)
             .toList();
     }
+
+    private ProblemDetailWithCause problemOf(Throwable exception) {
+        return exceptionTranslator.wrapAndCustomizeProblem(exception, request());
+    }
+
+<%_ if (reactive) { _%>
+    private static MockServerWebExchange request() {
+        return MockServerWebExchange.from(MockServerHttpRequest.get("/test"));
+    }
+<%_ } else { _%>
+    private static ServletWebRequest request() {
+        return new ServletWebRequest(new MockHttpServletRequest());
+    }
+<%_ } _%>
+
+    private static Stream<Arguments> productionDetails() {
+        return Stream.of(
+            arguments(new HttpMessageConversionException("test"), "Unable to convert http message"),
+<%_ if (databaseTypeSql && !reactive) { _%>
+            arguments(new IllegalStateException(new UnknownPathException("test")), "Invalid sort property"),
+<%_ } _%>
+<%_ if (!databaseTypeNo) { _%>
+            arguments(new DataIntegrityViolationException("test"), "Data integrity violation"),
+            arguments(new DataAccessResourceFailureException("test"), "Failure during data access"),
+<%_ } _%>
+            arguments(new IllegalStateException(), null)
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("productionDetails")
+    void shouldTellInProductionTheKindOfAnException(Throwable exception, String detail) {
+        assertThat(detailWithProfile(JHipsterConstants.SPRING_PROFILE_PRODUCTION, exception)).isEqualTo(detail);
+    }
+<%_ if (!databaseTypeNo && !databaseTypeCassandra) { _%>
+
+    @Test
+    void shouldTellTheMessageOfAConcurrencyFailureThatIsTheCause() {
+        var problem = problemOf(new IllegalStateException(new ConcurrencyFailureException("test")));
+
+        assertThat(problem.getProperties()).containsEntry("message", ErrorConstants.ERR_CONCURRENCY_FAILURE);
+    }
+<%_ } _%>
+
+    @Test
+    void shouldTellAFailureOfTheAuthenticationFromARefusedOne() {
+        var refused = new InternalAuthenticationServiceException("test", new BadCredentialsException("test"));
+
+        assertThat(problemOf(refused).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(problemOf(new InternalAuthenticationServiceException("test")).getStatus()).isEqualTo(
+            HttpStatus.INTERNAL_SERVER_ERROR.value()
+        );
+    }
+<%_ if (databaseTypeSql && !reactive) { _%>
+
+    @Test
+    void shouldAnswerABadRequestWhenTheStatementOfAForeignKeyIsUnknown() {
+        var violation = new ConstraintViolationException("test", new SQLException(), null, ConstraintKind.FOREIGN_KEY, "fk_test");
+        var problem = problemOf(new DataIntegrityViolationException("test", violation));
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(problem.getProperties()).containsEntry("message", ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION);
+    }
+<%_ } _%>
+
+    @Test
+    void shouldTellTheCodeOfAFieldErrorWithoutAMessage() throws Exception {
+        var binding = new BeanPropertyBindingResult(new Object(), "author");
+        binding.addError(new FieldError("author", "name", null, false, new String[] { "NotNull" }, null, " "));
+        var parameter = new MethodParameter(Object.class.getMethod("equals", Object.class), 0);
+
+        assertThat(problemOf(new <%- reactive ? 'WebExchangeBindException' : 'MethodArgumentNotValidException' %>(parameter, binding)).getProperties().get("fieldErrors"))
+            .asInstanceOf(InstanceOfAssertFactories.list(FieldErrorVM.class))
+            .extracting(FieldErrorVM::getField, FieldErrorVM::getMessage)
+            .containsExactly(tuple("name", "NotNull"));
+    }
+
+    @Test
+    void shouldAcceptAParameterErrorWithoutACode() throws Exception {
+        var method = Object.class.getMethod("equals", Object.class);
+        List<MessageSourceResolvable> errors = List.of(
+            new DefaultMessageSourceResolvable(null, "without codes"),
+            new DefaultMessageSourceResolvable(new String[0], "with no code")
+        );
+        var result = new ParameterValidationResult(new MethodParameter(method, 0), null, errors, null, null, null, (e, type) -> null);
+        var exception = new HandlerMethodValidationException(MethodValidationResult.create(this, method, List.of(result)));
+
+        assertThat(problemOf(exception).getProperties().get("fieldErrors"))
+            .asInstanceOf(InstanceOfAssertFactories.list(FieldErrorVM.class))
+            .extracting(FieldErrorVM::getMessage, FieldErrorVM::getCode)
+            .containsExactly(tuple("without codes", null), tuple("with no code", null));
+    }
+
+    @Test
+    void shouldKeepWhatTheProblemAlreadyTells() {
+        var problem = ProblemDetailWithCause.ProblemDetailWithCauseBuilder.instance().withStatus(400).build();
+        problem.setProperty("path", "/test");
+        problem.setProperty("fieldErrors", List.of());
+
+        var customized = exceptionTranslator.customizeProblem(problem, new IllegalStateException("test"), null);
+
+        assertThat(customized.getProperties()).containsEntry("path", "/test").containsEntry("fieldErrors", List.of());
+    }
+
+    @Test
+    void shouldCompleteAProblemWithoutStatusNorRequest() {
+        var problem = ProblemDetailWithCause.ProblemDetailWithCauseBuilder.instance().withStatus(0).build();
+
+        var customized = exceptionTranslator.customizeProblem(problem, new AccessDeniedException("test"), null);
+
+        assertThat(customized.getStatus()).isEqualTo(HttpStatus.FORBIDDEN.value());
+        assertThat(customized.getProperties()).containsEntry("path", URI.create("about:blank"));
+<%_ if (!reactive) { _%>
+        assertThat(
+            exceptionTranslator.wrapAndCustomizeProblem(new IllegalStateException(), mock(NativeWebRequest.class)).getProperties()
+        ).containsEntry("path", URI.create(""));
+<%_ } _%>
+    }
+
+    @Test
+    void shouldAnswerAFailureOfTheAuthenticationWithoutStatusAsAServerError() {
+        var problem = ProblemDetailWithCause.ProblemDetailWithCauseBuilder.instance().withStatus(0).build();
+
+        var customized = exceptionTranslator.customizeProblem(problem, new InternalAuthenticationServiceException("test"), null);
+
+        assertThat(customized.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.value());
+    }
+
+    @Test
+    void shouldCompleteAProblemWithoutTypeNorTitle() {
+        // An unknown status has no reason phrase to be the title
+        var problem = ProblemDetailWithCause.ProblemDetailWithCauseBuilder.instance().withStatus(499).build();
+        problem.setType(null);
+
+        var customized = exceptionTranslator.customizeProblem(problem, new AnnotatedException(), null);
+
+        assertThat(customized.getType()).isEqualTo(ErrorConstants.DEFAULT_TYPE);
+        assertThat(customized.getTitle()).isEqualTo("test reason");
+    }
+
+    @Test
+    void shouldTellTheCausesOnlyWhenTheyAreEnabled() {
+        var request = request();
+        var translatorWithCauses = new ExceptionTranslator(new MockEnvironment()) {
+            @Override
+            protected boolean isCausalChainEnabled() {
+                return true;
+            }
+        };
+        var exception = new IllegalStateException("test", new AccessDeniedException("test cause"));
+
+        assertThat(exceptionTranslator.wrapAndCustomizeProblem(exception, request).getCause()).isNull();
+        assertThat(translatorWithCauses.wrapAndCustomizeProblem(exception, request).getCause().getStatus()).isEqualTo(
+            HttpStatus.FORBIDDEN.value()
+        );
+    }
 <%_ if (reactive) { _%>
 
     @Test
@@ -247,4 +447,11 @@ class ExceptionTranslatorTest {
         assertThat(ending).isSameAs(error);
     }
 <%_ } _%>
+
+    @ResponseStatus(code = HttpStatus.BAD_REQUEST, reason = "test reason")
+    private static class AnnotatedException extends RuntimeException {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+    }
 }

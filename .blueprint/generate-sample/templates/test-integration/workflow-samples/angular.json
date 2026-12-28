@@ -11,7 +11,7 @@
       "job-name": "ng-default-additional",
       "entity": "none",
       "app-sample": "ng-default",
-      "jdl-entity": "*,composite-id",
+      "jdl-entity": "*,composite-id,resource-variations",
       "generatorOptions": {
         "removeNeedles": true,
         "e2eTls": true

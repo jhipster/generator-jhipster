@@ -18,20 +18,32 @@
 -%>
 package <%- packageName %>.config;
 
+<%_ if (devDatabaseTypeH2Any) { _%>
+import tech.jhipster.config.JHipsterConstants;
+<%_ } _%>
 import tech.jhipster.config.JHipsterProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+<%_ if (!skipClient) { _%>
+import org.springframework.boot.web.server.WebServerFactory;
+import org.springframework.boot.web.server.servlet.ConfigurableServletWebServerFactory;
+<%_ } _%>
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+<%_ if (!skipClient) { _%>
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
+<%_ } _%>
 import jakarta.servlet.*;
 import java.util.*;
 
 <%_ if (!skipClient) { _%>
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 <%_ } _%>
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -131,5 +143,67 @@ class WebConfigurerTest {
             .perform(get("/api/test-cors").header(HttpHeaders.ORIGIN, "other.domain.com"))
             .andExpect(status().isOk())
             .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
+    }
+
+    @Test
+    void shouldStartWithoutProfiles() {
+        webConfigurer.onStartup(servletContext);
+
+        verify(servletContext, never()).addServlet(anyString(), any(Servlet.class));
+    }
+<%_ if (devDatabaseTypeH2Any) { _%>
+
+    @Test
+    void shouldStartTheH2ConsoleOnlyWhereItIsEnabledInDevelopment() {
+        env.setActiveProfiles(JHipsterConstants.SPRING_PROFILE_DEVELOPMENT);
+        webConfigurer.onStartup(servletContext);
+        verify(servletContext, never()).addServlet(anyString(), any(Servlet.class));
+
+        env.setProperty("spring.h2.console.enabled", "true");
+        webConfigurer.onStartup(servletContext);
+        verify(servletContext).addServlet(eq("H2Console"), any(Servlet.class));
+    }
+<%_ } _%>
+<%_ if (!skipClient) { _%>
+
+    @Test
+    void shouldCustomizeOnlyAServletWebServer() {
+        var otherServer = mock(WebServerFactory.class);
+        webConfigurer.customize(otherServer);
+        verifyNoInteractions(otherServer);
+
+        var servletServer = mock(ConfigurableServletWebServerFactory.class);
+        assertThatCode(() -> webConfigurer.customize(servletServer)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldServeTheDirectoryOfTheStaticAssets(@TempDir Path directory) {
+        var servletServer = mock(ConfigurableServletWebServerFactory.class);
+
+        WebConfigurer.setDocumentRoot(servletServer, directory.resolve("missing").toFile());
+        verifyNoInteractions(servletServer);
+
+        WebConfigurer.setDocumentRoot(servletServer, directory.toFile());
+        verify(servletServer).setDocumentRoot(directory.toFile());
+    }
+
+    @Test
+    void shouldFindTheModuleOfTheStaticAssets() {
+        assertThat(WebConfigurer.resolvePathPrefix("/work/<%- temporaryDir %>classes/config/", "/work/")).isEmpty();
+        assertThat(WebConfigurer.resolvePathPrefix("/work/module/<%- temporaryDir %>classes/config/", "/work/")).isEqualTo("module/");
+    }
+<%_ } _%>
+
+    @Test
+    void shouldCorsFilterOnApiPathForAnOriginPattern() throws Exception {
+        props.getCors().setAllowedOriginPatterns(List.of("https://*.domain.com"));
+        props.getCors().setAllowedMethods(List.of("GET"));
+
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new WebConfigurerTestController()).addFilters(webConfigurer.corsFilter()).build();
+
+        mockMvc
+            .perform(get("/api/test-cors").header(HttpHeaders.ORIGIN, "https://other.domain.com"))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://other.domain.com"));
     }
 }

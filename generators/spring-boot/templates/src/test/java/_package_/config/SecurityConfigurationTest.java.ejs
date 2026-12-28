@@ -1,0 +1,77 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+<%_ if (devDatabaseTypeH2Any) { _%>
+import org.springframework.mock.env.MockEnvironment;
+<%_ } _%>
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.test.util.ReflectionTestUtils;
+import tech.jhipster.config.JHipsterProperties;
+
+/**
+ * Unit tests for the {@link SecurityConfiguration} class.
+ */
+class SecurityConfigurationTest {
+
+    private final AuthenticationEntryPoint entryPoint = ReflectionTestUtils.invokeMethod(
+        new SecurityConfiguration(<%- devDatabaseTypeH2Any ? 'new MockEnvironment(), ' : '' %>new JHipsterProperties()),
+        "bearerTokenAuthenticationEntryPoint"
+    );
+
+    private String describe(AuthenticationException exception) throws Exception {
+        var response = new MockHttpServletResponse();
+        entryPoint.commence(new MockHttpServletRequest(), response, exception);
+        return response.getHeader(HttpHeaders.WWW_AUTHENTICATE);
+    }
+
+    private String describe(OAuth2Error error) throws Exception {
+        return describe(new InvalidBearerTokenException("test", new JwtValidationException("test invalid token", List.of(error))));
+    }
+
+    @Test
+    void shouldDescribeOnlyAnInvalidBearerToken() throws Exception {
+        assertThat(describe(new BadCredentialsException("test")))
+            .startsWith("Bearer")
+            .doesNotContain("error");
+    }
+
+    @Test
+    void shouldTellAnExpiredTokenFromAnInvalidOne() throws Exception {
+        assertThat(describe(new OAuth2Error("invalid_token", "Jwt expired at 2020-01-01T00:00:00Z", null))).contains(
+            "error_description=\"The access token expired\""
+        );
+        assertThat(describe(new OAuth2Error("invalid_token", "The iss claim is not valid", null))).contains(
+            "error_description=\"The access token is invalid\""
+        );
+        assertThat(describe(new OAuth2Error("invalid_token"))).contains("error_description=\"The access token is invalid\"");
+    }
+}

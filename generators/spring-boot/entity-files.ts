@@ -28,6 +28,7 @@ import {
   javaTestPackageTemplatesBlock,
   javaWriteFileSection,
   moveToJavaPackageSrcDir,
+  moveToJavaPackageTestDir,
 } from '../java/support/index.ts';
 
 import { cleanupOldFiles } from './entity-cleanup.ts';
@@ -158,6 +159,19 @@ const userDtoFiles = javaWriteFileSection({
       ...javaMainPackageTemplatesBlock(),
       renameTo: (data, file) => moveToJavaPackageSrcDir(data, file).replace('/UserDTO.java', `/${data.user!.dtoClass}.java`),
       templates: ['service/dto/UserDTO.java'],
+    },
+    {
+      condition: data => data.generateBuiltInUserEntity,
+      ...javaTestPackageTemplatesBlock(),
+      renameTo: (data, file) => moveToJavaPackageTestDir(data, file).replace('/UserDTOTest.java', `/${data.user!.dtoClass}Test.java`),
+      templates: ['service/dto/UserDTOTest.java'],
+    },
+    {
+      condition: data => data.generateBuiltInUserEntity,
+      ...javaTestPackageTemplatesBlock(),
+      renameTo: (data, file) =>
+        moveToJavaPackageTestDir(data, file).replace('/AdminUserDTOTest.java', `/${data.user!.adminUserDto}Test.java`),
+      templates: ['service/dto/AdminUserDTOTest.java'],
     },
     {
       ...javaMainPackageTemplatesBlock(),

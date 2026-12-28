@@ -32,7 +32,7 @@ import <%- packageName %>.repository.PersistentTokenRepository;
 <%_ if (!databaseTypeNo) { _%>
 import <%- packageName %>.repository.UserRepository;
 <%_ } _%>
-<%_ if (authenticationTypeOauth2 || authenticationTypeSession && generateUserManagement && !reactive) { _%>
+<%_ if (authenticationTypeOauth2 || (generateUserManagement && !reactive && (authenticationTypeSession || databaseTypeSql))) { _%>
 import <%- packageName %>.security.AuthoritiesConstants;
 <%_ } _%>
 import <%- packageName %>.service.dto.<%- user.adminUserDto %>;
@@ -47,6 +47,9 @@ import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+<%_ if (databaseTypeSql && !reactive && !authenticationTypeOauth2 && generateUserManagement) { _%>
+import org.springframework.security.test.context.support.WithMockUser;
+<%_ } _%>
 import org.springframework.beans.factory.annotation.Autowired;
 <%_ if (databaseTypeSql && !reactive && !authenticationTypeOauth2) { _%>
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -89,7 +92,7 @@ import java.util.Map;
 <%_ if (!authenticationTypeOauth2 && (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase)) { _%>
 import java.util.Optional;
 <%_ } _%>
-<%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
+<%_ if (generateUserManagement && !reactive && (authenticationTypeSession || (databaseTypeSql && !authenticationTypeOauth2))) { _%>
 import java.util.Set;
 <%_ } _%>
 <%_ if (databaseTypeCassandra) { _%>
@@ -608,6 +611,36 @@ class UserServiceIT {
         OAuth2User user = new DefaultOAuth2User(authorities, userDetails, "sub");
 
         return new OAuth2AuthenticationToken(user, authorities, "oidc");
+    }
+<%_ } _%>
+<%_ if (databaseTypeSql && !reactive && !authenticationTypeOauth2 && generateUserManagement) { _%>
+
+    @Test
+    @Transactional
+    @WithMockUser(DEFAULT_LOGIN)
+    void assertThatAUserIsKeptWithoutTheOptionalValues() {
+        <%- user.adminUserDto %> userDTO = new <%- user.adminUserDto %>();
+        userDTO.setLogin(DEFAULT_LOGIN);
+
+        <%- user.persistClass %> created = userService.createUser(userDTO);
+        assertThat(created.getEmail()).isNull();
+        assertThat(created.getLangKey()).isEqualTo(Constants.DEFAULT_LANGUAGE);
+        assertThat(created.getAuthorities()).isEmpty();
+
+        userDTO.setId(created.getId());
+        userDTO.setFirstName("updated");
+        userDTO.setAuthorities(Set.of());
+        assertThat(userService.updateUser(userDTO)).hasValueSatisfying(updated -> assertThat(updated.getFirstName()).isEqualTo("updated"));
+        assertThat(created.getEmail()).isNull();
+
+        userService.updateUser("John", null, null, null<%- user.hasImageField ? ', null' : '' %>);
+        assertThat(created.getFirstName()).isEqualTo("John");
+        assertThat(created.getEmail()).isNull();
+    }
+
+    @Test
+    void assertThatTheAuthoritiesAreListed() {
+        assertThat(userService.getAuthorities()).contains(AuthoritiesConstants.ADMIN, AuthoritiesConstants.USER);
     }
 <%_ } _%>
 }

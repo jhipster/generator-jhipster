@@ -1,0 +1,75 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+<%_ const [idValue] = user.primaryKey.javaSampleValues; _%>
+package <%- packageName %>.service.dto;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+<%_ if (generateSpringAuditor) { _%>
+import java.time.Instant;
+<%_ } _%>
+import java.util.Set;
+<%_ if (user.primaryKey.hasUUID) { _%>
+import java.util.UUID;
+<%_ } _%>
+import org.junit.jupiter.api.Test;
+
+class <%- user.adminUserDto %>Test {
+
+    @Test
+    void keepsItsValues() {
+        var dto = new <%- user.adminUserDto %>();
+        dto.setId(<%- idValue %>);
+        dto.setLogin("user");
+        dto.setFirstName("first");
+        dto.setLastName("last");
+        dto.setEmail("user@example.com");
+<%_ if (!databaseTypeCassandra) { _%>
+        dto.setImageUrl("image");
+<%_ } _%>
+        dto.setActivated(true);
+        dto.setLangKey("en");
+<%_ if (generateSpringAuditor) { _%>
+        dto.setCreatedBy("creator");
+        dto.setCreatedDate(Instant.EPOCH);
+        dto.setLastModifiedBy("modifier");
+        dto.setLastModifiedDate(Instant.EPOCH.plusSeconds(1));
+<%_ } _%>
+        dto.setAuthorities(Set.of("ROLE_TEST"));
+
+        assertThat(dto.getId()).isEqualTo(<%- idValue %>);
+        assertThat(dto.getLogin()).isEqualTo("user");
+        assertThat(dto.getFirstName()).isEqualTo("first");
+        assertThat(dto.getLastName()).isEqualTo("last");
+        assertThat(dto.getEmail()).isEqualTo("user@example.com");
+<%_ if (!databaseTypeCassandra) { _%>
+        assertThat(dto.getImageUrl()).isEqualTo("image");
+<%_ } _%>
+        assertThat(dto.isActivated()).isTrue();
+        assertThat(dto.getLangKey()).isEqualTo("en");
+<%_ if (generateSpringAuditor) { _%>
+        assertThat(dto.getCreatedBy()).isEqualTo("creator");
+        assertThat(dto.getCreatedDate()).isEqualTo(Instant.EPOCH);
+        assertThat(dto.getLastModifiedBy()).isEqualTo("modifier");
+        assertThat(dto.getLastModifiedDate()).isEqualTo(Instant.EPOCH.plusSeconds(1));
+<%_ } _%>
+        assertThat(dto.getAuthorities()).containsExactly("ROLE_TEST");
+        assertThat(dto.toString()).startsWith("<%- user.adminUserDto %>{").contains("login='user'");
+    }
+}

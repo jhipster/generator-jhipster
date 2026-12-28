@@ -155,7 +155,13 @@ exports[`generator - sql - entities gateway-jwt-reactive(false)-maven-enableTran
   "src/test/java/tech/jhipster/service/criteria/SimpleCriteriaTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/dto/AnotherSimpleDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/mapper/AnotherSimpleMapperTest.java": {
@@ -456,7 +462,13 @@ exports[`generator - sql - entities gateway-oauth2-reactive(true)-gradle-enableT
   "src/test/java/com/mycompany/service/UserServiceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/service/dto/AdminUserRestTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/service/dto/AnotherSimpleRestTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/service/dto/UserRestTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/service/mapper/AnotherSimpleMapperTest.java": {
@@ -1085,7 +1097,13 @@ exports[`generator - sql - entities monolith-jwt-reactive(false)-maven-enableTra
   "src/test/java/tech/jhipster/service/criteria/SimpleCriteriaTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/dto/AnotherSimpleDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/mapper/AnotherSimpleMapperTest.java": {
@@ -1717,7 +1735,13 @@ exports[`generator - sql - entities monolith-session-reactive(false)-maven-enabl
   "src/test/java/tech/jhipster/service/criteria/SimpleCriteriaTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/dto/AnotherSimpleDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/mapper/AnotherSimpleMapperTest.java": {

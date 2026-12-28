@@ -29,6 +29,7 @@ import com.fasterxml.jackson.annotation.JsonIncludeProperties;
 <%_ } _%>
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,34 @@ class SortValidatorTest {
         UUID reference;
     }
 
+    static class Columns {
+
+        int primitive;
+        Thread.State enumeration;
+        Integer number;
+        Boolean flag;
+        Character character;
+        String text;
+        Related[] pictures;
+        Map<String, String> values;
+        Comparable<String> comparable;
+    }
+
+    static class WithSpringDataId {
+
+        @org.springframework.data.annotation.Id
+        UUID reference;
+    }
+
+    class Inner {
+
+        Related related;
+
+        Object outer() {
+            return SortValidatorTest.this;
+        }
+    }
+
     static class WithUuidId {
 
 <%_ if (databaseTypeSql && !reactive) { _%>
@@ -124,8 +153,25 @@ class SortValidatorTest {
     }
 
     @Test
+    void acceptsEveryTypeOfColumn() {
+        assertThat(
+            SortValidator.isSortable(Columns.class, Sort.by("primitive", "enumeration", "number", "flag", "character", "text"))
+        ).isTrue();
+    }
+
+    @Test
+    void rejectsAPathThatDoesNotStartWithARelationship() {
+        for (String property : new String[] { "text.length", "pictures.length", "values.size", "comparable.name" }) {
+            assertThat(SortValidator.isSortable(Columns.class, Sort.by(property)))
+                .as(property)
+                .isFalse();
+        }
+    }
+
+    @Test
     void acceptsAUuidIdOnly() {
         assertThat(SortValidator.isSortable(WithUuidId.class, Sort.by("id", "name"))).isTrue();
+        assertThat(SortValidator.isSortable(WithSpringDataId.class, Sort.by("reference"))).isTrue();
         assertThat(SortValidator.isSortable(Sample.class, Sort.by("reference"))).isFalse();
     }
 
@@ -186,5 +232,11 @@ class SortValidatorTest {
                 assertThat(exception.getErrorKey()).isEqualTo("notsortable");
                 assertThat(exception.getBody().getTitle()).isEqualTo("A sample cannot be sorted by secret");
             });
+    }
+
+    @Test
+    void rejectsAFieldOfTheCompiler() {
+        assertThat(SortValidator.isSortable(Inner.class, Sort.by("related.name"))).isTrue();
+        assertThat(SortValidator.isSortable(Inner.class, Sort.by("this$0"))).isFalse();
     }
 }

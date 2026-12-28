@@ -3,6 +3,10 @@ package <%- packageName %>.web.filter;
 import <%- packageName %>.IntegrationTest;
 import <%- packageName %>.security.AuthoritiesConstants;
 import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -115,5 +119,17 @@ class SpaWebFilterIT {
     @Test
     void getUnmappedThirdLevelFile() throws Exception {
         mockMvc.perform(get("/foo/another/bar.js")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void doesNotForwardAPathThatIsNotOfTheServer() throws Exception {
+        var request = new MockHttpServletRequest("OPTIONS", "*");
+        var response = new MockHttpServletResponse();
+        var filterChain = new MockFilterChain();
+
+        new SpaWebFilter().doFilter(request, response, filterChain);
+
+        assertThat(response.getForwardedUrl()).isNull();
+        assertThat(filterChain.getRequest()).isSameAs(request);
     }
 }
