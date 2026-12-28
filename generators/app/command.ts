@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
-import { ALPHANUMERIC_PATTERN, JHI_PREFIX_NAME_PATTERN } from '../../lib/constants/jdl.ts';
+import { ALPHANUMERIC_PATTERN, ALPHANUMERIC_UNDERSCORE_PATTERN, JHI_PREFIX_NAME_PATTERN } from '../../lib/constants/jdl.ts';
 
 const command = {
   configs: {
@@ -33,6 +33,7 @@ const command = {
       scope: 'none',
     },
     jhiPrefix: {
+      pattern: JHI_PREFIX_NAME_PATTERN,
       cli: {
         description: 'Add prefix before services, controllers and states name',
         type: String,
@@ -45,6 +46,7 @@ const command = {
       scope: 'storage',
     },
     entitySuffix: {
+      pattern: ALPHANUMERIC_UNDERSCORE_PATTERN,
       cli: {
         description: 'Add suffix after entities name',
         type: String,
@@ -57,6 +59,7 @@ const command = {
       scope: 'storage',
     },
     dtoSuffix: {
+      pattern: ALPHANUMERIC_UNDERSCORE_PATTERN,
       cli: {
         description: 'Add suffix after dtos name',
         type: String,

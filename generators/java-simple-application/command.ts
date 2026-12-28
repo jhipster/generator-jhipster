@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import type { JHipsterCommandDefinition, PromptSpec } from '../../lib/command/index.ts';
-import { PACKAGE_NAME_PATTERN } from '../../lib/constants/jdl.ts';
+import { PACKAGE_FOLDER_PATTERN, PACKAGE_NAME_PATTERN, QUALIFIED_PACKAGE_NAME_PATTERN } from '../../lib/constants/jdl.ts';
 
 const command = {
   configs: {
@@ -39,6 +39,7 @@ const command = {
     },
 
     packageName: {
+      pattern: QUALIFIED_PACKAGE_NAME_PATTERN,
       cli: {
         type: String,
       },
@@ -60,6 +61,7 @@ const command = {
       description: 'The package name for the generated application',
     },
     packageFolder: {
+      pattern: PACKAGE_FOLDER_PATTERN,
       cli: {
         type: String,
         hide: true,
