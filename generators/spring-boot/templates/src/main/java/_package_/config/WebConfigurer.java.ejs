@@ -222,7 +222,7 @@ public class WebConfigurer implements <% if (!reactive) { %>ServletContextInitia
     @Bean
     @Profile(JHipsterConstants.SPRING_PROFILE_PRODUCTION)
     public CachingHttpHeadersFilter cachingHttpHeadersFilter() {
-        // Use a cache filter that only match selected paths
+        // Use a cache filter that only matches selected paths
         return new CachingHttpHeadersFilter(TimeUnit.DAYS.toMillis(jHipsterProperties.getHttp().getCache().getTimeToLiveInDays()));
     }
   <%_ } _%>

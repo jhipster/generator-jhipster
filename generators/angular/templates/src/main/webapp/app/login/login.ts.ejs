@@ -88,7 +88,7 @@ export default class Login implements OnInit, AfterViewInit {
       await firstValueFrom(this.loginService.login(this.loginModel()));
       this.authenticationError.set(false);
       if (!this.router.currentNavigation()) {
-        // There were no routing during login (e.g. from navigationToStoredUrl)
+        // There was no routing during login (e.g. from navigationToStoredUrl)
         void this.router.navigate(['']);
       }
     } catch {
