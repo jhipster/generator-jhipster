@@ -27,12 +27,9 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
 <%_ const filterTestableRelationships = (reactive ? relationships.filter(rel => rel.ownerSide && !rel.collection) : relationships).filter(rel => (rel.persistableRelationship || (databaseTypeSql && rel.relationshipManyToMany)) && !rel.otherEntity.hasCyclicRequiredRelationship);
     // The entities of those relationships, each one once: several relationships may target the same entity.
     const filterTestableOtherEntities = [...new Set(filterTestableRelationships.map(rel => rel.otherEntity))];
-    const requiredOneToOneRelationships = relationships.filter(rel => rel.relationshipOneToOne && rel.relationshipRequired);
-    // Another entity can be saved: the related entities of its required one-to-one relationships are its own.
-    const anotherEntityTestable = !requiredOneToOneRelationships.some(rel => !rel.ownerSide || rel.id || rel.otherEntity.builtInUser || rel.otherEntity.entityClass === entityClass);
     // The one-to-one relationships the entity is not the owner of: the entities free for them are listed. In a reactive application
     // with an entity of the owner side inserted without the relationship, its join column null.
-    const freeOneToOneTestable = databaseTypeSql && (reactive || anotherEntityTestable) ? relationships.filter(rel =>
+    const freeOneToOneTestable = databaseTypeSql ? relationships.filter(rel =>
       rel.relationshipOneToOne && !rel.ownerSide && !rel.otherEntity.builtInUser && !rel.otherEntity.hasCyclicRequiredRelationship
       && !(reactive && (rel.otherEntity.primaryKey?.derived || rel.otherEntity.anyRelationshipIsRequired))
       && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
@@ -49,6 +46,27 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     // An entity without required fields: another validation tells the patch validates what it writes.
     const patchMaxLengthField = !patchableField || requiredFields.length > 0 ? undefined : fieldsToTest.find(field => !field.restAccessReadOnly
       && field.fieldTypeString && field.fieldValidateRules?.includes('maxlength') && field.fieldValidateRulesMaxlength < 65536);
+    // The changes a patch is refused for, each one a test.
+    const refusedPatches = [
+      patchableField && {
+        name: `patchWithAValueOfAnotherType${entityClass}`,
+        comment: 'A field does not read its value from a JSON object',
+        change: `putObject("${patchableField.propertyName}")`,
+      },
+      patchableRelationships.length > 0 && {
+        name: `patchWithAValueOfAnotherType${entityClass}`,
+        comment: 'A relationship does not read its value from a text',
+        change: `put("${patchableRelationships[0].propertyName}", "text")`,
+      },
+      requiredPatchableRelationship && {
+        name: `patchWithoutTheRequired${requiredPatchableRelationship.relationshipNameCapitalized}Of${entityClass}`,
+        change: `putNull("${requiredPatchableRelationship.propertyName}")`,
+      },
+      patchMaxLengthField && {
+        name: `patchWithATooLongValue${entityClass}`,
+        change: `put("${patchMaxLengthField.propertyName}", "a".repeat(${patchMaxLengthField.fieldValidateRulesMaxlength} + 1))`,
+      },
+    ].filter(Boolean);
     // The methods of the service no request reaches.
     const testService = databaseTypeSql && !reactive && !serviceNo && !primaryKey.composite && !primaryKey.derived;
     const testServiceEagerRelationships = testService && jpaMetamodelFiltering && implementsEagerLoadApis;
@@ -139,6 +157,8 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
       : primaryKey.fields
           .filter(field => !field.autoGenerateByRepository)
           .map(field => `${persistInstance}.${field.propertyConsumerName}(${field.sbTestIdGenerator})`);
+    // The ones of an entity whose primary key is its own.
+    const assignedKeySetters = primaryKey.derived ? [] : primaryKeySetters;
     // A primary key value that is not expected to exist, a composite primary key is built from its parts.
     const nonExistingValueByType = {
       Integer: 'Integer.MAX_VALUE',
@@ -226,7 +246,7 @@ import <%- entityAbsolutePackage %>.service.mapper.<%- entityClass %>Mapper;
 import <%- entityAbsolutePackage %>.service.criteria.<%- entityClass %>Criteria;
 <%_ } _%>
 import tools.jackson.databind.ObjectMapper;
-<%_ if (patchableField || patchableRelationships.length > 0 || testIdOfTheBody || (updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0 || invalidReadOnlyField) { _%>
+<%_ if (refusedPatches.length > 0 || testIdOfTheBody || (updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0 || invalidReadOnlyField) { _%>
 import tools.jackson.databind.node.ObjectNode;
 <%_ } _%>
 <%_ if (noCascadeRelationships.some(({ relationship }) => relationship.collection)) { _%>
@@ -564,6 +584,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ for (relationship of persistableRelationships) { _%>
     <%_ const { otherEntity, relationshipValidate, otherEntityName } = relationship;
         const mapsIdUse = relationship.id;
+        // Another entity cannot share the related entity of a one-to-one.
+        const reuseOtherEntity = fieldStatus !== 'UPDATED_'
+          || (!isUsingMapsId && !persistableRelationships.some(rel => rel.relationshipOneToOne && rel.otherEntityName === otherEntityName));
     _%>
     <%_ if ((relationshipValidate && !relationship.otherEntity.hasCyclicRequiredRelationship) || mapsIdUse) { _%>
         // Add required entity
@@ -580,13 +603,13 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         <%_ } else { _%>
         <%- relationship.otherEntity.persistClass %> <%- otherEntityName %>;
           <%_ if (databaseTypeSql && !reactive) { _%>
-            <%_ if (!isUsingMapsId || fieldStatus !== 'UPDATED_') { _%>
+            <%_ if (reuseOtherEntity) { _%>
         if (TestUtil.findAll(em, <%- relationship.otherEntity.persistClass %>.class).isEmpty()) {
             <%_ } _%>
             <%- otherEntityName %> = <%- createEntityPrefix %><%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.create<%- (fieldStatus === 'UPDATED_') ? 'Updated' : '' %>Entity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>)<%- createEntityPostfix %>;
             em.persist(<%- otherEntityName %>);
             em.flush();
-            <%_ if (!isUsingMapsId || fieldStatus !== 'UPDATED_') { _%>
+            <%_ if (reuseOtherEntity) { _%>
         } else {
             <%- otherEntityName %> = TestUtil.findAll(em, <%- relationship.otherEntity.persistClass %>.class).getFirst();
         }
@@ -1649,13 +1672,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .jsonPath("$.[*].<%- primaryKey.name %>").value(hasItem(<%- idValue %>));
   <%_ } else { _%>
         // Another one, taken by an entity of the owner side
-        var taken<%- persistClass %> = createUpdatedEntity(<%- anyRelationshipIsRequired ? entityManagerVariable : '' %>);
-    <%_ for (const { relationshipNameCapitalized, otherEntity, propertyConsumerName } of requiredOneToOneRelationships) { _%>
-        var takenRelated<%- relationshipNameCapitalized %> = <%- otherEntity.entityNameCapitalized %>ResourceIT.createUpdatedEntity(<%- otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
-        em.persist(takenRelated<%- relationshipNameCapitalized %>);
-        taken<%- persistClass %>.<%- propertyConsumerName %>(takenRelated<%- relationshipNameCapitalized %>);
-    <%_ } _%>
-        <%- entityInstance %>Repository.saveAndFlush(taken<%- persistClass %>);
+        var taken<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(createUpdatedEntity(<%- anyRelationshipIsRequired ? entityManagerVariable : '' %>));
         var owner = <%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
         owner.<%- relationship.otherRelationship.propertyConsumerName %>(taken<%- persistClass %>);
         em.persist(owner);
@@ -1680,13 +1697,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
         // Another one, taken by an entity of the owner side
-        var taken<%- persistClass %> = createUpdatedEntity(<%- anyRelationshipIsRequired ? entityManagerVariable : '' %>);
-  <%_ for (const { relationshipNameCapitalized, otherEntity, propertyConsumerName } of requiredOneToOneRelationships) { _%>
-        var takenRelated<%- relationshipNameCapitalized %> = <%- otherEntity.entityNameCapitalized %>ResourceIT.createUpdatedEntity(<%- otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
-        em.persist(takenRelated<%- relationshipNameCapitalized %>);
-        taken<%- persistClass %>.<%- propertyConsumerName %>(takenRelated<%- relationshipNameCapitalized %>);
-  <%_ } _%>
-        <%- entityInstance %>Repository.saveAndFlush(taken<%- persistClass %>);
+        var taken<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(createUpdatedEntity(<%- anyRelationshipIsRequired ? entityManagerVariable : '' %>));
         var owner = <%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
         owner.<%- relationship.otherRelationship.propertyConsumerName %>(taken<%- persistClass %>);
         em.persist(owner);
@@ -1874,10 +1885,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     @Test<%- transactionalAnnotation %>
     void findAll<%- entityClassPlural %>WithTheirRelationships() {
         // Initialize the database
-    <%_ if (!primaryKey.derived) { _%>
-      <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+    <%_ for (const primaryKeySetter of assignedKeySetters) { _%>
         <%- primaryKeySetter %>;
-      <%_ } _%>
     <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
         em.clear();
@@ -1885,7 +1894,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         assertThat(<%- entityInstance %>Repository.findAllWithEagerRelationships()).contains(inserted<%- persistClass %>);
         assertThat(<%- entityInstance %>Repository.findAllWithEagerRelationships(PageRequest.of(0, Integer.MAX_VALUE))).contains(inserted<%- persistClass %>);
     }
-    <%_ if (containsBagRelationships && !primaryKey.derived && anotherEntityTestable) { _%>
+    <%_ if (containsBagRelationships && !primaryKey.derived) { _%>
 
     @Test<%- transactionalAnnotation %>
     void fetchBagRelationshipsKeepsTheOrder() {
@@ -1895,12 +1904,6 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
         var other<%- persistClass %> = createUpdatedEntity(<%- anyRelationshipIsRequired ? entityManagerVariable : '' %>);
-      <%_ for (const relationship of requiredOneToOneRelationships) { _%>
-        // The related entity of a one-to-one is not the one of another entity
-        var other<%- relationship.relationshipNameCapitalized %> = <%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createUpdatedEntity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
-        em.persist(other<%- relationship.relationshipNameCapitalized %>);
-        other<%- persistClass %>.<%- relationship.propertyConsumerName %>(other<%- relationship.relationshipNameCapitalized %>);
-      <%_ } _%>
         <%- entityInstance %>Repository.saveAndFlush(other<%- persistClass %>);
         em.clear();
 
@@ -2134,10 +2137,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     @Test<%- transactionalAnnotation %>
     void getAll<%- entityClassPlural %>Distinct() throws Exception {
         // Initialize the database
-      <%_ if (!primaryKey.derived) { _%>
-        <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+      <%_ for (const primaryKeySetter of assignedKeySetters) { _%>
         <%- primaryKeySetter %>;
-        <%_ } _%>
       <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
 
@@ -2148,10 +2149,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     @Test<%- transactionalAnnotation %>
     void getAll<%- entityClassPlural %>WithoutCriteria() {
         // Initialize the database
-    <%_ if (!primaryKey.derived) { _%>
-      <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+    <%_ for (const primaryKeySetter of assignedKeySetters) { _%>
         <%- primaryKeySetter %>;
-      <%_ } _%>
     <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
 
@@ -2170,10 +2169,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     @Test<%- transactionalAnnotation %>
     void getAPageOf<%- entityClassPlural %>AfterTheLastOne() throws Exception {
         // Initialize the database
-      <%_ if (!primaryKey.derived) { _%>
-        <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+      <%_ for (const primaryKeySetter of assignedKeySetters) { _%>
         <%- primaryKeySetter %>;
-        <%_ } _%>
       <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
         long total = <%- entityInstance %>Repository.count();
@@ -2191,10 +2188,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     @Test<%- transactionalAnnotation %>
     void getAll<%- entityClassPlural %>By<%- relationship.relationshipNameCapitalized %>Specified() throws Exception {
         // Initialize the database
-      <%_ if (!primaryKey.derived) { _%>
-        <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+      <%_ for (const primaryKeySetter of assignedKeySetters) { _%>
         <%- primaryKeySetter %>;
-        <%_ } _%>
       <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
 
@@ -2873,85 +2868,21 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .andExpect(jsonPath("$.message").value(message));
     }
   <%_ } _%>
-  <%_ if (patchableField) { _%>
+  <%_ for (const { name, comment, change } of refusedPatches) { _%>
 
     @Test<%- transactionalAnnotation %>
-    void patchWithAValueOfAnotherType<%- entityClass %>() throws Exception {
+    void <%- name %>() throws Exception {
         // Initialize the database
-    <%_ if (!primaryKey.derived) { _%>
-      <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+    <%_ for (const primaryKeySetter of assignedKeySetters) { _%>
         <%- primaryKeySetter %>;
-      <%_ } _%>
-    <%_ } _%>
-        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
-
-        // A field does not read its value from a JSON object
-        ObjectNode <%- restInstance %>Patch = om.valueToTree(<%- dtoMapstruct ? `${entityInstance}Mapper.toDto(${persistInstance})` : persistInstance %>);
-        <%- restInstance %>Patch.putObject("<%- patchableField.propertyName %>");
-
-        rest<%- entityClass %>MockMvc.perform(patch(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- persistInstance %>.<%- primaryKey.propertySupplierName %>()<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
-            .contentType(MediaType.valueOf("application/merge-patch+json"))
-            .content(om.writeValueAsBytes(<%- restInstance %>Patch)))
-            .andExpect(status().isBadRequest());
-    }
-  <%_ } _%>
-  <%_ if (patchableRelationships.length > 0) { _%>
-
-    @Test<%- transactionalAnnotation %>
-    void patchWithAValueOfAnotherType<%- entityClass %>() throws Exception {
-        // Initialize the database
-    <%_ if (!primaryKey.derived) { _%>
-      <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
-        <%- primaryKeySetter %>;
-      <%_ } _%>
     <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
 
-        // A relationship does not read its value from a text
-        ObjectNode <%- restInstance %>Patch = om.valueToTree(<%- dtoMapstruct ? `${entityInstance}Mapper.toDto(${persistInstance})` : persistInstance %>);
-        <%- restInstance %>Patch.put("<%- patchableRelationships[0].propertyName %>", "text");
-
-        rest<%- entityClass %>MockMvc.perform(patch(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- persistInstance %>.<%- primaryKey.propertySupplierName %>()<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
-            .contentType(MediaType.valueOf("application/merge-patch+json"))
-            .content(om.writeValueAsBytes(<%- restInstance %>Patch)))
-            .andExpect(status().isBadRequest());
-    }
-    <%_ if (requiredPatchableRelationship) { _%>
-
-    @Test<%- transactionalAnnotation %>
-    void patchWithoutTheRequired<%- requiredPatchableRelationship.relationshipNameCapitalized %>Of<%- entityClass %>() throws Exception {
-        // Initialize the database
-      <%_ if (!primaryKey.derived) { _%>
-        <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
-        <%- primaryKeySetter %>;
-        <%_ } _%>
-      <%_ } _%>
-        inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
-
-        ObjectNode <%- restInstance %>Patch = om.valueToTree(<%- dtoMapstruct ? `${entityInstance}Mapper.toDto(${persistInstance})` : persistInstance %>);
-        <%- restInstance %>Patch.putNull("<%- requiredPatchableRelationship.propertyName %>");
-
-        rest<%- entityClass %>MockMvc.perform(patch(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- persistInstance %>.<%- primaryKey.propertySupplierName %>()<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
-            .contentType(MediaType.valueOf("application/merge-patch+json"))
-            .content(om.writeValueAsBytes(<%- restInstance %>Patch)))
-            .andExpect(status().isBadRequest());
-    }
+    <%_ if (comment) { _%>
+        // <%- comment %>
     <%_ } _%>
-  <%_ } _%>
-  <%_ if (patchMaxLengthField) { _%>
-
-    @Test<%- transactionalAnnotation %>
-    void patchWithATooLongValue<%- entityClass %>() throws Exception {
-        // Initialize the database
-    <%_ if (!primaryKey.derived) { _%>
-      <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
-        <%- primaryKeySetter %>;
-      <%_ } _%>
-    <%_ } _%>
-        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
-
         ObjectNode <%- restInstance %>Patch = om.valueToTree(<%- dtoMapstruct ? `${entityInstance}Mapper.toDto(${persistInstance})` : persistInstance %>);
-        <%- restInstance %>Patch.put("<%- patchMaxLengthField.propertyName %>", "a".repeat(<%- patchMaxLengthField.fieldValidateRulesMaxlength %> + 1));
+        <%- restInstance %>Patch.<%- change %>;
 
         rest<%- entityClass %>MockMvc.perform(patch(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- persistInstance %>.<%- primaryKey.propertySupplierName %>()<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
             .contentType(MediaType.valueOf("application/merge-patch+json"))
