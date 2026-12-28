@@ -17,8 +17,15 @@
  limitations under the License.
 -%>
 /* eslint-disable vue/one-component-per-file */
-import { type BaseWrapper, type DOMWrapper } from '@vue/test-utils';
+<%_ if (enableTranslation) { _%>
+import { onTestFinished } from 'vitest';
+<%_ } _%>
 import { defineComponent, h } from 'vue';
+<%_ if (enableTranslation) { _%>
+import { type Composer } from 'vue-i18n';
+<%_ } _%>
+
+import { type BaseWrapper, type DOMWrapper<%- enableTranslation ? ', config' : '' %> } from '@vue/test-utils';
 
 /** A b-modal rendering its title, body and footer, to test the dialogs of a view. */
 export const bModalStub = defineComponent({
@@ -96,3 +103,13 @@ export const contentStub = defineComponent({
     return () => h('div', slots.default?.());
   },
 });
+<%_ if (enableTranslation) { _%>
+
+/** Translates the key label until the test ends: the tests have no translation. */
+export const translateLabel = () => {
+  const { global: composer } = config.global.plugins.find(plugin => 'global' in plugin) as unknown as { global: Composer };
+  const locale = composer.locale.value;
+  composer.setLocaleMessage(locale, { label: 'Translated label' });
+  onTestFinished(() => composer.setLocaleMessage(locale, {}));
+};
+<%_ } _%>

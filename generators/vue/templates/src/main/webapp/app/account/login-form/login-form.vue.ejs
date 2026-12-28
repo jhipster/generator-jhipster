@@ -148,7 +148,7 @@ const doLogin = async () => {
       storeAuthenticationToken(bearerToken.slice(7), rememberMe.value);
     }
 <%_ } else { _%>
-  const data = `username=${encodeURIComponent(login.value ?? '')}&password=${encodeURIComponent(password.value ?? '')}<%- authenticationUsesRememberMe ? '&remember-me=${rememberMe.value}' : '' %>&submit=Login`;
+  const data = `username=${encodeURIComponent(login.value)}&password=${encodeURIComponent(password.value)}<%- authenticationUsesRememberMe ? '&remember-me=${rememberMe.value}' : '' %>&submit=Login`;
   try {
     await axios.post('api/authentication', data, {
       headers: {

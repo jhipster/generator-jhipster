@@ -156,11 +156,7 @@ export const useLanguage = ({
   );
 
 <%_ } _%>
-  watch(currentLanguage, value => {
-    if (value) {
-      setLocale(value);
-    }
-  });
+  watch(currentLanguage, value => setLocale(value!));
 
   onMounted(async () => {
     await changeLanguage([storedLanguage(), store.account?.langKey, navigator.language, '<%- nativeLanguage %>'].find(isLanguageSupported));

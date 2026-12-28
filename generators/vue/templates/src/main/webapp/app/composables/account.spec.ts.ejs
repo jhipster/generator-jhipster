@@ -78,6 +78,13 @@ describe('account', () => {
     expect(axios.interceptors.response.use).toHaveBeenCalledOnce();
   });
 
+  it('should reject the calls the server fails', async () => {
+    const [, onResponseError] = vi.mocked(axios.interceptors.response.use).mock.lastCall!;
+    const error = { response: { status: 500 } };
+
+    await expect(onResponseError!(error)).rejects.toBe(error);
+  });
+
   it('should provide the account service and the current account', () => {
     expect(injected.accountService).toBe(account.accountService);
     expect(injected.currentAccount!.authenticated.value).toBe(false);

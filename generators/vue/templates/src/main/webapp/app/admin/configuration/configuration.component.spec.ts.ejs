@@ -20,11 +20,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import axios from 'axios';
+import { createBootstrap } from 'bootstrap-vue-next';
 
 import { configurationEndpoints, toConfiguration } from '@/shared/jhipster/configuration';
 import { type ConfigurationSection } from '@/shared/jhipster/configuration.model';
+<%_ if (enableTranslation) { _%>
+import { translateLabel } from '@/testing/stubs';
+<%_ } _%>
 import JhiSortHeader from '@/components/jhi-sort-header.vue';
-import { alertServiceKey } from '@/shared/alert/alert.service';
+import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
 
 import Configuration from './configuration.vue';
 
@@ -146,4 +150,34 @@ describe('Configuration view', () => {
     expect(wrapper.vm.sections[0].rows).toEqual([expect.objectContaining({ key })]);
     expect(wrapper.text()).toContain(key);
   });
+
+  it('should alert by the service of the application by default', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(new Error('failed'));
+    const showHttpError = vi.spyOn(AlertService.prototype, 'showHttpError').mockImplementation(() => {});
+
+    shallowMount(Configuration, {
+      global: { plugins: [createBootstrap()], stubs: { 'jhi-sort-header': true, 'font-awesome-icon': true } },
+    });
+    await flushPromises();
+
+    expect(showHttpError).toHaveBeenCalledOnce();
+    showHttpError.mockRestore();
+  });
+<%_ if (enableTranslation) { _%>
+
+  it('should translate the labels that have a translation', async () => {
+    translateLabel();
+    vi.mocked(toConfiguration).mockReturnValue([{ ...sections[0], label: { text: 'Label', translationKey: 'label' } }]);
+    vi.spyOn(axios, 'get').mockImplementation(respond);
+    const wrapper = shallowMount(Configuration, {
+      global: {
+        provide: { [alertServiceKey as symbol]: alertService },
+        stubs: { 'jhi-sort-header': true, 'font-awesome-icon': true },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('h3').text()).toBe('Translated label');
+  });
+<%_ } _%>
 });

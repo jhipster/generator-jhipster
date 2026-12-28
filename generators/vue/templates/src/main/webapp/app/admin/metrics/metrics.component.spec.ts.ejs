@@ -25,6 +25,9 @@ import axios from 'axios';
 
 import { metricsEndpoints, toMetrics } from '@/shared/jhipster/metrics';
 import { type MetricsSection } from '@/shared/jhipster/metrics.model';
+<%_ if (enableTranslation) { _%>
+import { translateLabel } from '@/testing/stubs';
+<%_ } _%>
 
 import MetricsService, { metricsServiceKey } from './metrics.service';
 import Metrics from './metrics.vue';
@@ -132,5 +135,35 @@ describe('Metrics Component', () => {
 
     // THEN
     expect(axiosStub.get).toHaveBeenCalledWith(metricsEndpoints[0]);
+  });
+
+  it('should show the note of an item and the gauge of a cell, and refresh', async () => {
+<%_ if (enableTranslation) { _%>
+    translateLabel();
+<%_ } _%>
+    vi.mocked(toMetrics).mockReturnValue([
+      {
+        id: 'cache',
+        label: { text: 'Cache'<%- enableTranslation ? ", translationKey: 'label'" : '' %> },
+        blocks: [{ items: [{ label: { text: 'Hits' }, value: '1', note: 'A note' }] }],
+        tables: [{ columns: [{ label: { text: 'Ratio' } }], rows: [[{ text: '', gauge: { percent: 50, text: '50%', status: 'info' } }]] }],
+      },
+    ]);
+    const wrapper = shallowMount(Metrics, {
+      global: {
+        stubs: { bModal: contentStub, bProgress: contentStub, bProgressBar: true, 'font-awesome-icon': true, MetricsModal: true },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('h3').text()).toBe('<%- enableTranslation ? 'Translated label' : 'Cache' %>');
+    expect(wrapper.text()).toContain('A note');
+    expect(wrapper.find('td b-progress-bar-stub').attributes('label')).toBe('50%');
+
+    axiosStub.get.mockClear();
+    await wrapper.find('button').trigger('click');
+    await flushPromises();
+
+    expect(axiosStub.get).toHaveBeenCalledTimes(metricsEndpoints.length);
   });
 });

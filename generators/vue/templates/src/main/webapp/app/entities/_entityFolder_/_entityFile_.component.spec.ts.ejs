@@ -320,6 +320,22 @@ describe('Component Tests', () => {
         expect(<%- entityInstance %>ServiceStub.update).toHaveBeenCalledWith({ ...<%- entityInstance %>Sample, activated: false });
         expect(<%- entityInstance %>ServiceStub.retrieve).toHaveBeenCalledTimes(2);
       });
+
+      it('Should show the error of an update of the activation that failed', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+        <%- entityInstance %>ServiceStub.update.mockRejectedValueOnce({ response: { status: 500 } });
+        const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        await flushPromises();
+
+        // WHEN
+        await wrapper.vm.setActive(<%- entityInstance %>Sample, false);
+
+        // THEN
+        expect(showHttpError).toHaveBeenCalledWith({ status: 500 });
+        expect(<%- entityInstance %>ServiceStub.retrieve).toHaveBeenCalledOnce();
+      });
     });
 
 <%_ } _%>
