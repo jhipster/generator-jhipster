@@ -109,7 +109,51 @@ relationship OneToOne {
   OneToOneOwner{freeFiltering} to FreeFilteringWithRequiredOneToOne{owner}
 }
 
-service FreeFilteringWithRequiredOneToOne with serviceClass
-filter FreeFilteringWithRequiredOneToOne
+/*
+ * Required one-to-one with an entity that has a unique field, which another related entity requires too
+ */
+@ChangelogDate(20240201000500)
+entity UniqueTarget {
+  name String unique
+}
 
-skipClient NonFluentWithUsers, ReadOnlyWithRelated, ReadOnlyRelated, StringIdMinLength, CompositeIdOnlyRelationship, CompositeIdRelated, OneToOneTarget, FreeWithRequiredOneToOne, FreeFilteringWithRequiredOneToOne, OneToOneOwner, RequiredOneToOneLink, FreeWithRequiredChain
+@ChangelogDate(20240201000501)
+entity RequiresUniqueTarget {
+  name String
+}
+
+@ChangelogDate(20240201000502)
+entity SharesUniqueTarget {
+  name String
+}
+
+relationship OneToOne {
+  RequiresUniqueTarget{target required} to UniqueTarget
+  SharesUniqueTarget{link} to RequiresUniqueTarget
+}
+
+relationship ManyToOne {
+  SharesUniqueTarget{target required} to UniqueTarget
+}
+
+/*
+ * Filter by a one-to-one required in the side that is not the owner
+ */
+@ChangelogDate(20240201000600)
+entity RequiredInverseOwner {
+  name String
+}
+
+@ChangelogDate(20240201000601)
+entity RequiredInverse {
+  name String
+}
+
+relationship OneToOne {
+  RequiredInverseOwner{inverse} to RequiredInverse{owner required}
+}
+
+service FreeFilteringWithRequiredOneToOne, RequiredInverse with serviceClass
+filter FreeFilteringWithRequiredOneToOne, RequiredInverse
+
+skipClient NonFluentWithUsers, ReadOnlyWithRelated, ReadOnlyRelated, StringIdMinLength, CompositeIdOnlyRelationship, CompositeIdRelated, OneToOneTarget, FreeWithRequiredOneToOne, FreeFilteringWithRequiredOneToOne, OneToOneOwner, RequiredOneToOneLink, FreeWithRequiredChain, UniqueTarget, RequiresUniqueTarget, SharesUniqueTarget, RequiredInverseOwner, RequiredInverse
