@@ -99,7 +99,8 @@ class <%- entityClass %>CriteriaTest {
     void <%- persistInstance %>CriteriaDiffersByEachFilter() {
         var <%- persistInstance %>Criteria = new <%- entityClass %>Criteria();
 
-        assertThat(<%- persistInstance %>Criteria).isEqualTo(<%- persistInstance %>Criteria).isNotEqualTo(null).isNotEqualTo(new Object());
+        Object sameCriteria = <%- persistInstance %>Criteria;
+        assertThat(<%- persistInstance %>Criteria).isEqualTo(sameCriteria).isNotEqualTo(null).isNotEqualTo(new Object());
 <%_ for (const { propertyJavaFilterName } of entityJavaFilterableProperties) { _%>
         assertThat(copyWith(<%- entityClass %>Criteria::<%- propertyJavaFilterName %>)).isNotEqualTo(<%- persistInstance %>Criteria);
 <%_ } _%>

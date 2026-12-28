@@ -76,7 +76,11 @@ class <%- persistClass %>Test {
         <%- relationship.otherEntity.persistClass %> <%- relationship.otherEntity.persistInstance %>Back = <%- relationship.otherEntity.entityDomainLayer ? `get${relationship.otherEntity.persistClass}RandomSampleGenerator` : `new ${relationship.otherEntity.persistClass}` %>();
   <%_ if (relationship.collection) { _%>
 
+    <%_ if (fluentMethods) { _%>
         <%- persistInstance %>.<%- relationship.propertyAdderName %>(<%- relationship.otherEntity.persistInstance %>Back);
+    <%_ } else { _%>
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(new HashSet<>(Set.of(<%- relationship.otherEntity.persistInstance %>Back)));
+    <%_ } _%>
         assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).containsOnly(<%- relationship.otherEntity.persistInstance %>Back);
   <%_ } else { _%>
 
@@ -90,7 +94,11 @@ class <%- persistClass %>Test {
   <%_ } _%>
   <%_ if (relationship.collection) { _%>
 
+    <%_ if (fluentMethods) { _%>
         <%- persistInstance %>.<%- relationship.propertyRemoverName %>(<%- relationship.otherEntity.persistInstance %>Back);
+    <%_ } else { _%>
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(new HashSet<>());
+    <%_ } _%>
         assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).doesNotContain(<%- relationship.otherEntity.persistInstance %>Back);
   <%_ } else { _%>
 
