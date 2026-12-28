@@ -1,0 +1,60 @@
+/**
+ * Copyright 2013-2026 the original author or authors from the JHipster project.
+ *
+ * This file is part of the JHipster project, see https://www.jhipster.tech/
+ * for more information.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import type { JHipsterConfig, JHipsterConfigs } from './types.ts';
+
+type TypeCheck = { description: string; isValid: (value: unknown) => boolean };
+
+/** The checks by the name of the type of an option. A number or a boolean may be stored as a string, as older versions did. */
+const typeChecks: Record<string, TypeCheck> = {
+  Number: {
+    description: 'a number',
+    isValid: value => typeof value === 'number' || (typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value)),
+  },
+  Boolean: {
+    description: 'a boolean',
+    isValid: value => typeof value === 'boolean' || value === 'true' || value === 'false',
+  },
+  // Older versions stored `false` for the options without a choice.
+  String: { description: 'a string', isValid: value => typeof value !== 'object' },
+  Array: { description: 'a list', isValid: value => Array.isArray(value) },
+};
+
+/** The type names of the jdl definitions, for the options without another type. */
+const jdlTypes: Record<string, string> = { boolean: 'Boolean', integer: 'Number', list: 'Array', quotedList: 'Array', string: 'String' };
+
+const getTypeCheck = ({ cli, internal, jdl }: JHipsterConfig): TypeCheck | undefined => {
+  const type = internal?.type ?? cli?.type;
+  // A function converting the value of the command line tells nothing of the stored one.
+  const typeName = type ? (type as { name: string }).name : jdlTypes[jdl?.type ?? ''];
+  return Object.hasOwn(typeChecks, typeName) ? typeChecks[typeName] : undefined;
+};
+
+/**
+ * Checks the values stored in the scope have the type their options declare: a value of another type, like a port with a text, would
+ * generate broken files. The values not set, and the ones without an option, are not checked.
+ */
+export const validateConfigs = (configs: JHipsterConfigs, scope: JHipsterConfig['scope'], values: Record<string, unknown>): void => {
+  for (const [name, value] of Object.entries(values)) {
+    const config = Object.hasOwn(configs, name) ? configs[name] : undefined;
+    const check = config?.scope === scope ? getTypeCheck(config) : undefined;
+    if (check && value !== undefined && value !== null && !check.isValid(value)) {
+      throw new Error(`The ${name} ${JSON.stringify(value)} is not valid, it must be ${check.description}.`);
+    }
+  }
+};

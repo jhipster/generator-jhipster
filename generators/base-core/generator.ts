@@ -53,6 +53,7 @@ import {
   getCommandDefaultMutations,
   getCommandDerivedPropertyMutations,
 } from '../../lib/command/mutations.ts';
+import { validateConfigs } from '../../lib/command/validate-configs.ts';
 import { packageJson } from '../../lib/index.ts';
 import { requireGeneratorCommand } from '../../lib/resolver/generator-command.ts';
 import { resolveGeneratorNamespace } from '../../lib/resolver/namespace.ts';
@@ -594,7 +595,10 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
 
         directCommandsMergedConfigs = mergeCommandsConfigs(directCommands.map(({ command }) => command));
 
+        // The options of JHipster are checked when loaded, the ones a blueprint adds to its commands are known here only.
+        validateConfigs(directCommandsMergedConfigs, 'storage', this.config.getAll());
         if (this.blueprintStorage) {
+          validateConfigs(directCommandsMergedConfigs, 'blueprint', this.blueprintStorage.getAll());
           mutateData(this.context, getCommandBlueprintLoadingMutations(this as unknown as BaseGenerator, directCommandsMergedConfigs));
         }
       },
