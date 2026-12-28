@@ -18,6 +18,7 @@
  */
 
 import { requireGeneratorCommand } from '../resolver/generator-command.ts';
+import type { GeneratorsStore } from '../resolver/generator-commands.ts';
 import { lookupGeneratorsMeta } from '../resolver/lookups.ts';
 
 import type { JHipsterConfig, JHipsterConfigs } from './types.ts';
@@ -40,4 +41,23 @@ export const lookupCommandsConfigs = (options?: { filter: (config: JHipsterConfi
     }
   }
   return Object.fromEntries(Object.entries(jhipsterConfigs).filter(([_key, value]) => filter(value)));
+};
+
+/**
+ * The configs of the commands of the blueprints, given by their namespaces, registered in the store. As in the command line, the
+ * definition of the last blueprint is the one of an option several define.
+ */
+export const lookupBlueprintsConfigs = (
+  store: GeneratorsStore,
+  namespaces: string[],
+  { filter = () => true }: { filter?: (config: JHipsterConfig) => boolean } = {},
+): JHipsterConfigs => {
+  if (namespaces.length === 0) return {};
+  const metas = lookupGeneratorsMeta(store);
+  const configs = namespaces.flatMap(namespace =>
+    metas
+      .filter(meta => meta.namespace.startsWith(`${namespace}:`))
+      .flatMap(meta => Object.entries(requireGeneratorCommand(meta)?.configs ?? {})),
+  );
+  return Object.fromEntries(configs.filter(([_name, config]) => filter(config)));
 };

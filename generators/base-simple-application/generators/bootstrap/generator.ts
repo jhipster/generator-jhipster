@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import { lookupCommandsConfigs } from '../../../../lib/command/lookup-commands-configs.ts';
-import { validateConfigs } from '../../../../lib/command/validate-configs.ts';
 import { getConfigWithDefaults } from '../../../../lib/jhipster/default-application-options.ts';
 import { removeFieldsWithNullishValues } from '../../../../lib/utils/object.ts';
 import packageJson from '../../../../package.json' with { type: 'json' };
@@ -58,7 +57,7 @@ export default class BaseSimpleApplicationBootstrapGenerator extends BaseSimpleA
       loadConfig({ applicationDefaults }) {
         // The stored version and migrations tell an unreleased JHipster apart, the generated files take the version of the package at preparing.
         const { jhipsterVersion: _jhipsterVersion, jhipsterMigrations: _jhipsterMigrations, ...config } = this.config.getAll();
-        validateConfigs(lookupCommandsConfigs(), 'storage', config);
+        this.validateStoredConfigs(lookupCommandsConfigs());
         applicationDefaults(
           removeFieldsWithNullishValues(config),
           {

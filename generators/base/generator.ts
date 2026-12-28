@@ -23,10 +23,17 @@ import chalk from 'chalk';
 import isEqual from 'lodash-es/isEqual.js';
 import { lt as semverLessThan } from 'semver';
 
-import type { ExportGeneratorOptionsFromCommand, ExportStoragePropertiesFromCommand, ParsableCommand } from '../../lib/command/types.ts';
+import { lookupBlueprintsConfigs } from '../../lib/command/lookup-commands-configs.ts';
+import type {
+  ExportGeneratorOptionsFromCommand,
+  ExportStoragePropertiesFromCommand,
+  JHipsterConfigs,
+  ParsableCommand,
+} from '../../lib/command/types.ts';
 import { packageJson } from '../../lib/index.ts';
 import { getGeneratorAlias } from '../../lib/resolver/blueprint-aliases.ts';
 import { requireGeneratorCommand } from '../../lib/resolver/generator-command.ts';
+import type { GeneratorsStore } from '../../lib/resolver/generator-commands.ts';
 import { normalizeBlueprintName } from '../../lib/utils/blueprint-name.ts';
 import { packageNameToNamespace } from '../../lib/utils/index.ts';
 import type { EditorMetadata } from '../base-core/api.ts';
@@ -46,6 +53,7 @@ import {
   isStoredMigrationPending,
 } from './internal/stored-version.ts';
 import {
+  CONTEXT_DATA_BLUEPRINTS_TO_COMPOSE,
   CONTEXT_DATA_EXISTING_PROJECT,
   CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP,
   LOCAL_BLUEPRINT_PACKAGE_NAMESPACE,
@@ -852,6 +860,17 @@ export default class BaseGenerator<
       this.log.warn('Blueprint support in the bootstrap generator may not be applied when it runs within a workspace.');
     }
     return composedBlueprints;
+  }
+
+  protected override getBlueprintsStorageConfigs(): JHipsterConfigs {
+    const blueprints = this.getContextData<string[]>(CONTEXT_DATA_BLUEPRINTS_TO_COMPOSE, { factory: () => [] });
+    return lookupBlueprintsConfigs(
+      (this.env as unknown as { store: GeneratorsStore }).store,
+      (this.options.composeWithLocalBlueprint ? [...blueprints, LOCAL_BLUEPRINT_PACKAGE_NAMESPACE] : blueprints).map(
+        packageNameToNamespace,
+      ),
+      { filter: ({ scope }) => scope === 'storage' },
+    );
   }
 
   /**
