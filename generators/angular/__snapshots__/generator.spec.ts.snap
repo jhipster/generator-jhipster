@@ -743,6 +743,22 @@ describe("UserManagement Management Component", () => {
     );
   });
 
+  it("should read the total of items from the response", async () => {
+    // GIVEN
+    expect(comp.totalItems()).toBe(0);
+
+    // WHEN
+    TestBed.tick();
+    const req = httpMock.expectOne({ method: "GET" });
+    req.flush([{ login: "Ozella.Kertzmann" }], {
+      headers: { "X-Total-Count": "41" },
+    });
+    await vi.runAllTimersAsync();
+
+    // THEN
+    expect(comp.totalItems()).toBe(41);
+  });
+
   it("should not fail on resource error state", async () => {
     // GIVEN - first load triggers an HTTP error
     TestBed.tick();
@@ -880,8 +896,7 @@ describe("UserManagement Management Component", () => {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/admin/user-management/list/user-management.ts": {
-    "contents": "import { HttpHeaders } from "@angular/common/http";
-import {
+    "contents": "import {
   Component,
   WritableSignal,
   computed,
@@ -962,7 +977,13 @@ export class UserManagement {
   sortState = sortStateSignal({});
 
   readonly itemsPerPage = signal(ITEMS_PER_PAGE);
-  readonly totalItems = signal(0);
+  readonly totalItems = computed(() =>
+    Number(
+      this.userManagementService.userManagementsResource
+        .headers()
+        ?.get(TOTAL_COUNT_RESPONSE_HEADER) ?? 0,
+    ),
+  );
   readonly page = signal(1);
 
   readonly router = inject(Router);
@@ -988,13 +1009,6 @@ export class UserManagement {
   private readonly modalService = inject(NgbModal);
 
   constructor() {
-    effect(() => {
-      const headers =
-        this.userManagementService.userManagementsResource.headers();
-      if (headers) {
-        this.fillComponentAttributesFromResponseHeader(headers);
-      }
-    });
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {
@@ -1059,12 +1073,6 @@ export class UserManagement {
     data: IUserManagement[],
   ): IUserManagement[] {
     return data;
-  }
-
-  private fillComponentAttributesFromResponseHeader(
-    headers: HttpHeaders,
-  ): void {
-    this.totalItems.set(Number(headers.get(TOTAL_COUNT_RESPONSE_HEADER)));
   }
 
   private queryBackend(): void {

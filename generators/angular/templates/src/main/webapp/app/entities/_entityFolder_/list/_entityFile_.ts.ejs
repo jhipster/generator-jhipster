@@ -28,7 +28,7 @@
 
     const componentName = entityAngularName;
 _%>
-<%_ if (!paginationNo) { _%>
+<%_ if (paginationInfiniteScroll) { _%>
 import { HttpHeaders } from '@angular/common/http';
 <%_ } _%>
 import { Component, WritableSignal, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
@@ -173,7 +173,7 @@ export class <%- componentName %> {
 
 <%_ if (paginationPagination) { _%>
   readonly itemsPerPage = signal(ITEMS_PER_PAGE);
-  readonly totalItems = signal(0);
+  readonly totalItems = computed(() => Number(this.<%- entityInstance %>Service.<%- entityInstancePlural %>Resource.headers()?.get(TOTAL_COUNT_RESPONSE_HEADER) ?? 0));
   readonly page = signal(1);
 <%_ } else if (paginationInfiniteScroll) { _%>
     readonly itemsPerPage = signal(ITEMS_PER_PAGE);
@@ -211,7 +211,7 @@ export class <%- componentName %> {
 <%_ } _%>
 
   constructor() {
-<%_ if (!paginationNo) { _%>
+<%_ if (paginationInfiniteScroll) { _%>
     effect(() => {
       const headers = this.<%- entityInstance %>Service.<%- entityInstancePlural %>Resource.headers();
       if (headers) {
@@ -377,18 +377,14 @@ export class <%- componentName %> {
 <%_ } _%>
   }
 
-<%_ if (!paginationNo) { _%>
+<%_ if (paginationInfiniteScroll) { _%>
     private fillComponentAttributesFromResponseHeader(headers: HttpHeaders): void {
-  <%_ if (paginationPagination) { _%>
-      this.totalItems.set(Number(headers.get(TOTAL_COUNT_RESPONSE_HEADER)));
-  <%_ } else if (paginationInfiniteScroll) { _%>
       const linkHeader = headers.get('link');
       if (linkHeader) {
         this.links.set(this.parseLinks.parseAll(linkHeader));
       } else {
         this.links.set({});
       }
-  <%_ } _%>
     }
 
 <%_ } _%>
