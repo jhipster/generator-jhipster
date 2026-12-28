@@ -1,0 +1,99 @@
+/*
+ * Entities whose generated tests differ from the ones of the other samples. They have no client: only the server varies.
+ */
+
+/*
+ * Relationship to the built-in user, without fluent methods
+ */
+@ChangelogDate(20240201000000)
+entity NonFluentWithUsers {
+  name String
+}
+
+relationship ManyToMany {
+  NonFluentWithUsers{user(login)} to User with builtInEntity
+}
+
+noFluentMethod NonFluentWithUsers
+
+/*
+ * Read only, with a service, eager relationships and no filtering
+ */
+@ChangelogDate(20240201000100)
+entity ReadOnlyWithRelated {
+  name String
+}
+
+@ChangelogDate(20240201000101)
+entity ReadOnlyRelated {
+  name String
+}
+
+relationship ManyToOne {
+  ReadOnlyWithRelated{related(name)} to ReadOnlyRelated
+}
+
+service ReadOnlyWithRelated with serviceClass
+readOnly ReadOnlyWithRelated
+
+/*
+ * Id given by the caller, whose length is validated
+ */
+@ChangelogDate(20240201000200)
+entity StringIdMinLength {
+  @Id code String required minlength(3) maxlength(20)
+  name String
+}
+
+/*
+ * Composite key, whose only writable property is a required relationship
+ */
+@ChangelogDate(20240201000300)
+entity CompositeIdOnlyRelationship {
+  @Id orderId Long
+  @Id ref UUID
+}
+
+@ChangelogDate(20240201000301)
+entity CompositeIdRelated {
+  name String
+}
+
+relationship ManyToOne {
+  CompositeIdOnlyRelationship{related(name) required} to CompositeIdRelated
+}
+
+/*
+ * Free one-to-one, of an entity that requires a one-to-one of its own
+ */
+@ChangelogDate(20240201000400)
+entity OneToOneTarget {
+  name String
+}
+
+@ChangelogDate(20240201000401)
+entity FreeWithRequiredOneToOne {
+  name String
+}
+
+@ChangelogDate(20240201000402)
+entity FreeFilteringWithRequiredOneToOne {
+  name String
+}
+
+@ChangelogDate(20240201000403)
+entity OneToOneOwner {
+  name String
+}
+
+relationship OneToOne {
+  FreeWithRequiredOneToOne{target required} to OneToOneTarget
+  FreeFilteringWithRequiredOneToOne{target required} to OneToOneTarget
+  OneToOneOwner{free} to FreeWithRequiredOneToOne{owner}
+  OneToOneOwner{freeFiltering} to FreeFilteringWithRequiredOneToOne{owner}
+}
+
+service FreeFilteringWithRequiredOneToOne with serviceClass
+filter FreeFilteringWithRequiredOneToOne
+
+skipClient NonFluentWithUsers, ReadOnlyWithRelated, ReadOnlyRelated, StringIdMinLength, CompositeIdOnlyRelationship, CompositeIdRelated, OneToOneTarget, FreeWithRequiredOneToOne, FreeFilteringWithRequiredOneToOne, OneToOneOwner
