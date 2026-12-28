@@ -20,7 +20,10 @@ import { describe, expect, it } from 'expect-node';
 
 import { hasCyclicRequiredRelationship } from './required-relationships.ts';
 
-type TestEntity = { name: string; relationships: { relationshipRequired?: boolean; id?: boolean; otherEntity: TestEntity }[] };
+type TestEntity = {
+  name: string;
+  relationships: { relationshipRequired?: boolean; id?: boolean; persistableRelationship?: boolean; otherEntity: TestEntity }[];
+};
 
 const entity = (name: string): TestEntity => ({ name, relationships: [] });
 const requires = (from: TestEntity, to: TestEntity, kind: 'relationshipRequired' | 'id' = 'relationshipRequired') =>
@@ -68,5 +71,20 @@ describe('generator - base-application - support - hasCyclicRequiredRelationship
     requires(a, b);
     b.relationships.push({ otherEntity: a });
     expect(hasCyclicRequiredRelationship(a)).toBe(false);
+  });
+
+  it('ignores the relationships the other side stores', () => {
+    const [a, b] = [entity('A'), entity('B')];
+    a.relationships.push({ relationshipRequired: true, persistableRelationship: true, otherEntity: b });
+    b.relationships.push({ relationshipRequired: true, persistableRelationship: false, otherEntity: a });
+    expect(hasCyclicRequiredRelationship(a)).toBe(false);
+    expect(hasCyclicRequiredRelationship(b)).toBe(false);
+  });
+
+  it('is true for a cycle of relationships both sides store', () => {
+    const [a, b] = [entity('A'), entity('B')];
+    a.relationships.push({ relationshipRequired: true, persistableRelationship: true, otherEntity: b });
+    b.relationships.push({ relationshipRequired: true, persistableRelationship: true, otherEntity: a });
+    expect(hasCyclicRequiredRelationship(a)).toBe(true);
   });
 });
