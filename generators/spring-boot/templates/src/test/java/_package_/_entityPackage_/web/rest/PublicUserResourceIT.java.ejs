@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import <%- packageName %>.IntegrationTest;
 import <%- user.entityAbsoluteClass %>;
+import <%- user.entityAbsolutePackage %>.domain.UserTestFactory;
 import <%- packageName %>.repository.UserRepository;
 <%_ if (!authenticationTypeOauth2) { _%>
 import <%- packageName %>.service.UserService;
@@ -116,7 +117,7 @@ class PublicUserResourceIT {
 <%_ if (reactive && serverUsesCsrf) { _%>
         webTestClient = webTestClient.mutateWith(csrf());
 <%_ } _%>
-        user = UserResourceIT.initTestUser();
+        user = UserTestFactory.initTestUser();
     }
 
     @AfterEach

@@ -23,6 +23,7 @@ import <%- packageName %>.IntegrationTest;
 <%_ if (databaseTypeSql && reactive) { _%>
 import <%- packageName %>.config.Constants;
 <%_ } _%>
+import static <%- user.entityAbsolutePackage %>.domain.UserTestFactory.*;
 import <%- user.entityAbsoluteClass %>;
 import <%- packageName %>.repository.UserRepository;
 <%_ if (!authenticationTypeOauth2) { _%>
@@ -33,9 +34,6 @@ import <%- packageName %>.repository.search.UserSearchRepository;
 <%_ } _%>
 import <%- packageName %>.security.AuthoritiesConstants;
 import <%- packageName %>.service.dto.<%- user.adminUserDto %>;
-<%_ if (databaseTypeSql && reactive) { _%>
-import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
-<%_ } _%>
 import <%- packageName %>.service.mapper.UserMapper;
 import <%- packageName %>.test.util.TestUtil;
 
@@ -113,9 +111,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 <%_ } _%>
 @WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 @IntegrationTest
-<%- entityRestIntegrationTestPublic ? 'public ' : '' %>class UserResourceIT {
+class UserResourceIT {
 
-    private static final String DEFAULT_LOGIN = "johndoe";
 <%_ if (!authenticationTypeOauth2) { _%>
     private static final String UPDATED_LOGIN = "jhipster";
 <%_ } _%>
@@ -126,29 +123,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     private static final <%- user.primaryKey.type %> DEFAULT_ID = <%- user.primaryKey.javaSampleValues[0] %>;
 <%_ } _%>
 
-    private static final String DEFAULT_EMAIL = "johndoe@localhost";
 <%_ if (!authenticationTypeOauth2) { _%>
     private static final String UPDATED_EMAIL = "jhipster@localhost";
 <%_ } _%>
 
-    private static final String DEFAULT_FIRSTNAME = "john";
 <%_ if (!authenticationTypeOauth2) { _%>
     private static final String UPDATED_FIRSTNAME = "jhipsterFirstName";
 <%_ } _%>
 
-    private static final String DEFAULT_LASTNAME = "doe";
 <%_ if (!authenticationTypeOauth2) { _%>
     private static final String UPDATED_LASTNAME = "jhipsterLastName";
 <%_ } _%>
 
 <%_ if (!databaseTypeCassandra) { _%>
-    private static final String DEFAULT_IMAGEURL = "https://placehold.co/50x50";
   <%_ if (!authenticationTypeOauth2) { _%>
     private static final String UPDATED_IMAGEURL = "https://placehold.co/40x40";
   <%_ } _%>
 
 <%_ } _%>
-    private static final String DEFAULT_LANGKEY = "en";
 <%_ if (!authenticationTypeOauth2) { _%>
     private static final String UPDATED_LANGKEY = "fr";
 <%_ } _%>
@@ -199,54 +191,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     private Long numberOfUsers;
 
 <%_ } _%>
-    /**
-     * Create a User.
-     * <p>
-     * This is a static method, as tests for other entities might also need it,
-     * if they test an entity which has a required relationship to the User entity.
-     */
-    public static <%- user.persistClass %> createEntity() {
-        <%- user.persistClass %> persistUser = new <%- user.persistClass %>();
-<%_ if (databaseTypeCassandra || authenticationTypeOauth2 && !databaseTypeCouchbase) { _%>
-        persistUser.setId(UUID.randomUUID().toString());
-<%_ } _%>
-        persistUser.setLogin(DEFAULT_LOGIN<%- databaseTypeSql ? ' + RandomStringUtils.insecure().nextAlphabetic(5)' : '' %>);
-<%_ if (!authenticationTypeOauth2) { _%>
-        persistUser.setPassword(RandomStringUtils.insecure().nextAlphanumeric(60));
-<%_ } _%>
-        persistUser.setActivated(true);
-        persistUser.setEmail(<%- databaseTypeSql ? 'RandomStringUtils.insecure().nextAlphabetic(5) + ' : '' %>DEFAULT_EMAIL);
-        persistUser.setFirstName(DEFAULT_FIRSTNAME);
-        persistUser.setLastName(DEFAULT_LASTNAME);
-<%_ if (!databaseTypeCassandra) { _%>
-        persistUser.setImageUrl(DEFAULT_IMAGEURL);
-<%_ } _%>
-        persistUser.setLangKey(DEFAULT_LANGKEY);
-<%_ if (databaseTypeSql && reactive) { _%>
-        persistUser.setCreatedBy(Constants.SYSTEM);
-<%_ } _%>
-        return persistUser;
-    }
-<%_ if (databaseTypeSql && reactive) { _%>
-
-    /**
-     * Delete all the users from the database.
-     */
-    public static void deleteEntities(R2dbcEntityTemplate template) {}
-<%_ } _%>
-
-    /**
-     * Sets up the database with one user.
-     */
-    public static <%- user.persistClass %> initTestUser() {
-        <%- user.persistClass %> persistUser = createEntity();
-<%_ if (databaseTypeSql) { _%>
-        persistUser.setLogin(DEFAULT_LOGIN);
-        persistUser.setEmail(DEFAULT_EMAIL);
-<%_ } _%>
-        return persistUser;
-    }
-
     @BeforeEach
     void initTest() {
 <%_ if (!databaseTypeCassandra) { _%>

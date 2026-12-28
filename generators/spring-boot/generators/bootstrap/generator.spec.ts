@@ -95,6 +95,73 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the values of the tests of an entity', () => {
+    const uuid = '23d8dc04-a48b-45d9-a01d-4b728f0ad4aa';
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedSource()
+        .withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'Badge',
+            changelogDate: '20200101000000',
+            fields: [
+              { fieldName: 'title', fieldType: 'String' },
+              { fieldName: 'photo', fieldType: 'byte[]', fieldTypeBlobContent: 'image' },
+              { fieldName: 'reference', fieldType: 'UUID', options: { fakerTemplate: uuid } },
+              { fieldName: 'lasting', fieldType: 'Duration', options: { fakerTemplate: 'PT5H' } },
+              { fieldName: 'slot', fieldType: 'LocalTime', options: { fakerTemplate: '1{{number.int(1)}}:00' } },
+              { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '(?>a)b' },
+              {
+                fieldName: 'level',
+                fieldType: 'Integer',
+                fieldValidateRules: ['min', 'max'],
+                fieldValidateRulesMin: 5,
+                fieldValidateRulesMax: 5,
+              },
+            ],
+            relationships: [],
+          } as any,
+        ]);
+    });
+
+    const field = (fieldName: string): Record<string, any> =>
+      (result.entities!.Badge as Record<string, any>).fields.find((field: Record<string, any>) => field.fieldName === fieldName);
+
+    it('should give the samples of the domain tests the values of the resource tests', () => {
+      for (const name of ['title', 'photoContentType', 'reference', 'level']) {
+        const { javaValueSample1, javaValueSample2, sbTestDefaultValue, sbTestUpdatedValue } = field(name);
+        expect(sbTestDefaultValue).toBeDefined();
+        expect([javaValueSample1, javaValueSample2]).toEqual([sbTestDefaultValue, sbTestUpdatedValue]);
+      }
+    });
+
+    it('should repeat the value of a field with a single one', () => {
+      const valuesOf = (name: string) => [field(name).sbTestDefaultValue, field(name).sbTestUpdatedValue];
+      expect(valuesOf('reference')).toEqual(Array(2).fill(`UUID.fromString("${uuid}")`));
+      expect(valuesOf('lasting')).toEqual(Array(2).fill('Duration.parse("PT5H")'));
+      expect(valuesOf('level')).toEqual(['5', '5']);
+    });
+
+    it('should take the two values of a time with no smaller one', () => {
+      const { sbTestDefaultValue, sbTestUpdatedValue, sbTestSmallerValue } = field('slot');
+      expect([sbTestDefaultValue, sbTestUpdatedValue]).toEqual(['LocalTime.parse("10:00")', 'LocalTime.parse("11:00")']);
+      expect(sbTestSmallerValue).toBeUndefined();
+    });
+
+    it('should take the samples of the name of a field whose pattern gives no value', () => {
+      const { javaValueSample1, sbTestDefaultValue, sbTestUpdatedValue } = field('code');
+      expect([javaValueSample1, sbTestDefaultValue, sbTestUpdatedValue]).toEqual(['"code1"', '"code1"', '"code2"']);
+    });
+
+    it('should warn of the fields with a single value', () => {
+      const warnings: string[] = (result.env.adapter.log as any).warn.mock.calls
+        .map((call: any) => String(call.arguments?.[0] ?? call[0]))
+        .filter((warning: string) => warning.includes('has a single value'));
+      expect(warnings.map(warning => /Badge\.(\w+)/.exec(warning)![1]).toSorted()).toEqual(['lasting', 'level', 'reference']);
+    });
+  });
+
   describe('with the texts of an entity', () => {
     before(async () => {
       await helpers

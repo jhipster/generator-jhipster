@@ -222,7 +222,12 @@ const userFiles = javaWriteFileSection({
     {
       condition: data => data.generateBuiltInUserEntity,
       ...javaTestPackageTemplatesBlock('_entityPackage_/'),
-      templates: ['service/UserServiceIT.java', 'web/rest/UserResourceIT.java', 'web/rest/PublicUserResourceIT.java'],
+      templates: [
+        'domain/UserTestFactory.java',
+        'service/UserServiceIT.java',
+        'web/rest/UserResourceIT.java',
+        'web/rest/PublicUserResourceIT.java',
+      ],
     },
     {
       // The not activated users are removed by every database but Cassandra
@@ -243,6 +248,13 @@ const domainFiles = javaWriteFileSection({
         [...data.fields, ...data.relationships].some((property: { notSortable?: boolean }) => property.notSortable),
       ...javaMainPackageTemplatesBlock('_entityPackage_/'),
       templates: ['domain/_persistClass_.java.jhi.not_sortable'],
+    },
+  ],
+  domainTestFiles: [
+    {
+      condition: data => !data.embedded && data.entityDomainLayer,
+      ...javaTestPackageTemplatesBlock('_entityPackage_/'),
+      templates: ['domain/_entityClass_TestFactory.java'],
     },
   ],
 });

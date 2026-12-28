@@ -93,12 +93,14 @@ export type Field = ServerField &
     sbTestDefaultValue?: string;
     /** The updated value of the field in the resource integration test, written as Java code. */
     sbTestUpdatedValue?: string;
-    /** A value smaller than the default one, for the range filters of the resource integration test, written as Java code. */
+    /** A value smaller than the default one, for the range filters of the resource integration test, written as Java code: unset when the field has none. */
     sbTestSmallerValue?: string;
     /** The sizes in bytes of a blob of a file the server rejects, one under its minbytes and one over its maxbytes, in the resource integration test. */
     sbTestRejectedBlobSizes?: number[];
     /** The length of a text the server rejects, one over its max length, in the resource integration test: none over 65536 characters. */
     sbTestRejectedLength?: number;
+    /** The tests give a value to the field: the ids, the generated and the transient fields have none. */
+    sbTestIncluded?: boolean;
     /** The partial update of the resource integration test sends the field. */
     sbTestPartialPatchIncluded?: boolean;
   };
@@ -126,8 +128,12 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
   mapsIdAssoc?: R;
 
   requiresPersistableImplementation?: boolean;
-  /** The REST integration test is referenced from another package, so it must be public. */
-  entityRestIntegrationTestPublic?: boolean;
+  /** An expression giving another primary key at each call in the resource integration test, written as Java code. */
+  sbTestPrimaryKeyGenerator?: string;
+  /** The entities the tests create are given a primary key: it is composite, nothing generates it, or only the service does. */
+  sbTestPrimaryKeyAssigned?: boolean;
+  /** Only the service generates the primary key: an entity saved by the repository of a test has none. */
+  sbTestPrimaryKeyGeneratedByService?: boolean;
 }
 
 export type Source = JavaSource &
