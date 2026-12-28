@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 import type { ComponentProps } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -103,6 +103,26 @@ describe('ValidatedForm', () => {
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0]).toEqual(defaultValues);
+  });
+
+  it('should select no option of a select without a value', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => consoleError.mockRestore());
+    render(
+      <ValidatedForm onSubmit={vi.fn()}>
+        {['role', 'groups'].map(name => (
+          <ValidatedField key={name} name={name} label={name} type="select" multiple={name === 'groups'}>
+            <option value="1">1</option>
+            <option value="" />
+          </ValidatedField>
+        ))}
+      </ValidatedForm>,
+    );
+
+    expect(screen.getByLabelText<HTMLSelectElement>('role').value).toBe('');
+    expect(screen.getByLabelText<HTMLSelectElement>('groups').selectedOptions).toHaveLength(0);
+    // React tells a value that is not a list for a select of several options.
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it('should tell the error of a field touched, and that it is valid once fixed', async () => {
