@@ -20,6 +20,8 @@
 import { before, describe, expect, it } from 'expect-node';
 import { basename } from 'node:path';
 
+import ts from 'typescript';
+
 import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
 import { CLIENT_MAIN_SRC_DIR } from '../generator-constants.ts';
 
@@ -398,6 +400,185 @@ describe(`generator - ${clientFramework}`, () => {
       runResult.assertNoFileContent(
         `${CLIENT_MAIN_SRC_DIR}app/entities/admin/user-management/list/user-management.html`,
         /createdDate|lastModifiedBy|lastModifiedDate/,
+      );
+    });
+  });
+
+  describe('with Angular reserved entity names', () => {
+    const assertCleanAngularEntityAst = (files: Record<string, { contents?: string | null }>) => {
+      for (const [filePath, file] of Object.entries(files)) {
+        const content = file.contents;
+        if (!content || !filePath.endsWith('.ts')) continue;
+
+        const transpiled = ts.transpileModule(content, {
+          fileName: filePath,
+          reportDiagnostics: true,
+          compilerOptions: { target: ts.ScriptTarget.ES2022 },
+        });
+        expect(transpiled.diagnostics ?? [], `Syntax diagnostics in ${filePath}`).toHaveLength(0);
+
+        const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.ES2022, true);
+        const importedNames = new Set<string>();
+        const topLevelDecls = new Set<string>();
+
+        const recordDecl = (name: string) => {
+          expect(importedNames.has(name), `Top-level declaration '${name}' shadows import in ${filePath}`).toBe(false);
+          expect(topLevelDecls.has(name), `Duplicate top-level declaration '${name}' in ${filePath}`).toBe(false);
+          topLevelDecls.add(name);
+        };
+
+        for (const stmt of sourceFile.statements) {
+          if (ts.isImportDeclaration(stmt) && stmt.importClause) {
+            if (stmt.importClause.name) {
+              const name = stmt.importClause.name.text;
+              expect(importedNames.has(name), `Duplicate import '${name}' in ${filePath}`).toBe(false);
+              importedNames.add(name);
+            }
+            const bindings = stmt.importClause.namedBindings;
+            if (bindings && ts.isNamespaceImport(bindings)) {
+              expect(importedNames.has(bindings.name.text), `Duplicate namespace import '${bindings.name.text}' in ${filePath}`).toBe(
+                false,
+              );
+              importedNames.add(bindings.name.text);
+            } else if (bindings && ts.isNamedImports(bindings)) {
+              for (const spec of bindings.elements) {
+                expect(importedNames.has(spec.name.text), `Duplicate named import '${spec.name.text}' in ${filePath}`).toBe(false);
+                importedNames.add(spec.name.text);
+              }
+            }
+          } else if (ts.isClassDeclaration(stmt) && stmt.name) {
+            recordDecl(stmt.name.text);
+            const memberNames = new Set<string>();
+            for (const member of stmt.members) {
+              if ((ts.isPropertyDeclaration(member) || ts.isMethodDeclaration(member)) && ts.isIdentifier(member.name)) {
+                const memberName = member.name.text;
+                expect(memberNames.has(memberName), `Duplicate class member '${memberName}' in ${filePath}`).toBe(false);
+                memberNames.add(memberName);
+              }
+            }
+          } else if (ts.isFunctionDeclaration(stmt) && stmt.name) {
+            recordDecl(stmt.name.text);
+          } else if (ts.isVariableStatement(stmt)) {
+            for (const decl of stmt.declarationList.declarations) {
+              if (ts.isIdentifier(decl.name)) {
+                recordDecl(decl.name.text);
+              }
+            }
+          }
+        }
+
+        const checkBlockDuplicateConsts = (node: ts.Node) => {
+          if (ts.isBlock(node)) {
+            const blockVars = new Set<string>();
+            for (const stmt of node.statements) {
+              if (ts.isVariableStatement(stmt)) {
+                for (const decl of stmt.declarationList.declarations) {
+                  if (ts.isIdentifier(decl.name)) {
+                    const name = decl.name.text;
+                    expect(blockVars.has(name), `Duplicate block declaration '${name}' in ${filePath}`).toBe(false);
+                    blockVars.add(name);
+                  }
+                }
+              }
+            }
+          }
+          ts.forEachChild(node, checkBlockDuplicateConsts);
+        };
+        checkBlockDuplicateConsts(sourceFile);
+      }
+    };
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig(commonConfig, [
+          { name: 'Alert', fields: [{ fieldName: 'message', fieldType: 'String' }] },
+          { name: 'Router', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Modal', fields: [{ fieldName: 'title', fieldType: 'String' }] },
+          { name: 'Dayjs', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Data', fields: [{ fieldName: 'payload', fieldType: 'String' }] },
+          { name: 'DataUtils', fields: [{ fieldName: 'mime', fieldType: 'String' }] },
+          { name: 'Component', fields: [{ fieldName: 'tag', fieldType: 'String' }] },
+          { name: 'Filter', fields: [{ fieldName: 'criteria', fieldType: 'String' }] },
+          { name: 'Link', fields: [{ fieldName: 'href', fieldType: 'String' }] },
+          { name: 'Sort', fields: [{ fieldName: 'direction', fieldType: 'String' }] },
+          { name: 'Active', angularJSSuffix: 'Modal', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Previous', angularJSSuffix: 'State', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Returned', angularJSSuffix: 'from-service', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'SampleWithRequired', angularJSSuffix: 'data', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Save', angularJSSuffix: 'subject', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Modal', angularJSSuffix: 'Ref', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'Update', angularJSSuffix: 'Form', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          { name: 'BookCopy', fields: [{ fieldName: 'label', fieldType: 'String' }] },
+          {
+            name: 'Book',
+            angularJSSuffix: 'Copies',
+            fields: [{ fieldName: 'title', fieldType: 'String' }],
+            relationships: [{ relationshipName: 'bookCopy', otherEntityName: 'BookCopy', relationshipType: 'many-to-one' }],
+          },
+          {
+            name: 'OrderItem',
+            fields: [{ fieldName: 'quantity', fieldType: 'Integer' }],
+            relationships: [
+              { relationshipName: 'alert', otherEntityName: 'Alert', relationshipType: 'many-to-one' },
+              { relationshipName: 'router', otherEntityName: 'Router', relationshipType: 'many-to-many' },
+            ],
+          },
+          {
+            name: 'Alert',
+            fields: [{ fieldName: 'message', fieldType: 'String' }],
+            relationships: [{ relationshipName: 'alertJhi', otherEntityName: 'Filter', relationshipType: 'many-to-one' }],
+          },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should generate valid TypeScript AST without duplicate imports or class member collisions', () => {
+      const entityFiles = runResult.getSnapshot(`**/${CLIENT_MAIN_SRC_DIR}app/entities/**`);
+      expect(Object.keys(entityFiles).length).toBeGreaterThan(0);
+      assertCleanAngularEntityAst(entityFiles);
+    });
+
+    it('should keep suffixed types and non-colliding identifiers in components and relationships', () => {
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/alert-jhi/update/alert-jhi-update.ts`,
+        /import \{ IAlertJhi \} from '\.\.\/alert-jhi\.model';/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/order-item/update/order-item-update.ts`,
+        /alertJhiService = inject\(AlertJhiService\)/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/order-item/update/order-item-update.ts`,
+        /routerJhiService = inject\(RouterJhiService\)/,
+      );
+      runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/entities/entity.routes.ts`, /path: 'alert-jhi'/);
+      runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/entities/entity.routes.ts`, /path: 'router-jhi'/);
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/previous-state/detail/previous-state-detail.ts`,
+        /readonly previousStateEntity = input<IPreviousState \| null>\(null\);/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/previous-state/previous-state.routes.ts`,
+        /previousStateEntity: PreviousStateResolve/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/active-modal/delete/active-modal-delete-dialog.ts`,
+        /private readonly ngbActiveModal = inject\(NgbActiveModal\);/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/modal-ref/detail/modal-ref-detail.ts`,
+        /delete\(entity: IModalRef\): void/,
+      );
+      runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}app/entities/modal-ref/list/modal-ref.ts`, /delete\(entity: IModalRef\): void/);
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/update-form/update/update-form-update.ts`,
+        /updateFormEntity: IUpdateForm \| null = null;/,
+      );
+      runResult.assertFileContent(
+        `${CLIENT_MAIN_SRC_DIR}app/entities/book-copies/update/book-copies-update.ts`,
+        /bookCopiesSharedCollection\.update\(bookCopiesCollection =>/,
       );
     });
   });

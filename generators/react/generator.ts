@@ -226,6 +226,7 @@ ${comment}
             const {
               entityAngularName,
               entityInstance,
+              entityTsInstance = entityInstance,
               entityFolderName,
               entityFileName,
               entityPage,
@@ -260,11 +261,11 @@ ${comment}
               adminEntity ? rootReducers : entityReducers,
               createNeedleCallback({
                 needle: 'add-reducer-import',
-                contentToAdd: `import ${entityInstance} from 'app/entities/${entityFolderName}/${entityFileName}.reducer';`,
+                contentToAdd: `import ${entityTsInstance} from 'app/entities/${entityFolderName}/${entityFileName}.reducer';`,
               }),
               createNeedleCallback({
                 needle: 'add-reducer-combine',
-                contentToAdd: `${entityInstance},`,
+                contentToAdd: `${entityTsInstance},`,
               }),
             );
           }
@@ -294,10 +295,11 @@ ${comment}
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
       react({ application, entity }) {
+        const reactEntityInstance = entity.entityTsInstance ?? entity.entityInstance;
         entity.entityReactState =
           application.applicationTypeMonolith || isAdminEntity(application, entity) ?
-            entity.entityInstance
-          : `${application.lowercaseBaseName}.${entity.entityInstance}`;
+            reactEntityInstance
+          : `${application.lowercaseBaseName}.${reactEntityInstance}`;
         // The authorities of the routes, unset when they ask for none.
         const asAuthorities = (authorities: string[]): string | undefined =>
           authorities.length > 0 ? authorities.map(authority => `'${authority}'`).join(', ') : undefined;

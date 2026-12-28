@@ -16,7 +16,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { isReservedClassName, isReservedClientClassName } from '../../../../lib/jhipster/reserved-keywords.ts';
 import { mutateData, mutateDefaults, overrideMutateDataProperty } from '../../../../lib/utils/object.ts';
+import { upperFirstCamelCase } from '../../../../lib/utils/string.ts';
 import { fieldIsEnum } from '../../../base-application/support/field-utils.ts';
 import { mutateApplication } from '../../application.ts';
 import clientCommand from '../../command.ts';
@@ -98,7 +100,51 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
 
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
-      preparing({ application, entityDefaults }) {
+      preparing({ application, entity, entityDefaults, entityName }) {
+        if (
+          !entity.builtIn &&
+          !entity.skipClient &&
+          !entity.entityAngularJSSuffix &&
+          !entity.angularJSSuffix &&
+          isReservedClientClassName(entityName, application.clientFramework)
+        ) {
+          const otherEntityNames = new Set<string>();
+          for (const existing of this.getExistingEntities()) {
+            if (existing.name.toUpperCase() === entityName.toUpperCase()) {
+              continue;
+            }
+            otherEntityNames.add(existing.name.toUpperCase());
+            const existingSuffix = (existing.definition as { angularJSSuffix?: string } | undefined)?.angularJSSuffix;
+            if (existingSuffix) {
+              otherEntityNames.add(`${existing.name}${upperFirstCamelCase(existingSuffix)}`.toUpperCase());
+            }
+          }
+          const isSafeSuffix = (candidate: string): boolean => {
+            if (!candidate || !/^[A-Za-z0-9_-]+$/.test(candidate)) {
+              return false;
+            }
+            const suffixPascal = upperFirstCamelCase(candidate);
+            if (!/^[A-Za-z0-9]+$/.test(suffixPascal)) {
+              return false;
+            }
+            const candidateClass = `${entityName}${suffixPascal}`;
+            return (
+              !isReservedClientClassName(candidateClass, application.clientFramework) &&
+              !isReservedClassName(candidateClass) &&
+              !otherEntityNames.has(candidateClass.toUpperCase())
+            );
+          };
+          const candidates = [application.jhiPrefix, 'entity', 'client'].filter((candidate): candidate is string => Boolean(candidate));
+          let resolvedSuffix = candidates.find(isSafeSuffix);
+          if (!resolvedSuffix) {
+            let counter = 2;
+            while (!isSafeSuffix(`entity${counter}`)) {
+              counter++;
+            }
+            resolvedSuffix = `entity${counter}`;
+          }
+          entity.angularJSSuffix = resolvedSuffix;
+        }
         entityDefaults(mutateEntity, {
           entityPage: ({ microserviceName, entityFileName, adminEntity }) => {
             if (adminEntity && !application.applicationTypeMicroservice) {

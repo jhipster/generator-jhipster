@@ -256,6 +256,7 @@ export default class VueGenerator extends VueApplicationGenerator {
             const { entityVueAuthorities = "'ROLE_USER'", entityVueReadAuthorities = "'ROLE_USER'" } = entity as VueEntity;
             const {
               entityInstance,
+              entityTsInstance = entityInstance,
               entityFolderName,
               entityFileName,
               entityNameHumanized,
@@ -322,8 +323,25 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
               }),
             );
 
+            const escapeRegExp = (value: string) => value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
             this.editFile(
               `${application.clientSrcDir}/app/entities/entities.vue`,
+              (content: string) => {
+                if (entityTsInstance === entityInstance) {
+                  return content;
+                }
+                const serviceImportPattern = new RegExp(
+                  String.raw`(\b${escapeRegExp(entityAngularName)}Service\s*,\s*\{\s*)${escapeRegExp(entityInstance)}ServiceKey(\s*\}\s*from\s*['"]\.\/${escapeRegExp(entityFolderName)}\/${escapeRegExp(entityFileName)}\.service['"])`,
+                  'g',
+                );
+                const providePattern = new RegExp(
+                  String.raw`(provide\(\s*)${escapeRegExp(entityInstance)}ServiceKey(\s*,\s*\(\)\s*=>\s*new\s+${escapeRegExp(entityAngularName)}Service\(\s*\)\s*\))`,
+                  'g',
+                );
+                return content
+                  .replaceAll(serviceImportPattern, `$1${entityTsInstance}ServiceKey$2`)
+                  .replaceAll(providePattern, `$1${entityTsInstance}ServiceKey$2`);
+              },
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-service-to-entities-component-import',
                 contentToAdd: "import { provide } from 'vue';\n",
@@ -331,11 +349,15 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
               }),
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-service-to-entities-component-import',
-                contentToAdd: `import ${entityAngularName}Service, { ${entityInstance}ServiceKey } from './${entityFolderName}/${entityFileName}.service';`,
+                contentToAdd: `import ${entityAngularName}Service, { ${entityTsInstance}ServiceKey } from './${entityFolderName}/${entityFileName}.service';`,
+                contentToCheck: new RegExp(
+                  String.raw`import\s+${escapeRegExp(entityAngularName)}Service\s*,\s*\{\s*${escapeRegExp(entityTsInstance)}ServiceKey\s*\}\s*from\s*['"]\.\/${escapeRegExp(entityFolderName)}\/${escapeRegExp(entityFileName)}\.service['"]`,
+                ),
               }),
               createNeedleCallback({
                 needle: 'add-entity-service-to-entities-component',
-                contentToAdd: `provide(${entityInstance}ServiceKey, () => new ${entityAngularName}Service());`,
+                contentToAdd: `provide(${entityTsInstance}ServiceKey, () => new ${entityAngularName}Service());`,
+                contentToCheck: `provide(${entityTsInstance}ServiceKey,`,
               }),
             );
 

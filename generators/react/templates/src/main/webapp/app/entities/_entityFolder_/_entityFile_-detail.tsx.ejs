@@ -63,7 +63,7 @@ export const <%- entityReactName %>Detail = () => {
 <%_ if (builtInUserManagement) { _%>
   const account = useAppSelector(state => state.authentication.account);
 <%_ } _%>
-  const <%- entityInstance %>Entity = useAppSelector(state => state.<%- entityReactState %>.entity);
+  const <%- entityTsInstance %>Entity = useAppSelector(state => state.<%- entityReactState %>.entity);
   return (
     <Row className="justify-content-center">
       <Col md="8">
@@ -94,37 +94,37 @@ export const <%- entityReactName %>Detail = () => {
             </dt>
             <dd>
   <%_ if (field.clientConstantsAsValues) { _%>
-              {<%- entityInstance %>Entity.<%- fieldName %><%- field.collection ? "?.join(', ')" : '' %>}
+              {<%- entityTsInstance %>Entity.<%- fieldName %><%- field.collection ? "?.join(', ')" : '' %>}
   <%_ } else if (field.fieldTypeBoolean) { _%>
-              {<%- entityInstance %>Entity.<%- fieldName %>?.toString()}
+              {<%- entityTsInstance %>Entity.<%- fieldName %>?.toString()}
   <%_ } else if (field.fieldTypeTimed) { _%>
-              {formatDate(<%- entityInstance %>Entity.<%- fieldName %>, APP_DATE_FORMAT)}
+              {formatDate(<%- entityTsInstance %>Entity.<%- fieldName %>, APP_DATE_FORMAT)}
   <%_ } else if (field.fieldTypeDuration) { _%>
-              {<%- entityInstance %>Entity.<%- fieldName %> ? <DurationFormat value={<%- entityInstance %>Entity.<%- fieldName %>} /> : null} ({<%- entityInstance %>Entity.<%- fieldName %>})
+              {<%- entityTsInstance %>Entity.<%- fieldName %> ? <DurationFormat value={<%- entityTsInstance %>Entity.<%- fieldName %>} /> : null} ({<%- entityTsInstance %>Entity.<%- fieldName %>})
   <%_ } else if (field.fieldTypeLocalDate) { _%>
-              {formatDate(<%- entityInstance %>Entity.<%- fieldName %>, APP_LOCAL_DATE_FORMAT)}
+              {formatDate(<%- entityTsInstance %>Entity.<%- fieldName %>, APP_LOCAL_DATE_FORMAT)}
   <%_ } else if (field.fieldTypeBinary) { _%>
     <%_ if (field.blobContentTypeText) { _%>
-                {<%- entityInstance %>Entity.<%- field.fieldName %>}
+                {<%- entityTsInstance %>Entity.<%- field.fieldName %>}
     <%_ } else { _%>
-                {<%- entityInstance %>Entity.<%- fieldName %> ? (
+                {<%- entityTsInstance %>Entity.<%- fieldName %> ? (
                   <div>
-                    {<%- entityInstance %>Entity.<%- contentTypeFieldName %> ? (
+                    {<%- entityTsInstance %>Entity.<%- contentTypeFieldName %> ? (
       <%_ if (field.blobContentTypeImage) { _%>
-                      <a onClick={() => openFile(<%- entityInstance %>Entity.<%- fieldName %>, <%- entityInstance %>Entity.<%- contentTypeFieldName %>, 'image')}>
-                        <img src={`data:${<%- entityInstance %>Entity.<%- contentTypeFieldName %>};base64,${<%- entityInstance %>Entity.<%- fieldName %>}`} style={{ maxHeight: '30px' }} />
+                      <a onClick={() => openFile(<%- entityTsInstance %>Entity.<%- fieldName %>, <%- entityTsInstance %>Entity.<%- contentTypeFieldName %>, 'image')}>
+                        <img src={`data:${<%- entityTsInstance %>Entity.<%- contentTypeFieldName %>};base64,${<%- entityTsInstance %>Entity.<%- fieldName %>}`} style={{ maxHeight: '30px' }} />
       <%_ } else { _%>
-                      <a onClick={() => openFile(<%- entityInstance %>Entity.<%- fieldName %>, <%- entityInstance %>Entity.<%- contentTypeFieldName %>)}>
+                      <a onClick={() => openFile(<%- entityTsInstance %>Entity.<%- fieldName %>, <%- entityTsInstance %>Entity.<%- contentTypeFieldName %>)}>
                         <Translate contentKey="entity.action.open">Open</Translate>&nbsp;
       <%_ } _%>
                       </a>
                     ) : null}
-                    <span>{<%- entityInstance %>Entity.<%- contentTypeFieldName %>}, {byteSize(<%- entityInstance %>Entity.<%- fieldName %>)}</span>
+                    <span>{<%- entityTsInstance %>Entity.<%- contentTypeFieldName %>}, {byteSize(<%- entityTsInstance %>Entity.<%- fieldName %>)}</span>
                   </div>
                 ) : null}
     <%_ } _%>
   <%_ } else { _%>
-            {<%- entityInstance %>Entity.<%- field.fieldName %>}
+            {<%- entityTsInstance %>Entity.<%- field.fieldName %>}
   <%_ } _%>
             </dd>
 <%_ } _%>
@@ -141,7 +141,7 @@ export const <%- entityReactName %>Detail = () => {
             </dt>
             <dd>
               <ul className="list-unstyled">
-                {<%- entityInstance %>Entity.<%- relationshipFieldNamePlural %>?.map(<%- propertyNameSingular %> => (
+                {<%- entityTsInstance %>Entity.<%- relationshipFieldNamePlural %>?.map(<%- propertyNameSingular %> => (
                   <li key={<%- propertyNameSingular %>}>
                     <Badge bg="info">{<%- propertyNameSingular %>}</Badge>
                   </li>
@@ -158,26 +158,26 @@ export const <%- entityReactName %>Detail = () => {
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.relationshipManyToMany) { _%>
     {
-      (<%- entityInstance %>Entity.<%- relationshipFieldNamePlural %>) ?
-          (<%- entityInstance %>Entity.<%- relationshipFieldNamePlural %>.map((val, i) =>
-              <span key={val.<%- otherEntityPkName %>}><a>{val.<%- otherEntityField %>}</a>{(<%- entityInstance %>Entity.<%- relationshipFieldNamePlural %> && i === <%- entityInstance %>Entity.<%- relationshipFieldNamePlural %>.length - 1) ? '' : ', '}</span>
+      (<%- entityTsInstance %>Entity.<%- relationshipFieldNamePlural %>) ?
+          (<%- entityTsInstance %>Entity.<%- relationshipFieldNamePlural %>.map((val, i) =>
+              <span key={val.<%- otherEntityPkName %>}><a>{val.<%- otherEntityField %>}</a>{(<%- entityTsInstance %>Entity.<%- relationshipFieldNamePlural %> && i === <%- entityTsInstance %>Entity.<%- relationshipFieldNamePlural %>.length - 1) ? '' : ', '}</span>
           )
       ) : null
     }
       <%_ } else { _%>
-                {(<%- `${entityInstance}Entity.${relationshipFieldName}` %>) ? <%- `${entityInstance}Entity.${relationshipFieldName}.${otherEntityField}` %> : ''}
+                {(<%- `${entityTsInstance}Entity.${relationshipFieldName}` %>) ? <%- `${entityTsInstance}Entity.${relationshipFieldName}.${otherEntityField}` %> : ''}
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.relationshipManyToMany) { _%>
     {
-        (<%- entityInstance %>Entity.<%- relationshipFieldNamePlural %>) ?
-            (<%- entityInstance %>Entity.<%- relationshipFieldNamePlural %>.map((val, i) =>
-                <span key={val.<%- otherEntityPkName %>}><a>{val.<%- otherEntityField %>}</a>{(<%- entityInstance %>Entity.<%- relationshipFieldNamePlural %> && i === <%- entityInstance %>Entity.<%- relationshipFieldNamePlural %>.length - 1) ? '' : ', '}</span>
+        (<%- entityTsInstance %>Entity.<%- relationshipFieldNamePlural %>) ?
+            (<%- entityTsInstance %>Entity.<%- relationshipFieldNamePlural %>.map((val, i) =>
+                <span key={val.<%- otherEntityPkName %>}><a>{val.<%- otherEntityField %>}</a>{(<%- entityTsInstance %>Entity.<%- relationshipFieldNamePlural %> && i === <%- entityTsInstance %>Entity.<%- relationshipFieldNamePlural %>.length - 1) ? '' : ', '}</span>
             )
         ) : null
     }
       <%_ } else { _%>
-                {(<%- `${entityInstance}Entity.${relationshipFieldName}` %>) ? <%- `${entityInstance}Entity.${relationshipFieldName}.${otherEntityField}` %> : ''}
+                {(<%- `${entityTsInstance}Entity.${relationshipFieldName}` %>) ? <%- `${entityTsInstance}Entity.${relationshipFieldName}.${otherEntityField}` %> : ''}
       <%_ } _%>
     <%_ } _%>
             </dd>
@@ -189,16 +189,16 @@ export const <%- entityReactName %>Detail = () => {
         </Link>
 <%_ if (!readOnly) { _%>
         &nbsp;
-        <Link to={`/<%- entityPage %>/${<%- entityInstance %>Entity.<%- primaryKey.name %>}/edit`} replace className="btn btn-primary">
+        <Link to={`/<%- entityPage %>/${<%- entityTsInstance %>Entity.<%- primaryKey.name %>}/edit`} replace className="btn btn-primary">
           <FontAwesomeIcon icon="pencil" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
         </Link>
         &nbsp;
-        <Button onClick={() => setShowDeleteDialog(true)}<% if (builtInUserManagement) { %> disabled={account.login === <%- entityInstance %>Entity.login}<% } %> variant="danger" data-cy="entityDeleteButton">
+        <Button onClick={() => setShowDeleteDialog(true)}<% if (builtInUserManagement) { %> disabled={account.login === <%- entityTsInstance %>Entity.login}<% } %> variant="danger" data-cy="entityDeleteButton">
           <FontAwesomeIcon icon="trash" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.delete">Delete</Translate></span>
         </Button>
         {showDeleteDialog ? (
           <<%- entityReactName %>DeleteDialog
-            id={<%- entityInstance %>Entity.<%- primaryKey.name %>}
+            id={<%- entityTsInstance %>Entity.<%- primaryKey.name %>}
             onClose={() => setShowDeleteDialog(false)}
             onDeleted={() => navigate('/<%- entityPage %>')}
           />

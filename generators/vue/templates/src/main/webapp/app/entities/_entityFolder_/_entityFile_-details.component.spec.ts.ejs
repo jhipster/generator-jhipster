@@ -33,7 +33,7 @@ import { bButtonStub, bModalStub, routerLinkStub, triggerAll } from '@/testing/s
 
 import <%- entityAngularName %>Details from './<%- entityFileName %>-details.vue';
 import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
-import { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
+import { <%- entityTsInstance %>ServiceKey } from './<%- entityFileName %>.service';
 
 type <%- entityAngularName %>DetailsComponentType = InstanceType<typeof <%- entityAngularName %>Details>;
 
@@ -47,18 +47,18 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ go: routerGoMock, push: routerPushMock, replace: routerReplaceMock }),
 }));
 
-const <%- entityInstance %>Sample: I<%- entityAngularName %> = { ...<%- vueTsSampleWithFullData %>, <%- primaryKey.name %>: <%- tsKeyId %> };
+const <%- entityTsInstance %>Sample: I<%- entityAngularName %> = { ...<%- vueTsSampleWithFullData %>, <%- primaryKey.name %>: <%- tsKeyId %> };
 <%_ const relationshipsWithValues = relationships.filter(relationship => !relationship.otherEntity.embedded); _%>
 <%_ for (const otherEntity of new Set(relationshipsWithValues.map(relationship => relationship.otherEntity))) { _%>
-const <%- otherEntity.entityInstance %>Option = { <%- otherEntity.primaryKey.name %>: <%- otherEntity.primaryKey.tsSampleValues[0] %> };
+const <%- otherEntity.entityTsInstance %>Option = { <%- otherEntity.primaryKey.name %>: <%- otherEntity.primaryKey.tsSampleValues[0] %> };
 <%_ } _%>
-const <%- entityInstance %>SampleWithRelationships = {
-  ...<%- entityInstance %>Sample,
+const <%- entityTsInstance %>SampleWithRelationships = {
+  ...<%- entityTsInstance %>Sample,
 <%_ for (const relationship of relationshipsWithValues) { _%>
   <%_ if (relationship.collection) { _%>
-  <%- relationship.relationshipFieldNamePlural %>: [<%- relationship.otherEntity.entityInstance %>Option, { <%- relationship.otherEntity.primaryKey.name %>: <%- relationship.otherEntity.primaryKey.tsSampleValues[1] %> }],
+  <%- relationship.relationshipFieldNamePlural %>: [<%- relationship.otherEntity.entityTsInstance %>Option, { <%- relationship.otherEntity.primaryKey.name %>: <%- relationship.otherEntity.primaryKey.tsSampleValues[1] %> }],
   <%_ } else { _%>
-  <%- relationship.relationshipFieldName %>: <%- relationship.otherEntity.entityInstance %>Option,
+  <%- relationship.relationshipFieldName %>: <%- relationship.otherEntity.entityTsInstance %>Option,
   <%_ } _%>
 <%_ } _%>
 };
@@ -72,12 +72,12 @@ describe('Component Tests', () => {
   });
 
   describe('<%- entityAngularName %> Management Detail Component', () => {
-    let <%- entityInstance %>ServiceStub: Record<string, Mock>;
+    let <%- entityTsInstance %>ServiceStub: Record<string, Mock>;
     let mountOptions: NonNullable<MountingOptions<<%- entityAngularName %>DetailsComponentType>['global']>;
 
     beforeEach(() => {
       route = {};
-      <%- entityInstance %>ServiceStub = {
+      <%- entityTsInstance %>ServiceStub = {
         find: vi.fn(),
 <%_ if (!readOnly) { _%>
         delete: vi.fn(),
@@ -102,7 +102,7 @@ describe('Component Tests', () => {
         },
         provide: {
           [alertServiceKey as symbol]: alertService,
-          [<%- entityInstance %>ServiceKey as symbol]: () => <%- entityInstance %>ServiceStub,
+          [<%- entityTsInstance %>ServiceKey as symbol]: () => <%- entityTsInstance %>ServiceStub,
 <%_ if (builtInUserManagement) { _%>
           [currentAccountKey as symbol]: { username: ref('admin') },
 <%_ } _%>
@@ -113,7 +113,7 @@ describe('Component Tests', () => {
     describe('Navigate to details', () => {
       it('Should call load all on init', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>SampleWithRelationships);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>SampleWithRelationships);
         route = {
           params: {
             <%- entityInstance %>Id: '' + <%- tsKeyId %>,
@@ -125,13 +125,13 @@ describe('Component Tests', () => {
         await flushPromises();
 
         // THEN
-        expect(comp.<%- entityInstance %>).toMatchObject(<%- entityInstance %>SampleWithRelationships);
+        expect(comp.<%- entityTsInstance %>).toMatchObject(<%- entityTsInstance %>SampleWithRelationships);
       });
     });
 
     describe('Previous state', () => {
       it('Should go previous state', async () => {
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
         const wrapper = shallowMount(<%- entityAngularName %>Details, { global: mountOptions });
         const comp = wrapper.vm;
         await comp.$nextTick();
@@ -146,7 +146,7 @@ describe('Component Tests', () => {
 
     describe('Remove', () => {
       it('Should delete entity and navigate to list', async () => {
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
         route = {
           params: {
             <%- entityInstance %>Id: '' + <%- tsKeyId %>,
@@ -155,13 +155,13 @@ describe('Component Tests', () => {
         const wrapper = shallowMount(<%- entityAngularName %>Details, { global: mountOptions });
         const comp = wrapper.vm;
         await comp.$nextTick();
-        <%- entityInstance %>ServiceStub.delete.mockResolvedValue({});
+        <%- entityTsInstance %>ServiceStub.delete.mockResolvedValue({});
 
-        comp.prepareRemove(<%- entityInstance %>Sample);
+        comp.prepareRemove(<%- entityTsInstance %>Sample);
         comp.remove<%- entityAngularName %>();
         await flushPromises();
 
-        expect(<%- entityInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- tsKeyId %>);
+        expect(<%- entityTsInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- tsKeyId %>);
         expect(routerPushMock).toHaveBeenCalledWith({ name: '<%- entityAngularName %>' });
       });
     });
@@ -170,9 +170,9 @@ describe('Component Tests', () => {
     describe('Actions', () => {
       it('Should handle the actions of the details', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
 <%_ if (!readOnly) { _%>
-        <%- entityInstance %>ServiceStub.delete.mockResolvedValue({});
+        <%- entityTsInstance %>ServiceStub.delete.mockResolvedValue({});
 <%_ } _%>
 <%_ if (anyFieldIsBlobDerived) { _%>
         vi.stubGlobal('atob', () => '');
@@ -193,7 +193,7 @@ describe('Component Tests', () => {
         // THEN
         expect(routerGoMock).toHaveBeenCalledWith(-1);
 <%_ if (!readOnly) { _%>
-        expect(<%- entityInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- tsKeyId %>);
+        expect(<%- entityTsInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- tsKeyId %>);
 <%_ } _%>
       });
     });
@@ -201,7 +201,7 @@ describe('Component Tests', () => {
     describe('Route changes', () => {
       it('Should load again when the id of the route changes', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
         route = reactive({ params: { <%- entityInstance %>Id: '123' } });
         shallowMount(<%- entityAngularName %>Details, { global: mountOptions });
         await flushPromises();
@@ -211,13 +211,13 @@ describe('Component Tests', () => {
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.find.mock.calls.map(([id]) => id)).toEqual(['123', '456']);
-        expect(<%- entityInstance %>ServiceStub.find.mock.calls[0][1].signal.aborted).toBe(true);
+        expect(<%- entityTsInstance %>ServiceStub.find.mock.calls.map(([id]) => id)).toEqual(['123', '456']);
+        expect(<%- entityTsInstance %>ServiceStub.find.mock.calls[0][1].signal.aborted).toBe(true);
       });
 
       it('Should not show the error of an aborted load', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockRejectedValue(new CanceledError());
+        <%- entityTsInstance %>ServiceStub.find.mockRejectedValue(new CanceledError());
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
         route = { params: { <%- entityInstance %>Id: '123' } };
 
@@ -233,7 +233,7 @@ describe('Component Tests', () => {
     describe('Errors and defaults', () => {
       it('Should leave for the page not found when the entity does not exist', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 404 } });
+        <%- entityTsInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 404 } });
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
         route = { params: { <%- entityInstance %>Id: '' + <%- tsKeyId %> } };
 
@@ -248,7 +248,7 @@ describe('Component Tests', () => {
 
       it('Should show the error of a failed load', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 500 } });
+        <%- entityTsInstance %>ServiceStub.find.mockRejectedValue({ response: { status: 500 } });
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
         route = {
           params: {
@@ -267,14 +267,14 @@ describe('Component Tests', () => {
 
       it('Should show the error of a failed removal', async () => {
         // GIVEN
-        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
-        <%- entityInstance %>ServiceStub.delete.mockRejectedValue({ response: { status: 500 } });
+        <%- entityTsInstance %>ServiceStub.find.mockResolvedValue(<%- entityTsInstance %>Sample);
+        <%- entityTsInstance %>ServiceStub.delete.mockRejectedValue({ response: { status: 500 } });
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
         const wrapper = shallowMount(<%- entityAngularName %>Details, { global: mountOptions });
         const comp = wrapper.vm;
 
         // WHEN
-        comp.prepareRemove(<%- entityInstance %>Sample);
+        comp.prepareRemove(<%- entityTsInstance %>Sample);
         await comp.remove<%- entityAngularName %>();
 
         // THEN
@@ -284,7 +284,7 @@ describe('Component Tests', () => {
 
       it('Should use the default service', async () => {
         // GIVEN
-        const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: <%- entityInstance %>Sample });
+        const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: <%- entityTsInstance %>Sample });
         route = {
           params: {
             <%- entityInstance %>Id: '' + <%- tsKeyId %>,
@@ -296,7 +296,7 @@ describe('Component Tests', () => {
         await flushPromises();
 
         // THEN
-        expect(wrapper.vm.<%- entityInstance %>).toMatchObject(<%- entityInstance %>Sample);
+        expect(wrapper.vm.<%- entityTsInstance %>).toMatchObject(<%- entityTsInstance %>Sample);
         expect(get).toHaveBeenCalled();
         get.mockRestore();
       });
