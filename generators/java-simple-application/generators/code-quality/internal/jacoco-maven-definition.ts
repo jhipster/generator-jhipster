@@ -73,6 +73,12 @@ const fullCoverageExecutions = `
                         </configuration>
                     </execution>`;
 
+/** Replaces the coverage of an earlier build, which would cover for the tests removed since. */
+const currentBuildOnly = `
+                        <configuration>
+                            <append>false</append>
+                        </configuration>`;
+
 /** The coverage of the unit and of the integration tests, a report of each one, and with `fullCoverage` the check of both together. */
 export const jacocoMavenDefinition = ({
   javaDependencies,
@@ -95,7 +101,7 @@ export const jacocoMavenDefinition = ({
                         <id>pre-unit-tests</id>
                         <goals>
                             <goal>prepare-agent</goal>
-                        </goals>
+                        </goals>${fullCoverage ? currentBuildOnly : ''}
                     </execution>
                     <execution>
                         <!-- Ensures that the code coverage report for unit tests is created after unit tests have been run -->
@@ -109,7 +115,7 @@ export const jacocoMavenDefinition = ({
                         <id>pre-integration-tests</id>
                         <goals>
                             <goal>prepare-agent-integration</goal>
-                        </goals>
+                        </goals>${fullCoverage ? currentBuildOnly : ''}
                     </execution>
                     <execution>
                         <!-- Ensures that the code coverage report for integration tests is created after integration tests have been run -->

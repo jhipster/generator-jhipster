@@ -123,6 +123,8 @@ describe(`generator - ${generator}`, () => {
         const goals = [...jacoco.additionalContent.matchAll(/<goal>(.*)<\/goal>/g)].map(([, goal]) => goal);
         expect(goals.includes('check')).toBe(fullCoverage);
         expect(goals.includes('merge')).toBe(fullCoverage);
+        // Both agents replace the coverage of an earlier build.
+        expect(jacoco.additionalContent.match(/<append>false<\/append>/g) ?? []).toHaveLength(fullCoverage ? 2 : 0);
       });
     }
   });
