@@ -49,7 +49,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -60,7 +60,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -410,7 +410,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -421,7 +421,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -1299,7 +1299,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -1310,7 +1310,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -1957,7 +1957,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -1968,7 +1968,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -2771,7 +2771,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -2782,7 +2782,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -3684,7 +3684,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -3695,7 +3695,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -5109,7 +5109,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -5120,7 +5120,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -5562,7 +5562,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -5573,7 +5573,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -8551,7 +8551,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -8562,7 +8562,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -9193,7 +9193,7 @@ helm repo add stable https://charts.helm.sh/stable
 \`\`\`
 These repositories should be added to the local cache, because this sub-generator will pull some charts from them.
 
-This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and few service like database, Elasticsearch, Prometheus etc. that are referred from the above repositories.
+This repository in turn uses the \`kubernetes\` sub-generator for the microservices manifests and a few services like databases, Elasticsearch, Prometheus etc. that are referred from the above repositories.
 
 
 ## Deployment
@@ -9204,7 +9204,7 @@ You can deploy all your applications by running the following bash command:
 bash helm-apply.sh (or) ./helm-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 

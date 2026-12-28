@@ -53,7 +53,7 @@ You can deploy all your apps by running the below terminal command:
 bash helm-knative-apply.sh (or) ./helm-knative-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -78,7 +78,7 @@ kubectl delete pod -l 'serving.knative.dev/service in (msmysql,mspsql)'
 
 \`helm-knative-upgrade.sh\` recreates the StatefulSet and removes the old \`gossip-key\` Secret of the \`csvc\` chart.
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -1137,7 +1137,7 @@ You can deploy all your apps by running the below terminal command:
 bash helm-knative-apply.sh (or) ./helm-knative-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -1162,7 +1162,7 @@ kubectl delete pod -l 'serving.knative.dev/service in (jhgate)'
 
 \`helm-knative-upgrade.sh\` recreates the StatefulSet and removes the old \`gossip-key\` Secret of the \`csvc\` chart.
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -1990,7 +1990,7 @@ You can deploy all your apps by running the below terminal command:
 bash helm-knative-apply.sh (or) ./helm-knative-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -2015,7 +2015,7 @@ kubectl delete pod -l 'serving.knative.dev/service in (jhgate,msmysql)'
 
 \`helm-knative-upgrade.sh\` recreates the StatefulSet and removes the old \`gossip-key\` Secret of the \`csvc\` chart.
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -3045,7 +3045,7 @@ You can deploy all your apps by running the below terminal command:
 bash helm-knative-apply.sh (or) ./helm-knative-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -3070,7 +3070,7 @@ kubectl delete pod -l 'serving.knative.dev/service in (jhgate)'
 
 \`helm-knative-upgrade.sh\` recreates the StatefulSet and removes the old \`gossip-key\` Secret of the \`csvc\` chart.
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -3908,7 +3908,7 @@ You can deploy all your apps by running the below terminal command:
 bash helm-knative-apply.sh (or) ./helm-knative-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -3933,7 +3933,7 @@ kubectl delete pod -l 'serving.knative.dev/service in (jhgate,msmysql,mspsql,msm
 
 \`helm-knative-upgrade.sh\` recreates the StatefulSet and removes the old \`gossip-key\` Secret of the \`csvc\` chart.
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -5738,7 +5738,7 @@ You can deploy all your apps by running the below terminal command:
 bash helm-knative-apply.sh (or) ./helm-knative-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -5763,7 +5763,7 @@ kubectl delete pod -l 'serving.knative.dev/service in (msmysql)' -n mynamespace
 
 \`helm-knative-upgrade.sh\` recreates the StatefulSet and removes the old \`gossip-key\` Secret of the \`csvc\` chart.
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -8941,7 +8941,7 @@ You can deploy all your apps by running the below terminal command:
 bash helm-knative-apply.sh (or) ./helm-knative-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -8966,7 +8966,7 @@ kubectl delete pod -l 'serving.knative.dev/service in (msmysql)' -n mynamespace
 
 \`helm-knative-upgrade.sh\` recreates the StatefulSet and removes the old \`gossip-key\` Secret of the \`csvc\` chart.
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -9747,7 +9747,7 @@ You can deploy all your apps by running the below terminal command:
 bash helm-knative-apply.sh (or) ./helm-knative-apply.sh
 \`\`\`
 
-\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity gets removed first and then it does a clean install.
+\`helm-apply.sh\` will always do a clean install. Any of the existing charts with the same identity get removed first and then it does a clean install.
 
 You can upgrade all your apps (if you have made any changes to the generated manifests) by running the following bash command:
 
@@ -9772,7 +9772,7 @@ kubectl delete pod -l 'serving.knative.dev/service in (jhgate)' -n jhipsternames
 
 \`helm-knative-upgrade.sh\` recreates the StatefulSet and removes the old \`gossip-key\` Secret of the \`csvc\` chart.
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -10625,7 +10625,7 @@ until kubectl exec consul-0 -- consul kv get config/application/data > /dev/null
 kubectl delete pod -l 'serving.knative.dev/service in (msmysql,mspsql)'
 \`\`\`
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -11656,7 +11656,7 @@ until kubectl exec consul-0 -- consul kv get config/application/data > /dev/null
 kubectl delete pod -l 'serving.knative.dev/service in (jhgate)'
 \`\`\`
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -12455,7 +12455,7 @@ until kubectl exec consul-0 -- consul kv get config/application/data > /dev/null
 kubectl delete pod -l 'serving.knative.dev/service in (jhgate,msmysql)'
 \`\`\`
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -13449,7 +13449,7 @@ until kubectl exec consul-0 -- consul kv get config/application/data > /dev/null
 kubectl delete pod -l 'serving.knative.dev/service in (jhgate)'
 \`\`\`
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -14261,7 +14261,7 @@ until kubectl exec consul-0 -- consul kv get config/application/data > /dev/null
 kubectl delete pod -l 'serving.knative.dev/service in (jhgate,msmysql,mspsql,msmongodb,msmariadb,msmssqldb)'
 \`\`\`
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -16421,7 +16421,7 @@ until kubectl exec consul-0 -n mynamespace -- consul kv get config/application/d
 kubectl delete pod -l 'serving.knative.dev/service in (msmysql)' -n mynamespace
 \`\`\`
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -19863,7 +19863,7 @@ until kubectl exec consul-0 -n mynamespace -- consul kv get config/application/d
 kubectl delete pod -l 'serving.knative.dev/service in (msmysql)' -n mynamespace
 \`\`\`
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
@@ -20614,7 +20614,7 @@ until kubectl exec consul-0 -n jhipsternamespace -- consul kv get config/applica
 kubectl delete pod -l 'serving.knative.dev/service in (jhgate)' -n jhipsternamespace
 \`\`\`
 
-For Kubernetes specific more information, refer to the \`kubernetes\` sub-generator Readme instructions.
+For more Kubernetes-specific information, refer to the \`kubernetes\` sub-generator Readme instructions.
 ",
     "stateCleared": "modified",
   },
