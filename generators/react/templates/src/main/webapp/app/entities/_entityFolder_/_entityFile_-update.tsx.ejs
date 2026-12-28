@@ -20,6 +20,7 @@
     const userProvidedPrimaryKey = !builtInUserManagement && entityClientFormFields.some(field => field.id);
     const formFieldsNoId = entityClientFormFields.filter(field => !field.id);
     const clientConstantImports = [...new Set(entityClientFormFields.map(field => field.reactFieldClientConstant?.reactConstantImport).filter(Boolean))];
+    const relationshipsWithOptions = persistableRelationships.filter(rel => !rel.otherEntity.embedded && !rel.relationshipSerializePrimaryKeyOnly);
     const formServerErrors = entityClientFormFields.length > 0 || persistableRelationships.some(rel => !rel.otherEntity.embedded);
 _%>
 import { useEffect, useMemo<%- formServerErrors ? ', useState' : '' %> } from 'react';
@@ -50,7 +51,7 @@ import { getFieldErrorMessage } from 'app/config/notification-middleware';
 <%_ } _%>
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { convertDateTimeFromServer, convertDateTimeToServer } from 'app/shared/util/date-utils';
-import { leaveWhenNotFound, mapIdList } from 'app/shared/util/entity-utils';
+import { addMissingOptions, leaveWhenNotFound, mapIdList } from 'app/shared/util/entity-utils';
 
 <%_ const otherEntityActions = new Set(); _%>
 <%_ for (const otherEntity of otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded)) { _%>
@@ -90,6 +91,9 @@ export const <%- entityReactName %>Update = () => {
   const <%- val.instance %> = useAppSelector(state => state.<%- val.reducer %>);
 <%_ } _%>
   const <%- entityInstance %>Entity = useAppSelector(state => state.<%- entityReactState %>.entity);
+<%_ for (const rel of relationshipsWithOptions) { _%>
+  const <%- rel.propertyName %>SelectOptions = addMissingOptions(<%- rel.otherEntity.entityInstancePlural %>, isNew ? undefined : <%- entityInstance %>Entity?.<%- rel.propertyName %>, '<%- rel.otherEntity.primaryKey.name %>');
+<%_ } _%>
   const loading = useAppSelector(state => state.<%- entityReactState %>.loading);
   const updating = useAppSelector(state => state.<%- entityReactState %>.updating);
   const updateSuccess = useAppSelector(state => state.<%- entityReactState %>.updateSuccess);
@@ -167,11 +171,11 @@ export const <%- entityReactName %>Update = () => {
     const entity = {
       ...<%- entityInstance %>Entity,
       ...values,
-<%_ for (const rel of persistableRelationships.filter(rel => !rel.otherEntity.embedded && !rel.relationshipSerializePrimaryKeyOnly)) { _%>
+<%_ for (const rel of relationshipsWithOptions) { _%>
   <%_ if (rel.collection) { _%>
       <%- rel.propertyName %>: mapIdList(values.<%- rel.propertyName %><%- rel.otherEntity.primaryKey?.typeNumeric ? ', Number' : '' %>),
   <%_ } else { _%>
-      <%- rel.propertyName %>: <%- rel.otherEntity.entityInstancePlural %>.find(it => it.<%- rel.otherEntity.primaryKey.name %>.toString() === values.<%- rel.propertyName %>?.toString()),
+      <%- rel.propertyName %>: <%- rel.propertyName %>SelectOptions.find(it => it.<%- rel.otherEntity.primaryKey.name %>.toString() === values.<%- rel.propertyName %>?.toString()),
   <%_ } _%>
 <%_ } _%>
     };
@@ -216,7 +220,7 @@ export const <%- entityReactName %>Update = () => {
   <%_ } else if (rel.collection) { _%>
           <%- relationshipFieldNamePlural %>: <%- entityInstance %>Entity?.<%- relationshipFieldNamePlural %>?.map(e => e.<%- otherEntityPkName %>.toString()),
   <%_ } else { _%>
-          <%- relationshipFieldName %>: <%- entityInstance %>Entity?.<%- relationshipFieldName %>?.<%- otherEntityPkName %>,
+          <%- relationshipFieldName %>: <%- entityInstance %>Entity?.<%- relationshipFieldName %>?.<%- otherEntityPkName %>?.toString(),
   <%_ } _%>
 <%_ } _%>
         },
@@ -386,7 +390,7 @@ export const <%- entityReactName %>Update = () => {
     <%_ if (!rel.relationshipSerializePrimaryKeyOnly && !relationshipRequired) { _%>
               <option value="" key="0" />
     <%_ } _%>
-              {<%- rel.otherEntity.entityInstancePlural %>.map(otherEntity =>
+              {<%- rel.relationshipSerializePrimaryKeyOnly ? rel.otherEntity.entityInstancePlural : `${rel.propertyName}SelectOptions` %>.map(otherEntity =>
                 <option
                     value={otherEntity.<%- otherEntityPkName %>}
                     key={otherEntity.<%- otherEntityPkName %>}>
@@ -411,7 +415,7 @@ export const <%- entityReactName %>Update = () => {
     <%_ } _%>
           >
               <option value="" key="0" />
-              {<%- rel.otherEntity.entityInstancePlural %>.map(otherEntity =>
+              {<%- rel.relationshipSerializePrimaryKeyOnly ? rel.otherEntity.entityInstancePlural : `${rel.propertyName}SelectOptions` %>.map(otherEntity =>
                   <option
                     value={otherEntity.<%- otherEntityPkName %>}
                     key={otherEntity.<%- otherEntityPkName %>}>

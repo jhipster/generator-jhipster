@@ -59,6 +59,17 @@ export const ValidatedForm = ({ defaultValues, children, onSubmit, mode = 'onTou
   );
 };
 
+/** A select that keeps showing the value of the form when its options come after it. */
+const FormSelect = ({ name, multiple, children, ...props }: any) => {
+  const { control } = useFormContext();
+  const value = useWatch({ control, name });
+  return (
+    <Form.Select {...props} name={name} multiple={multiple} value={value ?? (multiple ? [] : '')}>
+      {children}
+    </Form.Select>
+  );
+};
+
 export type ValidatedFieldProps = Omit<FormControlProps, 'value'> & {
   name: string;
   label?: ReactNode;
@@ -110,7 +121,7 @@ export const ValidatedField = ({
 
   let input: ReactNode;
   if (type === 'select') {
-    input = <Form.Select {...(inputProps as any)}>{children}</Form.Select>;
+    input = <FormSelect {...inputProps}>{children}</FormSelect>;
   } else if (check) {
     input = <Form.Check.Input type="checkbox" {...(inputProps as any)} />;
   } else {

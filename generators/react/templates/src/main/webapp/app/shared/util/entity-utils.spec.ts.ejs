@@ -19,6 +19,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  addMissingOptions,
   cleanEntity,
   getPaginationState,
   getSortState,
@@ -78,6 +79,23 @@ describe('Entity utils', () => {
       const ids = [];
 
       expect(mapIdList(ids)).toEqual([]);
+    });
+  });
+
+  describe('addMissingOptions', () => {
+    const options = [{ id: 1 }, { id: 2 }];
+
+    it('should add the related entity that is not among the options', () => {
+      expect(addMissingOptions(options, { id: 3 }, 'id')).toEqual([{ id: 3 }, { id: 1 }, { id: 2 }]);
+    });
+
+    it('should add only the missing ones of several related entities', () => {
+      expect(addMissingOptions(options, [{ id: 2 }, { id: 3 }], 'id')).toEqual([{ id: 3 }, { id: 1 }, { id: 2 }]);
+    });
+
+    it('should keep the options without a related entity', () => {
+      expect(addMissingOptions(options, null, 'id')).toEqual(options);
+      expect(addMissingOptions(options, undefined, 'id')).toEqual(options);
     });
   });
 
