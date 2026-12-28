@@ -216,11 +216,7 @@ class MailServiceIT {
 
     @Test
     void testCreationEmailWithAnUnsupportedAuthentication() {
-        doThrow(
-            new MailAuthenticationException(
-                new AuthenticationFailedException("No authentication mechanisms supported by both server and client")
-            )
-        )
+        doThrow(new MailAuthenticationException(new AuthenticationFailedException("No authentication mechanisms supported by both server and client")))
             .when(javaMailSender)
             .send(any(MimeMessage.class));
         assertCreationEmailNotSent(mailService, MailNotSentException.AUTH_UNSUPPORTED);

@@ -37,7 +37,14 @@ import tech.jhipster.config.JHipsterConstants;
 @AutoConfigureMockMvc
 @IntegrationTest
 @ActiveProfiles(JHipsterConstants.SPRING_PROFILE_DEVELOPMENT)
-@TestPropertySource(properties = { "spring.h2.console.enabled=false", "spring.liquibase.enabled=false" })
+@TestPropertySource(
+    properties = {
+        "spring.h2.console.enabled=false",
+        "spring.liquibase.enabled=false",
+        // Not the database file of the application running in development
+        "spring.datasource.url=jdbc:h2:mem:development",
+    }
+)
 class DevelopmentSecurityIT {
 
     @Autowired

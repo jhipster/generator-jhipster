@@ -148,9 +148,7 @@ class SortValidatorTest {
 
     @Test
     void acceptsTheColumnsAndTheColumnsOfARelationship() {
-        assertThat(
-            SortValidator.isSortable(Sample.class, Sort.by("id", "name", "createdDate", "duration", "related.id", "related.name"))
-        ).isTrue();
+        assertThat(SortValidator.isSortable(Sample.class, Sort.by("id", "name", "createdDate", "duration", "related.id", "related.name"))).isTrue();
     }
 
     @Test
@@ -227,15 +225,12 @@ class SortValidatorTest {
 
     @Test
     void tellsTheFirstPropertyItCannotSortBy() {
-        assertThatCode(() ->
-            SortValidator.checkSortable(Sample.class, Sort.by("name", "related.name"), "sample")
-        ).doesNotThrowAnyException();
-        assertThatThrownBy(() ->
-            SortValidator.checkSortable(Sample.class, Sort.by("name", "secret", "picture"), "sample")
-        ).isInstanceOfSatisfying(BadRequestAlertException.class, exception -> {
-            assertThat(exception.getErrorKey()).isEqualTo("notsortable");
-            assertThat(exception.getBody().getTitle()).isEqualTo("A sample cannot be sorted by secret");
-        });
+        assertThatCode(() -> SortValidator.checkSortable(Sample.class, Sort.by("name", "related.name"), "sample")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> SortValidator.checkSortable(Sample.class, Sort.by("name", "secret", "picture"), "sample"))
+            .isInstanceOfSatisfying(BadRequestAlertException.class, exception -> {
+                assertThat(exception.getErrorKey()).isEqualTo("notsortable");
+                assertThat(exception.getBody().getTitle()).isEqualTo("A sample cannot be sorted by secret");
+            });
     }
 
     @Test

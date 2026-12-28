@@ -98,7 +98,8 @@ class TokenAuthenticationIT {
     }
 
     private void expectUnauthorized(String token, String errorDescription) throws Exception {
-        mvc.perform(MockMvcRequestBuilders.get("/api/authenticate").header(AUTHORIZATION, BEARER + token))
+        mvc
+            .perform(MockMvcRequestBuilders.get("/api/authenticate").header(AUTHORIZATION, BEARER + token))
             .andExpect(status().isUnauthorized())
             .andExpect(header().string(WWW_AUTHENTICATE, containsString("error_description=\"" + errorDescription + "\"")));
     }
