@@ -658,7 +658,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ } _%>
                 template.delete(<%- persistClass %>.class).all().block();
         } catch (Exception e) {
-            // It can fail, if other entities are still referring this - it will be removed later.
+            // It can fail, if other entities are still referring to this - it will be removed later.
         }
   <%_ for (const rel of relationships) { _%>
     <%_ if ((rel.relationshipValidate || rel.id) && !alreadyGeneratedDeletionCalls.includes(rel.otherEntityName)) { _%>

@@ -402,7 +402,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
     }
 
     /**
-     * {@code PATCH  /<%- entityApiUrl %>/:<%- primaryKey.fields.map(field => field.fieldName).join('/:') %>} : Partial updates given fields of an existing <%- entityInstance %>, field will ignore if it is null
+     * {@code PATCH  /<%- entityApiUrl %>/:<%- primaryKey.fields.map(field => field.fieldName).join('/:') %>} : Partial updates given fields of an existing <%- entityInstance %>, null fields are ignored
      *
   <%_ for (const field of primaryKey.fields) { _%>
      * @param <%- field.fieldName %> the <%- field.fieldName %> of the <%- instanceName %> to save.

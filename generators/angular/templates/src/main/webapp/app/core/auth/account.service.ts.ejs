@@ -81,9 +81,9 @@ export class AccountService {
           this.authenticate(account);
 <%_ if (enableTranslation) { _%>
 
-          // After retrieve the account info, the language will be changed to
+          // After retrieving the account info, the language will be changed to
           // the user's preferred language configured in the account setting
-          // unless user have chosen another language in the current session
+          // unless the user has chosen another language in the current session
           if (account.langKey && !this.stateStorageService.getLocale()) {
             this.translateService.use(account.langKey);
           }
