@@ -20,30 +20,29 @@ import type { JHipsterConfig, JHipsterConfigs } from './types.ts';
 
 type TypeCheck = { description: string; isValid: (value: unknown) => boolean };
 
-/** The checks by the name of the type of an option. A number or a boolean may be stored as a string, as older versions did. */
-const typeChecks: Record<string, TypeCheck> = {
-  Number: {
-    description: 'a number',
-    isValid: value => typeof value === 'number' || (typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value)),
-  },
-  Boolean: {
-    description: 'a boolean',
-    isValid: value => typeof value === 'boolean' || value === 'true' || value === 'false',
-  },
+/**
+ * The checks by the type of an option, the constructor itself: a function converting the value of the command line, whatever its name,
+ * tells nothing of the stored one. A number or a boolean may be stored as a string, as older versions did.
+ */
+const typeChecks = new Map<unknown, TypeCheck>([
+  [
+    Number,
+    {
+      description: 'a number',
+      isValid: value => typeof value === 'number' || (typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value)),
+    },
+  ],
+  [Boolean, { description: 'a boolean', isValid: value => typeof value === 'boolean' || value === 'true' || value === 'false' }],
   // Older versions stored `false` for the options without a choice.
-  String: { description: 'a string', isValid: value => typeof value !== 'object' },
-  Array: { description: 'a list', isValid: value => Array.isArray(value) },
-};
+  [String, { description: 'a string', isValid: value => typeof value !== 'object' }],
+  [Array, { description: 'a list', isValid: value => Array.isArray(value) }],
+]);
 
-/** The type names of the jdl definitions, for the options without another type. */
-const jdlTypes: Record<string, string> = { boolean: 'Boolean', integer: 'Number', list: 'Array', quotedList: 'Array', string: 'String' };
+/** The types of the jdl definitions, for the options without another type. */
+const jdlTypes: Record<string, unknown> = { boolean: Boolean, integer: Number, list: Array, quotedList: Array, string: String };
 
-const getTypeCheck = ({ cli, internal, jdl }: JHipsterConfig): TypeCheck | undefined => {
-  const type = internal?.type ?? cli?.type;
-  // A function converting the value of the command line tells nothing of the stored one.
-  const typeName = type ? (type as { name: string }).name : jdlTypes[jdl?.type ?? ''];
-  return Object.hasOwn(typeChecks, typeName) ? typeChecks[typeName] : undefined;
-};
+const getTypeCheck = ({ cli, internal, jdl }: JHipsterConfig): TypeCheck | undefined =>
+  typeChecks.get(internal?.type ?? cli?.type ?? jdlTypes[jdl?.type ?? '']);
 
 /**
  * Checks the values stored in the scope have the type their options declare: a value of another type, like a port with a text, would

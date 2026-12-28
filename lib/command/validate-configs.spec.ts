@@ -30,6 +30,7 @@ const configs = {
   jdlItems: { jdl: { type: 'list', tokenType: 'NAME' }, scope: 'storage' },
   stored: { cli: { type: String }, internal: { type: Array }, scope: 'storage' },
   converted: { cli: { type: (value: string) => value.split(',') }, scope: 'storage' },
+  named: { cli: { type: { Array: (value: string) => value }.Array }, scope: 'storage' },
 } as unknown as JHipsterConfigs;
 
 describe('command - validate-configs', () => {
@@ -41,6 +42,7 @@ describe('command - validate-configs', () => {
     jdlItems: [['a']],
     stored: [['a']],
     converted: ['a', ['a'], 1],
+    named: ['a'],
     unknown: [{ any: 'value' }],
   };
   const invalid: Record<string, [string, unknown[]]> = {

@@ -120,16 +120,16 @@ describe(`generator - ${generator}`, () => {
           gatewayServerPort: { cli: { type: 'Array' }, scope: 'blueprint' },
         },
       };
-      const runWithBlueprint = (config: Record<string, unknown>, options: Record<string, unknown> = {}) =>
+      const runWithBlueprint = (config: Record<string, unknown>, options: Record<string, unknown> = {}, name = 'generator-jhipster-foo') =>
         helpers
           .runJHipster(generator)
           .withMockedJHipsterGenerators()
-          .withFakeTestBlueprint('generator-jhipster-foo', { generator: 'server' })
+          .withFakeTestBlueprint(name, { generator: 'server' })
           .withFiles({
-            'node_modules/generator-jhipster-foo/generators/server/command.js': `export default ${JSON.stringify(command).replaceAll(/"type":"(\w+)"/g, '"type":$1')};`,
+            [`node_modules/${name}/generators/server/command.js`]: `export default ${JSON.stringify(command).replaceAll(/"type":"(\w+)"/g, '"type":$1')};`,
           })
           .commitFiles()
-          .withJHipsterConfig({ blueprints: [{ name: 'generator-jhipster-foo' }], ...config } as any)
+          .withJHipsterConfig({ blueprints: [{ name }], ...config } as any)
           .withOptions(options);
 
       it('should accept the type of the blueprint', async () => {
@@ -153,9 +153,14 @@ describe(`generator - ${generator}`, () => {
       });
 
       it('should take the type of JHipster with the blueprints disabled', async () => {
-        await expect(runWithBlueprint({ serverPort: [8080] }, { disableBlueprints: true })).rejects.toThrow(
-          'The serverPort [8080] is not valid, it must be a number.',
-        );
+        // The local blueprint is one of them, disabled too.
+        await expect(
+          runWithBlueprint(
+            { serverPort: [8080] },
+            { disableBlueprints: true, composeWithLocalBlueprint: true },
+            '@jhipster/generator-jhipster-local',
+          ),
+        ).rejects.toThrow('The serverPort [8080] is not valid, it must be a number.');
       });
     });
   });

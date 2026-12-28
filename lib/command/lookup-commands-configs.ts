@@ -19,7 +19,8 @@
 
 import { requireGeneratorCommand } from '../resolver/generator-command.ts';
 import type { GeneratorsStore } from '../resolver/generator-commands.ts';
-import { lookupGeneratorsMeta } from '../resolver/lookups.ts';
+import { type ResolveGeneratorDependenciesOptions, resolveCommandDependencies } from '../resolver/generator-dependencies.ts';
+import { getJHipsterStore, lookupGeneratorsMeta } from '../resolver/lookups.ts';
 
 import type { JHipsterConfig, JHipsterConfigs } from './types.ts';
 
@@ -44,20 +45,26 @@ export const lookupCommandsConfigs = (options?: { filter: (config: JHipsterConfi
 };
 
 /**
- * The configs of the commands of the blueprints, given by their namespaces, registered in the store. As in the command line, the
- * definition of the last blueprint is the one of an option several define.
+ * The configs of the commands of the blueprints, given by their namespaces. An option defined more than once has the definition of the
+ * command line, whose order is the one of the generators the app command resolves.
  */
 export const lookupBlueprintsConfigs = (
-  store: GeneratorsStore,
+  env: GeneratorsStore & Pick<ResolveGeneratorDependenciesOptions, 'getGeneratorMeta'>,
   namespaces: string[],
   { filter = () => true }: { filter?: (config: JHipsterConfig) => boolean } = {},
 ): JHipsterConfigs => {
   if (namespaces.length === 0) return {};
-  const metas = lookupGeneratorsMeta(store);
-  const configs = namespaces.flatMap(namespace =>
-    metas
-      .filter(meta => meta.namespace.startsWith(`${namespace}:`))
-      .flatMap(meta => Object.entries(requireGeneratorCommand(meta)?.configs ?? {})),
-  );
-  return Object.fromEntries(configs.filter(([_name, config]) => filter(config)));
+  // The generators the app command does not import are not resolved by it.
+  const registered = lookupGeneratorsMeta(env)
+    .filter(meta => namespaces.some(namespace => meta.namespace.startsWith(`${namespace}:`)))
+    .map(meta => requireGeneratorCommand(meta));
+  const jhipsterStore = getJHipsterStore();
+  const resolved = resolveCommandDependencies(
+    { command: 'app' },
+    { getGeneratorMeta: namespace => env.getGeneratorMeta(namespace) ?? jhipsterStore.getMeta(namespace), blueprintNamespaces: namespaces },
+  )
+    .filter(({ blueprintNamespace }) => blueprintNamespace)
+    .map(({ command }) => command);
+  const configs = [...registered, ...resolved].flatMap(command => Object.entries(command?.configs ?? {}));
+  return Object.fromEntries(Object.entries(Object.fromEntries(configs)).filter(([_name, config]) => filter(config)));
 };

@@ -33,7 +33,6 @@ import type {
 import { packageJson } from '../../lib/index.ts';
 import { getGeneratorAlias } from '../../lib/resolver/blueprint-aliases.ts';
 import { requireGeneratorCommand } from '../../lib/resolver/generator-command.ts';
-import type { GeneratorsStore } from '../../lib/resolver/generator-commands.ts';
 import { normalizeBlueprintName } from '../../lib/utils/blueprint-name.ts';
 import { packageNameToNamespace } from '../../lib/utils/index.ts';
 import type { EditorMetadata } from '../base-core/api.ts';
@@ -863,14 +862,16 @@ export default class BaseGenerator<
   }
 
   protected override getBlueprintsStorageConfigs(): JHipsterConfigs {
-    const blueprints = this.getContextData<string[]>(CONTEXT_DATA_BLUEPRINTS_TO_COMPOSE, { factory: () => [] });
-    return lookupBlueprintsConfigs(
-      (this.env as unknown as { store: GeneratorsStore }).store,
-      (this.options.composeWithLocalBlueprint ? [...blueprints, LOCAL_BLUEPRINT_PACKAGE_NAMESPACE] : blueprints).map(
-        packageNameToNamespace,
-      ),
-      { filter: ({ scope }) => scope === 'storage' },
-    );
+    if (this.options.disableBlueprints) return {};
+    const blueprints = [...this.getContextData<string[]>(CONTEXT_DATA_BLUEPRINTS_TO_COMPOSE, { factory: () => [] })];
+    if (this.options.composeWithLocalBlueprint) {
+      blueprints.push(LOCAL_BLUEPRINT_PACKAGE_NAMESPACE);
+    }
+    // Shared by the generators of the destination, by blueprints as a jdl may change them.
+    return this.getContextData<JHipsterConfigs>(`jhipster:blueprintsStorageConfigs:${blueprints.join()}`, {
+      factory: () =>
+        lookupBlueprintsConfigs(this.env, blueprints.map(packageNameToNamespace), { filter: ({ scope }) => scope === 'storage' }),
+    });
   }
 
   /**
