@@ -117,7 +117,7 @@ describe('Main', () => {
         expect(document.title).toBe(defaultPageTitle<%- enableTranslation ? ' + \' translated\'' : '' %>);
       });
 
-      it('should set page title to root route pageTitle if there is no child routes', async () => {
+      it('should set page title to root route pageTitle if there are no child routes', async () => {
         // GIVEN
         router.resetConfig([{ path: '', title: parentRoutePageTitle, component: Blank }]);
 
@@ -145,7 +145,7 @@ describe('Main', () => {
         expect(document.title).toBe(childRoutePageTitle<%- enableTranslation ? ' + \' translated\'' : '' %>);
       });
 
-      it('should set page title to parent route pageTitle if child routes exists but pageTitle is not set for child route data', async () => {
+      it('should set page title to parent route pageTitle if child routes exist but pageTitle is not set for child route data', async () => {
         // GIVEN
         router.resetConfig([
           {
@@ -173,7 +173,7 @@ describe('Main', () => {
         expect(document.title).toBe(`${defaultPageTitle} translated`);
       });
 
-      it('should set page title to root route pageTitle if there is no child routes', async () => {
+      it('should set page title to root route pageTitle if there are no child routes', async () => {
         // GIVEN
         router.resetConfig([{ path: '', title: parentRoutePageTitle, component: Blank }]);
 
@@ -219,7 +219,7 @@ describe('Main', () => {
         expect(document.title).toBe(`${childRoutePageTitle} translated`);
       });
 
-      it('should set page title to parent route pageTitle if child routes exists but pageTitle is not set for child route data', async () => {
+      it('should set page title to parent route pageTitle if child routes exist but pageTitle is not set for child route data', async () => {
         // GIVEN
         router.resetConfig([
           {
