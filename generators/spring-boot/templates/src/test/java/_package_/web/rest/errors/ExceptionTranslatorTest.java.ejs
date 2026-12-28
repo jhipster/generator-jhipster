@@ -414,13 +414,6 @@ class ExceptionTranslatorTest {
         assertThat(customized.getTitle()).isEqualTo("test reason");
     }
 
-    @ResponseStatus(code = HttpStatus.BAD_REQUEST, reason = "test reason")
-    private static class AnnotatedException extends RuntimeException {
-
-        @Serial
-        private static final long serialVersionUID = 1L;
-    }
-
     @Test
     void shouldTellTheCausesOnlyWhenTheyAreEnabled() {
         var request = request();
@@ -454,4 +447,11 @@ class ExceptionTranslatorTest {
         assertThat(ending).isSameAs(error);
     }
 <%_ } _%>
+
+    @ResponseStatus(code = HttpStatus.BAD_REQUEST, reason = "test reason")
+    private static class AnnotatedException extends RuntimeException {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+    }
 }

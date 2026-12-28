@@ -104,9 +104,15 @@ class LoggingConfigurationTest {
 
         configure();
 
-        loggingUtils.verify(() -> LoggingUtils.addLogstashTcpSocketAppender(any(), any(), eq(properties.getLogging().getLogstash())));
-        loggingUtils.verify(() -> LoggingUtils.addContextListener(any(), any(), eq(properties.getLogging())));
+        var customFields = ArgumentCaptor.forClass(String.class);
+        loggingUtils.verify(() ->
+            LoggingUtils.addLogstashTcpSocketAppender(any(), customFields.capture(), eq(properties.getLogging().getLogstash()))
+        );
+        loggingUtils.verify(() -> LoggingUtils.addContextListener(any(), eq(customFields.getValue()), eq(properties.getLogging())));
         loggingUtils.verifyNoMoreInteractions();
+        assertThat(mapper.readValue(customFields.getValue(), Map.class))
+            .containsEntry("app_name", "application")
+            .containsEntry("app_port", "8080");
     }
 
     private void configure() {

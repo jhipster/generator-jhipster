@@ -152,6 +152,9 @@ public class WebConfigurer implements <% if (!reactive) { %>ServletContextInitia
         }
     }
 
+    /**
+     * Serve the static resources of the directory, when it exists.
+     */
     static void setDocumentRoot(ConfigurableServletWebServerFactory servletWebServer, File root) {
         if (root.isDirectory()) {
             servletWebServer.setDocumentRoot(root);

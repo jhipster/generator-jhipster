@@ -2139,9 +2139,13 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
 
     <%_ if (paginationNo) { _%>
-        assertThat(<%- entityInstance %>QueryService.findByCriteria(null)).isNotEmpty();
+        assertThat(<%- entityInstance %>QueryService.findByCriteria(null))
+            .extracting(<%- restClass %>::<%- primaryKey.propertySupplierName %>)
+            .contains(inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>());
     <%_ } else { _%>
-        assertThat(<%- entityInstance %>QueryService.findByCriteria(null, PageRequest.of(0, Integer.MAX_VALUE))).isNotEmpty();
+        assertThat(<%- entityInstance %>QueryService.findByCriteria(null, PageRequest.of(0, Integer.MAX_VALUE)))
+            .extracting(<%- restClass %>::<%- primaryKey.propertySupplierName %>)
+            .contains(inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>());
     <%_ } _%>
     }
     <%_ if (!paginationNo) { _%>
@@ -2827,18 +2831,13 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         <%- restInstance %>Json.remove("<%- primaryKey.name %>");
 
         // The id of the body is required, although the url has it
-    <%_ if (primaryKey.fields.some(field => field.fieldValidationRequired)) { _%>
         rest<%- entityClass %>MockMvc.perform(put(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- newPrimaryKeyValue %><%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
             .contentType(MediaType.APPLICATION_JSON)
             .content(om.writeValueAsBytes(<%- restInstance %>Json)))
-            .andExpect(status().isBadRequest());
-    <%_ } else { _%>
-        rest<%- entityClass %>MockMvc.perform(put(ENTITY_API_URL_ID, <%- idUriVariablesStart %><%- newPrimaryKeyValue %><%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(om.writeValueAsBytes(<%- restInstance %>Json)))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.message").value("error.idnull"));
+    <%_ if (primaryKey.fields.every(field => !field.fieldValidationRequired)) { _%>
+            .andExpect(jsonPath("$.message").value("error.idnull"))
     <%_ } _%>
+            .andExpect(status().isBadRequest());
 
         assertSameRepositoryCount(databaseSizeBeforeUpdate);
     }

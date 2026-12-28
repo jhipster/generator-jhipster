@@ -52,6 +52,7 @@ class DevelopmentSecurityIT {
 
     @Test
     void permitsTheH2Console() throws Exception {
+        // Nothing serves the console here: not found tells that the request is permitted
         mvc.perform(get("/h2-console/login.jsp")).andExpect(status().isNotFound());
         mvc.perform(get("/management/info.jsp")).andExpect(status().isUnauthorized());
     }

@@ -33,7 +33,7 @@ class <%- enumName %>Test {
   <%_ if (name === value) { _%>
         assertThat(<%- enumName %>.<%- name %>.getValue()).isNull();
   <%_ } else { _%>
-        assertThat(<%- enumName %>.<%- name %>.getValue()).isEqualTo(<%- JSON.stringify(value) %>);
+        assertThat(<%- enumName %>.<%- name %>.getValue()).isEqualTo("<%- value %>");
   <%_ } _%>
 <%_ } _%>
     }
