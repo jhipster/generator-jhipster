@@ -1,6 +1,8 @@
 [libraries]
 springdoc = { module = 'org.springdoc:springdoc-openapi-starter-webmvc-api', version = '3.3.0' }
 
+logstash-logback-encoder = { module = 'net.logstash.logback:logstash-logback-encoder', version = '9.0' }
+
 cucumber-bom = { module = 'io.cucumber:cucumber-bom', version = '8.1.0' }
 
 mongock-bom = { module = 'io.mongock:mongock-bom', version = '5.5.1' }

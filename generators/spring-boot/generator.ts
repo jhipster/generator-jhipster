@@ -743,6 +743,16 @@ ${classProperties
           method: 'invoke',
         });
       },
+      addLogstashEncoder({ application, source }) {
+        // Writes the logs in json and sends them to logstash, optional in jhipster-framework.
+        source.addJavaDependencies?.([
+          {
+            groupId: 'net.logstash.logback',
+            artifactId: 'logstash-logback-encoder',
+            version: application.javaDependencies['logstash-logback-encoder'],
+          },
+        ]);
+      },
       addSpringdoc({ application, source }) {
         const springdocDependency = `springdoc-openapi-starter-${application.reactive ? 'webflux' : 'webmvc'}-api`;
         source.addJavaDependencies?.([
