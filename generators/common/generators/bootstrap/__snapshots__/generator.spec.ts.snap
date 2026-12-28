@@ -215,6 +215,7 @@ exports[`generator - common:bootstrap bootstrapping default config should prepar
     "entityTranslationKeyMenuPath": "global.menu.entities.testRootAnotherSimple",
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [
@@ -524,6 +525,7 @@ exports[`generator - common:bootstrap bootstrapping default config should prepar
     "entityTranslationKeyMenuPath": "global.menu.entities.adminAuthority",
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [
@@ -751,6 +753,7 @@ exports[`generator - common:bootstrap bootstrapping default config should prepar
     "entityTranslationKeyMenuPath": "global.menu.entities.simple",
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [
@@ -1061,6 +1064,7 @@ exports[`generator - common:bootstrap bootstrapping default config should prepar
     "entityTranslationKeyMenuPath": "global.menu.entities.user",
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [
@@ -1911,6 +1915,7 @@ exports[`generator - common:bootstrap bootstrapping default config should prepar
     "entityTranslationKeyMenuPath": "userManagement.home.title",
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [

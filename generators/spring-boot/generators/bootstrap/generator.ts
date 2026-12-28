@@ -520,6 +520,14 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           });
         }
       },
+      preparePartialPatchFields({ entity }) {
+        // The ids of the built-in user continue its faker.
+        if (entity.builtInUser) return;
+        entity.resetFakerSeed!('resource-it-partial-patch');
+        for (const field of entity.fields.filter(field => !field.id && !field.autoGenerate && !field.transient)) {
+          mutateDefaults(field, { sbTestPartialPatchIncluded: entity.faker!.datatype.boolean() });
+        }
+      },
       prepareFilters({ application, entity }) {
         mutateDefaults(entity, {
           entityJavaFilterableProperties: [

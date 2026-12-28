@@ -370,6 +370,19 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with UUID ids of the built-in users', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, databaseType: 'sql', pkType: 'UUID' } as any);
+    });
+
+    it('should keep the ids of the initial users, data of every environment', () => {
+      expect((runResult.entities!.User as any).databaseFakeData).toEqual([
+        { id: 'a3047d07-c3cb-48b2-8f92-89cad93049a6' },
+        { id: '4cd1da69-2325-4567-8815-356386fa5570' },
+      ]);
+    });
+  });
+
   describe('with numbers of a single value', () => {
     before(async () => {
       const single = (fieldName: string, fieldType: string, value: number) => ({

@@ -89,6 +89,7 @@ exports[`generator - app:bootstrap with default config should prepare EntityA - 
   "enumTypeFields": [],
   "enums": [],
   "existingEnum": false,
+  "fakeDataLog": Any<Function>,
   "faker": Any<Object>,
   "fieldNameChoices": [],
   "fields": [
@@ -339,6 +340,7 @@ exports[`generator - app:bootstrap with default config should prepare EntityA - 
       "restDomainNullable": true,
       "restDomainType": "string | null",
       "sbTestDefaultValue": ""indeed finer battle"",
+      "sbTestPartialPatchIncluded": false,
       "sbTestRejectedLength": 256,
       "sbTestSmallerValue": undefined,
       "sbTestUpdatedValue": ""even"",
@@ -710,6 +712,7 @@ exports[`generator - app:bootstrap with default config should prepare User - sna
   "enumTypeFields": [],
   "enums": [],
   "existingEnum": false,
+  "fakeDataLog": Any<Function>,
   "faker": Any<Object>,
   "fieldNameChoices": [],
   "fields": [
@@ -1995,6 +1998,7 @@ exports[`generator - app:bootstrap with skipUserManagement should prepare Entity
   "enumTypeFields": [],
   "enums": [],
   "existingEnum": false,
+  "fakeDataLog": Any<Function>,
   "faker": Any<Object>,
   "fieldNameChoices": [],
   "fields": [

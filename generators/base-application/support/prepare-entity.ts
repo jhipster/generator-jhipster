@@ -158,6 +158,8 @@ export default function prepareEntity(entityWithConfig: BaseApplicationEntity, g
     hasRelationshipWithBuiltInUser: ({ relationships }) => relationships.some(relationship => relationship.otherEntity.builtInUser),
   });
 
+  entityWithConfig.fakeDataLog = generator.log;
+
   entityWithConfig.generateFakeData = type => {
     const fieldsToGenerate =
       type === 'cypress' ? entityWithConfig.fields.filter(field => !field.id || !field.autoGenerate) : entityWithConfig.fields;

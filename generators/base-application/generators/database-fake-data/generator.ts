@@ -75,14 +75,13 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
         // The initial users the application creates, when it manages them.
         const { initialUsers = DEFAULT_INITIAL_USERS } = application as { initialUsers?: readonly unknown[] };
         const idField = entity.primaryKey.fields[0];
+        const count = application.generateUserManagement ? initialUsers.length : 0;
         // The ids continue the faker of the entity, without a seed of their own: the users are data of every
         // environment, so their ids must not change.
         entity.databaseFakeData =
-          application.generateUserManagement ?
-            initialUsers.map((_, row) => ({
-              [idField.fieldName]: isNumericId(idField) ? row + 1 : idField.generateFakeData!('json-serializable'),
-            }))
-          : [];
+          isNumericId(idField) ?
+            Array.from({ length: count }, (_, row) => ({ [idField.fieldName]: row + 1 }))
+          : generateEntitySamples(entity, { batches: [{ fields: [idField], count }] })[0];
         entity.databaseFakeDataCount = entity.databaseFakeData.length;
       },
       prepareFakeData({ application, entity }) {

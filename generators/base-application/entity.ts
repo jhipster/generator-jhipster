@@ -26,6 +26,7 @@ import type { Relationship as BaseRelationship } from '../../lib/jhipster/types/
 import { buildMutateDataForProperty } from '../../lib/utils/derived-property.ts';
 import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from '../../lib/utils/object.ts';
 import { camelCase, kebabCase, lowerFirst, pluralize, snakeCase, startCase, upperFirst } from '../../lib/utils/string-utils.ts';
+import type CoreGenerator from '../base-core/generator.ts';
 import { formatDocAsApiDescription } from '../java/support/doc.ts';
 
 import type { Enum } from './enums.ts';
@@ -84,15 +85,17 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
      */
     fakerTemplate?: string;
 
-    // Temporary fields for Faker
+    /** @deprecated use generateEntitySamples */
     uniqueValue?: any[];
 
+    /** @deprecated use generateEntitySamples */
     generateFakeDataFromPattern?: () => string | undefined;
     /** The pattern was not declared: it is the default one of an id the caller gives, which the clients validate. */
     fieldValidateRulesPatternDefault?: boolean;
     /** The pattern has a control character, which the `no-control-regex` rule of eslint refuses in a regular expression. */
     fieldValidationPatternControlCharacters?: boolean;
 
+    /** @deprecated use generateEntitySamples and formatEntitySample */
     generateFakeData?: (type?: 'csv' | 'cypress' | 'json-serializable' | 'ts', options?: FakeDataOptions) => any;
 
     transient?: boolean;
@@ -158,7 +161,10 @@ export type Field = Property &
       }
   );
 
-/** How a field generates a value that must not repeat. */
+/**
+ * How a field generates a value that must not repeat.
+ * @deprecated use generateEntitySamples
+ */
 export type FakeDataOptions = {
   /** The values already used, the generated one is added: `field.uniqueValue` by default. */
   uniqueValues?: unknown[];
@@ -424,8 +430,11 @@ type BaseApplicationAddedEntityProperties = {
   entityNamePluralHumanized: string;
 
   resetFakerSeed?(suffix?: string): void;
+  /** @deprecated use generateEntitySamples and formatEntitySample */
   generateFakeData?: (type?: 'csv' | 'cypress' | 'json-serializable' | 'ts') => any;
   faker?: FakerWithRandexp;
+  /** Where generateEntitySamples warns of the fields it cannot draw as they are declared. */
+  fakeDataLog?: CoreGenerator['log'];
 
   anyFieldIsBigDecimal?: boolean;
   /**

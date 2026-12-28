@@ -99,6 +99,8 @@ export type Field = ServerField &
     sbTestRejectedBlobSizes?: number[];
     /** The length of a text the server rejects, one over its max length, in the resource integration test: none over 65536 characters. */
     sbTestRejectedLength?: number;
+    /** The partial update of the resource integration test sends the field. */
+    sbTestPartialPatchIncluded?: boolean;
   };
 
 export interface Relationship extends ServerRelationship, SpringBootAddedPropertyProperties, SpringBootProperty, JavaRelationship {
