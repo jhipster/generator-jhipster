@@ -200,3 +200,7 @@ Note: The JHipster RFC process is inspired by [Rust RFCs](https://rust-lang.gith
 If you submitted a pull request that fixes a ticket with the "\$100" tag, then you are eligible for our bug bounty program! Go to our [bug bounties documentation](https://www.jhipster.tech/bug-bounties/) for more information, and claim your money.
 
 A bug bounty goes to the person who fixed the ticket, and a member of the core team confirms on the pull request that it is eligible before the expense is validated. Automated accounts are not eligible: a pull request opened by a bot, or by an agent acting on its own, never earns a bug bounty. Using an AI assistant as a tool is fine - the work is yours and you stand behind it in review.
+
+Bug bounties cannot be requested: only sponsors, project leads and the governing body create them. Please do not open a ticket, a pull request or a comment to propose a task in exchange for a bounty, or to ask whether one would be eligible. Such tickets are closed.
+
+Translations of the documentation of this repository, like `README.md` and this guide, are not accepted, with or without a bounty: it is kept in English only.
