@@ -46,7 +46,7 @@ describe(`generator - ${generator}`, () => {
   describe('source api', () => {
     describe('editJavaFile with springBeans', () => {
       before(async () => {
-        const javaFile = 'src/main/java/com/exampla/Test.java';
+        const javaFile = 'src/main/java/com/example/Test.java';
         const fileContent = `package com.example;
 public class Test {
     public Test() {}
@@ -74,7 +74,7 @@ public class Test {
 
     describe('addItemsToJavaEnumFile', () => {
       before(async () => {
-        const javaFile = 'src/main/java/com/exampla/Test.java';
+        const javaFile = 'src/main/java/com/example/Test.java';
         const fileContent = `package com.example;
 public enum Test {
     ;
@@ -103,7 +103,7 @@ public enum Test {
 
     describe('addItemsToJavaEnumFile with existing value to an inner enum', () => {
       before(async () => {
-        const javaFile = 'src/main/java/com/exampla/Test.java';
+        const javaFile = 'src/main/java/com/example/Test.java';
         const fileContent = `package com.example;
 public class Test {
     public static enum TestEnum {

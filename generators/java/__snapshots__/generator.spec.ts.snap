@@ -2,7 +2,7 @@
 
 exports[`generator - java source api addItemsToJavaEnumFile should match file content snapshot 1`] = `
 {
-  "src/main/java/com/exampla/Test.java": {
+  "src/main/java/com/example/Test.java": {
     "contents": "package com.example;
 public enum Test {
     VALUE,
@@ -17,7 +17,7 @@ public enum Test {
 
 exports[`generator - java source api addItemsToJavaEnumFile with existing value to an inner enum should match file content snapshot 1`] = `
 {
-  "src/main/java/com/exampla/Test.java": {
+  "src/main/java/com/example/Test.java": {
     "contents": "package com.example;
 public class Test {
     public static enum TestEnum {
@@ -35,7 +35,7 @@ public class Test {
 
 exports[`generator - java source api editJavaFile with springBeans should match file content snapshot 1`] = `
 {
-  "src/main/java/com/exampla/Test.java": {
+  "src/main/java/com/example/Test.java": {
     "contents": "package com.example;
 import com.example.BeanClass;
 public class Test {

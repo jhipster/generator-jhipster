@@ -58,7 +58,7 @@ describe('cli - program', () => {
     });
   });
 
-  describe('adding a option with default value', () => {
+  describe('adding an option with default value', () => {
     it('when executing should not set insight', async () => {
       const command = await createProgram().parseAsync(['jhipster', 'jhipster']);
       expect(command.opts().skipYoResolve).toBe(false);
