@@ -2111,8 +2111,8 @@ import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import locale, { addTranslationSourcePrefix, loaded, registerTranslations, setLocale, updateLocale } from 'app/shared/reducers/locale';
 
-vi.mock('../../../i18n/en/en.js', () => ({ default: { key: 'value', global: { title: 'Microfrontend' } } }));
-vi.mock('../../../i18n/fr/fr.js', () => ({ default: { key: 'other value' } }));
+vi.mock('../../../i18n/en/en.js', () => ({ default: { key: 'value', global: { title: 'Microfrontend', items: ['microfrontend'] } } }));
+vi.mock('../../../i18n/fr/fr.js', () => ({ default: { key: 'fr value' } }));
 
 const defaultLocale = 'en';
 const dispatch = vi.fn();
@@ -2164,13 +2164,31 @@ describe('Locale reducer tests', () => {
     await expect(registerTranslations('unknown-locale')).rejects.toBeDefined();
   });
 
+  it('should register the translations of the locale in use, if any', async () => {
+    // A locale is registered once: other instances of the modules, without the registrations of the other tests.
+    vi.resetModules();
+    const { TranslatorContext: translatorContext } = await import('app/shared/language/translator-context');
+    const { registerTranslations: registerLocaleInUse } = await import('app/shared/reducers/locale');
+    const register = vi.spyOn(translatorContext, 'registerTranslations');
+
+    await registerLocaleInUse();
+    expect(register).not.toHaveBeenCalled();
+
+    translatorContext.setLocale(defaultLocale);
+    await registerLocaleInUse();
+    expect(register).toHaveBeenCalledExactlyOnceWith(defaultLocale, expect.objectContaining({ key: 'value' }));
+  });
+
   describe('registerTranslations with translations registered by the host', () => {
     it('keeps the host translations and adds its own', async () => {
       TranslatorContext.setDefaultLocale(defaultLocale);
-      TranslatorContext.registerTranslations(defaultLocale, { global: { title: 'Gateway' } });
+      TranslatorContext.registerTranslations(defaultLocale, { global: { title: 'Gateway', items: ['gateway'] } });
       const getState = vi.fn(() => ({ locale: { loadedKeys: [] } }));
       await setLocale(defaultLocale)(dispatch, getState, extra);
-      expect(TranslatorContext.context.translations[defaultLocale]).toMatchObject({ key: 'value', global: { title: 'Gateway' } });
+      expect(TranslatorContext.context.translations[defaultLocale]).toMatchObject({
+        key: 'value',
+        global: { title: 'Gateway', items: ['gateway'] },
+      });
     });
   });
 
@@ -2202,17 +2220,17 @@ describe('Locale reducer tests', () => {
         expect(setLocale.fulfilled.match(result)).toBe(true);
       });
 
-      it('registers the translations of another locale', async () => {
+      it.each(['fr'])('registers the translations of the locale %s', async language => {
         const translations = { ...TranslatorContext.context.translations };
         onTestFinished(() => {
           TranslatorContext.context.translations = translations;
         });
         const getState = vi.fn(() => ({ locale: { loadedKeys: [defaultLocale] } }));
-        const result = await setLocale('fr')(dispatch, getState, extra);
-        expect(TranslatorContext.context.translations['fr']).toEqual({ key: 'other value' });
-        expect(dispatch).toHaveBeenCalledWith(loaded({ keys: ['fr'] }));
-        expect(dispatch).toHaveBeenCalledWith(updateLocale('fr'));
-        expect(result.payload).toBe('fr');
+        const result = await setLocale(language)(dispatch, getState, extra);
+        expect(TranslatorContext.context.translations[language]).toEqual({ key: \`\${language} value\` });
+        expect(dispatch).toHaveBeenCalledWith(loaded({ keys: [language] }));
+        expect(dispatch).toHaveBeenCalledWith(updateLocale(language));
+        expect(result.payload).toBe(language);
       });
     });
   });
@@ -3077,6 +3095,9 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/menus/admin.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/layout/menus/entities.spec.tsx": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/layout/menus/entities.tsx": {
@@ -4198,6 +4219,9 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/menus/admin.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/layout/menus/entities.spec.tsx": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/layout/menus/entities.tsx": {

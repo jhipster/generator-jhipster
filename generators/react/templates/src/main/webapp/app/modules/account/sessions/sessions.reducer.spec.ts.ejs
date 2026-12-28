@@ -1,0 +1,79 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { configureStore } from '@reduxjs/toolkit';
+import axios from 'axios';
+
+import sessions, { findAll, invalidateSession } from './sessions.reducer';
+
+describe('Sessions reducer tests', () => {
+  const listed = [{ series: 'series', ipAddress: '127.0.0.1' }];
+  const createStore = () => configureStore({ reducer: sessions });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('should return the initial state', () => {
+    expect(sessions(undefined, { type: '' })).toEqual({ loading: false, sessions: [], updateSuccess: false, updateFailure: false });
+  });
+
+  it('should list the sessions of the account', async () => {
+    const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: listed });
+    const store = createStore();
+
+    const request = store.dispatch(findAll());
+    expect(store.getState().loading).toBe(true);
+    await request;
+
+    expect(get).toHaveBeenCalledWith('/api/account/sessions');
+    expect(store.getState()).toMatchObject({ loading: false, sessions: listed });
+  });
+
+  it('should have no sessions when they fail to load', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(new Error('failed'));
+    const store = createStore();
+
+    await store.dispatch(findAll());
+
+    expect(store.getState()).toMatchObject({ loading: false, sessions: [] });
+  });
+
+  it('should invalidate a session', async () => {
+    const remove = vi.spyOn(axios, 'delete').mockResolvedValue({});
+    const store = createStore();
+
+    const request = store.dispatch(invalidateSession('series'));
+    expect(store.getState().loading).toBe(true);
+    await request;
+
+    expect(remove).toHaveBeenCalledWith('/api/account/sessions/series');
+    expect(store.getState()).toMatchObject({ loading: false, updateSuccess: true, updateFailure: false });
+  });
+
+  it('should tell a session that was not invalidated', async () => {
+    vi.spyOn(axios, 'delete').mockRejectedValue(new Error('failed'));
+    const store = createStore();
+
+    await store.dispatch(invalidateSession('series'));
+
+    expect(store.getState()).toMatchObject({ loading: false, updateSuccess: false, updateFailure: true });
+  });
+});

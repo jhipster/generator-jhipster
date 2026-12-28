@@ -283,6 +283,16 @@ export const files = asWriteFilesSection({
       templates: ['config/store.spec.ts'],
     },
     {
+      condition: generator => generator.microfrontend,
+      ...clientApplicationTemplatesBlock(),
+      templates: ['shared/layout/menus/entities.spec.tsx'],
+    },
+    {
+      condition: generator => generator.authenticationTypeSession && generator.generateUserManagement,
+      ...clientApplicationTemplatesBlock(),
+      templates: ['modules/account/sessions/sessions.reducer.spec.ts'],
+    },
+    {
       ...clientApplicationTemplatesBlock(),
       templates: [
         'config/axios-interceptor.spec.ts',
