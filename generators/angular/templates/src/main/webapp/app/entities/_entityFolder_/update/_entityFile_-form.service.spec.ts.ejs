@@ -22,6 +22,9 @@
 <%_ const emptyValueFields = fields.filter(field => field.angularFormKeepsEmptyValue); _%>
 <%_ const optionalBooleanFields = fields.filter(field => field.clientFormOptionalBoolean && !field.transient); _%>
 <%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.fieldTsDefaultValue); _%>
+<%_ // The fields with a value in a new entity, which an edited one may not have.
+    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.fieldTsDefaultValue !== undefined);
+_%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
 <%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one. Not a read only
     // one: the form does not validate it.
@@ -97,6 +100,30 @@ describe('<%- entityAngularName %> Form Service', () => {
   <%_ } _%>
       });
 <%_ } _%>
+<%_ if (defaultedFields.length > 0) { _%>
+
+      it('should leave empty what an edited entity does not have, whatever the default of a new one', () => {
+        const model = service.create<%- entityAngularName %>FormModel({
+          ...sampleWithRequiredData,
+  <%_ for (const field of defaultedFields) { _%>
+          <%- field.fieldName %>: null,
+  <%_ } _%>
+        });
+
+  <%_ for (const field of defaultedFields) { _%>
+    <%_ if (field.fieldTypeBoolean) { _%>
+        expect(model.<%- field.fieldName %>).toBe(<%- field.clientFormOptionalBoolean ? 'null' : 'false' %>);
+    <%_ } else if (field.collection) { _%>
+        expect(model.<%- field.fieldName %>).toEqual([]);
+    <%_ } else if (field.fieldTypeNumeric || field.fieldTypeLocalDate) { _%>
+        expect(model.<%- field.fieldName %>).toBeNull();
+    <%_ } else { _%>
+        expect(model.<%- field.fieldName %>).toBe('');
+        expect(service.get<%- entityAngularName %>(model).<%- field.fieldName %>).toBeNull();
+    <%_ } _%>
+  <%_ } _%>
+      });
+<%_ } _%>
     });
 
     describe('create<%- entityAngularName %>Form', () => {
@@ -127,7 +154,11 @@ describe('<%- entityAngularName %> Form Service', () => {
           service.create<%- entityAngularName %>Form(signal(service.create<%- entityAngularName %>FormModel(entity))<%- editableId ? ', signal(true)' : '' %>),
         );
 
-        expect(form().errorSummary().map(error => error.kind)).toEqual([]);
+        expect(
+          form()
+            .errorSummary()
+            .map(error => error.kind),
+        ).toEqual([]);
         expect(form().valid()).toBe(true);
       });
 <%_ } _%>

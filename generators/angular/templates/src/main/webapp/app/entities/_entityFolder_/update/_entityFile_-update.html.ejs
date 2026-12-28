@@ -25,9 +25,14 @@
                 <<%- jhiPrefixDashed %>-alert-error [formFields]="serverErrorFields" />
 <%_ for (const field of fields.filter(field => !field.hidden && !(builtInUserManagement && field.readonly))) { _%>
   <%_ const { fieldName, fieldNameHumanized, fieldType, fieldTypeBlobContent, contentTypeFieldName } = field; _%>
+  <%_ // A field the form does not let change is never invalid.
+      const showsValidation = field.clientFormValidate && !field.clientFormReadOnly && !(field.id && field.autoGenerate);
+      // A boolean of a checkbox always has a value.
+      const shownWithValue = field.autoGenerate && (!field.fieldTypeBoolean || field.clientFormOptionalBoolean);
+  _%>
 
-            <% if (field.autoGenerate) { %>@if (editForm.<%- field.fieldName %>().value() !== <%- field.fieldTypeNumeric || field.fieldTypeBoolean ? 'null' : "''" %>) {<% } %>
-                <% if (field.fieldTypeBinary && !field.blobContentTypeText || field.clientFormValidate) { %>@let <%- fieldName %>Ref = editForm.<%- fieldName %>();<% } %>
+            <% if (shownWithValue) { %>@if (editForm.<%- field.fieldName %>().value() !== <%- field.fieldTypeNumeric || field.fieldTypeBoolean ? 'null' : "''" %>) {<% } %>
+                <% if (field.fieldTypeBinary && !field.blobContentTypeText || showsValidation) { %>@let <%- fieldName %>Ref = editForm.<%- fieldName %>();<% } %>
   <%_ const documentationTooltip = enableTranslation ? ` [ngbTooltip]="'${i18nKeyPrefix}.help.${fieldName}' | translate"` : ` ngbTooltip="${field.documentation}"`; _%>
   <%_ const labelTooltip = field.documentation ? documentationTooltip : ''; _%>
                 <div class="mb-3<%- field.fieldTypeBoolean && !field.clientFormOptionalBoolean ? ' form-check' : '' %>">
@@ -39,8 +44,11 @@
                             <input type="radio" class="form-check-input" name="<%- fieldName %>" id="field_<%- fieldName %>_<%- option %>" data-cy="<%- fieldName %>-<%- option %>"<%- field.clientFormReadOnly ? ` ${field.clientFormReadOnly}` : '' %>
                                    [checked]="editForm.<%- fieldName %>().value() === <%- option %>"
                                    [class.is-invalid]="(editForm.<%- fieldName %>().touched() || editForm.<%- fieldName %>().dirty()) && editForm.<%- fieldName %>().invalid()"
+      <%_ if (!field.clientFormReadOnly) { _%>
                                    (change)="editForm.<%- fieldName %>().value.set(<%- option %>); editForm.<%- fieldName %>().markAsDirty()"
-                                   (blur)="editForm.<%- fieldName %>().markAsTouched()"/>
+                                   (blur)="editForm.<%- fieldName %>().markAsTouched()"
+      <%_ } _%>
+                            />
                             <label class="form-check-label" for="field_<%- fieldName %>_<%- option %>">__jhiTranslateTag__('entity.boolean.<%- option %>')</label>
                         </div>
     <%_ } _%>
@@ -127,7 +135,7 @@
   <%_ if (field.angularShowsServerError) { _%>
                 <<%- jhiPrefixDashed %>-server-error [field]="editForm.<%- fieldName %>" />
   <%_ } _%>
-  <%_ if (field.clientFormValidate) { _%>
+  <%_ if (showsValidation) { _%>
                 @if (<%- fieldName %>Ref.invalid() && (<%- fieldName %>Ref.dirty() || <%- fieldName %>Ref.touched())) {
                     <div>
     <%_ if (field.fieldValidationRequired || field.clientFormRequired) { _%>
@@ -145,7 +153,7 @@
                         <small class="form-text text-danger">__jhiTranslateValidationTag__('entity.validation.maxlength', { "max": <%- field.fieldValidateRulesMaxlength %> })</small>
                     }
     <%_ } _%>
-    <%_ if (field.fieldTypeBinary && !field.blobContentTypeText && field.fieldValidationMinBytes) { _%>
+    <%_ if (field.fieldTypeBinary && !field.blobContentTypeText && field.fieldValidationMinBytes && field.fieldValidateRulesMinbytes > 1) { _%>
                     @if (<%- fieldName %>Ref.getError('minBytes')) {
                         <small class="form-text text-danger">__jhiTranslateValidationTag__('entity.validation.minbytes', { "min": <%- field.fieldValidateRulesMinbytes %> })</small>
                     }
@@ -191,7 +199,7 @@
                 }
   <%_ } _%>
                 </div>
-            <%- field.autoGenerate ? '}' : '' %>
+            <%- shownWithValue ? '}' : '' %>
 <%_ } _%>
 <%_ for (const relationship of relationships.filter(rel => rel.otherEntity.primaryKey)) { _%>
   <%_ const { otherEntity, relationshipName, propertyName, otherEntityField, relationshipRequired, otherEntityName, relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural } = relationship; _%>

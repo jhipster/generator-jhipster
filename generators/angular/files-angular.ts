@@ -383,6 +383,7 @@ export const files = asWriteFilesSection({
         'core/auth/account.service.ts',
         'core/auth/account.service.spec.ts',
         'core/auth/user-route-access.service.ts',
+        'core/auth/user-route-access.service.spec.ts',
       ],
     },
     {

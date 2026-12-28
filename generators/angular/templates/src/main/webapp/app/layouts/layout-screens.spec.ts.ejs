@@ -16,23 +16,30 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { <%- authenticationTypeOauth2 ? '' : 'HttpTestingController, ' %>provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
+<%_ if (microfrontend) { _%>
+import { loadRemoteModule } from '@angular-architects/native-federation';
+<%_ } _%>
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { fas } from '@fortawesome/free-solid-svg-icons';
 <%_ if (enableTranslation) { _%>
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 <%_ } _%>
+import { environment } from 'environments/environment';
 import { of, throwError } from 'rxjs';
 
 import { Account } from 'app/core/auth/account.model';
 import { AccountService } from 'app/core/auth/account.service';
 <%_ if (enableTranslation) { _%>
 import { StateStorageService } from 'app/core/auth/state-storage.service';
+<%_ } _%>
+<%_ if (microfrontend) { _%>
+import { loadEntityRoutes } from 'app/core/microfrontend';
 <%_ } _%>
 import { AlertModel, AlertService } from 'app/core/util/alert.service';
 import Home from 'app/home/home';
@@ -46,10 +53,16 @@ import { AlertError } from 'app/shared/alert/alert-error';
 import FindLanguageFromKeyPipe from 'app/shared/language/find-language-from-key.pipe';
 <%_ } _%>
 
+import Main from './main/main';
 import Navbar from './navbar/navbar';
 import PageRibbon from './profiles/page-ribbon';
+import { ProfileInfo } from './profiles/profile-info.model';
 import { ProfileService } from './profiles/profile.service';
 
+<%_ if (microfrontend) { _%>
+vi.mock('@angular-architects/native-federation', () => ({ loadRemoteModule: vi.fn() }));
+
+<%_ } _%>
 const account: Account = {
   activated: true,
   authorities: ['ROLE_ADMIN'],
@@ -63,24 +76,33 @@ const account: Account = {
 
 const clickAll = async (fixture: ComponentFixture<unknown>, selector: string): Promise<void> => {
   const elements: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll(selector);
-  for (const element of elements) {
-    element.click();
-    await fixture.whenStable();
-  }
+  elements.forEach(element => element.click());
+  await fixture.whenStable();
 };
 
 describe('Layout screens', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [<%- enableTranslation ? 'provideTranslateService(), ' : '' %>provideHttpClientTesting(), provideRouter([{ path: '**', children: [] }])],
+      providers: [<%- enableTranslation ? 'provideTranslateService(), ' : '' %><%- enableI18nRTL ? 'FindLanguageFromKeyPipe, ' : '' %>provideHttpClientTesting(), provideRouter([{ path: '**', children: [] }])],
     });
     TestBed.inject(FaIconLibrary).addIconPacks(fas);
+<%_ if (microfrontend) { _%>
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.mocked(loadRemoteModule).mockRejectedValue(new Error('not reachable'));
+<%_ } _%>
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe('navbar', () => {
-    const render = async (identity: Account | null): Promise<ComponentFixture<Navbar>> => {
+    const render = async (
+      identity: Account | null,
+      profileInfo: ProfileInfo = { inProduction: false, openAPIEnabled: true },
+    ): Promise<ComponentFixture<Navbar>> => {
       TestBed.inject(AccountService).authenticate(identity);
-      vi.spyOn(TestBed.inject(ProfileService), 'getProfileInfo').mockReturnValue(of({ inProduction: false, openAPIEnabled: true }));
+      vi.spyOn(TestBed.inject(ProfileService), 'getProfileInfo').mockReturnValue(of(profileInfo));
       vi.spyOn(TestBed.inject(LoginService), 'logout').mockImplementation(() => undefined);
       const fixture = TestBed.createComponent(Navbar);
       await fixture.whenStable();
@@ -89,10 +111,69 @@ describe('Layout screens', () => {
 
     it('should show the menus of an administrator and accept their links', async () => {
       const fixture = await render(account);
+<%_ if (!applicationTypeMicroservice) { _%>
+      expect(fixture.nativeElement.querySelector('[routerLink="/admin/docs"]')).not.toBeNull();
+<%_ } _%>
+<%_ if (locals.devDatabaseTypeH2Any || locals.databaseTypeCouchbase) { _%>
+      expect(fixture.nativeElement.querySelector('fa-icon[icon="database"]')).not.toBeNull();
+<%_ } _%>
 
       await clickAll(fixture, 'a, button');
 
       expect(TestBed.inject(LoginService).logout).toHaveBeenCalled();
+    });
+
+    it('should show no documentation nor database console without them', async () => {
+      const fixture = await render(account, {});
+
+      expect(fixture.nativeElement.querySelector('[data-cy="accountMenu"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('[routerLink="/admin/docs"]')).toBeNull();
+<%_ if (locals.devDatabaseTypeH2Any || locals.databaseTypeCouchbase) { _%>
+      expect(fixture.nativeElement.querySelector('fa-icon[icon="database"]')).toBeNull();
+<%_ } _%>
+    });
+
+<%_ if (microfrontend) { _%>
+    it('should show the entities of the microfrontends', async () => {
+      vi.mocked(loadRemoteModule).mockResolvedValue({ default: [{ name: 'Foo', route: '/foo'<%- enableTranslation ? ', translationKey: \'foo\'' : '' %> }] });
+      const fixture = await render(account);
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelectorAll('[href="/foo"]')).toHaveLength(<%- microfrontends.length %>);
+      });
+
+      fixture.componentInstance.isNavbarCollapsed.set(false);
+      await clickAll(fixture, '[href="/foo"]');
+
+      expect(fixture.componentInstance.isNavbarCollapsed()).toBe(true);
+    });
+
+    it('should show no entity of a microfrontend that does not load', async () => {
+      const fixture = await render(account);
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(fixture.nativeElement.querySelector('[data-cy="entity"]').textContent).toContain('Failed to load');
+      });
+
+      expect(fixture.nativeElement.querySelector('[href="/foo"]')).toBeNull();
+    });
+
+    it('should load the routes of the entities of a microfrontend', async () => {
+      vi.mocked(loadRemoteModule).mockResolvedValue({ default: 'routes' });
+
+      expect(await loadEntityRoutes('remote')).toBe('routes');
+      expect(loadRemoteModule).toHaveBeenLastCalledWith('remote', './entity-routes');
+    });
+
+<%_ } _%>
+    it.each([
+      ['1.0.0', 'v1.0.0'],
+      ['v1.0.0', 'v1.0.0'],
+      ['', ''],
+    ])('should show the version %s as %s', (version, shown) => {
+      vi.spyOn(environment, 'VERSION', 'get').mockReturnValue(version);
+
+      expect(TestBed.createComponent(Navbar).componentInstance.version).toBe(shown);
     });
 
 <%_ if (enableTranslation) { _%>
@@ -139,9 +220,20 @@ describe('Layout screens', () => {
     it('should show the login to an anonymous user', async () => {
       const fixture = await render(null);
 
-      await clickAll(fixture, '#login');
+      await clickAll(fixture, '[data-cy="accountMenu"] a, [data-cy="accountMenu"] button');
 
-      expect(fixture.nativeElement.querySelector('#login')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-cy="login"]')).not.toBeNull();
+    });
+  });
+
+  describe('main', () => {
+    it('should show the footer', async () => {
+      vi.spyOn(TestBed.inject(AccountService), 'identity').mockReturnValue(of(null));
+      vi.spyOn(TestBed.inject(ProfileService), 'getProfileInfo').mockReturnValue(of({}));
+      const fixture = TestBed.createComponent(Main);
+      await fixture.whenStable();
+
+      expect(fixture.nativeElement.querySelector('<%- jhiPrefixDashed %>-footer .footer')).not.toBeNull();
     });
   });
 
@@ -181,6 +273,31 @@ describe('Layout screens', () => {
       expect(authenticated).toHaveBeenCalled();
     });
 
+  <%_ if (authenticationTypeSession) { _%>
+    it('should sign out although the server refuses the account asked for a new token', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      const accountService = TestBed.inject(AccountService);
+      accountService.authenticate(account);
+
+      TestBed.inject(LoginService).logout();
+      httpMock.expectOne({ method: 'POST' }).flush({});
+      httpMock.expectOne({ method: 'GET' }).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+      expect(accountService.isAuthenticated()).toBe(false);
+    });
+
+    it('should sign out in the client alone', () => {
+      const accountService = TestBed.inject(AccountService);
+      accountService.authenticate(account);
+
+      TestBed.inject(LoginService).logoutInClient();
+
+      expect(TestBed.inject(LoginService).logoutUrl()).toMatch(/api\/logout$/);
+      expect(accountService.isAuthenticated()).toBe(false);
+      TestBed.inject(HttpTestingController).expectNone({ method: 'POST' });
+    });
+
+  <%_ } _%>
     it('should show the form and the failure', async () => {
       vi.spyOn(TestBed.inject(AccountService), 'identity').mockReturnValue(of(null));
       vi.spyOn(TestBed.inject(LoginService), 'login').mockReturnValue(throwError(() => new Error('failed')));
@@ -192,6 +309,17 @@ describe('Layout screens', () => {
       await fixture.whenStable();
 
       expect(fixture.nativeElement.querySelector('.alert-danger')).not.toBeNull();
+    });
+
+    it('should tell the expired session and the fields left empty', async () => {
+      vi.spyOn(TestBed.inject(AccountService), 'identity').mockReturnValue(of(null));
+      const fixture = TestBed.createComponent(Login);
+      fixture.componentInstance.sessionExpired.set(true);
+      fixture.componentInstance.loginForm().markAsTouched();
+      await fixture.whenStable();
+
+      expect(fixture.nativeElement.querySelector('[data-cy="sessionExpired"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelectorAll('small.text-danger')).toHaveLength(2);
     });
   });
 

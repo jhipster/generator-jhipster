@@ -55,6 +55,21 @@ class ItemsForm {
   compareItem = (o1: Item, o2: Item): boolean => o1.id === o2.id;
 }
 
+@Component({
+  imports: [FormField, SelectOptionsDirective],
+  template: `
+    <select [formField]="valueForm.value" [<%- jhiPrefix %>SelectOptions]="values">
+      @for (value of values; track $index) {
+        <option [value]="$index">{{ value }}</option>
+      }
+    </select>
+  `,
+})
+class ValuesForm {
+  readonly values = ['first', 'second'];
+  readonly valueForm = form(signal({ value: 'second' }));
+}
+
 describe('SelectOptionsDirective', () => {
   let fixture: ComponentFixture<ItemsForm>;
   let one: HTMLSelectElement;
@@ -70,6 +85,13 @@ describe('SelectOptionsDirective', () => {
   it('should select the options of the value, compared by compareWith', () => {
     expect(one.value).toBe('1');
     expect(Array.from(many.selectedOptions).map(option => option.value)).toEqual(['0']);
+  });
+
+  it('should select the option equal to the value without a compareWith', async () => {
+    const values = TestBed.createComponent(ValuesForm);
+    await values.whenStable();
+
+    expect(values.nativeElement.querySelector('select').value).toBe('1');
   });
 
   it('should set the value to the selected options', () => {

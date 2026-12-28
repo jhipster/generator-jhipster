@@ -81,15 +81,15 @@ import {
 <%_ if (builtInUserManagement) { _%>
 import { AccountService } from 'app/core/auth';
 <%_ } _%>
-<%_ if (anyFieldIsBlobDerived || paginationInfiniteScroll) { _%>
-import { <%- [anyFieldIsBlobDerived ? 'DataUtils' : undefined, paginationInfiniteScroll ? 'ParseLinks' : undefined].filter(Boolean).join(', ') %> } from 'app/core/util';
+<%_ if (anyFieldHasFileBasedContentType || paginationInfiniteScroll) { _%>
+import { <%- [anyFieldHasFileBasedContentType ? 'DataUtils' : undefined, paginationInfiniteScroll ? 'ParseLinks' : undefined].filter(Boolean).join(', ') %> } from 'app/core/util';
 <%_ } _%>
 import { Alert, AlertError } from 'app/shared/alert';
 import { DurationPipe, FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 <%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
 import { Filter, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 <%_ } _%>
-<%_ if (anyFieldIsBlobDerived) { _%>
+<%_ if (anyFieldHasFileBasedContentType) { _%>
 import { type BlobType } from 'app/shared/jhipster/data-utils';
 <%_ } _%>
 <%_ if (paginationPagination) { _%>
@@ -203,7 +203,7 @@ export class <%- componentName %> {
 <%_ if (paginationInfiniteScroll) { _%>
   private readonly parseLinks = inject(ParseLinks);
 <%_ } _%>
-<%_ if (anyFieldIsBlobDerived) { _%>
+<%_ if (anyFieldHasFileBasedContentType) { _%>
   private readonly dataUtils = inject(DataUtils);
 <%_ } _%>
 <%_ if (!readOnly) { _%>
@@ -284,7 +284,7 @@ export class <%- componentName %> {
     }
 <%_ } _%>
 
-<%_ if (anyFieldIsBlobDerived) { _%>
+<%_ if (anyFieldHasFileBasedContentType) { _%>
     byteSize(base64String: string): string {
       return this.dataUtils.byteSize(base64String);
     }
@@ -429,7 +429,7 @@ export class <%- componentName %> {
       this.<%- entityInstance %>Service.<%- entityInstancePlural %>Params.set(queryObject);
     }
 
-    private handleNavigation(<%- paginationPagination ? 'page: number, ' : '' %>sortState: SortState<%- jpaMetamodelFiltering && paginationPagination ? ', filterOptions?: IFilterOption[]' : '' %><%- searchEngineAny ? ', currentSearch?: string' : '' %>): void {
+    private handleNavigation(<%- paginationPagination ? 'page: number, ' : '' %>sortState: SortState<%- jpaMetamodelFiltering && paginationPagination ? ', filterOptions: IFilterOption[]' : '' %><%- searchEngineAny ? ', currentSearch?: string' : '' %>): void {
 <%_ if (paginationInfiniteScroll) { _%>
       this.links.set({});
 
@@ -446,10 +446,8 @@ export class <%- componentName %> {
       };
 
 <%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
-      if (filterOptions) {
-        for (const filterOption of filterOptions) {
-          queryParamsObj[filterOption.nameAsQueryParam()] = filterOption.values;
-        }
+      for (const filterOption of filterOptions) {
+        queryParamsObj[filterOption.nameAsQueryParam()] = filterOption.values;
       }
 <%_ } _%>
 

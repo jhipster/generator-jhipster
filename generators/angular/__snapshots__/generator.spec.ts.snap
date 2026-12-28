@@ -1712,6 +1712,15 @@ describe("UserManagement Form Service", () => {
         expect(model.lastModifiedDate).toBe("");
         expect(model.authorities).toEqual([]);
       });
+
+      it("should leave empty what an edited entity does not have, whatever the default of a new one", () => {
+        const model = service.createUserManagementFormModel({
+          ...sampleWithRequiredData,
+          activated: null,
+        });
+
+        expect(model.activated).toBe(false);
+      });
     });
 
     describe("createUserManagementForm", () => {
@@ -2123,8 +2132,6 @@ export class UserManagementFormService {
           }
         </div>
 
-        @if (editForm.activated().value() !== null) {
-
         <div class="mb-3 form-check">
           <input
             type="checkbox"
@@ -2138,7 +2145,6 @@ export class UserManagementFormService {
           >
           <jhi-server-error [field]="editForm.activated" />
         </div>
-        }
 
         <div class="mb-3">
           <label class="form-label" for="field_authority">Profiles</label>
@@ -2602,6 +2608,7 @@ import {
 } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { submit } from "@angular/forms/signals";
+import { By } from "@angular/platform-browser";
 import {
   ActivatedRoute,
   convertToParamMap,
@@ -2618,8 +2625,10 @@ import { AccountService } from "app/core/auth/account.service";
 
 import { UserManagementDeleteDialog } from "./delete/user-management-delete-dialog";
 import { UserManagementDetail } from "./detail/user-management-detail";
+import userManagementRoute from "./user-management.routes";
 import { sampleWithFullData } from "./user-management.test-samples";
 import { UserManagement } from "./list/user-management";
+import { UserManagementFormService } from "./update/user-management-form.service";
 import { UserManagementUpdate } from "./update/user-management-update";
 
 const related = { name: "cg6ngwrsyME8" };
@@ -2627,7 +2636,7 @@ const sample: any = {
   ...sampleWithFullData,
   login: "Ozella.Kertzmann",
   activated: true,
-  authorities: [related.name],
+  authorities: [related.name, related.name],
 };
 const sampleWithoutData = { login: "Anya.Schiller33" };
 
@@ -2703,6 +2712,21 @@ describe("UserManagement screens", () => {
     vi.restoreAllMocks();
   });
 
+  it("should route to the screens", async () => {
+    const screens = await Promise.all(
+      userManagementRoute.map(
+        (route) => route.loadComponent!() as Promise<unknown>,
+      ),
+    );
+
+    expect(screens).toEqual([
+      UserManagement,
+      UserManagementDetail,
+      UserManagementUpdate,
+      UserManagementUpdate,
+    ]);
+  });
+
   describe("list", () => {
     const render = async (
       entities: unknown[],
@@ -2725,6 +2749,30 @@ describe("UserManagement screens", () => {
       const fixture = await render([]);
 
       expect(fixture.nativeElement.querySelector("#no-result")).not.toBeNull();
+    });
+
+    it("should navigate to the sort chosen", async () => {
+      const fixture = await render([sample]);
+      const navigate = vi.spyOn(
+        fixture.componentInstance,
+        "navigateToWithComponentValues",
+      );
+
+      fixture.debugElement
+        .query(By.css("thead tr"))
+        .triggerEventHandler("sortStateChange", {
+          predicate: "other",
+          order: "desc",
+        });
+
+      expect(fixture.componentInstance.sortState()).toEqual({
+        predicate: "other",
+        order: "desc",
+      });
+      expect(navigate).toHaveBeenCalledWith({
+        predicate: "other",
+        order: "desc",
+      });
     });
 
     it("should use the default sort without a sort in the location", async () => {
@@ -2911,15 +2959,28 @@ describe("UserManagement screens", () => {
       editForm().reset();
       await showErrors(["other"]);
 
-      const errorKinds = fields
-        .map((field) => field().errors())
-        .flatMap((errors) => [...new Set(errors.map((error) => error.kind))]);
-      const messages = fixture.nativeElement.querySelectorAll(
-        "small.text-danger:not([hidden])",
+      const messages = (): NodeListOf<HTMLElement> =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+          "small.text-danger:not([hidden])",
+        );
+      const shownErrors = (): string[] =>
+        fields
+          .map((field) => field().errors())
+          .flatMap((errors) => [...new Set(errors.map((error) => error.kind))])
+          // No message tells an error of the date picker itself.
+          .filter((kind) => !["other", "ngbDate"].includes(kind));
+      expect(messages()).toHaveLength(shownErrors().length);
+
+      // The values of an entity leave no field without what it requires.
+      fixture.componentInstance.userManagementModel.set(
+        TestBed.inject(UserManagementFormService).createUserManagementFormModel(
+          sample,
+        ),
       );
-      expect(messages).toHaveLength(
-        errorKinds.filter((kind) => kind !== "other").length,
-      );
+      await showErrors(["other"]);
+
+      expect(shownErrors()).not.toContain("required");
+      expect(messages()).toHaveLength(shownErrors().length);
     });
 
     it("should save the form", async () => {
@@ -3628,6 +3689,9 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/user-route-access.service.ts": {
@@ -4927,6 +4991,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/user-route-access.service.ts": {
@@ -6281,6 +6348,9 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "clientRoot/src/app/core/auth/state-storage.service.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/core/auth/user-route-access.service.spec.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/core/auth/user-route-access.service.ts": {
     "stateCleared": "modified",
   },
@@ -7560,6 +7630,9 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {
@@ -9031,6 +9104,9 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "src/main/webapp/app/core/auth/state-storage.service.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/auth/user-route-access.service.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {
     "stateCleared": "modified",
   },
@@ -10452,6 +10528,9 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "src/main/webapp/app/core/auth/state-storage.service.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/auth/user-route-access.service.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {
     "stateCleared": "modified",
   },
@@ -11627,6 +11706,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {

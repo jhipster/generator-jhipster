@@ -62,6 +62,8 @@ describe('Directive: SortByDirective', () => {
   let tableHead: DebugElement;
 
   beforeEach(() => {
+    // Compiled from its metadata, the query of the icon included.
+    TestBed.overrideDirective(SortByDirective, {});
     fixture = TestBed.createComponent(TestSortByDirective);
     component = fixture.componentInstance;
     tableHead = fixture.debugElement.query(By.directive(SortByDirective));

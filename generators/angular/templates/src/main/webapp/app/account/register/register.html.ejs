@@ -64,11 +64,6 @@
             >__jhiTranslateTag__('register.messages.validate.login.required')</small>
           }
 
-          @if (loginRef.getError('minLength')) {
-            <small class="form-text text-danger"
-            >__jhiTranslateTag__('register.messages.validate.login.minlength')</small>
-          }
-
           @if (loginRef.getError('maxLength')) {
             <small class="form-text text-danger"
             >__jhiTranslateTag__('register.messages.validate.login.maxlength')</small>

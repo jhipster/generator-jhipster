@@ -49,6 +49,20 @@ describe('<%- entityAngularName %> Service', () => {
         httpMock = TestBed.inject(HttpTestingController);
     });
 
+<%_ if (searchEngineAny) { _%>
+    it('should query the search only with a term', () => {
+        const listService = TestBed.inject(<%- entityAngularNamePlural %>Service);
+
+        listService.<%- entityInstancePlural %>Params.set({ query: 'term' });
+        TestBed.tick();
+        expect(httpMock.expectOne({ method: 'GET' }).request.url).toMatch(/\/_search$/);
+
+        listService.<%- entityInstancePlural %>Params.set({ query: '' });
+        TestBed.tick();
+        expect(httpMock.expectOne({ method: 'GET' }).request.url).not.toMatch(/\/_search$/);
+    });
+
+<%_ } _%>
     describe('Service methods', () => {
         it('should find an element', () => {
             const returnedFromService = { ...requireRestSample };

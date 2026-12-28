@@ -40,6 +40,9 @@ import {
   of,
 } from 'rxjs';
 
+<%_ if (anyFieldHasFileBasedContentType) { _%>
+import { DataUtils } from 'app/core/util';
+<%_ } _%>
 <%_ if (!readOnly) { _%>
 import { sampleWithRequiredData } from '../<%- entityFileName %>.test-samples';
 <%_ } _%>
@@ -273,7 +276,62 @@ describe('<%- entityAngularName %> Management Component', () => {
     expect(comp.<%- entityInstancePlural %>()[1]).toEqual(expect.objectContaining(<%- testEntityPrimaryKey2 %>));
   });
 <%_ } _%>
+<%_ if (paginationInfiniteScroll) { _%>
+
+  it('should tell no other page than the ones of the server', async () => {
+    // GIVEN the last page
+    TestBed.tick();
+    const link = '<http://localhost/api/foo?page=0&size=20>; rel="prev"';
+    httpMock.expectOne({ method: 'GET' }).flush([<%- testEntityPrimaryKey %>], { headers: { link } });
+    await vi.runAllTimersAsync();
+
+    // WHEN
+    comp.load();
+
+    // THEN
+    expect(comp.hasMorePage()).toBe(false);
+    expect(service.<%- entityInstancePlural %>Params()).not.toHaveProperty('page');
+    expect(service.<%- entityInstancePlural %>Params()).not.toHaveProperty('sort');
+
+    // GIVEN a response without links
+    TestBed.tick();
+    httpMock.expectOne({ method: 'GET' }).flush([<%- testEntityPrimaryKey %>]);
+    await vi.runAllTimersAsync();
+
+    // THEN
+    expect(comp.links()).toEqual({});
+  });
+<%_ } _%>
+<%_ if (anyFieldHasFileBasedContentType) { _%>
+
+  it('should forward the files to DataUtils', () => {
+    const dataUtils = TestBed.inject(DataUtils);
+    vi.spyOn(dataUtils, 'openFile').mockImplementation(() => undefined);
+
+    comp.openFile('aGlwc3Rlcg==', 'image/png', 'image');
+
+    expect(dataUtils.openFile).toHaveBeenCalledWith('aGlwc3Rlcg==', 'image/png', 'image');
+    expect(comp.byteSize('aGlwc3Rlcg==')).toBe(dataUtils.byteSize('aGlwc3Rlcg=='));
+  });
+<%_ } _%>
 <%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
+
+  it('should show the first page of a filter changed', () => {
+    // GIVEN
+    TestBed.tick();
+    httpMock.expectOne({ method: 'GET' });
+    comp.page.set(3);
+
+    // WHEN
+    comp.filters.addFilter('otherId.in', '1');
+    TestBed.tick();
+
+    // THEN
+    expect(routerNavigateSpy).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ queryParams: expect.objectContaining({ page: 1, 'filter[otherId.in]': ['1'] }) }),
+    );
+  });
 
   it('should calculate the filter attribute', () => {
     // WHEN
