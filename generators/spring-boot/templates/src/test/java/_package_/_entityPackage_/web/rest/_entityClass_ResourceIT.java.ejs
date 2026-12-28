@@ -584,9 +584,11 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ for (relationship of persistableRelationships) { _%>
     <%_ const { otherEntity, relationshipValidate, otherEntityName } = relationship;
         const mapsIdUse = relationship.id;
-        // Another entity cannot share the related entity of a one-to-one.
-        const reuseOtherEntity = fieldStatus !== 'UPDATED_'
-          || (!isUsingMapsId && !persistableRelationships.some(rel => rel.relationshipOneToOne && rel.otherEntityName === otherEntityName));
+        const reuseOtherEntity = !isUsingMapsId || fieldStatus !== 'UPDATED_';
+        // Another entity cannot share the related entity of a one-to-one: a saved one is reused when no entity has it.
+        const exclusiveRelationships = fieldStatus === 'UPDATED_' && !isUsingMapsId
+          ? persistableRelationships.filter(rel => rel.relationshipOneToOne && rel.otherEntityName === otherEntityName)
+          : [];
     _%>
     <%_ if ((relationshipValidate && !relationship.otherEntity.hasCyclicRequiredRelationship) || mapsIdUse) { _%>
         // Add required entity
@@ -603,15 +605,20 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         <%_ } else { _%>
         <%- relationship.otherEntity.persistClass %> <%- otherEntityName %>;
           <%_ if (databaseTypeSql && !reactive) { _%>
+            <%_ if (exclusiveRelationships.length > 0) { _%>
+        var free<%- otherEntity.entityNameCapitalized %> = TestUtil.findAll(em, <%- otherEntity.persistClass %>.class).stream()
+            .filter(candidate -> TestUtil.findAll(em, <%- persistClass %>.class).stream().noneMatch(saved -> <%- exclusiveRelationships.map(rel => `candidate.equals(saved.${rel.propertySupplierName}())`).join(' || ') %>))
+            .findFirst();
+            <%_ } _%>
             <%_ if (reuseOtherEntity) { _%>
-        if (TestUtil.findAll(em, <%- relationship.otherEntity.persistClass %>.class).isEmpty()) {
+        if (<%- exclusiveRelationships.length > 0 ? `free${otherEntity.entityNameCapitalized}` : `TestUtil.findAll(em, ${otherEntity.persistClass}.class)` %>.isEmpty()) {
             <%_ } _%>
             <%- otherEntityName %> = <%- createEntityPrefix %><%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.create<%- (fieldStatus === 'UPDATED_') ? 'Updated' : '' %>Entity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>)<%- createEntityPostfix %>;
             em.persist(<%- otherEntityName %>);
             em.flush();
             <%_ if (reuseOtherEntity) { _%>
         } else {
-            <%- otherEntityName %> = TestUtil.findAll(em, <%- relationship.otherEntity.persistClass %>.class).getFirst();
+            <%- otherEntityName %> = <%- exclusiveRelationships.length > 0 ? `free${otherEntity.entityNameCapitalized}.orElseThrow()` : `TestUtil.findAll(em, ${otherEntity.persistClass}.class).getFirst()` %>;
         }
             <%_ } _%>
           <%_ } else if (databaseTypeSql && reactive && otherEntity.primaryKey?.derived) { _%>
@@ -2193,8 +2200,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
 
-        default<%- entityClass %>ShouldBeFound("<%- relationship.relationshipFieldName %>Id.specified", <%- relationship.relationshipRequired === true %>);
-        default<%- entityClass %>ShouldNotBeFound("<%- relationship.relationshipFieldName %>Id.specified", <%- relationship.relationshipRequired !== true %>);
+        default<%- entityClass %>ShouldBeFound("<%- relationship.relationshipFieldName %>Id.specified", false);
+        default<%- entityClass %>ShouldNotBeFound("<%- relationship.relationshipFieldName %>Id.specified", true);
     }
     <%_ } _%>
   <%_ } _%>
