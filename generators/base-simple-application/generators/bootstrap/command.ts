@@ -20,6 +20,13 @@ import type { JHipsterCommandDefinition } from '../../../../lib/command/types.ts
 
 const command = {
   configs: {
+    fullCoverage: {
+      description: 'Require full test coverage also for the technologies that do not officially support it yet',
+      cli: {
+        type: Boolean,
+      },
+      scope: 'storage',
+    },
     skipJhipsterDependencies: {
       description: "Don't write jhipster dependencies to package.json.",
       cli: {

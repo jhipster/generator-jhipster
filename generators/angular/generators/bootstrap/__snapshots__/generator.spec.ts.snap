@@ -144,6 +144,7 @@ exports[`generator - angular:bootstrap bootstrapping default config should prepa
   "filterEntitiesForClient": Any<Function>,
   "filterEntityPropertiesForClient": Any<Function>,
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "generateAuthenticationApi": true,
   "generateBuiltInAuthorityEntity": true,

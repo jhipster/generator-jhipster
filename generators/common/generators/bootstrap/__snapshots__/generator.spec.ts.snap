@@ -72,6 +72,7 @@ exports[`generator - common:bootstrap bootstrapping default config should prepar
   "endpointPrefix": "",
   "entities": Any<Array>,
   "entitySuffix": "",
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "generateAuthenticationApi": true,
   "generateBuiltInAuthorityEntity": true,

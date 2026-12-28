@@ -18,6 +18,9 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "name": "ng-default",
       "app-sample": "ng-default",
       "entity": "sqlfull",
+      "generatorOptions": {
+        "fullCoverage": true
+      },
       "sonar-analyse": "true",
       "workspaces": "false",
       "disabled": false,

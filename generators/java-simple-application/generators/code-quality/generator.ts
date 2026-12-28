@@ -20,6 +20,61 @@ import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { GRADLE_BUILD_SRC_MAIN_DIR, TEST_DIR } from '../../../generator-constants.ts';
 import { JavaSimpleApplicationGenerator } from '../../generator.ts';
 
+/**
+ * The unit and the integration tests cover together the whole code, without the classes MapStruct and Hibernate generate. The packaging
+ * without the tests has no coverage to check.
+ */
+const fullCoverageExecutions = `
+                    <execution>
+                        <id>merge-coverage</id>
+                        <phase>post-integration-test</phase>
+                        <goals>
+                            <goal>merge</goal>
+                        </goals>
+                        <configuration>
+                            <skip>\${skipTests}</skip>
+                            <fileSets>
+                                <fileSet>
+                                    <directory>\${project.build.directory}</directory>
+                                    <includes>
+                                        <include>jacoco.exec</include>
+                                        <include>jacoco-it.exec</include>
+                                    </includes>
+                                </fileSet>
+                            </fileSets>
+                            <destFile>\${project.build.directory}/jacoco-merged.exec</destFile>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>check-coverage</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <skip>\${skipTests}</skip>
+                            <dataFile>\${project.build.directory}/jacoco-merged.exec</dataFile>
+                            <excludes>
+                                <exclude>**/*MapperImpl.class</exclude>
+                                <exclude>**/*_.class</exclude>
+                            </excludes>
+                            <rules>
+                                <rule>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <minimum>1.0</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <minimum>1.0</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>`;
+
 export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator {
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -185,7 +240,7 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
                         <goals>
                             <goal>report-integration</goal>
                         </goals>
-                    </execution>
+                    </execution>${application.fullCoverage ? fullCoverageExecutions : ''}
                 </executions>
 `,
             },

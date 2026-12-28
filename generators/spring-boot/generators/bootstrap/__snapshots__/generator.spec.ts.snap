@@ -122,6 +122,7 @@ exports[`generator - spring-boot:bootstrap bootstrapping default config should p
   "entityPackages": Any<Array>,
   "entitySuffix": "",
   "feignClient": false,
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "generateAuthenticationApi": true,
   "generateBuiltInAuthorityEntity": true,

@@ -145,6 +145,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
   "filterEntitiesForClient": Any<Function>,
   "filterEntityPropertiesForClient": Any<Function>,
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "generateAuthenticationApi": true,
   "generateBuiltInAuthorityEntity": true,

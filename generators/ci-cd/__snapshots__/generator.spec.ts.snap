@@ -214,6 +214,7 @@ exports[`generator - ci-cd cli with multiples values should match context snapsh
   "filterEntitiesForClient": [Function],
   "filterEntityPropertiesForClient": [Function],
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "gatewayServicesApiAvailable": undefined,
   "generateAuthenticationApi": true,

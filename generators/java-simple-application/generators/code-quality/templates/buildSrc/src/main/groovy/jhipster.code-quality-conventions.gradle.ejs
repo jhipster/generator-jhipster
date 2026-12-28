@@ -37,6 +37,32 @@ jacocoTestReport {
         xml.required = true
     }
 }
+<%_ if (fullCoverage) { _%>
+
+// The unit and the integration tests cover together the whole code, without the classes MapStruct and Hibernate generate.
+jacocoTestCoverageVerification {
+    dependsOn(tasks.withType(Test))
+    executionData(tasks.withType(Test))
+    classDirectories.from = files(sourceSets.main.output.classesDirs).asFileTree.matching {
+        exclude "**/*MapperImpl.class", "**/*_.class"
+    }
+
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = 1.0
+            }
+            limit {
+                counter = "BRANCH"
+                minimum = 1.0
+            }
+        }
+    }
+}
+
+tasks.named("check").configure { dependsOn(tasks.named("jacocoTestCoverageVerification")) }
+<%_ } _%>
 
 file("sonar-project.properties").withReader {
     Properties sonarProperties = new Properties()

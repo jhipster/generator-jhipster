@@ -28,6 +28,7 @@ Options:
   --ignore-errors                          Don't fail on prettier errors.
   --creation-timestamp <value>             Project creation timestamp (used for reproducible builds)
   --remove-needles                         Remove needles; they are used by entity and language generators to inject code into files
+  --full-coverage                          Require full test coverage also for the technologies that do not officially support it yet
   --skip-jhipster-dependencies             Don't write jhipster dependencies to package.json. (env: JHI_SKIP_JHIPSTER_DEPENDENCIES)
   --base-name <value>                      Application base name
   --jdl-store <value>                      JDL store
