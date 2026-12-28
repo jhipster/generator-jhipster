@@ -43,7 +43,7 @@ FROM redis:8.12.2
 FROM apache/kafka-native:4.4.0
 LABEL ALIAS=kafka
 
-FROM apachepulsar/pulsar:5.0.1
+FROM apachepulsar/pulsar:5.0.2
 LABEL ALIAS=pulsar
 
 FROM sonarqube:26.12.0.136340-community
