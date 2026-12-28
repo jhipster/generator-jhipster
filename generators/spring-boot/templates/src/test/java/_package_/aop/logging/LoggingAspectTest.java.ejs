@@ -77,6 +77,14 @@ class LoggingAspectTest {
     }
 
     @Test
+    void thePointcutsDoNothing() {
+        aspect.springBeanPointcut();
+        aspect.applicationPackagePointcut();
+
+        assertThat(messages()).isEmpty();
+    }
+
+    @Test
     void logAroundLogsEnterAndExit() throws Throwable {
         when(joinPoint.proceed()).thenReturn("result");
 
@@ -155,6 +163,16 @@ class LoggingAspectTest {
     }
 
     @Test
+    void logAroundLogsFluxIllegalArgumentErrors() throws Throwable {
+        when(joinPoint.proceed()).thenReturn(Flux.error(new IllegalArgumentException("invalid")));
+
+        Object result = aspect.logAround(joinPoint);
+
+        assertThatThrownBy(() -> ((Flux<?>) result).blockLast()).isInstanceOf(IllegalArgumentException.class);
+        assertThat(messages()).contains("Illegal argument: [arg] in loggedMethod()");
+    }
+
+    @Test
     void logAroundLogsMonoIllegalArgumentErrors() throws Throwable {
         when(joinPoint.proceed()).thenReturn(Mono.error(new IllegalArgumentException("invalid")));
 
@@ -164,4 +182,25 @@ class LoggingAspectTest {
         assertThat(messages()).contains("Illegal argument: [arg] in loggedMethod()");
     }
 <%_ } _%>
+
+    @Test
+    void logAroundLogsOnlyTheIllegalArgumentsWithoutTheDebugLevel() throws Throwable {
+        logger.setLevel(Level.INFO);
+        when(joinPoint.proceed()).thenReturn("result").thenThrow(new IllegalArgumentException("invalid"));
+
+        assertThat(aspect.logAround(joinPoint)).isEqualTo("result");
+        assertThatThrownBy(() -> aspect.logAround(joinPoint)).isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(messages()).containsExactly("Illegal argument: [arg] in loggedMethod()");
+    }
+
+    @Test
+    void logAroundLogsNothingWithTheLogsOff() throws Throwable {
+        logger.setLevel(Level.OFF);
+        when(joinPoint.proceed()).thenThrow(new IllegalArgumentException("invalid"));
+
+        assertThatThrownBy(() -> aspect.logAround(joinPoint)).isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(messages()).isEmpty();
+    }
 }

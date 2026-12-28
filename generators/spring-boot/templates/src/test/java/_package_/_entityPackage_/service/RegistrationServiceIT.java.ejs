@@ -254,4 +254,18 @@ class RegistrationServiceIT {
         assertThat(registeredUser.getEmail()).isEqualTo(DEFAULT_EMAIL);
     }
 <%_ } _%>
+<%_ if (databaseTypeSql && !reactive) { _%>
+
+    @Test
+    @Transactional
+    void assertThatRegisterUserKeepsAUserWithoutEmail() {
+        <%- user.adminUserDto %> userDTO = new <%- user.adminUserDto %>();
+        userDTO.setLogin(DEFAULT_LOGIN);
+
+        <%- user.persistClass %> registeredUser = registrationService.registerUser(userDTO, RandomStringUtils.insecure().nextAlphanumeric(60));
+
+        assertThat(registeredUser.getLogin()).isEqualTo(DEFAULT_LOGIN);
+        assertThat(registeredUser.getEmail()).isNull();
+    }
+<%_ } _%>
 }

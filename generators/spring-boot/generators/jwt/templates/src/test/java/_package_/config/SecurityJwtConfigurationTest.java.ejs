@@ -1,0 +1,106 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.config;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
+
+import <%- packageName %>.management.SecurityMetersService;
+import java.util.Base64;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+<%_ if (generateUserManagement) { _%>
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+<%_ } _%>
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.test.util.ReflectionTestUtils;
+<%_ if (generateUserManagement) { _%>
+import <%- packageName %>.security.JwtCredentialsValidator;
+<%_ } _%>
+
+/**
+ * Unit tests for the {@link SecurityJwtConfiguration} class.
+ */
+class SecurityJwtConfigurationTest {
+
+    private final SecurityMetersService metersService = mock(SecurityMetersService.class);
+
+    @Test
+    void countsATokenWithAnInvalidSignature() {
+        decodeFailingWith("Invalid signature");
+
+        verify(metersService).trackTokenInvalidSignature();
+        verifyNoMoreInteractions(metersService);
+    }
+
+    @Test
+    void countsAnExpiredToken() {
+        decodeFailingWith("Jwt expired at 2020-01-01T00:00:00Z");
+
+        verify(metersService).trackTokenExpired();
+        verifyNoMoreInteractions(metersService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "Invalid JWT serialization", "Malformed token", "Invalid unsecured/JWS/JWE header" })
+    void countsAMalformedToken(String message) {
+        decodeFailingWith(message);
+
+        verify(metersService).trackTokenMalformed();
+        verifyNoMoreInteractions(metersService);
+    }
+
+    @Test
+    void doesNotCountAnUnknownFailure() {
+        decodeFailingWith("test");
+
+        verifyNoInteractions(metersService);
+    }
+
+    private void decodeFailingWith(String message) {
+        var exception = new BadJwtException(message);
+        var nimbusJwtDecoder = mock(NimbusJwtDecoder.class);
+        when(nimbusJwtDecoder.decode("token")).thenThrow(exception);
+
+        JwtDecoder jwtDecoder = jwtDecoder(nimbusJwtDecoder);
+
+        assertThatThrownBy(() -> jwtDecoder.decode("token")).isSameAs(exception);
+    }
+
+    private JwtDecoder jwtDecoder(NimbusJwtDecoder nimbusJwtDecoder) {
+        var builder = mock(NimbusJwtDecoder.SecretKeyJwtDecoderBuilder.class);
+        when(builder.macAlgorithm(any())).thenReturn(builder);
+        when(builder.build()).thenReturn(nimbusJwtDecoder);
+        var configuration = new SecurityJwtConfiguration();
+        ReflectionTestUtils.setField(configuration, "jwtKey", Base64.getEncoder().encodeToString(new byte[64]));
+        try (var decoders = mockStatic(NimbusJwtDecoder.class)) {
+            decoders.when(() -> NimbusJwtDecoder.withSecretKey(any())).thenReturn(builder);
+            return configuration.jwtDecoder(metersService<%- generateUserManagement ? ', new StaticListableBeanFactory().getBeanProvider(JwtCredentialsValidator.class)' : '' %>);
+        }
+    }
+}

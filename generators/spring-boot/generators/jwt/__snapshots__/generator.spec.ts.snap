@@ -28,6 +28,9 @@ exports[`generator - spring-boot:jwt reactive(false)-skipUserManagement(false) s
   "src/main/java/com/mycompany/myapp/web/rest/vm/LoginVM.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/SecurityJwtConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/management/SecurityMetersServiceTests.java": {
     "stateCleared": "modified",
   },
@@ -47,6 +50,12 @@ exports[`generator - spring-boot:jwt reactive(false)-skipUserManagement(false) s
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/vm/LoginVMTest.java": {
     "stateCleared": "modified",
   },
 }
@@ -80,6 +89,9 @@ exports[`generator - spring-boot:jwt reactive(false)-skipUserManagement(true) sh
   "src/main/java/com/mycompany/myapp/web/rest/vm/LoginVM.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/SecurityJwtConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/management/SecurityMetersServiceTests.java": {
     "stateCleared": "modified",
   },
@@ -96,6 +108,12 @@ exports[`generator - spring-boot:jwt reactive(false)-skipUserManagement(true) sh
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/vm/LoginVMTest.java": {
     "stateCleared": "modified",
   },
 }
@@ -150,6 +168,12 @@ exports[`generator - spring-boot:jwt reactive(true)-skipUserManagement(false) sh
   "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/vm/LoginVMTest.java": {
+    "stateCleared": "modified",
+  },
 }
 `;
 
@@ -194,6 +218,12 @@ exports[`generator - spring-boot:jwt reactive(true)-skipUserManagement(true) sho
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/vm/LoginVMTest.java": {
     "stateCleared": "modified",
   },
 }

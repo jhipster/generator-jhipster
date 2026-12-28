@@ -165,6 +165,15 @@ class MailServiceIT {
         assertThat(message.getContent().toString()).isEqualToNormalizingNewlines("<html>test title, http://<%- loopbackAddress %>:8080, john</html>\n");
         assertThat(message.getDataHandler().getContentType()).isEqualTo("text/html;charset=UTF-8");
     }
+
+    @Test
+    void testSendEmailFromTemplateToAUserWithoutEmail() {
+        <%- user.persistClass %> user = new <%- user.persistClass %>();
+        user.setLangKey(Constants.DEFAULT_LANGUAGE);
+        user.setLogin("john");
+        mailService.sendEmailFromTemplate(user, "mail/testEmail", "email.test.title");
+        verify(javaMailSender, never()).send(any(MimeMessage.class));
+    }
 <%_ if (!authenticationTypeOauth2) { _%>
   <%_ if (generateUserRegistration) { _%>
 
@@ -207,10 +216,22 @@ class MailServiceIT {
 
     @Test
     void testCreationEmailWithAnUnsupportedAuthentication() {
-        doThrow(new MailAuthenticationException(new AuthenticationFailedException("No authentication mechanisms supported by both server and client")))
+        doThrow(
+            new MailAuthenticationException(
+                new AuthenticationFailedException("No authentication mechanisms supported by both server and client")
+            )
+        )
             .when(javaMailSender)
             .send(any(MimeMessage.class));
         assertCreationEmailNotSent(mailService, MailNotSentException.AUTH_UNSUPPORTED);
+    }
+
+    @Test
+    void testCreationEmailWithAnAuthenticationRefusedWithoutAMessage() {
+        doThrow(new MailAuthenticationException("test", new AuthenticationFailedException()))
+            .when(javaMailSender)
+            .send(any(MimeMessage.class));
+        assertCreationEmailNotSent(mailService, MailNotSentException.SEND_FAILED);
     }
 
     @Test

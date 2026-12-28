@@ -40,6 +40,11 @@ import <%- packageName %>.web.rest.vm.ManagedUserVM;
 
 import tools.jackson.databind.ObjectMapper;
 import org.apache.commons.lang3.RandomStringUtils;
+<%_ if (databaseTypeSql && !reactive) { _%>
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import java.util.List;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+<%_ } _%>
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -1307,4 +1312,34 @@ class AccountResourceIT {
             .andExpect(status().isBadRequest());
 <%_ } _%>
     }
+<%_ if (databaseTypeSql && !reactive) { _%>
+
+    @Test
+    void testAccountOfAnUnknownPrincipal() throws Exception {
+        var principal = authentication(new UsernamePasswordAuthenticationToken(new Object(), null, List.of()));
+        <%- user.adminUserDto %> userDTO = new <%- user.adminUserDto %>();
+        userDTO.setLogin("unknown-principal");
+        userDTO.setEmail("unknown-principal@example.com");
+
+        restAccountMockMvc.perform(get("/api/account").with(principal)).andExpect(status().isBadRequest());
+        restAccountMockMvc
+            .perform(
+                post("/api/account").with(principal).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(userDTO))<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            )
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser("save-unknown-account")
+    void testSaveUnknownAccount() throws Exception {
+        <%- user.adminUserDto %> userDTO = new <%- user.adminUserDto %>();
+        userDTO.setLogin("save-unknown-account");
+        userDTO.setEmail("save-unknown-account@example.com");
+
+        restAccountMockMvc
+            .perform(post("/api/account").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(userDTO))<%- serverUsesCsrf ? '.with(csrf())' : '' %>)
+            .andExpect(status().isBadRequest());
+        assertThat(userRepository.findOneByLogin("save-unknown-account")).isEmpty();
+    }
+<%_ } _%>
 }

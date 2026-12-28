@@ -33,6 +33,11 @@ export const sqlFiles = asWriteFilesSection<Application>({
       ...javaMainPackageTemplatesBlock(),
       templates: ['config/DatabaseConfiguration.java'],
     },
+    {
+      condition: data => data.devDatabaseTypeH2Any,
+      ...javaTestPackageTemplatesBlock(),
+      templates: ['config/DatabaseConfigurationTest.java'],
+    },
   ],
   hibernate: [
     javaMainPackageTemplatesBlock({

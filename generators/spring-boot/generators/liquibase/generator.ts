@@ -16,8 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { SERVER_MAIN_SRC_DIR } from '../../../generator-constants.ts';
-import { moveToJavaPackageSrcDir } from '../../../java/support/files.ts';
+import { SERVER_MAIN_SRC_DIR, SERVER_TEST_SRC_DIR } from '../../../generator-constants.ts';
+import { moveToJavaPackageSrcDir, moveToJavaPackageTestDir } from '../../../java/support/files.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
 
 export default class SpringBootLiquibaseGenerator extends SpringBootApplicationGenerator {
@@ -41,6 +41,12 @@ export default class SpringBootLiquibaseGenerator extends SpringBootApplicationG
               path: `${SERVER_MAIN_SRC_DIR}_package_/`,
               renameTo: moveToJavaPackageSrcDir,
               templates: ['config/LiquibaseConfiguration.java'],
+            },
+            {
+              condition: data => data.databaseTypeSql && !data.reactive,
+              path: `${SERVER_TEST_SRC_DIR}_package_/`,
+              renameTo: moveToJavaPackageTestDir,
+              templates: ['config/LiquibaseConfigurationTest.java'],
             },
           ],
           context: application,

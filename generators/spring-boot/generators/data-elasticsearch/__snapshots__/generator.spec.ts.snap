@@ -293,13 +293,22 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/main/resources/templates/mail/passwordResetEmail.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -312,6 +321,15 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/ElasticsearchTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SecurityConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -336,6 +354,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AnotherSimpleEntityAsserts.java": {
@@ -374,6 +395,12 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/security/SpringSecurityAuditorAwareTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/security/UserNotActivatedExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/MailServiceIT.java": {
     "stateCleared": "modified",
   },
@@ -386,7 +413,16 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/test/java/tech/jhipster/service/criteria/SimpleCriteriaTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/dto/AnotherSimpleDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/PasswordChangeDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/mapper/AnotherSimpleMapperTest.java": {
@@ -428,6 +464,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -438,6 +477,12 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/vm/ManagedUserVMTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -703,10 +748,16 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -719,6 +770,12 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -734,6 +791,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/AnotherSimpleAsserts.java": {
@@ -790,6 +850,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -800,6 +863,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -1080,10 +1146,16 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -1096,6 +1168,12 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -1111,6 +1189,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/AnotherSimpleAsserts.java": {
@@ -1149,7 +1230,13 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/test/java/com/mycompany/service/UserServiceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/service/dto/AdminUserRestTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/service/dto/AnotherSimpleRestTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/service/dto/UserRestTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/service/mapper/AnotherSimpleMapperTest.java": {
@@ -1191,6 +1278,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -1201,6 +1291,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -1418,13 +1511,22 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
   "src/main/resources/templates/error.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -1437,6 +1539,15 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/ElasticsearchTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SecurityConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -1458,6 +1569,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AnotherSimpleEntityAsserts.java": {
@@ -1493,6 +1607,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/security/SpringSecurityAuditorAwareTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/criteria/SimpleCriteriaTest.java": {
     "stateCleared": "modified",
   },
@@ -1520,6 +1637,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -1530,6 +1650,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -1786,10 +1909,16 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -1802,6 +1931,12 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -1817,6 +1952,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/AnotherSimpleAsserts.java": {
@@ -1876,6 +2014,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -1886,6 +2027,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -2142,10 +2286,16 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -2158,6 +2308,12 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -2173,6 +2329,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/AnotherSimpleAsserts.java": {
@@ -2232,6 +2391,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -2242,6 +2404,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -2537,13 +2702,22 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
   "src/main/resources/templates/mail/passwordResetEmail.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -2556,6 +2730,15 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/ElasticsearchTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SecurityConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -2618,13 +2801,25 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/security/UserNotActivatedExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/MailServiceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/UserServiceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/dto/AnotherSimpleDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/PasswordChangeDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/mapper/UserMapperTest.java": {
@@ -2660,6 +2855,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -2670,6 +2868,12 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/vm/ManagedUserVMTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -2935,10 +3139,16 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -2951,6 +3161,12 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -2966,6 +3182,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/AnotherSimpleAsserts.java": {
@@ -3034,6 +3253,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -3044,6 +3266,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -3270,13 +3495,22 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
   "src/main/resources/templates/error.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -3289,6 +3523,12 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/ElasticsearchTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -3313,6 +3553,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AnotherSimpleEntityAsserts.java": {
@@ -3348,6 +3591,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/security/SpringSecurityAuditorAwareTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/criteria/SimpleCriteriaTest.java": {
     "stateCleared": "modified",
   },
@@ -3381,6 +3627,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -3391,6 +3640,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -3653,10 +3905,16 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -3669,6 +3927,12 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -3684,6 +3948,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/AnotherSimpleAsserts.java": {
@@ -3752,6 +4019,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -3762,6 +4032,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {
@@ -4090,13 +4363,22 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
   "src/main/resources/templates/mail/passwordResetEmail.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/IntegrationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/JhipsterAppTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/AsyncSyncConfiguration.java": {
@@ -4109,6 +4391,12 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/ElasticsearchTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/SpringBootTestClassOrderer.java": {
@@ -4133,6 +4421,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AnotherSimpleEntityAsserts.java": {
@@ -4186,6 +4477,12 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/security/SpringSecurityAuditorAwareTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/security/UserNotActivatedExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/MailServiceIT.java": {
     "stateCleared": "modified",
   },
@@ -4198,7 +4495,16 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/service/criteria/SimpleCriteriaTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/service/dto/AnotherSimpleDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/PasswordChangeDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/service/mapper/AnotherSimpleMapperTest.java": {
@@ -4243,6 +4549,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -4253,6 +4562,12 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/errors/NotFoundAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/web/rest/vm/ManagedUserVMTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -4524,10 +4839,16 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/IntegrationTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/JhipsterAppTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
@@ -4540,6 +4861,12 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/SpringBootTestClassOrderer.java": {
@@ -4555,6 +4882,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/custom/web/rest/EntityWithCustomIdResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/AnotherSimpleAsserts.java": {
@@ -4623,6 +4953,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/web/rest/errors/ElasticsearchExceptionMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -4633,6 +4966,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration": {

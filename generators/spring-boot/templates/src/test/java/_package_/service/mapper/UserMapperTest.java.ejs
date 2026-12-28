@@ -240,4 +240,40 @@ class UserMapperTest {
         assertThat(userMapper.userFromId(DEFAULT_ID).getId()).isEqualTo(DEFAULT_ID);
         assertThat(userMapper.userFromId(null)).isNull();
     }
+
+    @Test
+    void toDtoIdShouldGiveOnlyTheId() {
+        var dto = userMapper.toDtoId(user);
+
+        assertThat(dto.getId()).isEqualTo(user.getId());
+        assertThat(dto.getLogin()).isNull();
+        assertThat(userMapper.toDtoId(null)).isNull();
+    }
+
+    @Test
+    void toDtoIdSetShouldGiveOnlyTheIds() {
+        assertThat(userMapper.toDtoIdSet(Set.of(user))).singleElement().satisfies(dto -> {
+            assertThat(dto.getId()).isEqualTo(user.getId());
+            assertThat(dto.getLogin()).isNull();
+        });
+        assertThat(userMapper.toDtoIdSet(null)).isEmpty();
+    }
+
+    @Test
+    void toDtoLoginShouldGiveTheIdAndTheLogin() {
+        var dto = userMapper.toDtoLogin(user);
+
+        assertThat(dto.getId()).isEqualTo(user.getId());
+        assertThat(dto.getLogin()).isEqualTo(DEFAULT_LOGIN);
+        assertThat(userMapper.toDtoLogin(null)).isNull();
+    }
+
+    @Test
+    void toDtoLoginSetShouldGiveTheIdsAndTheLogins() {
+        assertThat(userMapper.toDtoLoginSet(Set.of(user))).singleElement().satisfies(dto -> {
+            assertThat(dto.getId()).isEqualTo(user.getId());
+            assertThat(dto.getLogin()).isEqualTo(DEFAULT_LOGIN);
+        });
+        assertThat(userMapper.toDtoLoginSet(null)).isEmpty();
+    }
 }

@@ -54,5 +54,10 @@ export const enumFiles = asWriteEntityFilesSection({
       renameTo: (data, filepath) => filepath.replace('_enumName_', data.enumName),
       templates: ['_entityPackage_/domain/enumeration/_enumName_.java'],
     }),
+    javaTestPackageTemplatesBlock({
+      condition: (ctx: any) => ctx.enumValues.some((enumValue: { name: string; value: string }) => enumValue.name !== enumValue.value),
+      renameTo: (data, filepath) => filepath.replace('_enumName_', data.enumName),
+      templates: ['_entityPackage_/domain/enumeration/_enumName_Test.java'],
+    }),
   ],
 });

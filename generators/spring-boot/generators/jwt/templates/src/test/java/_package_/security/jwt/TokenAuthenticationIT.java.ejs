@@ -1,7 +1,12 @@
 package <%- packageName %>.security.jwt;
 
+<%_ if (!reactive) { _%>
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+<%_ } _%>
 import static <%- packageName %>.security.jwt.JwtAuthenticationTestUtils.*;
 
+import java.util.Base64;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,6 +61,11 @@ class TokenAuthenticationIT {
     void testReturnFalseWhenJWTisExpired() throws Exception {
         expectUnauthorized(createExpiredToken(jwtKey), "The access token expired");
     }
+
+    @Test
+    void testReturnFalseWhenJWTisNotYetValid() throws Exception {
+        expectUnauthorized(createTokenNotYetValid(jwtKey), "The access token is invalid");
+    }
 <%_ if (reactive) { _%>
 
     private void expectOk(String token) {
@@ -88,10 +98,26 @@ class TokenAuthenticationIT {
     }
 
     private void expectUnauthorized(String token, String errorDescription) throws Exception {
-        mvc
-            .perform(MockMvcRequestBuilders.get("/api/authenticate").header(AUTHORIZATION, BEARER + token))
+        mvc.perform(MockMvcRequestBuilders.get("/api/authenticate").header(AUTHORIZATION, BEARER + token))
             .andExpect(status().isUnauthorized())
             .andExpect(header().string(WWW_AUTHENTICATE, containsString("error_description=\"" + errorDescription + "\"")));
+    }
+<%_ } _%>
+
+    @Test
+    void testUnsignedToken() <%- reactive ? '' : 'throws Exception ' %>{
+        String header = Base64.getUrlEncoder().withoutPadding().encodeToString("{\"alg\":\"none\"}".getBytes(StandardCharsets.UTF_8));
+        String claims = Base64.getUrlEncoder().withoutPadding().encodeToString("{\"sub\":\"anonymous\"}".getBytes(StandardCharsets.UTF_8));
+
+        expectUnauthorized(header + "." + claims + ".", "The access token is invalid");
+    }
+<%_ if (!reactive) { _%>
+
+    @Test
+    void testProtectedResourceMetadata() throws Exception {
+        mvc.perform(MockMvcRequestBuilders.get("/.well-known/oauth-protected-resource"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tls_client_certificate_bound_access_tokens").value(false));
     }
 <%_ } _%>
 }

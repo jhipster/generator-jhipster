@@ -40,6 +40,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 <%_ if (!reactive) { _%>
 import org.springframework.security.core.userdetails.UserDetailsService;
 <%_ } _%>
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 <%_ if (databaseTypeCouchbase) { _%>
 import org.springframework.security.test.context.support.WithMockUser;
 <%_ } _%>
@@ -185,6 +186,40 @@ class DomainUserDetailsServiceIT {
         UserDetails userDetails = domainUserDetailsService.<%- reactive ? 'find' : 'loadUser' %>ByUsername(USER_ONE_EMAIL)<%- reactive ? '.block()' : '' %>;
         assertThat(userDetails).isNotNull();
         assertThat(userDetails.getUsername()).isEqualTo(USER_ONE_LOGIN);
+    }
+
+    @Test
+    void assertThatAnUnknownEmailIsNotFound() {
+        assertThatExceptionOfType(UsernameNotFoundException.class).isThrownBy(() ->
+            domainUserDetailsService.<%- reactive ? 'find' : 'loadUser' %>ByUsername("unknown@localhost")<%- reactive ? '.block()' : '' %>
+        );
+    }
+
+    @Test
+    void assertThatAnUnknownLoginIsNotFound() {
+        assertThatExceptionOfType(UsernameNotFoundException.class).isThrownBy(() -> domainUserDetailsService.<%- reactive ? 'find' : 'loadUser' %>ByUsername("unknown")<%- reactive ? '.block()' : '' %>);
+    }
+<%_ if (databaseTypeSql && !reactive) { _%>
+
+    @Test
+    void assertThatTheUserHasItsId() {
+        assertThat(domainUserDetailsService.loadUserByUsername(USER_ONE_LOGIN)).isInstanceOfSatisfying(
+            DomainUserDetailsService.UserWithId.class,
+            userDetails ->
+                assertThat(userRepository.findOneByLogin(USER_ONE_LOGIN)).get().extracting(<%- user.persistClass %>::getId).isEqualTo(userDetails.getId())
+        );
+    }
+<%_ } _%>
+
+    @Test
+    void assertThatTheSameUserIsEqual() {
+        UserDetails userDetails = domainUserDetailsService.<%- reactive ? 'find' : 'loadUser' %>ByUsername(USER_ONE_LOGIN)<%- reactive ? '.block()' : '' %>;
+        UserDetails sameUser = domainUserDetailsService.<%- reactive ? 'find' : 'loadUser' %>ByUsername(USER_ONE_EMAIL)<%- reactive ? '.block()' : '' %>;
+
+        assertThat(userDetails)
+            .isEqualTo(sameUser)
+            .hasSameHashCodeAs(sameUser)
+            .isNotEqualTo(domainUserDetailsService.<%- reactive ? 'find' : 'loadUser' %>ByUsername(USER_TWO_LOGIN)<%- reactive ? '.block()' : '' %>);
     }
 
     @Test

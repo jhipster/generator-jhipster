@@ -32,6 +32,7 @@ import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.User;
 <%_ if (authenticationTypeJwt) { _%>
 import java.time.Instant;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -41,6 +42,8 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 import java.time.Instant;
 import java.util.*;
@@ -75,6 +78,13 @@ class SecurityUtilsUnitTest {
     @AfterEach
     void cleanup() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void testGetCurrentUserLoginOfUserDetails() {
+        var userDetails = User.withUsername("admin").password("admin").build();
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(userDetails, "admin"));
+        assertThat(SecurityUtils.getCurrentUserLogin()).contains("admin");
     }
 
     @Test
@@ -242,4 +252,31 @@ class SecurityUtilsUnitTest {
         assertThat(SecurityUtils.hasCurrentUserNoneOfAuthorities(AuthoritiesConstants.USER, AuthoritiesConstants.ADMIN)).isFalse();
         assertThat(SecurityUtils.hasCurrentUserNoneOfAuthorities(AuthoritiesConstants.ANONYMOUS, AuthoritiesConstants.ADMIN)).isTrue();
     }
+
+    @Test
+    void testGetCurrentUserLoginForAnUnknownPrincipal() {
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        securityContext.setAuthentication(new UsernamePasswordAuthenticationToken(new Object(), "admin"));
+        SecurityContextHolder.setContext(securityContext);
+        assertThat(SecurityUtils.getCurrentUserLogin()).isEmpty();
+    }
+
+    @Test
+    void testWithoutAuthentication() {
+        assertThat(SecurityUtils.getCurrentUserLogin()).isEmpty();
+        assertThat(SecurityUtils.isAuthenticated()).isFalse();
+        assertThat(SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.USER)).isFalse();
+    }
+<%_ if (authenticationTypeJwt) { _%>
+
+    @Test
+    void testGetCurrentUserFromAJwtPrincipal() {
+        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
+        var jwt = Jwt.withTokenValue("token").subject("admin").header("Test", "test").build();
+        securityContext.setAuthentication(new UsernamePasswordAuthenticationToken(jwt, new Object()));
+        SecurityContextHolder.setContext(securityContext);
+        assertThat(SecurityUtils.getCurrentUserLogin()).contains("admin");
+        assertThat(SecurityUtils.getCurrentUserJWT()).isEmpty();
+    }
+<%_ } _%>
 }

@@ -68,12 +68,12 @@ class <%- persistClass %>Test {
         assertThat(<%- persistInstance %>).hasSameHashCodeAs(<%- persistInstance %>1);
     }
 <%_ } _%>
-<%_ for (const relationship of relationships.filter(rel => rel.otherEntity.entityDomainLayer && (!embedded || rel.otherEntity.embedded && rel.ownerSide))) { _%>
+<%_ for (const relationship of relationships.filter(rel => (rel.otherEntity.entityDomainLayer || rel.otherEntity.builtInUser) && (!embedded || rel.otherEntity.embedded && rel.ownerSide))) { _%>
 
     @Test
     void <%- relationship.relationshipName %>Test() {
         <%- persistClass %> <%- persistInstance %> = get<%- persistClass %>RandomSampleGenerator();
-        <%- relationship.otherEntity.persistClass %> <%- relationship.otherEntity.persistInstance %>Back = get<%- relationship.otherEntity.persistClass %>RandomSampleGenerator();
+        <%- relationship.otherEntity.persistClass %> <%- relationship.otherEntity.persistInstance %>Back = <%- relationship.otherEntity.entityDomainLayer ? `get${relationship.otherEntity.persistClass}RandomSampleGenerator` : `new ${relationship.otherEntity.persistClass}` %>();
   <%_ if (relationship.collection) { _%>
 
         <%- persistInstance %>.<%- relationship.propertyAdderName %>(<%- relationship.otherEntity.persistInstance %>Back);
@@ -127,6 +127,12 @@ class <%- persistClass %>Test {
     <%_ } else if (relationship.otherRelationship && relationship.relationshipUpdateBackReference && !relationship.otherEntity.embedded) { _%>
         assertThat(<%- relationship.otherEntity.persistInstance %>Back.<%- relationship.otherRelationship.propertySupplierName %>()).isNull();
     <%_ } _%>
+
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(null);
+        assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).isNull();
+
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(new HashSet<>());
+        assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).isEmpty();
   <%_ } _%>
     }
 <%_ } _%>
@@ -136,7 +142,7 @@ class <%- persistClass %>Test {
     void <%- relationship.relationshipName %>OnlyReturnsSomeProperties() {
         // Some readers of the entity cannot read the related one
         <%- persistClass %> <%- persistInstance %> = new <%- persistClass %>();
-        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(<%- relationship.collection ? `new HashSet<>(Set.of(get${relationship.otherEntity.persistClass}Sample1()))` : `get${relationship.otherEntity.persistClass}Sample1()` %>);
+        <%- persistInstance %>.<%- fluentMethods ? relationship.propertyName : relationship.propertyConsumerName %>(<%- relationship.collection ? `new HashSet<>(Set.of(get${relationship.otherEntity.persistClass}Sample1()))` : `get${relationship.otherEntity.persistClass}Sample1()` %>);
 
         // The accessors of a field like kValue, getkValue(), are only read with this, as the application does
         var accessorNaming = new DefaultAccessorNamingStrategy.Provider().withFirstCharAcceptance(true, false);
