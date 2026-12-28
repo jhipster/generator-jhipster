@@ -27,7 +27,7 @@ import { getFieldNumberLimits } from './number-limits.ts';
 
 const {
   BlobTypes: { TEXT },
-  CommonDBTypes: { BIG_DECIMAL, BOOLEAN, DOUBLE, DURATION, FLOAT, INTEGER, LONG, UUID },
+  CommonDBTypes: { BIG_DECIMAL, BOOLEAN, DOUBLE, DURATION, FLOAT, INSTANT, INTEGER, LOCAL_DATE, LOCAL_TIME, LONG, UUID, ZONED_DATE_TIME },
   RelationalOnlyDBTypes: { BYTES },
 } = fieldTypes;
 
@@ -36,6 +36,18 @@ const UUID_PATTERN = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/
 const INTEGER_PATTERN = /^-?(?:0|[1-9]\d*)$/;
 const NUMBER_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
 
+const LOCAL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const LOCAL_TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?$/;
+const DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const DURATION_PATTERN = /^-?P(?=-?\d|T-?\d)(?:-?\d+D)?(?:T(?=-?\d)(?:-?\d+H)?(?:-?\d+M)?(?:-?\d+(?:\.\d{1,9})?S)?)?$/;
+
+/** Whether a date exists: a Date reads February 30 as a day of March. */
+const isExistingDate = (value: string): boolean => {
+  const day = value.slice(0, 10);
+  const date = new Date(day);
+  return !Number.isNaN(new Date(value).getTime()) && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(day);
+};
+
 /** Whether a number is within the min and the max of its field, else within the limits of its type. */
 const isWithinNumberLimits = (field: BaseApplicationField, value: number): boolean => {
   const limits = getFieldNumberLimits(field);
@@ -43,8 +55,8 @@ const isWithinNumberLimits = (field: BaseApplicationField, value: number): boole
 };
 
 /**
- * Whether a text a faker template gives is a value of the type of the field: the one of a UUID, a number, a boolean or an
- * enum field is checked, any text is a value of the other types.
+ * Whether a text a faker template gives is a value of the type of the field: the one of a UUID, a number, a boolean, an enum
+ * or a date and time field is checked, any text is a value of the other types.
  */
 export function isFakeDataOfFieldType(field: BaseApplicationField, value: string): boolean {
   if (field.fieldIsEnum) {
@@ -62,19 +74,31 @@ export function isFakeDataOfFieldType(field: BaseApplicationField, value: string
       return NUMBER_PATTERN.test(value) && isWithinNumberLimits(field, Number(value));
     case BOOLEAN:
       return value === 'true' || value === 'false';
+    case LOCAL_DATE:
+      return LOCAL_DATE_PATTERN.test(value) && isExistingDate(value);
+    case LOCAL_TIME:
+      return LOCAL_TIME_PATTERN.test(value);
+    case INSTANT:
+    case ZONED_DATE_TIME:
+      return DATE_TIME_PATTERN.test(value) && isExistingDate(value);
+    case DURATION:
+      return DURATION_PATTERN.test(value);
     default:
       return true;
   }
 }
 
-/** The value of a field from a text of its type: a boolean or a number, else the text. */
-export function toFakeDataOfFieldType(field: BaseApplicationField, value: string): string | number | boolean {
+/** The value of a field from a text of its type: a boolean, a number or a date and time, else the text. */
+export function toFakeDataOfFieldType(field: BaseApplicationField, value: string): FakeDataValue {
   if (field.fieldIsEnum) {
     return value;
   }
   switch (field.fieldType) {
     case BOOLEAN:
       return value === 'true';
+    case INSTANT:
+    case ZONED_DATE_TIME:
+      return new Date(value);
     case INTEGER:
     case LONG:
     case FLOAT:
@@ -137,14 +161,14 @@ export const fileBlobFakeData = (field: BaseApplicationField): string => {
   return FAKE_DATA_BLOB_FILE.slice(0, maxBytes).padEnd(minLength, 'X');
 };
 
-const NANOSECONDS = { H: 3_600_000_000_000, M: 60_000_000_000, S: 1_000_000_000 };
+const NANOSECONDS = { D: 86_400_000_000_000, H: 3_600_000_000_000, M: 60_000_000_000, S: 1_000_000_000 };
 
-/** The nanoseconds of an ISO 8601 duration of hours, minutes and seconds, as Hibernate keeps a duration in a bigint column. */
-const durationNanoseconds = (duration: string): number =>
-  [...duration.matchAll(/(\d+)([HMS])/g)].reduce(
+/** The nanoseconds of an ISO 8601 duration of days, hours, minutes and seconds, as Hibernate keeps a duration in a bigint column. */
+export const durationNanoseconds = (duration: string): number =>
+  [...duration.matchAll(/(-?\d+(?:\.\d+)?)([DHMS])/g)].reduce(
     (nanoseconds, [, amount, unit]) => nanoseconds + Number(amount) * NANOSECONDS[unit as keyof typeof NANOSECONDS],
     0,
-  );
+  ) * (duration.startsWith('-') ? -1 : 1);
 
 /**
  * A fake data value of a field, serializable to JSON, converted for a format without changing it: a date and time is

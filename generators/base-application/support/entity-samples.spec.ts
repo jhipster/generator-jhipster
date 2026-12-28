@@ -428,6 +428,34 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     expect([...new Set(drawn.map(sample => sample.active))].toSorted()).toEqual([false, true]);
   });
 
+  for (const [fieldType, valid, invalid] of [
+    ['LocalDate', '2024-02-29', '2023-02-29'],
+    ['LocalTime', '23:59', '24:00'],
+    ['Instant', '2024-02-29T10:15:30Z', 'Suzanne'],
+    ['ZonedDateTime', '2024-02-29T10:15:30.500Z', '2024-02-30T10:15:30Z'],
+    ['Instant', '2024-03-01T00:30:00+02:00', '2024-02-29T10:15:30+0200'],
+    ['Duration', 'PT5H30M', 'PT'],
+    ['Duration', '-PT5M', '-P'],
+    ['Duration', 'P1DT1.5S', 'P1H'],
+  ]) {
+    it(`should take the ${fieldType} ${valid} of a faker template, not ${invalid}`, () => {
+      const sampleOf = (fakerTemplate: string) => {
+        let value: unknown;
+        const warnings = warningsOf(() => {
+          [{ moment: value }] = samples([prepareField({ fieldName: 'moment', fieldType, fakerTemplate })], 1);
+        });
+        return { value, warned: warnings.some(warning => warning.includes(`not a value of the type ${fieldType}`)) };
+      };
+      const accepted = sampleOf(valid);
+      expect(accepted.warned).toBe(false);
+      expect(accepted.value).toEqual(['Instant', 'ZonedDateTime'].includes(fieldType) ? new Date(valid) : valid);
+      const rejected = sampleOf(invalid);
+      expect(rejected.warned).toBe(true);
+      expect(rejected.value).toBeDefined();
+      expect(rejected.value).not.toBe(invalid);
+    });
+  }
+
   it('should warn once of a faker template that gives a text of another type', () => {
     const field = prepareField({ fieldName: 'reference', fieldType: 'UUID', fakerTemplate: '{{person.firstName}}' });
     const warnings = warningsOf(() => {
@@ -637,6 +665,16 @@ describe('generator - base-application - support - generateEntitySamples', () =>
         time: 3_723_000_000_000,
       });
     });
+
+    for (const [time, nanoseconds] of [
+      ['-PT1H30M', -5_400_000_000_000],
+      ['PT1H-30M', 1_800_000_000_000],
+      ['P1DT1.5S', 86_401_500_000_000],
+    ] as const) {
+      it(`should write the duration ${time} as its nanoseconds in a Liquibase CSV`, () => {
+        expect(formatEntitySample(fields, { time }, 'csv')).toEqual({ time: nanoseconds });
+      });
+    }
 
     it('should write only the fields of the sample', () => {
       expect(formatEntitySample(fields, { count: 3 }, 'ts')).toEqual({ count: 3 });
