@@ -176,8 +176,8 @@ spring:
 # To enable TLS in production, generate a certificate using:
 # keytool -genkey -alias <%- baseName.toLowerCase() %> -storetype PKCS12 -keyalg RSA -keysize 2048 -keystore keystore.p12 -validity 3650
 #
-# You can also use Let's Encrypt:
-# See details in topic "Create a Java Keystore (.JKS) from Let's Encrypt Certificates" on https://maximilian-boehm.com/en-gb/blog
+# You can also use Let's Encrypt, its PEM certificates are directly supported by Spring Boot:
+# See https://docs.spring.io/spring-boot/how-to/webserver.html#howto.webserver.configure-ssl.pem-files
 #
 # Then, modify the server.ssl properties so your "server" configuration looks like:
 #
