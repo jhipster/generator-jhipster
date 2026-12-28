@@ -70,11 +70,13 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     // The methods of the service no request reaches.
     const testService = databaseTypeSql && !reactive && !serviceNo && !primaryKey.composite && !primaryKey.derived;
     const testServiceEagerRelationships = testService && jpaMetamodelFiltering && implementsEagerLoadApis;
-    const testServiceFreeRelationships = testService && jpaMetamodelFiltering ? freeOneToOneTestable : [];
+    const testServiceFreeRelationships = databaseTypeSql && !reactive && !serviceNo && !primaryKey.composite && jpaMetamodelFiltering ? freeOneToOneTestable : [];
     const testServiceWrites = testService && readOnly;
     const injectService = testServiceEagerRelationships || testServiceFreeRelationships.length > 0 || testServiceWrites;
     // The id is validated before the resource reads it.
     const testResourceId = databaseTypeSql && !reactive && !readOnly && !primaryKey.composite && !primaryKey.derived && !primaryKey.autoGenerate && primaryKey.fields.some(field => field.fieldValidationRequired);
+    // The parts of a composite id are validated by the resource only.
+    const testResourceCompositeId = !readOnly && primaryKey.composite;
     // The id of the body of an update is tested alone.
     const testIdOfTheBody = !readOnly && updatableEntity && !primaryKey.composite && databaseTypeSql && !reactive;
     // A readonly field with an invalid value to send, which the REST API ignores. A longer text may not reach the REST API: a reactive
@@ -146,9 +148,13 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     // The ids the validations let be any short text, like `a b`.
     const freeTextIds = primaryKey.fields.filter(field => field.fieldTypeString && (!field.fieldValidateRules?.includes('pattern') || field.fieldValidateRulesPatternDefault)
       && (field.fieldValidateRulesMinlength ?? 0) <= 3 && (field.fieldValidateRulesMaxlength ?? 3) >= 3);
-    // The texts that are no segment of an url, of a length the validations of the id let be.
-    const idsNotPathSegments = freeTextIds.length === 0 ? [] : ['', '.', '..', 'a/b', 'a\\b', 'a%b', 'a;b', 'a\nb'].filter(({ length }) =>
-      length >= (freeTextIds[0].fieldValidateRulesMinlength ?? 0) && length <= (freeTextIds[0].fieldValidateRulesMaxlength ?? 3));
+    // The texts that are no segment of an url, and the ones of a length the validations of an id let be.
+    const textsNotPathSegments = ['', '.', '..', 'a/b', 'a\\b', 'a%b', 'a;b', 'a\nb'];
+    const idsNotPathSegmentsOf = field => textsNotPathSegments.filter(({ length }) =>
+      length >= (field.fieldValidateRulesMinlength ?? 0) && length <= (field.fieldValidateRulesMaxlength ?? 3));
+    const idsNotPathSegments = freeTextIds.length === 0 ? [] : idsNotPathSegmentsOf(freeTextIds[0]);
+    // The ones the validations refuse, which only the resource called without them checks.
+    const testResourceIdSegment = testResourceId && primaryKey.typeString && idsNotPathSegments.length < textsNotPathSegments.length;
     // Primary key setters, a composite primary key is set as a whole.
     const primaryKeySetters = primaryKey.composite
       ? [
@@ -172,6 +178,8 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
       String: '"does-not-exist"',
       UUID: 'UUID.randomUUID()',
     };
+    // Another value of a part of a composite primary key, as a request sends it.
+    const compositeIdOtherValues = { Integer: '-1', Long: '-1L', String: '"other"', UUID: 'UUID.randomUUID().toString()' };
     const nonExistingPrimaryKeyValue = primaryKey.composite
       ? `new ${primaryKey.type}(${primaryKey.fields
         .map(field => nonExistingCompositeValueByType[field.javaFieldType])
@@ -246,7 +254,7 @@ import <%- entityAbsolutePackage %>.service.mapper.<%- entityClass %>Mapper;
 import <%- entityAbsolutePackage %>.service.criteria.<%- entityClass %>Criteria;
 <%_ } _%>
 import tools.jackson.databind.ObjectMapper;
-<%_ if (refusedPatches.length > 0 || testIdOfTheBody || (updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0 || invalidReadOnlyField) { _%>
+<%_ if (refusedPatches.length > 0 || testIdOfTheBody || (testResourceCompositeId && updatableEntity) || (updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0 || invalidReadOnlyField) { _%>
 import tools.jackson.databind.node.ObjectNode;
 <%_ } _%>
 <%_ if (noCascadeRelationships.some(({ relationship }) => relationship.collection)) { _%>
@@ -264,7 +272,7 @@ import <%- entityAbsolutePackage %>.service.<%- entityClass %>QueryService;
 <%_ if (injectService) { _%>
 import <%- entityAbsolutePackage %>.service.<%- entityClass %>Service;
 <%_ } _%>
-<%_ if (testResourceId) { _%>
+<%_ if (testResourceId || testResourceCompositeId) { _%>
 import <%- packageName %>.web.rest.errors.BadRequestAlertException;
 <%_ } _%>
 import org.junit.jupiter.api.AfterEach;
@@ -273,7 +281,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 <%_ } _%>
 import org.junit.jupiter.api.Test;
-<%_ if (testIdOfTheBody || (!readOnly && updatableEntity && requiredFields.length > 0) || (!readOnly && !primaryKey.autoGenerate && primaryKey.typeString && freeTextIds.length > 0) || filterFields.length > 0) { _%>
+<%_ if (testIdOfTheBody || (!readOnly && updatableEntity && requiredFields.length > 0) || testResourceIdSegment || (!readOnly && !primaryKey.autoGenerate && (primaryKey.typeString || primaryKey.composite) && freeTextIds.length > 0) || filterFields.length > 0) { _%>
 import org.junit.jupiter.params.ParameterizedTest;
 <%_ } _%>
 <%_ if (filterFields.length > 0) { _%>
@@ -283,7 +291,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 <%_ if (testIdOfTheBody) { _%>
 import org.junit.jupiter.params.provider.CsvSource;
 <%_ } _%>
-<%_ if ((!readOnly && updatableEntity && requiredFields.length > 0) || (!readOnly && !primaryKey.autoGenerate && primaryKey.typeString && freeTextIds.length > 0)) { _%>
+<%_ if ((!readOnly && updatableEntity && requiredFields.length > 0) || testResourceIdSegment || (!readOnly && !primaryKey.autoGenerate && (primaryKey.typeString || primaryKey.composite) && freeTextIds.length > 0)) { _%>
 import org.junit.jupiter.params.provider.ValueSource;
 <%_ } _%>
 import org.springframework.beans.factory.annotation.Autowired;
@@ -388,7 +396,7 @@ import static <%- packageName %>.test.util.TestUtil.sameNumber;
 import static <%- packageName %>.test.util.TestUtil.sameInstant;
 <%_ } _%>
 import static org.assertj.core.api.Assertions.assertThat;
-<%_ if (testResourceId) { _%>
+<%_ if (testResourceId || testResourceCompositeId) { _%>
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 <%_ } _%>
 import static org.hamcrest.Matchers.hasItem;
@@ -492,7 +500,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     @Autowired
     private <%- entityClass %>Service <%- entityInstance %>Service;
 <%_ } _%>
-<%_ if (testResourceId) { _%>
+<%_ if (testResourceId || testResourceCompositeId) { _%>
 
     @Autowired
     private <%- entityClass %>Resource <%- entityInstance %>Resource;
@@ -937,7 +945,22 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         var <%- entityInstance %>WithoutId = <%- dtoMapstruct ? `${entityInstance}Mapper.toDto(${persistInstance})` : persistInstance %>;
 
         assertThatThrownBy(() -> <%- entityInstance %>Resource.create<%- entityClass %>(<%- entityInstance %>WithoutId)).isInstanceOf(BadRequestAlertException.class);
+    <%_ if (updatableEntity) { _%>
+        var id = <%- newPrimaryKeyValue %>;
+        assertThatThrownBy(() -> <%- entityInstance %>Resource.update<%- entityClass %>(id, <%- entityInstance %>WithoutId)).isInstanceOf(BadRequestAlertException.class);
+    <%_ } _%>
     }
+    <%_ if (testResourceIdSegment) { _%>
+
+    @ParameterizedTest
+    @ValueSource(strings = { <%- textsNotPathSegments.map(id => JSON.stringify(id)).join(', ') %> })<%- transactionalAnnotation %>
+    void resourceRefuses<%- entityClass %>WithIdNotPathSegment(String id) {
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(id);
+        var <%- entityInstance %>NotPathSegment = <%- dtoMapstruct ? `${entityInstance}Mapper.toDto(${persistInstance})` : persistInstance %>;
+
+        assertThatThrownBy(() -> <%- entityInstance %>Resource.create<%- entityClass %>(<%- entityInstance %>NotPathSegment)).isInstanceOf(BadRequestAlertException.class);
+    }
+    <%_ } _%>
   <%_ } _%>
   <%_ if (!primaryKey.autoGenerate) { _%>
 
@@ -1172,12 +1195,70 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 
         assertSameRepositoryCount(databaseSizeBeforeCreate);
     }
-    <%_ for (const field of freeTextIds) { _%>
 
     @Test<%- transactionalAnnotation %>
-    void create<%- entityClass %>With<%- field.fieldNameCapitalized %>NotPathSegment() throws Exception {
+    void resourceRefuses<%- entityClass %>WithoutAPartOfTheId() {
+        var id = <%- newPrimaryKeyValue %>;
+        for (var incompleteId : new <%- primaryKey.type %>[] {
+            null,
+    <%_ for (const missing of primaryKey.fields) { _%>
+            new <%- primaryKey.type %>(<%- primaryKey.fields.map(field => field === missing ? 'null' : `id.${field.propertySupplierName}()`).join(', ') %>),
+    <%_ } _%>
+        }) {
+            <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(incompleteId);
+            assertThatThrownBy(() -> <%- entityInstance %>Resource.create<%- entityClass %>(<%- persistInstance %>)).as("create with %s", incompleteId).isInstanceOf(BadRequestAlertException.class);
+    <%_ if (updatableEntity) { _%>
+            assertThatThrownBy(() -> <%- entityInstance %>Resource.update<%- entityClass %>(<%- primaryKey.fields.map(field => `id.${field.propertySupplierName}()`).join(', ') %>, <%- persistInstance %>)).as("update with %s", incompleteId).isInstanceOf(BadRequestAlertException.class);
+    <%_ } _%>
+        }
+    }
+    <%_ if (updatableEntity) { _%>
+
+    @Test<%- transactionalAnnotation %>
+    void patch<%- entityClass %>WithAnotherPartOfTheId() throws Exception {
+        var id = <%- newPrimaryKeyValue %>;
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(id);
+        ObjectNode <%- restInstance %>Json = om.valueToTree(<%- persistInstance %>);
+        var otherId = om.createObjectNode();
+      <%_ for (const field of primaryKey.fields) { _%>
+        otherId.put("<%- field.fieldName %>", <%- compositeIdOtherValues[field.javaFieldType] %>);
+      <%_ } _%>
+
+        for (String part : List.of(<%- primaryKey.fields.map(field => `"${field.fieldName}"`).join(', ') %>)) {
+            // Every part is required
+            assertPatchIsRefused(id, <%- restInstance %>Json.deepCopy().without(part), "error.idnull");
+            assertPatchIsRefused(id, <%- restInstance %>Json.deepCopy().putNull(part), "error.idnull");
+            // Of its type, and equal to the one of the url
+            var withAnotherType = <%- restInstance %>Json.deepCopy();
+            withAnotherType.putObject(part);
+            assertPatchIsRefused(id, withAnotherType, "error.idinvalid");
+            var withAnotherValue = <%- restInstance %>Json.deepCopy();
+            withAnotherValue.set(part, otherId.get(part));
+            assertPatchIsRefused(id, withAnotherValue, "error.idinvalid");
+        }
+    }
+
+    private void assertPatchIsRefused(<%- primaryKey.type %> id, ObjectNode content, String message) throws Exception {
+        rest<%- entityClass %>MockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, idUriVariables(id))
+      <%_ if (serverUsesCsrf) { _%>
+                .with(csrf())
+      <%_ } _%>
+                .contentType(MediaType.valueOf("application/merge-patch+json"))
+                .content(om.writeValueAsBytes(content))
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value(message));
+    }
+    <%_ } _%>
+    <%_ for (const field of freeTextIds) { _%>
+
+    @ParameterizedTest
+    @ValueSource(strings = { <%- idsNotPathSegmentsOf(field).map(id => JSON.stringify(id)).join(', ') %> })<%- transactionalAnnotation %>
+    void create<%- entityClass %>With<%- field.fieldNameCapitalized %>NotPathSegment(String <%- field.fieldName %>) throws Exception {
         // The <%- field.fieldName %> cannot be a segment of the url of the entity, so this API call must fail
-        <%- persistInstance %>.<%- primaryKey.propertySupplierName %>().<%- field.propertyConsumerName %>("a/b");
+        <%- persistInstance %>.<%- primaryKey.propertySupplierName %>().<%- field.propertyConsumerName %>(<%- field.fieldName %>);
 
         long databaseSizeBeforeCreate = getRepositoryCount();
 
@@ -1699,7 +1780,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     @Test<%- transactionalAnnotation %>
     void findAll<%- entityClassPlural %>Where<%- relationship.relationshipNameCapitalized %>IsNull() {
         // Initialize the database
-  <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+  <%_ for (const primaryKeySetter of assignedKeySetters) { _%>
         <%- primaryKeySetter %>;
   <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);

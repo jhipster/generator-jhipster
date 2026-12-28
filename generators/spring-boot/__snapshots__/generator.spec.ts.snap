@@ -746,6 +746,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/test/java/com/mycompany/myapp/domain/OrderLineAsserts.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/domain/OrderLineIdTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/domain/OrderLineTest.java": {
     "stateCleared": "modified",
   },
