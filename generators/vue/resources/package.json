@@ -28,7 +28,7 @@
     "@module-federation/vite": "1.26.2",
     "@pinia/testing": "2.0.3",
     "@rsbuild/core": "2.3.10",
-    "@rsbuild/plugin-sass": "2.1.0",
+    "@rsbuild/plugin-sass": "2.1.1",
     "@rsbuild/plugin-vue": "2.0.1",
     "@stylistic/eslint-plugin": "6.1.1",
     "@tsconfig/node24": "24.0.6",
