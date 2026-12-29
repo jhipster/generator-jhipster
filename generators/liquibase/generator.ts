@@ -28,7 +28,7 @@ import { getJdbcUrl } from '../base-application/generators/database-bootstrap/su
 import {
   getFKConstraintName,
   getUXConstraintName,
-  hibernateSnakeCase,
+  prepareEntityForDatabase,
 } from '../base-application/generators/database-bootstrap/support/index.ts';
 import type DatabaseFakeDataGenerator from '../base-application/generators/database-fake-data/generator.ts';
 import { DEFAULT_FAKE_DATA_ROWS } from '../base-application/generators/database-fake-data/generator.ts';
@@ -339,7 +339,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             // TODO fix types
             prepareEntity(entity, this);
             // The table an entity file does not declare, like the current entities: the join tables are named after it.
-            entity.entityTableName ??= hibernateSnakeCase(entity.entityNameCapitalized);
+            prepareEntityForDatabase({ entity });
             // TODO fix types
             prepareEntityForServer(entity, application);
             if (!entity.embedded && !entity.primaryKey) {
