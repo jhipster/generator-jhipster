@@ -18,14 +18,7 @@
 -%>
 import { Component, inject } from '@angular/core';
 <%_ if (generateUserRegistration || !authenticationTypeOauth2) { _%>
-import {
-  <%_ if (!authenticationTypeOauth2) { _%>
-  Router,
-  <%_ } _%>
-  <%_ if (generateUserRegistration) { _%>
-  RouterLink,
-  <%_ } _%>
-} from '@angular/router';
+import { RouterLink } from '@angular/router';
 <%_ } _%>
 
 import { AccountService } from 'app/core/auth';
@@ -43,25 +36,19 @@ import { TranslateDirective } from 'app/shared/language';
 <%_ if (enableTranslation) { _%>
     TranslateDirective,
 <%_ } _%>
-<%_ if (generateUserRegistration) { _%>
+<%_ if (generateUserRegistration || !authenticationTypeOauth2) { _%>
     RouterLink,
 <%_ } _%>
   ],
 })
 export default class Home {
   public readonly account = inject(AccountService).account;
-
 <%_ if (authenticationTypeOauth2) { _%>
+
   private readonly loginService = inject(LoginService);
-<%_ } else { _%>
-  private readonly router = inject(Router);
-<%_ } _%>
 
   login(): void {
-<%_ if (authenticationTypeOauth2) { _%>
     this.loginService.login();
-<%_ } else { _%>
-    void this.router.navigate(['/login']);
-<%_ } _%>
   }
+<%_ } _%>
 }
