@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import BaseApplicationGenerator from '../../../base-application/index.ts';
-import { javaMainPackageTemplatesBlock } from '../../../java/support/files.ts';
+import { javaMainPackageTemplatesBlock, javaTestPackageTemplatesBlock } from '../../../java/support/files.ts';
 import type {
   Application as SpringCloudApplication,
   Config as SpringCloudConfig,
@@ -122,6 +122,10 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
             javaMainPackageTemplatesBlock({
               condition: ctx => ctx.reactive && ctx.serviceDiscoveryAny,
               templates: ['web/rest/GatewayResource_reactive.java'],
+            }),
+            javaTestPackageTemplatesBlock({
+              condition: ctx => !ctx.reactive,
+              templates: ['web/rest/GatewayResourceTest_imperative.java'],
             }),
           ],
           context: application,

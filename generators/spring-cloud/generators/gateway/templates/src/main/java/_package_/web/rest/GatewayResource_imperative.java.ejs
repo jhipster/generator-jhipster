@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.annotation.Secured;
@@ -50,11 +51,14 @@ public class GatewayResource {
 
     private final RouterFunction gatewayCompositeRouterFunction;
 
+    private final DiscoveryClient discoveryClient;
+
     @Value("${spring.application.name}")
     private String appName;
 
-    public GatewayResource(RouterFunction gatewayCompositeRouterFunction) {
+    public GatewayResource(RouterFunction gatewayCompositeRouterFunction, DiscoveryClient discoveryClient) {
         this.gatewayCompositeRouterFunction = gatewayCompositeRouterFunction;
+        this.discoveryClient = discoveryClient;
     }
 
     /**
@@ -78,6 +82,7 @@ public class GatewayResource {
             routeVM.setPath(predicate.substring(0, predicate.length() - 2));
             // Exclude gateway app from routes
             if (!serviceId.equalsIgnoreCase(appName)) {
+                routeVM.setServiceInstances(discoveryClient.getInstances(serviceId));
                 routeVMs.add(routeVM);
             }
         });
