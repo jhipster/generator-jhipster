@@ -113,13 +113,14 @@ export const addMissingOptions = <T>(options: readonly T[], current: T | readonl
 };
 
 /**
- * A record that does not exist anymore leaves for the page not found.
+ * A record that does not exist anymore, and an address whose id is not one, which the server refuses to read (400), leave for
+ * the page not found. The error of the second one is notified too, as it tells the cause.
  *
  * @param navigate The navigation of the page that loads the record.
  * @returns The handler of the error of the request of the record.
  */
 export const leaveWhenNotFound = (navigate: NavigateFunction) => (error: any) => {
-  if (error?.response?.status === 404) {
+  if ([400, 404].includes(error?.response?.status)) {
     navigate('/404', { replace: true });
   }
 };

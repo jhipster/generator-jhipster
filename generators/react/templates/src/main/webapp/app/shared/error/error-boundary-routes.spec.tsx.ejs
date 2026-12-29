@@ -71,4 +71,16 @@ describe('error-boundary-routes component', () => {
     );
     expect(container.innerHTML).toEqual('<div>No error</div>');
   });
+
+  it('should show the page not found for an address no route has', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/path/other']}>
+        <ErrorBoundaryRoutes>
+          <Route path="/path" element={<NoErrorComp />} />
+        </ErrorBoundaryRoutes>
+      </MemoryRouter>,
+    );
+    expect(container.querySelector('.alert-danger')).toBeTruthy();
+    expect(container.textContent).not.toContain('No error');
+  });
 });

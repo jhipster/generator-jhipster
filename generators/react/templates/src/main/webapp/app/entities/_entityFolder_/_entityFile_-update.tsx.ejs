@@ -28,7 +28,6 @@ import { useEffect, useMemo<%- formServerErrors ? ', useState' : '' %> } from 'r
 import {
   Button,
   Col,
-  FormText,
 <%_ if (anyFieldHasDocumentation) { _%>
   OverlayTrigger,
 <%_ } _%>
@@ -421,6 +420,7 @@ _%>
             type="select"
     <%_ if (relationshipRequired) { _%>
             required
+            validate={{ required: { value: true, message: translate('entity.validation.required') } }}
     <%_ } _%>
           >
               <option value="" key="0" />
@@ -432,9 +432,6 @@ _%>
                   </option>
               )}
           </ValidatedField>
-    <%_ if (relationshipRequired) { _%>
-            <FormText><Translate contentKey="entity.validation.required">This field is required.</Translate></FormText>
-    <%_ } _%>
   <%_ } _%>
 <%_ } _%>
           <Link id="cancel-save" data-cy="entityCreateCancelButton" to="/<%- entityPage %>" replace className="btn btn-secondary">

@@ -147,6 +147,52 @@ describe('ValidatedForm', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   });
 
+  it('should refuse an empty form by its rules only, and focus the first field refused', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <ValidatedForm onSubmit={onSubmit}>
+        <ValidatedField name="note" label="Note" />
+        <ValidatedBlobField name="document" label="Document" validate={required} />
+        <ValidatedField name="name" label="Name" validate={required} />
+        <ValidatedField name="role" label="Role" type="select" required validate={required}>
+          <option value="" />
+        </ValidatedField>
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+
+    fireEvent.click(screen.getByText('Save'));
+
+    await waitFor(() => expect(screen.getAllByText('This field is required.')).toHaveLength(3));
+    expect(document.activeElement).toBe(screen.getByLabelText('Document'));
+    for (const label of ['Document', 'Name', 'Role']) {
+      const input = screen.getByLabelText(label);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(document.getElementById(input.getAttribute('aria-describedby')!)!.textContent).toBe('This field is required.');
+    }
+    expect(screen.getByLabelText('Note').getAttribute('aria-describedby')).toBeNull();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('should refuse a value typed in part, which is read as an empty one', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <ValidatedForm onSubmit={onSubmit}>
+        <ValidatedField name="birth" label="Birth" type="date" />
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+    const input = screen.getByLabelText('Birth');
+    Object.defineProperty(input, 'validity', { value: { badInput: true } });
+    Object.defineProperty(input, 'validationMessage', { value: 'Please enter a valid value.' });
+
+    fireEvent.click(screen.getByText('Save'));
+
+    expect(await screen.findByText('Please enter a valid value.')).toBeTruthy();
+    expect(document.activeElement).toBe(input);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('should tell the error given instead of the one of the form', () => {
     render(
       <ValidatedForm onSubmit={vi.fn()}>

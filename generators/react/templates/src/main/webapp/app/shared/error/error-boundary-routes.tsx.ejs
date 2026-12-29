@@ -19,7 +19,9 @@
 import { Outlet, Route, Routes, RoutesProps } from 'react-router';
 
 import ErrorBoundary from 'app/shared/error/error-boundary';
+import PageNotFound from 'app/shared/error/page-not-found';
 
+/** Routes that keep an error of a page in it, and show the page not found for an address none of them has. */
 const ErrorBoundaryRoutes = ({ children }: RoutesProps) => {
   return (
     <Routes>
@@ -31,6 +33,7 @@ const ErrorBoundaryRoutes = ({ children }: RoutesProps) => {
         }
       >
         {children}
+        <Route path="*" element={<PageNotFound />} />
       </Route>
     </Routes>
   );

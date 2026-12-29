@@ -47,6 +47,9 @@ import LoginRedirect from 'app/modules/login/login-redirect';
 import Logout from 'app/modules/login/logout';
 import PrivateRoute from 'app/shared/auth/private-route';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
+<%_ if (generateUserManagement) { _%>
+import PageNotFound from 'app/shared/error/page-not-found';
+<%_ } _%>
 import { Authority } from 'app/shared/jhipster/constants';
 
 const loading = <div>loading ...</div>;
@@ -82,6 +85,7 @@ const AppRoutes = () => {
           <Route path="logout" element={<Logout />} />
 <%_ if (generateUserManagement) { _%>
           <Route path="account">
+            <Route index element={<PageNotFound />} />
             <Route
               path="*"
               element={
@@ -95,6 +99,7 @@ const AppRoutes = () => {
             <Route path="activate" element={<Activate />} />
   <%_ } _%>
             <Route path="reset">
+              <Route index element={<PageNotFound />} />
               <Route path="request" element={<PasswordResetInit />} />
               <Route path="finish" element={<PasswordResetFinish />} />
             </Route>
