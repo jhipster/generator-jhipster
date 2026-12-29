@@ -128,6 +128,10 @@ export default class BaseGenerator<
     if (this.fromBlueprint) {
       this.blueprintStorage = this._getStorage(undefined, { transform: this.features.configTransform });
       this.blueprintConfig = this.blueprintStorage.createProxy();
+      if (this._namespaceId?.generator) {
+        // The storages of the generator and of its instance belong to the section of the blueprint, not to the forced config.
+        this.generatorConfig = this.blueprintStorage.createStorage(`[${JSON.stringify(`:${this._namespaceId.generator}`)}]`);
+      }
 
       // jhipsterContext is the original generator
       this.jhipsterContext = jhipsterContext;
