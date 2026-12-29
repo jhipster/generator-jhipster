@@ -129,6 +129,18 @@ export default class DomainGenerator extends JavaApplicationGenerator {
           mutateData(field, mutateValidatedField);
           field.javaFieldValidatorsPartial = qualifyHiddenConstraints(field.javaFieldValidatorsPartial!, classNames);
         }
+        // The entities of a relational database have the annotation next to the ones of the persistence.
+        // The clients do not send an embedded entity.
+        if (!application.databaseTypeSql) {
+          for (const relationship of entity.relationships.filter(
+            rel => rel.relationshipValidate && rel.relationshipRequired && rel.ownerSide && !rel.otherEntity.embedded,
+          )) {
+            relationship.relationshipValidationAnnotation = qualifyHiddenConstraints(
+              relationship.collection ? '@NotEmpty' : '@NotNull',
+              classNames,
+            );
+          }
+        }
       },
     });
   }

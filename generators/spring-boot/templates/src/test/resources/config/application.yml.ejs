@@ -114,6 +114,9 @@ spring:
   messages:
     basename: i18n/messages
 <%_ if (databaseTypeMongodb) { _%>
+  data:
+    mongodb:
+      auto-index-creation: true
   mongodb:
     representation:
       uuid: standard

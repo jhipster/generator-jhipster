@@ -200,7 +200,7 @@ public class <%- user.persistClass %><% if (generateSpringAuditor) { %> extends 
     @Column(name = "login", length = <%- user.fieldsByName.login.fieldValidateRulesMaxlength %>, unique = true, nullable = false)
 <%_ } _%>
 <%_ if (databaseTypeMongodb) { _%>
-    @Indexed
+    @Indexed(unique = true, sparse = true)
 <%_ } _%>
 <%_ if (databaseTypeCouchbase) { _%>
     @IdAttribute
@@ -274,7 +274,7 @@ public class <%- user.persistClass %><% if (generateSpringAuditor) { %> extends 
     @Column(name = "email", length = <%- user.fieldsByName.email.fieldValidateRulesMaxlength %>, unique = true)
 <%_ } _%>
 <%_ if (databaseTypeMongodb) { _%>
-    @Indexed
+    @Indexed(unique = true, sparse = true)
 <%_ } _%>
     private String email;
 

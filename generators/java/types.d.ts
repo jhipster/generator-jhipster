@@ -63,6 +63,10 @@ export interface Relationship extends BaseApplicationRelationship, JavaAddedRela
   relationshipJavadoc?: string;
   propertyDtoJavaType?: string;
   relationshipUpdateBackReference?: boolean;
+  /**
+   * The validation annotation of a required relationship, for the databases whose own annotations do not require it.
+   */
+  relationshipValidationAnnotation?: string;
   relationshipNameCapitalizedPlural?: string;
   ignoreOtherSideProperty?: boolean;
   /**

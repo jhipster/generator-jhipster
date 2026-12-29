@@ -285,6 +285,12 @@ spring:
 <%_ } _%>
   jmx:
     enabled: false
+<%_ if (databaseTypeMongodb) { _%>
+  data:
+    mongodb:
+      # Creates the unique indexes of the entities when the application starts
+      auto-index-creation: true
+<%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
   data:
     jpa:

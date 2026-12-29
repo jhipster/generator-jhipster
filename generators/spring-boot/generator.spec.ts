@@ -892,6 +892,48 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with required relationships', () => {
+    const relationshipTo = (otherEntityName: string, relationshipType: string, rules: Record<string, string> = {}) => ({
+      otherEntityName,
+      relationshipName: otherEntityName,
+      relationshipType,
+      relationshipSide: 'left',
+      ...rules,
+    });
+    const required = { relationshipValidateRules: 'required' };
+
+    for (const { databaseType, annotations } of [
+      { databaseType: 'mongodb', annotations: { book: '@NotNull', tag: '@NotEmpty', shelf: undefined, cover: undefined } },
+      { databaseType: 'sql', annotations: { book: undefined, tag: undefined, shelf: undefined, cover: undefined } },
+    ]) {
+      it(`should prepare their validation with ${databaseType}`, async () => {
+        await helpers.runJHipster(generator).withJHipsterConfig(
+          { skipClient: true, databaseType } as any,
+          [
+            {
+              name: 'Loan',
+              relationships: [
+                relationshipTo('book', 'many-to-one', required),
+                relationshipTo('tag', 'many-to-many', required),
+                relationshipTo('shelf', 'many-to-one'),
+                relationshipTo('cover', 'one-to-one', required),
+              ],
+            },
+            { name: 'Book' },
+            { name: 'Tag' },
+            { name: 'Shelf' },
+            { name: 'Cover', embedded: databaseType === 'mongodb', fields: [{ fieldName: 'color', fieldType: 'String' }] },
+          ] as any,
+        );
+
+        const { relationships } = runResult.entities!.Loan as SpringBootEntity;
+        expect(Object.fromEntries(relationships.map(rel => [rel.relationshipName, rel.relationshipValidationAnnotation]))).toEqual(
+          annotations,
+        );
+      });
+    }
+  });
+
   describe('with a required primary key copied by other entities', () => {
     before(async () => {
       const copyOf = (otherEntityName: string) => [

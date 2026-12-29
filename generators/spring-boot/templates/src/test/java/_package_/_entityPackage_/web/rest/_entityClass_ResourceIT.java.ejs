@@ -114,6 +114,16 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     const hasUserRepository
       = filterTestableRelationships.some(rel => rel.otherEntity.builtInUser)
       || (isUsingMapsId && (!dtoMapstruct && serviceNo) && mapsIdAssoc?.otherEntity?.entityNameCapitalized === 'User');
+    // MongoDB and Couchbase store a reference to the related entity, read as null when it does not exist: the required ones are
+    // saved, each entity once.
+    const referencedRequiredRelationships = (databaseTypeMongodb && !reactive) || databaseTypeCouchbase
+      ? relationships.filter((rel, index) => rel.relationshipValidationAnnotation && !rel.otherEntity.hasCyclicRequiredRelationship && (rel.otherEntity.builtInUser || rel.otherEntity.entityPersistenceLayer)
+          && relationships.findIndex(other => other.relationshipValidationAnnotation && other.otherEntity === rel.otherEntity) === index)
+      : [];
+    const referencedRequiredRepository = ({ otherEntity }) => `${otherEntity.builtInUser ? 'user' : otherEntity.persistInstance}Repository`;
+    const otherReferencedRequiredEntities = referencedRequiredRelationships
+      .map(rel => rel.otherEntity)
+      .filter(otherEntity => !otherEntity.builtInUser && otherEntity.entityClass !== entityClass && !noCascadeOtherEntities.includes(otherEntity));
     // Fields the criteria filter by. Each filter is a case of the same parameterized test.
     const filterFields = jpaMetamodelFiltering ? fieldsToTest.filter(field => field.filterableField) : [];
 
@@ -229,7 +239,7 @@ import <%- otherEntity.entityAbsolutePackage %>.web.rest.<%- otherEntity.entityN
 import <%- otherEntity.entityAbsolutePackage %>.repository.<%- otherEntity.entityNameCapitalized %>Repository;
   <%_ } _%>
 <%_ } else { _%>
-  <%_ for (const otherEntity of noCascadeOtherEntities) { _%>
+  <%_ for (const otherEntity of [...noCascadeOtherEntities, ...otherReferencedRequiredEntities]) { _%>
 import <%- otherEntity.entityAbsolutePackage %>.repository.<%- otherEntity.entityNameCapitalized %>Repository;
   <%_ } _%>
 <%_ } _%>
@@ -548,6 +558,10 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     private <%- persistClass %> <%- persistInstance %>;
 
     private <%- persistClass %> inserted<%- persistClass %>;
+<%_ for (const relationship of referencedRequiredRelationships) { _%>
+
+    private <%- relationship.otherEntity.persistClass %> required<%- relationship.relationshipNameCapitalized %>;
+<%_ } _%>
 
 <%_ if (jpaMetamodelFiltering && reactive) { _%>
   <%_ for (const otherEntity of filterTestableOtherEntities.filter(otherEntity => !otherEntity.builtInUser && otherEntity.entityNameCapitalized !== entityNameCapitalized)) { _%>
@@ -555,7 +569,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     private <%- otherEntity.entityNameCapitalized %>Repository <%- otherEntity.persistInstance %>Repository;
   <%_ } _%>
 <%_ } else { _%>
-  <%_ for (const otherEntity of noCascadeOtherEntities) { _%>
+  <%_ for (const otherEntity of [...noCascadeOtherEntities, ...otherReferencedRequiredEntities]) { _%>
     @Autowired
     private <%- otherEntity.entityNameCapitalized %>Repository <%- otherEntity.persistInstance %>Repository;
   <%_ } _%>
@@ -695,6 +709,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     @BeforeEach
     void initTest() {
         <%- persistInstance %> = createEntity(<%- (databaseTypeSql && anyRelationshipIsRequired) ? entityManagerVariable : '' %>);
+<%_ for (const relationship of referencedRequiredRelationships) { _%>
+        required<%- relationship.relationshipNameCapitalized %> = <%- referencedRequiredRepository(relationship) %>.save(<%- persistInstance %>.<%- relationship.propertySupplierName %>()<%- relationship.collection ? '.iterator().next()' : '' %>)<%- callBlock %>;
+<%_ } _%>
     }
 
     @AfterEach
@@ -706,6 +723,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 <%_ } _%>
             inserted<%- persistClass %> = null;
         }
+<%_ for (const relationship of referencedRequiredRelationships) { _%>
+        <%- referencedRequiredRepository(relationship) %>.delete(required<%- relationship.relationshipNameCapitalized %>)<%- callBlock %>;
+<%_ } _%>
 <%_ if (databaseTypeSql && reactive) { _%>
         deleteEntities(template);
   <%_ if (jpaMetamodelFiltering) { _%>
@@ -1483,6 +1503,76 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
     <%_ } _%>
     }
+  <%_ } _%>
+  <%_ for (const relationship of relationships.filter(rel => rel.relationshipValidationAnnotation)) { _%>
+
+    @Test
+    void check<%- relationship.relationshipNameCapitalized %>IsRequired() throws Exception {
+        long databaseSizeBeforeTest = getRepositoryCount();
+    <%_ if (relationship.collection) { _%>
+        <%- persistInstance %>.<%- relationship.propertySupplierName %>().clear();
+    <%_ } else { _%>
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(null);
+    <%_ } _%>
+    <%_ if (dtoMapstruct) { _%>
+        <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(<%- persistInstance %>);
+    <%_ } _%>
+
+    <%_ if (reactive) { _%>
+        webTestClient
+            .post()
+            .uri(ENTITY_API_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(<%- restInstance %>))
+            .exchange()
+            .expectStatus()
+            .isBadRequest();
+    <%_ } else { _%>
+        rest<%- entityClass %>MockMvc.perform(post(ENTITY_API_URL)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(om.writeValueAsBytes(<%- restInstance %>)))
+            .andExpect(status().isBadRequest());
+    <%_ } _%>
+    <%_ if (databaseTypeCouchbase) { _%>
+
+        SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
+    <%_ } _%>
+
+        assertSameRepositoryCount(databaseSizeBeforeTest);
+    }
+  <%_ } _%>
+  <%_ if (databaseTypeMongodb) { _%>
+    <%_ for (const field of fieldsToTest.filter(field => field.fieldValidationUnique && !field.restAccessReadOnly)) { _%>
+
+    @Test
+    void refusesARepeated<%- field.fieldInJavaBeanMethod %>() throws Exception {
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.save(<%- persistInstance %>)<%- callBlock %>;
+        long databaseSizeBeforeTest = getRepositoryCount();
+        <%- persistInstance %> = createUpdatedEntity();
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(inserted<%- persistClass %>.<%- field.propertySupplierName %>());
+      <%_ if (dtoMapstruct) { _%>
+        <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(<%- persistInstance %>);
+      <%_ } _%>
+
+      <%_ if (reactive) { _%>
+        webTestClient
+            .post()
+            .uri(ENTITY_API_URL)
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(<%- restInstance %>))
+            .exchange()
+            .expectStatus()
+            .isEqualTo(409);
+      <%_ } else { _%>
+        rest<%- entityClass %>MockMvc.perform(post(ENTITY_API_URL)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(om.writeValueAsBytes(<%- restInstance %>)))
+            .andExpect(status().isConflict());
+      <%_ } _%>
+
+        assertSameRepositoryCount(databaseSizeBeforeTest);
+    }
+    <%_ } _%>
   <%_ } _%>
   <%_ for (field of fieldsToTest) { _%>
     <%_ if (field.fieldValidate) { _%>
