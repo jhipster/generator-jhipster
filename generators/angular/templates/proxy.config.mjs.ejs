@@ -6,7 +6,7 @@ const backendPort = <%- applicationTypeMicroservice ? gatewayServerPort : server
  */
 export default {
 <%_ if (websocketAny) { _%>
-  '/websocket': {
+  '^/websocket(?:[/?]|$)': {
     target: `ws://${backendHost}:${backendPort}`,
     ws: true,
   },
