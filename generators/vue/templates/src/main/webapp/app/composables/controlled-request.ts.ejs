@@ -85,12 +85,16 @@ export const useControlledRequest = <T, P = null>(
 };
 
 /**
- * The error of the load of an entity: one that does not exist anymore leaves for the page not found, another one is alerted.
+ * The error of the load of an entity: one that does not exist anymore leaves for the page not found, another one is alerted. An
+ * address whose id is not one, which the server refuses to read (400), does both.
  */
 export const useEntityLoadError = (alertService: AlertService) => {
   const router = useRouter();
   return (error: unknown) => {
     const { response } = error as AxiosError;
-    return response?.status === 404 ? router.replace({ name: 'NotFound' }) : alertService.showHttpError(response);
+    if (response?.status !== 404) {
+      alertService.showHttpError(response);
+    }
+    return response?.status === 404 || response?.status === 400 ? router.replace({ name: 'NotFound' }) : undefined;
   };
 };

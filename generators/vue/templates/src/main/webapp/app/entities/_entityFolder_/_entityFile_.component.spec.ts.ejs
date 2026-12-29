@@ -40,7 +40,7 @@ import { bButtonStub, bModalStub, routerLinkStub, triggerAll } from '@/testing/s
 
 import { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
 import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
-import <%- entityAngularName %> from './<%- entityFileName %>.vue';
+import <%- entityAngularName %>List from './<%- entityFileName %>.vue';
 
 const <%- entityInstance %>Sample: I<%- entityAngularName %> = { ...<%- vueTsSampleWithFullData %>, <%- primaryKey.name %>: <%- tsKeyId %> };
 <%_ const relationshipsWithValues = relationships.filter(relationship => !relationship.otherEntity.embedded); _%>
@@ -58,7 +58,7 @@ const <%- entityInstance %>SampleWithRelationships = {
 <%_ } _%>
 };
 
-type <%- entityAngularName %>ComponentType = InstanceType<typeof <%- entityAngularName %>>;
+type <%- entityAngularName %>ComponentType = InstanceType<typeof <%- entityAngularName %>List>;
 
 describe('Component Tests', () => {
   let alertService: AlertService;
@@ -127,7 +127,7 @@ describe('Component Tests', () => {
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>SampleWithRelationships] });
 
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         const comp = wrapper.vm;
         await flushPromises();
 
@@ -142,7 +142,7 @@ describe('Component Tests', () => {
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [{ <%- primaryKey.name %>: <%- tsKeyId %> }] });
 
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // THEN
@@ -156,7 +156,7 @@ describe('Component Tests', () => {
 
       it('should calculate the sort attribute for an id', async () => {
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         const comp = wrapper.vm;
         await comp.$nextTick();
 
@@ -170,7 +170,7 @@ describe('Component Tests', () => {
 
       it('should change the page from the pagination', async () => {
         // GIVEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // WHEN
@@ -187,7 +187,7 @@ describe('Component Tests', () => {
       let comp: <%- entityAngularName %>ComponentType;
 
       beforeEach(async () => {
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         comp = wrapper.vm;
         await comp.$nextTick();
         <%- entityInstance %>ServiceStub.retrieve.mockReset();
@@ -220,7 +220,7 @@ describe('Component Tests', () => {
         // GIVEN
         <%- entityInstance %>ServiceStub.search = vi.fn().mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [] });
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // WHEN
@@ -249,7 +249,7 @@ describe('Component Tests', () => {
       it('Should sort by a column from the button of its header', async () => {
         // GIVEN
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // WHEN
@@ -283,7 +283,7 @@ describe('Component Tests', () => {
         vi.stubGlobal('atob', () => '');
         vi.spyOn(globalThis, 'open').mockReturnValue(null);
 <%_ } _%>
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // WHEN
@@ -308,7 +308,7 @@ describe('Component Tests', () => {
       it('Should update the activation of the user and reload the list', async () => {
         // GIVEN
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         const comp = wrapper.vm;
         await flushPromises();
 
@@ -326,7 +326,7 @@ describe('Component Tests', () => {
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
         <%- entityInstance %>ServiceStub.update.mockRejectedValueOnce({ response: { status: 500 } });
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // WHEN
@@ -346,7 +346,7 @@ describe('Component Tests', () => {
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
 
         // WHEN
-        shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // THEN
@@ -358,7 +358,7 @@ describe('Component Tests', () => {
         const get = vi.spyOn(axios, 'get').mockResolvedValue({ headers: {}, data: [] });
 
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: { ...mountOptions, provide: {<%- builtInUserManagement ? " [currentAccountKey as symbol]: { username: ref('admin') } " : '' %>}, plugins: [...(mountOptions?.plugins ?? []), createBootstrap()] } });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: { ...mountOptions, provide: {<%- builtInUserManagement ? " [currentAccountKey as symbol]: { username: ref('admin') } " : '' %>}, plugins: [...(mountOptions?.plugins ?? []), createBootstrap()] } });
         await flushPromises();
 
         // THEN
