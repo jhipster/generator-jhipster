@@ -158,8 +158,11 @@ class <%- entityClass %>RepositoryInternalImpl extends AbstractR2dbcRepository<<
     @Override
     public <S extends <%- persistClass %>> Mono<S> save(S entity) {
         if (entity.<%- primaryKey.propertySupplierName %>() == null && entity.<%- mapsIdAssoc.propertySupplierName %>() != null) {
-            entity.<%- primaryKey.propertyConsumerName %>(entity.<%- mapsIdAssoc.propertySupplierName %>().<%- mapsIdAssoc.otherEntity.primaryKey.propertySupplierName %>());
-            return save(entity, template::insert);
+            // A refused entity stays without id, still a new one.
+            return save(entity, accepted -> {
+                accepted.<%- primaryKey.propertyConsumerName %>(accepted.<%- mapsIdAssoc.propertySupplierName %>().<%- mapsIdAssoc.otherEntity.primaryKey.propertySupplierName %>());
+                return template.insert(accepted);
+            });
         }
         return super.save(entity);
     }

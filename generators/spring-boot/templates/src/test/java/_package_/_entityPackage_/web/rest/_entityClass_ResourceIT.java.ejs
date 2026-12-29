@@ -1987,6 +1987,10 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         <%- persistInstance %>.<%- relationship.propertyConsumerName %>(new <%- relationship.otherEntity.persistClass %>());
 
         assertThatThrownBy(() -> <%- entityInstance %>Repository.save(<%- persistInstance %>).block()).isInstanceOf(DataIntegrityViolationException.class);
+  <%_ if (primaryKey.derived) { _%>
+        // It is still a new entity.
+        assertThat(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>()).isNull();
+  <%_ } _%>
     }
 <%_ } _%>
 <%_ for (const relationship of reactiveJoinTableRelationships) { _%>
