@@ -45,6 +45,13 @@ describe('checkEntitiesApiConflicts', () => {
     expect(() => check([person, { ...people, entityRestLayer: false }])).not.toThrow();
   });
 
+  it('should ignore an entity without server nor client, unless it is a built-in one', () => {
+    const skipped = { ...person, skipServer: true, skipClient: true };
+    expect(() => check([skipped, people])).not.toThrow();
+    expect(() => check([{ ...skipped, skipClient: false }, people])).toThrow("'/api/people'");
+    expect(() => check([{ ...skipped, builtIn: true }, people])).toThrow("'/api/people'");
+  });
+
   it('should accept the same address at different microservices of a gateway', () => {
     expect(() => check([person, { ...people, entityApi: 'services/crm/' }])).not.toThrow();
   });

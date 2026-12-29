@@ -27,9 +27,11 @@ export const checkEntitiesApiConflicts = (
   { applicationTypeMicroservice }: { applicationTypeMicroservice?: boolean },
 ): void => {
   const entityNameByApi = new Map<string, string>();
-  for (const { name, entityApi, entityApiUrl, embedded, builtInUser, entityRestLayer } of entities) {
+  for (const { name, entityApi, entityApiUrl, embedded, builtIn, builtInUser, entityRestLayer, skipServer, skipClient } of entities) {
     // The users have a public API without having the REST layer of the entities.
     if (embedded || (entityRestLayer === false && !builtInUser)) continue;
+    // An entity without server nor client is not generated; the built-in ones have files of their own.
+    if (skipServer && skipClient && !builtIn) continue;
 
     // A microservice serves all its entities, a gateway reaches those of each microservice at an address of its own.
     const api = applicationTypeMicroservice ? `api/${entityApiUrl}` : `${entityApi}api/${entityApiUrl}`;
