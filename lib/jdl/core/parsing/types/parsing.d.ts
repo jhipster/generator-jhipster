@@ -23,6 +23,8 @@ export type JDLValidatorOptionType = 'BOOLEAN' | 'INTEGER' | 'list' | 'NAME' | '
 export type JDLValidatorOption = {
   type: JDLValidatorOptionType;
   pattern?: RegExp;
+  /** The format of the value, checked in place of `pattern`, which checks the text as it is written. */
+  valuePattern?: RegExp;
   msg?: string;
 };
 
@@ -118,7 +120,10 @@ export type JHipsterOptionDefinition = {
   name: string;
   type: JDLApplicationOptionTypeValue;
   tokenType: JDLValidatorOptionType;
+  /** The format of each name or string as it is written, with the quotes of a string. Prefer the `pattern` of the option, the one of its value. */
   tokenValuePattern?: RegExp;
+  /** The format of the value, the `pattern` of the option. */
+  valuePattern?: RegExp;
   knownChoices?: string[];
   /** Whether the value should be quoted when written back to JDL (e.g. jhipsterVersion). */
   quoted?: boolean;

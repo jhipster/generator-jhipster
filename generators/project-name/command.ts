@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
-import { ALPHANUMERIC_UNDERSCORE_PATTERN, PROJECT_NAME_PATTERN } from '../../lib/constants/jdl.ts';
+import { PROJECT_NAME_PATTERN } from '../../lib/constants/jdl.ts';
 
 import { BASE_NAME_DESCRIPTION } from './constants.ts';
 
@@ -44,7 +44,6 @@ const command = {
       jdl: {
         type: 'string',
         tokenType: 'NAME',
-        tokenValuePattern: ALPHANUMERIC_UNDERSCORE_PATTERN,
       },
       prompt: gen => ({
         type: 'input',

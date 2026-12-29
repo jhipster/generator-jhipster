@@ -20,9 +20,11 @@
 import { describe, expect, it } from 'expect-node';
 
 import { lookupCommandsConfigs } from '../command/lookup-commands-configs.ts';
+import { parseJDL } from '../jdl/core/parsing/index.ts';
 import { createImporterFromContent } from '../jdl/jdl-importer.ts';
 
-import { getDefaultJDLApplicationConfig, getDefaultJDLDeploymentConfig } from './jhipster-jdl-config.ts';
+import { createJDLRuntime } from './jdl-runtime.ts';
+import { buildJDLApplicationConfig, getDefaultJDLApplicationConfig, getDefaultJDLDeploymentConfig } from './jhipster-jdl-config.ts';
 
 describe('jdl definitions', () => {
   // Every jdl option a generator declares belongs to one of the two trees: the application definitions are the options
@@ -59,5 +61,57 @@ describe('jdl definitions', () => {
         /applicationType property name must match/,
       );
     });
+  });
+
+  describe('the pattern of an option', () => {
+    const pattern = /^[a-z]+(\.[a-z]+)*$/;
+    const definitions = buildJDLApplicationConfig({
+      name: { pattern, jdl: { type: 'string', tokenType: 'NAME' }, scope: 'storage' },
+      qualified: { pattern, jdl: { type: 'string', tokenType: 'qualifiedName' }, scope: 'storage' },
+      text: { pattern, jdl: { type: 'string', tokenType: 'STRING' }, scope: 'storage' },
+      items: { pattern, jdl: { type: 'list', tokenType: 'list' }, scope: 'storage' },
+      texts: { pattern, jdl: { type: 'quotedList', tokenType: 'quotedList' }, scope: 'storage' },
+      deploymentType: { jdl: { type: 'string', tokenType: 'NAME' }, scope: 'storage' },
+      written: { pattern, jdl: { type: 'string', tokenType: 'NAME', tokenValuePattern: /^[A-Z]+$/ }, scope: 'storage' },
+    });
+    const runtime = createJDLRuntime({ application: definitions, deployment: definitions });
+    // The grammar of a deployment has no list of strings.
+    const getMessages = (value: string) =>
+      [
+        `application { config { ${value} } }`,
+        ...(value.startsWith('texts') ? [] : [`deployment { deploymentType kubernetes, ${value} }`]),
+      ].map(content => parseJDL(content, runtime).diagnostics.map(({ message }) => message.split('\n')[0]));
+
+    for (const value of ['name app', 'qualified com.my.app', 'text "my.app"', 'items [a, b]', 'texts ["a.b", "c"]', 'written APP']) {
+      it(`should accept ${value}`, () => {
+        expect(getMessages(value).flat()).toEqual([]);
+      });
+    }
+
+    for (const [value, option, refused] of [
+      ['name App', 'name', 'App'],
+      ['qualified com.App', 'qualified', 'com.App'],
+      ['text "my app"', 'text', 'my app'],
+      ['items [a, B]', 'items', 'B'],
+      ['texts ["a", "b;"]', 'texts', 'b;'],
+      ['written app', 'written', 'app'],
+    ]) {
+      it(`should refuse ${value}`, () => {
+        for (const messages of getMessages(value)) {
+          expect(messages).toHaveLength(1);
+          expect(messages[0]).toContain(`The ${option} property name must match: `);
+          expect(messages[0]).toContain(`got ${refused}.`);
+        }
+      });
+    }
+  });
+
+  it('should check the names of an application by the pattern the configuration has', () => {
+    const { validatorConfig } = getDefaultJDLApplicationConfig();
+    const configs = lookupCommandsConfigs();
+    for (const name of ['baseName', 'packageName', 'jhiPrefix', 'entitySuffix', 'dtoSuffix', 'restDomainPrefix']) {
+      expect(validatorConfig[name].pattern).toBeUndefined();
+      expect(validatorConfig[name].valuePattern).toBe(configs[name].pattern);
+    }
   });
 });

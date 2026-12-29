@@ -18,7 +18,7 @@
  */
 import { type CstElement, type CstNode, type ICstVisitor, type IToken, type TokenType, tokenMatcher as matchesToken } from 'chevrotain';
 
-import type { JDLOptionsDefinition, JDLValidatorOptionType } from '../types/parsing.ts';
+import type { JDLOptionsDefinition, JDLValidatorOption, JDLValidatorOptionType } from '../types/parsing.ts';
 import type { JDLRuntime } from '../types/runtime.ts';
 
 const CONSTANT_PATTERN = /^[A-Z_]+$/;
@@ -77,6 +77,20 @@ export default function performAdditionalSyntaxChecks(cst: CstNode, runtime: JDL
           message: `The ${errorMessagePrefix} name must match: ${trimAnchors(expectedPattern.toString())}, got ${token.image}.`,
           token,
         });
+      }
+    }
+
+    /** Checks the format of the values, without the quotes of a string: each one of a list, and a qualified name whole. */
+    checkValuePattern(value: CstElement, { type, valuePattern, msg }: JDLValidatorOption) {
+      const tokens = 'image' in value ? [value] : ([...(value.children.NAME ?? []), ...(value.children.STRING ?? [])] as IToken[]);
+      const values = tokens.map(({ image, tokenType }) => (tokenType === this.tokens.STRING ? image.slice(1, -1) : image));
+      for (const [index, text] of (type === 'qualifiedName' ? [values.join('.')] : values).entries()) {
+        if (!valuePattern!.test(text)) {
+          this.errors.push({
+            message: `The ${msg} name must match: ${trimAnchors(valuePattern!.toString())}, got ${text}.`,
+            token: tokens[index],
+          });
+        }
       }
     }
 
@@ -191,7 +205,10 @@ export default function performAdditionalSyntaxChecks(cst: CstNode, runtime: JDL
         return;
       }
 
-      if (this.checkExpectedValueType(validation.type, value) && validation.pattern && 'children' in value && value.children) {
+      if (!this.checkExpectedValueType(validation.type, value)) return;
+      if (validation.valuePattern) {
+        this.checkValuePattern(value, validation);
+      } else if (validation.pattern && 'children' in value && value.children) {
         if (value.children.NAME) {
           value.children.NAME.forEach(nameTok => this.checkNameSyntax(nameTok as IToken, validation.pattern!, validation.msg!));
         }
@@ -208,13 +225,11 @@ export default function performAdditionalSyntaxChecks(cst: CstNode, runtime: JDL
         return;
       }
 
-      if (
-        this.checkExpectedValueType(validation.type, value) &&
-        'pattern' in validation &&
-        validation.pattern &&
-        'children' in value &&
-        value.children?.NAME
-      ) {
+      if (!this.checkExpectedValueType(validation.type, value)) {
+        if ('image' in value && value.image && validation.pattern) this.checkNameSyntax(value, validation.pattern, validation.msg!);
+      } else if (validation.valuePattern) {
+        this.checkValuePattern(value, validation);
+      } else if ('pattern' in validation && validation.pattern && 'children' in value && value.children?.NAME) {
         value.children.NAME.forEach(nameTok => this.checkNameSyntax(nameTok as IToken, validation.pattern!, validation.msg!));
       } else if ('image' in value && value.image && 'pattern' in validation && validation.pattern) {
         this.checkNameSyntax(value, validation.pattern, validation.msg!);

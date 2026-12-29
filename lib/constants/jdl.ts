@@ -24,7 +24,7 @@ export const LANGUAGE_PATTERN = /^[a-z]+(-[A-Za-z0-9]+)*$/;
 export const NUMERIC_PATTERN = /^\d$/;
 /** The name of a project, as npm accepts it but in any case, since Java applications use uppercase letters. */
 export const PROJECT_NAME_PATTERN = /^[\w.-]+$/;
-/** A whole package name, PACKAGE_NAME_PATTERN is each part of it in a jdl. Uppercase letters are discouraged, but valid. */
+/** A whole package name. Uppercase letters are discouraged, but valid. */
 export const QUALIFIED_PACKAGE_NAME_PATTERN = /^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/;
 export const PACKAGE_FOLDER_PATTERN = /^[A-Za-z_]\w*(\/[A-Za-z_]\w*)*\/?$/;
 /** A folder relative to the project, without spaces nor special characters. */

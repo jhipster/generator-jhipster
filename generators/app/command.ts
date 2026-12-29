@@ -41,7 +41,6 @@ const command = {
       jdl: {
         type: 'string',
         tokenType: 'NAME',
-        tokenValuePattern: JHI_PREFIX_NAME_PATTERN,
       },
       scope: 'storage',
     },
@@ -54,7 +53,6 @@ const command = {
       jdl: {
         type: 'string',
         tokenType: 'NAME',
-        tokenValuePattern: ALPHANUMERIC_PATTERN,
       },
       scope: 'storage',
     },
@@ -67,7 +65,6 @@ const command = {
       jdl: {
         type: 'string',
         tokenType: 'NAME',
-        tokenValuePattern: ALPHANUMERIC_PATTERN,
       },
       scope: 'storage',
     },

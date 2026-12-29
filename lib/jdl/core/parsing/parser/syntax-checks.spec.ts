@@ -1329,21 +1329,6 @@ describe('jdl - JDLSyntaxValidatorVisitor', () => {
             ).toThrow(/^unexpected character: ->-<-/);
           });
         });
-        describe('such as a capitalized letters', () => {
-          it('should report a syntax error', () => {
-            expect(() =>
-              parse(
-                `
-              application {
-                config {
-                  packageName FOO
-                }
-              }`,
-                jdlRuntime,
-              ),
-            ).toThrow(/^The packageName property name must match: /);
-          });
-        });
       });
     });
     describe('and using for prodDatabaseType', () => {

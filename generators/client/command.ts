@@ -255,7 +255,6 @@ const command = {
       jdl: {
         type: 'string',
         tokenType: 'NAME',
-        tokenValuePattern: ALPHANUMERIC_PATTERN,
       },
       default: 'Rest',
       scope: 'storage',
