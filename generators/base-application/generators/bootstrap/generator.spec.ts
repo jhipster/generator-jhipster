@@ -265,6 +265,11 @@ describe(`generator - ${generator}`, () => {
       expect((await shownFields())[0]).toEqual(['client', 'id', 'id']);
     });
 
+    it('should take the generated id, and a field written with an upper case', async () => {
+      expect((await shownFields('id'))[0]).toEqual(['client', 'id', 'id']);
+      expect((await shownFields('Name'))[0]).toEqual(['client', 'name', 'name']);
+    });
+
     it('should refuse one that is not a field of the entity', async () => {
       await expect(shownFields('title')).rejects.toThrow('The @DefaultLabel of the entity Client is not one of its fields: title');
     });
