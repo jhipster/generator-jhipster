@@ -1,0 +1,26 @@
+/*
+ * Join table with an entity that has a unique field, already related by a required relationship
+ */
+@ChangelogDate(20240301000000)
+entity JoinedUnique {
+  name String required unique
+}
+
+@ChangelogDate(20240301000001)
+entity JoinTableRequired {
+  name String
+}
+
+@ChangelogDate(20240301000002)
+entity JoinTableWithRequired {
+  name String
+}
+
+relationship ManyToMany {
+  JoinTableRequired{joined(name) required} to JoinedUnique
+  JoinTableWithRequired{joined(name)} to JoinedUnique{owner}
+}
+
+relationship ManyToOne {
+  JoinTableWithRequired{main(name) required} to JoinedUnique
+}
