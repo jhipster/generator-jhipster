@@ -69,6 +69,7 @@ describe('jdl definitions', () => {
       name: { pattern, jdl: { type: 'string', tokenType: 'NAME' }, scope: 'storage' },
       qualified: { pattern, jdl: { type: 'string', tokenType: 'qualifiedName' }, scope: 'storage' },
       text: { pattern, jdl: { type: 'string', tokenType: 'STRING' }, scope: 'storage' },
+      quoted: { pattern: /^a"b$/g, jdl: { type: 'string', tokenType: 'STRING' }, scope: 'storage' },
       items: { pattern, jdl: { type: 'list', tokenType: 'list' }, scope: 'storage' },
       texts: { pattern, jdl: { type: 'quotedList', tokenType: 'quotedList' }, scope: 'storage' },
       deploymentType: { jdl: { type: 'string', tokenType: 'NAME' }, scope: 'storage' },
@@ -82,7 +83,16 @@ describe('jdl definitions', () => {
         ...(value.startsWith('texts') ? [] : [`deployment { deploymentType kubernetes, ${value} }`]),
       ].map(content => parseJDL(content, runtime).diagnostics.map(({ message }) => message.split('\n')[0]));
 
-    for (const value of ['name app', 'qualified com.my.app', 'text "my.app"', 'items [a, b]', 'texts ["a.b", "c"]', 'written APP']) {
+    for (const value of [
+      'name app',
+      'qualified com.my.app',
+      'text "my.app"',
+      'text ""',
+      String.raw`quoted "a\"b"`,
+      'items [a, b]',
+      'texts ["a.b", "c"]',
+      'written APP',
+    ]) {
       it(`should accept ${value}`, () => {
         expect(getMessages(value).flat()).toEqual([]);
       });

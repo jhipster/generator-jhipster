@@ -44,9 +44,9 @@ const jdlTypes: Record<string, unknown> = { boolean: Boolean, integer: Number, l
 const getTypeCheck = ({ cli, internal, jdl }: JHipsterConfig): TypeCheck | undefined =>
   typeChecks.get(internal?.type ?? cli?.type ?? jdlTypes[jdl?.type ?? '']);
 
-/** Checks the format of a value, or of every value of a list, an empty one being a value not set. */
+/** Checks the format of a value, or of every value of a list, an empty one being a value not set. `search` keeps no state in the pattern. */
 export const matchesPattern = (pattern: RegExp, value: unknown): boolean =>
-  [value].flat().every(item => typeof item !== 'string' || item === '' || pattern.test(item));
+  [value].flat().every(item => typeof item !== 'string' || item === '' || item.search(pattern) !== -1);
 
 /**
  * Checks the values stored in the scope have the type and the pattern their options declare: a value of another type, like a port with a

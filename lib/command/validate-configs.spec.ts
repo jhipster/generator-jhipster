@@ -20,7 +20,7 @@ import { describe, expect, it } from 'expect-node';
 
 import { lookupCommandsConfigs } from './lookup-commands-configs.ts';
 import type { JHipsterConfigs } from './types.ts';
-import { validateConfigs } from './validate-configs.ts';
+import { matchesPattern, validateConfigs } from './validate-configs.ts';
 
 const configs = {
   port: { cli: { type: Number }, scope: 'storage' },
@@ -105,8 +105,8 @@ describe('command - validate-configs', () => {
     },
     packageFolder: { accepted: ['com/mycompany/myapp', 'com/mycompany/'], refused: ['../com', 'com//app', '/com'] },
     jhiPrefix: { accepted: ['jhi', 'my-prefix'], refused: ["x'", 'my prefix', '1x'] },
-    entitySuffix: { accepted: ['', 'Entity', 'My_Entity'], refused: ['Entity {', 'En-tity'] },
-    dtoSuffix: { accepted: ['DTO'], refused: ['DTO {', 'D.TO'] },
+    entitySuffix: { accepted: ['', 'Entity', 'My_Entity', '_Entity', '2'], refused: ['Entity {', 'En-tity'] },
+    dtoSuffix: { accepted: ['DTO', '_DTO'], refused: ['DTO {', 'D.TO'] },
     clientRootDir: { accepted: ['client/', 'src/main/webapp', '../client/', './'], refused: ['my client/', '/client', "client'"] },
     restDomainPrefix: { accepted: ['', 'Rest'], refused: ['Rest<', 'my-rest'] },
   };
@@ -122,6 +122,16 @@ describe('command - validate-configs', () => {
       }
     });
   }
+
+  it('should keep no state in a pattern with a global or a sticky flag', () => {
+    for (const pattern of [/^[a-z]+$/g, /^[a-z]+$/y]) {
+      expect([matchesPattern(pattern, ['app', 'app']), matchesPattern(pattern, 'app'), matchesPattern(pattern, 'App')]).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    }
+  });
 
   it('should not check the values of another scope', () => {
     expect(() => validateConfigs(configs, 'blueprint', { port: 'x' })).not.toThrow();

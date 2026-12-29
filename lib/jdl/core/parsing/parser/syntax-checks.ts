@@ -18,6 +18,7 @@
  */
 import { type CstElement, type CstNode, type ICstVisitor, type IToken, type TokenType, tokenMatcher as matchesToken } from 'chevrotain';
 
+import { parseStringLiteral } from '../ast/builder-visitor.ts';
 import type { JDLOptionsDefinition, JDLValidatorOption, JDLValidatorOptionType } from '../types/parsing.ts';
 import type { JDLRuntime } from '../types/runtime.ts';
 
@@ -80,12 +81,13 @@ export default function performAdditionalSyntaxChecks(cst: CstNode, runtime: JDL
       }
     }
 
-    /** Checks the format of the values, without the quotes of a string: each one of a list, and a qualified name whole. */
+    /** Checks the format of the values, a string by its text: each one of a list, and a qualified name whole. */
     checkValuePattern(value: CstElement, { type, valuePattern, msg }: JDLValidatorOption) {
       const tokens = 'image' in value ? [value] : ([...(value.children.NAME ?? []), ...(value.children.STRING ?? [])] as IToken[]);
-      const values = tokens.map(({ image, tokenType }) => (tokenType === this.tokens.STRING ? image.slice(1, -1) : image));
+      const values = tokens.map(({ image, tokenType }) => (tokenType === this.tokens.STRING ? parseStringLiteral(image) : image));
       for (const [index, text] of (type === 'qualifiedName' ? [values.join('.')] : values).entries()) {
-        if (!valuePattern!.test(text)) {
+        // An empty text is a value not set. `search` keeps no state in a pattern with the flags `g` or `y`.
+        if (text !== '' && text.search(valuePattern!) === -1) {
           this.errors.push({
             message: `The ${msg} name must match: ${trimAnchors(valuePattern!.toString())}, got ${text}.`,
             token: tokens[index],

@@ -22,6 +22,8 @@ export const ALPHANUMERIC_DASH_PATTERN = /^[A-Za-z][A-Za-z0-9-]*$/;
 export const ALPHANUMERIC_UNDERSCORE_PATTERN = /^[A-Za-z]\w*$/;
 export const LANGUAGE_PATTERN = /^[a-z]+(-[A-Za-z0-9]+)*$/;
 export const NUMERIC_PATTERN = /^\d$/;
+/** What follows a name in an identifier, which may start with a digit or an underscore. */
+export const NAME_SUFFIX_PATTERN = /^\w+$/;
 /** The name of a project, as npm accepts it but in any case, since Java applications use uppercase letters. */
 export const PROJECT_NAME_PATTERN = /^[\w.-]+$/;
 /** A whole package name. Uppercase letters are discouraged, but valid. */
