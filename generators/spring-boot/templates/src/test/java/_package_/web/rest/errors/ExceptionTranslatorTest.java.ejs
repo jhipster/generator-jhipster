@@ -220,7 +220,6 @@ class ExceptionTranslatorTest {
 
     @Test
     void shouldAnswerAnErrorWithAProblemDetail() {
-        ExceptionTranslator exceptionTranslator = new ExceptionTranslator(new MockEnvironment());
 <%_ if (reactive) { _%>
         ResponseEntity<Object> response = exceptionTranslator
             .handleAnyException(new AssertionError("test error"), MockServerWebExchange.from(MockServerHttpRequest.get("/test")))
