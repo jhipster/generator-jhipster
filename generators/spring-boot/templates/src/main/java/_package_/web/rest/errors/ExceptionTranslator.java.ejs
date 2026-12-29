@@ -262,7 +262,8 @@ _%>
             problem.setType(source.getType());
             problem.setDetail(source.getDetail());
             problem.setInstance(source.getInstance());
-            if (source.getProperties() != null) source.getProperties().forEach(problem::setProperty);
+            Map<String, Object> properties = source.getProperties();
+            if (properties != null) properties.forEach(problem::setProperty);
         }
         return problem;
     }
@@ -603,12 +604,13 @@ _%>
 
     private boolean isDataIntegrityViolation(Throwable err) {
   <%_ if (databaseTypeSql && !reactive) { _%>
-        // A reference to an entity without id fails before a statement is sent to the database.
+        // A reference to an entity without id fails before a statement is sent to the database, and one to an unknown entity
+        // may fail when it is loaded after the repository, by the mapper of a DTO for example.
         for (Throwable cause = err; cause != null; cause = cause.getCause()) {
-            if (cause instanceof TransientObjectException) return true;
+            if (cause instanceof TransientObjectException || cause instanceof EntityNotFoundException) return true;
         }
-        // A reference to an unknown entity may fail when the referenced entity is loaded, by the repository or after it.
-        if (err instanceof ObjectRetrievalFailureException || err instanceof EntityNotFoundException) return true;
+        // A reference to an unknown entity may fail when the repository loads the referenced entity.
+        if (err instanceof ObjectRetrievalFailureException) return true;
   <%_ } _%>
   <%_ if (databaseTypeSql && reactive) { _%>
         // A data exception (class 22 of the SQL states), like a value too long, has no exception of its own.
