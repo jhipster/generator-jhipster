@@ -207,7 +207,7 @@ import <%- entityAbsolutePackage %>.domain.<%- primaryKey.type %>;
 <%_ const imported = [entityNameCapitalized]; _%>
 <%_ for (relationship of relationships) { _%>
   <%_ // import entities in required relationships _%>
-  <%_ if (!imported.includes(relationship.otherEntity.entityNameCapitalized) && (relationship.relationshipValidate || jpaMetamodelFiltering || relationship.id || reactiveJoinColumnRelationships.includes(relationship))) { _%>
+  <%_ if (!imported.includes(relationship.otherEntity.entityNameCapitalized) && (relationship.relationshipValidate || jpaMetamodelFiltering || relationship.id || reactiveJoinColumnRelationships.includes(relationship) || reactiveJoinTableRelationships.includes(relationship))) { _%>
 import <%- relationship.otherEntity.entityAbsolutePackage %>.domain.<%- relationship.otherEntity.persistClass %>;
     <%_ imported.push(relationship.otherEntity.entityNameCapitalized); _%>
   <%_ } _%>
@@ -1994,7 +1994,12 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     @Test
     void find<%- entityClassPlural %>By<%- relationship.relationshipNameCapitalized %>() {
         // Initialize the database
-        var first = template.insert(<%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity()).block();
+        // The one a required relationship inserted, if any: its unique fields accept no other entity with the same values
+        var first = template
+            .select(<%- relationship.otherEntity.persistClass %>.class)
+            .first()
+            .switchIfEmpty(template.insert(<%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity()))
+            .block();
         // Another one, whose unique fields have other values
         var second = template.insert(<%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createUpdatedEntity()).block();
   <%_ if (!primaryKey.derived) { _%>
