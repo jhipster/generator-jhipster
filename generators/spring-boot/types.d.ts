@@ -122,8 +122,11 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
 
   isUsingMapsId?: boolean;
   mapsIdAssoc?: R;
-  /** The relationships whose related entity is saved by its id in a column of the entity: the ones of an `@Id` are its own id. */
-  savedToOneRelationships: R[];
+  /**
+   * The relationships whose related entity is saved by its id in a column of the entity: the ones of an `@Id` are its own id.
+   * Set for reactive applications with a relational database.
+   */
+  savedToOneRelationships?: R[];
 
   requiresPersistableImplementation?: boolean;
   /** The REST integration test is referenced from another package, so it must be public. */
