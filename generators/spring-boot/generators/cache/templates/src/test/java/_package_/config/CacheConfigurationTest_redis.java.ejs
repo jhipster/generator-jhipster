@@ -1,0 +1,132 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+<%_ if (generateBuiltInUserEntity) { _%>
+import <%- packageName %>.repository.UserRepository;
+<%_ } _%>
+<%_ if (enableHibernateCache) { _%>
+import java.util.HashMap;
+import java.util.Map;
+<%_ } _%>
+import javax.cache.Cache;
+import javax.cache.CacheManager;
+import javax.cache.configuration.MutableConfiguration;
+<%_ if (enableHibernateCache) { _%>
+import org.hibernate.cache.jcache.ConfigSettings;
+<%_ } _%>
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.redisson.Redisson;
+import org.redisson.config.Config;
+import tech.jhipster.config.JHipsterProperties;
+
+/**
+ * Unit tests for the {@link CacheConfiguration} class.
+ */
+class CacheConfigurationTest {
+
+    private final JHipsterProperties jHipsterProperties = new JHipsterProperties();
+
+    private final JHipsterProperties.Cache.Redis redis = jHipsterProperties.getCache().getRedis();
+
+    private final CacheConfiguration cacheConfiguration = new CacheConfiguration();
+
+    @Test
+    void connectsToASingleServer() {
+        redis.setServer(new String[] { "redis://<%- loopbackAddress %>:6379" });
+
+        var config = configOfTheClient();
+
+        assertThat(config.isClusterConfig()).isFalse();
+        assertThat(config.getPassword()).isNull();
+        assertThat(config.useSingleServer().getAddress()).isEqualTo("redis://<%- loopbackAddress %>:6379");
+    }
+
+    @Test
+    void connectsToAClusterWithThePasswordOfTheUri() {
+        redis.setCluster(true);
+        redis.setServer(new String[] { "redis://user:password@<%- loopbackAddress %>:6379", "redis://<%- loopbackAddress %>:6380" });
+
+        var config = configOfTheClient();
+
+        assertThat(config.isClusterConfig()).isTrue();
+        assertThat(config.getPassword()).isEqualTo("password");
+        assertThat(config.useClusterServers().getNodeAddresses()).hasSize(2);
+    }
+<%_ if (generateBuiltInUserEntity) { _%>
+
+    @Test
+    void createsTheCachesThatDoNotExist() {
+        var cacheManager = mock(CacheManager.class);
+        var configuration = new MutableConfiguration<Object, Object>();
+
+        cacheConfiguration.cacheManagerCustomizer(configuration).customize(cacheManager);
+
+        verify(cacheManager).createCache(UserRepository.USERS_BY_LOGIN_CACHE, configuration);
+        verify(cacheManager).createCache(UserRepository.USERS_BY_EMAIL_CACHE, configuration);
+    }
+
+    @Test
+    void clearsTheCachesThatExist() {
+        var cacheManager = mock(CacheManager.class);
+        Cache<Object, Object> cache = mock();
+        when(cacheManager.getCache(anyString())).thenReturn(cache);
+
+        cacheConfiguration.cacheManagerCustomizer(new MutableConfiguration<>()).customize(cacheManager);
+
+        verify(cache, atLeast(2)).clear();
+        verify(cacheManager, never()).createCache(anyString(), any());
+    }
+<%_ } _%>
+<%_ if (enableHibernateCache) { _%>
+
+    @Test
+    void hibernateUsesTheCacheManager() {
+        var cacheManager = mock(CacheManager.class);
+        Map<String, Object> hibernateProperties = new HashMap<>();
+
+        cacheConfiguration.hibernatePropertiesCustomizer(cacheManager).customize(hibernateProperties);
+
+        assertThat(hibernateProperties).containsExactly(Map.entry(ConfigSettings.CACHE_MANAGER, cacheManager));
+    }
+<%_ } _%>
+
+    private Config configOfTheClient() {
+        try (var redisson = mockStatic(Redisson.class)) {
+            redisson.when(() -> Redisson.create(any(Config.class))).thenReturn(mock(Redisson.class));
+
+            assertThat(cacheConfiguration.jcacheConfiguration(jHipsterProperties)).isNotNull();
+
+            var config = ArgumentCaptor.forClass(Config.class);
+            redisson.verify(() -> Redisson.create(config.capture()));
+            return config.getValue();
+        }
+    }
+}
