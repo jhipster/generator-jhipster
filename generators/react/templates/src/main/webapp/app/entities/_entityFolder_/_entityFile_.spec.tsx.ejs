@@ -25,7 +25,8 @@
     }
     const primaryKeyName = primaryKey.name;
     const [firstKey, secondKey] = primaryKey.tsSampleValues;
-    const numericFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeNumeric && field.fieldValidate && !field.id && !field.hidden && !field.readonly);
+    // The numbers the form validates, the id the user gives too.
+    const numericFormFields = readOnly ? [] : entityClientFormFields.filter(field => field.fieldTypeNumeric && field.clientFormValidate && !field.clientFormReadOnly);
     const optionalNumberFields = readOnly ? [] : fields.filter(field => field.fieldTypeNumeric && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly);
     const emptyNumbers = optionalNumberFields.map(field => `${field.fieldName}: ''`).join(', ');
     const nullNumbers = optionalNumberFields.map(field => `${field.fieldName}: null`).join(', ');
