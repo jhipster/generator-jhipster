@@ -145,6 +145,12 @@ describe('ValidatedForm', () => {
 
     await waitFor(() => expect(screen.getAllByText('This field is required.')).toHaveLength(3));
     expect(document.activeElement).toBe(screen.getByLabelText('Document'));
+    for (const label of ['Document', 'Name', 'Role']) {
+      const input = screen.getByLabelText(label);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(document.getElementById(input.getAttribute('aria-describedby')!)!.textContent).toBe('This field is required.');
+    }
+    expect(screen.getByLabelText('Note').getAttribute('aria-describedby')).toBeNull();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

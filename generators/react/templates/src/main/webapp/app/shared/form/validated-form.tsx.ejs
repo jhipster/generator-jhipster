@@ -92,6 +92,11 @@ export type ValidatedFieldProps = Omit<FormControlProps, 'value'> & {
   children?: ReactNode;
 };
 
+const errorId = (id: string) => `${id}-error`;
+
+/** Ties an input to the message of its error, which a screen reader tells with the field. */
+const errorAttributes = (id: string, error?: FieldError) => (error ? { 'aria-invalid': true, 'aria-describedby': errorId(id) } : {});
+
 /** A react-bootstrap form group with the label, the input and the error of a field of a ValidatedForm, a checkbox before its label. */
 export const ValidatedField = ({
   name,
@@ -121,6 +126,7 @@ export const ValidatedField = ({
   } as RegisterOptions);
   const check = type === 'checkbox';
   const inputProps = {
+    ...errorAttributes(id, error),
     ...attributes,
     id,
     ...registered,
@@ -162,7 +168,11 @@ export const ValidatedField = ({
         </Form.Label>
       ) : null}
       {!check && control}
-      {error && <Form.Control.Feedback type="invalid">{error.message}</Form.Control.Feedback>}
+      {error && (
+        <Form.Control.Feedback id={errorId(id)} type="invalid">
+          {error.message}
+        </Form.Control.Feedback>
+      )}
     </Form.Group>
   );
 };
@@ -206,7 +216,7 @@ export const ValidatedBooleanField = ({
   register(name);
 
   return (
-    <Form.Group as="fieldset" className="mb-3">
+    <Form.Group as="fieldset" className="mb-3" aria-describedby={error && errorId(id)}>
       {label ? (
         <legend id={`${name}Label`} className="form-label fs-6">
           {label}
@@ -231,7 +241,7 @@ export const ValidatedBooleanField = ({
         />
       ))}
       {error && (
-        <Form.Control.Feedback type="invalid" className="d-block">
+        <Form.Control.Feedback id={errorId(id)} type="invalid" className="d-block">
           {error.message}
         </Form.Control.Feedback>
       )}
@@ -328,6 +338,7 @@ export const ValidatedBlobField = ({
         </div>
       ) : null}
       <FormControl
+        {...errorAttributes(id, error)}
         {...attributes}
         type="file"
         id={id}
@@ -336,7 +347,11 @@ export const ValidatedBlobField = ({
         isInvalid={!!error}
         onChange={onFileChange}
       />
-      {error && <Form.Control.Feedback type="invalid">{error.message}</Form.Control.Feedback>}
+      {error && (
+        <Form.Control.Feedback id={errorId(id)} type="invalid">
+          {error.message}
+        </Form.Control.Feedback>
+      )}
     </Form.Group>
   );
 };
