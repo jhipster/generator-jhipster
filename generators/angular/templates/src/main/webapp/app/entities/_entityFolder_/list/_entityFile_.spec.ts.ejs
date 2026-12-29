@@ -48,12 +48,12 @@ import { sampleWithRequiredData } from '../<%- entityFileName %>.test-samples';
 <%_ } _%>
 import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
 
-import { <%- entityAngularName %> } from './<%- entityFileName %>';
+import { <%- entityAngularName %> as <%- entityAngularName %>List } from './<%- entityFileName %>';
 
 describe('<%- entityAngularName %> Management Component', () => {
   let httpMock: HttpTestingController;
-    let comp: <%- entityAngularName %>;
-    let fixture: ComponentFixture<<%- entityAngularName %>>;
+    let comp: <%- entityAngularName %>List;
+    let fixture: ComponentFixture<<%- entityAngularName %>List>;
     let service: <%- entityAngularName %>Service;
     let routerNavigateSpy: MockInstance;
 
@@ -97,7 +97,7 @@ describe('<%- entityAngularName %> Management Component', () => {
             ]
         });
 
-        fixture = TestBed.createComponent(<%- entityAngularName %>);
+        fixture = TestBed.createComponent(<%- entityAngularName %>List);
         comp = fixture.componentInstance;
         service = TestBed.inject(<%- entityAngularName %>Service);
         routerNavigateSpy = vi.spyOn(comp.router, 'navigate');

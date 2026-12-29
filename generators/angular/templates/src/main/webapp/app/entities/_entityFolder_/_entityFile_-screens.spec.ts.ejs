@@ -70,7 +70,7 @@ import { <%- entityAngularName %>DeleteDialog } from './delete/<%- entityFileNam
 import { <%- entityAngularName %>Detail } from './detail/<%- entityFileName %>-detail';
 import <%- entityInstance %>Route from './<%- entityFileName %>.routes';
 import { sampleWithFullData } from './<%- entityFileName %>.test-samples';
-import { <%- entityAngularName %> } from './list/<%- entityFileName %>';
+import { <%- entityAngularName %> as <%- entityAngularName %>List } from './list/<%- entityFileName %>';
 <%_ if (!readOnly) { _%>
   <%_ if (validatedProperties.length > 0) { _%>
 import { <%- entityAngularName %>FormService } from './update/<%- entityFileName %>-form.service';
@@ -163,12 +163,12 @@ describe('<%- entityAngularName %> screens', () => {
   it('should route to the screens', async () => {
     const screens = await Promise.all(<%- entityInstance %>Route.map(route => route.loadComponent!() as Promise<unknown>));
 
-    expect(screens).toEqual([<%- entityAngularName %>, <%- entityAngularName %>Detail<% if (!readOnly) { %>, <%- entityAngularName %>Update<% } %><% if (!readOnly && updatableEntity) { %>, <%- entityAngularName %>Update<% } %>]);
+    expect(screens).toEqual([<%- entityAngularName %>List, <%- entityAngularName %>Detail<% if (!readOnly) { %>, <%- entityAngularName %>Update<% } %><% if (!readOnly && updatableEntity) { %>, <%- entityAngularName %>Update<% } %>]);
   });
 
   describe('list', () => {
-    const render = async (entities: unknown[]): Promise<ComponentFixture<<%- entityAngularName %>>> => {
-      const fixture = TestBed.createComponent(<%- entityAngularName %>);
+    const render = async (entities: unknown[]): Promise<ComponentFixture<<%- entityAngularName %>List>> => {
+      const fixture = TestBed.createComponent(<%- entityAngularName %>List);
       flushAll(entities);
       await fixture.whenStable();
       return fixture;

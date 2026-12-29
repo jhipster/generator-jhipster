@@ -617,12 +617,12 @@ import { Subject, of } from "rxjs";
 import { sampleWithRequiredData } from "../user-management.test-samples";
 import { UserManagementService } from "../service/user-management.service";
 
-import { UserManagement } from "./user-management";
+import { UserManagement as UserManagementList } from "./user-management";
 
 describe("UserManagement Management Component", () => {
   let httpMock: HttpTestingController;
-  let comp: UserManagement;
-  let fixture: ComponentFixture<UserManagement>;
+  let comp: UserManagementList;
+  let fixture: ComponentFixture<UserManagementList>;
   let service: UserManagementService;
   let routerNavigateSpy: MockInstance;
 
@@ -657,7 +657,7 @@ describe("UserManagement Management Component", () => {
       ],
     });
 
-    fixture = TestBed.createComponent(UserManagement);
+    fixture = TestBed.createComponent(UserManagementList);
     comp = fixture.componentInstance;
     service = TestBed.inject(UserManagementService);
     routerNavigateSpy = vi.spyOn(comp.router, "navigate");
@@ -2617,7 +2617,7 @@ import { UserManagementDeleteDialog } from "./delete/user-management-delete-dial
 import { UserManagementDetail } from "./detail/user-management-detail";
 import userManagementRoute from "./user-management.routes";
 import { sampleWithFullData } from "./user-management.test-samples";
-import { UserManagement } from "./list/user-management";
+import { UserManagement as UserManagementList } from "./list/user-management";
 import { UserManagementFormService } from "./update/user-management-form.service";
 import { UserManagementUpdate } from "./update/user-management-update";
 
@@ -2710,7 +2710,7 @@ describe("UserManagement screens", () => {
     );
 
     expect(screens).toEqual([
-      UserManagement,
+      UserManagementList,
       UserManagementDetail,
       UserManagementUpdate,
       UserManagementUpdate,
@@ -2720,8 +2720,8 @@ describe("UserManagement screens", () => {
   describe("list", () => {
     const render = async (
       entities: unknown[],
-    ): Promise<ComponentFixture<UserManagement>> => {
-      const fixture = TestBed.createComponent(UserManagement);
+    ): Promise<ComponentFixture<UserManagementList>> => {
+      const fixture = TestBed.createComponent(UserManagementList);
       flushAll(entities);
       await fixture.whenStable();
       return fixture;
