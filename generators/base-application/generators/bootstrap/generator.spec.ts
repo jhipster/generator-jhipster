@@ -270,6 +270,28 @@ describe(`generator - ${generator}`, () => {
       expect((await shownFields('Name'))[0]).toEqual(['client', 'name', 'name']);
     });
 
+    it('should take the id of an entity that takes it from another one, and refuse a field it does not have', async () => {
+      const profileLabels = async (defaultLabel: string) => {
+        const profile = {
+          name: 'Profile',
+          annotations: { changelogDate: '20220129025421', defaultLabel },
+          fields: [],
+          relationships: [{ ...relationshipTo('client'), relationshipType: 'one-to-one', options: { id: true } }],
+        };
+        const owner = {
+          name: 'Owner',
+          changelogDate: '20220129025422',
+          fields: [],
+          relationships: [{ ...relationshipTo('profile'), otherEntityName: 'profile' }],
+        };
+        await helpers.runJHipster(generator).withJHipsterConfig({}, [client(), profile, owner] as any[]);
+        const [{ otherEntityField, relatedField }] = result.entities!.Owner.relationships as any[];
+        return [otherEntityField, relatedField.fieldName];
+      };
+      expect(await profileLabels('id')).toEqual(['id', 'id']);
+      await expect(profileLabels('title')).rejects.toThrow('could not find the related field title');
+    });
+
     it('should refuse one that is not a field of the entity', async () => {
       await expect(shownFields('title')).rejects.toThrow('The @DefaultLabel of the entity Client is not one of its fields: title');
     });
