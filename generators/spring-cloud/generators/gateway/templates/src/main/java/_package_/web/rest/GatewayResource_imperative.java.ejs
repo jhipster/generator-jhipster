@@ -104,8 +104,8 @@ public class GatewayResource {
                 }
             }
         );
-        Map<String, RouterFunction> routerFunctions = routerFunctionsRef.get();
-        return routerFunctions;
+        // Without routes in the configuration there is no function with the attribute
+        return Optional.ofNullable(routerFunctionsRef.get()).orElseGet(Map::of);
     }
 
     abstract static class AbstractRouterFunctionsVisitor implements RouterFunctions.Visitor {

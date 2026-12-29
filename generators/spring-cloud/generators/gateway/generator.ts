@@ -127,6 +127,10 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
               condition: ctx => !ctx.reactive,
               templates: ['web/rest/GatewayResourceTest_imperative.java'],
             }),
+            javaTestPackageTemplatesBlock({
+              condition: ctx => ctx.serviceDiscoveryAny || !ctx.reactive,
+              templates: ['web/rest/GatewayResourceIT.java'],
+            }),
           ],
           context: application,
         });

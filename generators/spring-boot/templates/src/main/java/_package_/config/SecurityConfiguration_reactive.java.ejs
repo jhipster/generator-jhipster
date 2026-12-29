@@ -296,6 +296,9 @@ public class SecurityConfiguration {
                     .pathMatchers("/api/auth-info").permitAll()
 <%_ } _%>
                     .pathMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
+<%_ if (applicationTypeGateway) { _%>
+                    .pathMatchers("/api/gateway/**").hasAuthority(AuthoritiesConstants.ADMIN)
+<%_ } _%>
                     .pathMatchers("/api/**").authenticated()
 <%_ if (applicationTypeGateway) { _%>
   <%_ if (microfrontend) { _%>
