@@ -586,7 +586,7 @@ export const getCommandHelpOutput = async (command?: string) => {
   return cmd.configureOutput({ getOutHelpWidth: () => 1000, getErrHelpWidth: () => 1000 }).helpInformation();
 };
 
-class JHipsterTest<JHipsterTestGenerator extends YeomanGenerator = BaseCoreGenerator> extends YeomanTest {
+class JHipsterTest<JHipsterTestGenerator extends BaseCoreGenerator = BaseCoreGenerator> extends YeomanTest {
   commandName?: string;
 
   override run<GeneratorType extends YeomanGenerator = JHipsterTestGenerator>(
