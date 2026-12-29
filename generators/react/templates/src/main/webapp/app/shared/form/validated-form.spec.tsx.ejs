@@ -193,6 +193,25 @@ describe('ValidatedForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('should refuse the value a rule given as a function refuses', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <ValidatedForm onSubmit={onSubmit}>
+        <ValidatedField name="name" label="Name" validate={{ validate: value => value === 'John' || 'Only John.' }} />
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+
+    fireEvent.click(screen.getByText('Save'));
+    expect(await screen.findByText('Only John.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'John' } });
+    await waitFor(() => expect(screen.queryByText('Only John.')).toBeNull());
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+  });
+
   it('should tell the error given instead of the one of the form', () => {
     render(
       <ValidatedForm onSubmit={vi.fn()}>
