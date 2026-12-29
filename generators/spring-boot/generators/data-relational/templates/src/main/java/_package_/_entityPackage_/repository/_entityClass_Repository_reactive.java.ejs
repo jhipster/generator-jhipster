@@ -18,7 +18,6 @@
 -%>
 <%_ const joinTableRelationships = relationships.filter(rel => rel.shouldWriteJoinTable);
     const populateRelations = relationships.some(rel => rel.ownerSide && !rel.collection) || joinTableRelationships.some(rel => rel.relationshipEagerLoad);
-    const savesReferences = relationships.some(rel => rel.ownerSide && !rel.collection && !rel.id);
 _%>
 package <%- entityAbsolutePackage %>.repository;
 
@@ -99,7 +98,7 @@ public interface <%- entityClass %>Repository extends ReactiveCrudRepository<<%-
 }
 
 interface <%- entityClass %>RepositoryInternal {
-<%_ if (isUsingMapsId || savesReferences || joinTableRelationships.length > 0) { _%>
+<%_ if (isUsingMapsId || savedToOneRelationships.length > 0 || joinTableRelationships.length > 0) { _%>
     <S extends <%- persistClass %>> Mono<S> save(S entity);
 
 <%_ } _%>

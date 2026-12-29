@@ -34,6 +34,11 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
       && !(reactive && (rel.otherEntity.primaryKey?.derived || rel.otherEntity.anyRelationshipIsRequired))
       && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
     const freeOneToOneRelationships = reactive || !jpaMetamodelFiltering ? freeOneToOneTestable : [];
+    // The relationships the repository of a reactive application stores, tested by the repository: the REST API does not use all of it.
+    const reactiveSavedRelationships = databaseTypeSql && reactive ? savedToOneRelationships : [];
+    const reactiveJoinTableRelationships = databaseTypeSql && reactive ? relationships.filter(rel =>
+      rel.shouldWriteJoinTable && !rel.otherEntity.builtInUser && !rel.otherEntity.anyRelationshipIsRequired
+      && rel.otherEntity.primaryKey.autoGenerate && !rel.otherEntity.primaryKey.typeUUID && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
     const fieldsToTest = fields.filter(field => !field.id && !field.autoGenerate && !field.transient);
     // Fields a request may not set to null. Each is patched to null by the same test.
     const requiredFields = fieldsToTest.filter(field => field.fieldValidate && field.fieldValidationRequired);
@@ -202,7 +207,7 @@ import <%- entityAbsolutePackage %>.domain.<%- primaryKey.type %>;
 <%_ const imported = [entityNameCapitalized]; _%>
 <%_ for (relationship of relationships) { _%>
   <%_ // import entities in required relationships _%>
-  <%_ if (!imported.includes(relationship.otherEntity.entityNameCapitalized) && (relationship.relationshipValidate || jpaMetamodelFiltering || relationship.id)) { _%>
+  <%_ if (!imported.includes(relationship.otherEntity.entityNameCapitalized) && (relationship.relationshipValidate || jpaMetamodelFiltering || relationship.id || reactiveSavedRelationships.includes(relationship))) { _%>
 import <%- relationship.otherEntity.entityAbsolutePackage %>.domain.<%- relationship.otherEntity.persistClass %>;
     <%_ imported.push(relationship.otherEntity.entityNameCapitalized); _%>
   <%_ } _%>
@@ -214,7 +219,7 @@ import <%- relationship.otherEntity.entityAbsolutePackage %>.domain.<%- relation
         .filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage),
     );
     noCascadeOtherEntities.filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage).forEach(otherEntity => otherEntityResourceITs.add(otherEntity));
-    [...freeOneToOneRelationships, ...testServiceFreeRelationships].map(rel => rel.otherEntity).filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage).forEach(otherEntity => otherEntityResourceITs.add(otherEntity));
+    [...freeOneToOneRelationships, ...testServiceFreeRelationships, ...reactiveJoinTableRelationships].map(rel => rel.otherEntity).filter(otherEntity => otherEntity.entityAbsolutePackage !== entityAbsolutePackage).forEach(otherEntity => otherEntityResourceITs.add(otherEntity));
 _%>
 <%_ for (const otherEntity of otherEntityResourceITs) { _%>
 import <%- otherEntity.entityAbsolutePackage %>.web.rest.<%- otherEntity.entityNameCapitalized %>ResourceIT;
@@ -255,8 +260,10 @@ import tools.jackson.databind.ObjectMapper;
 <%_ if (refusedPatches.length > 0 || testIdOfTheBody || (testResourceCompositeId && updatableEntity) || (updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0 || invalidReadOnlyField) { _%>
 import tools.jackson.databind.node.ObjectNode;
 <%_ } _%>
-<%_ if (noCascadeRelationships.some(({ relationship }) => relationship.collection)) { _%>
+<%_ if (reactiveJoinTableRelationships.length > 0 || noCascadeRelationships.some(({ relationship }) => relationship.collection)) { _%>
 import java.util.HashSet;
+<%_ } _%>
+<%_ if (noCascadeRelationships.some(({ relationship }) => relationship.collection)) { _%>
 import java.util.Set;
 <%_ } _%>
 <%_ if (searchEngineElasticsearch) { _%>
@@ -297,6 +304,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 <%_ } else { _%>
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+<%_ } _%>
+<%_ if (reactiveSavedRelationships.length > 0) { _%>
+import org.springframework.dao.DataIntegrityViolationException;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive && (implementsEagerLoadApis || (jpaMetamodelFiltering && !paginationNo))) { _%>
 import org.springframework.data.domain.PageRequest;
@@ -394,7 +404,7 @@ import static <%- packageName %>.test.util.TestUtil.sameNumber;
 import static <%- packageName %>.test.util.TestUtil.sameInstant;
 <%_ } _%>
 import static org.assertj.core.api.Assertions.assertThat;
-<%_ if (testResourceId || testResourceCompositeId) { _%>
+<%_ if (testResourceId || testResourceCompositeId || reactiveSavedRelationships.length > 0) { _%>
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 <%_ } _%>
 import static org.hamcrest.Matchers.hasItem;
@@ -707,10 +717,10 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         <%- otherEntity.entityNameCapitalized %>ResourceIT.deleteEntities(template);
     <%_ } _%>
   <%_ } _%>
-  <%_ if (freeOneToOneRelationships.length > 0) { _%>
-        // The tests of the entities free for a one-to-one insert the entities of its owner side.
+  <%_ if (freeOneToOneRelationships.length > 0 || reactiveJoinTableRelationships.length > 0) { _%>
+        // The tests of the relationships insert the related entities.
   <%_ } _%>
-  <%_ for (const otherEntity of new Set(freeOneToOneRelationships.map(rel => rel.otherEntity))) { _%>
+  <%_ for (const otherEntity of new Set([...freeOneToOneRelationships, ...reactiveJoinTableRelationships].map(rel => rel.otherEntity))) { _%>
         <%- otherEntity.entityNameCapitalized %>ResourceIT.deleteEntities(template);
   <%_ } _%>
 <%_ } _%>
@@ -1964,6 +1974,43 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ } _%>
     }
   <%_ } _%>
+<%_ } _%>
+<%_ for (const relationship of reactiveSavedRelationships) { _%>
+
+    @Test
+    void save<%- entityClass %>With<%- relationship.relationshipNameCapitalized %>WithoutId() {
+  <%_ if (!primaryKey.derived) { _%>
+    <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+        <%- primaryKeySetter %>;
+    <%_ } _%>
+  <%_ } _%>
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(new <%- relationship.otherEntity.persistClass %>());
+
+        assertThatThrownBy(() -> <%- entityInstance %>Repository.save(<%- persistInstance %>).block()).isInstanceOf(DataIntegrityViolationException.class);
+    }
+<%_ } _%>
+<%_ for (const relationship of reactiveJoinTableRelationships) { _%>
+
+    @Test
+    void find<%- entityClassPlural %>By<%- relationship.relationshipNameCapitalized %>() {
+        // Initialize the database
+        var first = template.insert(<%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createEntity()).block();
+        // Another one, whose unique fields have other values
+        var second = template.insert(<%- relationship.otherEntity.entityNameCapitalized %>ResourceIT.createUpdatedEntity()).block();
+  <%_ if (!primaryKey.derived) { _%>
+    <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+        <%- primaryKeySetter %>;
+    <%_ } _%>
+  <%_ } _%>
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(new HashSet<>(List.of(first, second)));
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.save(<%- persistInstance %>).block();
+
+        for (var related : List.of(first, second)) {
+            assertThat(<%- entityInstance %>Repository.findBy<%- relationship.relationshipNameCapitalized %>(related.<%- relationship.otherEntity.primaryKey.propertySupplierName %>()).collectList().block())
+                .extracting(<%- persistClass %>::<%- primaryKey.propertySupplierName %>)
+                .containsExactly(inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>());
+        }
+    }
 <%_ } _%>
 <%_ if (implementsEagerLoadApis) { _%>
   <%_ if (databaseTypeSql && !reactive) { _%>

@@ -17,7 +17,6 @@
  limitations under the License.
 -%>
 <%_ const toOneRelationships = relationships.filter(rel => rel.ownerSide && !rel.collection);
-    const savedToOneRelationships = toOneRelationships.filter(rel => !rel.id);
     const eagerToOneRelationships = toOneRelationships.filter(rel => rel.relationshipEagerLoad);
     const referencedRelationships = toOneRelationships.filter(rel => !rel.relationshipEagerLoad);
     const joinTableRelationships = relationships.filter(rel => rel.shouldWriteJoinTable);
