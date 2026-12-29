@@ -37,7 +37,7 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     // The relationships the repository of a reactive application stores, tested by the repository: the REST API does not use all of it.
     const reactiveJoinColumnRelationships = databaseTypeSql && reactive ? relationships.filter(rel => rel.shouldWriteJoinColumn) : [];
     const reactiveJoinTableRelationships = databaseTypeSql && reactive ? relationships.filter(rel =>
-      rel.shouldWriteJoinTable && !rel.otherEntity.builtInUser && !rel.otherEntity.anyRelationshipIsRequired
+      rel.shouldWriteJoinTable && rel.otherEntity.entityRestLayer && !rel.otherEntity.builtInUser && !rel.otherEntity.anyRelationshipIsRequired
       && rel.otherEntity.primaryKey.autoGenerate && !rel.otherEntity.primaryKey.typeUUID && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
     const fieldsToTest = fields.filter(field => !field.id && !field.autoGenerate && !field.transient);
     // Fields a request may not set to null. Each is patched to null by the same test.
