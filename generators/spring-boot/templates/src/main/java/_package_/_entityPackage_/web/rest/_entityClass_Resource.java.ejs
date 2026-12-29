@@ -40,6 +40,7 @@ import <%- classPath %>;
 import <%- entityAbsolutePackage %>.domain.<%- persistClass %>;
 <%_ } _%>
 <%_ if (!paginationNo && entityAbsolutePackage !== packageName) { _%>
+import <%- packageName %>.web.rest.PageUriBuilder;
 import <%- packageName %>.web.rest.SortValidator;
 <%_ } _%>
 <%_ if (primaryKey.composite) { _%>
@@ -106,9 +107,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.http.HttpHeaders;
   <%_ if (reactive) { _%>
 import org.springframework.http.server.reactive.ServerHttpRequest;
-import org.springframework.web.util.ForwardedHeaderUtils;
-  <%_ } else { _%>
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
   <%_ } _%>
 <%_ } _%>
 <%_ if (reactive || (!jpaMetamodelFiltering && !paginationNo) || (!readOnly && updatableEntity)) { _%>

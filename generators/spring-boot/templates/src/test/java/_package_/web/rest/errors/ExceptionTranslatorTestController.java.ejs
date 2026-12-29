@@ -36,6 +36,7 @@ import org.springframework.r2dbc.UncategorizedR2dbcException;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
 import java.sql.SQLException;
+import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.PropertyValueException;
 import org.hibernate.TransientObjectException;
 import org.hibernate.exception.ConstraintViolationException;
@@ -52,6 +53,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.ErrorResponseException;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -137,6 +140,28 @@ public class ExceptionTranslatorTestController {
         throw new ObjectRetrievalFailureException(Object.class, 1L);
     }
 
+    @GetMapping("/unknown-lazy-reference")
+    public void unknownLazyReference() {
+        throw new EntityNotFoundException("test unknown reference");
+    }
+
+    @GetMapping("/unknown-reference-as-cause")
+    public void unknownReferenceAsCause() {
+        throw new IllegalStateException("test wrapped exception", new EntityNotFoundException("test unknown reference"));
+    }
+
+    @GetMapping("/unknown-reference-with-response-status-exception")
+    public void unknownReferenceWithResponseStatusException() {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "test not found", new EntityNotFoundException("test unknown reference"));
+    }
+
+    @GetMapping("/unknown-reference-with-response-status")
+    public void unknownReferenceWithResponseStatus() {
+        throw (TestResponseStatusException) new TestResponseStatusException().initCause(
+            new EntityNotFoundException("test unknown reference")
+        );
+    }
+
     @GetMapping("/invalid-sort")
     public void invalidSort() {
         throw new InvalidDataAccessApiUsageException("test invalid sort", new UnknownPathException("test unknown path"));
@@ -208,6 +233,19 @@ public class ExceptionTranslatorTestController {
     @GetMapping("/response-status-exception")
     public void responseStatusException() {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    @GetMapping("/problem-detail")
+    public void problemDetail() {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The room is not free");
+        problem.setTitle("Room not free");
+        problem.setProperty("room", 12);
+        throw new ErrorResponseException(HttpStatus.CONFLICT, problem, null);
+    }
+
+    @GetMapping("/problem-detail-without-detail")
+    public void problemDetailWithoutDetail() {
+        throw new ErrorResponseException(HttpStatus.CONFLICT);
     }
 
     @GetMapping("/binding-failure")

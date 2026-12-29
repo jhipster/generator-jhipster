@@ -141,6 +141,41 @@ class ExceptionTranslatorIT {
     }
 
     @Test
+    void testUnknownLazyReference() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/unknown-lazy-reference"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION));
+    }
+
+    @Test
+    void testUnknownReferenceAsCause() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/unknown-reference-as-cause"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION));
+    }
+
+    @Test
+    void testUnknownReferenceWithResponseStatusException() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/unknown-reference-with-response-status-exception"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.message").value("error.http.404"))
+            .andExpect(jsonPath("$.detail").value("test not found"));
+    }
+
+    @Test
+    void testUnknownReferenceWithResponseStatus() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/unknown-reference-with-response-status"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.http.400"))
+            .andExpect(jsonPath("$.title").value("test response status"));
+    }
+
+    @Test
     void testInvalidSort() throws Exception {
         mockMvc
             .perform(get("/api/exception-translator-test/invalid-sort"))
@@ -284,6 +319,28 @@ class ExceptionTranslatorIT {
             .andExpect(jsonPath("$.message").value("error.http.404"))
             .andExpect(jsonPath("$.title").value("Not Found"))
             .andExpect(jsonPath("$.detail").value("Not Found"));
+    }
+
+    @Test
+    void testProblemDetail() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/problem-detail"))
+            .andExpect(status().isConflict())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.message").value("error.http.409"))
+            .andExpect(jsonPath("$.title").value("Room not free"))
+            .andExpect(jsonPath("$.detail").value("The room is not free"))
+            .andExpect(jsonPath("$.room").value(12));
+    }
+
+    @Test
+    void testProblemDetailWithoutDetail() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/problem-detail-without-detail"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("error.http.409"))
+            .andExpect(jsonPath("$.title").value("Conflict"))
+            .andExpect(jsonPath("$.detail").doesNotExist());
     }
 
     @Test

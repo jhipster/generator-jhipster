@@ -46,6 +46,7 @@ import io.r2dbc.spi.R2dbcException;
 import org.springframework.stereotype.Component;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
+import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.PropertyValueException;
 import org.hibernate.TransientObjectException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
@@ -255,7 +256,25 @@ _%>
         if (
             ex instanceof ErrorResponseException exp && exp.getBody() instanceof ProblemDetailWithCause problemDetailWithCause
         ) return problemDetailWithCause;
-        return ProblemDetailWithCauseBuilder.instance().withStatus(toStatus(ex).value()).build();
+        ProblemDetailWithCause problem = ProblemDetailWithCauseBuilder.instance().withStatus(toStatus(ex).value()).build();
+        ProblemDetail source = getProblemDetail(ex);
+        if (source != null) {
+            problem.setType(source.getType());
+            problem.setDetail(source.getDetail());
+            problem.setInstance(source.getInstance());
+            Map<String, Object> properties = source.getProperties();
+            if (properties != null) properties.forEach(problem::setProperty);
+        }
+        return problem;
+    }
+
+    /**
+     * The problem detail an exception was created with, by a service for example. A ResponseStatusException has a reason
+     * instead, and the exceptions of this package have a problem of their own.
+     */
+    private @Nullable ProblemDetail getProblemDetail(Throwable err) {
+        if (!(err instanceof ErrorResponseException exp) || err instanceof ResponseStatusException) return null;
+        return exp.getBody() instanceof ProblemDetailWithCause ? null : exp.getBody();
     }
 
     protected ProblemDetailWithCause customizeProblem(ProblemDetailWithCause problem, Throwable err, <%- requestClass %> request) {
@@ -451,7 +470,8 @@ _%>
 
     private String getCustomizedTitle(Throwable err) {
         if (isValidationFailure(err)) return "Method argument not valid";
-        return null;
+        ProblemDetail problemDetail = getProblemDetail(err);
+        return problemDetail == null ? null : problemDetail.getTitle();
     }
 
     private boolean isValidationFailure(Throwable err) {
@@ -470,10 +490,10 @@ _%>
         if (err instanceof NoResourceFoundException) return HttpStatus.NOT_FOUND.getReasonPhrase();
         if (currentDetail != null) return currentDetail;
 
-        // The message of such an exception is its whole body, the message key of the problem tells the error
-        if (err instanceof ErrorResponseException exp && exp.getBody() instanceof ProblemDetailWithCause) return null;
         // The message of such an exception starts with the code and the name of its status
         if (err instanceof ResponseStatusException exp) return getReasonOrStatus(exp);
+        // The message of such an exception is its whole body, the message key of the problem tells the error
+        if (err instanceof ErrorResponseException) return null;
 
         Collection<String> activeProfiles = List.of(env.getActiveProfiles());
         if (activeProfiles.contains(JHipsterConstants.SPRING_PROFILE_PRODUCTION)) {
@@ -584,11 +604,14 @@ _%>
 
     private boolean isDataIntegrityViolation(Throwable err) {
   <%_ if (databaseTypeSql && !reactive) { _%>
-        // A reference to an entity without id fails before a statement is sent to the database.
-        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
-            if (cause instanceof TransientObjectException) return true;
+        // A reference to an entity without id fails before a statement is sent to the database, and one to an unknown entity
+        // may fail when it is loaded after the repository, by the mapper of a DTO for example.
+        // An exception with a status of its own keeps it, whatever its cause.
+        boolean hasStatus = err instanceof ErrorResponse || resolveResponseStatus(err) != null;
+        for (Throwable cause = hasStatus ? null : err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof TransientObjectException || cause instanceof EntityNotFoundException) return true;
         }
-        // A reference to an unknown entity may fail when the referenced entity is loaded.
+        // A reference to an unknown entity may fail when the repository loads the referenced entity.
         if (err instanceof ObjectRetrievalFailureException) return true;
   <%_ } _%>
   <%_ if (databaseTypeSql && reactive) { _%>

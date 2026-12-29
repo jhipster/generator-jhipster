@@ -1,0 +1,128 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.web.rest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.util.List;
+<%_ if (!reactive) { _%>
+import org.junit.jupiter.api.AfterEach;
+<%_ } _%>
+import org.junit.jupiter.api.Test;
+<%_ if (reactive) { _%>
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+<%_ } _%>
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpHeaders;
+<%_ if (reactive) { _%>
+import org.springframework.http.HttpMethod;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+<%_ } else { _%>
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+<%_ } _%>
+import org.springframework.web.util.UriComponentsBuilder;
+import tech.jhipster.web.util.PaginationUtil;
+
+/**
+ * Test class for the {@link PageUriBuilder} utility class.
+ */
+class PageUriBuilderTest {
+<%_ if (!reactive) { _%>
+
+    @AfterEach
+    void resetRequest() {
+        RequestContextHolder.resetRequestAttributes();
+    }
+<%_ } _%>
+
+    private static UriComponentsBuilder builderOf(String query) {
+<%_ if (reactive) { _%>
+        return PageUriBuilder.fromRequest(
+            MockServerHttpRequest.method(HttpMethod.GET, URI.create("http://localhost/api/samples?" + query)).build()
+        );
+<%_ } else { _%>
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/samples");
+        request.setQueryString(query);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        return PageUriBuilder.fromCurrentRequest();
+<%_ } _%>
+    }
+
+    private static String nextLinkOf(String query) {
+        return nextLinkOf(builderOf(query));
+    }
+
+    private static String nextLinkOf(UriComponentsBuilder builder) {
+        String links = PaginationUtil.generatePaginationHttpHeaders(builder, new PageImpl<>(List.of(), PageRequest.of(0, 20), 45)).getFirst(
+            HttpHeaders.LINK
+        );
+        assertThat(links).isNotNull();
+        return links.substring(links.indexOf('<') + 1, links.indexOf('>'));
+    }
+
+    @Test
+    void shouldEncodeTheValuesOfTheRequestOnce() {
+        assertThat(nextLinkOf("name.contains=a%26b%20%C3%A9%2C%3B%25%2B&sort=id,asc&page=0&size=20")).isEqualTo(
+            "http://localhost/api/samples?name.contains=a%26b%20%C3%A9%2C%3B%25%2B&sort=id%2Casc&page=1&size=20"
+        );
+    }
+
+    @Test
+    void shouldKeepTheMeaningOfTheValuesNotEncoded() {
+        // A plus sign is a space in a query.
+        assertThat(nextLinkOf("query=a+b&filter[0]=c&flag&page=0&size=20")).isEqualTo(
+            "http://localhost/api/samples?query=a%20b&filter%5B0%5D=c&flag&page=1&size=20"
+        );
+    }
+
+    @Test
+    void shouldKeepTheValuesOfARepeatedParameter() {
+        assertThat(nextLinkOf("sort=name,desc&sort=id,asc&page=0&size=20")).isEqualTo(
+            "http://localhost/api/samples?sort=name%2Cdesc&sort=id%2Casc&page=1&size=20"
+        );
+    }
+<%_ if (reactive) { _%>
+
+    @ParameterizedTest
+    @CsvSource({
+        "X-Forwarded-Host, a b, http://a%20b/api/samples?page=1&size=20",
+        "X-Forwarded-Host, {x}, http://%7Bx%7D/api/samples?page=1&size=20",
+        "X-Forwarded-Host, [::1], http://[::1]/api/samples?page=1&size=20",
+        "X-Forwarded-Proto, a b, a%20b://localhost/api/samples?page=1&size=20",
+        "Forwarded, host=\"a b\", http://a%20b/api/samples?page=1&size=20",
+    })
+    void shouldEncodeTheAddressOfAProxy(String header, String value, String link) {
+        MockServerHttpRequest request = MockServerHttpRequest.get("http://localhost/api/samples?page=0&size=20")
+            .header(header, value)
+            .build();
+        assertThat(nextLinkOf(PageUriBuilder.fromRequest(request))).isEqualTo(link);
+    }
+<%_ } else { _%>
+
+    @Test
+    void shouldAcceptAPercentSignNotEncoded() {
+        assertThat(nextLinkOf("query=100%&page=0&size=20")).isEqualTo("http://localhost/api/samples?query=100%25&page=1&size=20");
+    }
+<%_ } _%>
+}
