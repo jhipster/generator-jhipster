@@ -243,21 +243,21 @@ describe('<%- entityAngularName %> Form Service', () => {
 
     describe('get<%- entityAngularName %>', () => {
       it('should return New<%- entityAngularName %> for default <%- entityAngularName %> initial value', () => {
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(sampleWithNewData));
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(sampleWithNewData));
 
-        expect(<%- entityInstance %>).toMatchObject(sampleWithNewData);
+        expect(result).toMatchObject(sampleWithNewData);
       });
 
       it('should return New<%- entityAngularName %> for empty <%- entityAngularName %> initial value', () => {
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel());
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel());
 
-        expect(<%- entityInstance %>).toMatchObject({});
+        expect(result).toMatchObject({});
       });
 
       it('should return I<%- entityAngularName %>', () => {
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(sampleWithRequiredData));
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(sampleWithRequiredData));
 
-        expect(<%- entityInstance %>).toMatchObject(sampleWithRequiredData);
+        expect(result).toMatchObject(sampleWithRequiredData);
       });
 <%_ if (optionalBooleanFields.length > 0) { _%>
 
@@ -270,11 +270,11 @@ describe('<%- entityAngularName %> Form Service', () => {
         };
 
         const model = service.create<%- entityAngularName %>FormModel(entity);
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(model<%- angularFormKeepsEmptyValues ? ', entity' : '' %>);
+        const result = service.get<%- entityAngularName %>(model<%- angularFormKeepsEmptyValues ? ', entity' : '' %>);
 
   <%_ for (const field of optionalBooleanFields) { _%>
         expect(model.<%- field.fieldName %>).toBeNull();
-        expect(<%- entityInstance %>.<%- field.fieldName %>).toBeNull();
+        expect(result.<%- field.fieldName %>).toBeNull();
   <%_ } _%>
       });
 <%_ } _%>
@@ -298,10 +298,10 @@ describe('<%- entityAngularName %> Form Service', () => {
   <%_ } _%>
         };
 
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
 
   <%_ for (const field of emptyValueFields) { _%>
-        expect(<%- entityInstance %>.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBeNull()' : "toBe('')" %>;
+        expect(result.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBeNull()' : "toBe('')" %>;
   <%_ } _%>
       });
 
@@ -313,10 +313,10 @@ describe('<%- entityAngularName %> Form Service', () => {
   <%_ } _%>
         };
 
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
 
   <%_ for (const field of emptyValueFields) { _%>
-        expect(<%- entityInstance %>.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBe(false)' : 'toBeNull()' %>;
+        expect(result.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBe(false)' : 'toBeNull()' %>;
   <%_ } _%>
       });
 <%_ } _%>

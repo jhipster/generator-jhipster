@@ -617,12 +617,12 @@ import { Subject, of } from "rxjs";
 import { sampleWithRequiredData } from "../user-management.test-samples";
 import { UserManagementService } from "../service/user-management.service";
 
-import { UserManagement } from "./user-management";
+import { UserManagement as UserManagementList } from "./user-management";
 
 describe("UserManagement Management Component", () => {
   let httpMock: HttpTestingController;
-  let comp: UserManagement;
-  let fixture: ComponentFixture<UserManagement>;
+  let comp: UserManagementList;
+  let fixture: ComponentFixture<UserManagementList>;
   let service: UserManagementService;
   let routerNavigateSpy: MockInstance;
 
@@ -657,7 +657,7 @@ describe("UserManagement Management Component", () => {
       ],
     });
 
-    fixture = TestBed.createComponent(UserManagement);
+    fixture = TestBed.createComponent(UserManagementList);
     comp = fixture.componentInstance;
     service = TestBed.inject(UserManagementService);
     routerNavigateSpy = vi.spyOn(comp.router, "navigate");
@@ -1328,13 +1328,11 @@ describe("UserManagement Service", () => {
     });
 
     it("should create a UserManagement", () => {
-      const userManagement = { ...sampleWithNewData };
+      const entity = { ...sampleWithNewData };
       const returnedFromService = { ...requireRestSample };
       const expected = { ...sampleWithRequiredData };
 
-      service
-        .create(userManagement)
-        .subscribe((resp) => (expectedResult = resp));
+      service.create(entity).subscribe((resp) => (expectedResult = resp));
 
       const req = httpMock.expectOne({ method: "POST" });
       req.flush(returnedFromService);
@@ -1342,13 +1340,11 @@ describe("UserManagement Service", () => {
     });
 
     it("should update a UserManagement", () => {
-      const userManagement = { ...sampleWithRequiredData };
+      const entity = { ...sampleWithRequiredData };
       const returnedFromService = { ...requireRestSample };
       const expected = { ...sampleWithRequiredData };
 
-      service
-        .update(userManagement)
-        .subscribe((resp) => (expectedResult = resp));
+      service.update(entity).subscribe((resp) => (expectedResult = resp));
 
       const req = httpMock.expectOne({ method: "PUT" });
       req.flush(returnedFromService);
@@ -1376,90 +1372,84 @@ describe("UserManagement Service", () => {
 
     describe("addUserManagementToCollectionIfMissing", () => {
       it("should add a UserManagement to an empty array", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
+        const entity: IUserManagement = sampleWithRequiredData;
         expectedResult = service.addUserManagementToCollectionIfMissing(
           [],
-          userManagement,
+          entity,
         );
-        expect(expectedResult).toEqual([userManagement]);
+        expect(expectedResult).toEqual([entity]);
       });
 
       it("should not add a UserManagement to an array that contains it", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
-        const userManagementCollection: IUserManagement[] = [
+        const entity: IUserManagement = sampleWithRequiredData;
+        const entityCollection: IUserManagement[] = [
           {
-            ...userManagement,
+            ...entity,
           },
           sampleWithPartialData,
         ];
         expectedResult = service.addUserManagementToCollectionIfMissing(
-          userManagementCollection,
-          userManagement,
+          entityCollection,
+          entity,
         );
         expect(expectedResult).toHaveLength(2);
       });
 
       it("should add a UserManagement to an array that doesn't contain it", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
-        const userManagementCollection: IUserManagement[] = [
-          sampleWithPartialData,
-        ];
+        const entity: IUserManagement = sampleWithRequiredData;
+        const entityCollection: IUserManagement[] = [sampleWithPartialData];
         expectedResult = service.addUserManagementToCollectionIfMissing(
-          userManagementCollection,
-          userManagement,
+          entityCollection,
+          entity,
         );
         expect(expectedResult).toHaveLength(2);
-        expect(expectedResult).toContain(userManagement);
+        expect(expectedResult).toContain(entity);
       });
 
       it("should add only unique UserManagement to an array", () => {
-        const userManagementArray: IUserManagement[] = [
+        const entityArray: IUserManagement[] = [
           sampleWithRequiredData,
           sampleWithPartialData,
           sampleWithFullData,
         ];
-        const userManagementCollection: IUserManagement[] = [
-          sampleWithRequiredData,
-        ];
+        const entityCollection: IUserManagement[] = [sampleWithRequiredData];
         expectedResult = service.addUserManagementToCollectionIfMissing(
-          userManagementCollection,
-          ...userManagementArray,
+          entityCollection,
+          ...entityArray,
         );
         expect(expectedResult).toHaveLength(3);
       });
 
       it("should accept varargs", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
-        const userManagement2: IUserManagement = sampleWithPartialData;
+        const entity: IUserManagement = sampleWithRequiredData;
+        const entity2: IUserManagement = sampleWithPartialData;
         expectedResult = service.addUserManagementToCollectionIfMissing(
           [],
-          userManagement,
-          userManagement2,
+          entity,
+          entity2,
         );
-        expect(expectedResult).toEqual([userManagement, userManagement2]);
+        expect(expectedResult).toEqual([entity, entity2]);
       });
 
       it("should accept null and undefined values", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
+        const entity: IUserManagement = sampleWithRequiredData;
         expectedResult = service.addUserManagementToCollectionIfMissing(
           [],
           null,
-          userManagement,
+          entity,
           undefined,
         );
-        expect(expectedResult).toEqual([userManagement]);
+        expect(expectedResult).toEqual([entity]);
       });
 
       it("should return initial array if no UserManagement is added", () => {
-        const userManagementCollection: IUserManagement[] = [
-          sampleWithRequiredData,
-        ];
+        const entityCollection: IUserManagement[] = [sampleWithRequiredData];
         expectedResult = service.addUserManagementToCollectionIfMissing(
-          userManagementCollection,
+          entityCollection,
           undefined,
           null,
         );
-        expect(expectedResult).toEqual(userManagementCollection);
+        expect(expectedResult).toEqual(entityCollection);
       });
     });
 
@@ -1780,27 +1770,27 @@ describe("UserManagement Form Service", () => {
 
     describe("getUserManagement", () => {
       it("should return NewUserManagement for default UserManagement initial value", () => {
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(sampleWithNewData),
         );
 
-        expect(userManagement).toMatchObject(sampleWithNewData);
+        expect(result).toMatchObject(sampleWithNewData);
       });
 
       it("should return NewUserManagement for empty UserManagement initial value", () => {
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(),
         );
 
-        expect(userManagement).toMatchObject({});
+        expect(result).toMatchObject({});
       });
 
       it("should return IUserManagement", () => {
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(sampleWithRequiredData),
         );
 
-        expect(userManagement).toMatchObject(sampleWithRequiredData);
+        expect(result).toMatchObject(sampleWithRequiredData);
       });
 
       it("should keep the empty values of the edited entity", () => {
@@ -1814,17 +1804,17 @@ describe("UserManagement Form Service", () => {
           lastModifiedBy: "",
         };
 
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(entity),
           entity,
         );
 
-        expect(userManagement.firstName).toBe("");
-        expect(userManagement.lastName).toBe("");
-        expect(userManagement.activated).toBeNull();
-        expect(userManagement.imageUrl).toBe("");
-        expect(userManagement.createdBy).toBe("");
-        expect(userManagement.lastModifiedBy).toBe("");
+        expect(result.firstName).toBe("");
+        expect(result.lastName).toBe("");
+        expect(result.activated).toBeNull();
+        expect(result.imageUrl).toBe("");
+        expect(result.createdBy).toBe("");
+        expect(result.lastModifiedBy).toBe("");
       });
 
       it("should return the empty values of an entity without them", () => {
@@ -1838,17 +1828,17 @@ describe("UserManagement Form Service", () => {
           lastModifiedBy: null,
         };
 
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(entity),
           entity,
         );
 
-        expect(userManagement.firstName).toBeNull();
-        expect(userManagement.lastName).toBeNull();
-        expect(userManagement.activated).toBe(false);
-        expect(userManagement.imageUrl).toBeNull();
-        expect(userManagement.createdBy).toBeNull();
-        expect(userManagement.lastModifiedBy).toBeNull();
+        expect(result.firstName).toBeNull();
+        expect(result.lastName).toBeNull();
+        expect(result.activated).toBe(false);
+        expect(result.imageUrl).toBeNull();
+        expect(result.createdBy).toBeNull();
+        expect(result.lastModifiedBy).toBeNull();
       });
     });
   });
@@ -2635,7 +2625,7 @@ import { UserManagementDeleteDialog } from "./delete/user-management-delete-dial
 import { UserManagementDetail } from "./detail/user-management-detail";
 import userManagementRoute from "./user-management.routes";
 import { sampleWithFullData } from "./user-management.test-samples";
-import { UserManagement } from "./list/user-management";
+import { UserManagement as UserManagementList } from "./list/user-management";
 import { UserManagementFormService } from "./update/user-management-form.service";
 import { UserManagementUpdate } from "./update/user-management-update";
 
@@ -2728,7 +2718,7 @@ describe("UserManagement screens", () => {
     );
 
     expect(screens).toEqual([
-      UserManagement,
+      UserManagementList,
       UserManagementDetail,
       UserManagementUpdate,
       UserManagementUpdate,
@@ -2738,8 +2728,8 @@ describe("UserManagement screens", () => {
   describe("list", () => {
     const render = async (
       entities: unknown[],
-    ): Promise<ComponentFixture<UserManagement>> => {
-      const fixture = TestBed.createComponent(UserManagement);
+    ): Promise<ComponentFixture<UserManagementList>> => {
+      const fixture = TestBed.createComponent(UserManagementList);
       flushAll(entities);
       await fixture.whenStable();
       return fixture;
