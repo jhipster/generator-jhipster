@@ -115,7 +115,7 @@
     },
     {
       "name": "ng-webflux-psql-additional",
-      "jdl-samples": "webflux-psql,custom-domain,custom-id,join-table-unique"
+      "jdl-samples": "webflux-psql,custom-domain,custom-id,join-tables"
     },
     {
       "name": "ng-webflux-gradle-session-h2mem-es",

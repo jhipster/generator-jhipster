@@ -24,3 +24,33 @@ relationship ManyToMany {
 relationship ManyToOne {
   JoinTableWithRequired{main(name) required} to JoinedUnique
 }
+
+/*
+ * Join table and optional relationship of an entity that takes its id from another one
+ */
+@ChangelogDate(20240301000100)
+entity JoinTableKeySource {
+  name String
+}
+
+@ChangelogDate(20240301000101)
+entity JoinTableDerivedKey {
+  name String
+}
+
+@ChangelogDate(20240301000102)
+entity JoinedByDerivedKey {
+  name String
+}
+
+relationship OneToOne {
+  JoinTableDerivedKey{source} to @Id JoinTableKeySource
+}
+
+relationship ManyToOne {
+  JoinTableDerivedKey{main(name)} to JoinedByDerivedKey
+}
+
+relationship ManyToMany {
+  JoinTableDerivedKey{joined(name)} to JoinedByDerivedKey{owner}
+}
