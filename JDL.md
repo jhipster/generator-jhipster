@@ -216,23 +216,6 @@ sets its property to `true`. Blueprints may read their own annotations.
 
 Annotations are not checked: an unknown one is kept as is.
 
-`@DefaultLabel(name)` on an entity sets the field its relationships show when they tell none, in place of the id. A
-relationship may still show another field, the id included:
-
-```jdl
-@DefaultLabel(name)
-entity Client {
-  name String required
-  code Integer
-}
-
-relationship ManyToOne {
-  Order{client} to Client
-  Invoice{client(code)} to Client
-  Receipt{client(id)} to Client
-}
-```
-
 For example:
 
 ```jdl
