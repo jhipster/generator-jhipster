@@ -142,6 +142,11 @@ export default function prepareEntity(entityWithConfig: BaseApplicationEntity, g
     }
   }
 
+  const { defaultLabel } = entityWithConfig;
+  if (defaultLabel !== undefined && !entityWithConfig.fields.some(({ fieldName }) => fieldName === defaultLabel)) {
+    throw new Error(`The @DefaultLabel of the entity ${entityName} is not one of its fields: ${defaultLabel}`);
+  }
+
   entityWithConfig.useMicroserviceJson ||= entityWithConfig.microserviceName !== undefined;
   entityWithConfig.microserviceAppName = '';
   if ((generator.jhipsterConfig as any).applicationType === APPLICATION_TYPE_GATEWAY && entityWithConfig.useMicroserviceJson) {

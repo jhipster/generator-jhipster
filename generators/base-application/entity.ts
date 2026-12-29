@@ -309,7 +309,7 @@ export type RelationshipWithEntity<R, E extends BaseEntity, F extends BaseField 
 
 export const mutateRelationshipWithEntity = {
   __override__: false,
-  otherEntityField: data => data.otherEntity?.primaryKey?.name,
+  otherEntityField: data => data.otherEntity?.defaultLabel ?? data.otherEntity?.primaryKey?.name,
   // let ownerSide true when type is 'many-to-one' for convenience.
   // means that this side should control the reference.
   ownerSide: data => data.otherEntity.embedded || data.relationshipManyToOne || (data.relationshipLeftSide && !data.relationshipOneToMany),
@@ -399,6 +399,11 @@ type BaseApplicationAddedEntityProperties = {
   entityAuthorityFromDefault?: boolean;
   /** The authorities reading the entity besides the writing ones, separated by commas: none when it declares an empty one. */
   entityReadAuthority?: string;
+  /**
+   * The field the relationships with the entity show when they tell none, by the annotation `@DefaultLabel(name)`. They show its id
+   * without one.
+   */
+  defaultLabel?: string;
 
   builtIn?: boolean;
   /** The server properties of the entity are fixed by its templates: the fields and relationships added to it are ignored at the backend. */

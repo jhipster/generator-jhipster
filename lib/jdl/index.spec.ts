@@ -23,6 +23,7 @@ import { describe, expect, it } from 'expect-node';
 import { createJDLRuntime, getDefaultJDLDefinitions } from '../jdl-config/jdl-runtime.ts';
 import { buildJDLApplicationConfig } from '../jdl-config/jhipster-jdl-config.ts';
 
+import { convertEntitiesToJDL } from './converters/json-to-jdl-entity-converter.ts';
 import { type JDLDefinitions, parseJDL } from './core/parsing/index.ts';
 import { createImporterFromContent } from './index.ts';
 
@@ -63,5 +64,20 @@ describe('jdl - generator-jhipster/jdl', () => {
     expect(() => createImporterFromContent(content).import()).toThrow(/myOption/);
     const { exportedApplications } = createImporterFromContent(content, undefined, application).import();
     expect(exportedApplications[0]['generator-jhipster']).toMatchObject({ baseName: 'jhipster', myOption: true });
+  });
+
+  it('exports the id a relationship shows only in place of the default label of the entity', () => {
+    const relationshipsOf = (annotation: string) => {
+      const content = `${annotation}
+entity Client { name String }
+entity Order
+relationship ManyToOne { Order{agent(id)} to Client, Order{payer(name)} to Client, Order{client} to Client }`;
+      const { exportedEntities } = createImporterFromContent(content, importerConfiguration).import();
+      return convertEntitiesToJDL(new Map(exportedEntities.map(jsonEntity => [jsonEntity.name, jsonEntity]))).toString();
+    };
+    const labelled = relationshipsOf('@DefaultLabel(name)');
+    expect(labelled).toContain('@DefaultLabel("name")');
+    expect(['Order{agent(id)}', 'Order{payer(name)}', 'Order{client}'].filter(side => labelled.includes(side))).toHaveLength(3);
+    expect(relationshipsOf('')).toContain('Order{agent} to Client');
   });
 });
