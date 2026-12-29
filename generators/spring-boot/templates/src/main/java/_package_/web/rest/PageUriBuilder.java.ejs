@@ -30,6 +30,7 @@ import org.springframework.web.util.ForwardedHeaderUtils;
 <%_ } else { _%>
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 <%_ } _%>
+import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
 
@@ -43,7 +44,12 @@ public final class PageUriBuilder extends UriComponentsBuilder {
 
     private PageUriBuilder(UriComponentsBuilder request) {
         super(request);
-        replaceQueryParams(encodeOnce(request.build().getQueryParams()));
+        UriComponents address = request.build();
+        // A proxy gives the scheme and the host as its client sent them, not encoded.
+        UriComponents origin = UriComponentsBuilder.newInstance().scheme(address.getScheme()).host(address.getHost()).build().encode();
+        scheme(origin.getScheme());
+        host(origin.getHost());
+        replaceQueryParams(encodeOnce(address.getQueryParams()));
     }
 
 <%_ if (reactive) { _%>
@@ -83,9 +89,7 @@ public final class PageUriBuilder extends UriComponentsBuilder {
 
     private static MultiValueMap<String, String> encodeOnce(MultiValueMap<String, String> params) {
         MultiValueMap<String, String> encoded = new LinkedMultiValueMap<>();
-        params.forEach((name, values) ->
-            values.forEach(value -> encoded.add(encodeOnce(name), value == null ? null : encodeOnce(value)))
-        );
+        params.forEach((name, values) -> values.forEach(value -> encoded.add(encodeOnce(name), value == null ? null : encodeOnce(value))));
         return encoded;
     }
 

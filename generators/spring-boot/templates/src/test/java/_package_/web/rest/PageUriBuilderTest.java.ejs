@@ -26,6 +26,10 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 <%_ } _%>
 import org.junit.jupiter.api.Test;
+<%_ if (reactive) { _%>
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+<%_ } _%>
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
@@ -54,7 +58,9 @@ class PageUriBuilderTest {
 
     private static UriComponentsBuilder builderOf(String query) {
 <%_ if (reactive) { _%>
-        return PageUriBuilder.fromRequest(MockServerHttpRequest.method(HttpMethod.GET, URI.create("http://localhost/api/samples?" + query)).build());
+        return PageUriBuilder.fromRequest(
+            MockServerHttpRequest.method(HttpMethod.GET, URI.create("http://localhost/api/samples?" + query)).build()
+        );
 <%_ } else { _%>
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/samples");
         request.setQueryString(query);
@@ -64,10 +70,13 @@ class PageUriBuilderTest {
     }
 
     private static String nextLinkOf(String query) {
-        String links = PaginationUtil.generatePaginationHttpHeaders(
-            builderOf(query),
-            new PageImpl<>(List.of(), PageRequest.of(0, 20), 45)
-        ).getFirst(HttpHeaders.LINK);
+        return nextLinkOf(builderOf(query));
+    }
+
+    private static String nextLinkOf(UriComponentsBuilder builder) {
+        String links = PaginationUtil.generatePaginationHttpHeaders(builder, new PageImpl<>(List.of(), PageRequest.of(0, 20), 45)).getFirst(
+            HttpHeaders.LINK
+        );
         assertThat(links).isNotNull();
         return links.substring(links.indexOf('<') + 1, links.indexOf('>'));
     }
@@ -93,7 +102,23 @@ class PageUriBuilderTest {
             "http://localhost/api/samples?sort=name%2Cdesc&sort=id%2Casc&page=1&size=20"
         );
     }
-<%_ if (!reactive) { _%>
+<%_ if (reactive) { _%>
+
+    @ParameterizedTest
+    @CsvSource({
+        "X-Forwarded-Host, a b, http://a%20b/api/samples?page=1&size=20",
+        "X-Forwarded-Host, {x}, http://%7Bx%7D/api/samples?page=1&size=20",
+        "X-Forwarded-Host, [::1], http://[::1]/api/samples?page=1&size=20",
+        "X-Forwarded-Proto, a b, a%20b://localhost/api/samples?page=1&size=20",
+        "Forwarded, host=\"a b\", http://a%20b/api/samples?page=1&size=20",
+    })
+    void shouldEncodeTheAddressOfAProxy(String header, String value, String link) {
+        MockServerHttpRequest request = MockServerHttpRequest.get("http://localhost/api/samples?page=0&size=20")
+            .header(header, value)
+            .build();
+        assertThat(nextLinkOf(PageUriBuilder.fromRequest(request))).isEqualTo(link);
+    }
+<%_ } else { _%>
 
     @Test
     void shouldAcceptAPercentSignNotEncoded() {
