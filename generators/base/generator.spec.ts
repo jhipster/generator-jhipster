@@ -780,6 +780,30 @@ describe(`generator - ${generator}`, () => {
       expect(generator.config.get('lastChangelogTimestamp')).toBe(last + 1000);
       expect(generator.config.get('lastLiquibaseTimestamp')).toBeUndefined();
     });
+
+    it('should give a date right after a date far in the future', async () => {
+      const generator = await helpers.instantiateDummyGenerator(BaseGenerator);
+
+      expect(generator.nextTimestamp('29991231235959')).toBe('30000101000000');
+      expect(generator.nextTimestamp()).toBe('30000101000001');
+    });
+
+    it('should give a date a minute after a date far in the future when reproducible', async () => {
+      const generator = await helpers.instantiateDummyGenerator(BaseGenerator);
+      generator.options.reproducible = true;
+
+      expect(generator.nextTimestamp('29991231235959')).toBe('30000101000059');
+      expect(generator.nextTimestamp()).toBe('30000101000159');
+    });
+
+    it('should ignore a date in the past', async () => {
+      const generator = await helpers.instantiateDummyGenerator(BaseGenerator);
+      generator.jhipsterConfig.lastChangelogTimestamp = last;
+
+      generator.nextTimestamp('20200101000000');
+
+      expect(generator.config.get('lastChangelogTimestamp')).toBe(last + 1000);
+    });
   });
   describe('skipChecks options', () => {
     const runWithOptions = async (options: Record<string, boolean>) => {

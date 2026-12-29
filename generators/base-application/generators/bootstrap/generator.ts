@@ -47,6 +47,7 @@ import {
   checkFieldValidations,
   derivedPrimaryKeyProperties,
   hasCyclicRequiredRelationship,
+  isOwnerSideByDefault,
   isRequiredRelationship,
   loadEntitiesAnnotations,
   loadEntitiesOtherSide,
@@ -310,9 +311,7 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           entity.fields = withContentTypeFields(entity.fields) as typeof entity.fields;
           for (const relationship of entity.relationships) {
             // ownerSide backward compatibility
-            relationship.ownerSide ??=
-              relationship.relationshipType === 'many-to-one' ||
-              (relationship.relationshipType !== 'one-to-many' && relationship.relationshipSide === 'left');
+            relationship.ownerSide ??= isOwnerSideByDefault(relationship);
           }
         }
       },

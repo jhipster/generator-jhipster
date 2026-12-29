@@ -78,7 +78,8 @@ const splitChangedRelationships = (before: Record<string, any>[] = [], after: Re
   const afterByName = new Map(after.map(relationship => [relationship.relationshipName as string, relationship]));
   const recreated = changed.filter(name =>
     RECREATING_RELATIONSHIP_PROPERTIES.some(
-      property => relationshipProperty(beforeByName.get(name)!, property) !== relationshipProperty(afterByName.get(name)!, property),
+      property =>
+        !isDeepStrictEqual(relationshipProperty(beforeByName.get(name)!, property), relationshipProperty(afterByName.get(name)!, property)),
     ),
   );
   return { recreated, optionsChanged: changed.filter(name => !recreated.includes(name)) };
@@ -163,6 +164,22 @@ const changelogProjection = (entity: EntityConfig): EntityConfig => ({
   })),
 });
 
+/**
+ * A recorded relationship as two states of it are compared, without the properties that change neither a table nor a key:
+ * the name of its other side, and whether a many-to-many is required, its join table having no column in the entity.
+ */
+const comparableRelationship = ({
+  otherEntityRelationshipName: _otherEntityRelationshipName,
+  columnRequired,
+  ...relationship
+}: Record<string, any>) => (relationship.relationshipType === 'many-to-many' ? relationship : { ...relationship, columnRequired });
+
+/** A recorded entity as two states of it are compared. */
+const comparableEntity = (entity: EntityConfig): EntityConfig => ({
+  ...entity,
+  relationships: (entity.relationships ?? []).map(comparableRelationship),
+});
+
 /** The properties of an entity that record a changelog, its fields and its relationships aside, that differ between two of its states. */
 const changedEntityProperties = (before: EntityConfig, after: EntityConfig): string[] =>
   ENTITY_CHANGELOG_PROPERTIES.filter(property => !isDeepStrictEqual(before[property], after[property]));
@@ -213,13 +230,7 @@ const recordAfter = (generator: Generator, last: EntityChangelogObject, changelo
 };
 
 /** The date of a changelog after the last one of its entity, a changelog after the ones it changes. */
-const nextChangelogDate = (generator: Generator, last: EntityChangelogObject): string => {
-  let changelogDate = generator.nextTimestamp();
-  while (changelogDate <= last.changelogDate) {
-    changelogDate = generator.nextTimestamp();
-  }
-  return changelogDate;
-};
+const nextChangelogDate = (generator: Generator, last: EntityChangelogObject): string => generator.nextTimestamp(last.changelogDate);
 
 /** The date of the changelog creating an entity: the one of its incremental changelog, else its changelog date. */
 const changelogDateOf = (generator: Generator, entity: EntityConfig): string =>
@@ -284,13 +295,15 @@ const recordChangelogs = (generator: Generator): EntityChangelogObject[] => {
 
   for (const [name, { entity }] of entities) {
     const last = lastChangelogs.get(name);
-    if (last && last.operation !== 'remove' && !isDeepStrictEqual(last.entity, entity)) {
+    if (!last || last.operation === 'remove') continue;
+    const before = comparableEntity(last.entity!);
+    const after = comparableEntity(entity);
+    if (!isDeepStrictEqual(before, after)) {
       // Only a change of the database schema records a changelog.
-      const before = last.entity!;
-      const changedProperties = changedEntityProperties(before, entity);
-      const fields = diffItems(before.fields, entity.fields, 'fieldName');
-      const relationships = diffItems(before.relationships, entity.relationships, 'relationshipName');
-      const changedRelationships = splitChangedRelationships(before.relationships, entity.relationships, relationships.changed);
+      const changedProperties = changedEntityProperties(before, after);
+      const fields = diffItems(before.fields, after.fields, 'fieldName');
+      const relationships = diffItems(before.relationships, after.relationships, 'relationshipName');
+      const changedRelationships = splitChangedRelationships(before.relationships, after.relationships, relationships.changed);
       recordAfter(generator, last, {
         operation: 'update',
         entityName: name,

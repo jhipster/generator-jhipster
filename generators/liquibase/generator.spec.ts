@@ -85,6 +85,82 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
+    describe('with a required many-to-many relationship', () => {
+      const cityWithCountries = {
+        ...fakeDataEntities[1],
+        relationships: [
+          {
+            relationshipName: 'countries',
+            otherEntityName: 'country',
+            relationshipType: 'many-to-many',
+            relationshipSide: 'left',
+            relationshipValidateRules: 'required',
+          },
+        ],
+      };
+      const joinRows = () => (result.entities!.City as any).relationships[0].liquibaseFakeDataJoinRows;
+      const joinTableFile = 'src/main/resources/config/liquibase/fake-data/rel_city__countries.csv';
+
+      describe('by default', () => {
+        before(async () => {
+          await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [fakeDataEntities[0], cityWithCountries]);
+        });
+
+        it('joins the id of each row to the id of a row of the other entity', () => {
+          const { databaseFakeDataJoinRows } = (result.entities!.City as any).relationships[0];
+          expect(joinRows()).toHaveLength(30);
+          expect(joinRows()).toEqual(databaseFakeDataJoinRows.map((otherRow: number, row: number) => [row + 1, otherRow + 1]));
+        });
+
+        it('writes the rows of the join table', () => {
+          result.assertFile(joinTableFile);
+        });
+
+        it('loads them after the tables of both entities, whichever is created first', () => {
+          const { changelogDate } = result.entities!.City as any;
+          const changelogFile = (name: string) => `src/main/resources/config/liquibase/changelog/${changelogDate}_${name}_City.xml`;
+          result.assertNoFileContent(changelogFile('added_entity'), 'rel_city__countries.csv');
+          result.assertFileContent(changelogFile('added_entity_constraints'), 'rel_city__countries.csv');
+        });
+      });
+
+      describe('with an id whose text a CSV quotes', () => {
+        before(async () => {
+          const id = {
+            fieldName: 'code',
+            fieldType: 'String',
+            options: { id: true },
+            fieldValidateRules: ['pattern'],
+            fieldValidateRulesPattern: "^[A-Z]{3}'<[0-9]{2}$",
+          };
+          await helpers
+            .runJHipster(generator)
+            .withJHipsterConfig({ skipClient: true }, [{ ...fakeDataEntities[0], fields: [id] }, cityWithCountries]);
+        });
+
+        it('looks for the ids as the table has them', () => {
+          const [cityIds, countryIds] = (result.entities!.City as any).relationships[0].liquibaseFakeDataJoinedIds;
+          expect(cityIds).toEqual(Array.from({ length: 30 }, (_, row) => `${row + 1}`));
+          expect(countryIds).toHaveLength(new Set(joinRows().map(([, id]: any) => id)).size);
+          expect(countryIds[0]).toMatch(/^'[A-Z]{3}&apos;&apos;&lt;\d{2}'$/);
+          expect(joinRows()[0][1]).toMatch(/^"[A-Z]{3}'<\d{2}"$/);
+        });
+      });
+
+      describe('with the other entity without changelog', () => {
+        before(async () => {
+          await helpers
+            .runJHipster(generator)
+            .withJHipsterConfig({ skipClient: true }, [{ ...fakeDataEntities[0], skipDbChangelog: true }, cityWithCountries]);
+        });
+
+        it('joins no rows, the table of the other entity having no fake data', () => {
+          expect(joinRows()).toBeUndefined();
+          result.assertNoFile(joinTableFile);
+        });
+      });
+    });
+
     describe('with numberOfRows set', () => {
       before(async () => {
         await helpers
@@ -107,10 +183,56 @@ describe(`generator - ${generator}`, () => {
           .withJHipsterConfig({ skipClient: true }, [{ ...fakeDataEntities[0], skipDbChangelog: true }, fakeDataEntities[1]]);
       });
 
-      it('references no row of it, its table having no fake data', () => {
-        const { databaseFakeDataRows, liquibaseFakeDataReferences } = cityCountry();
-        expect(databaseFakeDataRows).toHaveLength(30);
-        expect(liquibaseFakeDataReferences).toEqual(Array.from({ length: 30 }, () => undefined));
+      it('loads no row requiring it, its table having no fake data', () => {
+        expect((result.entities!.City as any).databaseFakeDataCount).toBe(0);
+        expect(cityCountry().liquibaseFakeDataReferences).toEqual([]);
+      });
+    });
+
+    describe('with a chain of entities requiring the built-in user', () => {
+      const relationship = (otherEntityName: string, relationshipType: string) => ({
+        relationshipName: otherEntityName,
+        otherEntityName,
+        relationshipType,
+        relationshipSide: 'left',
+        relationshipValidateRules: 'required',
+      });
+      const chain: any[] = [
+        {
+          name: 'Attorney',
+          changelogDate: '20200101000100',
+          fields: [],
+          relationships: [relationship('user', 'one-to-one'), relationship('area', 'many-to-many')],
+        },
+        { name: 'Area', changelogDate: '20200101000200', fields: [], relationships: [] },
+        { name: 'Hearing', changelogDate: '20200101000300', fields: [], relationships: [relationship('attorney', 'many-to-one')] },
+        { name: 'Team', changelogDate: '20200101000400', fields: [], relationships: [relationship('user', 'many-to-many')] },
+      ];
+      const references = (name: string) => (result.entities![name] as any).relationships[0].liquibaseFakeDataReferences;
+      const joinRows = (name: string, index: number) => (result.entities![name] as any).relationships[index].liquibaseFakeDataJoinRows;
+
+      for (const pkType of ['Long', 'UUID', 'String']) {
+        it(`references the ids of the users loaded, with ${pkType} ids`, async () => {
+          await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, pkType } as any, chain);
+          const userIds = (result.entities!.User as any).liquibaseFakeData.map(({ id }: any) => id);
+          const attorneyIds = (result.entities!.Attorney as any).liquibaseFakeData.slice(0, 2).map(({ id }: any) => id);
+          expect(userIds).toHaveLength(2);
+          expect(references('Attorney')).toEqual(userIds);
+          expect(joinRows('Attorney', 1).map(([id]: any) => id)).toEqual(attorneyIds);
+          expect(references('Hearing')).toHaveLength(30);
+          expect(new Set(references('Hearing'))).toEqual(new Set(attorneyIds));
+          expect(new Set(joinRows('Team', 0).map(([, id]: any) => id))).toEqual(new Set(userIds));
+        });
+      }
+
+      it('loads none without the users of the application', async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipClient: true, authenticationType: 'oauth2', syncUserWithIdp: true } as any, chain);
+        expect(references('Attorney')).toEqual([]);
+        expect(joinRows('Attorney', 1)).toEqual([]);
+        expect(references('Hearing')).toEqual([]);
+        expect(joinRows('Team', 0)).toBeUndefined();
       });
     });
 

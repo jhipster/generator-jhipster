@@ -75,6 +75,17 @@ const entity = (name: string) => result.entities![name] as Record<string, any>;
 const relationship = (entityName: string, relationshipName: string) =>
   entity(entityName).relationships.find((relationship: any) => relationship.relationshipName === relationshipName);
 
+const fields = [{ fieldName: 'name', fieldType: 'String' }];
+/** A required relationship to another entity, named after it. */
+const requiredReference = (otherEntityName: string, options = {}) => ({
+  relationshipName: otherEntityName,
+  otherEntityName,
+  relationshipType: 'many-to-one',
+  relationshipSide: 'left',
+  relationshipValidateRules: 'required',
+  ...options,
+});
+
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
 
@@ -145,6 +156,68 @@ describe(`generator - ${generator}`, () => {
     }
   });
 
+  describe('with a required reference to an entity without rows', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withSharedApplication({ initialUsers: [] } as any)
+        .withJHipsterConfig({}, [
+          { name: 'Part', changelogDate: '20200101000100', fields, relationships: [requiredReference('member')] },
+          { name: 'Member', changelogDate: '20200101000200', fields, relationships: [requiredReference('user')] },
+          {
+            name: 'Note',
+            changelogDate: '20200101000300',
+            fields,
+            relationships: [requiredReference('member', { relationshipValidateRules: undefined })],
+          },
+          { name: 'Node', changelogDate: '20200101000400', fields, relationships: [requiredReference('node')] },
+        ] as any[]);
+    });
+
+    it('loads none, nor in the entities requiring it', () => {
+      expect(entity('Member').databaseFakeDataCount).toBe(0);
+      expect(entity('Part').databaseFakeDataCount).toBe(0);
+      expect(relationship('Part', 'member').databaseFakeDataRows).toEqual([]);
+    });
+
+    it('loads the rows of an optional reference, and of a reference to the entity itself', () => {
+      expect(entity('Note').databaseFakeDataCount).toBe(30);
+      expect(entity('Node').databaseFakeDataCount).toBe(30);
+    });
+  });
+
+  describe('with a chain of required references', () => {
+    const counts = async (attorney: Record<string, unknown> = {}, userRelationship = 'one-to-one', config = {}) => {
+      await helpers.runJHipster(generator).withJHipsterConfig(config, [
+        {
+          name: 'Attorney',
+          changelogDate: '20200101000100',
+          fields,
+          relationships: [requiredReference('user', { relationshipType: userRelationship })],
+          ...attorney,
+        },
+        { name: 'Hearing', changelogDate: '20200101000200', fields, relationships: [requiredReference('attorney')] },
+        { name: 'Minute', changelogDate: '20200101000300', fields, relationships: [requiredReference('hearing')] },
+      ] as any[]);
+      return ['Attorney', 'Hearing', 'Minute'].map(name => entity(name).databaseFakeDataCount);
+    };
+
+    it('counts the rows of the built-in user, loaded without a changelog of its own', async () => {
+      expect(await counts()).toEqual([2, 30, 30]);
+      expect(await counts({}, 'many-to-one')).toEqual([30, 30, 30]);
+    });
+
+    it('counts none without the users of the application', async () => {
+      expect(await counts({}, 'one-to-one', { authenticationType: 'oauth2', syncUserWithIdp: true })).toEqual([0, 0, 0]);
+    });
+
+    for (const option of ['skipDbChangelog', 'skipFakeData']) {
+      it(`counts none of an entity with ${option}, nor of the ones requiring it`, async () => {
+        expect(await counts({ [option]: true, relationships: [] })).toEqual([0, 0, 0]);
+      });
+    }
+  });
+
   describe('with UUID ids', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ pkType: 'UUID' }, entities);
@@ -183,6 +256,58 @@ describe(`generator - ${generator}`, () => {
       expect(warn).toHaveBeenCalledWith(
         'The number of fake data rows was set to 10 after the rows were drawn, so it changes none of them: set it before the post preparing each entity priority.',
       );
+    });
+  });
+
+  describe('with many-to-many relationships', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Skill',
+          changelogDate: '20200101000100',
+          // Two values of a required unique field: two rows.
+          fields: [{ fieldName: 'active', fieldType: 'Boolean', fieldValidateRules: ['required', 'unique'] }],
+          relationships: [
+            {
+              relationshipName: 'process',
+              otherEntityName: 'process',
+              otherEntityRelationshipName: 'skill',
+              relationshipType: 'many-to-many',
+              relationshipSide: 'right',
+              relationshipValidateRules: 'required',
+            },
+          ],
+        },
+        {
+          name: 'Process',
+          changelogDate: '20200101000200',
+          fields: [{ fieldName: 'name', fieldType: 'String' }],
+          relationships: [
+            {
+              relationshipName: 'skill',
+              otherEntityName: 'skill',
+              otherEntityRelationshipName: 'process',
+              relationshipType: 'many-to-many',
+              relationshipSide: 'left',
+              relationshipValidateRules: 'required',
+            },
+            { relationshipName: 'optionalSkill', otherEntityName: 'skill', relationshipType: 'many-to-many', relationshipSide: 'left' },
+          ],
+        },
+      ] as any[]);
+    });
+
+    it('joins each row to a row of the other entity of a required one', () => {
+      const { databaseFakeDataJoinRows, databaseFakeDataRows } = relationship('Process', 'skill');
+      expect(databaseFakeDataRows).toBeUndefined();
+      expect(databaseFakeDataJoinRows).toHaveLength(30);
+      expect(databaseFakeDataJoinRows.slice(0, 2)).toEqual([0, 1]);
+      expect(new Set(databaseFakeDataJoinRows)).toEqual(new Set([0, 1]));
+    });
+
+    it('joins no rows of an optional one, nor from the side without the join table', () => {
+      expect(relationship('Process', 'optionalSkill').databaseFakeDataJoinRows).toBeUndefined();
+      expect(relationship('Skill', 'process').databaseFakeDataJoinRows).toBeUndefined();
     });
   });
 

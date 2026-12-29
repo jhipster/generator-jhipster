@@ -213,6 +213,19 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:base-application:database-fake-data',
 ];
 
+/** Generates the application of a JDL, then the one of its change with changelogs of 2020-01-02. */
+const runJdlChange = async (before: string, after: string) => {
+  await helpers
+    .runJDL(before)
+    .withMockedSource({ except: exceptSourceMethods })
+    .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+  await helpers
+    .runJDLInApplication(after)
+    .withMockedSource({ except: exceptSourceMethods })
+    .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+    .withOptions({ creationTimestamp: '2020-01-02' });
+};
+
 describe('generator - app - --incremental-changelog', () => {
   describe('when creating a new application', () => {
     before(async () => {
@@ -1072,6 +1085,40 @@ relationship ManyToOne {
     });
   });
 
+  describe('when adding required relationships without a column in the entity', () => {
+    const constraintsFile = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_One.xml`;
+    const manyToMany = '\nrelationship ManyToMany {\n  One{another required} to Another{one}\n}';
+
+    for (const [change, from] of [
+      ['a new many-to-many', ''],
+      ['a many-to-one made many-to-many', '\nrelationship ManyToOne {\n  One{another required} to Another\n}'],
+    ]) {
+      describe(change, () => {
+        before(() => runJdlChange(`${jdlApplicationWithEntities}${from}`, `${jdlApplicationWithEntities}${manyToMany}`));
+
+        it('should add the foreign keys of the join table, without a constraint of a column', () => {
+          runResult.assertFileContent(constraintsFile, 'baseTableName="rel_one__another"');
+          runResult.assertNoFileContent(constraintsFile, 'addNotNullConstraint');
+          runResult.assertNoFileContent(constraintsFile, '-relationship-constraints"');
+        });
+      });
+    }
+
+    describe('with a required relationship having one', () => {
+      before(() =>
+        runJdlChange(
+          jdlApplicationWithEntities,
+          `${jdlApplicationWithEntities}${manyToMany}\nrelationship ManyToOne {\n  One{owner required} to Another\n}`,
+        ),
+      );
+
+      it('should add the not null constraint of its column only', () => {
+        runResult.assertFileContent(constraintsFile, 'columnName="owner_another_id"');
+        runResult.assertNoFileContent(constraintsFile, 'columnName="another_another_id"');
+      });
+    });
+  });
+
   describe('when adding required relationships to an entity whose primary key is not named id', () => {
     before(async () => {
       const entities = `
@@ -1196,6 +1243,57 @@ relationship OneToOne {
     });
     it('should match snapshot', () => {
       expect(runResult.getSnapshot('**/src/main/resources/config/liquibase/**')).toMatchSnapshot();
+    });
+  });
+
+  describe('when changing a many-to-many relationship', () => {
+    const manyToMany = (relationship: string) => `${jdlApplicationWithEntities}
+relationship ManyToMany {
+  ${relationship}
+}`;
+    const updateFile = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_One.xml`;
+    const updateChangelogs = () => Object.keys(runResult.getSnapshot('**/config/liquibase/changelog/20200102*.xml'));
+
+    for (const [change, from, to] of [
+      ['adding its inverse side', 'One{another} to Another', 'One{another} to Another{one}'],
+      ['removing its inverse side', 'One{another} to Another{one}', 'One{another} to Another'],
+      ['making it required', 'One{another} to Another{one}', 'One{another required} to Another{one}'],
+    ]) {
+      describe(change, () => {
+        before(() => runJdlChange(manyToMany(from), manyToMany(to)));
+
+        it('should write no changelog, its join table being the same', () => {
+          expect(updateChangelogs()).toEqual([]);
+        });
+      });
+    }
+
+    describe('at its on delete handler', () => {
+      before(() =>
+        runJdlChange(manyToMany('One{another} to Another{one}'), manyToMany('One{another} to @OnDelete("CASCADE") Another{one}')),
+      );
+
+      it('should drop the foreign keys of the join table only', () => {
+        runResult.assertFileContent(
+          updateFile,
+          'dropForeignKeyConstraint baseTableName="rel_one__another" constraintName="fk_rel_one__another__one_id"',
+        );
+        runResult.assertFileContent(
+          updateFile,
+          'dropForeignKeyConstraint baseTableName="rel_one__another" constraintName="fk_rel_one__another__another_id"',
+        );
+        runResult.assertNoFileContent(updateFile, 'dropTable');
+        runResult.assertNoFileContent(updateFile, 'createTable');
+      });
+    });
+
+    describe('at its name', () => {
+      before(() => runJdlChange(manyToMany('One{another} to Another{one}'), manyToMany('One{other} to Another{one}')));
+
+      it('should drop the former join table and create the new one', () => {
+        runResult.assertFileContent(updateFile, 'dropTable cascadeConstraints="true" tableName="rel_one__another"');
+        runResult.assertFileContent(updateFile, 'createTable tableName="rel_one__other"');
+      });
     });
   });
 

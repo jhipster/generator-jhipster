@@ -25,7 +25,11 @@ import {
   mutateRelationshipWithEntity as mutateBaseApplicationRelationshipWithEntity,
 } from '../base-application/entity.ts';
 import { getJdbcUrl } from '../base-application/generators/database-bootstrap/support/database-url.ts';
-import { getFKConstraintName, getUXConstraintName } from '../base-application/generators/database-bootstrap/support/index.ts';
+import {
+  getFKConstraintName,
+  getUXConstraintName,
+  prepareEntityForDatabase,
+} from '../base-application/generators/database-bootstrap/support/index.ts';
 import type DatabaseFakeDataGenerator from '../base-application/generators/database-fake-data/generator.ts';
 import { DEFAULT_FAKE_DATA_ROWS } from '../base-application/generators/database-fake-data/generator.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
@@ -48,6 +52,7 @@ import type { Application as SpringDataRelationalApplication } from '../spring-b
 import {
   addEntityFiles,
   fakeFiles,
+  fakeJoinTableFiles,
   migratedTextBlobLargeObjectsFiles,
   removeEntityFiles,
   updateConstraintsFiles,
@@ -64,6 +69,7 @@ import {
 import { checkAndReturnRelationshipOnValue } from './internal/relationship-on-handler-options.ts';
 import type { LiquibaseDatabaseChangelog, LiquibaseEntityChange, LiquibaseEntityChanges } from './internal/types.ts';
 import {
+  formatAsSqlLiteral,
   liquibaseComment,
   postPrepareEntity,
   prepareField as prepareFieldForLiquibase,
@@ -298,14 +304,30 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   get default() {
     return this.asDefaultTaskGroup({
       prepareLiquibaseFakeDataReferences({ entities }) {
-        // The id of the row of the other entity each row references, none past the rows the other entity loads, and none
-        // of an entity without changelog, whose table no fake data fills.
+        // The id of the row of the other entity each row references, none past the rows the other entity loads.
         for (const entity of entities.filter(entity => entity.databaseFakeData)) {
           for (const relationship of entity.relationships.filter(relationship => relationship.databaseFakeDataRows)) {
             const { otherEntity } = relationship;
-            const otherCount = otherEntity.skipDbChangelog ? 0 : (otherEntity.databaseFakeDataCount ?? 0);
+            const otherCount = otherEntity.databaseFakeDataCount ?? 0;
             relationship.liquibaseFakeDataReferences = relationship.databaseFakeDataRows!.map(row =>
               row < otherCount ? otherEntity.liquibaseFakeData[row][otherEntity.primaryKey!.name] : undefined,
+            );
+          }
+          for (const relationship of entity.relationships.filter(({ joinTable }) => joinTable?.joinColumns.length === 1)) {
+            const { otherEntity, databaseFakeDataJoinRows, joinTable } = relationship;
+            if (!databaseFakeDataJoinRows || !otherEntity.databaseFakeDataCount || joinTable!.inverseJoinColumns.length > 1) continue;
+            const rows = databaseFakeDataJoinRows
+              .map((otherRow, row) => [row, otherRow])
+              .filter(([, otherRow]) => otherRow < otherEntity.databaseFakeDataCount!);
+            relationship.liquibaseFakeDataJoinRows = rows.map(([row, otherRow]) => [
+              entity.liquibaseFakeData[row][entity.primaryKey!.name],
+              otherEntity.liquibaseFakeData[otherRow][otherEntity.primaryKey!.name],
+            ]);
+            // The values as the tables have them: the ones of a CSV may be quoted.
+            relationship.liquibaseFakeDataJoinedIds = [entity, otherEntity].map((joinedEntity, index) =>
+              Array.from(new Set(rows.map(row => row[index])), row =>
+                formatAsSqlLiteral(joinedEntity.databaseFakeData![row][joinedEntity.primaryKey!.name]),
+              ),
             );
           }
         }
@@ -323,6 +345,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             const entity = databaseChangelog.previousEntity!;
             // TODO fix types
             prepareEntity(entity, this);
+            // The table an entity file does not declare, like the current entities: the join tables are named after it.
+            prepareEntityForDatabase({ entity });
             // TODO fix types
             prepareEntityForServer(entity, application);
             if (!entity.embedded && !entity.primaryKey) {
@@ -788,17 +812,23 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
    */
   _writeLiquibaseFiles({ context: writeContext, changelogData }: { context: any; changelogData: BaseChangelogData<LiquibaseEntity> }) {
     const promises: any[] = [];
+    const fakeDataJoinTableRelationships =
+      changelogData.skipFakeData ? [] : changelogData.relationships.filter(relationship => relationship.liquibaseFakeDataJoinRows?.length);
     const context = {
       ...writeContext,
       skipFakeData: changelogData.skipFakeData,
       fields: changelogData.allFields,
       allFields: changelogData.allFields,
       relationships: changelogData.relationships,
+      fakeDataJoinTableRelationships,
     };
     // Write initial liquibase files
     promises.push(this.writeFiles({ sections: addEntityFiles, context }));
     if (!changelogData.skipFakeData) {
       promises.push(this.writeFiles({ sections: fakeFiles, context }));
+      for (const relationship of fakeDataJoinTableRelationships) {
+        promises.push(this.writeFiles({ sections: fakeJoinTableFiles, context: { ...context, relationship } }));
+      }
     }
 
     return Promise.all(promises);
@@ -852,6 +882,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       hasRelationshipConstraint,
       shouldWriteAnyRelationship,
       relationshipsToRecreateForeignKeysOnly,
+      relationshipsToAddColumns,
+      relationshipsToDropColumns,
       hasDefaultValueChange,
       removedDefaultValueFields,
       addedDefaultValueFields,
@@ -872,6 +904,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       hasRelationshipConstraint,
       shouldWriteAnyRelationship,
       relationshipsToRecreateForeignKeysOnly,
+      relationshipsToAddColumns,
+      relationshipsToDropColumns,
       hasDefaultValueChange,
       removedDefaultValueFields,
       addedDefaultValueFields,
@@ -1096,10 +1130,14 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       }
       entityChanges.hasDefaultValueChange =
         entityChanges.addedDefaultValueFields.length > 0 || entityChanges.removedDefaultValueFields.length > 0;
-      entityChanges.hasRelationshipConstraint = entityChanges.addedRelationships.some(
-        relationship =>
-          (relationship.shouldWriteRelationship || relationship.shouldWriteJoinTable) && (relationship.unique || !relationship.nullable),
-      );
+      const writesColumns = (relationship: LiquibaseEntity['relationships'][number]) =>
+        Boolean(relationship.shouldWriteRelationship) && !entityChanges.relationshipsToRecreateForeignKeysOnly.includes(relationship);
+      entityChanges.relationshipsToAddColumns = entityChanges.addedRelationships.filter(writesColumns);
+      entityChanges.relationshipsToDropColumns = entityChanges.removedRelationships.filter(writesColumns);
+      // Only a relationship with a column in the table of the entity has them: the columns of a join table are required by its creation.
+      entityChanges.hasRelationshipConstraint =
+        entityChanges.relationshipsToAddColumns.some(relationship => relationship.unique) ||
+        entityChanges.addedRelationships.some(relationship => relationship.shouldWriteRelationship && !relationship.nullable);
       entityChanges.shouldWriteAnyRelationship =
         entityChanges.addedRelationships.some(relationship => relationship.shouldWriteRelationship || relationship.shouldWriteJoinTable) ||
         entityChanges.removedRelationships.some(relationship => relationship.shouldWriteRelationship || relationship.shouldWriteJoinTable);

@@ -52,17 +52,11 @@
 <%_ if (addedRelationships?.length) { _%>
   <%_ let hasRelationShips = false;
       let hasJoinRelationShips = false;
-      let hasRelationshipWithFieldUpdates = false;
       for (relationship of addedRelationships) {
         if (relationship.shouldWriteRelationship) {
           hasRelationShips = true;
         } else if (relationship.shouldWriteJoinTable) {
           hasJoinRelationShips = true;
-        }
-
-        // at least one relationship must update fields
-        if (!relationshipsToRecreateForeignKeysOnly.includes(relationship)) {
-          hasRelationshipWithFieldUpdates = true;
         }
       }
   _%>
@@ -72,13 +66,11 @@
         Added relationships to the entity <%- entity.entityClass %>.
     -->
     <changeSet id="<%- changelogDate %>-1-add-relationships" author="jhipster">
-    <%_ if (hasRelationShips && hasRelationshipWithFieldUpdates) { _%>
+    <%_ if (relationshipsToAddColumns.length > 0) { _%>
         <addColumn tableName="<%- entity.entityTableName %>">
-      <%_ for (relationship of addedRelationships) { _%>
-        <%_ if (relationship.shouldWriteRelationship && !relationshipsToRecreateForeignKeysOnly.includes(relationship)) { _%>
-          <%_ for (const otherEntityPkField of relationship.otherEntity.primaryKey.fields) { _%>
+      <%_ for (relationship of relationshipsToAddColumns) { _%>
+        <%_ for (const otherEntityPkField of relationship.otherEntity.primaryKey.fields) { _%>
                 <column name="<%- relationship.columnName %>_<%- otherEntityPkField.columnName %>" type="<%- otherEntityPkField.columnType %>"/>
-          <%_ } _%>
         <%_ } _%>
       <%_ } _%>
         </addColumn>
@@ -113,17 +105,11 @@
 <%_ if (removedRelationships?.length) { _%>
   <%_ let hasRelationShips = false;
       let hasJoinRelationShips = false;
-      let hasRelationshipWithFieldUpdates = false;
       for (relationship of removedRelationships) {
         if (relationship.shouldWriteRelationship) {
           hasRelationShips = true;
         } else if (relationship.shouldWriteJoinTable) {
           hasJoinRelationShips = true;
-        }
-
-        // at least one relationship must update fields
-        if (!relationshipsToRecreateForeignKeysOnly.includes(relationship)) {
-          hasRelationshipWithFieldUpdates = true;
         }
       }
       /* ======== Start removed relationships should be written ======== */
@@ -142,15 +128,13 @@
         <dropForeignKeyConstraint baseTableName="<%- entity.entityTableName %>" constraintName="<%- relationship.liquibaseForeignKeyName %>"/>
         <%_ } _%>
       <%_ } _%>
-      <%_ if (hasRelationshipWithFieldUpdates) { _%>
+      <%_ if (relationshipsToDropColumns.length > 0) { _%>
         <%_ /* ======== End dropForeignKeyConstraint ======== */ _%>
         <dropColumn tableName="<%- entity.entityTableName %>">
         <%_ /* ======== Start drop relationship columns ======== */ _%>
-        <%_ for (relationship of removedRelationships) { _%>
-          <%_ if (relationship.shouldWriteRelationship && !relationshipsToRecreateForeignKeysOnly.includes(relationship)) { _%>
-            <%_ for (const otherEntityPkField of relationship.otherEntity.primaryKey.fields) { _%>
+        <%_ for (relationship of relationshipsToDropColumns) { _%>
+          <%_ for (const otherEntityPkField of relationship.otherEntity.primaryKey.fields) { _%>
             <column name="<%- relationship.columnName %>_<%- otherEntityPkField.columnName %>"/>
-            <%_ } _%>
           <%_ } _%>
         <%_ } _%>
         <%_ /* ======== End drop relationship column ======== */ _%>
@@ -160,7 +144,10 @@
     <%_ /* ======== End hasRelationShips ======== */ _%>
     <%_ /* ======== Start for joinTable ======== */ _%>
     <%_ for (relationship of removedRelationships) { _%>
-      <%_ if (relationship.shouldWriteJoinTable) { _%>
+      <%_ if (relationship.shouldWriteJoinTable && relationshipsToRecreateForeignKeysOnly.includes(relationship)) { _%>
+        <dropForeignKeyConstraint baseTableName="<%- relationship.joinTable.name %>" constraintName="<%- relationship.joinTable.constraintName %>"/>
+        <dropForeignKeyConstraint baseTableName="<%- relationship.joinTable.name %>" constraintName="<%- relationship.joinTable.otherConstraintName %>"/>
+      <%_ } else if (relationship.shouldWriteJoinTable) { _%>
         <dropTable cascadeConstraints="true" tableName="<%- relationship.joinTable.name %>"/>
       <%_ } _%>
     <%_ } _%>

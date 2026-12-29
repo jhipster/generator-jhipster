@@ -41,6 +41,13 @@ export const relationshipAddsBackReference = (relationshipType: string, database
   (relationshipType === 'one-to-one' && databaseType === SQL) ||
   (relationshipType === 'one-to-many' && databaseType !== NEO4J && databaseType !== NO_DATABASE);
 
+/** Whether a relationship an entity file declares without `ownerSide` is the owner side, from its type and its side. */
+export const isOwnerSideByDefault = ({
+  relationshipType,
+  relationshipSide,
+}: Pick<BaseApplicationRelationship, 'relationshipType' | 'relationshipSide'>): boolean =>
+  relationshipType === 'many-to-one' || (relationshipType !== 'one-to-many' && relationshipSide === 'left');
+
 export const otherRelationshipType = (relationshipType: string): string => relationshipType.split('-').reverse().join('-');
 
 export const findOtherRelationshipInRelationships = (

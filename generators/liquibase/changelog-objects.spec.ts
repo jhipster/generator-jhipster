@@ -184,6 +184,23 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
   });
 
+  describe('when changing an entity with a changelog date far in the future', () => {
+    const jdlFutureCustomer = (jdl: string) => jdl.replace('entity Customer', '@ChangelogDate("29991231235959")\nentity Customer');
+
+    before(async () => {
+      await helpers
+        .runJDL(jdlFutureCustomer(jdlCustomer))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlFutureCustomer(jdlCustomerWithField));
+    });
+
+    it('should record the changelog of the field right after it', () => {
+      const update = changelogObjects().find(({ operation }) => operation === 'update');
+      expect(update).toMatchObject({ entityName: 'Customer', addedFields: ['foo'], changelogDate: '30000101000059' });
+    });
+  });
+
   describe('when removing a field', () => {
     before(async () => {
       await helpers
@@ -304,6 +321,73 @@ relationship ManyToMany {
     });
     it('should write the changelog adding its foreign key with its handlers', () => {
       runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_constraints_CustomerOrder.xml`, 'onDelete="CASCADE"');
+    });
+  });
+
+  describe('when changing the on delete handler of a one-to-one relationship', () => {
+    const constraintsFile = `${changelogDir}/20200102000100_updated_entity_constraints_Customer.xml`;
+
+    before(async () => {
+      const oneToOne = (relationship: string) => `${jdlCustomerAndOrder}\nrelationship OneToOne {\n  ${relationship}\n}`;
+      await helpers
+        .runJDL(oneToOne('Customer{order required} to CustomerOrder'))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(oneToOne('Customer{order required} to @OnDelete("CASCADE") CustomerOrder'));
+    });
+
+    it('should create its foreign key again and keep its unique constraint', () => {
+      runResult.assertFileContent(constraintsFile, 'onDelete="CASCADE"');
+      runResult.assertNoFileContent(constraintsFile, 'addUniqueConstraint');
+    });
+  });
+
+  describe('when changing a many-to-many relationship', () => {
+    const updateFile = `${changelogDir}/20200102000100_updated_entity_Customer.xml`;
+    const runChange = async (before: string, after: string) => {
+      const manyToMany = (relationship: string) => `${jdlCustomerAndOrder}\nrelationship ManyToMany {\n  ${relationship}\n}`;
+      await helpers
+        .runJDL(manyToMany(before))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(manyToMany(after));
+    };
+
+    for (const [change, from, to] of [
+      ['adding its inverse side', 'Customer{order} to CustomerOrder', 'Customer{order} to CustomerOrder{customer}'],
+      ['removing its inverse side', 'Customer{order} to CustomerOrder{customer}', 'Customer{order} to CustomerOrder'],
+      ['making it required', 'Customer{order} to CustomerOrder{customer}', 'Customer{order required} to CustomerOrder{customer}'],
+    ]) {
+      describe(change, () => {
+        before(() => runChange(from, to));
+
+        it('should write no changelog, its join table being the same', () => {
+          expect(Object.keys(runResult.getSnapshot(`**/${changelogDir}/20200102*.xml`))).toEqual([]);
+        });
+      });
+    }
+
+    describe('at its on delete handler', () => {
+      before(() =>
+        runChange('Customer{order} to CustomerOrder{customer}', 'Customer{order} to @OnDelete("CASCADE") CustomerOrder{customer}'),
+      );
+
+      it('should drop the foreign keys of the join table only', () => {
+        const dropForeignKey = 'dropForeignKeyConstraint baseTableName="rel_customer__order" constraintName=';
+        runResult.assertFileContent(updateFile, `${dropForeignKey}"fk_rel_customer__order__customer_id"`);
+        runResult.assertFileContent(updateFile, `${dropForeignKey}"fk_rel_customer__order__order_id"`);
+        runResult.assertNoFileContent(updateFile, 'dropTable');
+        runResult.assertNoFileContent(updateFile, 'createTable');
+      });
+    });
+
+    describe('at its name', () => {
+      before(() => runChange('Customer{order} to CustomerOrder{customer}', 'Customer{purchase} to CustomerOrder{customer}'));
+
+      it('should drop the former join table and create the new one', () => {
+        runResult.assertFileContent(updateFile, 'dropTable cascadeConstraints="true" tableName="rel_customer__order"');
+        runResult.assertFileContent(updateFile, 'createTable tableName="rel_customer__purchase"');
+      });
     });
   });
 

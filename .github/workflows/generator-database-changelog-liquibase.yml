@@ -84,6 +84,9 @@ jobs:
       - run: jhipster.cjs generate-sample ${{ matrix.app-type }} --skip-jhipster-dependencies
         env:
           JHIPSTER_DEPENDENCIES_VERSION: ${{ steps.jhipster-output.outputs.jhipster-dependencies-version }}
+      # The development database of the first sample with its fake data, for the changelogs of the second one to migrate.
+      - name: 'TESTS: create the database'
+        run: ./mvnw -ntp compile liquibase:update -Dliquibase.contexts=dev,faker -Dskip.npm -Dskip.installnodenpm
       # The changed jdl over the application, as incremental changelogs: it overwrites the jdl of the first sample.
       - run: jhipster.cjs generate-sample ${{ matrix.app-type }}-post --force
         env:
@@ -96,6 +99,18 @@ jobs:
       #----------------------------------------------------------------------
       # Launch tests
       #----------------------------------------------------------------------
+      - name: 'TESTS: migrate the database'
+        run: ./mvnw -ntp compile liquibase:update -Dliquibase.contexts=dev,faker -Dskip.npm -Dskip.installnodenpm
+      # The join tables of the relationships the second jdl changes, each one with a row for each of the 30 of its entity.
+      - name: 'TESTS: check the rows of the migrated join tables'
+        run: |
+          h2_jar=$(find ~/.m2/repository/com/h2database/h2 -name 'h2-*.jar' | sort | tail -1)
+          for table in rel_department__region rel_task__country; do
+            rows=$(java -cp "$h2_jar" org.h2.tools.Shell -url jdbc:h2:file:./target/h2db/db/jhipsterSampleApplication \
+              -user jhipsterSampleApplication -password '' -sql "SELECT COUNT(*) FROM $table" | sed -n 2p)
+            echo "$table: $rows"
+            test "$rows" = 30
+          done
       - name: 'TESTS: check liquibase:diff'
         run: ./mvnw compile liquibase:diff
       - name: 'TESTS: backend'

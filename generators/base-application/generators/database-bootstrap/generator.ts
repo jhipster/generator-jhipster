@@ -25,6 +25,7 @@ import {
   databaseData,
   getDatabaseTypeData,
   hibernateSnakeCase,
+  prepareEntityForDatabase,
   prepareFieldColumnForDatabase,
   prepareFieldForDatabase,
   prepareRelationshipForDatabase,
@@ -78,10 +79,7 @@ export default class DatabaseGenerator extends BaseApplicationGenerator<
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY]() {
     return this.asPreparingEachEntityTaskGroup({
       prepareEntityForDatabase({ entity }) {
-        // The table of the entity, which every generator writing its database reads.
-        mutateDefaults(entity as DatabaseEntity, {
-          entityTableName: ({ entityNameCapitalized }) => hibernateSnakeCase(entityNameCapitalized),
-        });
+        prepareEntityForDatabase({ entity: entity as DatabaseEntity });
       },
     });
   }

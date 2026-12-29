@@ -22,6 +22,7 @@ import { fieldTypes } from '../../../../lib/jhipster/index.ts';
 import type { DerivedField } from '../../entity.ts';
 import BaseApplicationGenerator from '../../index.ts';
 import { type EntitySample, generateEntitySamples } from '../../support/entity-samples.ts';
+import { getRequiredEntities } from '../../support/required-relationships.ts';
 import type { Application as BaseApplicationApplication } from '../../types.d.ts';
 
 import type { DatabaseFakeDataEntity, DatabaseFakeDataRelationship } from './types.d.ts';
@@ -40,9 +41,26 @@ type Field = DatabaseFakeDataEntity['fields'][number];
 const isReferenceRelationship = (relationship: DatabaseFakeDataRelationship) =>
   Boolean(relationship.persistableRelationship) && !relationship.collection;
 
+/** The rows of the entity need a row in the join table the relationship owns. */
+const isRequiredJoinRelationship = (relationship: DatabaseFakeDataRelationship) =>
+  Boolean(relationship.persistableRelationship && relationship.relationshipManyToMany && relationship.relationshipRequired);
+
 /** A row of the other entity is referenced by one row of the entity at most. */
 const isUniqueRelationship = (relationship: DatabaseFakeDataRelationship) =>
   Boolean(relationship.id) || Boolean(relationship.ownerSide && relationship.relationshipOneToOne);
+
+/** The rows of the entity need a row of the other one. */
+const isRequiredReference = (relationship: DatabaseFakeDataRelationship) =>
+  isReferenceRelationship(relationship) && Boolean(relationship.columnRequired || relationship.id);
+
+/** Each row of the entity needs a row of its own of the other one. */
+const isRequiredUniqueReference = (relationship: DatabaseFakeDataRelationship) =>
+  isRequiredReference(relationship) && isUniqueRelationship(relationship);
+
+/** Whether its rows are loaded. The built-in user has no changelog of its own, but its rows are. */
+const hasFakeDataRows = (entity: DatabaseFakeDataEntity) =>
+  Boolean(entity.databaseFakeData?.length) &&
+  (Boolean(entity.builtInUser) || !(entity.skipDbChangelog || (entity as { skipFakeData?: boolean }).skipFakeData));
 
 const isNumericId = (field: Field) => Boolean(field.id) && ([TYPE_INTEGER, TYPE_LONG] as string[]).includes(field.fieldType);
 
@@ -116,25 +134,11 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
           return row;
         });
 
-        let counting = false;
         Object.defineProperty(entity, 'databaseFakeDataCount', {
-          // Each row of a required unique relationship references a row of its own of the other entity.
           get: () => {
-            if (counting) {
-              // A cycle of required unique relationships: the entity limits none of them.
-              return undefined;
-            }
-            counting = true;
-            try {
-              return min([
-                entity.databaseFakeData!.length,
-                ...entity.relationships
-                  .filter(relationship => isUniqueRelationship(relationship) && (relationship.columnRequired || relationship.id))
-                  .map(relationship => relationship.otherEntity.databaseFakeDataCount),
-              ]);
-            } finally {
-              counting = false;
-            }
+            // Without rows in one of the entities it requires there are none in this one.
+            if (!getRequiredEntities(entity, isRequiredReference).every(hasFakeDataRows)) return 0;
+            return min(getRequiredEntities(entity, isRequiredUniqueReference).map(({ databaseFakeData }) => databaseFakeData!.length));
           },
           enumerable: true,
           configurable: true,
@@ -148,13 +152,20 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
       prepareFakeDataRelationshipRows({ application, entities }) {
         // Drawn once every entity has its rows, each relationship from a seed of its own.
         for (const entity of entities.filter(entity => !entity.builtIn && entity.databaseFakeData)) {
-          for (const relationship of entity.relationships.filter(isReferenceRelationship)) {
+          for (const relationship of entity.relationships.filter(
+            relationship => isReferenceRelationship(relationship) || isRequiredJoinRelationship(relationship),
+          )) {
             const otherCount = relationship.otherEntity.databaseFakeDataCount ?? 0;
             const unique = isUniqueRelationship(relationship);
             entity.resetFakerSeed!(`${application.baseName}-${entity.entityClass}-${relationship.relationshipName}-fake-data`);
-            relationship.databaseFakeDataRows = Array.from({ length: entity.databaseFakeDataCount! }, (_, row) =>
+            const rows = Array.from({ length: entity.databaseFakeDataCount! }, (_, row) =>
               otherCount > 0 && row >= otherCount && !unique ? entity.faker!.number.int({ min: 0, max: otherCount - 1 }) : row,
             );
+            if (relationship.collection) {
+              relationship.databaseFakeDataJoinRows = rows;
+            } else {
+              relationship.databaseFakeDataRows = rows;
+            }
           }
         }
       },

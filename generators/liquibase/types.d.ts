@@ -50,6 +50,10 @@ export interface Relationship extends BaseEntityChangesRelationship, DatabaseFak
 
   /** The id of the row of the other entity each fake data row references, none past the rows the other entity loads. */
   liquibaseFakeDataReferences?: unknown[];
+  /** The rows of the join table the fake data loads, the values of its joinColumn and of its inverseJoinColumn. */
+  liquibaseFakeDataJoinRows?: [unknown, unknown][];
+  /** The distinct ids of the entity and of the other entity in liquibaseFakeDataJoinRows, as SQL literals. */
+  liquibaseFakeDataJoinedIds?: string[][];
   /** The name of the foreign key constraint of a relationship written in the table of the entity. */
   liquibaseForeignKeyName?: string;
   /** The names of the unique constraints of a one-to-one relationship, by the column name of the id field it references. */

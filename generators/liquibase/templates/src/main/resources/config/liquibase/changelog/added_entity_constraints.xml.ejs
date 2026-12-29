@@ -17,6 +17,36 @@
  limitations under the License.
 -%>
 <%- include('/liquibase-changelog-header') -%>
+<%_ if (fakeDataJoinTableRelationships.length > 0) { _%>
+    <!--
+        Joined once the tables of both entities have their rows, whatever the order they are created in.
+    -->
+    <changeSet id="<%- changelogDate %>-1-relations-data" author="jhipster" context="faker">
+        <!-- Not loaded in a database filled before this changelog, whose rows may be joined already or removed -->
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+  <%_ for (const { joinTable, otherEntity, liquibaseFakeDataJoinedIds } of fakeDataJoinTableRelationships) { _%>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM <%- joinTable.name %></sqlCheck>
+    <%_ for (const [index, { entityTableName, primaryKey }] of [entity, otherEntity].entries()) { _%>
+      <%_ const ids = liquibaseFakeDataJoinedIds[index]; _%>
+            <sqlCheck expectedResult="<%- ids.length %>">SELECT COUNT(*) FROM <%- entityTableName %> WHERE <%- primaryKey.fields[0].columnName %> IN (<%- ids.join(', ') %>)</sqlCheck>
+    <%_ } _%>
+  <%_ } _%>
+        </preConditions>
+  <%_ for (const { joinTable } of fakeDataJoinTableRelationships) { _%>
+        <loadData
+                  file="../fake-data/<%- incrementalChangelog ? `${databaseChangelog.changelogDate}_` : '' %><%- joinTable.name %>.csv"
+                  relativeToChangelogFile="true"
+                  separator=";"
+                  tableName="<%- joinTable.name %>"
+                  usePreparedStatements="true">
+    <%_ for (const column of [...joinTable.joinColumns, ...joinTable.inverseJoinColumns]) { _%>
+            <column name="<%- column.name %>" type="<%- column.field.loadColumnType %>"/>
+    <%_ } _%>
+        </loadData>
+  <%_ } _%>
+    </changeSet>
+
+<%_ } _%>
     <!--
         Added the constraints for entity <%- entity.entityClass %>.
     -->
