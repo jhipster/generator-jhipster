@@ -29,6 +29,10 @@ export type BaseChangelogData<E extends BaseApplicationEntity = BaseApplicationE
   addedRelationships: E['relationships'];
   removedRelationships: E['relationships'];
   relationshipsToRecreateForeignKeysOnly: E['relationships'];
+  /** The added relationships whose columns are added to the table of the entity: the ones of a foreign key recreated only are there. */
+  relationshipsToAddColumns: E['relationships'];
+  /** The removed relationships whose columns are dropped from the table of the entity, like relationshipsToAddColumns. */
+  relationshipsToDropColumns: E['relationships'];
   removedDefaultValueFields: E['fields'];
   addedDefaultValueFields: E['fields'];
   hasFieldConstraint: boolean;

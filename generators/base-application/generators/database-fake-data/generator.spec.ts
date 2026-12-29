@@ -75,6 +75,17 @@ const entity = (name: string) => result.entities![name] as Record<string, any>;
 const relationship = (entityName: string, relationshipName: string) =>
   entity(entityName).relationships.find((relationship: any) => relationship.relationshipName === relationshipName);
 
+const fields = [{ fieldName: 'name', fieldType: 'String' }];
+/** A required relationship to another entity, named after it. */
+const requiredReference = (otherEntityName: string, options = {}) => ({
+  relationshipName: otherEntityName,
+  otherEntityName,
+  relationshipType: 'many-to-one',
+  relationshipSide: 'left',
+  relationshipValidateRules: 'required',
+  ...options,
+});
+
 describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
 
@@ -146,30 +157,20 @@ describe(`generator - ${generator}`, () => {
   });
 
   describe('with a required reference to an entity without rows', () => {
-    const reference = (relationshipName: string, otherEntityName: string, options = {}) => ({
-      relationshipName,
-      otherEntityName,
-      relationshipType: 'many-to-one',
-      relationshipSide: 'left',
-      relationshipValidateRules: 'required',
-      ...options,
-    });
-    const fields = [{ fieldName: 'name', fieldType: 'String' }];
-
     before(async () => {
       await helpers
         .runJHipster(generator)
         .withSharedApplication({ initialUsers: [] } as any)
         .withJHipsterConfig({}, [
-          { name: 'Part', changelogDate: '20200101000100', fields, relationships: [reference('member', 'member')] },
-          { name: 'Member', changelogDate: '20200101000200', fields, relationships: [reference('user', 'user')] },
+          { name: 'Part', changelogDate: '20200101000100', fields, relationships: [requiredReference('member')] },
+          { name: 'Member', changelogDate: '20200101000200', fields, relationships: [requiredReference('user')] },
           {
             name: 'Note',
             changelogDate: '20200101000300',
             fields,
-            relationships: [reference('member', 'member', { relationshipValidateRules: undefined })],
+            relationships: [requiredReference('member', { relationshipValidateRules: undefined })],
           },
-          { name: 'Node', changelogDate: '20200101000400', fields, relationships: [reference('parent', 'node')] },
+          { name: 'Node', changelogDate: '20200101000400', fields, relationships: [requiredReference('node')] },
         ] as any[]);
     });
 
@@ -186,19 +187,17 @@ describe(`generator - ${generator}`, () => {
   });
 
   describe('with a chain of required references', () => {
-    const fields = [{ fieldName: 'name', fieldType: 'String' }];
-    const reference = (otherEntityName: string, relationshipType = 'many-to-one') => ({
-      relationshipName: otherEntityName,
-      otherEntityName,
-      relationshipType,
-      relationshipSide: 'left',
-      relationshipValidateRules: 'required',
-    });
     const counts = async (attorney: Record<string, unknown> = {}, userRelationship = 'one-to-one', config = {}) => {
       await helpers.runJHipster(generator).withJHipsterConfig(config, [
-        { name: 'Attorney', changelogDate: '20200101000100', fields, relationships: [reference('user', userRelationship)], ...attorney },
-        { name: 'Hearing', changelogDate: '20200101000200', fields, relationships: [reference('attorney')] },
-        { name: 'Minute', changelogDate: '20200101000300', fields, relationships: [reference('hearing')] },
+        {
+          name: 'Attorney',
+          changelogDate: '20200101000100',
+          fields,
+          relationships: [requiredReference('user', { relationshipType: userRelationship })],
+          ...attorney,
+        },
+        { name: 'Hearing', changelogDate: '20200101000200', fields, relationships: [requiredReference('attorney')] },
+        { name: 'Minute', changelogDate: '20200101000300', fields, relationships: [requiredReference('hearing')] },
       ] as any[]);
       return ['Attorney', 'Hearing', 'Minute'].map(name => entity(name).databaseFakeDataCount);
     };

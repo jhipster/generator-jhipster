@@ -1247,24 +1247,17 @@ relationship OneToOne {
   });
 
   describe('when changing a many-to-many relationship', () => {
-    const manyToMany = (relationship: string) => `
-${jdlApplication}
-entity Item {
-  title String
-}
-entity Tag {
-  name String
-}
+    const manyToMany = (relationship: string) => `${jdlApplicationWithEntities}
 relationship ManyToMany {
   ${relationship}
 }`;
-    const updateFile = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_Item.xml`;
+    const updateFile = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_One.xml`;
     const updateChangelogs = () => Object.keys(runResult.getSnapshot('**/config/liquibase/changelog/20200102*.xml'));
 
     for (const [change, from, to] of [
-      ['adding its inverse side', 'Item{tag} to Tag', 'Item{tag} to Tag{item}'],
-      ['removing its inverse side', 'Item{tag} to Tag{item}', 'Item{tag} to Tag'],
-      ['making it required', 'Item{tag} to Tag{item}', 'Item{tag required} to Tag{item}'],
+      ['adding its inverse side', 'One{another} to Another', 'One{another} to Another{one}'],
+      ['removing its inverse side', 'One{another} to Another{one}', 'One{another} to Another'],
+      ['making it required', 'One{another} to Another{one}', 'One{another required} to Another{one}'],
     ]) {
       describe(change, () => {
         before(() => runJdlChange(manyToMany(from), manyToMany(to)));
@@ -1276,16 +1269,18 @@ relationship ManyToMany {
     }
 
     describe('at its on delete handler', () => {
-      before(() => runJdlChange(manyToMany('Item{tag} to Tag{item}'), manyToMany('Item{tag} to @OnDelete("CASCADE") Tag{item}')));
+      before(() =>
+        runJdlChange(manyToMany('One{another} to Another{one}'), manyToMany('One{another} to @OnDelete("CASCADE") Another{one}')),
+      );
 
       it('should drop the foreign keys of the join table only', () => {
         runResult.assertFileContent(
           updateFile,
-          'dropForeignKeyConstraint baseTableName="rel_item__tag" constraintName="fk_rel_item__tag__item_id"',
+          'dropForeignKeyConstraint baseTableName="rel_one__another" constraintName="fk_rel_one__another__one_id"',
         );
         runResult.assertFileContent(
           updateFile,
-          'dropForeignKeyConstraint baseTableName="rel_item__tag" constraintName="fk_rel_item__tag__tag_id"',
+          'dropForeignKeyConstraint baseTableName="rel_one__another" constraintName="fk_rel_one__another__another_id"',
         );
         runResult.assertNoFileContent(updateFile, 'dropTable');
         runResult.assertNoFileContent(updateFile, 'createTable');
@@ -1293,11 +1288,11 @@ relationship ManyToMany {
     });
 
     describe('at its name', () => {
-      before(() => runJdlChange(manyToMany('Item{tag} to Tag{item}'), manyToMany('Item{label} to Tag{item}')));
+      before(() => runJdlChange(manyToMany('One{another} to Another{one}'), manyToMany('One{other} to Another{one}')));
 
       it('should drop the former join table and create the new one', () => {
-        runResult.assertFileContent(updateFile, 'dropTable cascadeConstraints="true" tableName="rel_item__tag"');
-        runResult.assertFileContent(updateFile, 'createTable tableName="rel_item__label"');
+        runResult.assertFileContent(updateFile, 'dropTable cascadeConstraints="true" tableName="rel_one__another"');
+        runResult.assertFileContent(updateFile, 'createTable tableName="rel_one__other"');
       });
     });
   });

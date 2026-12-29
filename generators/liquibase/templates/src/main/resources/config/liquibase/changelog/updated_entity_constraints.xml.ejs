@@ -77,7 +77,7 @@
     <changeSet id="<%- changelogDate %>-relationship-constraints" author="jhipster">
   <%_ for (const relationshipData of addedRelationships.filter(relationship => relationship.shouldWriteRelationship)) { _%>
     <%_ // The constraint of a relationship whose foreign keys only are recreated is kept. _%>
-    <%_ if (relationshipData.unique && !relationshipsToRecreateForeignKeysOnly.includes(relationshipData)) { _%>
+    <%_ if (relationshipData.unique && relationshipsToAddColumns.includes(relationshipData)) { _%>
       <%_ const idFields = relationshipData.otherEntity.primaryKey.fields;
           const uniqueConstraintName = relationshipData.relationshipType === 'one-to-one' ? relationshipData.liquibaseUniqueConstraintNames[idFields[0].columnName] : null;
       _%>
