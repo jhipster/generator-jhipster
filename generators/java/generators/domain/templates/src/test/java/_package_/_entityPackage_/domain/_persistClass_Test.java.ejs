@@ -37,6 +37,9 @@ import <%- packageName %>.test.util.TestUtil;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.introspect.DefaultAccessorNamingStrategy;
 import tools.jackson.databind.json.JsonMapper;
+  <%_ if (graalvmSupport) { _%>
+import tools.jackson.databind.ser.std.SimpleFilterProvider;
+  <%_ } _%>
 <%_ } _%>
 
 class <%- persistClass %>Test {
@@ -154,7 +157,7 @@ class <%- persistClass %>Test {
 
         // The accessors of a field like kValue, getkValue(), are only read with this, as the application does
         var accessorNaming = new DefaultAccessorNamingStrategy.Provider().withFirstCharAcceptance(true, false);
-        JsonNode json = JsonMapper.builder().accessorNaming(accessorNaming).build().valueToTree(<%- persistInstance %>).get("<%- relationship.propertyName %>")<%- relationship.collection ? '.get(0)' : '' %>;
+        JsonNode json = JsonMapper.builder().accessorNaming(accessorNaming)<%- graalvmSupport ? '.filterProvider(new SimpleFilterProvider().setFailOnUnknownId(false))' : '' %>.build().valueToTree(<%- persistInstance %>).get("<%- relationship.propertyName %>")<%- relationship.collection ? '.get(0)' : '' %>;
         assertThat(json.propertyNames()).containsExactlyInAnyOrder(<%- relationship.relatedEntityJsonProperties.map(property => `"${property}"`).join(', ') %>);
     }
 <%_ } _%>

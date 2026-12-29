@@ -52,6 +52,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+  <%_ if (authenticationTypeJwt && user?.primaryKey.hasUUID) { _%>
+import java.util.UUID;
+  <%_ } _%>
 <%_ } _%>
 
 import static org.assertj.core.api.Assertions.assertThat;

@@ -1,2 +1,8 @@
 @ChangelogDate(20230100000000)
 entity NonUpdatableEntity
+
+/* The interface of its service and the implementation have no update */
+@ChangelogDate(20230100000001)
+entity NonUpdatableServiceEntity
+
+service NonUpdatableServiceEntity with serviceImpl

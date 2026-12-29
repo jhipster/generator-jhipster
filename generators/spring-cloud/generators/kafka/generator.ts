@@ -111,6 +111,7 @@ export default class KafkaGenerator extends SpringBootApplicationGenerator {
         source.addTestLog?.({ name: 'kafka', level: 'WARN' });
       },
       addDependencies({ application, source }) {
+        source.addSpringBootModule?.('spring-boot-testcontainers');
         source.addJavaDependencies?.([
           {
             groupId: 'org.springframework.cloud',
