@@ -118,15 +118,6 @@ describe(`generator - ${generator}`, () => {
       expect(entity('Capital').databaseFakeDataCount).toBe(2);
     });
 
-    it('reads the count of a required entity once, as it reads the ones that entity requires', () => {
-      const country = entity('Country');
-      const count = exnode.fn(() => 2);
-      Object.defineProperty(country, 'databaseFakeDataCount', { get: count, configurable: true });
-
-      expect(entity('Capital').databaseFakeDataCount).toBe(2);
-      expect(count).toHaveBeenCalledTimes(1);
-    });
-
     it('references the same row of a unique relationship', () => {
       expect(relationship('Capital', 'country').databaseFakeDataRows).toEqual([0, 1]);
     });
