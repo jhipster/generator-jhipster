@@ -4,6 +4,9 @@
       "name": "ng-default",
       "app-sample": "ng-default",
       "entity": "sqlfull",
+      "generatorOptions": {
+        "fullCoverage": true
+      },
       "sonar-analyse": "true"
     },
     {

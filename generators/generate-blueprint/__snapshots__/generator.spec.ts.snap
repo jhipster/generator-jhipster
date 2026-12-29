@@ -90,6 +90,7 @@ exports[`generator - generate-blueprint with all option should match application
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": false,
   "ecmaVersion": 2025,
+  "fullCoverage": false,
   "generators": Any<Object>,
   "gitDependency": undefined,
   "githubActions": {
@@ -2120,6 +2121,7 @@ exports[`generator - generate-blueprint with default config should match applica
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": false,
   "ecmaVersion": 2025,
+  "fullCoverage": false,
   "gitDependency": undefined,
   "githubActions": {
     "actions/checkout": "actions/checkout@VERSION",
@@ -2334,6 +2336,7 @@ exports[`generator - generate-blueprint with local-blueprint option and app gene
   "dockerImage": undefined,
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": true,
+  "fullCoverage": false,
   "generators": {
     "app": {
       "priorities": [
@@ -2513,6 +2516,7 @@ exports[`generator - generate-blueprint with local-blueprint option should match
   "dockerImage": undefined,
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": true,
+  "fullCoverage": false,
   "gitDependency": undefined,
   "githubActions": {
     "actions/checkout": "actions/checkout@VERSION",

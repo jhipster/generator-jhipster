@@ -20,6 +20,8 @@ import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { GRADLE_BUILD_SRC_MAIN_DIR, TEST_DIR } from '../../../generator-constants.ts';
 import { JavaSimpleApplicationGenerator } from '../../generator.ts';
 
+import { jacocoMavenDefinition } from './internal/jacoco-maven-definition.ts';
+
 export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator {
   async beforeQueue() {
     if (!this.fromBlueprint) {
@@ -146,51 +148,7 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
       },
       jacocoMaven({ application, source }) {
         if (!application.buildToolMaven) return;
-        const { javaDependencies } = application;
-        source.addMavenDefinition!({
-          properties: [{ property: 'jacoco-maven-plugin.version', value: javaDependencies['jacoco-maven-plugin'] }],
-          plugins: [{ groupId: 'org.jacoco', artifactId: 'jacoco-maven-plugin' }],
-          pluginManagement: [
-            {
-              groupId: 'org.jacoco',
-              artifactId: 'jacoco-maven-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
-              version: '${jacoco-maven-plugin.version}',
-              additionalContent: `
-                <executions>
-                    <execution>
-                        <id>pre-unit-tests</id>
-                        <goals>
-                            <goal>prepare-agent</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <!-- Ensures that the code coverage report for unit tests is created after unit tests have been run -->
-                        <id>post-unit-test</id>
-                        <phase>test</phase>
-                        <goals>
-                            <goal>report</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <id>pre-integration-tests</id>
-                        <goals>
-                            <goal>prepare-agent-integration</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <!-- Ensures that the code coverage report for integration tests is created after integration tests have been run -->
-                        <id>post-integration-tests</id>
-                        <phase>post-integration-test</phase>
-                        <goals>
-                            <goal>report-integration</goal>
-                        </goals>
-                    </execution>
-                </executions>
-`,
-            },
-          ],
-        });
+        source.addMavenDefinition!(jacocoMavenDefinition(application));
 
         (source as CommonSource).addSonarProperties?.([
           { key: 'sonar.coverage.jacoco.xmlReportPaths', value: `${application.temporaryDir}site/**/jacoco*.xml` },

@@ -107,4 +107,25 @@ describe(`generator - ${generator}`, () => {
 `);
     });
   });
+
+  describe('coverage check of the maven build', () => {
+    for (const fullCoverage of [true, false]) {
+      it(`should ${fullCoverage ? '' : 'not '}be added with fullCoverage ${fullCoverage}`, async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators({ except: ['jhipster:java-simple-application:build-tool'] })
+          .withMockedSource()
+          .withJHipsterConfig({ buildTool: 'maven', fullCoverage } as any);
+
+        const jacoco = (result.sourceCallsArg.addMavenDefinition as any[])
+          .flatMap(({ pluginManagement }) => pluginManagement ?? [])
+          .find(({ artifactId }) => artifactId === 'jacoco-maven-plugin');
+        const goals = [...jacoco.additionalContent.matchAll(/<goal>(.*)<\/goal>/g)].map(([, goal]) => goal);
+        expect(goals.includes('check')).toBe(fullCoverage);
+        expect(goals.includes('merge')).toBe(fullCoverage);
+        // Both agents replace the coverage of an earlier build.
+        expect(jacoco.additionalContent.match(/<append>false<\/append>/g) ?? []).toHaveLength(fullCoverage ? 2 : 0);
+      });
+    }
+  });
 });

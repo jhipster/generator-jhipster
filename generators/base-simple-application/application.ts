@@ -63,6 +63,9 @@ export type BaseSimpleApplicationPreparingAddedApplicationProperties = {
   backendTypeJavaAny: boolean;
   backendTypeSpringBoot: boolean;
   temporaryDir: string;
+
+  /** The build requires full test coverage of the technologies that do not officially support it yet too, the others always require it. */
+  fullCoverage: boolean;
 };
 
 export type BaseSimpleApplicationAddedApplicationProperties = BaseSimpleApplicationLoadingAddedApplicationProperties &
@@ -115,6 +118,8 @@ export const mutateApplicationPreparing = {
     ({ backendTypeSpringBoot }: BaseSimpleApplicationPreparingAddedApplicationProperties) => backendTypeSpringBoot,
   ),
   temporaryDir: finalizeDefault(() => 'temp/'),
+
+  fullCoverage: false,
 } as const satisfies MutateDataPropertiesWithRequiredProperties<
   MutateDataParam<ProjectNameAddedApplicationProperties & BaseSimpleApplicationAddedApplicationProperties>,
   BaseSimpleApplicationPreparingAddedApplicationProperties
