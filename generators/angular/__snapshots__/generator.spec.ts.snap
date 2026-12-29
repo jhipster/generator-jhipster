@@ -11690,6 +11690,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "src/main/webapp/app/core/auth/account.service.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/auth/auth-session.service.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/auth/auth-session.service.ts": {
     "stateCleared": "modified",
   },

@@ -397,6 +397,11 @@ export const files = asWriteFilesSection({
       templates: ['core/auth/auth-session.service.ts'],
     },
     {
+      condition: generator => generator.authenticationTypeSession,
+      ...clientApplicationTemplatesBlock(),
+      templates: ['core/auth/auth-session.service.spec.ts'],
+    },
+    {
       condition: generator => generator.authenticationUsesCsrf && generator.websocketAny,
       ...clientApplicationTemplatesBlock(),
       templates: ['core/auth/csrf.service.ts'],
