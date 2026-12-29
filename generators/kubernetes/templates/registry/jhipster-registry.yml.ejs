@@ -27,7 +27,7 @@
 # To scale your JHipster Registry cluster :
 #   In this file, change the value of spec.replicas and CLUSTER_SIZE to any value
 #   Apply the descriptor again : `kubectl apply -f jhipster-registry.yml`
-#   This will create new replicas with the correct CLUSTER_SIZE which is mandatory so that all Eureka server can connect directly to all the others.
+#   This will create new replicas with the correct CLUSTER_SIZE which is mandatory so that all Eureka servers can connect directly to all the others.
 #   Then delete the previous replica pods one by one so that they can be recreated with the correct CLUSTER_SIZE configuration.
 #   `kubectl delete pod jhipster-registry-0`, `kubectl delete pod jhipster-registry-1`
 apiVersion: <%- KUBERNETES_CORE_API_VERSION %>

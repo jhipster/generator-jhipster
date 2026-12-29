@@ -693,7 +693,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -967,7 +967,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: mspsql
@@ -1825,7 +1825,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -2683,7 +2683,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -2883,7 +2883,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -3733,7 +3733,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -4616,7 +4616,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -4816,7 +4816,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmariadb
@@ -5024,7 +5024,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmongodb
@@ -5217,7 +5217,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -5491,7 +5491,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: mspsql
@@ -5623,7 +5623,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmssqldb
@@ -8769,7 +8769,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -9577,7 +9577,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -10436,7 +10436,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -10894,7 +10894,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -11175,7 +11175,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: mspsql
@@ -11951,7 +11951,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -12750,7 +12750,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -12975,7 +12975,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -13744,7 +13744,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -14556,7 +14556,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -14800,7 +14800,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmariadb
@@ -15236,7 +15236,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmongodb
@@ -15457,7 +15457,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmssqldb
@@ -15659,7 +15659,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -15940,7 +15940,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: mspsql
@@ -19379,7 +19379,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -20132,7 +20132,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msmysql
@@ -20909,7 +20909,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: jhgate
@@ -21365,7 +21365,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: msreactivepsql

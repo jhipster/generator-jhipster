@@ -28,7 +28,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: <%- app.baseName.toLowerCase() %>

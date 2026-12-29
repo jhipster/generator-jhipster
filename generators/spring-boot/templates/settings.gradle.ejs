@@ -60,7 +60,7 @@ buildCache {
     local { enabled = true }
     remote(HttpBuildCache) {
         push = true
-        enabled = false // Disabled as this might not always desired
+        enabled = false // Disabled as this might not always be desired
         url = '<%- gradleDevelocityHost %>/cache/' // note the trailing slash!
     }
 }
