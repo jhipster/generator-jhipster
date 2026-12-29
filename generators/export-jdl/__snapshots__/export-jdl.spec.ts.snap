@@ -91,17 +91,17 @@ enum Language {
 }
 
 relationship OneToOne {
-  Country{region} to Region{country}
-  JobHistory{job} to Job
-  JobHistory{department} to Department
-  JobHistory{employee} to Employee
+  Country{region(id)} to Region{country}
+  JobHistory{job(id)} to Job
+  JobHistory{department(id)} to Department
+  JobHistory{employee(id)} to Employee
 }
 relationship OneToMany {
   @DestinationAnnotation Department{employee required} to Employee{department(foo)}
-  Employee{job} to Job{employee}
+  Employee{job} to Job{employee(id)}
 }
 relationship ManyToOne {
-  Employee{manager} to Employee
+  Employee{manager(id)} to Employee
 }
 relationship ManyToMany {
   Job{task(title)} to Task{job required}
@@ -212,17 +212,17 @@ enum Language {
 }
 
 relationship OneToOne {
-  Country{region} to Region{country}
-  JobHistory{job} to Job
-  JobHistory{department} to Department
-  JobHistory{employee} to Employee
+  Country{region(id)} to Region{country}
+  JobHistory{job(id)} to Job
+  JobHistory{department(id)} to Department
+  JobHistory{employee(id)} to Employee
 }
 relationship OneToMany {
   @DestinationAnnotation Department{employee required} to Employee{department(foo)}
-  Employee{job} to Job{employee}
+  Employee{job} to Job{employee(id)}
 }
 relationship ManyToOne {
-  Employee{manager} to Employee
+  Employee{manager(id)} to Employee
 }
 relationship ManyToMany {
   Job{task(title)} to Task{job required}
