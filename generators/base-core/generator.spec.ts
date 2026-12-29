@@ -532,6 +532,46 @@ describe('generator - base-core', () => {
     });
   });
 
+  describe('values of the options of the command', () => {
+    const run = (config: Record<string, unknown>, blueprintConfig: Record<string, unknown> = {}) => {
+      class CommandGenerator extends Base {
+        constructor(args: any, options: any, features: any) {
+          super(args, options, { ...features, skipLoadCommand: false });
+          this.generatorCommand = {
+            configs: {
+              fooPort: { cli: { type: Number }, scope: 'storage' },
+              fooFlag: { cli: { type: Boolean }, scope: 'blueprint' },
+            },
+          };
+          this.blueprintStorage = this.createStorage('.yo-rc.json', 'jhipster-foo');
+        }
+
+        override get context() {
+          return {};
+        }
+
+        [Base.WRITING]() {}
+      }
+      return helpers
+        .run('jhipster-foo:app')
+        .withYoRcConfig('generator-jhipster', config)
+        .withYoRcConfig('jhipster-foo', blueprintConfig)
+        .withGenerators([[CommandGenerator, { namespace: 'jhipster-foo:app' }]]);
+    };
+
+    it('should accept the types of the options', async () => {
+      await expect(run({ fooPort: 8080 }, { fooFlag: true })).resolves.toBeDefined();
+    });
+
+    it('should refuse a stored value of another type', async () => {
+      await expect(run({ fooPort: 'x' })).rejects.toThrow('The fooPort "x" is not valid, it must be a number.');
+    });
+
+    it('should refuse a value of another type of the blueprint configuration', async () => {
+      await expect(run({}, { fooFlag: 'x' })).rejects.toThrow('The fooFlag "x" is not valid, it must be a boolean.');
+    });
+  });
+
   describe('enableDelayedMutations', () => {
     it('tells a dropped delayed mutation in the debug log', async () => {
       const logged: { messages: string[]; debug: string[] } = { messages: [], debug: [] };

@@ -23,7 +23,13 @@ import chalk from 'chalk';
 import isEqual from 'lodash-es/isEqual.js';
 import { lt as semverLessThan } from 'semver';
 
-import type { ExportGeneratorOptionsFromCommand, ExportStoragePropertiesFromCommand, ParsableCommand } from '../../lib/command/types.ts';
+import { lookupBlueprintsConfigs } from '../../lib/command/lookup-commands-configs.ts';
+import type {
+  ExportGeneratorOptionsFromCommand,
+  ExportStoragePropertiesFromCommand,
+  JHipsterConfigs,
+  ParsableCommand,
+} from '../../lib/command/types.ts';
 import { packageJson } from '../../lib/index.ts';
 import { getGeneratorAlias } from '../../lib/resolver/blueprint-aliases.ts';
 import { requireGeneratorCommand } from '../../lib/resolver/generator-command.ts';
@@ -46,6 +52,7 @@ import {
   isStoredMigrationPending,
 } from './internal/stored-version.ts';
 import {
+  CONTEXT_DATA_BLUEPRINTS_TO_COMPOSE,
   CONTEXT_DATA_EXISTING_PROJECT,
   CONTEXT_DATA_REPRODUCIBLE_TIMESTAMP,
   LOCAL_BLUEPRINT_PACKAGE_NAMESPACE,
@@ -852,6 +859,19 @@ export default class BaseGenerator<
       this.log.warn('Blueprint support in the bootstrap generator may not be applied when it runs within a workspace.');
     }
     return composedBlueprints;
+  }
+
+  protected override getBlueprintsStorageConfigs(): JHipsterConfigs {
+    if (this.options.disableBlueprints) return {};
+    const blueprints = [...this.getContextData<string[]>(CONTEXT_DATA_BLUEPRINTS_TO_COMPOSE, { factory: () => [] })];
+    if (this.options.composeWithLocalBlueprint) {
+      blueprints.push(LOCAL_BLUEPRINT_PACKAGE_NAMESPACE);
+    }
+    // Shared by the generators of the destination, by blueprints as a jdl may change them.
+    return this.getContextData<JHipsterConfigs>(`jhipster:blueprintsStorageConfigs:${blueprints.join()}`, {
+      factory: () =>
+        lookupBlueprintsConfigs(this.env, blueprints.map(packageNameToNamespace), { filter: ({ scope }) => scope === 'storage' }),
+    });
   }
 
   /**

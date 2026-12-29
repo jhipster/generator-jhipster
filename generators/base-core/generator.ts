@@ -53,6 +53,7 @@ import {
   getCommandDefaultMutations,
   getCommandDerivedPropertyMutations,
 } from '../../lib/command/mutations.ts';
+import { validateConfigs } from '../../lib/command/validate-configs.ts';
 import { packageJson } from '../../lib/index.ts';
 import { requireGeneratorCommand } from '../../lib/resolver/generator-command.ts';
 import { resolveGeneratorNamespace } from '../../lib/resolver/namespace.ts';
@@ -594,7 +595,10 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
 
         directCommandsMergedConfigs = mergeCommandsConfigs(directCommands.map(({ command }) => command));
 
+        // The options of JHipster are checked when loaded, the ones a generator adds to its own command are known here only.
+        this.validateStoredConfigs(directCommandsMergedConfigs);
         if (this.blueprintStorage) {
+          validateConfigs(directCommandsMergedConfigs, 'blueprint', this.blueprintStorage.getAll());
           mutateData(this.context, getCommandBlueprintLoadingMutations(this as unknown as BaseGenerator, directCommandsMergedConfigs));
         }
       },
@@ -644,6 +648,21 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
         }
       },
     });
+  }
+
+  /**
+   * The options stored in the configuration of JHipster the blueprints in use define, none without support of blueprints.
+   */
+  protected getBlueprintsStorageConfigs(): JHipsterConfigs {
+    return {};
+  }
+
+  /**
+   * Checks the values of the configuration of JHipster with the options given. An option a blueprint defines too is checked by the
+   * definition of the blueprint, which takes precedence in the command line.
+   */
+  protected validateStoredConfigs(configs: JHipsterConfigs): void {
+    validateConfigs({ ...configs, ...this.getBlueprintsStorageConfigs() }, 'storage', this.config.getAll());
   }
 
   /**
