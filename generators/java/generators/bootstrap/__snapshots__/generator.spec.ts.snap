@@ -4226,6 +4226,7 @@ exports[`generator - java:bootstrap bootstrapping default config should prepare 
         "relationshipSerializePrimaryKeyOnly": true,
         "relationshipType": "many-to-many",
         "relationshipUpdateBackReference": true,
+        "shouldWriteJoinColumn": false,
         "shouldWriteJoinTable": false,
       },
     ],

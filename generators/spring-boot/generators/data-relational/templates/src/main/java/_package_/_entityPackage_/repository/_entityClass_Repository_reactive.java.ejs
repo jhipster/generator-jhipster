@@ -17,6 +17,7 @@
  limitations under the License.
 -%>
 <%_ const joinTableRelationships = relationships.filter(rel => rel.shouldWriteJoinTable);
+    const joinColumnRelationships = relationships.filter(rel => rel.shouldWriteJoinColumn);
     const populateRelations = relationships.some(rel => rel.ownerSide && !rel.collection) || joinTableRelationships.some(rel => rel.relationshipEagerLoad);
 _%>
 package <%- entityAbsolutePackage %>.repository;
@@ -98,7 +99,7 @@ public interface <%- entityClass %>Repository extends ReactiveCrudRepository<<%-
 }
 
 interface <%- entityClass %>RepositoryInternal {
-<%_ if (isUsingMapsId || savedToOneRelationships.length > 0 || joinTableRelationships.length > 0) { _%>
+<%_ if (isUsingMapsId || joinColumnRelationships.length > 0 || joinTableRelationships.length > 0) { _%>
     <S extends <%- persistClass %>> Mono<S> save(S entity);
 
 <%_ } _%>

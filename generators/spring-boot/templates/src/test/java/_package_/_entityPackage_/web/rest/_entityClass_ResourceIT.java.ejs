@@ -35,7 +35,7 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
       && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
     const freeOneToOneRelationships = reactive || !jpaMetamodelFiltering ? freeOneToOneTestable : [];
     // The relationships the repository of a reactive application stores, tested by the repository: the REST API does not use all of it.
-    const reactiveSavedRelationships = databaseTypeSql && reactive ? savedToOneRelationships : [];
+    const reactiveJoinColumnRelationships = databaseTypeSql && reactive ? relationships.filter(rel => rel.shouldWriteJoinColumn) : [];
     const reactiveJoinTableRelationships = databaseTypeSql && reactive ? relationships.filter(rel =>
       rel.shouldWriteJoinTable && !rel.otherEntity.builtInUser && !rel.otherEntity.anyRelationshipIsRequired
       && rel.otherEntity.primaryKey.autoGenerate && !rel.otherEntity.primaryKey.typeUUID && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
@@ -207,7 +207,7 @@ import <%- entityAbsolutePackage %>.domain.<%- primaryKey.type %>;
 <%_ const imported = [entityNameCapitalized]; _%>
 <%_ for (relationship of relationships) { _%>
   <%_ // import entities in required relationships _%>
-  <%_ if (!imported.includes(relationship.otherEntity.entityNameCapitalized) && (relationship.relationshipValidate || jpaMetamodelFiltering || relationship.id || reactiveSavedRelationships.includes(relationship))) { _%>
+  <%_ if (!imported.includes(relationship.otherEntity.entityNameCapitalized) && (relationship.relationshipValidate || jpaMetamodelFiltering || relationship.id || reactiveJoinColumnRelationships.includes(relationship))) { _%>
 import <%- relationship.otherEntity.entityAbsolutePackage %>.domain.<%- relationship.otherEntity.persistClass %>;
     <%_ imported.push(relationship.otherEntity.entityNameCapitalized); _%>
   <%_ } _%>
@@ -305,7 +305,7 @@ import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTest
 <%_ } else { _%>
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 <%_ } _%>
-<%_ if (reactiveSavedRelationships.length > 0) { _%>
+<%_ if (reactiveJoinColumnRelationships.length > 0) { _%>
 import org.springframework.dao.DataIntegrityViolationException;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive && (implementsEagerLoadApis || (jpaMetamodelFiltering && !paginationNo))) { _%>
@@ -404,7 +404,7 @@ import static <%- packageName %>.test.util.TestUtil.sameNumber;
 import static <%- packageName %>.test.util.TestUtil.sameInstant;
 <%_ } _%>
 import static org.assertj.core.api.Assertions.assertThat;
-<%_ if (testResourceId || testResourceCompositeId || reactiveSavedRelationships.length > 0) { _%>
+<%_ if (testResourceId || testResourceCompositeId || reactiveJoinColumnRelationships.length > 0) { _%>
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 <%_ } _%>
 import static org.hamcrest.Matchers.hasItem;
@@ -1975,7 +1975,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     }
   <%_ } _%>
 <%_ } _%>
-<%_ for (const relationship of reactiveSavedRelationships) { _%>
+<%_ for (const relationship of reactiveJoinColumnRelationships) { _%>
 
     @Test
     void save<%- entityClass %>With<%- relationship.relationshipNameCapitalized %>WithoutId() {

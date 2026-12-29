@@ -353,13 +353,6 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
       checkRequiredReadOnlyFields({ entity }) {
         checkRequiredReadOnlyFields(entity);
       },
-      prepareReactiveSavedRelationships({ application, entity }) {
-        if (application.reactive && application.databaseTypeSql) {
-          entity.savedToOneRelationships = entity.relationships.filter(
-            relationship => relationship.ownerSide && !relationship.collection && !relationship.id,
-          );
-        }
-      },
       prepareRelatedEntityJsonProperties({ entity }) {
         for (const relationship of entity.relationships.filter(({ relatedEntityRestricted }) => relatedEntityRestricted)) {
           const { otherEntity, otherEntityField } = relationship;

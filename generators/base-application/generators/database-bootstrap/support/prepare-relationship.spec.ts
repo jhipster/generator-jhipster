@@ -96,6 +96,38 @@ describe('generator - base-application:database-bootstrap - prepare-relationship
     });
   });
 
+  describe('the join column', () => {
+    const hasJoinColumn = (relationship: object, application: object = { databaseTypeSql: true }) => {
+      const data = {
+        relationshipName: 'tag',
+        propertyName: 'tag',
+        otherEntity: { primaryKey: primaryKeyOf('id') },
+        ...relationship,
+      } as any;
+      prepareRelationshipForDatabase({ application, entity: { entityTableName: 'book' } as DatabaseEntity, relationship: data });
+      return data.shouldWriteJoinColumn;
+    };
+
+    it('should be written for a many-to-one and the owner side of a one-to-one', () => {
+      expect(hasJoinColumn({ relationshipManyToOne: true, ownerSide: true })).toBe(true);
+      expect(hasJoinColumn({ relationshipOneToOne: true, ownerSide: true })).toBe(true);
+      expect(hasJoinColumn({ relationshipOneToOne: true, ownerSide: false })).toBe(false);
+    });
+
+    it('should not be written for a collection, a part of the primary key, an embedded entity nor another database', () => {
+      const manyToOne = { relationshipManyToOne: true, ownerSide: true };
+      expect(hasJoinColumn({ relationshipOneToMany: true })).toBe(false);
+      expect(hasJoinColumn({ relationshipManyToMany: true, ownerSide: true })).toBe(false);
+      expect(hasJoinColumn({ ...manyToOne, id: true })).toBe(false);
+      expect(hasJoinColumn({ ...manyToOne, otherEntity: { embedded: true } })).toBe(false);
+      expect(hasJoinColumn(manyToOne, { databaseTypeMongodb: true })).toBe(false);
+    });
+
+    it('should keep the value the relationship gives', () => {
+      expect(hasJoinColumn({ relationshipManyToOne: true, ownerSide: true, shouldWriteJoinColumn: false })).toBe(false);
+    });
+  });
+
   describe('the column of a many-to-one', () => {
     const prepareManyToOne = ({
       prodDatabaseType = 'mysql',

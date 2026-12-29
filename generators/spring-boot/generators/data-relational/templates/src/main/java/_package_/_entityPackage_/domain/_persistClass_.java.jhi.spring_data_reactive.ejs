@@ -82,7 +82,7 @@ import org.springframework.data.relational.core.mapping.Table;
 
 <&_ if (fragment.classAdditionalRelationshipsSection) { -&>
 <%_ for (const relationship of relationships) { _%>
-  <%_ if (relationship.ownerSide && !relationship.collection && !relationship.id) { _%>
+  <%_ if (relationship.shouldWriteJoinColumn) { _%>
     @Column("<%- relationship.joinColumnNames[0] %>")
     private <%- relationship.otherEntity.primaryKey.type %> <%- relationship.relationshipFieldName %>Id;
   <%_ } _%>
@@ -91,7 +91,7 @@ import org.springframework.data.relational.core.mapping.Table;
 
 <&_ if (fragment.classAdditionalRelationshipsMethodsSection) { -&>
 <%_ for (const relationship of relationships) { _%>
-  <%_ if (relationship.ownerSide && !relationship.collection && !relationship.id) { _%>
+  <%_ if (relationship.shouldWriteJoinColumn) { _%>
 
     public <%- relationship.otherEntity.primaryKey.type %> <%- relationship.propertySupplierName %>Id() {
         return this.<%- relationship.relationshipFieldName %>Id;

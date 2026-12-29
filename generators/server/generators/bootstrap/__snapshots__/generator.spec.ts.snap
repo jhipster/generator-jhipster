@@ -4227,6 +4227,7 @@ exports[`generator - server:bootstrap bootstrapping default config should prepar
         "relationshipSerializePrimaryKeyOnly": true,
         "relationshipType": "many-to-many",
         "relationshipUpdateBackReference": true,
+        "shouldWriteJoinColumn": false,
         "shouldWriteJoinTable": false,
       },
     ],

@@ -84,7 +84,12 @@ export function prepareRelationshipForDatabase({
     // Set before columnRequired, which reads it.
     nullable: ({ relationshipValidate, relationshipRequired }) => !(relationshipValidate && relationshipRequired),
   });
+  const { otherEntity } = relationship as DatabaseRelationship & { otherEntity?: DatabaseEntity };
   mutateDefaults(relationship, {
+    shouldWriteJoinColumn: ({ id, ownerSide, relationshipManyToOne, relationshipOneToOne }) =>
+      Boolean(
+        application.databaseTypeSql && (relationshipManyToOne || (relationshipOneToOne && ownerSide)) && !id && !otherEntity?.embedded,
+      ),
     columnRequired: data => data.nullable === false || data.relationshipRequired,
     columnNameTruncated: ({ columnName, relationshipName }) =>
       Boolean(application.databaseTypeSql && columnName !== hibernateSnakeCase(relationshipName)),
