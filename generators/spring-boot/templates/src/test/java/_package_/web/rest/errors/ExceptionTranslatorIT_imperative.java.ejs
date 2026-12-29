@@ -150,6 +150,32 @@ class ExceptionTranslatorIT {
     }
 
     @Test
+    void testUnknownReferenceAsCause() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/unknown-reference-as-cause"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION));
+    }
+
+    @Test
+    void testUnknownReferenceWithResponseStatusException() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/unknown-reference-with-response-status-exception"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.message").value("error.http.404"))
+            .andExpect(jsonPath("$.detail").value("test not found"));
+    }
+
+    @Test
+    void testUnknownReferenceWithResponseStatus() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/unknown-reference-with-response-status"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.http.400"))
+            .andExpect(jsonPath("$.title").value("test response status"));
+    }
+
+    @Test
     void testInvalidSort() throws Exception {
         mockMvc
             .perform(get("/api/exception-translator-test/invalid-sort"))

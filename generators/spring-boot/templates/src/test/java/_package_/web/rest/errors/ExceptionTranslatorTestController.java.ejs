@@ -145,6 +145,23 @@ public class ExceptionTranslatorTestController {
         throw new EntityNotFoundException("test unknown reference");
     }
 
+    @GetMapping("/unknown-reference-as-cause")
+    public void unknownReferenceAsCause() {
+        throw new IllegalStateException("test wrapped exception", new EntityNotFoundException("test unknown reference"));
+    }
+
+    @GetMapping("/unknown-reference-with-response-status-exception")
+    public void unknownReferenceWithResponseStatusException() {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "test not found", new EntityNotFoundException("test unknown reference"));
+    }
+
+    @GetMapping("/unknown-reference-with-response-status")
+    public void unknownReferenceWithResponseStatus() {
+        throw (TestResponseStatusException) new TestResponseStatusException().initCause(
+            new EntityNotFoundException("test unknown reference")
+        );
+    }
+
     @GetMapping("/invalid-sort")
     public void invalidSort() {
         throw new InvalidDataAccessApiUsageException("test invalid sort", new UnknownPathException("test unknown path"));

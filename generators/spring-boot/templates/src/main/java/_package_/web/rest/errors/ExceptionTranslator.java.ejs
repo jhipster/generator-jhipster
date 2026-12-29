@@ -606,7 +606,9 @@ _%>
   <%_ if (databaseTypeSql && !reactive) { _%>
         // A reference to an entity without id fails before a statement is sent to the database, and one to an unknown entity
         // may fail when it is loaded after the repository, by the mapper of a DTO for example.
-        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+        // An exception with a status of its own keeps it, whatever its cause.
+        boolean hasStatus = err instanceof ErrorResponse || resolveResponseStatus(err) != null;
+        for (Throwable cause = hasStatus ? null : err; cause != null; cause = cause.getCause()) {
             if (cause instanceof TransientObjectException || cause instanceof EntityNotFoundException) return true;
         }
         // A reference to an unknown entity may fail when the repository loads the referenced entity.
