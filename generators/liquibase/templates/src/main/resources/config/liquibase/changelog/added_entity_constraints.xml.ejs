@@ -25,11 +25,11 @@
     <changeSet id="<%- changelogDate %>-1-relations-data" author="jhipster" context="faker">
         <!-- Not loaded in a database filled before this changelog, whose rows may be joined already or removed -->
         <preConditions onFail="MARK_RAN" onError="MARK_RAN">
-  <%_ for (const { joinTable, otherEntity, liquibaseFakeDataJoinRows } of fakeJoinTableRelations) { _%>
+  <%_ for (const { joinTable, otherEntity, liquibaseFakeDataJoinedIds } of fakeJoinTableRelations) { _%>
             <sqlCheck expectedResult="0">SELECT COUNT(*) FROM <%- joinTable.name %></sqlCheck>
     <%_ for (const [index, { entityTableName, primaryKey }] of [entity, otherEntity].entries()) { _%>
-      <%_ const ids = [...new Set(liquibaseFakeDataJoinRows.map(row => row[index]))]; _%>
-            <sqlCheck expectedResult="<%- ids.length %>">SELECT COUNT(*) FROM <%- entityTableName %> WHERE <%- primaryKey.fields[0].columnName %> IN (<%- ids.map(id => typeof id === 'number' ? id : `'${id}'`).join(', ') %>)</sqlCheck>
+      <%_ const ids = liquibaseFakeDataJoinedIds[index]; _%>
+            <sqlCheck expectedResult="<%- ids.length %>">SELECT COUNT(*) FROM <%- entityTableName %> WHERE <%- primaryKey.fields[0].columnName %> IN (<%- ids.join(', ') %>)</sqlCheck>
     <%_ } _%>
   <%_ } _%>
         </preConditions>

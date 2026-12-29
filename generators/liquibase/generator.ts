@@ -69,6 +69,7 @@ import {
 import { checkAndReturnRelationshipOnValue } from './internal/relationship-on-handler-options.ts';
 import type { LiquibaseDatabaseChangelog, LiquibaseEntityChange, LiquibaseEntityChanges } from './internal/types.ts';
 import {
+  formatAsSqlLiteral,
   liquibaseComment,
   postPrepareEntity,
   prepareField as prepareFieldForLiquibase,
@@ -315,13 +316,19 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
           for (const relationship of entity.relationships.filter(({ joinTable }) => joinTable?.joinColumns.length === 1)) {
             const { otherEntity, databaseFakeDataJoinRows, joinTable } = relationship;
             if (!databaseFakeDataJoinRows || !otherEntity.databaseFakeDataCount || joinTable!.inverseJoinColumns.length > 1) continue;
-            relationship.liquibaseFakeDataJoinRows = databaseFakeDataJoinRows
-              .map((otherRow, row): [number, number] => [row, otherRow])
-              .filter(([, otherRow]) => otherRow < otherEntity.databaseFakeDataCount!)
-              .map(([row, otherRow]) => [
-                entity.liquibaseFakeData[row][entity.primaryKey!.name],
-                otherEntity.liquibaseFakeData[otherRow][otherEntity.primaryKey!.name],
-              ]);
+            const rows = databaseFakeDataJoinRows
+              .map((otherRow, row) => [row, otherRow])
+              .filter(([, otherRow]) => otherRow < otherEntity.databaseFakeDataCount!);
+            relationship.liquibaseFakeDataJoinRows = rows.map(([row, otherRow]) => [
+              entity.liquibaseFakeData[row][entity.primaryKey!.name],
+              otherEntity.liquibaseFakeData[otherRow][otherEntity.primaryKey!.name],
+            ]);
+            // The values as the tables have them: the ones of a CSV may be quoted.
+            relationship.liquibaseFakeDataJoinedIds = [entity, otherEntity].map((joinedEntity, index) =>
+              Array.from(new Set(rows.map(row => row[index])), row =>
+                formatAsSqlLiteral(joinedEntity.databaseFakeData![row][joinedEntity.primaryKey!.name]),
+              ),
+            );
           }
         }
       },

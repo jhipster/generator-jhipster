@@ -34,6 +34,15 @@ const htmlEncode = (text: string) => {
 };
 
 /**
+ * A value as a literal of a SQL statement a changelog has, a text with its quotes doubled and its XML characters encoded.
+ *
+ * @example
+ * formatAsSqlLiteral("a'b"); // 'a&apos;&apos;b', which Liquibase reads as 'a''b'
+ */
+export const formatAsSqlLiteral = (value: unknown): string =>
+  typeof value === 'number' ? `${value}` : `'${htmlEncode(String(value).replaceAll("'", "''"))}'`;
+
+/**
  * Format As Liquibase Remarks
  *
  * @param {string} text - text to format

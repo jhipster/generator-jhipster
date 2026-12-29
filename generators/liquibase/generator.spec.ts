@@ -124,6 +124,29 @@ describe(`generator - ${generator}`, () => {
         });
       });
 
+      describe('with an id whose text a CSV quotes', () => {
+        before(async () => {
+          const id = {
+            fieldName: 'code',
+            fieldType: 'String',
+            options: { id: true },
+            fieldValidateRules: ['pattern'],
+            fieldValidateRulesPattern: "^[A-Z]{3}'<[0-9]{2}$",
+          };
+          await helpers
+            .runJHipster(generator)
+            .withJHipsterConfig({ skipClient: true }, [{ ...fakeDataEntities[0], fields: [id] }, cityWithCountries]);
+        });
+
+        it('looks for the ids as the table has them', () => {
+          const [cityIds, countryIds] = (result.entities!.City as any).relationships[0].liquibaseFakeDataJoinedIds;
+          expect(cityIds).toEqual(Array.from({ length: 30 }, (_, row) => `${row + 1}`));
+          expect(countryIds).toHaveLength(new Set(joinRows().map(([, id]: any) => id)).size);
+          expect(countryIds[0]).toMatch(/^'[A-Z]{3}&apos;&apos;&lt;\d{2}'$/);
+          expect(joinRows()[0][1]).toMatch(/^"[A-Z]{3}'<\d{2}"$/);
+        });
+      });
+
       describe('with the other entity without changelog', () => {
         before(async () => {
           await helpers
