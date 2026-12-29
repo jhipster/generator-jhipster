@@ -143,6 +143,16 @@ describe('useEntityLoadError', () => {
     expect(alertService.showHttpError).not.toHaveBeenCalled();
   });
 
+  it('should alert that the id of the address is not one, and leave for the page not found', () => {
+    replace.mockClear();
+    const alertService = { showHttpError: vi.fn() };
+
+    useEntityLoadError(alertService as unknown as AlertService)({ response: { status: 400 } });
+
+    expect(alertService.showHttpError).toHaveBeenCalledWith({ status: 400 });
+    expect(replace).toHaveBeenCalledWith({ name: 'NotFound' });
+  });
+
   it('should alert another error', () => {
     replace.mockClear();
     const alertService = { showHttpError: vi.fn() };
