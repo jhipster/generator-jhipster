@@ -16,11 +16,30 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { describe, expect, it } from 'expect-node';
+import { after, before, describe, expect, it } from 'expect-node';
 
-import { parseChangelog } from './timestamp.ts';
+import { formatDateForChangelog, parseChangelog } from './timestamp.ts';
 
 describe('generator - base - support - timestamp', () => {
+  describe('::formatDateForChangelog', () => {
+    const { TZ } = process.env;
+
+    before(() => {
+      process.env.TZ = 'America/New_York';
+    });
+    after(() => {
+      if (TZ === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = TZ;
+      }
+    });
+
+    it('returns the date in UTC, an hour the local time skips included', () => {
+      expect(formatDateForChangelog(new Date('2027-03-14T02:59:59.999Z'))).toBe('20270314025959');
+      expect(formatDateForChangelog(new Date('2027-03-14T03:00:00Z'))).toBe('20270314030000');
+    });
+  });
   describe('::parseChangelog', () => {
     describe('when not passing parameters', () => {
       it('throws', () => {
