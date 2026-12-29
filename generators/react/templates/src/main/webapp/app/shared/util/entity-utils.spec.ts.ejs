@@ -100,9 +100,12 @@ describe('Entity utils', () => {
   });
 
   describe('leaveWhenNotFound', () => {
-    it('should leave for the page not found when the record does not exist', () => {
+    it.each([
+      ['the record does not exist', 404],
+      ['the id of the address is not one', 400],
+    ])('should leave for the page not found when %s', (_reason, status) => {
       const navigate = vi.fn();
-      leaveWhenNotFound(navigate)({ response: { status: 404 } });
+      leaveWhenNotFound(navigate)({ response: { status } });
       expect(navigate).toHaveBeenCalledWith('/404', { replace: true });
     });
 

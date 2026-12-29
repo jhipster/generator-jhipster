@@ -555,11 +555,12 @@ describe('<%- entityReactName %> screens', () => {
     });
 
 <%_ } _%>
-    it('should leave for the page not found when the entity does not exist', async () => {
-      vi.mocked(axios.get).mockRejectedValue(
-        Object.assign(new Error('Not Found'), { isAxiosError: true, response: { status: 404, data: {} } }),
-      );
-      renderPage(`/${sample.<%- primaryKeyName %>}`);
+    it.each([
+      ['the entity does not exist', 404, String(sample.<%- primaryKeyName %>)],
+      ['the server refuses the id of the address', 400, 'abc'],
+    ])('should leave for the page not found when %s', async (_reason, status, id) => {
+      vi.mocked(axios.get).mockRejectedValue(Object.assign(new Error('refused'), { isAxiosError: true, response: { status, data: {} } }));
+      renderPage(`/${id}`);
 
       await waitFor(() => expect(document.querySelector('[data-cy="notFound"]')).not.toBeNull());
     });
@@ -599,14 +600,17 @@ describe('<%- entityReactName %> screens', () => {
 <%_ if (!readOnly) { _%>
 
   describe('update', () => {
-    it('should leave for the page not found when the entity to update does not exist', async () => {
+    it.each([
+      ['the entity to update does not exist', 404, String(sample.<%- primaryKeyName %>)],
+      ['the server refuses the id of the address of the form', 400, 'abc'],
+    ])('should leave for the page not found when %s', async (_reason, status, id) => {
       const getEntities = vi.mocked(axios.get).getMockImplementation()!;
       vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
-        url === `${apiUrl}/${sample.<%- primaryKeyName %>}`
-          ? Promise.reject(Object.assign(new Error('Not Found'), { isAxiosError: true, response: { status: 404, data: {} } }))
+        url === `${apiUrl}/${id}`
+          ? Promise.reject(Object.assign(new Error('refused'), { isAxiosError: true, response: { status, data: {} } }))
           : getEntities(url, config),
       );
-      renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      renderPage(`/${id}/edit`);
 
       await waitFor(() => expect(document.querySelector('[data-cy="notFound"]')).not.toBeNull());
     });
