@@ -612,7 +612,7 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
   get postWriting() {
     return this.asPostWritingTaskGroup({
       addPackageJsonScripts({ application, source }) {
-        const { clientBundlerRsbuild, clientBundlerVite, nodePackageManager } = application;
+        const { clientBundlerRsbuild, clientBundlerVite, nodePackageManager, nodePackageManagerArgsSeparator } = application;
         if (clientBundlerVite) {
           source.mergeClientPackageJson!({
             scripts: {
@@ -635,8 +635,8 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
             scripts: {
               start: 'rsbuild dev',
               build: 'rsbuild build',
-              'webapp:build:dev': `${nodePackageManager} run build -- --mode=development`,
-              'webapp:build:prod': `${nodePackageManager} run build -- --mode=production`,
+              'webapp:build:dev': `${nodePackageManager} run build${nodePackageManagerArgsSeparator} --mode=development`,
+              'webapp:build:prod': `${nodePackageManager} run build${nodePackageManagerArgsSeparator} --mode=production`,
               'webapp:dev': `${nodePackageManager} run start`,
               'webapp:serve': `${nodePackageManager} start`,
             },

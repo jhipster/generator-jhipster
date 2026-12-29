@@ -38,6 +38,11 @@ export type JavascriptSimpleApplicationPreparingAddedApplicationProperties = {
   nodeVersion: string;
   nodePackageManager: 'npm' | 'pnpm';
   nodePackageManagerCommand: string;
+  /**
+   * What comes before the arguments of a script run by another one, with the space before it: npm needs a separator, which pnpm
+   * passes to the script as one more argument.
+   */
+  nodePackageManagerArgsSeparator: '' | ' --';
   nodeWebappBuildTarget: string;
 
   packageJsonNodeEngine?: boolean | string;
@@ -74,6 +79,7 @@ export const mutateApplicationPreparing = {
   nodeVersion: RECOMMENDED_NODE_VERSION,
   nodePackageManager: 'npm',
   nodePackageManagerCommand: ({ nodePackageManager }) => nodePackageManager,
+  nodePackageManagerArgsSeparator: ({ nodePackageManager }) => (nodePackageManager === 'pnpm' ? '' : ' --'),
   nodeWebappBuildTarget: finalizeDefault(() => 'webapp:build'),
 
   clientRootDir: finalizeDefault(() => ''),

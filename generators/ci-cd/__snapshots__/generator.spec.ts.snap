@@ -363,6 +363,7 @@ exports[`generator - ci-cd cli with multiples values should match context snapsh
   },
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "./npmw",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,

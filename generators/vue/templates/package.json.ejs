@@ -97,21 +97,21 @@
     "default_environment": "prod"
   },
   "scripts": {
-    "build": "<%- nodePackageManager %> run webapp:prod --",
+    "build": "<%- nodePackageManager %> run webapp:prod<%- nodePackageManagerArgsSeparator %>",
     "cleanup": "rimraf <%- relativeDir(clientRootDir, temporaryDir) %>",
     "clean-www": "rimraf <%- relativeDir(clientRootDir, clientDistDir) %>",
     "lint": "eslint .",
-    "lint:fix": "<%- nodePackageManager %> run lint -- --fix",
-    "serve": "<%- nodePackageManager %> run start --",
-    "start": "<%- nodePackageManager %> run webapp:dev --",
+    "lint:fix": "<%- nodePackageManager %> run lint<%- nodePackageManagerArgsSeparator %> --fix",
+    "serve": "<%- nodePackageManager %> run start<%- nodePackageManagerArgsSeparator %>",
+    "start": "<%- nodePackageManager %> run webapp:dev<%- nodePackageManagerArgsSeparator %>",
     "pretest": "<%- nodePackageManager %> run lint && <%- nodePackageManager %> run type-check",
-    "test": "<%- nodePackageManager %> run vitest-run --",
+    "test": "<%- nodePackageManager %> run vitest-run<%- nodePackageManagerArgsSeparator %>",
     "test:watch": "<%- nodePackageManager %> run vitest",
     "type-check": "vue-tsc --noEmit -p tsconfig.vitest.json",
     "vitest-run": "vitest --run --coverage",
     "vitest": "vitest",
-    "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev --",
-    "webapp:prod": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:prod --",
-    "webapp:test": "<%- nodePackageManager %> run test --"
+    "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev<%- nodePackageManagerArgsSeparator %>",
+    "webapp:prod": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:prod<%- nodePackageManagerArgsSeparator %>",
+    "webapp:test": "<%- nodePackageManager %> run test<%- nodePackageManagerArgsSeparator %>"
   }
 }
