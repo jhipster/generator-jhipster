@@ -124,12 +124,20 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
               templates: ['web/rest/GatewayResource_reactive.java'],
             }),
             javaTestPackageTemplatesBlock({
+              condition: ctx => ctx.reactive && ctx.authenticationTypeJwt,
+              templates: ['security/jwt/JWTRelayGatewayFilterFactoryTest.java'],
+            }),
+            javaTestPackageTemplatesBlock({
+              condition: ctx => ctx.serviceDiscoveryAny || !ctx.reactive,
+              templates: ['web/rest/GatewayResourceIT.java', 'web/rest/vm/RouteVMTest.java'],
+            }),
+            javaTestPackageTemplatesBlock({
               condition: ctx => !ctx.reactive,
               templates: ['web/rest/GatewayResourceTest_imperative.java'],
             }),
             javaTestPackageTemplatesBlock({
-              condition: ctx => ctx.serviceDiscoveryAny || !ctx.reactive,
-              templates: ['web/rest/GatewayResourceIT.java'],
+              condition: ctx => ctx.reactive && ctx.serviceDiscoveryAny,
+              templates: ['web/rest/GatewayResourceTest_reactive.java'],
             }),
           ],
           context: application,
