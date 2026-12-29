@@ -23,7 +23,7 @@ FROM mariadb:13.1.2
 FROM mongo:9.0.9
 LABEL ALIAS=mongodb
 
-FROM couchbase/server:8.0.4
+FROM couchbase/server:8.0.5
 LABEL ALIAS=couchbase
 
 FROM cassandra:6.0
