@@ -408,7 +408,27 @@ describe('Alert Service test suite', () => {
     alertService.showSuccess('Saved');
 
     // THEN
-    expect(toastStub).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ body: 'Saved', variant: 'success' }));
+    expect(toastStub).toHaveBeenCalledExactlyOnceWith({
+      body: 'Saved',
+      modelValue: 5000,
+      position: 'top-end',
+      solid: true,
+      variant: 'success',
+    });
+  });
+
+  it('should show an info toast', () => {
+    // WHEN
+    alertService.showInfo('Updated');
+
+    // THEN
+    expect(toastStub).toHaveBeenCalledExactlyOnceWith({
+      body: 'Updated',
+      modelValue: 5000,
+      position: 'top-end',
+      solid: true,
+      variant: 'info',
+    });
   });
 
   it('should tell that the server was not reached without a response', () => {
