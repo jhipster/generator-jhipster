@@ -19,7 +19,7 @@
 
 // A name, with its text in parentheses, which may have commas and parentheses: it ends at the one followed by another value.
 const ENUM_ENTRY = /(?:^|,)([^,(]*(?:\(.*?\)(?=\s*(?:$|,\s*[^\s,()]*\s*(?:[(,]|$)))|[^,]*))/gs;
-const ENUM_VALUE_WITH_TEXT = /^(.+?)\s*\((.+)\)$/s;
+const ENUM_VALUE_WITH_TEXT = /^([^(]+?)\s*\((.*)\)$/s;
 
 /** Splits the values at the commas out of parentheses, undefined when a parenthesis has no pair, like in `A (a) b)`. */
 const splitOutOfParentheses = (values: string): string[] | undefined => {
@@ -42,8 +42,11 @@ const splitOutOfParentheses = (values: string): string[] | undefined => {
 export const splitEnumValues = (values: string): string[] =>
   (splitOutOfParentheses(values) ?? Array.from(values.matchAll(ENUM_ENTRY), ([, entry]) => entry)).map(entry => entry.trim());
 
-/** Splits a value of an enum as declared (`B (b)`) into its name and its text, undefined when it has none. */
+/** Splits a value of an enum as declared (`B (b)`) into its name and its text, undefined when it has none or an empty one. */
 export const parseEnumValue = (enumValue: string): { name: string; value?: string } => {
   const [, name = enumValue, value] = ENUM_VALUE_WITH_TEXT.exec(enumValue) ?? [];
-  return { name, value };
+  if (name.includes('(')) {
+    throw new Error(`The value ${enumValue} of an enum is not valid, its text must be between parentheses.`);
+  }
+  return { name, value: value || undefined };
 };

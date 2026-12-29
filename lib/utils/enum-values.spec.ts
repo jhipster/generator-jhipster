@@ -48,6 +48,12 @@ describe('utils - enum values', () => {
     it('should give the name alone without a text', () => {
       expect(parseEnumValue('A')).toEqual({ name: 'A', value: undefined });
     });
+    it('should take an empty text as none', () => {
+      expect(parseEnumValue('A ()')).toEqual({ name: 'A', value: undefined });
+    });
+    it('should refuse a text without its end', () => {
+      expect(() => parseEnumValue('A (x')).toThrow('The value A (x of an enum is not valid');
+    });
     it('should give the whole text', () => {
       expect(parseEnumValue('LATE (Late (30 days))')).toEqual({ name: 'LATE', value: 'Late (30 days)' });
     });
