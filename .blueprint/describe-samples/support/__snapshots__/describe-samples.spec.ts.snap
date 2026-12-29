@@ -508,7 +508,7 @@ exports[`describe-samples - support describeSampleGroups should match the sample
       "react-gradle-mysql-es-noi18n-mapsid",
       "react-gradle-cassandra-session-redis",
       "react-default-windows",
-      "ms-react-consul-jwt-cassandra-redis",
+      "ms-react-jwt-cassandra-redis",
       "ms-mf-react-eureka-oauth2-mariadb-infinispan",
     ],
   },

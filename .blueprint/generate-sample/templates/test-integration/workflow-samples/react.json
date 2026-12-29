@@ -48,8 +48,8 @@
       }
     },
     {
-      "name": "ms-react-consul-jwt-cassandra-redis",
-      "jdl-samples": "ms-react-consul-jwt-cassandra-redis",
+      "name": "ms-react-jwt-cassandra-redis",
+      "jdl-samples": "ms-react-jwt-cassandra-redis",
       "generatorOptions": {
         "workspaces": true,
         "monorepository": true

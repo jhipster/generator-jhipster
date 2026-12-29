@@ -50,13 +50,6 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
     return this.asConfiguringTaskGroup({
       reactiveByDefault() {
         this.jhipsterConfig.reactive ??= true;
-        if (!this.jhipsterConfig.reactive) {
-          const message = 'Spring Cloud Gateway MVC support is experimental and not officially supported.';
-          if (!this.experimental) {
-            throw new Error(`${message} To use it, run the generator with the --experimental flag.`);
-          }
-          this.log.warn(message);
-        }
       },
     });
   }
@@ -67,6 +60,20 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
 
   get preparing() {
     return this.asPreparingTaskGroup({
+      checkServletGateway({ application }) {
+        const { reactive, routes, serviceDiscoveryAny, serviceDiscoveryType } = application;
+        if (reactive) return;
+        if (serviceDiscoveryAny) {
+          throw new Error(
+            `Spring Cloud Gateway MVC does not create the routes of a service discovery (${serviceDiscoveryType}). Use a reactive gateway, or set serviceDiscoveryType to no and declare the routes option.`,
+          );
+        }
+        if (!routes?.length) {
+          this.log.warn(
+            'The gateway has no route to other services. Declare them in the routes option, like routes ["store:localhost:8081"].',
+          );
+        }
+      },
       prepareGateway({ applicationDefaults }) {
         applicationDefaults({
           gatewayServicesApiAvailable: ({ serviceDiscoveryAny, reactive }) => serviceDiscoveryAny || !reactive,
@@ -130,7 +137,7 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
   get postWriting() {
     return this.asPostWritingTaskGroup({
       addDependencies({ application, source }) {
-        const { reactive } = application;
+        const { reactive, serviceDiscoveryAny } = application;
         source.addJavaDefinitions!(
           {
             dependencies: [
@@ -141,7 +148,8 @@ export default class GatewayGenerator extends BaseApplicationGenerator<
             ],
           },
           {
-            condition: !reactive,
+            // The declared routes find their services by it. The starters of the service discoveries bring it.
+            condition: !serviceDiscoveryAny,
             dependencies: [{ groupId: 'org.springframework.cloud', artifactId: 'spring-cloud-starter-loadbalancer' }],
           },
         );

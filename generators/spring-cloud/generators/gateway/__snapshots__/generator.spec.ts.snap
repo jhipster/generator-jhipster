@@ -13,7 +13,7 @@ exports[`generator - spring-cloud:gateway with defaults options should call sour
         ],
       },
       {
-        "condition": false,
+        "condition": true,
         "dependencies": [
           {
             "artifactId": "spring-cloud-starter-loadbalancer",
