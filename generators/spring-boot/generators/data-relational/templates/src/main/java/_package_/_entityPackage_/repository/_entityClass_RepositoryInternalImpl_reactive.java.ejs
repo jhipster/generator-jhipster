@@ -159,7 +159,7 @@ class <%- entityClass %>RepositoryInternalImpl extends AbstractR2dbcRepository<<
     public <S extends <%- persistClass %>> Mono<S> save(S entity) {
         if (entity.<%- primaryKey.propertySupplierName %>() == null && entity.<%- mapsIdAssoc.propertySupplierName %>() != null) {
             entity.<%- primaryKey.propertyConsumerName %>(entity.<%- mapsIdAssoc.propertySupplierName %>().<%- mapsIdAssoc.otherEntity.primaryKey.propertySupplierName %>());
-            return template.insert(entity);
+            return save(entity, template::insert);
         }
         return super.save(entity);
     }
