@@ -18,6 +18,12 @@
 -%>
 package <%- entityAbsolutePackage %>.service.mapper;
 
+<%_ const uuidMapMethod = !embedded && restProperties.some(property => property.relatedField?.fieldTypeUUID); _%>
+<%_ if (uuidMapMethod) { _%>
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+<%_ } _%>
 import static <%- entityAbsoluteClass %>Asserts.*;
 import static <%- entityAbsoluteClass %>TestSamples.*;
 
@@ -39,4 +45,14 @@ class <%- entityClass %>MapperTest {
         var actual = <%- entityInstance %>Mapper.toEntity(<%- entityInstance %>Mapper.toDto(expected));
         assert<%- persistClass %>AllPropertiesEquals(expected, actual);
     }
+<%_ if (uuidMapMethod) { _%>
+
+    @Test
+    void shouldConvertAnUuidToText() {
+        var uuid = UUID.randomUUID();
+
+        assertThat(<%- entityInstance %>Mapper.map(uuid)).isEqualTo(uuid.toString());
+        assertThat(<%- entityInstance %>Mapper.map((UUID) null)).isNull();
+    }
+<%_ } _%>
 }

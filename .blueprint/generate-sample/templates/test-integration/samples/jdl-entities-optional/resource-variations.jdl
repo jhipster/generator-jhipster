@@ -1,5 +1,5 @@
 /*
- * Entities whose generated tests differ from the ones of the other samples. They have no client: only the server varies.
+ * Entities whose generated tests differ from the ones of the other samples.
  */
 
 /*
@@ -155,5 +155,3 @@ relationship OneToOne {
 
 service FreeFilteringWithRequiredOneToOne, RequiredInverse with serviceClass
 filter FreeFilteringWithRequiredOneToOne, RequiredInverse
-
-skipClient NonFluentWithUsers, ReadOnlyWithRelated, ReadOnlyRelated, StringIdMinLength, CompositeIdOnlyRelationship, CompositeIdRelated, OneToOneTarget, FreeWithRequiredOneToOne, FreeFilteringWithRequiredOneToOne, OneToOneOwner, RequiredOneToOneLink, FreeWithRequiredChain, UniqueTarget, RequiresUniqueTarget, SharesUniqueTarget, RequiredInverseOwner, RequiredInverse

@@ -39,7 +39,7 @@
     }
     const otherEntityHelpers = [];
     if (!readOnly) {
-      for (const relationship of requiredRelationships) {
+      for (const relationship of requiredRelationships.filter(rel => rel.persistableRelationship)) {
         otherEntityHelpers.push([relationship.otherEntity, `select${relationship.otherEntity.entityNameCapitalized}`]);
       }
     }
@@ -322,7 +322,8 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
 
     <%_ } _%>
   <%_ } _%>
-  <%_ for (const relationship of requiredRelationships) { _%>
+  <%_ // The form has no field of a relationship the other entity stores. _%>
+  <%_ for (const relationship of requiredRelationships.filter(rel => rel.persistableRelationship)) { _%>
       await select<%- relationship.otherEntity.entityNameCapitalized %>(page.locator(`[data-cy="<%- relationship.relationshipFieldName %>"]`), { <%- relationship.collection ? 'collection: true, ' : '' %>field: '<%- relationship.otherEntityField %>' });
   <%_ } _%>
 

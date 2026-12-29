@@ -19,7 +19,12 @@
 
 /** What the detection of required relationships reads of an entity: its relationships and their other entity. */
 type EntityWithRequiredRelationships = {
-  relationships?: { relationshipRequired?: boolean; id?: boolean; otherEntity: EntityWithRequiredRelationships }[];
+  relationships?: {
+    relationshipRequired?: boolean;
+    id?: boolean;
+    persistableRelationship?: boolean;
+    otherEntity: EntityWithRequiredRelationships;
+  }[];
 };
 
 /** Whether a relationship must be set to create its entity: required, or part of its id. */
@@ -28,7 +33,8 @@ export const isRequiredRelationship = (relationship: { relationshipRequired?: bo
 
 /**
  * Whether a chain of required relationships from an entity comes back to an entity of the chain: the entity itself, or
- * one it requires (A → B → C → B), so creating it requires creating an entity that requires itself.
+ * one it requires (A → B → C → B), so creating it requires creating an entity that requires itself. A relationship the
+ * entity does not persist, stored by its other side, does not keep the entity from being created without it.
  */
 export const hasCyclicRequiredRelationship = (
   entity: EntityWithRequiredRelationships,
@@ -37,7 +43,10 @@ export const hasCyclicRequiredRelationship = (
   if (path.has(entity)) return true;
   path.add(entity);
   const cyclic = (entity.relationships ?? []).some(
-    relationship => isRequiredRelationship(relationship) && hasCyclicRequiredRelationship(relationship.otherEntity, path),
+    relationship =>
+      isRequiredRelationship(relationship) &&
+      relationship.persistableRelationship !== false &&
+      hasCyclicRequiredRelationship(relationship.otherEntity, path),
   );
   path.delete(entity);
   return cyclic;

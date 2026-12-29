@@ -33,6 +33,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+<%_ } _%>
 import org.springframework.data.domain.Sort;
 <%_ if (databaseTypeMongodb) { _%>
 import org.springframework.data.mongodb.core.mapping.DBRef;
@@ -124,6 +128,26 @@ class SortValidatorTest {
         UUID reference;
     }
 
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+    static class CompositeId {
+
+        Long orderId;
+
+        String name;
+    }
+
+    static class BaseWithCompositeId {
+
+        @jakarta.persistence.EmbeddedId
+        CompositeId id;
+    }
+
+    static class WithCompositeId extends BaseWithCompositeId {
+
+        String name;
+    }
+
+<%_ } _%>
     class Inner {
 
         Related related;
@@ -234,6 +258,31 @@ class SortValidatorTest {
             });
     }
 
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+    @Test
+    void sortsByThePathsOfTheEmbeddedId() {
+        Sort sort = Sort.by("orderId", "name", "doesNotExist");
+
+        // A field of the entity comes before the one of its id
+        Sort expected = Sort.by("id.orderId", "name", "doesNotExist");
+        assertThat(SortValidator.withEmbeddedIdPaths(WithCompositeId.class, PageRequest.of(1, 5, sort))).isEqualTo(
+            PageRequest.of(1, 5, expected)
+        );
+        assertThat(SortValidator.withEmbeddedIdPaths(WithCompositeId.class, Pageable.unpaged(sort))).isEqualTo(Pageable.unpaged(expected));
+    }
+
+    @Test
+    void keepsThePageableWithoutAnEmbeddedIdOrASort() {
+        Pageable sorted = PageRequest.of(1, 5, Sort.by("name"));
+        Pageable unsorted = PageRequest.of(1, 5);
+
+        assertThat(SortValidator.withEmbeddedIdPaths(Sample.class, sorted)).isSameAs(sorted);
+        assertThat(SortValidator.withEmbeddedIdPaths(Object.class, sorted)).isSameAs(sorted);
+        assertThat(SortValidator.withEmbeddedIdPaths(java.io.Serializable.class, sorted)).isSameAs(sorted);
+        assertThat(SortValidator.withEmbeddedIdPaths(WithCompositeId.class, unsorted)).isSameAs(unsorted);
+    }
+
+<%_ } _%>
     @Test
     void rejectsAFieldOfTheCompiler() {
         assertThat(SortValidator.isSortable(Inner.class, Sort.by("related.name"))).isTrue();
