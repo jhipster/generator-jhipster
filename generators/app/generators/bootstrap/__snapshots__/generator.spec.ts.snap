@@ -609,6 +609,8 @@ exports[`generator - app:bootstrap with default config should prepare EntityA - 
   name: 'perp oily queasily'}",
   "tsSampleWithRequiredData": "{
   id: '22ccb613-6f9d-4043-9a1b-63de682c25f1'}",
+  "tsSampleWithTransientData": "{
+  details: 'notwithstanding whoa'}",
   "uniqueEnums": [],
   "updatableEntity": true,
   "useMicroserviceJson": false,
@@ -1897,6 +1899,7 @@ exports[`generator - app:bootstrap with default config should prepare User - sna
   "tsSampleWithRequiredData": "{
   id: 24814,
   login: 'Luke36'}",
+  "tsSampleWithTransientData": undefined,
   "uniqueEnums": [],
   "updatableEntity": true,
   "useMicroserviceJson": false,
@@ -2265,6 +2268,7 @@ exports[`generator - app:bootstrap with skipUserManagement should prepare Entity
   id: '2189bcd3-31d2-4c42-9620-c948f41d0b0a'}",
   "tsSampleWithRequiredData": "{
   id: '22ccb613-6f9d-4043-9a1b-63de682c25f1'}",
+  "tsSampleWithTransientData": undefined,
   "uniqueEnums": [],
   "updatableEntity": false,
   "useMicroserviceJson": false,
