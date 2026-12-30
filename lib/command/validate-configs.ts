@@ -44,16 +44,25 @@ const jdlTypes: Record<string, unknown> = { boolean: Boolean, integer: Number, l
 const getTypeCheck = ({ cli, internal, jdl }: JHipsterConfig): TypeCheck | undefined =>
   typeChecks.get(internal?.type ?? cli?.type ?? jdlTypes[jdl?.type ?? '']);
 
+/** Checks the format of a value, or of every value of a list, an empty one being a value not set. `search` keeps no state in the pattern. */
+export const matchesPattern = (pattern: RegExp, value: unknown): boolean =>
+  [value].flat().every(item => typeof item !== 'string' || item === '' || item.search(pattern) !== -1);
+
 /**
- * Checks the values stored in the scope have the type their options declare: a value of another type, like a port with a text, would
- * generate broken files. The values not set, and the ones without an option, are not checked.
+ * Checks the values stored in the scope have the type and the pattern their options declare: a value of another type, like a port with a
+ * text, would generate broken files. The values not set, and the ones without an option, are not checked.
  */
 export const validateConfigs = (configs: JHipsterConfigs, scope: JHipsterConfig['scope'], values: Record<string, unknown>): void => {
   for (const [name, value] of Object.entries(values)) {
     const config = Object.hasOwn(configs, name) ? configs[name] : undefined;
-    const check = config?.scope === scope ? getTypeCheck(config) : undefined;
-    if (check && value !== undefined && value !== null && !check.isValid(value)) {
+    if (config?.scope !== scope || value === undefined || value === null) continue;
+
+    const check = getTypeCheck(config);
+    if (check && !check.isValid(value)) {
       throw new Error(`The ${name} ${JSON.stringify(value)} is not valid, it must be ${check.description}.`);
+    }
+    if (config.pattern && !matchesPattern(config.pattern, value)) {
+      throw new Error(`The ${name} ${JSON.stringify(value)} is not valid, it must match ${config.pattern}.`);
     }
   }
 };

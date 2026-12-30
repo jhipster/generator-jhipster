@@ -572,6 +572,48 @@ describe('generator - base-core', () => {
     });
   });
 
+  describe('prompts of the command', () => {
+    it('should validate the answer of an input with the pattern of the config', async () => {
+      let questions: any[] = [];
+      const validate = () => 'own validation';
+      class PromptingGenerator extends Base {
+        constructor(args: any, options: any, features: any) {
+          super(args, options, { ...features, skipLoadCommand: false });
+          this.generatorCommand = {
+            configs: {
+              prefix: { pattern: /^[a-z]+$/, prompt: { type: 'input', message: 'prefix' }, scope: 'storage' },
+              validated: { pattern: /^[a-z]+$/, prompt: { type: 'input', message: 'validated', validate }, scope: 'storage' },
+              free: { prompt: { type: 'input', message: 'free' }, scope: 'storage' },
+            },
+          };
+        }
+
+        override get context() {
+          return {};
+        }
+
+        override shouldAskForPrompts() {
+          return true;
+        }
+
+        override async prompt(received: any): Promise<any> {
+          questions = received;
+          return {};
+        }
+
+        [Base.WRITING]() {}
+      }
+      await helpers.run('jhipster-foo:app').withGenerators([[PromptingGenerator, { namespace: 'jhipster-foo:app' }]]);
+
+      const [prefix, validated, free] = questions;
+      expect(prefix.validate('app')).toBe(true);
+      expect(prefix.validate('')).toBe(true);
+      expect(prefix.validate('a;b')).toBe('The value is not valid, it must match /^[a-z]+$/.');
+      expect(validated.validate).toBe(validate);
+      expect(free.validate).toBeUndefined();
+    });
+  });
+
   describe('enableDelayedMutations', () => {
     it('tells a dropped delayed mutation in the debug log', async () => {
       const logged: { messages: string[]; debug: string[] } = { messages: [], debug: [] };

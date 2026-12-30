@@ -19,7 +19,7 @@
 import chalk from 'chalk';
 
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
-import { ALPHANUMERIC_PATTERN, ALPHANUMERIC_UNDERSCORE_PATTERN } from '../../lib/constants/jdl.ts';
+import { ALPHANUMERIC_PATTERN, ALPHANUMERIC_UNDERSCORE_PATTERN, RELATIVE_FOLDER_PATTERN } from '../../lib/constants/jdl.ts';
 import { APPLICATION_TYPE_GATEWAY, APPLICATION_TYPE_MICROSERVICE } from '../../lib/core/application-types.ts';
 import { clientFrameworkTypes, testFrameworkTypes } from '../../lib/jhipster/index.ts';
 
@@ -240,6 +240,7 @@ const command = {
     },
     clientRootDir: {
       description: 'Client root',
+      pattern: RELATIVE_FOLDER_PATTERN,
       cli: {
         type: String,
       },
@@ -247,13 +248,13 @@ const command = {
     },
     restDomainPrefix: {
       description: 'Add prefix before the names of the types of the REST API in the client',
+      pattern: ALPHANUMERIC_UNDERSCORE_PATTERN,
       cli: {
         type: String,
       },
       jdl: {
         type: 'string',
         tokenType: 'NAME',
-        tokenValuePattern: ALPHANUMERIC_PATTERN,
       },
       default: 'Rest',
       scope: 'storage',

@@ -53,7 +53,7 @@ import {
   getCommandDefaultMutations,
   getCommandDerivedPropertyMutations,
 } from '../../lib/command/mutations.ts';
-import { validateConfigs } from '../../lib/command/validate-configs.ts';
+import { matchesPattern, validateConfigs } from '../../lib/command/validate-configs.ts';
 import { packageJson } from '../../lib/index.ts';
 import { requireGeneratorCommand } from '../../lib/resolver/generator-command.ts';
 import { resolveGeneratorNamespace } from '../../lib/resolver/namespace.ts';
@@ -878,6 +878,13 @@ You can ignore this error by passing '--skip-consistency-checks' to jhipster com
       .filter(([_name, def]) => def?.prompt)
       .map(([name, def]) => {
         let promptSpec = typeof def.prompt === 'function' ? def.prompt(this, def) : { ...def.prompt };
+        const { pattern } = def;
+        if (pattern && promptSpec.type === 'input' && !promptSpec.validate) {
+          promptSpec = {
+            ...promptSpec,
+            validate: (input: string) => matchesPattern(pattern, input) || `The value is not valid, it must match ${pattern}.`,
+          };
+        }
         let storage: any;
         switch (def.scope) {
           case 'storage':

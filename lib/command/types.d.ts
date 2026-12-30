@@ -154,11 +154,17 @@ export type CliSpec = Omit<SetOptional<CliOptionSpec, 'name'>, 'storage'> & {
 export type ConfigSpec<ConfigContext> = {
   readonly description?: string;
   readonly choices?: JHipsterChoices;
+  /**
+   * The format of the value, checked when the stored configuration is loaded, in a jdl and, for an input prompt without a `validate`,
+   * when answered.
+   * It has to match the whole value, so use `^` and `$`; every value of a list is checked. An empty value is a value not set.
+   */
+  readonly pattern?: RegExp;
   readonly cli?: CliSpec;
   readonly argument?: JHipsterArgumentConfig;
   readonly internal?: { alias?: string; type: CommandConfigType };
   readonly prompt?: PromptSpec | ((gen: ConfigContext, config: ConfigSpec<ConfigContext>) => PromptSpec);
-  readonly jdl?: Omit<JHipsterOptionDefinition, 'name' | 'knownChoices'>;
+  readonly jdl?: Omit<JHipsterOptionDefinition, 'name' | 'knownChoices' | 'valuePattern'>;
   /**
    * The callback receives the generator as input for 'generator' scope.
    * The callback receives jhipsterConfigWithDefaults as input for 'storage' (default) scope.
