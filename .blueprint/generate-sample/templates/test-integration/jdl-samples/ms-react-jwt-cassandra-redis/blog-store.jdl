@@ -30,6 +30,7 @@ application {
     packageName com.okta.developer.gateway
     serviceDiscoveryType no
     testFrameworks [playwright, cucumber, gatling]
+    // The hosts are the ones of docker compose, which runs this sample
     routes ["blog:blog:8081", "store:store:8082", "notification:notification:8083"]
   }
   entities *

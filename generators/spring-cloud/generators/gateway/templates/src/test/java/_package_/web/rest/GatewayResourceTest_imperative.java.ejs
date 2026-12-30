@@ -53,18 +53,18 @@ class GatewayResourceTest {
             .withAttribute("other", "attribute");
         var gatewayRoutes = otherRoutes.withAttribute(
             "gatewayRouterFunctions",
-            Map.of("orders_route", routeOf("orders"), "gateway_route", routeOf("gateway"))
+            Map.of("customerOrders_route", routeOf("customerOrders"), "gateway_route", routeOf("gateway"))
         );
         var instance = mock(ServiceInstance.class);
         var discoveryClient = mock(DiscoveryClient.class);
-        when(discoveryClient.getInstances("orders")).thenReturn(List.of(instance));
+        when(discoveryClient.getInstances("customerOrders")).thenReturn(List.of(instance));
         var gatewayResource = new GatewayResource(otherRoutes.and(gatewayRoutes), discoveryClient);
         ReflectionTestUtils.setField(gatewayResource, "appName", "gateway");
 
         var routes = gatewayResource.activeRoutes().getBody();
 
-        assertThat(routes).extracting(RouteVM::getServiceId).containsExactly("ordersService");
-        assertThat(routes).extracting(RouteVM::getPath).containsExactly("/services/orders/");
+        assertThat(routes).extracting(RouteVM::getServiceId).containsExactly("customerordersService");
+        assertThat(routes).extracting(RouteVM::getPath).containsExactly("/services/customerOrders/");
         assertThat(routes).flatExtracting(RouteVM::getServiceInstances).containsExactly(instance);
     }
 

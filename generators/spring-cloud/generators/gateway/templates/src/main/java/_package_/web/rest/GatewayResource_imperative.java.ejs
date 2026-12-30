@@ -73,8 +73,9 @@ public class GatewayResource {
         var routeVMs = new ArrayList<RouteVM>();
         routes.keySet().forEach(key -> {
             var routeVM = new RouteVM();
-            var serviceId = key.substring(0, key.indexOf("_")).toLowerCase();
-            routeVM.setServiceId(serviceId + "Service");
+            // The instances are found by the name of the service as declared, whatever its case
+            var serviceId = key.substring(0, key.lastIndexOf("_"));
+            routeVM.setServiceId(serviceId.toLowerCase() + "Service");
 
             var route = routes.get(key);
             // Format "RouterFunction routeId=gateway_route delegate=/services/gateway/** -> ProxyExchangeHandlerFunction"
