@@ -102,10 +102,10 @@ export const <%- entityReactName %> = () => {
 <%_ } _%>
       <div className="table-responsive">
 <%_ if (paginationInfiniteScroll) { _%>
-        <InfiniteScroll dataLength={<%- entityInstance %>List.length}
+        <InfiniteScroll dataLength={list.loads}
                         next={() => globalThis.scrollY > 0 && list.loadMore()}
                         hasMore={list.hasMore}
-                        loader={<div className="loader">Loading ...</div>}>
+                        loader={null}>
 <%_ } _%>
         {
           <%- entityInstance %>List?.length > 0 ? (
@@ -282,6 +282,7 @@ export const <%- entityReactName %> = () => {
         }
 <%_ if (paginationInfiniteScroll) { _%>
         </InfiniteScroll>
+        {isFetching ? <div className="loader">Loading ...</div> : null}
 <%_ } _%>
       </div>
 <%_ if (!databaseTypeCassandra && paginationPagination) { _%>

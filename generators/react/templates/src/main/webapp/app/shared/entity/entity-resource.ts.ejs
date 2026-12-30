@@ -36,6 +36,8 @@ export interface EntityState<T> {
   /** The requests loading the list and the entity: the answer of another one is late, and left out. */
   listRequestId?: string;
   entityRequestId?: string;
+  /** How many loads of the list ended, an error included. */
+  loads: number;
   /** How many times an entity was saved or removed: the list shown loads again. */
   version: number;
 }
@@ -63,8 +65,16 @@ export const createEntityResource = <T extends object>(description: EntityDescri
   const deleteEntity = createAsyncThunk(`${name}/delete_entity`, (id: EntityId) => requests.remove(id), options);
 
   const noEntity = {} as T;
-  const initialState: EntityState<T> = { entities: [], totalItems: 0, hasMore: false, entity: noEntity, version: 0 };
+  const initialState: EntityState<T> = { entities: [], totalItems: 0, hasMore: false, entity: noEntity, loads: 0, version: 0 };
   const change = (state: object, changes: Partial<EntityState<T>>) => ({ ...(state as EntityState<T>), ...changes });
+  /** The state once the entity of the id changed: another one, or its load, is left as it is. */
+  const changeEntity = (state: object, id: unknown, changes: Partial<EntityState<T>>) => {
+    const { entityId, version } = state as EntityState<T>;
+    return change(state, {
+      ...(String(entityId) === String(id) ? { entityRequestId: undefined, ...changes } : {}),
+      version: version + 1,
+    });
+  };
 
   const slice = createSlice({
     name,
@@ -81,13 +91,14 @@ export const createEntityResource = <T extends object>(description: EntityDescri
           const isNextPage = description.pagination === 'infinite-scroll' && Boolean(meta.arg.page);
           return change(state, {
             listRequestId: undefined,
+            loads: state.loads + 1,
             entities: isNextPage ? [...(state.entities as T[]), ...data] : data,
             totalItems,
             hasMore,
           });
         })
         .addCase(getEntities.rejected, (state, { meta }) =>
-          state.listRequestId === meta.requestId ? change(state, { listRequestId: undefined }) : state,
+          state.listRequestId === meta.requestId ? change(state, { listRequestId: undefined, loads: state.loads + 1 }) : state,
         )
         .addCase(getEntity.pending, (state, { meta }) =>
           change(state, { entityRequestId: meta.requestId, entityId: meta.arg, entity: noEntity }),
@@ -98,11 +109,9 @@ export const createEntityResource = <T extends object>(description: EntityDescri
         .addCase(getEntity.rejected, (state, { meta }) =>
           state.entityRequestId === meta.requestId ? change(state, { entityRequestId: undefined }) : state,
         )
-        .addCase(deleteEntity.fulfilled, state =>
-          change(state, { entity: noEntity, entityId: undefined, entityRequestId: undefined, version: state.version + 1 }),
-        )
+        .addCase(deleteEntity.fulfilled, (state, { meta }) => changeEntity(state, meta.arg, { entity: noEntity, entityId: undefined }))
         .addMatcher(isFulfilled(createEntity, updateEntity, partialUpdateEntity), (state, { payload: { data } }) =>
-          change(state, { entity: data, entityId: data[idField] as EntityId, entityRequestId: undefined, version: state.version + 1 }),
+          changeEntity(state, data[idField], { entity: data }),
         )
         // The next user does not see what this one loaded.
         .addMatcher(isAnyOf(clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer.pending' %>), state => ({

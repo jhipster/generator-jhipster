@@ -35,7 +35,7 @@ export const useEntityList = <T extends object>({ description, getEntities, sele
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const { entities, totalItems, hasMore, listRequestId, version } = useAppSelector(selectState);
+  const { entities, totalItems, hasMore, listRequestId, loads, version } = useAppSelector(selectState);
   const isFetching = listRequestId !== undefined;
 
   const address = getPaginationState(location, ITEMS_PER_PAGE, idField);
@@ -78,12 +78,11 @@ export const useEntityList = <T extends object>({ description, getEntities, sele
     page: page + 1,
     itemsPerPage,
     setPage: (newPage: number) => show({ page: newPage }),
-    hasMore,
-    loadMore() {
-      if (!isFetching) {
-        setScrolled({ list, page: page + 1 });
-      }
-    },
+    /** How many loads ended: an infinite scroll asks for more entities only once it changes. */
+    loads,
+    /** There are more entities to load, once the ones being loaded are shown. */
+    hasMore: hasMore && !isFetching,
+    loadMore: () => setScrolled({ list, page: page + 1 }),
     sort: { field, order },
     /** Sorts from the first page: a new column ascending first, the sorted one the other way. */
     changeSort: (newField: string) => show({ sort: `${newField},${newField === field && order === ASC ? DESC : ASC}` }),

@@ -16,7 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { getFieldErrorMessage } from 'app/config/notification-middleware';
 import { useAppDispatch } from 'app/config/store';
@@ -27,7 +27,7 @@ import type { EntityError, EntityId } from './entity.model';
 
 /**
  * The save of an entity, created or updated, with the errors of the fields the server refuses. The notifications tell the entity
- * saved, and the error.
+ * saved, and the error. The answer of a save whose form was left changes nothing of the one shown.
  *
  * @param options.id The id of the entity of the form: the errors of another one are left out.
  */
@@ -42,20 +42,33 @@ export const useEntitySave = <T extends object>(
   if (formId !== id) {
     setFormId(id);
     setFieldErrors([]);
+    setIsSaving(false);
   }
+  const formRef = useRef<object>(undefined);
+  useEffect(() => {
+    formRef.current = {};
+    return () => {
+      formRef.current = undefined;
+    };
+  }, [id]);
 
   const save = async (entity: T): Promise<void> => {
+    const form = formRef.current;
+    let fieldsRefused: EntityError['fieldErrors'] | undefined;
     setFieldErrors([]);
     setIsSaving(true);
     try {
       await dispatch(isNew ? createEntity(entity) : updateEntity(entity)).unwrap();
     } catch (error) {
-      setFieldErrors(toEntityError(error).fieldErrors);
-      return;
-    } finally {
-      setIsSaving(false);
+      ({ fieldErrors: fieldsRefused } = toEntityError(error));
     }
-    onSaved?.();
+    if (formRef.current !== form) return;
+    setIsSaving(false);
+    if (fieldsRefused) {
+      setFieldErrors(fieldsRefused);
+    } else {
+      onSaved?.();
+    }
   };
 
   /** A field the server refused is marked invalid, with the message of its error, until its value changes. */

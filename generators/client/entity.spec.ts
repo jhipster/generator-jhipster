@@ -156,6 +156,7 @@ describe('the default value of a new record', () => {
   it('escapes the text', () => {
     expect(clientDefaultValue('String', String.raw`it's a \ b`)).toBe(String.raw`'it\'s a \\ b'`);
     expect(clientDefaultValue('String', 'a\nb')).toBe(String.raw`'a\nb'`);
+    expect(clientDefaultValue('TextBlob', 'a\r\nb\rc')).toBe(String.raw`'a\r\nb\rc'`);
   });
 });
 

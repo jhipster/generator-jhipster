@@ -95,6 +95,7 @@ const toSingleQuotedText = (text: string): string =>
   `'${text
     .replaceAll('\\', String.raw`\\`)
     .replaceAll("'", String.raw`\'`)
+    .replaceAll('\r', String.raw`\r`)
     .replaceAll('\n', String.raw`\n`)}'`;
 
 /** The functions of the databases giving the current moment. */

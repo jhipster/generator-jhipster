@@ -286,6 +286,7 @@ describe(`generator - ${generator}`, () => {
     for (const [clientFramework, enumName, expected] of [
       ['react', 'Row', 'RowEnum'],
       ['react', 'Tooltip', 'TooltipEnum'],
+      ['react', 'Date', 'DateEnum'],
       ['vue', 'Row', 'Row'],
     ]) {
       it(`should import ${enumName} as ${expected} in the ${clientFramework} client`, async () => {

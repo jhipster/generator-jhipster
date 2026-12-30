@@ -65,12 +65,15 @@ const List = ({ resource }: { resource: ThingResource }) => {
         </thead>
       </table>
       <button onClick={list.reload}>reload</button>
-      <button onClick={list.loadMore}>more</button>
+      <button onClick={list.loadMore} disabled={!list.hasMore}>
+        more
+      </button>
       <button onClick={() => list.setPage(3)}>page 3</button>
       <button onClick={() => removal.prepareRemove(1)}>remove</button>
+      <button onClick={() => removal.prepareRemove(2)}>remove 2</button>
       <button onClick={() => save({ id: 1 })}>save</button>
       <EntityRemoveDialog name="thing" removal={removal}>
-        Sure?
+        Sure? {removal.removeId}
       </EntityRemoveDialog>
     </>
   );
@@ -81,12 +84,13 @@ const Detail = ({ resource }: { resource: ThingResource }) => {
   return <output>{isFetching ? 'loading' : JSON.stringify(entity)}</output>;
 };
 
+const savedForms: unknown[] = [];
 const Form = ({ resource }: { resource: ThingResource }) => {
   const id = useParams<'id'>().id;
-  const { save, serverErrorProps } = useEntitySave(resource, { id });
+  const { isSaving, save, serverErrorProps } = useEntitySave(resource, { id, onSaved: () => savedForms.push(id) });
   return (
     <>
-      <output>{serverErrorProps('name').error?.message}</output>
+      <output>{isSaving ? 'saving' : serverErrorProps('name').error?.message}</output>
       <button onClick={() => save({ id: 1 })}>save</button>
       <Link to="/forms/2">next</Link>
     </>
@@ -241,7 +245,7 @@ describe('The hooks of the entities', () => {
       fireEvent.click(document.querySelector('[data-cy="entityConfirmDeleteButton"]')!);
       await waitFor(() => expect(urls()).toHaveLength(3));
       expect(axios.delete).toHaveBeenCalledWith('api/things/1');
-      await waitFor(() => expect(screen.queryByText('Sure?')).toBeNull());
+      await waitFor(() => expect(screen.queryByText('Sure? 1')).toBeNull());
       expect(urls()).toHaveLength(3);
     });
 
@@ -256,7 +260,7 @@ describe('The hooks of the entities', () => {
       expect(confirm.disabled).toBe(true);
 
       await waitFor(() => expect(confirm.disabled).toBe(false));
-      expect(screen.getByText('Sure?')).not.toBeNull();
+      expect(screen.getByText('Sure? 1')).not.toBeNull();
       expect(urls()).toHaveLength(1);
     });
   });
@@ -268,7 +272,7 @@ describe('The hooks of the entities', () => {
       click('more');
       await waitFor(() => expect(shown()).toBe('0,1'));
       click('more');
-      // The page being loaded is the next one, until it is shown.
+      // Nothing more is asked for until the page being loaded is shown.
       click('more');
       await waitFor(() => expect(shown()).toBe('0,1,2'));
     };
@@ -316,7 +320,7 @@ describe('The hooks of the entities', () => {
   describe('an entity', () => {
     it('should be empty while it loads, whichever the store had', async () => {
       vi.mocked(axios.get).mockResolvedValue({ data: { id: 2 } });
-      renderPage(createResource(), '/things/2', { entity: { id: 1 }, entityId: 1, entities: [], version: 0 });
+      renderPage(createResource(), '/things/2', { entity: { id: 1 }, entityId: 1, entities: [], loads: 0, version: 0 });
 
       expect(shown()).toBe('loading');
       await waitFor(() => expect(shown()).toBe('{"id":2}'));
@@ -357,6 +361,7 @@ describe('The hooks of the entities', () => {
       const { dispatch, getState } = configureStore({ reducer: { thing: resource.reducer } });
       vi.spyOn(axios, 'patch').mockResolvedValue({ data: { id: 1, name: 'patched' } });
 
+      await dispatch(resource.getEntity(1));
       await dispatch(resource.partialUpdateEntity({ id: 1, name: 'patched' }));
 
       expect(axios.patch).toHaveBeenCalledWith('api/things/1', { id: 1, name: 'patched' });
@@ -436,6 +441,85 @@ describe('The hooks of the entities', () => {
 
     await expect(Promise.all(vi.mocked(axios.get).mock.results.map(({ value }) => value))).resolves.toHaveLength(1);
     expect(shown()).toBeUndefined();
+  });
+
+  describe('the answer of a form or of a dialog left', () => {
+    const answerLate = (method: 'put' | 'delete') => {
+      let settle!: { resolve: (value: unknown) => void; reject: (error: Error) => void };
+      vi.spyOn(axios, method as 'put').mockReturnValue(
+        new Promise<any>((resolve, reject) => {
+          settle = { resolve, reject };
+        }),
+      );
+      return settle;
+    };
+    const flush = () =>
+      new Promise(resolve => {
+        setTimeout(resolve);
+      });
+
+    beforeEach(() => {
+      savedForms.length = 0;
+    });
+
+    it.each([
+      ['an entity saved', (settle: ReturnType<typeof answerLate>) => settle.resolve({ data: { id: 1 } })],
+      ['an error', (settle: ReturnType<typeof answerLate>) => settle.reject(refusedWith(400))],
+    ])('should change nothing of the form of another entity: %s', async (_answer, answerWith) => {
+      const settle = answerLate('put');
+      renderPage(createResource(), '/forms/1');
+      click('save');
+      await waitFor(() => expect(shown()).toBe('saving'));
+      click('next');
+      await waitFor(() => expect(shown()).toBe(''));
+
+      answerWith(settle);
+      await flush();
+
+      expect(shown()).toBe('');
+      expect(savedForms).toEqual([]);
+    });
+
+    it('should tell the form shown that its entity is saved', async () => {
+      vi.spyOn(axios, 'put').mockResolvedValue({ data: { id: 1 } });
+      renderPage(createResource(), '/forms/1');
+      click('save');
+
+      await waitFor(() => expect(savedForms).toEqual(['1']));
+      expect(shown()).toBe('');
+    });
+
+    it('should not close the dialog of another entity', async () => {
+      const settle = answerLate('delete');
+      renderPage(createResource());
+      await waitFor(() => expect(shown()).toBe('0'));
+      click('remove');
+      fireEvent.click(document.querySelector('[data-cy="entityConfirmDeleteButton"]')!);
+      click('remove 2');
+
+      settle.resolve({ data: '' });
+      await waitFor(() => expect(urls()).toHaveLength(2));
+
+      expect(screen.getByText('Sure? 2')).not.toBeNull();
+      expect(document.querySelector<HTMLButtonElement>('[data-cy="entityConfirmDeleteButton"]')!.disabled).toBe(false);
+    });
+
+    it.each([
+      ['updated', 'put' as const, { data: { id: 1 } }],
+      ['removed', 'delete' as const, { data: '' }],
+    ])('should not stop the load of another entity once one is %s', async (_change, method, saved) => {
+      const resource = createResource();
+      const { dispatch, getState } = configureStore({ reducer: { thing: resource.reducer } });
+      vi.spyOn(axios, method as 'put').mockResolvedValue(saved);
+      vi.mocked(axios.get).mockResolvedValue({ data: { id: 2 } });
+
+      const load = dispatch(resource.getEntity(2));
+      await (method === 'put' ? dispatch(resource.updateEntity({ id: 1 })) : dispatch(resource.deleteEntity(1)));
+      await load;
+
+      expect(getState().thing).toMatchObject({ entityId: 2, entity: { id: 2 }, version: 1 });
+      expect(getState().thing.entityRequestId).toBeUndefined();
+    });
   });
 
   it('should give the options of a relationship', async () => {

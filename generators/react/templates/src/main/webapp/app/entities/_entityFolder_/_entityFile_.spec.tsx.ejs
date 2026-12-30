@@ -296,7 +296,7 @@ _%>
 <%_ if (optionalBooleanFields.length > 0) { _%>
 
     it('should show a boolean not informed blank', async () => {
-      entities = [{ ...sample, <%- nullBooleans %> }];
+      entities = [{ ...sampleWithoutData, <%- nullBooleans %> }];
       const { container } = renderPage();
 
       await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(1));
@@ -499,6 +499,27 @@ _%>
       expect(listUrls()).toEqual([expect.stringContaining('page=0')]);
     });
 
+    it('should load more entities once a sort replaced a page being loaded', async () => {
+      const { container } = renderPage();
+      const intersect = observeIntersection();
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
+      vi.spyOn(globalThis, 'scrollY', 'get').mockReturnValue(10);
+      vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
+        url.includes('page=1') ? new Promise(() => undefined) : getEntities(url, config),
+      );
+      intersect();
+      await waitFor(() => expect(listUrls().at(-1)).toContain('page=1'));
+
+      fireEvent.click(container.querySelector('th.hand')!);
+      await waitFor(() => expect(listUrls().at(-1)).toContain('page=0'));
+      await waitFor(() => expect(container.querySelector('.loader')).toBeNull());
+      vi.mocked(axios.get).mockClear();
+      intersect();
+
+      await waitFor(() => expect(listUrls()).toEqual([expect.stringContaining('page=1')]));
+    });
+
   <%_ if (searchEngineAny) { _%>
     it('should load the first page once when the search is cleared after scrolling', async () => {
       const { container } = renderPage();
@@ -690,7 +711,7 @@ _%>
 
 <%_ if (optionalBooleanFields.length > 0) { _%>
     it('should show a boolean not informed blank', async () => {
-      vi.mocked(axios.get).mockResolvedValue({ data: { ...sample, <%- nullBooleans %> } });
+      vi.mocked(axios.get).mockResolvedValue({ data: { ...sampleWithoutData, <%- nullBooleans %> } });
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}`);
 
       await waitFor(() => expect(container.querySelector('dd')).not.toBeNull());

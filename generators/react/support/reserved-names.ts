@@ -22,6 +22,7 @@ export const reactReservedEnumNames = [
   'Boolean',
   'Button',
   'Col',
+  'Date',
   'FontAwesomeIcon',
   'Link',
   'Number',

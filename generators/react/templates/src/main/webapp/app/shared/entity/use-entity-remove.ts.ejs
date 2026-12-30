@@ -16,7 +16,7 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAppDispatch } from 'app/config/store';
 
@@ -25,7 +25,7 @@ import type { EntityId } from './entity.model';
 
 /**
  * The removal of an entity behind the confirmation of an EntityRemoveDialog, which stays open after an error. The list shown loads
- * again by itself.
+ * again by itself. The answer of a removal whose dialog was closed changes nothing of the one shown.
  */
 export const useEntityRemove = <T extends object>(
   { deleteEntity }: EntityResource<T>,
@@ -34,23 +34,42 @@ export const useEntityRemove = <T extends object>(
   const dispatch = useAppDispatch();
   const [removeId, setRemoveId] = useState<EntityId | undefined>();
   const [isRemoving, setIsRemoving] = useState(false);
-  const closeDialog = () => setRemoveId(undefined);
+  // The removal the dialog waits for, none once it is closed or left.
+  const removalRef = useRef<object>(undefined);
+  useEffect(
+    () => () => {
+      removalRef.current = undefined;
+    },
+    [],
+  );
+
+  const show = (id: EntityId | undefined) => {
+    removalRef.current = undefined;
+    setIsRemoving(false);
+    setRemoveId(id);
+  };
+  const closeDialog = () => show(undefined);
 
   const confirmRemove = async (): Promise<void> => {
+    const removal = {};
+    removalRef.current = removal;
     setIsRemoving(true);
-    try {
-      await dispatch(deleteEntity(removeId!)).unwrap();
-    } catch {
-      // The notifications tell the error.
-      return;
-    } finally {
-      setIsRemoving(false);
+    // The notifications tell the error.
+    const isRemoved = await dispatch(deleteEntity(removeId!))
+      .unwrap()
+      .then(
+        () => true,
+        () => false,
+      );
+    if (removalRef.current !== removal) return;
+    setIsRemoving(false);
+    if (isRemoved) {
+      closeDialog();
+      onRemoved?.();
     }
-    closeDialog();
-    onRemoved?.();
   };
 
-  return { removeId, isRemoving, prepareRemove: setRemoveId, closeDialog, confirmRemove };
+  return { removeId, isRemoving, prepareRemove: (id: EntityId) => show(id), closeDialog, confirmRemove };
 };
 
 export type EntityRemoval = ReturnType<typeof useEntityRemove>;
