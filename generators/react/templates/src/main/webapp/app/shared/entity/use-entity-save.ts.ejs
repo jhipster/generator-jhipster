@@ -23,19 +23,26 @@ import { useAppDispatch } from 'app/config/store';
 
 import { toEntityError } from './entity-requests';
 import type { EntityResource } from './entity-resource';
-import type { EntityError } from './entity.model';
+import type { EntityError, EntityId } from './entity.model';
 
 /**
  * The save of an entity, created or updated, with the errors of the fields the server refuses. The notifications tell the entity
  * saved, and the error.
+ *
+ * @param options.id The id of the entity of the form: the errors of another one are left out.
  */
 export const useEntitySave = <T extends object>(
   { createEntity, updateEntity }: EntityResource<T>,
-  { isNew = false, onSaved }: { isNew?: boolean; onSaved?: () => void } = {},
+  { id, isNew = false, onSaved }: { id?: EntityId; isNew?: boolean; onSaved?: () => void } = {},
 ) => {
   const dispatch = useAppDispatch();
   const [isSaving, setIsSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<EntityError['fieldErrors']>([]);
+  const [formId, setFormId] = useState(id);
+  if (formId !== id) {
+    setFormId(id);
+    setFieldErrors([]);
+  }
 
   const save = async (entity: T): Promise<void> => {
     setFieldErrors([]);

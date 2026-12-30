@@ -75,6 +75,7 @@ export const <%- entityReactName %>Update = () => {
 <%_ } _%>
   const { entity: <%- entityInstance %>Entity, isFetching } = useEntity(<%- entityInstance %>Resource, id);
   const { isSaving, save<%- formServerErrors ? ', serverErrorProps' : '' %> } = useEntitySave(<%- entityInstance %>Resource, {
+    id,
     isNew,
     onSaved: () => navigate('/<%- entityPage %>'<%- paginationPagination ? ' + location.search' : '' %>),
   });

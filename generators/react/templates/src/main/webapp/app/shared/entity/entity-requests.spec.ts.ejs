@@ -36,7 +36,7 @@ describe('The requests of an entity', () => {
   });
 
   describe('list', () => {
-    const requests = createEntityRequests<Thing>({ ...description, pagination: 'pagination' });
+    const requests = createEntityRequests<Thing>({ ...description, pagination: 'infinite-scroll' });
 
     it('should ask for a page by its number, its size and its sort', async () => {
       answerWith([{ id: 1 }], { 'x-total-count': '40', link: '<api/things?page=2&size=5>; rel="next"' });
@@ -53,6 +53,12 @@ describe('The requests of an entity', () => {
 
       answerWith([]);
       expect(await requests.list({ page: 1 })).toMatchObject({ hasMore: false });
+    });
+
+    it('should not read the links of a list in pages', async () => {
+      answerWith([], { link: 'not a link' });
+
+      expect(await createEntityRequests<Thing>({ ...description, pagination: 'pagination' }).list({ page: 1 })).toMatchObject({ hasMore: false });
     });
 
     it('should ask for what is searched, whatever its text', async () => {

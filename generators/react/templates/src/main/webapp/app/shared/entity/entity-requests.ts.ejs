@@ -69,7 +69,7 @@ export const createEntityRequests = <T extends object>({
       return {
         data,
         totalItems: Number(headers['x-total-count']),
-        hasMore: Boolean(headers.link && parseLinkHeader(headers.link).next),
+        hasMore: pagination === 'infinite-scroll' && Boolean(headers.link && parseLinkHeader(headers.link).next),
       };
     },
     get: id => axios.get<T>(entityUrl(apiUrl, id)),

@@ -16,9 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { type SerializedError, createAsyncThunk, createSlice, isFulfilled } from '@reduxjs/toolkit';
+import { type SerializedError, createAsyncThunk, createSlice, isAnyOf, isFulfilled } from '@reduxjs/toolkit';
 
 import type { IRootState } from 'app/config/store';
+import { clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer' %> } from 'app/shared/reducers/authentication';
 
 import { createEntityRequests } from './entity-requests';
 import type { EntityDescription, EntityId, ListQuery } from './entity.model';
@@ -100,7 +101,12 @@ export const createEntityResource = <T extends object>(description: EntityDescri
         )
         .addMatcher(isFulfilled(createEntity, updateEntity, partialUpdateEntity), (state, { payload: { data } }) =>
           change(state, { entity: data, entityId: data[idField] as EntityId, entityRequestId: undefined, version: state.version + 1 }),
-        );
+        )
+        // The next user does not see what this one loaded.
+        .addMatcher(isAnyOf(clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer.pending' %>), state => ({
+          ...initialState,
+          version: state.version,
+        }));
     },
   });
 

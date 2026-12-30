@@ -17,12 +17,15 @@
  limitations under the License.
 -%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router';
 
 import { configureStore } from '@reduxjs/toolkit';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { Provider } from 'react-redux';
+
+import { CONSTRAINT_VIOLATION_TYPE } from 'app/shared/jhipster/error.constants';
+import { clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer' %> } from 'app/shared/reducers/authentication';
 
 import { type EntityResource, createEntityResource } from './entity-resource';
 import type { EntityDescription } from './entity.model';
@@ -78,6 +81,18 @@ const Detail = ({ resource }: { resource: ThingResource }) => {
   return <output>{isFetching ? 'loading' : JSON.stringify(entity)}</output>;
 };
 
+const Form = ({ resource }: { resource: ThingResource }) => {
+  const id = useParams<'id'>().id;
+  const { save, serverErrorProps } = useEntitySave(resource, { id });
+  return (
+    <>
+      <output>{serverErrorProps('name').error?.message}</output>
+      <button onClick={() => save({ id: 1 })}>save</button>
+      <Link to="/forms/2">next</Link>
+    </>
+  );
+};
+
 const Options = ({ resource }: { resource: ThingResource }) => {
   const { options, isFetching } = useEntityOptions(resource);
   return <output>{isFetching ? 'loading' : options.length}</output>;
@@ -102,6 +117,7 @@ const renderPage = (resource: ThingResource, path = '/things', state?: object) =
           <Route path="/things" element={<List resource={resource} />} />
           <Route path="/things/new" element={<Detail resource={resource} />} />
           <Route path="/things/:id" element={<Detail resource={resource} />} />
+          <Route path="/forms/:id" element={<Form resource={resource} />} />
           <Route path="/options" element={<Options resource={resource} />} />
         </Routes>
       </MemoryRouter>
@@ -369,6 +385,35 @@ describe('The hooks of the entities', () => {
       dispatch(resource.reset());
       expect(getState().thing.entity).toEqual({});
     });
+  });
+
+  it.each([
+    ['logs out', <%- authenticationTypeJwt ? 'logoutSession.type' : 'logoutServer.pending.type' %>],
+    ['has no session anymore', clearAuth.type],
+  ])('should forget what was loaded when the user %s', async (_reason, type) => {
+    const { dispatch, getState } = renderPage(createResource(), '/things/2');
+    await waitFor(() => expect(getState().thing.entity).not.toEqual({}));
+    cleanup();
+
+    dispatch({ type });
+
+    expect(getState().thing).toMatchObject({ entities: [], entity: {}, totalItems: 0 });
+    expect(getState().thing.entityId).toBeUndefined();
+  });
+
+  it('should forget the fields refused of a form once it is the one of another entity', async () => {
+    const fieldErrors = [{ objectName: 'thing', field: 'name', message: 'is refused' }];
+    vi.spyOn(axios, 'put').mockRejectedValue(
+      Object.assign(new Error('refused'), { response: { status: 400, data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors } } }),
+    );
+    renderPage(createResource(), '/forms/1');
+    click('save');
+    await waitFor(() => expect(shown()).toContain('is refused'));
+
+    click('next');
+
+    await waitFor(() => expect(address()).toBe('/forms/2'));
+    expect(shown()).toBe('');
   });
 
   it('should give the options of a relationship', async () => {
