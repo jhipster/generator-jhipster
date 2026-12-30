@@ -21,7 +21,10 @@
     const formFieldsNoId = entityClientFormFields.filter(field => !field.id);
     const clientConstantImports = [...new Set(entityClientFormFields.map(field => field.reactFieldClientConstant?.reactConstantImport).filter(Boolean))];
     const relationshipsWithOptions = persistableRelationships.filter(rel => !rel.otherEntity.embedded && !rel.relationshipSerializePrimaryKeyOnly);
+    const freeOptionsRelationships = relationshipsWithOptions.filter(rel => rel.clientFreeOptionsFilter);
     const otherEntitiesWithOptions = otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded);
+    // The entities whose list is the options of a relationship: the ones of a one-to-one are the entities still free.
+    const listedOtherEntities = otherEntitiesWithOptions.filter(otherEntity => persistableRelationships.some(rel => rel.otherEntity.name === otherEntity.name && !freeOptionsRelationships.includes(rel)));
     // Nobody can correct a form of readonly fields: the notification of the error of the server is enough.
     const formServerErrors = entityClientFormFields.some(field => !field.clientFormReadOnly) || persistableRelationships.some(rel => !rel.otherEntity.embedded);
 _%>
@@ -43,6 +46,9 @@ import { Translate, translate } from 'app/shared/language/translate';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+<%_ if (fields.some(field => !field.id && field.fieldTypeLocalDate && field.clientDefaultValueNow)) { _%>
+import dayjs from 'dayjs';
+<%_ } _%>
 
 <%_ for (const clientConstantImport of clientConstantImports) { _%>
 <%- clientConstantImport %>
@@ -60,7 +66,8 @@ import { <%- otherEntity.entityInstance %>Resource } from 'app/entities/<%- othe
 <%_ } _%>
 <%_ const enumImports = entityClientEnumImports; _%>
 <%_ for (const [importedType, importedPath] of enumImports) { _%>
-import { <%- importedType %> } from '<%- importedPath %>';
+  <%_ const enumClientName = enumTypeFields.find(({ fieldType }) => fieldType === importedType)?.enumClientName ?? importedType; _%>
+import { <%- importedType %><%- enumClientName === importedType ? '' : ` as ${enumClientName}` %> } from '<%- importedPath %>';
 <%_ } _%>
 import { <%- entityInstance %>Resource } from './<%- entityFileName %>.reducer';
 
@@ -70,20 +77,24 @@ export const <%- entityReactName %>Update = () => {
   const { id } = useParams<'id'>();
   const isNew = id === undefined;
 
-<%_ for (const otherEntity of otherEntitiesWithOptions) { _%>
+<%_ for (const otherEntity of listedOtherEntities) { _%>
   const { options: <%- otherEntity.entityInstancePlural %> } = useEntityOptions(<%- otherEntity.builtInUser ? 'users' : otherEntity.entityInstance %>Resource);
+<%_ } _%>
+<%_ for (const { propertyName, otherEntity, clientFreeOptionsFilter } of freeOptionsRelationships) { _%>
+  // The entities another record already has are left out: the server refuses them.
+  const { options: <%- propertyName %>FreeOptions } = useEntityOptions(<%- otherEntity.entityInstance %>Resource, { name: '<%- clientFreeOptionsFilter.name %>', value: '<%- clientFreeOptionsFilter.value %>' });
 <%_ } _%>
   const { entity: <%- entityInstance %>Entity, isFetching } = useEntity(<%- entityInstance %>Resource, id);
   const { isSaving, save<%- formServerErrors ? ', serverErrorProps' : '' %> } = useEntitySave(<%- entityInstance %>Resource, {
     id,
     isNew,
-    onSaved: () => navigate('/<%- entityPage %>'<%- paginationPagination ? ' + location.search' : '' %>),
+    onSaved: () => navigate('/<%- entityPage %>'<%- paginationPagination || clientListSearchField ? ' + location.search' : '' %>),
   });
 <%_ for (const rel of relationshipsWithOptions) { _%>
-  const <%- rel.propertyName %>SelectOptions = addMissingOptions(<%- rel.otherEntity.entityInstancePlural %>, isNew ? undefined : <%- entityInstance %>Entity?.<%- rel.propertyName %>, '<%- rel.otherEntity.primaryKey.name %>');
+  const <%- rel.propertyName %>SelectOptions = addMissingOptions(<%- rel.clientFreeOptionsFilter ? `${rel.propertyName}FreeOptions` : rel.otherEntity.entityInstancePlural %>, isNew ? undefined : <%- entityInstance %>Entity?.<%- rel.propertyName %>, '<%- rel.otherEntity.primaryKey.name %>');
 <%_ } _%>
 <%_ for (const enumField of enumTypeFields) { _%>
-  const <%- enumField.enumInstance %>Values = Object.keys(<%- enumField.fieldType %>);
+  const <%- enumField.enumInstance %>Values = Object.keys(<%- enumField.enumClientName ?? enumField.fieldType %>);
 <%_ } _%>
 <%_ for (const field of entityClientFormFields.filter(field => field.clientConstantsAsValues)) { _%>
   const <%- field.fieldName %>Values = <%- field.reactFieldClientConstant.reactConstantValues %>;
@@ -129,18 +140,18 @@ _%>
   };
 
   // The values change with the record only: the form is filled again only then.
-  const defaultValues = useMemo(
+  const formDefaultValues = useMemo(
     () =>
     isNew
       ? {
-<%_ for (field of formFieldsNoId) { _%>
-  <%_ const { fieldName } = field; _%>
-  <%_ if (field.clientFormOptionalBoolean) { _%>
+<%_ for (const field of fields.filter(field => !field.id)) { _%>
+  <%_ const { fieldName, clientDefaultValue } = field; _%>
+  <%_ if (field.clientFormOptionalBoolean && formFieldsNoId.includes(field)) { _%>
           <%- fieldName %>: <%- field.clientFormOptionalBooleanDefault %>,
-  <%_ } else if (field.fieldTypeBoolean && (field.fieldTsDefaultValue === 'true' || field.defaultValue === true)) { _%>
-          <%- fieldName %>: true,
-  <%_ } else if (field.clientConstantsAsValues && field.defaultValue) { _%>
-          <%- fieldName %>: '<%- field.defaultValue %>',
+  <%_ } else if (field.fieldTypeTimed && clientDefaultValue !== undefined && formFieldsNoId.includes(field)) { _%>
+          <%- fieldName %>: convertDateTimeFromServer(<%- clientDefaultValue %>),
+  <%_ } else if (clientDefaultValue !== undefined) { _%>
+          <%- fieldName %>: <%- clientDefaultValue %>,
   <%_ } _%>
 <%_ } _%>
         }
@@ -180,7 +191,7 @@ _%>
     <Row className="justify-content-center">
       <Col md="8">
         { isFetching ? <p>Loading...</p> :
-        <ValidatedForm mode="all" defaultValues={defaultValues} onSubmit={saveEntity}>
+        <ValidatedForm mode="all" defaultValues={formDefaultValues} onSubmit={saveEntity}>
 <%_ if (!builtInUserManagement && !userProvidedPrimaryKey) { _%>
           { !isNew &&
             <ValidatedField
@@ -260,12 +271,12 @@ _%>
     <%_ const enumPrefix = `${frontendAppName}.${fieldType}`; _%>
             {/* No value is chosen until someone chooses one. */}
             <option value="" key="0" />
-          {<%- field.enumInstance %>Values.map(<%- field.enumInstance %> => (
-              <option value={<%- field.enumInstance %>} key={<%- field.enumInstance %>}>
+          {<%- field.enumInstance %>Values.map(enumValue => (
+              <option value={enumValue} key={enumValue}>
     <%_ if (enableTranslation) { _%>
-                {translate("<%- enumPrefix %>."+<%- field.enumInstance %>)}
+                {translate("<%- enumPrefix %>."+enumValue)}
     <%_ } else { _%>
-                {<%- field.enumInstance %>}
+                {enumValue}
     <%_ } _%>
               </option>))}
           </ValidatedField>

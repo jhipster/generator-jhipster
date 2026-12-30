@@ -17,11 +17,17 @@
  * limitations under the License.
  */
 
+import { CommonDBTypes } from '../../lib/jhipster/field-types.ts';
 import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from '../../lib/utils/object.ts';
 import { normalizePathEnd } from '../../lib/utils/path.ts';
 import { kebabCase, pluralize, upperFirst } from '../../lib/utils/string-utils.ts';
 import { upperFirstCamelCase } from '../../lib/utils/string.ts';
-import type { Relationship as BaseApplicationRelationship } from '../base-application/types.d.ts';
+import type {
+  Entity as BaseApplicationEntity,
+  Relationship as BaseApplicationRelationship,
+  RelationshipWithEntity,
+} from '../base-application/types.d.ts';
+import { getJsonType } from '../common/internal/json-type.ts';
 import type { Entity as CommonEntity, Field as CommonField, Relationship as CommonRelationship } from '../common/types.ts';
 import type { Entity as LanguagesEntity, Field as LanguagesField, Relationship as LanguagesRelationship } from '../languages/types.d.ts';
 
@@ -47,6 +53,15 @@ type ClientAddedFieldProperties = {
    * given as a boolean or as its text, else 'null', not informed.
    */
   clientFormOptionalBooleanDefault?: 'null' | 'false' | 'true';
+  /**
+   * The TypeScript value of the default value of the field, as the JSON of the REST API has it: a new record starts with it.
+   * The dates, the times, the durations and the enums are texts.
+   */
+  clientDefaultValue?: string;
+  /** Whether clientDefaultValue is the moment the record is created, by a default value the database computes like `now()`. */
+  clientDefaultValueNow?: boolean;
+  /** The name the update form imports the enum of the field with: its own, with a suffix when it collides with another import. */
+  enumClientName?: string;
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
   /**
@@ -74,6 +89,24 @@ const htmlInputTypeForTsType: Record<string, string> = {
   number: 'number',
   boolean: 'checkbox',
   'dayjs.Dayjs': 'datetime-local',
+};
+
+const toSingleQuotedText = (text: string): string =>
+  `'${text
+    .replaceAll('\\', String.raw`\\`)
+    .replaceAll("'", String.raw`\'`)
+    .replaceAll('\n', String.raw`\n`)}'`;
+
+/** The functions of the databases giving the current moment. */
+const currentMomentFunction =
+  /^(?:now|current_timestamp|current_date|current_time|localtimestamp|localtime|sysdate|systimestamp|getdate|sysdatetime)(?:\(\d*\))?$/i;
+
+/** The current moment as the JSON of the REST API has it, by field type. */
+const currentMoments: Record<string, string> = {
+  [CommonDBTypes.INSTANT]: 'new Date().toISOString()',
+  [CommonDBTypes.ZONED_DATE_TIME]: 'new Date().toISOString()',
+  [CommonDBTypes.LOCAL_DATE]: "dayjs().format('YYYY-MM-DD')",
+  [CommonDBTypes.LOCAL_TIME]: 'new Date().toTimeString().slice(0, 8)',
 };
 
 export const mutateField = {
@@ -105,6 +138,24 @@ export const mutateField = {
     const value = String(defaultValue);
     return value === 'true' || value === 'false' ? value : 'null';
   },
+  clientDefaultValueNow: field => {
+    const { defaultValueComputed, collection } = field as typeof field & { defaultValueComputed?: unknown };
+    return !collection && field.fieldType in currentMoments && currentMomentFunction.test(String(defaultValueComputed));
+  },
+  clientDefaultValue: field => {
+    if (field.clientDefaultValueNow) {
+      return currentMoments[field.fieldType];
+    }
+    const { collection, defaultValue, fieldTsDefaultValue } = field as typeof field & {
+      defaultValue?: unknown;
+      fieldTsDefaultValue?: unknown;
+    };
+    const value = fieldTsDefaultValue ?? defaultValue;
+    if (value === undefined || value === null || collection) {
+      return undefined;
+    }
+    return ['text', 'uuid'].includes(getJsonType(field.fieldType)) ? toSingleQuotedText(String(value)) : String(value);
+  },
   clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
     Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
   clientFormValidate: ({ fieldValidate, clientFormRequired }) => fieldValidate || clientFormRequired,
@@ -125,7 +176,30 @@ export const mutatePreparedField = {
 
 export type Field = CommonField & LanguagesField & ClientAddedFieldProperties & ClientAddedPreparedFieldProperties;
 
-export interface Relationship extends CommonRelationship, LanguagesRelationship {
+type ClientAddedPreparedRelationshipProperties = {
+  /**
+   * The parameter of the REST API listing the entities still free for a bidirectional one-to-one relationship, the ones
+   * its form chooses from: another one already has its record, which a unique constraint refuses to share.
+   */
+  clientFreeOptionsFilter?: { name: string; value: string };
+};
+
+export const mutatePreparedRelationship = {
+  __override__: false,
+  clientFreeOptionsFilter: relationship => {
+    const { relationshipOneToOne, persistableRelationship, otherRelationship, otherEntityRelationshipName, otherEntity } =
+      relationship as RelationshipWithEntity<Relationship, BaseApplicationEntity>;
+    // The list of the users has no filter.
+    if (!relationshipOneToOne || !persistableRelationship || !otherRelationship || otherEntity.embedded || otherEntity.builtInUser) {
+      return undefined;
+    }
+    return otherEntity.jpaMetamodelFiltering ?
+        { name: `${otherEntityRelationshipName}Id.specified`, value: 'false' }
+      : { name: 'filter', value: `${otherEntityRelationshipName!.toLowerCase()}-is-null` };
+  },
+} as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Relationship>, ClientAddedPreparedRelationshipProperties>;
+
+export interface Relationship extends CommonRelationship, LanguagesRelationship, ClientAddedPreparedRelationshipProperties {
   propertyTsType?: string;
   /** The TypeScript type of the JSON value of the relationship in the REST API, written by client:rest-domain. */
   restDomainType?: string;
@@ -161,6 +235,11 @@ type ClientAddedEntityProperties = {
   entityClientFormFields?: Field[];
   /** The fields of the list, without the primary key, the hidden fields, the ones hidden from the list and the ones the clients skip. */
   entityClientListFields?: Field[];
+  /**
+   * The field the list is searched by, with the filter of the REST API: the first text one the list shows. Only the list of an
+   * entity with filter has it, the one of a search engine has a search of its own.
+   */
+  clientListSearchField?: Field;
   tsSampleWithPartialData?: string;
   tsSampleWithRequiredData?: string;
   tsSampleWithFullData?: string;

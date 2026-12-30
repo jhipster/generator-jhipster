@@ -41,7 +41,7 @@ export const ListSearch = ({ list: { search, submitSearch }, placeholder }: List
         {/* The text is the one of the search shown, again when another one is. */}
         <Form key={search} onSubmit={handleSubmit}>
           <InputGroup>
-            <FormControl type="text" name="search" defaultValue={search} placeholder={placeholder} />
+            <FormControl type="text" name="search" data-cy="entitySearchInput" defaultValue={search} placeholder={placeholder} />
             <Button type="submit" className="input-group-addon">
               <FontAwesomeIcon icon="magnifying-glass" />
             </Button>

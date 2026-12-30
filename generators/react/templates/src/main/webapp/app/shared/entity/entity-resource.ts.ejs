@@ -50,6 +50,8 @@ export const createEntityResource = <T extends object>(description: EntityDescri
   const options = { serializeError: (error: unknown) => error as SerializedError };
 
   const getEntities = createAsyncThunk(`${name}/fetch_entity_list`, (query: ListQuery) => requests.list(query), options);
+  // The entities are given to the form that asks for them: the list in the store stays as it is.
+  const getEntityOptions = createAsyncThunk(`${name}/fetch_entity_options`, (query: ListQuery) => requests.list(query), options);
   const getEntity = createAsyncThunk(`${name}/fetch_entity`, (id: EntityId) => requests.get(id), options);
   const createEntity = createAsyncThunk(`${name}/create_entity`, (entity: object) => requests.create(entity as T), options);
   const updateEntity = createAsyncThunk(`${name}/update_entity`, (entity: object) => requests.update(entity as T), options);
@@ -113,6 +115,7 @@ export const createEntityResource = <T extends object>(description: EntityDescri
   return {
     description,
     getEntities,
+    getEntityOptions,
     getEntity,
     createEntity,
     updateEntity,

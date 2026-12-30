@@ -31,14 +31,19 @@ export type EntityDescription<T extends object> = {
   idField: keyof T & string;
   /** How its list is loaded: in pages, a page more each time its end is reached, or whole. */
   pagination: 'pagination' | 'infinite-scroll' | 'no';
+  /** The text field its list is searched by, the search engine of the entity without it. */
+  searchField?: string;
   /** The values of a new entity. */
   defaultValue?: Readonly<T>;
 };
 
 export type EntitySort = { field: string; order: SortOrder };
 
+/** A criterion of the REST API, by the name of its parameter. */
+export type EntityFilter = { name: string; value: string };
+
 /** What a list is loaded by. The page starts at 0. */
-export type ListQuery = { page?: number; size?: number; sort?: EntitySort; search?: string };
+export type ListQuery = { page?: number; size?: number; sort?: EntitySort; search?: string; filter?: EntityFilter };
 
 /** The entities of a page, how many there are and whether there are more after them. */
 export type EntityPage<T> = { data: T[]; totalItems?: number; hasMore?: boolean };

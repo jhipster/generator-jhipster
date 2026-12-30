@@ -25,11 +25,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 <%_ if (anyFieldIsDateDerived) { _%>
 import { APP_DATE_FORMAT, APP_LOCAL_DATE_FORMAT } from 'app/config/constants';
 <%_ } _%>
-<%_ if (builtInUserManagement) { _%>
+<%_ if (builtInUserManagement || (!readOnly && entityReactAuthorities)) { _%>
 import { useAppSelector } from 'app/config/store';
 <%_ } _%>
 <%_ if (anyFieldIsDuration) { _%>
 import { DurationFormat } from 'app/shared/DurationFormat';
+<%_ } _%>
+<%_ if (!readOnly && entityReactAuthorities) { _%>
+import { hasAnyAuthority } from 'app/shared/auth/private-route';
 <%_ } _%>
 import { <%- readOnly ? '' : 'EntityRemoveDialog, ' %>useEntity<%- readOnly ? '' : ', useEntityRemove' %> } from 'app/shared/entity';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
@@ -48,6 +51,10 @@ export const <%- entityReactName %>Detail = () => {
 <%_ } _%>
 <%_ if (builtInUserManagement) { _%>
   const account = useAppSelector(state => state.authentication.account);
+<%_ } _%>
+<%_ if (!readOnly && entityReactAuthorities) { _%>
+  // The server refuses the changes of the other users.
+  const canWrite = useAppSelector(state => hasAnyAuthority(state.authentication.account.authorities, [<%- entityReactAuthorities %>]));
 <%_ } _%>
   const { entity: <%- entityInstance %>Entity } = useEntity(<%- entityInstance %>Resource, id);
 <%_ if (!readOnly) { _%>
@@ -85,8 +92,10 @@ export const <%- entityReactName %>Detail = () => {
             <dd>
   <%_ if (field.clientConstantsAsValues) { _%>
               {<%- entityInstance %>Entity.<%- fieldName %><%- field.collection ? "?.join(', ')" : '' %>}
+  <%_ } else if (field.fieldTypeBoolean && enableTranslation) { _%>
+              {typeof <%- entityInstance %>Entity.<%- fieldName %> === 'boolean' ? <Translate contentKey={`entity.boolean.${<%- entityInstance %>Entity.<%- fieldName %>}`} /> : null}
   <%_ } else if (field.fieldTypeBoolean) { _%>
-              {<%- entityInstance %>Entity.<%- fieldName %>?.toString()}
+              {typeof <%- entityInstance %>Entity.<%- fieldName %> === 'boolean' && (<%- entityInstance %>Entity.<%- fieldName %> ? translate('entity.boolean.true') : translate('entity.boolean.false'))}
   <%_ } else if (field.fieldTypeTimed) { _%>
               {formatDate(<%- entityInstance %>Entity.<%- fieldName %>, APP_DATE_FORMAT)}
   <%_ } else if (field.fieldTypeDuration) { _%>
@@ -178,6 +187,9 @@ export const <%- entityReactName %>Detail = () => {
           <FontAwesomeIcon icon="arrow-left" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.back">Back</Translate></span>
         </Link>
 <%_ if (!readOnly) { _%>
+  <%_ if (entityReactAuthorities) { _%>
+{canWrite && (<>
+  <%_ } _%>
         &nbsp;
         <Link to={`/<%- entityPage %>/${<%- entityInstance %>Entity.<%- primaryKey.name %>}/edit`} replace className="btn btn-primary">
           <FontAwesomeIcon icon="pencil" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
@@ -186,6 +198,9 @@ export const <%- entityReactName %>Detail = () => {
         <Button onClick={() => removal.prepareRemove(<%- entityInstance %>Entity.<%- primaryKey.name %>!)}<% if (builtInUserManagement) { %> disabled={account.login === <%- entityInstance %>Entity.login}<% } %> variant="danger" data-cy="entityDeleteButton">
           <FontAwesomeIcon icon="trash" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.delete">Delete</Translate></span>
         </Button>
+  <%_ if (entityReactAuthorities) { _%>
+</>)}
+  <%_ } _%>
         <EntityRemoveDialog name="<%- entityInstance %>" removal={removal}>
           <Translate contentKey="<%- i18nKeyPrefix %>.delete.question" interpolate={{ <%- builtInUserManagement ? 'login' : 'id' %>: removal.removeId }}>
             Are you sure you want to delete this <%- entityNameCapitalized %>?

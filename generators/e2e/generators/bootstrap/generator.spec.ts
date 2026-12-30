@@ -102,4 +102,28 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
+
+  describe('with a list searched by a field', () => {
+    before(async () => {
+      const entity = (name: string, fieldValidateRules?: string[]) => ({
+        name,
+        changelogDate: '20220129025419',
+        jpaMetamodelFiltering: true,
+        service: 'serviceClass',
+        fields: [{ fieldName: 'title', fieldType: 'String', fieldValidateRules }],
+      });
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({
+          except: ['jhipster:client:bootstrap', 'jhipster:common:bootstrap', 'jhipster:base-application:database-bootstrap'],
+        })
+        .withJHipsterConfig({ clientFramework: 'react' }, [entity('Required', ['required']), entity('Optional')] as any[]);
+    });
+
+    it('should search by the field the created entity has a value of only', () => {
+      const { Required, Optional } = result.entities! as Record<string, any>;
+      expect([Required, Optional].map(entity => entity.clientListSearchField.fieldName)).toEqual(['title', 'title']);
+      expect([Required.e2eSearchedField, Optional.e2eSearchedField]).toEqual(['title', undefined]);
+    });
+  });
 });

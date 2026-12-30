@@ -28,7 +28,7 @@ import { CONSTRAINT_VIOLATION_TYPE } from 'app/shared/jhipster/error.constants';
 import { clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer' %> } from 'app/shared/reducers/authentication';
 
 import { type EntityResource, createEntityResource } from './entity-resource';
-import type { EntityDescription } from './entity.model';
+import type { EntityDescription, EntityFilter } from './entity.model';
 
 import {
   EntityRemoveDialog,
@@ -93,8 +93,8 @@ const Form = ({ resource }: { resource: ThingResource }) => {
   );
 };
 
-const Options = ({ resource }: { resource: ThingResource }) => {
-  const { options, isFetching } = useEntityOptions(resource);
+const Options = ({ resource, filter }: { resource: ThingResource; filter?: EntityFilter }) => {
+  const { options, isFetching } = useEntityOptions(resource, filter);
   return <output>{isFetching ? 'loading' : options.length}</output>;
 };
 
@@ -119,6 +119,7 @@ const renderPage = (resource: ThingResource, path = '/things', state?: object) =
           <Route path="/things/:id" element={<Detail resource={resource} />} />
           <Route path="/forms/:id" element={<Form resource={resource} />} />
           <Route path="/options" element={<Options resource={resource} />} />
+          <Route path="/free-options" element={<Options resource={resource} filter={{ name: 'filter', value: 'owner-is-null' }} />} />
         </Routes>
       </MemoryRouter>
     </Provider>,
@@ -414,6 +415,27 @@ describe('The hooks of the entities', () => {
 
     await waitFor(() => expect(address()).toBe('/forms/2'));
     expect(shown()).toBe('');
+  });
+
+  it.each([
+    ['the ones of the answer', (url: string) => Promise.resolve(answer(url)), '1'],
+    ['none after an error', () => Promise.reject(refusedWith(500)), '0'],
+  ])('should give the options of a relationship by a criterion: %s, and leave the list as it is', async (_name, get, expected) => {
+    vi.mocked(axios.get).mockImplementation(get);
+    const { getState } = renderPage(createResource(), '/free-options');
+
+    expect(shown()).toBe('loading');
+    await waitFor(() => expect(shown()).toBe(expected));
+    expect(urls()).toEqual(['api/things?filter=owner-is-null']);
+    expect(getState().thing.entities).toEqual([]);
+  });
+
+  it('should leave out the options of a form already left', async () => {
+    renderPage(createResource(), '/free-options');
+    cleanup();
+
+    await expect(Promise.all(vi.mocked(axios.get).mock.results.map(({ value }) => value))).resolves.toHaveLength(1);
+    expect(shown()).toBeUndefined();
   });
 
   it('should give the options of a relationship', async () => {

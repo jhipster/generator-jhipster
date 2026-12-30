@@ -20,7 +20,7 @@ import { mutateData, mutateDefaults, overrideMutateDataProperty } from '../../..
 import { fieldIsEnum } from '../../../base-application/support/field-utils.ts';
 import { mutateApplication } from '../../application.ts';
 import clientCommand from '../../command.ts';
-import { mutateEntity, mutateField, mutatePreparedField } from '../../entity.ts';
+import { mutateEntity, mutateField, mutatePreparedField, mutatePreparedRelationship } from '../../entity.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 import {
   filterEntitiesForClient,
@@ -131,6 +131,11 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
       preparing({ fieldDefaults }) {
         fieldDefaults(mutateField);
       },
+      prepareEnumName({ application, field }) {
+        if (!fieldIsEnum(field.fieldType)) return;
+        const { clientReservedEnumNames = [] } = application;
+        field.enumClientName ??= clientReservedEnumNames.includes(field.fieldType) ? `${field.fieldType}Enum` : field.fieldType;
+      },
       prepareRestDomainField({ application, field }) {
         // The command of the client gives the prefix its default.
         mutateData(field, mutateRestDomainField({ restDomainPrefix: application.restDomainPrefix! }));
@@ -158,7 +163,12 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
           mutateDefaults(field, mutatePreparedField);
         }
       },
-      prepareFormAndListFields({ entity }) {
+      prepareFormRelationships({ entity }) {
+        for (const relationship of entity.relationships) {
+          mutateDefaults(relationship, mutatePreparedRelationship);
+        }
+      },
+      prepareFormAndListFields({ application, entity }) {
         const { builtInUserManagement } = entity;
         // The fields the clients skip, like the content type the server keeps next to a blob, are left out.
         const clientFields = entity.fields.filter(field => isClientField(field) && !field.hidden);
@@ -168,6 +178,11 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
               field => (!field.id || builtInUserManagement || !field.autoGenerate) && !(builtInUserManagement && field.readonly),
             ),
           entityClientListFields: () => clientFields.filter(field => !field.id && !field.hideListView),
+          // The list of the other clients has no search by a field.
+          clientListSearchField: ({ jpaMetamodelFiltering, searchEngineNo, entityClientListFields }) =>
+            application.clientFrameworkReact && jpaMetamodelFiltering && searchEngineNo ?
+              entityClientListFields!.find(field => field.fieldTypeString && !field.transient && !field.collection)
+            : undefined,
         });
       },
     });

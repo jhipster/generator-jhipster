@@ -78,6 +78,8 @@ type TranslatedEntity = {
   entityI18nVariant?: string;
   readOnly?: boolean;
   searchEngineAny?: boolean;
+  /** The field the list is searched by, prepared by the client. */
+  clientListSearchField?: unknown;
   fields: { fieldName: string; fieldNameHumanized: string; documentation?: string }[];
   relationships: { relationshipName: string; relationshipNameHumanized: string }[];
 };
@@ -86,7 +88,16 @@ type TranslatedEntity = {
  * The content of the translation file of an entity in a language, from the texts of the language.
  */
 export const buildEntityTranslation = (entity: TranslatedEntity, texts: EntityTranslationTexts): Record<string, any> => {
-  const { frontendAppName, microserviceAppName, entityTranslationKey, readOnly, searchEngineAny, fields, relationships } = entity;
+  const {
+    frontendAppName,
+    microserviceAppName,
+    entityTranslationKey,
+    readOnly,
+    searchEngineAny,
+    clientListSearchField,
+    fields,
+    relationships,
+  } = entity;
   const translations = getEntityTranslations(texts, {
     entity: entity.entityNameHumanized,
     entities: entity.entityNamePluralHumanized,
@@ -101,7 +112,7 @@ export const buildEntityTranslation = (entity: TranslatedEntity, texts: EntityTr
           title: translations.title ?? entity.entityNamePluralHumanized,
           refreshListLabel: translations.refreshListLabel,
           ...(readOnly ? {} : { createLabel: translations.createLabel, createOrEditLabel: translations.createOrEditLabel }),
-          ...(searchEngineAny ? { search: translations.search } : {}),
+          ...(searchEngineAny || clientListSearchField ? { search: translations.search } : {}),
           notFound: translations.notFound,
         },
         ...(microserviceAppName || readOnly ? {} : { created, updated, deleted }),

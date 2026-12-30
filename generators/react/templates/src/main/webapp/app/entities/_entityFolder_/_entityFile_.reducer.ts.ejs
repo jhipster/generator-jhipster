@@ -24,6 +24,9 @@ export const <%- entityInstance %>Resource = createEntityResource<I<%- entityRea
   apiUrl: '<%- entityApi %>api/<%- entityApiUrl %>',
   idField: '<%- primaryKey.name %>',
   pagination: '<%- pagination %>',
+<%_ if (clientListSearchField) { _%>
+  searchField: '<%- clientListSearchField.fieldName %>',
+<%_ } _%>
   defaultValue,
 });
 

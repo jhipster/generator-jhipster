@@ -16,22 +16,48 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 
 import type { EntityResource } from './entity-resource';
+import type { EntityFilter } from './entity.model';
+
+const noOptions: readonly never[] = [];
 
 /**
  * The entities a form chooses a relationship from: the ones of a page, which may miss the ones the record holds.
+ *
+ * @param filter The criterion of the entities to choose from, all of them without it.
  */
-export const useEntityOptions = <T extends object>({ getEntities, selectState }: EntityResource<T>) => {
+export const useEntityOptions = <T extends object>(
+  { getEntities, getEntityOptions, selectState }: EntityResource<T>,
+  filter?: EntityFilter,
+) => {
   const dispatch = useAppDispatch();
-  const { entities: options, listRequestId } = useAppSelector(selectState);
+  const { entities, listRequestId } = useAppSelector(selectState);
+  const [filtered, setFiltered] = useState<readonly T[]>();
+  const { name, value } = filter ?? {};
 
   useEffect(() => {
-    dispatch(getEntities({}));
-  }, [dispatch, getEntities]);
+    if (name === undefined || value === undefined) {
+      dispatch(getEntities({}));
+      return;
+    }
+    let isShown = true;
+    const show = (options: readonly T[]) => isShown && setFiltered(options);
+    dispatch(getEntityOptions({ filter: { name, value } }))
+      .unwrap()
+      .then(
+        ({ data }) => show(data),
+        () => show(noOptions),
+      );
+    return () => {
+      isShown = false;
+    };
+  }, [dispatch, getEntities, getEntityOptions, name, value]);
 
-  return { options, isFetching: listRequestId !== undefined };
+  return filter
+    ? { options: filtered ?? noOptions, isFetching: filtered === undefined }
+    : { options: entities, isFetching: listRequestId !== undefined };
 };

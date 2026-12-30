@@ -50,17 +50,19 @@ export const createEntityRequests = <T extends object>({
   apiUrl,
   idField,
   pagination,
-}: Pick<EntityDescription<T>, 'apiUrl' | 'idField' | 'pagination'>): EntityRequests<T> => {
+  searchField,
+}: Pick<EntityDescription<T>, 'apiUrl' | 'idField' | 'pagination' | 'searchField'>): EntityRequests<T> => {
   const getUrl = (entity: T) => entityUrl(apiUrl, entity[idField] as EntityId);
   return {
-    async list({ page, size, sort, search }) {
+    async list({ page, size, sort, search, filter }) {
       const params = [
-        search && `query=${encodeURIComponent(search)}`,
+        search && `${searchField ? `${searchField}.contains` : 'query'}=${encodeURIComponent(search)}`,
+        filter && `${filter.name}=${encodeURIComponent(filter.value)}`,
         page !== undefined && `page=${page}`,
         size !== undefined && `size=${size}`,
         sort && `sort=${sort.field},${sort.order}`,
       ].filter(Boolean);
-      const url = search ? `${apiUrl}/_search` : apiUrl;
+      const url = search && !searchField ? `${apiUrl}/_search` : apiUrl;
       const { data, headers } = await axios.get<T[]>(params.length > 0 ? `${url}?${params.join('&')}` : url);
       if (pagination === 'no') {
         // The server does not sort a list without pages.

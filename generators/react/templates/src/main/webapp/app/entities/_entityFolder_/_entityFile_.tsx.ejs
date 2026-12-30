@@ -16,9 +16,12 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+<%_ // The list has a search: the one of its search engine, or the filter of its REST API.
+    const hasSearch = searchEngineAny || clientListSearchField;
+_%>
 import { <%- builtInUserManagement ? 'Badge, ' : '' %>Button, Table } from 'react-bootstrap';
-import { Translate<%- searchEngineAny ? ', translate' : '' %> } from 'app/shared/language/translate';
-import { Link<%- paginationPagination && !readOnly ? ', useLocation' : '' %> } from 'react-router';
+import { Translate<%- hasSearch && enableTranslation ? ', translate' : '' %> } from 'app/shared/language/translate';
+import { Link<%- (paginationPagination || clientListSearchField) && !readOnly ? ', useLocation' : '' %> } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 <%_ if (paginationInfiniteScroll) { _%>
@@ -28,13 +31,16 @@ import InfiniteScroll from 'react-infinite-scroll-component';
 <%_ if (anyFieldIsInstant || anyFieldIsZonedDateTime || anyFieldIsLocalDate) { _%>
 import { APP_DATE_FORMAT, APP_LOCAL_DATE_FORMAT } from 'app/config/constants';
 <%_ } _%>
-<%_ if (builtInUserManagement) { _%>
+<%_ if (builtInUserManagement || (!readOnly && entityReactAuthorities)) { _%>
 import { useAppSelector } from 'app/config/store';
 <%_ } _%>
 <%_ if (anyFieldIsDuration) { _%>
 import { DurationFormat } from 'app/shared/DurationFormat';
 <%_ } _%>
-import { <%- readOnly ? '' : 'EntityRemoveDialog, ' %><%- searchEngineAny ? 'ListSearch, ' : '' %>SortHeader, useEntityList<%- readOnly ? '' : ', useEntityRemove' %><%- builtInUserManagement ? ', useEntitySave' : '' %> } from 'app/shared/entity';
+<%_ if (!readOnly && entityReactAuthorities) { _%>
+import { hasAnyAuthority } from 'app/shared/auth/private-route';
+<%_ } _%>
+import { <%- readOnly ? '' : 'EntityRemoveDialog, ' %><%- hasSearch ? 'ListSearch, ' : '' %>SortHeader, useEntityList<%- readOnly ? '' : ', useEntityRemove' %><%- builtInUserManagement ? ', useEntitySave' : '' %> } from 'app/shared/entity';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import { byteSize, openFile } from 'app/shared/jhipster/data-utils';
 <%_ } _%>
@@ -49,13 +55,17 @@ import { formatDate } from 'app/shared/util/date-utils';
 import { <%- entityInstance %>Resource } from './<%- entityFileName %>.reducer';
 
 export const <%- entityReactName %> = () => {
-<%_ if (paginationPagination && !readOnly) { _%>
+<%_ if ((paginationPagination || clientListSearchField) && !readOnly) { _%>
   const { search: listParams } = useLocation();
 <%_ } _%>
 <%_ if (builtInUserManagement) { _%>
   const account = useAppSelector(state => state.authentication.account);
   const { save } = useEntitySave(<%- entityInstance %>Resource);
   const toggleActive = <%- entityInstance %> => () => save({ ...<%- entityInstance %>, activated: !<%- entityInstance %>.activated });
+<%_ } _%>
+<%_ if (!readOnly && entityReactAuthorities) { _%>
+  // The server refuses the changes of the other users.
+  const canWrite = useAppSelector(state => hasAnyAuthority(state.authentication.account.authorities, [<%- entityReactAuthorities %>]));
 <%_ } _%>
   const list = useEntityList(<%- entityInstance %>Resource);
   const { items: <%- entityInstance %>List, isFetching } = list;
@@ -72,16 +82,22 @@ export const <%- entityReactName %> = () => {
             <FontAwesomeIcon icon="arrows-rotate" spin={isFetching} /> <Translate contentKey="<%- i18nKeyPrefix %>.home.refreshListLabel">Refresh list</Translate>
           </Button>
 <%_ if (!readOnly) { _%>
+  <%_ if (entityReactAuthorities) { _%>
+{canWrite && (
+  <%_ } _%>
             <Link to="/<%- entityPage %>/new" className="btn btn-primary" id="jh-create-entity" data-cy="entityCreateButton">
               <FontAwesomeIcon icon="plus" />&nbsp;
               <Translate contentKey="<%- i18nKeyPrefix %>.home.createLabel">
                 Create a new <%- entityNameHumanized %>
               </Translate>
             </Link>
+  <%_ if (entityReactAuthorities) { _%>
+)}
+  <%_ } _%>
 <%_ } _%>
         </div>
       </h2>
-<%_ if (searchEngineAny) { _%>
+<%_ if (hasSearch) { _%>
       <ListSearch list={list} placeholder=<% if (enableTranslation) { %>{translate('<%- i18nKeyPrefix %>.home.search')}<% } else { %>"Search"<% } %> />
 <%_ } _%>
       <div className="table-responsive">
@@ -96,8 +112,12 @@ export const <%- entityReactName %> = () => {
             <Table striped>
               <thead>
                 <tr>
-<%_ for (field of [primaryKey.fields[0], ...entityClientListFields]) { _%>
+<%_ for (const [index, field] of [primaryKey.fields[0], ...entityClientListFields].entries()) { _%>
+  <%_ if (index === 0 || field.fieldSupportsSortBy) { _%>
                   <SortHeader field="<%- field.fieldName %>" list={list}><Translate contentKey="<%- `${i18nKeyPrefix}.${field.fieldName}` %>"><%- field.fieldNameHumanized %></Translate></SortHeader>
+  <%_ } else { _%>
+                  <th><Translate contentKey="<%- `${i18nKeyPrefix}.${field.fieldName}` %>"><%- field.fieldNameHumanized %></Translate></th>
+  <%_ } _%>
 <%_ } _%>
 <%_ for (relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly || (relationship.persistableRelationship && (paginationNo || !relationship.collection))) { _%>
@@ -132,8 +152,10 @@ export const <%- entityReactName %> = () => {
                       )}
     <%_ } else if (field.clientConstantsAsValues) { _%>
                       {<%- entityInstance %>.<%- fieldName %><%- field.collection ? "?.join(', ')" : '' %>}
+    <%_ } else if (field.fieldTypeBoolean && enableTranslation) { _%>
+                      {typeof <%- entityInstance %>.<%- fieldName %> === 'boolean' ? <Translate contentKey={`entity.boolean.${<%- entityInstance %>.<%- fieldName %>}`} /> : null}
     <%_ } else if (field.fieldTypeBoolean) { _%>
-                      {<%- entityInstance %>.<%- field.fieldName %>?.toString()}
+                      {typeof <%- entityInstance %>.<%- fieldName %> === 'boolean' && (<%- entityInstance %>.<%- fieldName %> ? translate('entity.boolean.true') : translate('entity.boolean.false'))}
     <%_ } else if (field.fieldTypeTimed) { _%>
                       {formatDate(<%- entityInstance %>.<%- fieldName %>, APP_DATE_FORMAT)}
     <%_ } else if (field.fieldTypeDuration) { _%>
@@ -222,7 +244,10 @@ export const <%- entityReactName %> = () => {
                             <FontAwesomeIcon icon="eye" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.view">View</Translate></span>
                           </Link>
 <%_ if (!readOnly) { _%>
-                          <Link to={`/<%- entityPage %>/${<%- entityInstance %>.<%- primaryKey.name %>}/edit<%- paginationPagination ? '${listParams}' : '' %>`} className="btn btn-primary btn-sm" data-cy="entityEditButton">
+  <%_ if (entityReactAuthorities) { _%>
+{canWrite && (<>
+  <%_ } _%>
+                          <Link to={`/<%- entityPage %>/${<%- entityInstance %>.<%- primaryKey.name %>}/edit<%- paginationPagination || clientListSearchField ? '${listParams}' : '' %>`} className="btn btn-primary btn-sm" data-cy="entityEditButton">
                             <FontAwesomeIcon icon="pencil" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
                           </Link>
                           <Button
@@ -236,6 +261,9 @@ export const <%- entityReactName %> = () => {
                           >
                             <FontAwesomeIcon icon="trash" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.delete">Delete</Translate></span>
                           </Button>
+  <%_ if (entityReactAuthorities) { _%>
+</>)}
+  <%_ } _%>
 <%_ } _%>
                         </div>
                       </td>
