@@ -16,12 +16,13 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
-import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { useAppDispatch } from 'app/config/store';
 
 import type { EntityResource } from './entity-resource';
 import type { EntityFilter } from './entity.model';
+import { useRequest } from './use-request';
 
 const noOptions: readonly never[] = [];
 
@@ -30,34 +31,14 @@ const noOptions: readonly never[] = [];
  *
  * @param filter The criterion of the entities to choose from, all of them without it.
  */
-export const useEntityOptions = <T extends object>(
-  { getEntities, getEntityOptions, selectState }: EntityResource<T>,
-  filter?: EntityFilter,
-) => {
+export const useEntityOptions = <T extends object>({ getEntityOptions }: EntityResource<T>, filter?: EntityFilter) => {
   const dispatch = useAppDispatch();
-  const { entities, listRequestId } = useAppSelector(selectState);
-  const [filtered, setFiltered] = useState<readonly T[]>();
-  const { name, value } = filter ?? {};
+  const { name = '', value = '' } = filter ?? {};
+  const load = useCallback(
+    () => dispatch(getEntityOptions(name ? { filter: { name, value } } : {})).unwrap(),
+    [dispatch, getEntityOptions, name, value],
+  );
+  const { data, isLoading: isFetching } = useRequest(load);
 
-  useEffect(() => {
-    if (name === undefined || value === undefined) {
-      dispatch(getEntities({}));
-      return;
-    }
-    let isShown = true;
-    const show = (options: readonly T[]) => isShown && setFiltered(options);
-    dispatch(getEntityOptions({ filter: { name, value } }))
-      .unwrap()
-      .then(
-        ({ data }) => show(data),
-        () => show(noOptions),
-      );
-    return () => {
-      isShown = false;
-    };
-  }, [dispatch, getEntities, getEntityOptions, name, value]);
-
-  return filter
-    ? { options: filtered ?? noOptions, isFetching: filtered === undefined }
-    : { options: entities, isFetching: listRequestId !== undefined };
+  return { options: data?.data ?? (noOptions as readonly T[]), isFetching };
 };

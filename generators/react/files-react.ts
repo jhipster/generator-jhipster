@@ -240,6 +240,8 @@ export const files = asWriteFilesSection({
         'shared/entity/use-entity-options.ts',
         'shared/entity/use-entity-remove.ts',
         'shared/entity/use-entity-save.ts',
+        'shared/entity/use-request.ts',
+        'shared/entity/use-submit.ts',
         // model
         'shared/model/user.model.ts',
       ],

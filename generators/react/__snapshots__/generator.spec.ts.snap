@@ -642,6 +642,12 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/shared/entity/use-entity.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-submit.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/error/error-boundary-routes.spec.tsx": {
     "stateCleared": "modified",
   },
@@ -1719,6 +1725,12 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/error/error-boundary-routes.spec.tsx": {
@@ -3115,6 +3127,12 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/shared/entity/use-entity.ts": {
     "stateCleared": "modified",
   },
+  "clientRoot/src/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-submit.ts": {
+    "stateCleared": "modified",
+  },
   "clientRoot/src/app/shared/error/error-boundary-routes.spec.tsx": {
     "stateCleared": "modified",
   },
@@ -4234,6 +4252,12 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/error/error-boundary-routes.spec.tsx": {
@@ -5530,6 +5554,12 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/shared/entity/use-entity.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-submit.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/error/error-boundary-routes.spec.tsx": {
     "stateCleared": "modified",
   },
@@ -6608,6 +6638,12 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/shared/entity/use-entity.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-submit.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/shared/error/error-boundary-routes.spec.tsx": {
     "stateCleared": "modified",
   },
@@ -7600,6 +7636,12 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/error/error-boundary-routes.spec.tsx": {

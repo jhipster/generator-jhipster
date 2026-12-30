@@ -21,7 +21,3 @@ import { type IUser } from 'app/shared/model/user.model';
 
 /** The users a form chooses a relationship from. */
 export const usersResource = createEntityResource<IUser>({ name: 'users', apiUrl: 'api/users', idField: 'id', pagination: 'pagination' });
-
-export const { getEntities: getUsers, reset } = usersResource;
-
-export default usersResource.reducer;

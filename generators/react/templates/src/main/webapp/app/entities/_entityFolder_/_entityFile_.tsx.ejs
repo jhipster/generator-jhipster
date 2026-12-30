@@ -102,7 +102,7 @@ export const <%- entityReactName %> = () => {
 <%_ } _%>
       <div className="table-responsive">
 <%_ if (paginationInfiniteScroll) { _%>
-        <InfiniteScroll dataLength={list.loads}
+        <InfiniteScroll key={list.id} dataLength={<%- entityInstance %>List.length}
                         next={() => globalThis.scrollY > 0 && list.loadMore()}
                         hasMore={list.hasMore}
                         loader={null}>

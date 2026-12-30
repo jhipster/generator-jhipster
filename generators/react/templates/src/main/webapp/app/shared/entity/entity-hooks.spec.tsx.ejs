@@ -81,7 +81,12 @@ const List = ({ resource }: { resource: ThingResource }) => {
 
 const Detail = ({ resource }: { resource: ThingResource }) => {
   const { entity, isFetching } = useEntity(resource, useParams<'id'>().id);
-  return <output>{isFetching ? 'loading' : JSON.stringify(entity)}</output>;
+  return (
+    <>
+      <output>{isFetching ? 'loading' : JSON.stringify(entity)}</output>
+      <Link to="/things/3">third</Link>
+    </>
+  );
 };
 
 const savedForms: unknown[] = [];
@@ -140,6 +145,11 @@ const answer = (url: string) => ({
   data: [{ id: 1, name: /page=(\d+)/.exec(url)?.[1] ?? 'all' }],
   headers: { 'x-total-count': '40', link: '<api/things?page=9>; rel="next"' },
 });
+type Settle = { resolve: (value: unknown) => void; reject: (error: Error) => void };
+const flush = () =>
+  new Promise(resolve => {
+    setTimeout(resolve);
+  });
 const refusedWith = (status: number) => Object.assign(new Error('refused'), { response: { status, data: {} } });
 
 describe('The hooks of the entities', () => {
@@ -211,7 +221,7 @@ describe('The hooks of the entities', () => {
     });
 
     it('should leave out the late answer of the page left, an error too', async () => {
-      const late: { resolve: (value: unknown) => void; reject: (error: Error) => void }[] = [];
+      const late: Settle[] = [];
       vi.mocked(axios.get).mockImplementation(() => new Promise((resolve, reject) => late.push({ resolve, reject })));
       const { getState } = renderPage(createResource());
       click('page 3');
@@ -318,9 +328,9 @@ describe('The hooks of the entities', () => {
   });
 
   describe('an entity', () => {
-    it('should be empty while it loads, whichever the store had', async () => {
+    it('should be empty while it loads', async () => {
       vi.mocked(axios.get).mockResolvedValue({ data: { id: 2 } });
-      renderPage(createResource(), '/things/2', { entity: { id: 1 }, entityId: 1, entities: [], loads: 0, version: 0 });
+      renderPage(createResource(), '/things/2');
 
       expect(shown()).toBe('loading');
       await waitFor(() => expect(shown()).toBe('{"id":2}'));
@@ -344,67 +354,63 @@ describe('The hooks of the entities', () => {
       expect(address()).toBe('/things/2');
     });
 
-    it('should leave for the page not found only while it is shown', async () => {
-      vi.mocked(axios.get).mockRejectedValue(refusedWith(404));
+    it.each([400, 404])('should leave for the page not found when the server answers %s', async status => {
+      vi.mocked(axios.get).mockRejectedValue(refusedWith(status));
       renderPage(createResource(), '/things/2');
+
       await waitFor(() => expect(address()).toBe('/404'));
-      cleanup();
-
-      const store = renderPage(createResource(), '/things/2');
-      cleanup();
-      await waitFor(() => expect(store.getState().thing.entityRequestId).toBeUndefined());
-      expect(address()).toBeUndefined();
     });
 
-    it('should be the one of the answer once updated in part', async () => {
-      const resource = createResource();
-      const { dispatch, getState } = configureStore({ reducer: { thing: resource.reducer } });
-      vi.spyOn(axios, 'patch').mockResolvedValue({ data: { id: 1, name: 'patched' } });
-
-      await dispatch(resource.getEntity(1));
-      await dispatch(resource.partialUpdateEntity({ id: 1, name: 'patched' }));
-
-      expect(axios.patch).toHaveBeenCalledWith('api/things/1', { id: 1, name: 'patched' });
-      expect(getState().thing).toMatchObject({ entity: { id: 1, name: 'patched' }, entityId: 1, version: 1 });
-    });
-
-    it('should leave out the late answer of another one', async () => {
-      const resource = createResource();
-      const { dispatch, getState } = configureStore({ reducer: { thing: resource.reducer } });
-      const late: (() => void)[] = [];
-      vi.mocked(axios.get).mockImplementation(
-        (url: string) =>
-          new Promise((resolve, reject) => {
-            const id = Number(url.split('/').at(-1));
-            late.push(() => (id === 2 ? reject(refusedWith(404)) : resolve({ data: { id } })));
-          }),
+    it.each([
+      ['an entity', (late: Settle) => late.resolve({ data: { id: 2 } })],
+      ['an error', (late: Settle) => late.reject(refusedWith(404))],
+    ])('should leave out the late answer of another one: %s', async (_answer, answerLate) => {
+      let late!: Settle;
+      vi.mocked(axios.get).mockImplementation((url: string) =>
+        url.endsWith('/2')
+          ? new Promise((resolve, reject) => {
+              late = { resolve, reject };
+            })
+          : Promise.resolve({ data: { id: 3 } }),
       );
-      const loads = [1, 2, 3].map(id => dispatch(resource.getEntity(id)));
-      late[0]();
-      late[1]();
-      await Promise.all(loads.slice(0, 2));
-      expect(getState().thing).toMatchObject({ entity: {}, entityId: 3 });
+      renderPage(createResource(), '/things/2');
+      click('third');
+      await waitFor(() => expect(shown()).toBe('{"id":3}'));
 
-      late[2]();
-      await loads[2];
-      expect(getState().thing.entity).toEqual({ id: 3 });
-      dispatch(resource.reset());
-      expect(getState().thing.entity).toEqual({});
+      answerLate(late);
+      await flush();
+
+      expect(shown()).toBe('{"id":3}');
+      expect(address()).toBe('/things/3');
     });
+  });
+
+  it('should load the list again once an entity is updated in part, and forget it by a reset', async () => {
+    const resource = createResource();
+    const { dispatch, getState } = renderPage(resource);
+    vi.spyOn(axios, 'patch').mockResolvedValue({ data: { id: 1 } });
+    await waitFor(() => expect(shown()).toBe('0'));
+
+    await dispatch(resource.partialUpdateEntity({ id: 1, name: 'patched' }));
+
+    expect(axios.patch).toHaveBeenCalledWith('api/things/1', { id: 1, name: 'patched' });
+    await waitFor(() => expect(urls()).toHaveLength(2));
+    cleanup();
+    dispatch(resource.reset());
+    expect(getState().thing.entities).toEqual([]);
   });
 
   it.each([
     ['logs out', <%- authenticationTypeJwt ? 'logoutSession.type' : 'logoutServer.pending.type' %>],
     ['has no session anymore', clearAuth.type],
   ])('should forget what was loaded when the user %s', async (_reason, type) => {
-    const { dispatch, getState } = renderPage(createResource(), '/things/2');
-    await waitFor(() => expect(getState().thing.entity).not.toEqual({}));
+    const { dispatch, getState } = renderPage(createResource());
+    await waitFor(() => expect(getState().thing.entities).toHaveLength(1));
     cleanup();
 
     dispatch({ type });
 
-    expect(getState().thing).toMatchObject({ entities: [], entity: {}, totalItems: 0 });
-    expect(getState().thing.entityId).toBeUndefined();
+    expect(getState().thing).toMatchObject({ entities: [], totalItems: 0 });
   });
 
   it('should forget the fields refused of a form once it is the one of another entity', async () => {
@@ -422,30 +428,30 @@ describe('The hooks of the entities', () => {
     expect(shown()).toBe('');
   });
 
-  it.each([
-    ['the ones of the answer', (url: string) => Promise.resolve(answer(url)), '1'],
-    ['none after an error', () => Promise.reject(refusedWith(500)), '0'],
-  ])('should give the options of a relationship by a criterion: %s, and leave the list as it is', async (_name, get, expected) => {
-    vi.mocked(axios.get).mockImplementation(get);
-    const { getState } = renderPage(createResource(), '/free-options');
+  describe('the options of a relationship', () => {
+    it.each([
+      ['all', '/options', 'api/things'],
+      ['by a criterion', '/free-options', 'api/things?filter=owner-is-null'],
+    ])('should be the entities, %s, and leave the list as it is', async (_name, path, url) => {
+      const { getState } = renderPage(createResource(), path);
 
-    expect(shown()).toBe('loading');
-    await waitFor(() => expect(shown()).toBe(expected));
-    expect(urls()).toEqual(['api/things?filter=owner-is-null']);
-    expect(getState().thing.entities).toEqual([]);
-  });
+      expect(shown()).toBe('loading');
+      await waitFor(() => expect(shown()).toBe('1'));
+      expect(urls()).toEqual([url]);
+      expect(getState().thing.entities).toEqual([]);
+    });
 
-  it('should leave out the options of a form already left', async () => {
-    renderPage(createResource(), '/free-options');
-    cleanup();
+    it('should be none after an error', async () => {
+      vi.mocked(axios.get).mockRejectedValue(refusedWith(500));
+      renderPage(createResource(), '/options');
 
-    await expect(Promise.all(vi.mocked(axios.get).mock.results.map(({ value }) => value))).resolves.toHaveLength(1);
-    expect(shown()).toBeUndefined();
+      await waitFor(() => expect(shown()).toBe('0'));
+    });
   });
 
   describe('the answer of a form or of a dialog left', () => {
     const answerLate = (method: 'put' | 'delete') => {
-      let settle!: { resolve: (value: unknown) => void; reject: (error: Error) => void };
+      let settle!: Settle;
       vi.spyOn(axios, method as 'put').mockReturnValue(
         new Promise<any>((resolve, reject) => {
           settle = { resolve, reject };
@@ -453,18 +459,14 @@ describe('The hooks of the entities', () => {
       );
       return settle;
     };
-    const flush = () =>
-      new Promise(resolve => {
-        setTimeout(resolve);
-      });
 
     beforeEach(() => {
       savedForms.length = 0;
     });
 
     it.each([
-      ['an entity saved', (settle: ReturnType<typeof answerLate>) => settle.resolve({ data: { id: 1 } })],
-      ['an error', (settle: ReturnType<typeof answerLate>) => settle.reject(refusedWith(400))],
+      ['an entity saved', (settle: Settle) => settle.resolve({ data: { id: 1 } })],
+      ['an error', (settle: Settle) => settle.reject(refusedWith(400))],
     ])('should change nothing of the form of another entity: %s', async (_answer, answerWith) => {
       const settle = answerLate('put');
       renderPage(createResource(), '/forms/1');
@@ -503,31 +505,6 @@ describe('The hooks of the entities', () => {
       expect(screen.getByText('Sure? 2')).not.toBeNull();
       expect(document.querySelector<HTMLButtonElement>('[data-cy="entityConfirmDeleteButton"]')!.disabled).toBe(false);
     });
-
-    it.each([
-      ['updated', 'put' as const, { data: { id: 1 } }],
-      ['removed', 'delete' as const, { data: '' }],
-    ])('should not stop the load of another entity once one is %s', async (_change, method, saved) => {
-      const resource = createResource();
-      const { dispatch, getState } = configureStore({ reducer: { thing: resource.reducer } });
-      vi.spyOn(axios, method as 'put').mockResolvedValue(saved);
-      vi.mocked(axios.get).mockResolvedValue({ data: { id: 2 } });
-
-      const load = dispatch(resource.getEntity(2));
-      await (method === 'put' ? dispatch(resource.updateEntity({ id: 1 })) : dispatch(resource.deleteEntity(1)));
-      await load;
-
-      expect(getState().thing).toMatchObject({ entityId: 2, entity: { id: 2 }, version: 1 });
-      expect(getState().thing.entityRequestId).toBeUndefined();
-    });
-  });
-
-  it('should give the options of a relationship', async () => {
-    renderPage(createResource(), '/options');
-
-    expect(shown()).toBe('loading');
-    await waitFor(() => expect(shown()).toBe('1'));
-    expect(urls()).toEqual(['api/things']);
   });
 <%_ if (microfrontend || applicationTypeGateway) { _%>
 

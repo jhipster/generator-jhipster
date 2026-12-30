@@ -24,35 +24,28 @@ import { clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer'
 import { createEntityRequests } from './entity-requests';
 import type { EntityDescription, EntityId, ListQuery } from './entity.model';
 
+/** The last list loaded of an entity: it is shown again, when going back to it, until the next one is loaded. */
 export interface EntityState<T> {
-  /** The entities of the last list loaded. */
   entities: readonly T[];
   totalItems: number;
   /** There are more entities after the ones of the list. */
   hasMore: boolean;
-  /** The entity of `entityId`, empty until it is loaded. */
-  entity: T;
-  entityId?: EntityId;
-  /** The requests loading the list and the entity: the answer of another one is late, and left out. */
+  /** The request loading the list: the answer of another one is late, and left out. */
   listRequestId?: string;
-  entityRequestId?: string;
-  /** How many loads of the list ended, an error included. */
-  loads: number;
   /** How many times an entity was saved or removed: the list shown loads again. */
   version: number;
 }
 
 /**
- * An entity for the hooks of the screens: its requests, and the reducer keeping what they load.
+ * An entity for the hooks of the screens: its requests, and the reducer keeping its list.
  */
 export const createEntityResource = <T extends object>(description: EntityDescription<T>) => {
-  const { name, idField } = description;
+  const { name } = description;
   const requests = createEntityRequests(description);
   // The error is given as it is: the notifications and the forms read more than its message.
   const options = { serializeError: (error: unknown) => error as SerializedError };
 
   const getEntities = createAsyncThunk(`${name}/fetch_entity_list`, (query: ListQuery) => requests.list(query), options);
-  // The entities are given to the form that asks for them: the list in the store stays as it is.
   const getEntityOptions = createAsyncThunk(`${name}/fetch_entity_options`, (query: ListQuery) => requests.list(query), options);
   const getEntity = createAsyncThunk(`${name}/fetch_entity`, (id: EntityId) => requests.get(id), options);
   const createEntity = createAsyncThunk(`${name}/create_entity`, (entity: object) => requests.create(entity as T), options);
@@ -64,17 +57,8 @@ export const createEntityResource = <T extends object>(description: EntityDescri
   );
   const deleteEntity = createAsyncThunk(`${name}/delete_entity`, (id: EntityId) => requests.remove(id), options);
 
-  const noEntity = {} as T;
-  const initialState: EntityState<T> = { entities: [], totalItems: 0, hasMore: false, entity: noEntity, loads: 0, version: 0 };
+  const initialState: EntityState<T> = { entities: [], totalItems: 0, hasMore: false, version: 0 };
   const change = (state: object, changes: Partial<EntityState<T>>) => ({ ...(state as EntityState<T>), ...changes });
-  /** The state once the entity of the id changed: another one, or its load, is left as it is. */
-  const changeEntity = (state: object, id: unknown, changes: Partial<EntityState<T>>) => {
-    const { entityId, version } = state as EntityState<T>;
-    return change(state, {
-      ...(String(entityId) === String(id) ? { entityRequestId: undefined, ...changes } : {}),
-      version: version + 1,
-    });
-  };
 
   const slice = createSlice({
     name,
@@ -89,35 +73,17 @@ export const createEntityResource = <T extends object>(description: EntityDescri
           if (state.listRequestId !== meta.requestId) return state;
           // With infinite scroll, a page is shown after the ones before it.
           const isNextPage = description.pagination === 'infinite-scroll' && Boolean(meta.arg.page);
-          return change(state, {
-            listRequestId: undefined,
-            loads: state.loads + 1,
-            entities: isNextPage ? [...(state.entities as T[]), ...data] : data,
-            totalItems,
-            hasMore,
-          });
+          const entities = isNextPage ? [...(state.entities as T[]), ...data] : data;
+          return change(state, { listRequestId: undefined, entities, totalItems, hasMore });
         })
         .addCase(getEntities.rejected, (state, { meta }) =>
-          state.listRequestId === meta.requestId ? change(state, { listRequestId: undefined, loads: state.loads + 1 }) : state,
+          state.listRequestId === meta.requestId ? change(state, { listRequestId: undefined }) : state,
         )
-        .addCase(getEntity.pending, (state, { meta }) =>
-          change(state, { entityRequestId: meta.requestId, entityId: meta.arg, entity: noEntity }),
-        )
-        .addCase(getEntity.fulfilled, (state, { meta, payload }) =>
-          state.entityRequestId === meta.requestId ? change(state, { entityRequestId: undefined, entity: payload.data }) : state,
-        )
-        .addCase(getEntity.rejected, (state, { meta }) =>
-          state.entityRequestId === meta.requestId ? change(state, { entityRequestId: undefined }) : state,
-        )
-        .addCase(deleteEntity.fulfilled, (state, { meta }) => changeEntity(state, meta.arg, { entity: noEntity, entityId: undefined }))
-        .addMatcher(isFulfilled(createEntity, updateEntity, partialUpdateEntity), (state, { payload: { data } }) =>
-          changeEntity(state, data[idField], { entity: data }),
+        .addMatcher(isFulfilled(createEntity, updateEntity, partialUpdateEntity, deleteEntity), state =>
+          change(state, { version: state.version + 1 }),
         )
         // The next user does not see what this one loaded.
-        .addMatcher(isAnyOf(clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer.pending' %>), state => ({
-          ...initialState,
-          version: state.version,
-        }));
+        .addMatcher(isAnyOf(clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer.pending' %>), ({ version }) => ({ ...initialState, version }));
     },
   });
 
