@@ -17,7 +17,7 @@ relationship ManyToMany {
 noFluentMethod NonFluentWithUsers
 
 /*
- * Read only, with a service, eager relationships and no filtering
+ * Read only, with a service, eager relationships and no filtering, showing the default label of the related entity
  */
 @ChangelogDate(20240201000100)
 entity ReadOnlyWithRelated {
@@ -25,12 +25,13 @@ entity ReadOnlyWithRelated {
 }
 
 @ChangelogDate(20240201000101)
+@DefaultLabel(name)
 entity ReadOnlyRelated {
   name String
 }
 
 relationship ManyToOne {
-  ReadOnlyWithRelated{related(name)} to ReadOnlyRelated
+  ReadOnlyWithRelated{related} to ReadOnlyRelated
 }
 
 service ReadOnlyWithRelated with serviceClass

@@ -374,6 +374,18 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           prepareEntityPrimaryKeyForTemplates.call(this, { entity, application });
         }
       },
+      // After the primary key, whose field may be the label.
+      prepareDefaultLabel({ entity }) {
+        const { defaultLabel: label } = entity;
+        if (label === undefined) return;
+        // The JDL writes the first letter of a field in lower case, not the one of an annotation.
+        const field = [label, lowerFirst(label)].map(name => entity.fields.find(({ fieldName }) => fieldName === name)).find(Boolean);
+        if (!field && !entity.primaryKey?.derived) {
+          throw new Error(`The @DefaultLabel of the entity ${entity.name} is not one of its fields: ${label}`);
+        }
+        // The fields of a primary key taken from another entity are not known yet: the relationships look for them.
+        entity.defaultLabel = field?.fieldName ?? lowerFirst(label);
+      },
     });
   }
 

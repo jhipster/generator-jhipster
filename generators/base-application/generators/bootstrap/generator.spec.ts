@@ -225,6 +225,78 @@ describe(`generator - ${generator}`, () => {
     }
   });
 
+  describe('with an entity with a default label', () => {
+    const relationshipTo = (relationshipName: string, otherEntityField?: string) => ({
+      relationshipName,
+      relationshipType: 'many-to-one',
+      relationshipSide: 'left',
+      otherEntityName: 'client',
+      otherEntityField,
+    });
+    const client = (defaultLabel?: string) => ({
+      name: 'Client',
+      annotations: { changelogDate: '20220129025419', defaultLabel },
+      fields: ['name', 'code'].map(fieldName => ({ fieldName, fieldType: 'String' })),
+    });
+    const order = {
+      name: 'Order',
+      changelogDate: '20220129025420',
+      fields: [],
+      relationships: [relationshipTo('client'), relationshipTo('payer', 'code'), relationshipTo('agent', 'id')],
+    };
+    const shownFields = async (defaultLabel?: string) => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [client(defaultLabel), order] as any[]);
+      return (result.entities!.Order.relationships as any[]).map(({ relationshipName, otherEntityField, relatedField }) => [
+        relationshipName,
+        otherEntityField,
+        relatedField.fieldName,
+      ]);
+    };
+
+    it('should show it in the relationships that tell no field', async () => {
+      expect(await shownFields('name')).toEqual([
+        ['client', 'name', 'name'],
+        ['payer', 'code', 'code'],
+        ['agent', 'id', 'id'],
+      ]);
+    });
+
+    it('should show the id without one', async () => {
+      expect((await shownFields())[0]).toEqual(['client', 'id', 'id']);
+    });
+
+    it('should take the generated id, and a field written with an upper case', async () => {
+      expect((await shownFields('id'))[0]).toEqual(['client', 'id', 'id']);
+      expect((await shownFields('Name'))[0]).toEqual(['client', 'name', 'name']);
+    });
+
+    it('should take the id of an entity that takes it from another one, and refuse a field it does not have', async () => {
+      const profileLabels = async (defaultLabel: string) => {
+        const profile = {
+          name: 'Profile',
+          annotations: { changelogDate: '20220129025421', defaultLabel },
+          fields: [],
+          relationships: [{ ...relationshipTo('client'), relationshipType: 'one-to-one', options: { id: true } }],
+        };
+        const owner = {
+          name: 'Owner',
+          changelogDate: '20220129025422',
+          fields: [],
+          relationships: [{ ...relationshipTo('profile'), otherEntityName: 'profile' }],
+        };
+        await helpers.runJHipster(generator).withJHipsterConfig({}, [client(), profile, owner] as any[]);
+        const [{ otherEntityField, relatedField }] = result.entities!.Owner.relationships as any[];
+        return [otherEntityField, relatedField.fieldName];
+      };
+      expect(await profileLabels('id')).toEqual(['id', 'id']);
+      await expect(profileLabels('title')).rejects.toThrow('could not find the related field title');
+    });
+
+    it('should refuse one that is not a field of the entity', async () => {
+      await expect(shownFields('title')).rejects.toThrow('The @DefaultLabel of the entity Client is not one of its fields: title');
+    });
+  });
+
   describe('with relationships written by an older version, run alone like by the workspaces generators', () => {
     const publisher = {
       relationshipName: 'publisher',
