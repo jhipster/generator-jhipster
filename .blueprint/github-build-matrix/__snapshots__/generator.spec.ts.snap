@@ -372,7 +372,7 @@ exports[`generator - github-build-matrix with angular should match matrix value 
       "skip-backend-tests": "false",
       "skip-frontend-tests": "false",
       "name": "ng-webflux-psql-additional",
-      "jdl-samples": "webflux-psql,custom-domain,custom-id",
+      "jdl-samples": "webflux-psql,custom-domain,custom-id,join-tables",
       "workspaces": "false",
       "disabled": false,
       "build-jhipster-bom": true,

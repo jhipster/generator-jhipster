@@ -17,9 +17,9 @@
  limitations under the License.
 -%>
 <%_ const toOneRelationships = relationships.filter(rel => rel.ownerSide && !rel.collection);
-    const savedToOneRelationships = toOneRelationships.filter(rel => !rel.id);
     const eagerToOneRelationships = toOneRelationships.filter(rel => rel.relationshipEagerLoad);
     const referencedRelationships = toOneRelationships.filter(rel => !rel.relationshipEagerLoad);
+    const joinColumnRelationships = relationships.filter(rel => rel.shouldWriteJoinColumn);
     const joinTableRelationships = relationships.filter(rel => rel.shouldWriteJoinTable);
     const eagerJoinTableRelationships = joinTableRelationships.filter(rel => rel.relationshipEagerLoad);
     const populateRelations = toOneRelationships.length > 0 || eagerJoinTableRelationships.length > 0;
@@ -143,12 +143,12 @@ class <%- entityClass %>RepositoryInternalImpl extends AbstractR2dbcRepository<<
         return JOIN_TABLES;
     }
 <%_ } _%>
-<%_ if (savedToOneRelationships.length > 0) { _%>
+<%_ if (joinColumnRelationships.length > 0) { _%>
 
     @Override
     protected boolean hasReferenceWithoutId(<%- persistClass %> entity) {
         return (
-            super.hasReferenceWithoutId(entity)<% for (const rel of savedToOneRelationships) { %> ||
+            super.hasReferenceWithoutId(entity)<% for (const rel of joinColumnRelationships) { %> ||
             (entity.<%- rel.propertySupplierName %>() != null && entity.<%- rel.propertySupplierName %>().<%- rel.otherEntity.primaryKey.propertySupplierName %>() == null)<% } %>
         );
     }
@@ -158,8 +158,11 @@ class <%- entityClass %>RepositoryInternalImpl extends AbstractR2dbcRepository<<
     @Override
     public <S extends <%- persistClass %>> Mono<S> save(S entity) {
         if (entity.<%- primaryKey.propertySupplierName %>() == null && entity.<%- mapsIdAssoc.propertySupplierName %>() != null) {
-            entity.<%- primaryKey.propertyConsumerName %>(entity.<%- mapsIdAssoc.propertySupplierName %>().<%- mapsIdAssoc.otherEntity.primaryKey.propertySupplierName %>());
-            return template.insert(entity);
+            // A refused entity stays without id, still a new one.
+            return save(entity, accepted -> {
+                accepted.<%- primaryKey.propertyConsumerName %>(accepted.<%- mapsIdAssoc.propertySupplierName %>().<%- mapsIdAssoc.otherEntity.primaryKey.propertySupplierName %>());
+                return template.insert(accepted);
+            });
         }
         return super.save(entity);
     }

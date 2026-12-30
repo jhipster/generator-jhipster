@@ -4226,6 +4226,7 @@ exports[`generator - spring-boot:bootstrap bootstrapping default config should p
         "relationshipSerializePrimaryKeyOnly": true,
         "relationshipType": "many-to-many",
         "relationshipUpdateBackReference": true,
+        "shouldWriteJoinColumn": false,
         "shouldWriteJoinTable": false,
       },
     ],

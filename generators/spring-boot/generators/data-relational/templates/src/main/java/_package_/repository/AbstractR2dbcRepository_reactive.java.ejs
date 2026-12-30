@@ -161,10 +161,17 @@ public abstract class AbstractR2dbcRepository<T, ID> extends SimpleR2dbcReposito
 
     @Override
     public <S extends T> Mono<S> save(S entity) {
+        return save(entity, super::save);
+    }
+
+    /**
+     * Saves the entity with the given operation, and its rows of the join tables.
+     */
+    protected <S extends T> Mono<S> save(S entity, Function<S, Mono<S>> operation) {
         if (hasReferenceWithoutId(entity)) {
             return Mono.error(new DataIntegrityViolationException("A referenced entity has no id"));
         }
-        return super.save(entity).flatMap(saved ->
+        return operation.apply(entity).flatMap(saved ->
             Flux.fromIterable(joinTables())
                 .concatMap(joinTable -> updateJoinTable(joinTable, saved))
                 .then(Mono.just(saved))

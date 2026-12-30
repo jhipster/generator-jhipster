@@ -63,6 +63,11 @@ export type DatabaseJoinColumn = {
 
 export interface DatabaseRelationship extends BaseApplicationRelationship, DatabaseProperty {
   shouldWriteJoinTable?: boolean;
+  /**
+   * The entity has the columns of the relationship (`joinColumnNames`), besides the ones of its primary key. A value set before is
+   * kept.
+   */
+  shouldWriteJoinColumn?: boolean;
 
   joinTable?: {
     name: string;
