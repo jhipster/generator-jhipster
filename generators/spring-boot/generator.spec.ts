@@ -299,16 +299,16 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should test the resource with the two values of the pattern', () => {
-      const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/FlagResourceIT.java`;
-      runResult.assertFileContent(resourceIT, /DEFAULT_CODE = "[01]";/);
-      runResult.assertFileContent(resourceIT, /UPDATED_CODE = "[01]";/);
-      const content = runResult.getSnapshot()[resourceIT].contents as string;
+      const testFactory = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/domain/FlagTestFactory.java`;
+      runResult.assertFileContent(testFactory, /DEFAULT_CODE = "[01]";/);
+      runResult.assertFileContent(testFactory, /UPDATED_CODE = "[01]";/);
+      const content = runResult.getSnapshot()[testFactory].contents as string;
       expect(content.match(/DEFAULT_CODE = "(\d)"/)![1]).not.toBe(content.match(/UPDATED_CODE = "(\d)"/)![1]);
     });
   });
 
   describe('with decimal fields of a faker template', () => {
-    const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/DoseResourceIT.java`;
+    const testFactory = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/domain/DoseTestFactory.java`;
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
         {
@@ -331,10 +331,10 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should keep the decimals of a Double and the two of the column of a BigDecimal', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_AMOUNT = 0.000679D;');
-      runResult.assertFileContent(resourceIT, 'UPDATED_AMOUNT = 0.000831D;');
-      runResult.assertFileContent(resourceIT, 'DEFAULT_FEE = new BigDecimal("0.75");');
-      runResult.assertFileContent(resourceIT, 'UPDATED_FEE = new BigDecimal("0.76");');
+      runResult.assertFileContent(testFactory, 'DEFAULT_AMOUNT = 0.000679D;');
+      runResult.assertFileContent(testFactory, 'UPDATED_AMOUNT = 0.000831D;');
+      runResult.assertFileContent(testFactory, 'DEFAULT_FEE = new BigDecimal("0.75");');
+      runResult.assertFileContent(testFactory, 'UPDATED_FEE = new BigDecimal("0.76");');
     });
   });
 
@@ -367,6 +367,19 @@ describe(`generator - ${generator}`, () => {
         expect(value).toMatch(/^1000000000000\.00[1-9]D$/);
       }
       expect(new Set(values).size).toBe(2);
+    });
+  });
+
+  describe('with UUID ids of the built-in users', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true, databaseType: 'sql', pkType: 'UUID' } as any);
+    });
+
+    it('should keep the ids of the initial users, data of every environment', () => {
+      expect((runResult.entities!.User as any).databaseFakeData).toEqual([
+        { id: 'a3047d07-c3cb-48b2-8f92-89cad93049a6' },
+        { id: '4cd1da69-2325-4567-8815-356386fa5570' },
+      ]);
     });
   });
 
@@ -404,6 +417,7 @@ describe(`generator - ${generator}`, () => {
 
   describe('with text and number fields', () => {
     const resourceIT = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/web/rest/MeasureResourceIT.java`;
+    const testFactory = `${SERVER_TEST_SRC_DIR}com/mycompany/myapp/domain/MeasureTestFactory.java`;
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
         {
@@ -447,30 +461,30 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should test the resource with two values of each field from the entity samples', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_LABEL = "conseque";');
-      runResult.assertFileContent(resourceIT, 'UPDATED_LABEL = "glaring ";');
-      runResult.assertFileContent(resourceIT, 'DEFAULT_TOTAL = 12735L;');
-      runResult.assertFileContent(resourceIT, 'UPDATED_TOTAL = 13727L;');
-      runResult.assertFileContent(resourceIT, 'DEFAULT_WEIGHT = 17519.57D;');
-      runResult.assertFileContent(resourceIT, 'UPDATED_WEIGHT = 20333.16D;');
+      runResult.assertFileContent(testFactory, 'DEFAULT_LABEL = "conseque";');
+      runResult.assertFileContent(testFactory, 'UPDATED_LABEL = "glaring ";');
+      runResult.assertFileContent(testFactory, 'DEFAULT_TOTAL = 12735L;');
+      runResult.assertFileContent(testFactory, 'UPDATED_TOTAL = 13727L;');
+      runResult.assertFileContent(testFactory, 'DEFAULT_WEIGHT = 17519.57D;');
+      runResult.assertFileContent(testFactory, 'UPDATED_WEIGHT = 20333.16D;');
     });
 
     it('should keep the values of a number field within its limits, the smaller one, the default one, then the updated one', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_COUNT = 18;');
-      runResult.assertFileContent(resourceIT, 'UPDATED_COUNT = 20;');
-      runResult.assertFileContent(resourceIT, 'SMALLER_COUNT = 15;');
+      runResult.assertFileContent(testFactory, 'DEFAULT_COUNT = 18;');
+      runResult.assertFileContent(testFactory, 'UPDATED_COUNT = 20;');
+      runResult.assertFileContent(testFactory, 'SMALLER_COUNT = 15;');
     });
 
     it('should write a big decimal from its decimal text', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_PRICE = new BigDecimal("21452.59");');
-      runResult.assertFileContent(resourceIT, 'UPDATED_PRICE = new BigDecimal("25746.85");');
-      runResult.assertFileContent(resourceIT, 'SMALLER_PRICE = new BigDecimal("16714.89");');
+      runResult.assertFileContent(testFactory, 'DEFAULT_PRICE = new BigDecimal("21452.59");');
+      runResult.assertFileContent(testFactory, 'UPDATED_PRICE = new BigDecimal("25746.85");');
+      runResult.assertFileContent(testFactory, 'SMALLER_PRICE = new BigDecimal("16714.89");');
     });
 
     it('should repeat the single valid value of a number field, its smaller value below it', () => {
-      runResult.assertFileContent(resourceIT, 'SMALLER_LEVEL = 4;');
-      runResult.assertFileContent(resourceIT, 'DEFAULT_LEVEL = 5;');
-      runResult.assertFileContent(resourceIT, 'UPDATED_LEVEL = 5;');
+      runResult.assertFileContent(testFactory, 'SMALLER_LEVEL = 4;');
+      runResult.assertFileContent(testFactory, 'DEFAULT_LEVEL = 5;');
+      runResult.assertFileContent(testFactory, 'UPDATED_LEVEL = 5;');
     });
 
     it('should filter a number field of a single valid value only by the filters that leave its entity out below it', () => {
@@ -482,25 +496,25 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should test a pattern without two texts the filters tell apart with its samples', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_CODE = "a";');
-      runResult.assertFileContent(resourceIT, 'UPDATED_CODE = "aa";');
+      runResult.assertFileContent(testFactory, 'DEFAULT_CODE = "a";');
+      runResult.assertFileContent(testFactory, 'UPDATED_CODE = "aa";');
     });
 
     it('should test a UUID with two fixed values from the entity samples', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_REFERENCE = UUID.fromString("19463147-0da6-40aa-b757-a798c177658c");');
-      runResult.assertFileContent(resourceIT, 'UPDATED_REFERENCE = UUID.fromString("d32b999f-e17a-4181-a1a9-2c6fb171a155");');
+      runResult.assertFileContent(testFactory, 'DEFAULT_REFERENCE = UUID.fromString("19463147-0da6-40aa-b757-a798c177658c");');
+      runResult.assertFileContent(testFactory, 'UPDATED_REFERENCE = UUID.fromString("d32b999f-e17a-4181-a1a9-2c6fb171a155");');
     });
 
     it('should test a boolean and an enum with two values from the entity samples', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_ACTIVE = false;');
-      runResult.assertFileContent(resourceIT, 'UPDATED_ACTIVE = true;');
-      runResult.assertFileContent(resourceIT, 'DEFAULT_UNIT = Unit.KILO;');
-      runResult.assertFileContent(resourceIT, 'UPDATED_UNIT = Unit.GRAM;');
+      runResult.assertFileContent(testFactory, 'DEFAULT_ACTIVE = false;');
+      runResult.assertFileContent(testFactory, 'UPDATED_ACTIVE = true;');
+      runResult.assertFileContent(testFactory, 'DEFAULT_UNIT = Unit.KILO;');
+      runResult.assertFileContent(testFactory, 'UPDATED_UNIT = Unit.GRAM;');
     });
 
     it('should test an enum of a single value with its repeated samples', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_KIND = Kind.ONLY;');
-      runResult.assertFileContent(resourceIT, 'UPDATED_KIND = Kind.ONLY;');
+      runResult.assertFileContent(testFactory, 'DEFAULT_KIND = Kind.ONLY;');
+      runResult.assertFileContent(testFactory, 'UPDATED_KIND = Kind.ONLY;');
     });
 
     it('should filter an enum of a single value only by being specified', () => {
@@ -511,31 +525,31 @@ describe(`generator - ${generator}`, () => {
     });
 
     it('should test the dates, times and durations with two values from the entity samples, the default one the earlier', () => {
-      runResult.assertFileContent(resourceIT, 'DEFAULT_DAY = LocalDate.parse("2022-01-28");');
-      runResult.assertFileContent(resourceIT, 'UPDATED_DAY = LocalDate.parse("2022-01-29");');
-      runResult.assertFileContent(resourceIT, 'DEFAULT_MOMENT = Instant.parse("2022-01-28T20:37:00.000Z");');
-      runResult.assertFileContent(resourceIT, 'UPDATED_MOMENT = Instant.parse("2022-01-29T01:45:00.000Z");');
+      runResult.assertFileContent(testFactory, 'DEFAULT_DAY = LocalDate.parse("2022-01-28");');
+      runResult.assertFileContent(testFactory, 'UPDATED_DAY = LocalDate.parse("2022-01-29");');
+      runResult.assertFileContent(testFactory, 'DEFAULT_MOMENT = Instant.parse("2022-01-28T20:37:00.000Z");');
+      runResult.assertFileContent(testFactory, 'UPDATED_MOMENT = Instant.parse("2022-01-29T01:45:00.000Z");');
       runResult.assertFileContent(
-        resourceIT,
+        testFactory,
         'DEFAULT_ZONED = ZonedDateTime.ofInstant(Instant.parse("2022-01-29T01:21:00.000Z"), ZoneOffset.UTC);',
       );
       runResult.assertFileContent(
-        resourceIT,
+        testFactory,
         'UPDATED_ZONED = ZonedDateTime.ofInstant(Instant.parse("2022-01-29T02:41:00.000Z"), ZoneOffset.UTC);',
       );
-      runResult.assertFileContent(resourceIT, 'DEFAULT_HOUR = LocalTime.parse("23:18:00");');
-      runResult.assertFileContent(resourceIT, 'UPDATED_HOUR = LocalTime.parse("23:39:00");');
-      runResult.assertFileContent(resourceIT, 'DEFAULT_LASTING = Duration.parse("PT18M");');
-      runResult.assertFileContent(resourceIT, 'UPDATED_LASTING = Duration.parse("PT34M");');
+      runResult.assertFileContent(testFactory, 'DEFAULT_HOUR = LocalTime.parse("23:18:00");');
+      runResult.assertFileContent(testFactory, 'UPDATED_HOUR = LocalTime.parse("23:39:00");');
+      runResult.assertFileContent(testFactory, 'DEFAULT_LASTING = Duration.parse("PT18M");');
+      runResult.assertFileContent(testFactory, 'UPDATED_LASTING = Duration.parse("PT34M");');
     });
 
     it('should test the range filters of a date and a duration with a third value, before the default one', () => {
-      runResult.assertFileContent(resourceIT, 'SMALLER_DAY = LocalDate.parse("2022-01-27");');
+      runResult.assertFileContent(testFactory, 'SMALLER_DAY = LocalDate.parse("2022-01-27");');
       runResult.assertFileContent(
-        resourceIT,
+        testFactory,
         'SMALLER_ZONED = ZonedDateTime.ofInstant(Instant.parse("2022-01-28T20:55:00.000Z"), ZoneOffset.UTC);',
       );
-      runResult.assertFileContent(resourceIT, 'SMALLER_LASTING = Duration.parse("PT17M");');
+      runResult.assertFileContent(testFactory, 'SMALLER_LASTING = Duration.parse("PT17M");');
       runResult.assertFileContent(resourceIT, '.add(Arguments.of("day.greaterThanOrEqual", values(DEFAULT_DAY), values(UPDATED_DAY)))');
     });
 
@@ -1017,9 +1031,9 @@ describe(`generator - ${generator}`, () => {
       it('should import the related entities from their own packages in the integration test', () => {
         const childResourceIT = 'src/test/java/com/mycompany/myapp/child/web/rest/ChildResourceIT.java';
         runResult.assertFileContent(childResourceIT, 'import com.mycompany.myapp.parent.domain.Parent;');
-        runResult.assertFileContent(childResourceIT, 'import com.mycompany.myapp.parent.web.rest.ParentResourceIT;');
+        runResult.assertFileContent(childResourceIT, 'import com.mycompany.myapp.parent.domain.ParentTestFactory;');
         runResult.assertFileContent(childResourceIT, 'import com.mycompany.myapp.domain.User;');
-        runResult.assertFileContent(childResourceIT, 'import com.mycompany.myapp.web.rest.UserResourceIT;');
+        runResult.assertFileContent(childResourceIT, 'import com.mycompany.myapp.domain.UserTestFactory;');
         runResult.assertNoFileContent(childResourceIT, 'import com.mycompany.myapp.child.domain.Parent;');
         runResult.assertNoFileContent(childResourceIT, 'import com.mycompany.myapp.child.domain.User;');
         if (reactive) {
@@ -1028,16 +1042,8 @@ describe(`generator - ${generator}`, () => {
         }
       });
 
-      it('should make the integration tests referenced from another package public', () => {
-        runResult.assertFileContent(
-          'src/test/java/com/mycompany/myapp/parent/web/rest/ParentResourceIT.java',
-          'public class ParentResourceIT',
-        );
-        runResult.assertFileContent('src/test/java/com/mycompany/myapp/web/rest/UserResourceIT.java', 'public class UserResourceIT');
-        runResult.assertNoFileContent(
-          'src/test/java/com/mycompany/myapp/child/web/rest/ChildResourceIT.java',
-          'public class ChildResourceIT',
-        );
+      it('should not depend on the integration tests of the related entities', () => {
+        runResult.assertNoFileContent('src/test/java/com/mycompany/myapp/child/web/rest/ChildResourceIT.java', /(?:Parent|User)ResourceIT/);
       });
     });
   }

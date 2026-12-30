@@ -1,0 +1,244 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+<%_ const fieldsToTest = fields.filter(field => field.sbTestIncluded);
+    const entityManagerVariable = databaseTypeSql && reactive ? 'template' : 'em';
+    const createEntityPrefix = databaseTypeSql && reactive ? 'template.insert(' : '';
+    const createEntityPostfix = databaseTypeSql && reactive ? ').block()' : '';
+    // The ids with validations a UUID does not pass.
+    const idsWithValues = primaryKey.fields.filter(field => field.sbTestIdValues);
+    const requiredOtherEntities = new Set(
+      relationships.filter(relationship => relationship.relationshipValidate || relationship.id).map(relationship => relationship.otherEntity),
+    );
+_%>
+package <%- entityAbsolutePackage %>.domain;
+
+<%_ for (const otherEntity of requiredOtherEntities) { _%>
+  <%_ if (otherEntity.entityAbsolutePackage !== entityAbsolutePackage) { _%>
+import <%- otherEntity.entityAbsolutePackage %>.domain.<%- otherEntity.persistClass %>;
+import <%- otherEntity.entityAbsolutePackage %>.domain.<%- otherEntity.entityNameCapitalized %>TestFactory;
+  <%_ } _%>
+<%_ } _%>
+<%_ for (const enumType of new Set(fieldsToTest.filter(field => field.fieldIsEnum).map(field => field.fieldType))) { _%>
+import <%- entityAbsolutePackage %>.domain.enumeration.<%- enumType %>;
+<%_ } _%>
+<%_ if (fieldsToTest.some(field => field.fieldTypeBinary && !field.blobContentTypeText) || (databaseTypeSql && !reactive && anyRelationshipIsRequired)) { _%>
+import <%- packageName %>.test.util.TestUtil;
+<%_ } _%>
+<%_ if (databaseTypeSql && reactive) { _%>
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
+<%_ } else if (databaseTypeSql && anyRelationshipIsRequired) { _%>
+import jakarta.persistence.EntityManager;
+<%_ } _%>
+<%_ if (anyFieldIsBigDecimal) { _%>
+import java.math.BigDecimal;
+<%_ } _%>
+<%_ if (anyFieldIsBlobDerived && databaseTypeCassandra) { _%>
+import java.nio.ByteBuffer;
+<%_ } _%>
+<%_ if (anyFieldIsDuration) { _%>
+import java.time.Duration;
+<%_ } _%>
+<%_ if (anyFieldIsInstant || anyFieldIsZonedDateTime) { _%>
+import java.time.Instant;
+<%_ } _%>
+<%_ if (anyFieldIsLocalDate) { _%>
+import java.time.LocalDate;
+<%_ } _%>
+<%_ if (anyFieldIsLocalTime) { _%>
+import java.time.LocalTime;
+<%_ } _%>
+<%_ if (anyFieldIsZonedDateTime) { _%>
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+<%_ } _%>
+<%_ if (idsWithValues.length > 0) { _%>
+import java.util.List;
+<%_ } _%>
+<%_ if (primaryKey.hasLong || primaryKey.hasInteger) { _%>
+import java.util.Random;
+<%_ } _%>
+<%_ if (fieldsToTest.some(field => field.fieldTypeUUID) || primaryKey.fields.some(field => field.fieldTypeUUID || (field.fieldTypeString && !field.sbTestIdValues))) { _%>
+import java.util.UUID;
+<%_ } _%>
+<%_ if (primaryKey.hasInteger || idsWithValues.length > 0) { _%>
+import java.util.concurrent.atomic.AtomicInteger;
+<%_ } _%>
+<%_ if (primaryKey.hasLong) { _%>
+import java.util.concurrent.atomic.AtomicLong;
+<%_ } _%>
+
+public final class <%- entityClass %>TestFactory {
+<%_ for (field of fieldsToTest) { _%>
+  <%_ const defaultValueName = `DEFAULT_${field.fieldNameUnderscored.toUpperCase()}`;
+      const updatedValueName = `UPDATED_${field.fieldNameUnderscored.toUpperCase()}`;
+      const smallerValueName = `SMALLER_${field.fieldNameUnderscored.toUpperCase()}`;
+      const needsSmallerValueName = jpaMetamodelFiltering && field.filterableField
+        && (field.fieldTypeNumeric || field.fieldTypeDuration || field.fieldTypeLocalDate || field.fieldTypeZonedDateTime);
+  _%>
+  <%_ if (field.sbTestDefaultValue !== undefined) { _%>
+
+    public static final <%- field.javaFieldType %> <%- defaultValueName %> = <%- field.sbTestDefaultValue %>;
+    public static final <%- field.javaFieldType %> <%- updatedValueName %> = <%- field.sbTestUpdatedValue %>;
+    <%_ if (needsSmallerValueName && field.sbTestSmallerValue) { _%>
+    public static final <%- field.javaFieldType %> <%- smallerValueName %> = <%- field.sbTestSmallerValue %>;
+    <%_ } _%>
+  <%_ } _%>
+<%_ } _%>
+<%_ for (const field of idsWithValues) { _%>
+
+    // Accepted by the validations of the field, each call of next<%- field.fieldNameCapitalized %> gives another one
+    private static final List<String> <%- field.fieldNameUnderscored.toUpperCase() %>_VALUES = List.of(<%- field.sbTestIdValues.join(', ') %>);
+    private static final AtomicInteger <%- field.fieldName %>Count = new AtomicInteger();
+<%_ } _%>
+<%_ if (primaryKey.hasLong || primaryKey.hasInteger) { _%>
+
+    private static final Random random = new Random();
+  <%_ if (primaryKey.hasLong) { _%>
+    public static final AtomicLong longCount = new AtomicLong(random.nextInt() + ( 2L * Integer.MAX_VALUE ));
+  <%_ } _%>
+  <%_ if (primaryKey.hasInteger) { _%>
+    public static final AtomicInteger intCount = new AtomicInteger(random.nextInt() + ( 2 * Short.MAX_VALUE ));
+  <%_ } _%>
+<%_ } _%>
+
+    private <%- entityClass %>TestFactory() {}
+
+<%_ for (const field of idsWithValues) { _%>
+    public static <%- field.javaFieldType %> next<%- field.fieldNameCapitalized %>() {
+        return <%- field.fieldNameUnderscored.toUpperCase() %>_VALUES.get(<%- field.fieldName %>Count.getAndIncrement() % <%- field.fieldNameUnderscored.toUpperCase() %>_VALUES.size());
+    }
+
+<%_ } _%>
+<%_ for (const fieldStatus of ['DEFAULT_', 'UPDATED_']) { _%>
+  <%_ const createInstance = fieldStatus === 'UPDATED_' ? `updated${persistClass}` : persistInstance; _%>
+    /**
+     * Create an <%- (fieldStatus === 'UPDATED_') ? 'updated ' : '' %>entity with its required relationships<%- databaseTypeSql && anyRelationshipIsRequired ? `, whose entities are persisted with the given ${entityManagerVariable}` : '' %>.
+     */
+    public static <%- persistClass %> create<%- (fieldStatus === 'UPDATED_') ? 'Updated' : '' %>Entity(<%- (databaseTypeSql && anyRelationshipIsRequired) ? `${reactive ? 'R2dbcEntityTemplate template' : 'EntityManager em'}` : '' %>) {
+  <%_ if (fluentMethods) { _%>
+        <% if (anyRelationshipIsRequired) { %><%- persistClass %> <%- createInstance %> = <% } else { %>return <% } %>new <%- persistClass %>()
+    <%_ if (sbTestPrimaryKeyAssigned) { _%>
+            .<%- primaryKey.name %>(<%- sbTestPrimaryKeyGenerator %>)
+    <%_ } _%>
+    <%_ for (field of fieldsToTest) { _%>
+            .<%- field.fieldName %>(<%- fieldStatus + field.fieldNameUnderscored.toUpperCase() %>)
+    <%_ } _%>;
+    <%_ if (!anyRelationshipIsRequired) { _%>
+    }
+      <%_ continue; _%>
+    <%_ } _%>
+  <%_ } else { _%>
+        <%- persistClass %> <%- createInstance %> = new <%- persistClass %>();
+    <%_ if (sbTestPrimaryKeyAssigned) { _%>
+        <%- createInstance %>.<%- primaryKey.propertyConsumerName %>(<%- sbTestPrimaryKeyGenerator %>);
+    <%_ } _%>
+    <%_ for (field of fieldsToTest) { _%>
+        <%- createInstance %>.<%- field.propertyConsumerName %>(<%- fieldStatus + field.fieldNameUnderscored.toUpperCase() %>);
+    <%_ } _%>
+  <%_ } _%>
+  <%_ const alreadyGeneratedEntities = []; _%>
+  <%_ for (relationship of persistableRelationships) { _%>
+    <%_ const { otherEntity, relationshipValidate, otherEntityName } = relationship;
+        const mapsIdUse = relationship.id;
+        const reuseOtherEntity = !isUsingMapsId || fieldStatus !== 'UPDATED_';
+        // Another entity cannot share the related entity of a one-to-one: a saved one is reused when no entity has it.
+        const exclusiveRelationships = fieldStatus === 'UPDATED_' && !isUsingMapsId
+          ? persistableRelationships.filter(rel => rel.relationshipOneToOne && rel.otherEntityName === otherEntityName)
+          : [];
+    _%>
+    <%_ if ((relationshipValidate && !relationship.otherEntity.hasCyclicRequiredRelationship) || mapsIdUse) { _%>
+        // Add required entity
+      <%_ if (!alreadyGeneratedEntities.includes(otherEntityName)) { _%>
+        <%_ if (relationship.otherEntityUser) { /* TODO or other entity has no unique fields */ _%>
+        <%- relationship.otherEntity.persistClass %> <%- otherEntityName %> = <%- createEntityPrefix %><%- relationship.otherEntity.entityNameCapitalized %>TestFactory.createEntity(<%- (databaseTypeSql && otherEntity.anyRelationshipIsRequired) ? entityManagerVariable : '' %>)<%- createEntityPostfix %>;
+          <%_ if (databaseTypeSql && !reactive) { _%>
+        em.persist(<%- otherEntityName %>);
+        em.flush();
+          <%_ } _%>
+          <%_ if (databaseTypeMongodb) { _%>
+        <%- otherEntityName %>.<%- primaryKey.propertyConsumerName %>("fixed-id-for-tests");
+          <%_ } _%>
+        <%_ } else { _%>
+        <%- relationship.otherEntity.persistClass %> <%- otherEntityName %>;
+          <%_ if (databaseTypeSql && !reactive) { _%>
+            <%_ if (exclusiveRelationships.length > 0) { _%>
+        var free<%- otherEntity.entityNameCapitalized %> = TestUtil.findAll(em, <%- otherEntity.persistClass %>.class).stream()
+            .filter(candidate -> TestUtil.findAll(em, <%- persistClass %>.class).stream().noneMatch(saved -> <%- exclusiveRelationships.map(rel => `candidate.equals(saved.${rel.propertySupplierName}())`).join(' || ') %>))
+            .findFirst();
+            <%_ } _%>
+            <%_ if (reuseOtherEntity) { _%>
+        if (<%- exclusiveRelationships.length > 0 ? `free${otherEntity.entityNameCapitalized}` : `TestUtil.findAll(em, ${otherEntity.persistClass}.class)` %>.isEmpty()) {
+            <%_ } _%>
+            <%- otherEntityName %> = <%- createEntityPrefix %><%- relationship.otherEntity.entityNameCapitalized %>TestFactory.create<%- (fieldStatus === 'UPDATED_') ? 'Updated' : '' %>Entity(<%- relationship.otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>)<%- createEntityPostfix %>;
+            em.persist(<%- otherEntityName %>);
+            em.flush();
+            <%_ if (reuseOtherEntity) { _%>
+        } else {
+            <%- otherEntityName %> = <%- exclusiveRelationships.length > 0 ? `free${otherEntity.entityNameCapitalized}.orElseThrow()` : `TestUtil.findAll(em, ${otherEntity.persistClass}.class).getFirst()` %>;
+        }
+            <%_ } _%>
+          <%_ } else if (databaseTypeSql && reactive && otherEntity.primaryKey?.derived) { _%>
+            <%_ const mapsIdRelationship = otherEntity.primaryKey.relationships[0]; _%>
+        <%- otherEntityName %> = <%- relationship.otherEntity.entityNameCapitalized %>TestFactory.create<%- (fieldStatus === 'UPDATED_') ? 'Updated' : '' %>Entity(<%- otherEntity.anyRelationshipIsRequired ? entityManagerVariable : '' %>);
+        // The template inserts it as it is: its id is the one of the entity it maps, as its repository sets it
+        <%- otherEntityName %>.<%- otherEntity.primaryKey.propertyConsumerName %>(<%- otherEntityName %>.<%- mapsIdRelationship.propertySupplierName %>().<%- mapsIdRelationship.otherEntity.primaryKey.propertySupplierName %>());
+        <%- otherEntityName %> = template.insert(<%- otherEntityName %>).block();
+          <%_ } else { _%>
+        <%- otherEntityName %> = <%- createEntityPrefix %><%- relationship.otherEntity.entityNameCapitalized %>TestFactory.create<%- (fieldStatus === 'UPDATED_') ? 'Updated' : '' %>Entity(<%- (databaseType === 'sql' && otherEntity.anyRelationshipIsRequired) ? entityManagerVariable : '' %>)<%- createEntityPostfix %>;
+          <%_ } _%>
+          <%_ if (databaseTypeMongodb) { _%>
+        <%- otherEntityName %>.<%- primaryKey.propertyConsumerName %>("fixed-id-for-tests");
+          <%_ } _%>
+        <%_ } _%>
+      <%_ } _%>
+      <%_ if (relationship.relationshipManyToMany || relationship.relationshipOneToMany) { _%>
+        <%- createInstance %>.<%- relationship.propertySupplierName %>().add(<%- otherEntityName %>);
+      <%_ } else { _%>
+        <%- createInstance %>.<%- relationship.propertyConsumerName %>(<%- otherEntityName %>);
+      <%_ } _%>
+      <%_ alreadyGeneratedEntities.push(otherEntityName); _%>
+    <%_ } _%>
+  <%_ } _%>
+        return <%- createInstance %>;
+    }
+<%_ } _%>
+
+<%_ if (databaseTypeSql && reactive) { _%>
+  <%_ const alreadyGeneratedDeletionCalls = []; _%>
+    public static void deleteEntities(R2dbcEntityTemplate template) {
+        try {
+  <%_ for (const rel of relationships) { _%>
+    <%_ if (rel.shouldWriteJoinTable) { _%>
+                template.getDatabaseClient().sql("DELETE FROM <%- rel.joinTable.name %>").then().block();
+    <%_ } _%>
+  <%_ } _%>
+                template.delete(<%- persistClass %>.class).all().block();
+        } catch (Exception e) {
+            // It can fail, if other entities are still referring to this - it will be removed later.
+        }
+  <%_ for (const rel of relationships) { _%>
+    <%_ if ((rel.relationshipValidate || rel.id) && !alreadyGeneratedDeletionCalls.includes(rel.otherEntityName)) { _%>
+        <%- rel.otherEntity.entityNameCapitalized %>TestFactory.deleteEntities(template);
+      <%_ alreadyGeneratedDeletionCalls.push(rel.otherEntityName); _%>
+    <%_ } _%>
+  <%_ } _%>
+    }
+
+<%_ } _%>
+}

@@ -114,9 +114,8 @@ export const generateEntityClientEnumImports = (fields: BaseApplicationField[], 
 
 /**
  * @private
- * Generate a primary key, according to the type
+ * Generate a primary key, according to the type. The random index is deprecated: use generateEntitySamples of base-application.
  */
-
 export const generateTestEntityId = (primaryKey: FieldType | PrimaryKey, index: 0 | 1 | 'random' = 0, wrapped = true): string | number => {
   if (index === 'random' && typeof primaryKey === 'object') {
     return primaryKey.fields[0].generateFakeData!('ts');

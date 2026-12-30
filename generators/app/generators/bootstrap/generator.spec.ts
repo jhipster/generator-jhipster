@@ -52,6 +52,7 @@ const expectedPrimaryKey = (primaryKey: any) => ({
 const expectedEntity = (entity: any) => ({
   faker: expect.any(Object),
   generateFakeData: expect.any(Function),
+  fakeDataLog: expect.any(Function),
   resetFakerSeed: expect.any(Function),
 
   otherEntities: expect.any(Array),

@@ -47,6 +47,15 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     });
   const samples = (fields: any[], count: number, seed = 'seed') => generateEntitySamples(entity, { seed, batches: [{ fields, count }] })[0];
 
+  const warningsOf = (draw: () => void) => {
+    const warnings: string[] = [];
+    const { fakeDataLog } = entity;
+    entity.fakeDataLog = { ...fakeDataLog, warn: (message: string) => warnings.push(message) };
+    draw();
+    entity.fakeDataLog = fakeDataLog;
+    return warnings;
+  };
+
   before(async () => {
     entity = prepareEntityForTemplates({ changelogDate: formatDateForChangelog(new Date()), name: 'Entity' } as any, generator as any);
     entity.faker = await createFaker();
@@ -57,6 +66,38 @@ describe('generator - base-application - support - generateEntitySamples', () =>
   it('should be reproducible by the seed', () => {
     const fields = [prepareField({ fieldName: 'name', fieldType: 'String', columnName: 'name' })];
     expect(samples(fields, 2)).toEqual(samples(fields, 2));
+  });
+
+  it('should continue the faker of the entity without a seed', () => {
+    const id = prepareField({ fieldName: 'id', fieldType: 'UUID', id: true });
+    const [[first, second]] = generateEntitySamples(entity, { seed: 'seed', batches: [{ fields: [id], count: 2 }] });
+    expect(samples([id], 1)).toEqual([first]);
+    expect(generateEntitySamples(entity, { batches: [{ fields: [id] }] })).toEqual([[second]]);
+  });
+
+  it('should draw the same values from the deprecated functions of the fields and of the entity', () => {
+    const name = prepareField({ fieldName: 'name', fieldType: 'String', columnName: 'name' });
+    const code = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      fieldValidateRules: ['pattern', 'unique'],
+      fieldValidateRulesPattern: '[A-Z]{3}',
+    });
+    const [sample] = samples([name, code], 1);
+
+    entity.resetFakerSeed('seed');
+    expect({ name: name.generateFakeData!('json-serializable'), code: code.generateFakeData!('json-serializable') }).toEqual(sample);
+    expect(code.uniqueValue).toEqual([sample.code]);
+
+    code.uniqueValue = [];
+    entity.resetFakerSeed('seed');
+    const { fields } = entity;
+    entity.fields = [name, code];
+    expect(entity.generateFakeData('json-serializable')).toEqual(sample);
+    entity.fields = fields;
+
+    entity.resetFakerSeed('seed');
+    expect(code.generateFakeDataFromPattern!()).toMatch(/^[A-Z]{3}$/);
   });
 
   it('should not repeat a unique value when the seed is repeated by another call', () => {
@@ -160,7 +201,10 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
     Object.assign(field, { fieldFakeDataMin: 1_000_000_000_000.001, fieldFakeDataMax: 1_000_000_000_000.002 });
     // Enough draws to reach the end of the range, where a rounding takes them out of it.
-    const draws = Array.from({ length: 1000 }, () => field.generateFakeData!());
+    const draws = generateEntitySamples(entity, {
+      seed: 'seed',
+      batches: Array.from({ length: 1000 }, () => ({ fields: [field] })),
+    }).map(([sample]) => sample.measurement);
     expect([...new Set(draws)].sort()).toEqual([1_000_000_000_000.001, 1_000_000_000_000.002]);
   });
 
@@ -384,17 +428,40 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     expect([...new Set(drawn.map(sample => sample.active))].toSorted()).toEqual([false, true]);
   });
 
+  for (const [fieldType, valid, invalid] of [
+    ['LocalDate', '2024-02-29', '2023-02-29'],
+    ['LocalTime', '23:59', '24:00'],
+    ['Instant', '2024-02-29T10:15:30Z', 'Suzanne'],
+    ['ZonedDateTime', '2024-02-29T10:15:30.500Z', '2024-02-30T10:15:30Z'],
+    ['Instant', '2024-03-01T00:30:00+02:00', '2024-02-29T10:15:30+0200'],
+    ['Duration', 'PT5H30M', 'PT'],
+    ['Duration', '-PT5M', '-P'],
+    ['Duration', 'P1DT1.5S', 'P1H'],
+  ]) {
+    it(`should take the ${fieldType} ${valid} of a faker template, not ${invalid}`, () => {
+      const sampleOf = (fakerTemplate: string) => {
+        let value: unknown;
+        const warnings = warningsOf(() => {
+          [{ moment: value }] = samples([prepareField({ fieldName: 'moment', fieldType, fakerTemplate })], 1);
+        });
+        return { value, warned: warnings.some(warning => warning.includes(`not a value of the type ${fieldType}`)) };
+      };
+      const accepted = sampleOf(valid);
+      expect(accepted.warned).toBe(false);
+      expect(accepted.value).toEqual(['Instant', 'ZonedDateTime'].includes(fieldType) ? new Date(valid) : valid);
+      const rejected = sampleOf(invalid);
+      expect(rejected.warned).toBe(true);
+      expect(rejected.value).toBeDefined();
+      expect(rejected.value).not.toBe(invalid);
+    });
+  }
+
   it('should warn once of a faker template that gives a text of another type', () => {
-    const warnings: string[] = [];
-    const warningGenerator = { jhipsterConfig: config, log: { warn: (message: string) => warnings.push(message), debug() {} } };
-    Object.setPrototypeOf(warningGenerator, BaseGenerator.prototype);
-    const field = prepareCommonFieldForTemplates(
-      entity,
-      { fieldName: 'reference', fieldType: 'UUID', fakerTemplate: '{{person.firstName}}' } as any,
-      warningGenerator as any,
-    );
-    samples([field], 3);
-    samples([field], 3);
+    const field = prepareField({ fieldName: 'reference', fieldType: 'UUID', fakerTemplate: '{{person.firstName}}' });
+    const warnings = warningsOf(() => {
+      samples([field], 3);
+      samples([field], 3);
+    });
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toMatch(
       /^The faker template \{\{person\.firstName\}\} of the field reference gives '[^']+', which is not a value of the type UUID: its fake data takes values of that type instead\.$/,
@@ -467,16 +534,16 @@ describe('generator - base-application - support - generateEntitySamples', () =>
   });
 
   it('should warn once of a pattern giving no value within the length of its field', () => {
-    const warnings: string[] = [];
-    const warningGenerator = { jhipsterConfig: config, log: { warn: (message: string) => warnings.push(message), debug() {} } };
-    Object.setPrototypeOf(warningGenerator, BaseGenerator.prototype);
-    const field = prepareCommonFieldForTemplates(
-      entity,
-      { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[a-z]{300}$' } as any,
-      warningGenerator as any,
-    );
-    samples([field], 3);
-    samples([field], 3);
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      fieldValidateRules: ['pattern'],
+      fieldValidateRulesPattern: '^[a-z]{300}$',
+    });
+    const warnings = warningsOf(() => {
+      samples([field], 3);
+      samples([field], 3);
+    });
     // The field takes the default max length, which its pattern does not fit: its fake data fails too, each time.
     expect(warnings.filter(warning => warning.startsWith('The pattern'))).toStrictEqual([
       'The pattern ^[a-z]{300}$ of the field code gives no value of 0 to 255 characters (its minlength, and its maxlength or the 255 characters of its column): its fake data may be dropped or longer than its column.',
@@ -598,6 +665,16 @@ describe('generator - base-application - support - generateEntitySamples', () =>
         time: 3_723_000_000_000,
       });
     });
+
+    for (const [time, nanoseconds] of [
+      ['-PT1H30M', -5_400_000_000_000],
+      ['PT1H-30M', 1_800_000_000_000],
+      ['P1DT1.5S', 86_401_500_000_000],
+    ] as const) {
+      it(`should write the duration ${time} as its nanoseconds in a Liquibase CSV`, () => {
+        expect(formatEntitySample(fields, { time }, 'csv')).toEqual({ time: nanoseconds });
+      });
+    }
 
     it('should write only the fields of the sample', () => {
       expect(formatEntitySample(fields, { count: 3 }, 'ts')).toEqual({ count: 3 });

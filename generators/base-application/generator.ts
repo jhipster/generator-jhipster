@@ -620,7 +620,7 @@ export default class BaseApplicationGenerator<
   }
 
   /**
-   * Reset entities fake data seed.
+   * Reset entities fake data seed, for the templates of the blueprints that draw while they render.
    * @param {string} seed
    */
   resetEntitiesFakeData(seed: string | undefined): void {

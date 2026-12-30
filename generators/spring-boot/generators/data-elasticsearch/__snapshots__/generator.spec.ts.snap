@@ -356,6 +356,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/custom/web/rest/EntityWithCustomIdResourceIT.java": {
     "stateCleared": "modified",
   },
@@ -371,6 +374,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
   "src/test/java/tech/jhipster/domain/AnotherSimpleEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/domain/AssertUtils.java": {
     "stateCleared": "modified",
   },
@@ -378,6 +384,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AuthorityTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AuthorityTestSamples.java": {
@@ -390,6 +399,12 @@ exports[`generator - elasticsearch gateway-jwt-reactive(false)-maven-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/SimpleEntityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/SimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/UserTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/security/DomainUserDetailsServiceIT.java": {
@@ -796,6 +811,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -811,6 +829,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
   "src/test/java/com/mycompany/domain/AnotherSimpleTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/AnotherSimpleTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -821,6 +842,9 @@ exports[`generator - elasticsearch gateway-jwt-reactive(true)-gradle-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/SimpleTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTestSamples.java": {
@@ -1200,6 +1224,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -1215,6 +1242,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/test/java/com/mycompany/domain/AnotherSimpleTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/AnotherSimpleTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -1227,6 +1257,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/test/java/com/mycompany/domain/AuthorityTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/AuthorityTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/AuthorityTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -1236,7 +1269,13 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/test/java/com/mycompany/domain/SimpleTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/SimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/SimpleTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/UserTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/security/SecurityUtilsUnitTest.java": {
@@ -1589,6 +1628,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/custom/web/rest/EntityWithCustomIdResourceIT.java": {
     "stateCleared": "modified",
   },
@@ -1604,6 +1646,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/domain/AnotherSimpleEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/domain/AssertUtils.java": {
     "stateCleared": "modified",
   },
@@ -1616,6 +1661,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/domain/MicroserviceEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/domain/MicroserviceTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/domain/SimpleEntityAsserts.java": {
     "stateCleared": "modified",
   },
@@ -1623,6 +1671,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/SimpleEntityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/SimpleTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
@@ -1975,6 +2026,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -1990,6 +2044,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/domain/AnotherSimpleTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/AnotherSimpleTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -2002,6 +2059,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/domain/MicroserviceTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/MicroserviceTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/MicroserviceTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -2009,6 +2069,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/SimpleTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTestSamples.java": {
@@ -2358,6 +2421,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -2373,6 +2439,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
   "src/test/java/com/mycompany/domain/AnotherSimpleTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/AnotherSimpleTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -2385,6 +2454,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
   "src/test/java/com/mycompany/domain/MicroserviceTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/MicroserviceTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/MicroserviceTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -2392,6 +2464,9 @@ exports[`generator - elasticsearch microservice-oauth2-reactive(true)-gradle-ena
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/SimpleTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTestSamples.java": {
@@ -2798,6 +2873,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
   "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/custom/web/rest/EntityWithCustomIdResourceIT.java": {
     "stateCleared": "modified",
   },
@@ -2808,6 +2886,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AnotherSimpleEntityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AnotherSimpleTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AssertUtils.java": {
@@ -2822,6 +2903,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
   "src/test/java/tech/jhipster/domain/MicroserviceEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/domain/MicroserviceTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/domain/SimpleEntityAsserts.java": {
     "stateCleared": "modified",
   },
@@ -2829,6 +2913,12 @@ exports[`generator - elasticsearch monolith-jwt-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/SimpleEntityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/SimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/UserTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/security/DomainUserDetailsServiceIT.java": {
@@ -3217,6 +3307,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -3232,6 +3325,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/domain/AnotherSimpleTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/AnotherSimpleTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -3244,6 +3340,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/domain/MicroserviceTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/MicroserviceTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/MicroserviceTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -3251,6 +3350,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/SimpleTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTestSamples.java": {
@@ -3597,6 +3699,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
   "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/custom/web/rest/EntityWithCustomIdResourceIT.java": {
     "stateCleared": "modified",
   },
@@ -3612,6 +3717,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
   "src/test/java/tech/jhipster/domain/AnotherSimpleEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/domain/AssertUtils.java": {
     "stateCleared": "modified",
   },
@@ -3624,6 +3732,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
   "src/test/java/tech/jhipster/domain/MicroserviceEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/domain/MicroserviceTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/domain/SimpleEntityAsserts.java": {
     "stateCleared": "modified",
   },
@@ -3631,6 +3742,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/SimpleEntityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/SimpleTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
@@ -3995,6 +4109,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -4010,6 +4127,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
   "src/test/java/com/mycompany/domain/AnotherSimpleTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/AnotherSimpleTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -4022,6 +4142,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
   "src/test/java/com/mycompany/domain/MicroserviceTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/MicroserviceTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/MicroserviceTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -4029,6 +4152,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(true)-gradle-enableT
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/SimpleTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTestSamples.java": {
@@ -4477,6 +4603,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/custom/web/rest/EntityWithCustomIdResourceIT.java": {
     "stateCleared": "modified",
   },
@@ -4492,6 +4621,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/domain/AnotherSimpleEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/domain/AssertUtils.java": {
     "stateCleared": "modified",
   },
@@ -4499,6 +4631,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AuthorityTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/AuthorityTestSamples.java": {
@@ -4513,6 +4648,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
   "src/test/java/tech/jhipster/domain/MicroserviceEntityTestSamples.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/domain/MicroserviceTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/domain/PersistentTokenTest.java": {
     "stateCleared": "modified",
   },
@@ -4523,6 +4661,12 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/domain/SimpleEntityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/SimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/UserTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/security/DomainUserDetailsServiceIT.java": {
@@ -4941,6 +5085,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/custom/domain/EntityWithCustomIdTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -4956,6 +5103,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/domain/AnotherSimpleTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/AnotherSimpleTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/AnotherSimpleTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -4968,6 +5118,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
   "src/test/java/com/mycompany/domain/MicroserviceTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/domain/MicroserviceTestFactory.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/domain/MicroserviceTestSamples.java": {
     "stateCleared": "modified",
   },
@@ -4975,6 +5128,9 @@ exports[`generator - elasticsearch monolith-session-reactive(true)-gradle-enable
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/domain/SimpleTestFactory.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/domain/SimpleTestSamples.java": {

@@ -354,6 +354,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
     "enumTypeFields": Any<Array>,
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [
@@ -717,6 +718,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
     "enumTypeFields": Any<Array>,
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [
@@ -986,6 +988,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
     "enumTypeFields": Any<Array>,
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [
@@ -1349,6 +1352,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
     "enumTypeFields": Any<Array>,
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [
@@ -2313,6 +2317,7 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
     "enumTypeFields": Any<Array>,
     "enums": Any<Array>,
     "existingEnum": false,
+    "fakeDataLog": Any<Function>,
     "faker": Any<Object>,
     "fieldNameChoices": Any<Array>,
     "fields": [

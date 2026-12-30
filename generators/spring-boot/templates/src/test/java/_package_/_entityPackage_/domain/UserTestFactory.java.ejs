@@ -1,0 +1,82 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- user.entityAbsolutePackage %>.domain;
+
+<%_ if (databaseTypeSql && reactive) { _%>
+import <%- packageName %>.config.Constants;
+<%_ } _%>
+<%_ if (databaseTypeCassandra || authenticationTypeOauth2 && !databaseTypeCouchbase) { _%>
+import java.util.UUID;
+<%_ } _%>
+<%_ if (databaseTypeSql || !authenticationTypeOauth2) { _%>
+import org.apache.commons.lang3.RandomStringUtils;
+<%_ } _%>
+<%_ if (databaseTypeSql && reactive) { _%>
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
+<%_ } _%>
+
+public final class UserTestFactory {
+
+    public static final String DEFAULT_LOGIN = "johndoe";
+    public static final String DEFAULT_EMAIL = "johndoe@localhost";
+    public static final String DEFAULT_FIRSTNAME = "john";
+    public static final String DEFAULT_LASTNAME = "doe";
+    public static final String DEFAULT_LANGKEY = "en";
+<%_ if (!databaseTypeCassandra) { _%>
+    public static final String DEFAULT_IMAGEURL = "https://placehold.co/50x50";
+<%_ } _%>
+
+    private UserTestFactory() {}
+
+    public static <%- user.persistClass %> createEntity() {
+        <%- user.persistClass %> persistUser = new <%- user.persistClass %>();
+<%_ if (databaseTypeCassandra || authenticationTypeOauth2 && !databaseTypeCouchbase) { _%>
+        persistUser.setId(UUID.randomUUID().toString());
+<%_ } _%>
+        persistUser.setLogin(DEFAULT_LOGIN<%- databaseTypeSql ? ' + RandomStringUtils.insecure().nextAlphabetic(5)' : '' %>);
+<%_ if (!authenticationTypeOauth2) { _%>
+        persistUser.setPassword(RandomStringUtils.insecure().nextAlphanumeric(60));
+<%_ } _%>
+        persistUser.setActivated(true);
+        persistUser.setEmail(<%- databaseTypeSql ? 'RandomStringUtils.insecure().nextAlphabetic(5) + ' : '' %>DEFAULT_EMAIL);
+        persistUser.setFirstName(DEFAULT_FIRSTNAME);
+        persistUser.setLastName(DEFAULT_LASTNAME);
+<%_ if (!databaseTypeCassandra) { _%>
+        persistUser.setImageUrl(DEFAULT_IMAGEURL);
+<%_ } _%>
+        persistUser.setLangKey(DEFAULT_LANGKEY);
+<%_ if (databaseTypeSql && reactive) { _%>
+        persistUser.setCreatedBy(Constants.SYSTEM);
+<%_ } _%>
+        return persistUser;
+    }
+<%_ if (databaseTypeSql && reactive) { _%>
+
+    public static void deleteEntities(R2dbcEntityTemplate template) {}
+<%_ } _%>
+
+    public static <%- user.persistClass %> initTestUser() {
+        <%- user.persistClass %> persistUser = createEntity();
+<%_ if (databaseTypeSql) { _%>
+        persistUser.setLogin(DEFAULT_LOGIN);
+        persistUser.setEmail(DEFAULT_EMAIL);
+<%_ } _%>
+        return persistUser;
+    }
+}

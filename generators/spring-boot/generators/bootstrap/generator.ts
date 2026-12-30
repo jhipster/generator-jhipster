@@ -26,7 +26,7 @@ import { mutateData, mutateDefaults } from '../../../../lib/utils/object.ts';
 import databaseData from '../../../base-application/generators/database-bootstrap/support/database-data.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
-import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
+import { durationNanoseconds, getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
 import {
   ID_PATH_SEGMENT_PATTERN,
   generateEntitySamples,
@@ -401,6 +401,21 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           mutateDefaults(field, { sbTestIdGenerator: field.fieldJavaValueGenerator });
         }
       },
+      prepareTestPrimaryKey({ application, entity }) {
+        const { isUsingMapsId, primaryKey } = entity;
+        if (!primaryKey) return;
+        const generatedByService = Boolean(
+          application.reactive && application.databaseTypeSql && primaryKey.typeUUID && !isUsingMapsId && primaryKey.autoGenerate,
+        );
+        mutateDefaults(entity, {
+          sbTestPrimaryKeyGeneratedByService: generatedByService,
+          sbTestPrimaryKeyAssigned: primaryKey.composite || generatedByService || (!isUsingMapsId && !primaryKey.autoGenerate),
+          sbTestPrimaryKeyGenerator:
+            primaryKey.composite ?
+              `new ${primaryKey.type}(${primaryKey.fields.map(field => field.sbTestIdGenerator).join(', ')})`
+            : primaryKey.fields[0].sbTestIdGenerator,
+        });
+      },
       prepareTestValues({ entity }) {
         type TestField = (typeof entity.fields)[number];
         type TestValue = string | number | boolean;
@@ -413,10 +428,9 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           field.fieldTypeLocalTime ||
           field.fieldTypeDuration;
         // A type with an order has a smaller value too, which the range filters of the test look for below the default one.
-        const durationMinutes = (duration: TestValue) => Number(/^PT(\d+)M$/.exec(duration as string)![1]);
         const compareTestValues = (field: TestField): ((a: TestValue, b: TestValue) => number) | undefined => {
           if (isNumber(field)) return (a, b) => (a as number) - (b as number);
-          if (field.fieldTypeDuration) return (a, b) => durationMinutes(a) - durationMinutes(b);
+          if (field.fieldTypeDuration) return (a, b) => durationNanoseconds(a as string) - durationNanoseconds(b as string);
           return isTime(field) ? (a, b) => (a as string).localeCompare(b as string) : undefined;
         };
         const testValuesCount = (field: TestField) => (compareTestValues(field) ? 3 : 2);
@@ -454,30 +468,35 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         });
 
         for (const [index, field] of sampleFields.entries()) {
-          const values = samples[index].map(sample => testValue(field, sample[field.fieldName])!);
-          const compare = compareTestValues(field);
-          let [smaller, sample, updated] = (compare ? values.toSorted(compare) : [undefined, ...values]) as [
-            TestValue | undefined,
-            TestValue,
-            TestValue,
+          const values = [
+            ...new Set(samples[index].map(sample => testValue(field, sample[field.fieldName])).filter(value => value !== undefined)),
           ];
-          if (isNumber(field)) {
-            // A number of a small range repeats its values: the default and the updated ones are distinct when the range has two,
-            // and the smaller one, which only filters, is below the default one.
-            const distinctValues = [...new Set(values as number[])].toSorted((a, b) => a - b);
-            if (distinctValues.length < values.length) {
-              const step = field.fieldTypeInteger || field.fieldTypeLong ? 1 : 0.01;
-              [sample, updated = sample] = distinctValues;
-              // Without the error of the binary floating point, its decimals rounded: rounding the digits of a large number may
-              // take it above the sample.
-              smaller = testValue(field, Number((sample - step).toFixed(10)));
-            }
+          if (values.length === 0) {
+            // A pattern JavaScript does not read gives no value.
+            mutateDefaults(field, { sbTestDefaultValue: field.javaValueSample1, sbTestUpdatedValue: field.javaValueSample2 });
+            continue;
+          }
+          const compare = compareTestValues(field);
+          if (compare) values.sort(compare);
+          let smaller = compare && values.length === testValuesCount(field) ? values.shift() : undefined;
+          const [sample, updated = sample] = values;
+          if (smaller === undefined && isNumber(field)) {
+            // A number of a small range has no value left to be the smaller one, which only filters: it is out of the range.
+            const step = field.fieldTypeInteger || field.fieldTypeLong ? 1 : 0.01;
+            // Without the error of the binary floating point, its decimals rounded: rounding the digits of a large number may
+            // take it above the sample.
+            smaller = testValue(field, Number(((sample as number) - step).toFixed(10)));
           }
           mutateDefaults(field, {
             sbTestDefaultValue: javaValue(field, sample),
             sbTestUpdatedValue: javaValue(field, updated),
             sbTestSmallerValue: smaller === undefined ? undefined : javaValue(field, smaller),
           });
+          if (sample === updated && !entity.builtIn && entity.entityRestLayer) {
+            this.log.warn(
+              `The field ${entity.name}.${field.fieldName} has a single value: its resource tests cannot tell an updated value from the default one.`,
+            );
+          }
         }
 
         // The blob of a file of the test has one byte, or a size within its minbytes and maxbytes, wrapped in a ByteBuffer
@@ -519,6 +538,24 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
             sbTestUpdatedValue: javaValue(field, updated),
           });
         }
+
+        for (const field of entity.fields.filter(field => field.javaValueSample1 !== undefined && field.sbTestDefaultValue !== undefined)) {
+          field.javaValueSample1 = field.sbTestDefaultValue;
+          field.javaValueSample2 = field.sbTestUpdatedValue;
+        }
+      },
+      prepareTestFields({ entity }) {
+        for (const field of entity.fields) {
+          mutateDefaults(field, { sbTestIncluded: !field.id && !field.autoGenerate && !field.transient });
+        }
+      },
+      preparePartialPatchFields({ entity }) {
+        // The ids of the built-in user continue its faker.
+        if (entity.builtInUser) return;
+        entity.resetFakerSeed!('resource-it-partial-patch');
+        for (const field of entity.fields.filter(field => field.sbTestIncluded)) {
+          mutateDefaults(field, { sbTestPartialPatchIncluded: entity.faker!.datatype.boolean() });
+        }
       },
       prepareFilters({ application, entity }) {
         mutateDefaults(entity, {
@@ -534,27 +571,5 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get [SpringBootApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
     return this.postPreparingEachEntity;
-  }
-
-  get default() {
-    return this.asDefaultTaskGroup({
-      publicRestIntegrationTests({ entities }) {
-        // Integration tests of entities referenced from another package are used across packages, so they must be public.
-        const referencedFromOtherPackages = new Set(
-          entities.flatMap(entity =>
-            entity.relationships
-              .filter(relationship => relationship.otherEntity.entityAbsolutePackage !== entity.entityAbsolutePackage)
-              .map(relationship => relationship.otherEntity),
-          ),
-        );
-        for (const entity of entities) {
-          mutateDefaults(entity, { entityRestIntegrationTestPublic: referencedFromOtherPackages.has(entity) });
-        }
-      },
-    });
-  }
-
-  get [SpringBootApplicationGenerator.DEFAULT]() {
-    return this.default;
   }
 }
