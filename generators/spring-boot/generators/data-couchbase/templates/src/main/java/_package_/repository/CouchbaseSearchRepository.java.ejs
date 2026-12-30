@@ -45,16 +45,18 @@ public interface CouchbaseSearchRepository<T, ID> extends JHipsterCouchbaseRepos
 
     static SearchQuery searchQuery(String queryString) {
         List<String> ids = new LinkedList<>();
-        for (String r : queryString.split(" ")) {
-            if (r.indexOf("id:") == 0) {
-                ids.add(r.substring(3));
-                queryString = queryString.replace(r, "").replaceAll("[ ]+", " ").trim();
+        List<String> terms = new LinkedList<>();
+        for (String token : queryString.split(" ")) {
+            if (token.startsWith("id:")) {
+                ids.add(token.substring(3));
+            } else if (!token.isEmpty()) {
+                terms.add(token);
             }
         }
-        QueryStringQuery query = SearchQuery.queryString(queryString);
-        if (ids.size() != 0) {
+        QueryStringQuery query = SearchQuery.queryString(String.join(" ", terms));
+        if (!ids.isEmpty()) {
             DocIdQuery docIdQuery = SearchQuery.docId(ids.toArray(new String[0]));
-            if (!queryString.isEmpty()) {
+            if (!terms.isEmpty()) {
                 return SearchQuery.conjuncts(query, docIdQuery);
             }
             return docIdQuery;
