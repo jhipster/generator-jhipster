@@ -17,14 +17,14 @@
  limitations under the License.
 -%>
 export interface IUser {
-  id?: any;
+  id?: <%- locals.user?.primaryKey?.tsType ?? 'string' %>;
   login?: string;
   firstName?: string;
   lastName?: string;
   email?: string;
   activated?: boolean;
   langKey?: string;
-  authorities?: any[];
+  authorities?: string[];
   createdBy?: string;
   createdDate?: Date | null;
   lastModifiedBy?: string;
