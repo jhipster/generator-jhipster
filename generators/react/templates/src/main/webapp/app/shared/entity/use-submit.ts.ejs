@@ -38,14 +38,16 @@ export const useSubmit = (id?: unknown) => {
 
   const submit = async (send: () => Promise<unknown>, onDone?: () => void): Promise<void> => {
     const shown = shownRef.current;
-    setSubmission({ id, isPending: true });
+    const pending: Submission = { id, isPending: true };
+    setSubmission(pending);
     const failure = await send().then(
       () => undefined,
       (error: unknown) => ({ error }),
     );
-    if (shownRef.current !== shown) return;
-    setSubmission({ id, isPending: false, ...failure });
-    if (!failure) onDone?.();
+    const isShown = shownRef.current === shown;
+    // What was left does not wait anymore either: it may be shown again.
+    setSubmission(current => (current === pending ? { id, isPending: false, ...(isShown && failure) } : current));
+    if (isShown && !failure) onDone?.();
   };
 
   const { isPending, error } = submission.id === id ? submission : { isPending: false, error: undefined };

@@ -1,6 +1,6 @@
 /*
- * Entities named like what the code generated for them imports or declares: the service of an entity, and the types the
- * specs of the clients import.
+ * Entities named like what the code generated for them imports or declares: the service of an entity, the types the
+ * specs of the clients import, and the removal of the lists.
  */
 @ChangelogDate(20230300000100)
 entity Service {
@@ -22,6 +22,11 @@ entity Mock {
 entity Event {
   name String
   startedAt Instant
+}
+
+@ChangelogDate(20230300000500)
+entity Removal {
+  name String
 }
 
 relationship ManyToMany {

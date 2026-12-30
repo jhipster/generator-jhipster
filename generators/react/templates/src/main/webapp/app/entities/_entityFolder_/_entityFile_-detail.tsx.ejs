@@ -58,7 +58,7 @@ export const <%- entityReactName %>Detail = () => {
 <%_ } _%>
   const { entity: <%- entityInstance %>Entity } = useEntity(<%- entityInstance %>Resource, id);
 <%_ if (!readOnly) { _%>
-  const removal = useEntityRemove(<%- entityInstance %>Resource, { onRemoved: () => navigate('/<%- entityPage %>') });
+  const entityRemoval = useEntityRemove(<%- entityInstance %>Resource, { onRemoved: () => navigate('/<%- entityPage %>') });
 <%_ } _%>
 
   return (
@@ -195,14 +195,14 @@ export const <%- entityReactName %>Detail = () => {
           <FontAwesomeIcon icon="pencil" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
         </Link>
         &nbsp;
-        <Button onClick={() => removal.prepareRemove(<%- entityInstance %>Entity.<%- primaryKey.name %>!)}<% if (builtInUserManagement) { %> disabled={account.login === <%- entityInstance %>Entity.login}<% } %> variant="danger" data-cy="entityDeleteButton">
+        <Button onClick={() => entityRemoval.prepareRemove(<%- entityInstance %>Entity.<%- primaryKey.name %>!)}<% if (builtInUserManagement) { %> disabled={account.login === <%- entityInstance %>Entity.login}<% } %> variant="danger" data-cy="entityDeleteButton">
           <FontAwesomeIcon icon="trash" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.delete">Delete</Translate></span>
         </Button>
   <%_ if (entityReactAuthorities) { _%>
 </>)}
   <%_ } _%>
-        <EntityRemoveDialog name="<%- entityInstance %>" removal={removal}>
-          <Translate contentKey="<%- i18nKeyPrefix %>.delete.question" interpolate={{ <%- builtInUserManagement ? 'login' : 'id' %>: removal.removeId }}>
+        <EntityRemoveDialog name="<%- entityInstance %>" removal={entityRemoval}>
+          <Translate contentKey="<%- i18nKeyPrefix %>.delete.question" interpolate={{ <%- builtInUserManagement ? 'login' : 'id' %>: entityRemoval.removeId }}>
             Are you sure you want to delete this <%- entityNameCapitalized %>?
           </Translate>
         </EntityRemoveDialog>

@@ -70,7 +70,7 @@ export const <%- entityReactName %> = () => {
   const list = useEntityList(<%- entityInstance %>Resource);
   const { items: <%- entityInstance %>List, isFetching } = list;
 <%_ if (!readOnly) { _%>
-  const removal = useEntityRemove(<%- entityInstance %>Resource);
+  const entityRemoval = useEntityRemove(<%- entityInstance %>Resource);
 <%_ } _%>
 
   return (
@@ -253,7 +253,7 @@ export const <%- entityReactName %> = () => {
                           <Button
                             variant="danger"
                             size="sm"
-                            onClick={() => removal.prepareRemove(<%- entityInstance %>.<%- primaryKey.name %>!)}
+                            onClick={() => entityRemoval.prepareRemove(<%- entityInstance %>.<%- primaryKey.name %>!)}
   <%_ if (builtInUserManagement) { _%>
                             disabled={account.login === <%- entityInstance %>.login}
   <%_ } _%>
@@ -309,8 +309,8 @@ export const <%- entityReactName %> = () => {
       )}
 <%_ } _%>
 <%_ if (!readOnly) { _%>
-      <EntityRemoveDialog name="<%- entityInstance %>" removal={removal}>
-        <Translate contentKey="<%- i18nKeyPrefix %>.delete.question" interpolate={{ <%- builtInUserManagement ? 'login' : 'id' %>: removal.removeId }}>
+      <EntityRemoveDialog name="<%- entityInstance %>" removal={entityRemoval}>
+        <Translate contentKey="<%- i18nKeyPrefix %>.delete.question" interpolate={{ <%- builtInUserManagement ? 'login' : 'id' %>: entityRemoval.removeId }}>
           Are you sure you want to delete this <%- entityNameCapitalized %>?
         </Translate>
       </EntityRemoveDialog>
