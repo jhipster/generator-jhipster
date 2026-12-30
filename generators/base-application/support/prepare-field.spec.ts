@@ -294,6 +294,15 @@ describe('generator - base-application - support - prepareField', () => {
         ]);
       });
     });
+    describe('when a custom enum value has commas and parentheses', () => {
+      it('should keep them in the value', () => {
+        expect(getEnumValuesWithCustomValues('PAID (Paid, done),LATE (Late (30 days), due),OPEN')).toEqual([
+          { name: 'PAID', value: 'Paid, done' },
+          { name: 'LATE', value: 'Late (30 days), due' },
+          { name: 'OPEN', value: 'OPEN' },
+        ]);
+      });
+    });
     describe('when passing a string custom enum values for each value', () => {
       it('should return a formatted list', () => {
         expect(getEnumValuesWithCustomValues('FRANCE(france), ENGLAND(england), ICELAND (iceland)')).toEqual([

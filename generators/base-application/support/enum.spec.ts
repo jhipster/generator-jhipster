@@ -143,6 +143,19 @@ describe('base-application - support - enum', () => {
           ]);
         });
       });
+      describe('with commas and parentheses inside them', () => {
+        it('returns the whole values', () => {
+          const { enums, enumValues } = getEnumInfo({ fieldType: 'fieldName', fieldValues: 'AAA (a, a), BBB (b (b), b)' }, 'root');
+          assert.deepStrictEqual(enums, ['AAA (a, a)', 'BBB (b (b), b)']);
+          assert.deepStrictEqual(
+            enumValues.map(({ name, value }) => [name, value]),
+            [
+              ['AAA', 'a, a'],
+              ['BBB', 'b (b), b'],
+            ],
+          );
+        });
+      });
       describe('with comments over them', () => {
         let enumInfo: ReturnType<typeof getEnumInfo>;
 

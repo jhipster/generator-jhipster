@@ -16,11 +16,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { splitEnumValues } from '../../lib/utils/enum-values.ts';
 import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from '../../lib/utils/object.ts';
 import { kebabCase, lowerFirst } from '../../lib/utils/string-utils.ts';
 import { formatDocAsJavaDoc } from '../java/support/doc.ts';
 
-import { type EnumNameValue, type EnumValuesData, getCustomValuesState, getEnumNameValues, splitEnumValues } from './support/enum.ts';
+import { type EnumNameValue, type EnumValuesData, getCustomValuesState, getEnumNameValues } from './support/enum.ts';
 
 /** The field using an enum, with its entity. */
 export type EnumReference<E = any, F = any> = {

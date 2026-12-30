@@ -33,6 +33,12 @@ import {
   escapeTsTranslationValue,
 } from '../../languages/support/index.ts';
 
+/** The value as JSON for an expression of a template: the characters of html and of the expressions in a text are written by their code. */
+const stringifyForTemplate = (value: unknown): string =>
+  JSON.stringify(value).replaceAll(/"(?:[^"\\]|\\.)*"/g, text =>
+    text.replaceAll(/[&<>{}]/g, character => `\\u${character.codePointAt(0)!.toString(16).padStart(4, '0')}`),
+  );
+
 const PLACEHOLDER_REGEX = /(?:placeholder|title)=['|"](\{\{\s?['|"]([a-zA-Z0-9.\-_]+)['|"]\s?\|\s?translate\s?\}\})['|"]/.source;
 
 const JHI_TRANSLATE_REGEX = /(\n?\s*[a-z][a-zA-Z]*Translate="[a-zA-Z0-9 +{}'_!?.]+")/.source;
@@ -207,7 +213,7 @@ const tagEnumTranslation = (
     throw new Error(`Value is required for TagEnum ${key}.`);
   }
   const { value, fallback } = parsedInterpolate;
-  const translatedValue = `{{ ${JSON.stringify(getWebappTranslation(key))}[${value}]${fallback ? ` || ${fallback}` : ''} }}`;
+  const translatedValue = `{{ ${stringifyForTemplate(getWebappTranslation(key))}[${value}]${fallback ? ` || ${fallback}` : ''} }}`;
   if (enableTranslation) {
     return ` [${jhiPrefix}Translate]="'${key}.' + (${parsedInterpolate?.value})"${prefix}${translatedValue}${suffix}`;
   }
@@ -266,7 +272,7 @@ const pipeEnumTranslation = (
     return `${prefix}{{ '${key}.' + ${value} | translate }}${suffix}`;
   }
 
-  const translatedValue = `{{ ${JSON.stringify(getWebappTranslation(key))}[${value}]${fallback ? ` ?? ${fallback}` : ''} }}`;
+  const translatedValue = `{{ ${stringifyForTemplate(getWebappTranslation(key))}[${value}]${fallback ? ` ?? ${fallback}` : ''} }}`;
   return `${prefix}${translatedValue}${suffix}`;
 };
 
