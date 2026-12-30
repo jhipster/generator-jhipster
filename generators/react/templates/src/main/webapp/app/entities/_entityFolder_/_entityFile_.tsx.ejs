@@ -488,7 +488,7 @@ export const <%- entityReactName %> = () => {
   <%_ } else if (relationship.persistableRelationship && (paginationNo || !relationship.collection)) { _%>
                     <td>
     <%_ if (relationship.otherEntityUser) { _%>
-      <%_ if (relationship.relationshipManyToMany) { _%>
+      <%_ if (relationship.collection) { _%>
                       {
                         (<%- entityInstance %>.<%- relationshipFieldNamePlural %>) ?
                             (<%- entityInstance %>.<%- relationshipFieldNamePlural %>.map((val, j) =>
@@ -500,7 +500,7 @@ export const <%- entityReactName %> = () => {
                       {<%- `${entityInstance}.${relationshipFieldName}` %> ? <%- `${entityInstance}.${relationshipFieldName}.${otherEntityField}` %> : ''}
       <%_ } _%>
     <%_ } else { _%>
-      <%_ if (relationship.relationshipManyToMany) { _%>
+      <%_ if (relationship.collection) { _%>
                         {
                           (<%- entityInstance %>.<%- relationshipFieldNamePlural %>) ?
                               (<%- entityInstance %>.<%- relationshipFieldNamePlural %>.map((val, j) =>
