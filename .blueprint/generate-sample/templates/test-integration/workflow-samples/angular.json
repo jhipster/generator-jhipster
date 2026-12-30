@@ -147,7 +147,6 @@
       "jdl-samples": "ms-ng-oauth2-mongodb-caffeine",
       "generatorOptions": {
         "workspaces": true,
-        "experimental": true,
         "monorepository": true
       },
       "os": "ubuntu-22.04"

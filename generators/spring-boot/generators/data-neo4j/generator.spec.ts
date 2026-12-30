@@ -49,10 +49,7 @@ describe(`generator - ${databaseType}`, () => {
     const { authenticationType } = sampleConfig;
 
     describe(name, () => {
-      if (
-        sampleConfig.websocket &&
-        (sampleConfig.reactive || sampleConfig.applicationType === 'microservice' || sampleConfig.applicationType === 'gateway')
-      ) {
+      if (sampleConfig.websocket && (sampleConfig.reactive || sampleConfig.applicationType === 'microservice')) {
         it('should throw an error', async () => {
           await expect(helpers.runJHipster(GENERATOR_SERVER).withJHipsterConfig(sampleConfig)).rejects.toThrow();
         });

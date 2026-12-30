@@ -84,16 +84,41 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
-  describe('imperative option requires experimental flag', () => {
+  describe('routes of an imperative gateway', () => {
+    const warningsWith = async (config: Record<string, unknown>) => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({ except: ['jhipster:java:bootstrap', 'jhipster:java-simple-application:build-tool'] })
+        .withMockedSource()
+        .withSharedApplication(config)
+        .withJHipsterConfig(config);
+      return (result.env.adapter.log as any).warn.mock.calls.map(({ arguments: [message] }: { arguments: string[] }) => message);
+    };
+    const noRoute = expect.stringContaining('The gateway has no route to other services');
+
+    it('should warn without routes', async () => {
+      expect(await warningsWith({ reactive: false })).toContainEqual(noRoute);
+    });
+
+    it('should not warn with routes', async () => {
+      expect(await warningsWith({ reactive: false, routes: ['store:localhost:8081'] })).not.toContainEqual(noRoute);
+    });
+
+    it('should not warn when the gateway is reactive', async () => {
+      expect(await warningsWith({ reactive: true })).not.toContainEqual(noRoute);
+    });
+  });
+
+  describe('with imperative and serviceDiscovery options', () => {
     it('should throw error', async () => {
       await expect(
         helpers
           .runJHipster(generator)
           .withMockedJHipsterGenerators({ except: ['jhipster:java:bootstrap', 'jhipster:java-simple-application:build-tool'] })
           .withMockedSource()
-          .withSharedApplication({})
-          .withJHipsterConfig({ reactive: false }),
-      ).rejects.toThrow('Spring Cloud Gateway MVC support is experimental');
+          .withSharedApplication({ serviceDiscoveryAny: true })
+          .withJHipsterConfig({ reactive: false, serviceDiscoveryType: 'eureka' }),
+      ).rejects.toThrow('Spring Cloud Gateway MVC does not create the routes of a service discovery (eureka)');
     });
   });
 
@@ -104,7 +129,6 @@ describe(`generator - ${generator}`, () => {
         .withMockedJHipsterGenerators({ except: ['jhipster:java:bootstrap', 'jhipster:java-simple-application:build-tool'] })
         .withMockedSource()
         .withSharedApplication({})
-        .withOptions({ experimental: true })
         .withJHipsterConfig({ reactive: false });
     });
 
