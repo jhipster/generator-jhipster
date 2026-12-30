@@ -163,6 +163,7 @@ exports[`generator - vue:bootstrap bootstrapping default config should prepare a
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,

@@ -121,6 +121,7 @@ exports[`generator - common:bootstrap bootstrapping default config should prepar
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,

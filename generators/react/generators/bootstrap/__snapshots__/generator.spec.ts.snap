@@ -163,6 +163,7 @@ exports[`generator - react:bootstrap bootstrapping default config should prepare
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,

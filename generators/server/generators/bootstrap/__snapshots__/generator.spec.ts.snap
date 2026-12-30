@@ -201,6 +201,7 @@ exports[`generator - server:bootstrap bootstrapping default config should prepar
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "./npmw",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,

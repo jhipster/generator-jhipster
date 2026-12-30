@@ -200,6 +200,7 @@ exports[`generator - spring-boot:bootstrap bootstrapping default config should p
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,

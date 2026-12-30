@@ -10,6 +10,7 @@ exports[`application mutation test expects mutateApplication to match snapshot 1
   "jhipsterPackageJson": "jhipsterPackageJson",
   "jhipsterVersion": "jhipsterVersion",
   "nodePackageManager": "npm",
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodeVersion": "nodeVersion",
   "nodeWebappBuildTarget": "webapp:build",

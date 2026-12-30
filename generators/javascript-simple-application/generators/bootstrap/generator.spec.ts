@@ -73,6 +73,7 @@ describe(`generator - ${generator}`, () => {
       it(`should accept ${nodePackageManager}`, async () => {
         await helpers.runJHipster(generator).withMockedJHipsterGenerators().withYoRcConfig('generator-jhipster', { nodePackageManager });
         expect(result.application!.nodePackageManager).toBe(nodePackageManager);
+        expect(result.application!.nodePackageManagerArgsSeparator).toBe(nodePackageManager === 'pnpm' ? '' : ' --');
       });
     }
   });

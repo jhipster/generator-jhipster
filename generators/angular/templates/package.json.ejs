@@ -87,7 +87,7 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "lint:fix": "<%- nodePackageManager %> run lint -- --fix",
+    "lint:fix": "<%- nodePackageManager %> run lint<%- nodePackageManagerArgsSeparator %> --fix",
     "cleanup": "rimraf <%- relativeDir(clientRootDir, temporaryDir) %>",
     "clean-www": "rimraf <%- relativeDir(clientRootDir, clientDistDir) %>",
     "start": "ng serve<%- microfrontend ? '' : ' --hmr' %>",
@@ -95,11 +95,11 @@
 <%_ if (skipServer) { _%>
     "sonar": "sonar-scanner",
 <%_ } _%>
-    "serve": "<%- nodePackageManager %> run start --",
-    "build": "<%- nodePackageManager %> run webapp:prod --",
+    "serve": "<%- nodePackageManager %> run start<%- nodePackageManagerArgsSeparator %>",
+    "build": "<%- nodePackageManager %> run webapp:prod<%- nodePackageManagerArgsSeparator %>",
     "pretest": "<%- nodePackageManager %> run lint",
     "test": "ng test --coverage",
-    "test:watch": "<%- nodePackageManager %> run test -- --watch",
+    "test:watch": "<%- nodePackageManager %> run test<%- nodePackageManagerArgsSeparator %> --watch",
     "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev",
     "webapp:build:dev": "ng build --configuration development",
     "webapp:build:prod": "ng build --configuration production",
@@ -107,6 +107,6 @@
     "webapp:dev-verbose": "ng serve --verbose",
     "webapp:dev-ssl": "ng serve --ssl",
     "webapp:prod": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:prod",
-    "webapp:test": "<%- nodePackageManager %> run test --"
+    "webapp:test": "<%- nodePackageManager %> run test<%- nodePackageManagerArgsSeparator %>"
   }
 }
