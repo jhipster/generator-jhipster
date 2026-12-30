@@ -59,7 +59,6 @@ describe('Alert Service test suite', () => {
       body: message,
       modelValue: 5000,
       position: 'top-end',
-      title: 'Error',
       variant: 'danger',
       solid: true,
     });
@@ -90,7 +89,6 @@ describe('Alert Service test suite', () => {
       modelValue: 5000,
       position: 'top-end',
       solid: true,
-      title: 'Error',
       variant: 'danger',
     });
   });
@@ -134,7 +132,6 @@ describe('Alert Service test suite', () => {
       modelValue: 5000,
       position: 'top-end',
       solid: true,
-      title: 'Error',
       variant: 'danger',
     });
   });
@@ -171,7 +168,6 @@ describe('Alert Service test suite', () => {
       modelValue: 5000,
       position: 'top-end',
       solid: true,
-      title: 'Error',
       variant: 'danger',
     });
   });
@@ -202,7 +198,6 @@ describe('Alert Service test suite', () => {
       modelValue: 5000,
       position: 'top-end',
       solid: true,
-      title: 'Error',
       variant: 'danger',
     });
   });
@@ -234,7 +229,6 @@ describe('Alert Service test suite', () => {
       modelValue: 5000,
       position: 'top-end',
       solid: true,
-      title: 'Error',
       variant: 'danger',
     });
   });
@@ -268,7 +262,7 @@ describe('Alert Service test suite', () => {
     alertService.showHttpError({ status: 400, headers: {} });
 
     // THEN
-    expect(toastStub).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'Error', variant: 'danger' }));
+    expect(toastStub).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ variant: 'danger' }));
   });
 
   it('should show the error message of the headers when http status = 400', () => {
@@ -414,7 +408,27 @@ describe('Alert Service test suite', () => {
     alertService.showSuccess('Saved');
 
     // THEN
-    expect(toastStub).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ body: 'Saved', title: 'Success', variant: 'success' }));
+    expect(toastStub).toHaveBeenCalledExactlyOnceWith({
+      body: 'Saved',
+      modelValue: 5000,
+      position: 'top-end',
+      solid: true,
+      variant: 'success',
+    });
+  });
+
+  it('should show an info toast', () => {
+    // WHEN
+    alertService.showInfo('Updated');
+
+    // THEN
+    expect(toastStub).toHaveBeenCalledExactlyOnceWith({
+      body: 'Updated',
+      modelValue: 5000,
+      position: 'top-end',
+      solid: true,
+      variant: 'info',
+    });
   });
 
   it('should tell that the server was not reached without a response', () => {

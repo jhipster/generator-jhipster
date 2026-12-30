@@ -67,7 +67,6 @@ export default class AlertService {
     this.toast.create({
       modelValue: 5000,
       position: 'top-end',
-      title: 'Info',
       variant: 'info',
       solid: true,
       body: toastMessage,
@@ -76,17 +75,11 @@ export default class AlertService {
   }
 
   showSuccess(toastMessage: string) {
-    this.showInfo(toastMessage, {
-      title: 'Success',
-      variant: 'success',
-    });
+    this.showInfo(toastMessage, { variant: 'success' });
   }
 
   showError(toastMessage: string) {
-    this.showInfo(toastMessage, {
-      title: 'Error',
-      variant: 'danger',
-    });
+    this.showInfo(toastMessage, { variant: 'danger' });
   }
 
   /**
