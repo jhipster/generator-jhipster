@@ -25,6 +25,7 @@ import { javaTestPackageTemplatesBlock } from '../../support/index.ts';
 import { isReservedJavaKeyword } from '../../support/reserved-keywords.ts';
 
 import { entityServerFiles, enumFiles } from './entity-files.ts';
+import { qualifyHiddenConstraints } from './internal/constraints.ts';
 
 export default class DomainGenerator extends JavaApplicationGenerator {
   declare readonly customObjectNames: readonly ['enums'];
@@ -119,9 +120,14 @@ export default class DomainGenerator extends JavaApplicationGenerator {
         entity.skipJunitTests = entity.hasCyclicRequiredRelationship ? 'Cyclic required relationships detected' : undefined;
       },
 
-      validators({ entity }) {
+      validators({ application, entity }) {
+        const classNames = new Set([
+          ...entity.fields.filter(field => field.fieldIsEnum).map(field => field.fieldType),
+          ...this.getExistingEntityNames().map(entityName => `${entityName}${application.entitySuffix ?? ''}`),
+        ]);
         for (const field of entity.fields.filter(f => f.fieldValidate)) {
           mutateData(field, mutateValidatedField);
+          field.javaFieldValidatorsPartial = qualifyHiddenConstraints(field.javaFieldValidatorsPartial!, classNames);
         }
       },
     });
