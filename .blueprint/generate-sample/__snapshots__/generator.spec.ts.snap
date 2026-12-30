@@ -291,6 +291,9 @@ exports[`generator - generate-sample with ng-default-additional (star jdl-entity
   "composite-id.jdl": {
     "stateCleared": "modified",
   },
+  "constraint-names.jdl": {
+    "stateCleared": "modified",
+  },
   "custom-domain.jdl": {
     "stateCleared": "modified",
   },
@@ -330,6 +333,9 @@ exports[`generator - generate-sample with ng-default-additional-playwright (star
     "stateCleared": "modified",
   },
   "composite-id.jdl": {
+    "stateCleared": "modified",
+  },
+  "constraint-names.jdl": {
     "stateCleared": "modified",
   },
   "custom-domain.jdl": {
@@ -382,6 +388,9 @@ exports[`generator - generate-sample with vue-default-additional (specific jdl-e
     "stateCleared": "modified",
   },
   "colliding-names.jdl": {
+    "stateCleared": "modified",
+  },
+  "constraint-names.jdl": {
     "stateCleared": "modified",
   },
   "custom-domain.jdl": {
