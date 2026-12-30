@@ -1,0 +1,100 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import axios from 'axios';
+
+import { MESSAGE_ALERT_HEADER_NAME } from 'app/shared/jhipster/constants';
+import { CONSTRAINT_VIOLATION_TYPE } from 'app/shared/jhipster/error.constants';
+
+import { createEntityRequests, toEntityError } from './entity-requests';
+
+type Thing = { id?: number; name?: string | null };
+const description = { apiUrl: 'api/things', idField: 'id' as const };
+
+const answerWith = (data: unknown, headers: object = {}) => vi.spyOn(axios, 'get').mockResolvedValue({ data, headers });
+
+describe('The requests of an entity', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('list', () => {
+    const requests = createEntityRequests<Thing>({ ...description, pagination: 'pagination' });
+
+    it('should ask for a page by its number, its size and its sort', async () => {
+      answerWith([{ id: 1 }], { 'x-total-count': '40', link: '<api/things?page=2&size=5>; rel="next"' });
+
+      const answer = await requests.list({ page: 1, size: 5, sort: { field: 'name', order: 'desc' }, search: '' });
+
+      expect(axios.get).toHaveBeenCalledWith('api/things?page=1&size=5&sort=name,desc');
+      expect(answer).toEqual({ data: [{ id: 1 }], totalItems: 40, hasMore: true });
+    });
+
+    it('should tell the last page, by its links or without any', async () => {
+      answerWith([], { link: '<api/things?page=0&size=5>; rel="last"' });
+      expect(await requests.list({ page: 1 })).toMatchObject({ hasMore: false });
+
+      answerWith([]);
+      expect(await requests.list({ page: 1 })).toMatchObject({ hasMore: false });
+    });
+
+    it('should ask for what is searched, whatever its text', async () => {
+      answerWith([]);
+
+      await requests.list({ search: 'a&b' });
+
+      expect(axios.get).toHaveBeenCalledWith('api/things/_search?query=a%26b');
+    });
+
+    it('should sort a list without pages, the entities without a value last', async () => {
+      const wholeList = createEntityRequests<Thing>({ ...description, pagination: 'no' });
+      const things: Thing[] = [{ name: null }, { name: 'b' }, { name: 'a' }, { name: 'c' }, { name: 'b' }, {}];
+      answerWith(Object.freeze(things));
+      const getNames = async (order?: 'asc' | 'desc') =>
+        (await wholeList.list(order ? { sort: { field: 'name', order } } : {})).data.map(({ name }) => name ?? '-').join('');
+
+      expect(await getNames('asc')).toBe('abbc--');
+      expect(await getNames('desc')).toBe('cbba--');
+      expect(await getNames()).toBe('-bacb-');
+    });
+  });
+
+  it('should save an entity at its url, and give the alert of the server', async () => {
+    const requests = createEntityRequests<Thing>({ ...description, pagination: 'no' });
+    vi.spyOn(axios, 'patch').mockResolvedValue({ data: { id: 1 }, headers: { [MESSAGE_ALERT_HEADER_NAME]: 'thing.updated' } });
+
+    const answer = await requests.partialUpdate({ id: 1, name: 'a' });
+
+    expect(axios.patch).toHaveBeenCalledWith('api/things/1', { id: 1, name: 'a' });
+    expect(answer).toEqual({ data: { id: 1 }, notice: expect.objectContaining({ alert: 'thing.updated' }) });
+  });
+
+  it('should tell the status of an error, and the fields refused', () => {
+    const fieldErrors = [{ objectName: 'thing', field: 'name', message: 'must not be null', code: 'NotNull' }];
+
+    expect(toEntityError({ message: 'refused', response: { status: 400, data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors } } })).toEqual({
+      status: 400,
+      message: 'refused',
+      fieldErrors,
+    });
+    expect(toEntityError(new Error('Network Error'))).toEqual({ status: undefined, message: 'Network Error', fieldErrors: [] });
+    expect(toEntityError(undefined)).toEqual({ status: undefined, message: undefined, fieldErrors: [] });
+  });
+});

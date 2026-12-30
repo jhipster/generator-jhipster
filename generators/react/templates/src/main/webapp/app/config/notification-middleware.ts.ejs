@@ -93,8 +93,8 @@ export default () => next => action => {
    *
    * The notification middleware serves to add success and error notifications
    */
-  if (isFulfilledAction(action) && payload?.headers) {
-    const { alertMessage<%- enableTranslation ? ', alertKey, param' : '' %> } = getMessageFromHeaders(payload.headers);
+  if (isFulfilledAction(action) && (payload?.notice ?? payload?.headers)) {
+    const { alertMessage<%- enableTranslation ? ', alertKey, param' : '' %> } = payload.notice ?? getMessageFromHeaders(payload.headers);
 <%_ if (enableTranslation) { _%>
     if (alertKey) {
       toast.success(translate(alertKey, { param }));

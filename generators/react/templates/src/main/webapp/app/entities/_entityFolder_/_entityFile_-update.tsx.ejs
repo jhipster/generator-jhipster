@@ -21,10 +21,11 @@
     const formFieldsNoId = entityClientFormFields.filter(field => !field.id);
     const clientConstantImports = [...new Set(entityClientFormFields.map(field => field.reactFieldClientConstant?.reactConstantImport).filter(Boolean))];
     const relationshipsWithOptions = persistableRelationships.filter(rel => !rel.otherEntity.embedded && !rel.relationshipSerializePrimaryKeyOnly);
+    const otherEntitiesWithOptions = otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded);
     // Nobody can correct a form of readonly fields: the notification of the error of the server is enough.
     const formServerErrors = entityClientFormFields.some(field => !field.clientFormReadOnly) || persistableRelationships.some(rel => !rel.otherEntity.embedded);
 _%>
-import { useEffect, useMemo<%- formServerErrors ? ', useState' : '' %> } from 'react';
+import { useMemo } from 'react';
 import {
   Button,
   Col,
@@ -46,69 +47,39 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 <%_ for (const clientConstantImport of clientConstantImports) { _%>
 <%- clientConstantImport %>
 <%_ } _%>
-<%_ if (formServerErrors) { _%>
-import { getFieldErrorMessage } from 'app/config/notification-middleware';
-<%_ } _%>
-import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { useEntity<%- otherEntitiesWithOptions.length > 0 ? ', useEntityOptions' : '' %>, useEntitySave } from 'app/shared/entity';
 import { convertDateTimeFromServer, convertDateTimeToServer } from 'app/shared/util/date-utils';
-import { addMissingOptions, leaveWhenNotFound, mapIdList } from 'app/shared/util/entity-utils';
+import { addMissingOptions, mapIdList } from 'app/shared/util/entity-utils';
 
-<%_ const otherEntityActions = new Set(); _%>
-<%_ for (const otherEntity of otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded)) { _%>
-  <%_ otherEntityActions.add({
-        action: `get${otherEntity.entityNamePlural}`,
-        instance: otherEntity.entityInstancePlural,
-        entity: otherEntity.entityAngularName,
-        reducer: otherEntity.builtInUser ? `users.${otherEntity.entityInstancePlural}` : `${otherEntity.entityReactState}.entities`,
-      });
-  _%>
+<%_ for (const otherEntity of otherEntitiesWithOptions) { _%>
   <%_ if (otherEntity.builtInUser) { _%>
-import { getUsers } from 'app/shared/reducers/user-management';
-  <%_ } else { _%>
-import { getEntities as get<%- otherEntity.entityNamePlural %> } from 'app/entities/<%- otherEntity.entityFolderName %>/<%- otherEntity.entityFileName %>.reducer';
+import { usersResource } from 'app/shared/reducers/user-management';
+  <%_ } else if (otherEntity.name !== name) { _%>
+import { <%- otherEntity.entityInstance %>Resource } from 'app/entities/<%- otherEntity.entityFolderName %>/<%- otherEntity.entityFileName %>.reducer';
   <%_ } _%>
 <%_ } _%>
 <%_ const enumImports = entityClientEnumImports; _%>
 <%_ for (const [importedType, importedPath] of enumImports) { _%>
 import { <%- importedType %> } from '<%- importedPath %>';
 <%_ } _%>
-import {
-  getEntity,
-  updateEntity,
-  createEntity,
-  reset
-} from './<%- entityFileName %>.reducer';
+import { <%- entityInstance %>Resource } from './<%- entityFileName %>.reducer';
 
 export const <%- entityReactName %>Update = () => {
-  const dispatch = useAppDispatch();
-
   const navigate = useNavigate();
 
   const { id } = useParams<'id'>();
   const isNew = id === undefined;
 
-<%_ for (const val of otherEntityActions) { _%>
-  const <%- val.instance %> = useAppSelector(state => state.<%- val.reducer %>);
+<%_ for (const otherEntity of otherEntitiesWithOptions) { _%>
+  const { options: <%- otherEntity.entityInstancePlural %> } = useEntityOptions(<%- otherEntity.builtInUser ? 'users' : otherEntity.entityInstance %>Resource);
 <%_ } _%>
-  const <%- entityInstance %>Entity = useAppSelector(state => state.<%- entityReactState %>.entity);
+  const { entity: <%- entityInstance %>Entity, isFetching } = useEntity(<%- entityInstance %>Resource, id);
+  const { isSaving, save<%- formServerErrors ? ', serverErrorProps' : '' %> } = useEntitySave(<%- entityInstance %>Resource, {
+    isNew,
+    onSaved: () => navigate('/<%- entityPage %>'<%- paginationPagination ? ' + location.search' : '' %>),
+  });
 <%_ for (const rel of relationshipsWithOptions) { _%>
   const <%- rel.propertyName %>SelectOptions = addMissingOptions(<%- rel.otherEntity.entityInstancePlural %>, isNew ? undefined : <%- entityInstance %>Entity?.<%- rel.propertyName %>, '<%- rel.otherEntity.primaryKey.name %>');
-<%_ } _%>
-  const loading = useAppSelector(state => state.<%- entityReactState %>.loading);
-  const updating = useAppSelector(state => state.<%- entityReactState %>.updating);
-  const updateSuccess = useAppSelector(state => state.<%- entityReactState %>.updateSuccess);
-<%_ if (formServerErrors) { _%>
-  const fieldErrors = useAppSelector(state => state.<%- entityReactState %>.fieldErrors);
-  // The fields changed since the server refused them, whose rules show again.
-  const [changedFields, setChangedFields] = useState<string[]>([]);
-  // A field the server refused is marked invalid, with the message of its error, until its value changes.
-  const serverErrorProps = (name: string) => {
-    const fieldError = changedFields.includes(name) ? undefined : fieldErrors?.find(({ field }) => field === name);
-    return {
-      error: fieldError ? { type: 'server', message: getFieldErrorMessage(fieldError) } : undefined,
-      onChange: () => setChangedFields(fields => [...fields, name]),
-    };
-  };
 <%_ } _%>
 <%_ for (const enumField of enumTypeFields) { _%>
   const <%- enumField.enumInstance %>Values = Object.keys(<%- enumField.fieldType %>);
@@ -117,38 +88,7 @@ export const <%- entityReactName %>Update = () => {
   const <%- field.fieldName %>Values = <%- field.reactFieldClientConstant.reactConstantValues %>;
 <%_ } _%>
 
-  const handleClose = () => {
-    navigate('/<%- entityPage %>'<%- paginationPagination ? ' + location.search' : '' %>);
-  };
-
-  useEffect(() => {
-<%_ if (paginationInfiniteScroll) { _%>
-    if (!isNew) {
-      dispatch(getEntity(id)).unwrap().catch(leaveWhenNotFound(navigate));
-    }
-<%_ } else { _%>
-    if (isNew) {
-      dispatch(reset());
-    } else {
-      dispatch(getEntity(id)).unwrap().catch(leaveWhenNotFound(navigate));
-    }
-<%_ } _%>
-
-<%_ for (const val of otherEntityActions) { _%>
-    dispatch(<%- val.action %>({}));
-<%_ } _%>
-  }, []);
-
-  useEffect(() => {
-    if (updateSuccess) {
-      handleClose();
-    }
-  }, [updateSuccess]);
-
   const saveEntity = values => {
-<%_ if (formServerErrors) { _%>
-    setChangedFields([]);
-<%_ } _%>
 <%_ // A form with a required field left blank is not saved, and the options of a multiple select are never a text.
     const blankFields = entityClientFormFields.filter(field => (!field.clientFormRequired || field.clientFormReadOnly) && !field.collection && !field.fieldTypeTimed && !field.fieldTypeNumeric && !field.fieldTypeString && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
 _%>
@@ -174,23 +114,17 @@ _%>
   <%_ } _%>
 <%_ } _%>
 
-    const entity = {
+    return save({
       ...<%- entityInstance %>Entity,
       ...values,
 <%_ for (const rel of relationshipsWithOptions) { _%>
   <%_ if (rel.collection) { _%>
       <%- rel.propertyName %>: mapIdList(values.<%- rel.propertyName %><%- rel.otherEntity.primaryKey?.typeNumeric ? ', Number' : '' %>),
   <%_ } else { _%>
-      <%- rel.propertyName %>: <%- rel.propertyName %>SelectOptions.find(it => it.<%- rel.otherEntity.primaryKey.name %>.toString() === values.<%- rel.propertyName %>?.toString()),
+      <%- rel.propertyName %>: <%- rel.propertyName %>SelectOptions.find(it => String(it.<%- rel.otherEntity.primaryKey.name %>) === values.<%- rel.propertyName %>?.toString()),
   <%_ } _%>
 <%_ } _%>
-    };
-
-    if (isNew) {
-      dispatch(createEntity(entity));
-    } else {
-      dispatch(updateEntity(entity));
-    }
+    });
   };
 
   // The values change with the record only: the form is filled again only then.
@@ -244,7 +178,7 @@ _%>
     </Row>
     <Row className="justify-content-center">
       <Col md="8">
-        { loading ? <p>Loading...</p> :
+        { isFetching ? <p>Loading...</p> :
         <ValidatedForm mode="all" defaultValues={defaultValues} onSubmit={saveEntity}>
 <%_ if (!builtInUserManagement && !userProvidedPrimaryKey) { _%>
           { !isNew &&
@@ -439,7 +373,7 @@ _%>
             <Translate contentKey="entity.action.cancel">Cancel</Translate>
           </Link>
           &nbsp;
-          <Button variant="primary" id="save-entity" data-cy="entityCreateSaveButton" type="submit" disabled={updating}>
+          <Button variant="primary" id="save-entity" data-cy="entityCreateSaveButton" type="submit" disabled={isSaving}>
             <FontAwesomeIcon icon="floppy-disk" />&nbsp;
             <Translate contentKey="entity.action.save">Save</Translate>
           </Button>

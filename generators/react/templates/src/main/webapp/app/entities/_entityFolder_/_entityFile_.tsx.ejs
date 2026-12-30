@@ -16,12 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { useEffect, useState } from 'react';
-import { <%- builtInUserManagement ? 'Badge, ' : '' %>Button, <%- searchEngineAny ? 'Col, Form, FormControl, InputGroup, Row, ' : '' %>Table } from 'react-bootstrap';
+import { <%- builtInUserManagement ? 'Badge, ' : '' %>Button, Table } from 'react-bootstrap';
 import { Translate<%- searchEngineAny ? ', translate' : '' %> } from 'app/shared/language/translate';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link<%- paginationPagination && !readOnly ? ', useLocation' : '' %> } from 'react-router';
 
-import { faSort, faSortDown, faSortUp } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 <%_ if (paginationInfiniteScroll) { _%>
 import InfiniteScroll from 'react-infinite-scroll-component';
@@ -30,10 +28,13 @@ import InfiniteScroll from 'react-infinite-scroll-component';
 <%_ if (anyFieldIsInstant || anyFieldIsZonedDateTime || anyFieldIsLocalDate) { _%>
 import { APP_DATE_FORMAT, APP_LOCAL_DATE_FORMAT } from 'app/config/constants';
 <%_ } _%>
-import { useAppDispatch, useAppSelector } from 'app/config/store';
+<%_ if (builtInUserManagement) { _%>
+import { useAppSelector } from 'app/config/store';
+<%_ } _%>
 <%_ if (anyFieldIsDuration) { _%>
 import { DurationFormat } from 'app/shared/DurationFormat';
 <%_ } _%>
+import { <%- readOnly ? '' : 'EntityRemoveDialog, ' %><%- searchEngineAny ? 'ListSearch, ' : '' %>SortHeader, useEntityList<%- readOnly ? '' : ', useEntityRemove' %><%- builtInUserManagement ? ', useEntitySave' : '' %> } from 'app/shared/entity';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import { byteSize, openFile } from 'app/shared/jhipster/data-utils';
 <%_ } _%>
@@ -44,319 +45,31 @@ import { JhiPagination } from 'app/shared/pagination/pagination';
 <%_ if (anyFieldIsDateDerived) { _%>
 import { formatDate } from 'app/shared/util/date-utils';
 <%_ } _%>
-<%_ if (paginationNo) { _%>
-import { getSortState } from 'app/shared/util/entity-utils';
-<%_ } else { _%>
-import { getPaginationState } from 'app/shared/util/entity-utils';
-<%_ } _%>
-import {
-  ASC,
-  DESC,
-<%_ if (!paginationNo) { _%>
-  ITEMS_PER_PAGE,
-<%_ } _%>
-  SORT,
-} from 'app/shared/util/pagination.constants';
 
-import {
-<%_ if (searchEngineAny) { _%>
-  searchEntities,
-<%_ } _%>
-  getEntities,
-<%_ if (builtInUserManagement) { _%>
-  updateEntity,
-<%_ } _%>
-<%_ if (paginationInfiniteScroll) { _%>
-  reset,
-<%_ } _%>
-} from './<%- entityFileName %>.reducer';
-<%_ if (!readOnly) { _%>
-import <%- entityReactName %>DeleteDialog from './<%- entityFileName %>-delete-dialog';
-<%_ } _%>
+import { <%- entityInstance %>Resource } from './<%- entityFileName %>.reducer';
 
 export const <%- entityReactName %> = () => {
-  const dispatch = useAppDispatch();
-
-  const pageLocation = useLocation();
-<%_ if (!paginationInfiniteScroll) { _%>
-  const navigate = useNavigate();
-<%_ } _%>
-
-<%_ if (searchEngineAny) { _%>
-  const [search, setSearch] = useState('');
-<%_ } _%>
-<%_ if (!readOnly) { _%>
-  const [deleteId, setDeleteId] = useState<string | number | undefined>();
-<%_ } _%>
-<%_ if (paginationNo) { _%>
-  const [sortState, setSortState] = useState(() => getSortState(pageLocation, '<%- primaryKey.name %>'));
-<%_ } else if (paginationInfiniteScroll) { _%>
-  // A list with infinite scroll loads pages of the default size: the size of the location is the one of a list in pages.
-  const [paginationState, setPaginationState] = useState(() => ({
-    ...getPaginationState(pageLocation, ITEMS_PER_PAGE, '<%- primaryKey.name %>'),
-    itemsPerPage: ITEMS_PER_PAGE,
-  }));
-<%_ } else { _%>
-  const [paginationState, setPaginationState] = useState(() => getPaginationState(pageLocation, ITEMS_PER_PAGE, '<%- primaryKey.name %>'));
+<%_ if (paginationPagination && !readOnly) { _%>
+  const { search: listParams } = useLocation();
 <%_ } _%>
 <%_ if (builtInUserManagement) { _%>
   const account = useAppSelector(state => state.authentication.account);
+  const { save } = useEntitySave(<%- entityInstance %>Resource);
+  const toggleActive = <%- entityInstance %> => () => save({ ...<%- entityInstance %>, activated: !<%- entityInstance %>.activated });
 <%_ } _%>
-  const <%- entityInstance %>List = useAppSelector(state => state.<%- entityReactState %>.entities);
-  const loading = useAppSelector(state => state.<%- entityReactState %>.loading);
-<%_ if (paginationPagination) { _%>
-  const totalItems = useAppSelector(state => state.<%- entityReactState %>.totalItems);
-<%_ } _%>
-<%_ if (paginationInfiniteScroll) { _%>
-  const links = useAppSelector(state => state.<%- entityReactState %>.links);
-<%_ } _%>
-
-  const getAllEntities = () => {
-<%_ if (searchEngineAny) { _%>
-    if (search) {
-      dispatch(
-        searchEntities({
-          query: search,
-  <%_ if (paginationNo) { _%>
-          sort: `${sortState.sort},${sortState.order}`,
-  <%_ } else { _%>
-          page: paginationState.activePage - 1,
-          size: paginationState.itemsPerPage,
-          sort: `${paginationState.sort},${paginationState.order}`,
-  <%_ } _%>
-        }),
-      );
-    } else {
-      dispatch(
-        getEntities({
-  <%_ if (paginationNo) { _%>
-          sort: `${sortState.sort},${sortState.order}`,
-  <%_ } else { _%>
-          page: paginationState.activePage - 1,
-          size: paginationState.itemsPerPage,
-          sort: `${paginationState.sort},${paginationState.order}`,
-  <%_ } _%>
-        }),
-      );
-    }
-<%_ } else { _%>
-    dispatch(
-      getEntities({
-  <%_ if (paginationNo) { _%>
-        sort: `${sortState.sort},${sortState.order}`,
-  <%_ } else { _%>
-        page: paginationState.activePage - 1,
-        size: paginationState.itemsPerPage,
-        sort: `${paginationState.sort},${paginationState.order}`,
-  <%_ } _%>
-      }),
-    );
-<%_ } _%>
-  };
-
-<%_ if (paginationInfiniteScroll) { _%>
-  // The list starts again from its first page, which the effect of the page loads when it changes.
-  const resetAll = () => {
-    dispatch(reset());
-    if (paginationState.activePage === 1) {
-      getAllEntities();
-    } else {
-      setPaginationState({
-        ...paginationState,
-        activePage: 1,
-      });
-    }
-  };
-
-  // The effect of the page loads the first one.
-  useEffect(() => {
-    dispatch(reset());
-  }, []);
+  const list = useEntityList(<%- entityInstance %>Resource);
+  const { items: <%- entityInstance %>List, isFetching } = list;
+<%_ if (!readOnly) { _%>
+  const removal = useEntityRemove(<%- entityInstance %>Resource);
 <%_ } _%>
 
-<%_ if (searchEngineAny) { _%>
-  const startSearching = (e) => {
-    if (search) {
-  <%_ if (paginationInfiniteScroll) { _%>
-      resetAll();
-  <%_ } else if (paginationNo) { _%>
-      dispatch(searchEntities({
-        query: search,
-        sort: `${sortState.sort},${sortState.order}`,
-      }));
-  <%_ } else { _%>
-      setPaginationState({
-        ...paginationState,
-        activePage: 1,
-      });
-      dispatch(
-        searchEntities({
-          query: search,
-          page: paginationState.activePage - 1,
-          size: paginationState.itemsPerPage,
-          sort: `${paginationState.sort},${paginationState.order}`,
-        }),
-      );
-  <%_ } _%>
-    }
-    e.preventDefault();
-  };
-
-  const clear = () => {
-  <%_ if (paginationInfiniteScroll) { _%>
-    dispatch(reset());
-    setSearch('');
-    // The first page without the search, which the state still has until the next render.
-    if (paginationState.activePage === 1) {
-      dispatch(
-        getEntities({
-          page: 0,
-          size: paginationState.itemsPerPage,
-          sort: `${paginationState.sort},${paginationState.order}`,
-        }),
-      );
-    } else {
-      setPaginationState({
-        ...paginationState,
-        activePage: 1,
-      });
-    }
-  <%_ } else { _%>
-    setSearch('');
-    <%_ if (!paginationNo) { _%>
-    setPaginationState({
-      ...paginationState,
-      activePage: 1,
-    });
-    <%_ } _%>
-    dispatch(getEntities({}));
-  <%_ } _%>
-  };
-
-  const handleSearch = event => setSearch(event.target.value);
-<%_ } _%>
-
-<%_ if (paginationInfiniteScroll) { _%>
-  // The list loads its page, and its first page again when it is sorted.
-  useEffect(() => {
-    getAllEntities();
-  }, [paginationState.activePage, paginationState.sort, paginationState.order]);
-
-  const handleLoadMore = () => {
-    if (globalThis.scrollY > 0) {
-      setPaginationState({
-        ...paginationState,
-        activePage: paginationState.activePage + 1,
-      });
-    }
-  };
-<%_ } _%>
-
-<%_ if (paginationNo || paginationPagination) { _%>
-  const sortEntities = () => {
-    getAllEntities();
-  <%_ if (paginationNo) { _%>
-    const endURL = `?sort=${sortState.sort},${sortState.order}`;
-  <%_ } else { _%>
-    // The size of the pages stays in the address when it is not the default one.
-    const size = paginationState.itemsPerPage === ITEMS_PER_PAGE ? '' : `&size=${paginationState.itemsPerPage}`;
-    const endURL = `?page=${paginationState.activePage}&sort=${paginationState.sort},${paginationState.order}${size}`;
-  <%_ } _%>
-    if (pageLocation.search !== endURL) {
-      navigate(`${pageLocation.pathname}${endURL}`);
-    }
-  };
-<%_ } _%>
-
-<%_ if (!paginationInfiniteScroll) { _%>
-  useEffect(() => {
-    sortEntities();
-  }, [<%- paginationPagination ? 'paginationState.activePage, paginationState.itemsPerPage, paginationState.order, paginationState.sort' : 'sortState.order, sortState.sort' %><%- searchEngineAny ? ', search' : '' %>]);
-<%_ } _%>
-
-<%_ if (paginationPagination) { _%>
-  useEffect(() => {
-    const params = new URLSearchParams(pageLocation.search);
-    if (params.get('page') && params.get(SORT)) {
-      setPaginationState({ ...paginationState, ...getPaginationState(pageLocation, ITEMS_PER_PAGE) });
-    }
-  }, [pageLocation.search]);
-<%_ } _%>
-
-  const sort = p => () => {
-<%_ if (paginationInfiniteScroll) { _%>
-    dispatch(reset());
-    setPaginationState({
-      ...paginationState,
-      activePage: 1,
-      // A new column sorts ascending first, the sorted one sorts the other way.
-      order: paginationState.sort === p && paginationState.order === ASC ? DESC : ASC,
-      sort: p,
-    });
-<%_ } else if (paginationPagination) { _%>
-    setPaginationState({
-      ...paginationState,
-      // A new sort shows its first page.
-      activePage: 1,
-      // A new column sorts ascending first, the sorted one sorts the other way.
-      order: paginationState.sort === p && paginationState.order === ASC ? DESC : ASC,
-      sort: p,
-    });
-<%_ } else { _%>
-    setSortState({
-      ...sortState,
-      // A new column sorts ascending first, the sorted one sorts the other way.
-      order: sortState.sort === p && sortState.order === ASC ? DESC : ASC,
-      sort: p,
-    });
-<%_ } _%>
-  };
-
-<%_ if (paginationPagination) { _%>
-  const handlePagination = currentPage =>
-    setPaginationState({
-      ...paginationState,
-      activePage: currentPage,
-    });
-<%_ } _%>
-
-  const handleSyncList = () => {
-<%_ if (paginationNo || paginationPagination) { _%>
-    sortEntities();
-<%_ } _%>
-<%_ if (paginationInfiniteScroll) { _%>
-      resetAll();
-<%_ } _%>
-  };
-
-  const getSortIconByFieldName = (fieldName: string) => {
-<%_ if (paginationNo) { _%>
-    const sortFieldName = sortState.sort;
-    const order = sortState.order;
-<%_ } else { _%>
-    const sortFieldName = paginationState.sort;
-    const order = paginationState.order;
-<%_ } _%>
-    if (sortFieldName !== fieldName) {
-      return faSort;
-    } else {
-      return (order === ASC) ? faSortUp : faSortDown;
-    }
-  };
-
-<%_ if (builtInUserManagement) { _%>
-  const toggleActive = <%- entityInstance %> => () => {
-    dispatch(updateEntity({ ...<%- entityInstance %>, activated: !<%- entityInstance %>.activated }));
-  };
-
-<%_ } _%>
   return (
     <div>
       <h2 id="<%- entityFileName %>-heading" data-cy="<%- entityNameCapitalized %>Heading">
         <Translate contentKey="<%- i18nKeyPrefix %>.home.title"><%- entityNamePluralHumanized %></Translate>
         <div className="d-flex justify-content-end">
-          <Button className="me-2" variant="info" onClick={handleSyncList} disabled={loading}>
-            <FontAwesomeIcon icon="arrows-rotate" spin={loading} /> <Translate contentKey="<%- i18nKeyPrefix %>.home.refreshListLabel">Refresh list</Translate>
+          <Button className="me-2" variant="info" onClick={list.reload} disabled={isFetching}>
+            <FontAwesomeIcon icon="arrows-rotate" spin={isFetching} /> <Translate contentKey="<%- i18nKeyPrefix %>.home.refreshListLabel">Refresh list</Translate>
           </Button>
 <%_ if (!readOnly) { _%>
             <Link to="/<%- entityPage %>/new" className="btn btn-primary" id="jh-create-entity" data-cy="entityCreateButton">
@@ -369,28 +82,13 @@ export const <%- entityReactName %> = () => {
         </div>
       </h2>
 <%_ if (searchEngineAny) { _%>
-      <Row>
-        <Col sm="12">
-           <Form onSubmit={startSearching}>
-              <InputGroup>
-                <FormControl type="text" name="search" defaultValue={search} onChange={handleSearch}
-              placeholder=<% if (enableTranslation) { %>{translate('<%- i18nKeyPrefix %>.home.search')}<% } else { %>"Search"<% } %>/>
-                <Button className="input-group-addon">
-                  <FontAwesomeIcon icon="magnifying-glass" />
-                </Button>
-                <Button type="reset" className="input-group-addon" onClick={clear}>
-                  <FontAwesomeIcon icon="trash" />
-                </Button>
-              </InputGroup>
-           </Form>
-        </Col>
-      </Row>
+      <ListSearch list={list} placeholder=<% if (enableTranslation) { %>{translate('<%- i18nKeyPrefix %>.home.search')}<% } else { %>"Search"<% } %> />
 <%_ } _%>
       <div className="table-responsive">
 <%_ if (paginationInfiniteScroll) { _%>
         <InfiniteScroll dataLength={<%- entityInstance %>List.length}
-                        next={handleLoadMore}
-                        hasMore={paginationState.activePage - 1 < links.next}
+                        next={() => globalThis.scrollY > 0 && list.loadMore()}
+                        hasMore={list.hasMore}
                         loader={<div className="loader">Loading ...</div>}>
 <%_ } _%>
         {
@@ -399,7 +97,7 @@ export const <%- entityReactName %> = () => {
               <thead>
                 <tr>
 <%_ for (field of [primaryKey.fields[0], ...entityClientListFields]) { _%>
-                  <th className="hand" onClick={sort('<%- field.fieldName %>')}><Translate contentKey="<%- `${i18nKeyPrefix}.${field.fieldName}` %>"><%- field.fieldNameHumanized %></Translate> <FontAwesomeIcon icon={getSortIconByFieldName('<%- field.fieldName %>')} /></th>
+                  <SortHeader field="<%- field.fieldName %>" list={list}><Translate contentKey="<%- `${i18nKeyPrefix}.${field.fieldName}` %>"><%- field.fieldNameHumanized %></Translate></SortHeader>
 <%_ } _%>
 <%_ for (relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly || (relationship.persistableRelationship && (paginationNo || !relationship.collection))) { _%>
@@ -453,10 +151,10 @@ export const <%- entityReactName %> = () => {
                           <div>
                             {<%- entityInstance %>.<%- contentTypeFieldName %> ? (
         <%_ if (field.blobContentTypeImage) { _%>
-                              <a onClick={() => openFile(<%- entityInstance %>.<%- fieldName %>, <%- entityInstance %>.<%- contentTypeFieldName %>, 'image')}>
+                              <a onClick={() => openFile(<%- entityInstance %>.<%- fieldName %>!, <%- entityInstance %>.<%- contentTypeFieldName %>!, 'image')}>
                                   <img src={`data:${<%- entityInstance %>.<%- contentTypeFieldName %>};base64,${<%- entityInstance %>.<%- fieldName %>}`} style={{ maxHeight: '30px' }} />
         <%_ } else { _%>
-                              <a onClick={() => openFile(<%- entityInstance %>.<%- fieldName %>, <%- entityInstance %>.<%- contentTypeFieldName %>)}>
+                              <a onClick={() => openFile(<%- entityInstance %>.<%- fieldName %>!, <%- entityInstance %>.<%- contentTypeFieldName %>!)}>
                                   <Translate contentKey="entity.action.open">Open</Translate>
         <%_ } _%>
                                 &nbsp;
@@ -492,7 +190,7 @@ export const <%- entityReactName %> = () => {
                       {
                         (<%- entityInstance %>.<%- relationshipFieldNamePlural %>) ?
                             (<%- entityInstance %>.<%- relationshipFieldNamePlural %>.map((val, j) =>
-                                <span key={j}>{val.<%- otherEntityField %>}{(j === <%- entityInstance %>.<%- relationshipFieldNamePlural %>.length - 1) ? '' : ', '}</span>
+                                <span key={j}>{j > 0 ? ', ' : ''}{val.<%- otherEntityField %>}</span>
                             )
                         ) : null
                       }
@@ -504,7 +202,7 @@ export const <%- entityReactName %> = () => {
                         {
                           (<%- entityInstance %>.<%- relationshipFieldNamePlural %>) ?
                               (<%- entityInstance %>.<%- relationshipFieldNamePlural %>.map((val, j) =>
-                                  <span key={j}><Link to={`/<%- otherEntity.entityPage %>/${val.<%- otherEntity.primaryKey.name %>}`}>{val.<%- otherEntityField %>}</Link>{(j === <%- entityInstance %>.<%- relationshipFieldNamePlural %>.length - 1) ? '' : ', '}</span>
+                                  <span key={j}>{j > 0 ? ', ' : ''}<Link to={`/<%- otherEntity.entityPage %>/${val.<%- otherEntity.primaryKey.name %>}`}>{val.<%- otherEntityField %>}</Link></span>
                               )
                           ) : null
                         }
@@ -524,13 +222,13 @@ export const <%- entityReactName %> = () => {
                             <FontAwesomeIcon icon="eye" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.view">View</Translate></span>
                           </Link>
 <%_ if (!readOnly) { _%>
-                          <Link to={`/<%- entityPage %>/${<%- entityInstance %>.<%- primaryKey.name %>}/edit<%- paginationPagination ? '?page=${paginationState.activePage}&sort=${paginationState.sort},${paginationState.order}' : '' %>`} className="btn btn-primary btn-sm" data-cy="entityEditButton">
+                          <Link to={`/<%- entityPage %>/${<%- entityInstance %>.<%- primaryKey.name %>}/edit<%- paginationPagination ? '${listParams}' : '' %>`} className="btn btn-primary btn-sm" data-cy="entityEditButton">
                             <FontAwesomeIcon icon="pencil" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
                           </Link>
                           <Button
                             variant="danger"
                             size="sm"
-                            onClick={() => setDeleteId(<%- entityInstance %>.<%- primaryKey.name %>)}
+                            onClick={() => removal.prepareRemove(<%- entityInstance %>.<%- primaryKey.name %>!)}
   <%_ if (builtInUserManagement) { _%>
                             disabled={account.login === <%- entityInstance %>.login}
   <%_ } _%>
@@ -547,7 +245,7 @@ export const <%- entityReactName %> = () => {
               </tbody>
             </Table>
           ) : (
-              !loading && <div className="alert alert-warning">
+              !isFetching && <div className="alert alert-warning">
               <Translate contentKey="<%- i18nKeyPrefix %>.home.notFound">
                 No <%- entityNamePluralHumanized %> found
               </Translate>
@@ -559,21 +257,21 @@ export const <%- entityReactName %> = () => {
 <%_ } _%>
       </div>
 <%_ if (!databaseTypeCassandra && paginationPagination) { _%>
-        { totalItems ? (<div className={ <%- entityInstance %>List && <%- entityInstance %>List.length > 0 ? '' : 'd-none' }>
+        { list.totalItems ? (<div className={ <%- entityInstance %>List && <%- entityInstance %>List.length > 0 ? '' : 'd-none' }>
           <div className="justify-content-center d-flex">
             <JhiItemCount
-              page={paginationState.activePage}
-              total={totalItems}
-              itemsPerPage={paginationState.itemsPerPage}
+              page={list.page}
+              total={list.totalItems}
+              itemsPerPage={list.itemsPerPage}
             />
           </div>
           <div className="justify-content-center d-flex">
             <JhiPagination
-              activePage={paginationState.activePage}
-              onSelect={handlePagination}
+              activePage={list.page}
+              onSelect={list.setPage}
               maxButtons={5}
-              itemsPerPage={paginationState.itemsPerPage}
-              totalItems={totalItems}
+              itemsPerPage={list.itemsPerPage}
+              totalItems={list.totalItems}
             />
           </div>
         </div>
@@ -582,20 +280,11 @@ export const <%- entityReactName %> = () => {
       )}
 <%_ } _%>
 <%_ if (!readOnly) { _%>
-      {deleteId === undefined ? null : (
-        <<%- entityReactName %>DeleteDialog
-          id={deleteId}
-          onClose={() => setDeleteId(undefined)}
-          onDeleted={() => {
-            setDeleteId(undefined);
-  <%_ if (paginationInfiniteScroll) { _%>
-            resetAll();
-  <%_ } else { _%>
-            sortEntities();
-  <%_ } _%>
-          }}
-        />
-      )}
+      <EntityRemoveDialog name="<%- entityInstance %>" removal={removal}>
+        <Translate contentKey="<%- i18nKeyPrefix %>.delete.question" interpolate={{ <%- builtInUserManagement ? 'login' : 'id' %>: removal.removeId }}>
+          Are you sure you want to delete this <%- entityNameCapitalized %>?
+        </Translate>
+      </EntityRemoveDialog>
 <%_ } _%>
     </div>
   );

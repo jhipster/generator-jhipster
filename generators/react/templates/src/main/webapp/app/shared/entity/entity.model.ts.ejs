@@ -1,0 +1,63 @@
+<%#
+ Copyright 2013-2026 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import type { FieldErrorVM } from 'app/shared/jhipster/problem-details';
+import type { SortOrder } from 'app/shared/jhipster/pagination';
+
+export type EntityId = string | number;
+
+/** What the screens tell of an entity. */
+export type EntityDescription<T extends object> = {
+  /** The name of the entity, unique in the application: its state in the store, and the prefix of its actions. */
+  name: string;
+  /** The url of the REST API of the entity, for its requests only. */
+  apiUrl: string;
+  /** The field identifying an entity. */
+  idField: keyof T & string;
+  /** How its list is loaded: in pages, a page more each time its end is reached, or whole. */
+  pagination: 'pagination' | 'infinite-scroll' | 'no';
+  /** The values of a new entity. */
+  defaultValue?: Readonly<T>;
+};
+
+export type EntitySort = { field: string; order: SortOrder };
+
+/** What a list is loaded by. The page starts at 0. */
+export type ListQuery = { page?: number; size?: number; sort?: EntitySort; search?: string };
+
+/** The entities of a page, how many there are and whether there are more after them. */
+export type EntityPage<T> = { data: T[]; totalItems?: number; hasMore?: boolean };
+
+/** What to notify once an entity is saved or removed: a translation key with its parameter, or a text. */
+export type EntityNotice = { alertKey?: string; alertMessage?: string; param?: string };
+
+/** An entity read or saved. */
+export type EntityAnswer<T> = { data: T; notice?: EntityNotice };
+
+/** Why a request failed. The status has the meaning of the HTTP one, and the message is a text, never a translation key. */
+export type EntityError = { status?: number; message?: string; fieldErrors: readonly FieldErrorVM[] };
+
+/** Where the entities are read and saved. */
+export type EntityRequests<T extends object> = {
+  list: (query: ListQuery) => Promise<EntityPage<T>>;
+  get: (id: EntityId) => Promise<EntityAnswer<T>>;
+  create: (entity: T) => Promise<EntityAnswer<T>>;
+  update: (entity: T) => Promise<EntityAnswer<T>>;
+  partialUpdate: (entity: T) => Promise<EntityAnswer<T>>;
+  remove: (id: EntityId) => Promise<EntityAnswer<unknown>>;
+};

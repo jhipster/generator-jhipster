@@ -71,7 +71,7 @@ import { translate } from 'app/shared/language/translate';
   <%_ } _%>
 import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
-import { Route, Routes } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
 
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
@@ -79,9 +79,7 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 <%_ } _%>
 
-<%_ if (optionRelationships.length > 0) { _%>
 import { entityUrl } from 'app/shared/jhipster/entity-url';
-<%_ } _%>
 import { <%- readOnly ? '' : 'fillForm, ' %>renderWithStore } from 'app/shared/util/test-utils';
 
 import <%- entityReactName %>Routes from './index';
@@ -127,12 +125,15 @@ const sampleWithoutContentType = {
 
 // A user with the authorities of every route of the entity, unless other ones are given: an entity without authorities only
 // asks for an authenticated user.
-const renderPage = (path = '', authorities = [<%- entityReactRoutesAuthorities ?? "'ROLE_USER'" %>]) =>
+const renderPage = (path = '', authorities = [<%- entityReactRoutesAuthorities ?? "'ROLE_USER'" %>], linkPath = '') =>
   renderWithStore(
-    <Routes>
-      <Route path={`${page}/*`} element={<<%- entityReactName %>Routes />} />
-      <Route path="/404" element={<div data-cy="notFound" />} />
-    </Routes>,
+    <>
+      <Link id="page-link" to={`${page}${linkPath}`} />
+      <Routes>
+        <Route path={`${page}/*`} element={<<%- entityReactName %>Routes />} />
+        <Route path="/404" element={<div data-cy="notFound" />} />
+      </Routes>
+    </>,
     `${page}${path}`,
     { authentication: { isAuthenticated: true, sessionHasBeenFetched: true, account: { <%- builtInUserManagement ? "login: 'current', " : '' %>authorities } } },
   );
@@ -620,6 +621,36 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}`);
 
       await waitFor(() => expect(container.querySelector('dl')?.textContent).toContain('true'));
+    });
+<%_ } _%>
+  });
+
+  describe('address of another entity', () => {
+    beforeEach(() => {
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
+        url === entityUrl(apiUrl, sampleWithoutData.<%- primaryKeyName %>) ? Promise.resolve({ data: sampleWithoutData }) : getEntities(url, config),
+      );
+    });
+
+    it('should show the other entity', async () => {
+      const { container } = renderPage(entityUrl('', sample.<%- primaryKeyName %>), undefined, entityUrl('', sampleWithoutData.<%- primaryKeyName %>));
+      await waitFor(() => expect(container.querySelector('dd')?.textContent).toContain(`${sample.<%- primaryKeyName %>}`));
+
+      fireEvent.click(container.querySelector('#page-link')!);
+
+      await waitFor(() => expect(container.querySelector('dd')?.textContent).toContain(`${sampleWithoutData.<%- primaryKeyName %>}`));
+    });
+<%_ if (!readOnly) { _%>
+
+    it('should edit the other entity', async () => {
+      const { container } = renderPage(`${entityUrl('', sample.<%- primaryKeyName %>)}/edit`, undefined, `${entityUrl('', sampleWithoutData.<%- primaryKeyName %>)}/edit`);
+      const getKey = () => container.querySelector<HTMLInputElement>('[name="<%- primaryKeyName %>"]')?.value;
+      await waitFor(() => expect(getKey()).toBe(`${sample.<%- primaryKeyName %>}`));
+
+      fireEvent.click(container.querySelector('#page-link')!);
+
+      await waitFor(() => expect(getKey()).toBe(`${sampleWithoutData.<%- primaryKeyName %>}`));
     });
 <%_ } _%>
   });
