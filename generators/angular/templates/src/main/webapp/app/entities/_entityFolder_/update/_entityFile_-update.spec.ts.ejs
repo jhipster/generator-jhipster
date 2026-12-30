@@ -36,8 +36,8 @@
     // A property of the form that shows no error of the server, a read-only field or an auto-generated id, which a server error must not mark.
     const unshownProperty = fields.find(field => !field.hidden && (field.readonly || (field.id && field.autoGenerate)))?.fieldName;
     const requiredSizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && field.fieldValidationRequired && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
-    // The blobs the form lets fill, a file input or a textarea for a text. A read-only file has no input.
-    const shownBlobFields = fields.filter(field => field.fieldTypeBinary && !field.hidden && (field.blobContentTypeText || !field.clientFormReadOnly));
+    // The blobs the form lets fill, a file input or a textarea for a text. A read-only file has no input, an auto-generated field shows once it has a value.
+    const shownBlobFields = fields.filter(field => field.fieldTypeBinary && !field.hidden && !field.autoGenerate && !(builtInUserManagement && field.readonly) && (field.blobContentTypeText || !field.clientFormReadOnly));
 _%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
@@ -198,13 +198,13 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
 <%_ if (shownBlobFields.length > 0) { _%>
     describe('blob fields', () => {
-        it.each([<%- shownBlobFields.map(field => `'${field.fieldName}'`).join(', ') %>])('should name the control of %s with its label', async fieldName => {
+        it.each([<%- shownBlobFields.map(field => `'${field.fieldName}'`).join(', ') %>])('should name the control of %s with its label', fieldName => {
             // GIVEN
             TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
             activatedRoute.data = of({ <%- entityInstance %>: null });
 
             // WHEN
-            await fixture.whenStable();
+            TestBed.tick();
 
             // THEN
             const control = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-cy="${fieldName}"]`)!;
