@@ -145,8 +145,9 @@ export default class ServerBootstrapGenerator extends BaseApplicationGenerator<S
         this.validateResult(
           addEntitiesOtherRelationships(
             entities,
-            // OneToOne back reference is required due to filtering
-            (_entity, { relationshipType }) => relationshipType === 'one-to-one' && databaseType === 'sql',
+            // OneToOne back reference is required due to filtering, the base bootstrap handled the named ones
+            (_entity, { relationshipType, otherEntityRelationshipName }) =>
+              relationshipType === 'one-to-one' && !otherEntityRelationshipName && databaseType === 'sql',
           ),
         );
       },
