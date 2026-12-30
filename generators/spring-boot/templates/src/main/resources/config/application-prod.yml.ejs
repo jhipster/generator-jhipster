@@ -126,6 +126,10 @@ spring:
         prepStmtCacheSize: 250
         prepStmtCacheSqlLimit: 2048
         useServerPrepStmts: true
+  <%_ } else if (prodDatabaseTypePostgresql) { _%>
+      data-source-properties:
+        # The detail of an error has the refused value, like a repeated email: it is kept out of the log
+        logServerErrorDetail: false
   <%_ } _%>
 <%_ } _%>
 <%_ if (databaseTypeCassandra) { _%>
