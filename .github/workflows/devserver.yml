@@ -60,7 +60,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.node-version.outputs.node-version }}
-      - run: npm ci --production --engine-strict --ignore-scripts
+      - run: npm ci --omit=dev --engine-strict --ignore-scripts
       - name: 'SETUP: Fetch the commit before the push'
         if: github.event_name == 'push'
         run: git fetch --depth=1 origin ${{ github.event.before }} || true
@@ -97,7 +97,7 @@ jobs:
       #----------------------------------------------------------------------
       # Install JHipster and generate project+entities
       #----------------------------------------------------------------------
-      - run: npm ci --production --engine-strict --ignore-scripts
+      - run: npm ci --omit=dev --engine-strict --ignore-scripts
         working-directory: ${{ github.workspace }}/generator-jhipster
       - name: 'GENERATION: project'
         run: jhipster.cjs generate-sample ${{ matrix.sample }} --skip-jhipster-dependencies --skip-install
