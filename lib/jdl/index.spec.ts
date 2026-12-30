@@ -23,6 +23,7 @@ import { describe, expect, it } from 'expect-node';
 import { createJDLRuntime, getDefaultJDLDefinitions } from '../jdl-config/jdl-runtime.ts';
 import { buildJDLApplicationConfig } from '../jdl-config/jhipster-jdl-config.ts';
 
+import { convertEntitiesToJDL } from './converters/json-to-jdl-entity-converter.ts';
 import { type JDLDefinitions, parseJDL } from './core/parsing/index.ts';
 import { createImporterFromContent } from './index.ts';
 
@@ -63,5 +64,22 @@ describe('jdl - generator-jhipster/jdl', () => {
     expect(() => createImporterFromContent(content).import()).toThrow(/myOption/);
     const { exportedApplications } = createImporterFromContent(content, undefined, application).import();
     expect(exportedApplications[0]['generator-jhipster']).toMatchObject({ baseName: 'jhipster', myOption: true });
+  });
+
+  it('exports the field a relationship shows when it is told, the id included', () => {
+    const content = `entity Client { name String }
+entity Order
+relationship ManyToOne { Order{agent(id)} to Client, Order{payer(name)} to Client, Order{client} to Client }
+relationship OneToMany { Client{order(id)} to Order{owner(id)} }`;
+    const { exportedEntities } = createImporterFromContent(content, importerConfiguration).import();
+    const jdl = convertEntitiesToJDL(new Map(exportedEntities.map(jsonEntity => [jsonEntity.name, jsonEntity]))).toString();
+    for (const relationship of [
+      'Order{agent(id)} to Client',
+      'Order{payer(name)} to Client',
+      'Order{client} to Client',
+      'Client{order(id)} to Order{owner(id)}',
+    ]) {
+      expect(jdl).toContain(relationship);
+    }
   });
 });

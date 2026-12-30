@@ -227,7 +227,7 @@ function getRelationship(relationship: JSONRelationship, entityName: string) {
 function getSourceEntitySideAttributes(entityName: string, relationship: JSONRelationship): JDLSourceEntitySide {
   return {
     sourceEntity: entityName,
-    injectedFieldInSourceEntity: getInjectedFieldInSourceEntity(relationship),
+    injectedFieldInSourceEntity: getInjectedField(relationship),
     injectedFieldInSourceIsRequired: !!relationship.relationshipValidateRules,
     commentForSourceEntity: relationship.documentation,
   };
@@ -247,10 +247,7 @@ function getDestinationEntitySideAttributes(
     return {};
   }
   // Bidirectional relationship
-  let injectedFieldInDestinationEntity = foundDestinationSideEntity.relationshipName;
-  if (!!foundDestinationSideEntity.otherEntityField && foundDestinationSideEntity.otherEntityField !== 'id') {
-    injectedFieldInDestinationEntity += `(${foundDestinationSideEntity.otherEntityField})`;
-  }
+  const injectedFieldInDestinationEntity = getInjectedField(foundDestinationSideEntity);
   const injectedFieldInDestinationIsRequired = !!foundDestinationSideEntity.relationshipValidateRules;
   const commentForDestinationEntity = foundDestinationSideEntity.documentation;
   return {
@@ -274,11 +271,9 @@ function getRelationshipOptions(relationship: JSONRelationship): JDLRelationship
   return options;
 }
 
-function getInjectedFieldInSourceEntity(relationship: JSONRelationship): string {
-  return (
-    relationship.relationshipName +
-    (relationship.otherEntityField && relationship.otherEntityField !== 'id' ? `(${relationship.otherEntityField})` : '')
-  );
+/** The relationship with the field it shows, when the entity has one, the id included: another default is not known here. */
+function getInjectedField({ relationshipName, otherEntityField }: JSONRelationship): string {
+  return otherEntityField ? `${relationshipName}(${otherEntityField})` : relationshipName;
 }
 
 function addEntityOptionsToJDL(entity: JSONEntity, entityName: string): void {
