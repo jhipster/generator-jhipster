@@ -20,6 +20,8 @@
 import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
+import type { Field as JavaField } from '../../types.d.ts';
+
 import { enumFiles } from './entity-files.ts';
 import Generator from './index.ts';
 
@@ -83,6 +85,40 @@ describe(`generator - ${generator}`, () => {
       expect(generator.generateEntities).toBe(true);
       expect(generator.generateEnums).toBe(true);
       expect(generator.useJakartaValidation).toBe(true);
+    });
+  });
+
+  describe('with classes named like the constraints', () => {
+    const getValidators = (entityName: string, fieldName: string) =>
+      (result.entities![entityName].fields as JavaField[]).find(field => field.fieldName === fieldName)!.javaFieldValidatorsPartial!.trim();
+
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Product',
+          fields: [
+            { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['required', 'maxlength'], fieldValidateRulesMaxlength: 10 },
+            { fieldName: 'size', fieldType: 'Size', fieldValues: 'S,M' },
+          ],
+        },
+        {
+          name: 'Pattern',
+          fields: [
+            { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 10 },
+            { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^a+$' },
+          ],
+        },
+      ] as any);
+    });
+
+    it('should write the constraints an enum of the entity hides with their package', () => {
+      expect(getValidators('Product', 'name')).toContain('@jakarta.validation.constraints.Size(max = 10)');
+      expect(getValidators('Product', 'name')).toMatch(/^@NotNull/);
+      expect(getValidators('Pattern', 'name')).toContain('@Size(max = 10)');
+    });
+
+    it('should write the constraints an entity hides with their package', () => {
+      expect(getValidators('Pattern', 'code')).toContain('@jakarta.validation.constraints.Pattern(regexp = "^a+$")');
     });
   });
 

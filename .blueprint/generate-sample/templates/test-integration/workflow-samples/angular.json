@@ -48,26 +48,12 @@
       "entity": "sql"
     },
     {
-      "name": "ng-mongodb-kafka-cucumber",
-      "app-sample": "ng-mongodb-kafka-cucumber",
-      "entity": "mongodb",
-      "generatorOptions": {
-        "defaultEnvironment": "dev"
-      },
-      "os": "ubuntu-22.04"
-    },
-    {
       "name": "ng-h2mem-ws-nol2",
       "app-sample": "ng-h2mem-ws-nol2",
       "entity": "sql",
       "generatorOptions": {
         "defaultEnvironment": "dev"
       }
-    },
-    {
-      "name": "ng-couchbase",
-      "app-sample": "ng-couchbase",
-      "entity": "couchbase"
     },
     {
       "name": "ng-gradle-couchbase-search",
@@ -129,6 +115,14 @@
       "name": "ng-webflux-couchbase",
       "app-sample": "webflux-couchbase",
       "entity": "couchbase"
+    },
+    {
+      "name": "ng-session-cassandra-fr",
+      "app-sample": "ng-session-cassandra-fr",
+      "entity": "cassandra",
+      "generatorOptions": {
+        "defaultEnvironment": "dev"
+      }
     },
     {
       "name": "ng-default-windows",
