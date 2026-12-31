@@ -137,6 +137,39 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a customized UserManagement', () => {
+    let warn: ReturnType<typeof exnode.spyOn>;
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({}, [
+          {
+            name: 'UserManagement',
+            fields: [
+              { fieldName: 'imageUrl', hidden: false },
+              { fieldName: 'createdBy', options: { hidden: false } },
+              { fieldName: 'phone', fieldType: 'String', options: { hidden: true } },
+            ],
+          } as any,
+        ])
+        .onGenerator(generator => {
+          warn = exnode.spyOn(generator.log, 'warn');
+        });
+    });
+
+    it('should take the former name of the fields over the default of the generator', () => {
+      const fields = result.entities!.UserManagement.fields as any[];
+      const isHidden = (name: string) => fields.find(({ fieldName }) => fieldName === name).clientHidden;
+      expect(['imageUrl', 'createdBy', 'phone', 'id'].map(isHidden)).toEqual([false, false, true, true]);
+    });
+
+    it('should tell the fields the project has to rename', () => {
+      const message = warn.mock.calls.map((args: unknown[]) => String(args[0])).find((text: string) => text.includes('@ClientHidden'));
+      expect(message).toContain('rename it in: UserManagement.imageUrl, UserManagement.createdBy, UserManagement.phone.');
+    });
+  });
+
   describe('with relationships named in the plural', () => {
     before(async () => {
       const relationship = { otherEntityName: 'job', relationshipType: 'many-to-many', relationshipSide: 'left' };

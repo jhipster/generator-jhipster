@@ -77,6 +77,9 @@ function addBuiltInEntityToLoad(entitiesToLoad: EntityToLoad<any>[], entity: any
 }
 
 export default class BootstrapBaseApplicationGenerator extends BaseApplicationGenerator<BaseApplicationEntity, BaseApplicationApplication> {
+  /** The fields the project declares in UserManagement with the former `hidden`. */
+  #renamedUserManagementFields: { fieldName?: string }[] = [];
+
   declare readonly customObjectNames: readonly ['enums'];
 
   async beforeQueue() {
@@ -237,6 +240,8 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
       loadUserManagement({ application, entitiesToLoad }) {
         if (application.generateBuiltInUserEntity && application.generateUserManagement) {
           const customUserManagementData: any = this.getEntityConfig('UserManagement')?.getAll() ?? {};
+          // Before they are merged with the fields of the generator, which have the new name.
+          this.#renamedUserManagementFields = renameHiddenFields(customUserManagementData);
           application.userManagement = addBuiltInEntityToLoad(
             entitiesToLoad,
             createUserManagementEntity.call(
@@ -284,11 +289,16 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
 
         const entities = entitiesToLoad.map(({ entityBootstrap }) => entityBootstrap);
         loadEntitiesAnnotations(entities);
-        const renamedFields = entities.flatMap(entity => {
+        const renamedFields = this.#renamedUserManagementFields.map(({ fieldName }) => `UserManagement.${fieldName}`);
+        for (const entity of entities) {
           const fields = renameHiddenFields(entity);
-          // The fields of a built-in entity are declared by a generator, not by the project.
-          return entity.builtIn ? [] : fields.map(({ fieldName }) => `${entity.name}.${fieldName}`);
-        });
+          // The other fields of a built-in entity are declared by a generator, not by the project.
+          if (!entity.builtIn) {
+            renamedFields.push(...fields.map(({ fieldName }) => `${entity.name}.${fieldName}`));
+          }
+          // Before the blueprints prepare the entities.
+          entity.fields?.forEach(aliasHiddenField);
+        }
         if (renamedFields.length > 0) {
           this.log.warn(
             `The field annotation @Hidden is renamed to @ClientHidden, rename it in: ${renamedFields.join(', ')}. It leaves the field out of the screens only, the API still gives its value.`,

@@ -37,6 +37,16 @@ describe('generator - base-application - client hidden', () => {
       expect(fields).toEqual([{ clientHidden: false }]);
     });
 
+    it('gives it in the options not loaded yet too', () => {
+      const fields: any[] = [
+        { fieldName: 'a', options: { hidden: false } },
+        { fieldName: 'b', options: { clientHidden: true, hidden: false } },
+      ];
+
+      expect(renameHiddenFields({ fields })).toHaveLength(2);
+      expect(fields.map(({ options }) => options)).toEqual([{ clientHidden: false }, { clientHidden: true }]);
+    });
+
     it('accepts an entity without fields', () => {
       expect(renameHiddenFields({})).toEqual([]);
     });

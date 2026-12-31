@@ -18,21 +18,24 @@
  */
 
 /** A field the web clients leave out of the list, the details and the form, and its former property. */
-type HideableField = { fieldName?: string; clientHidden?: boolean; hidden?: boolean };
+type Hideable = { clientHidden?: boolean; hidden?: boolean };
+type HideableField = Hideable & { fieldName?: string; options?: Hideable };
+
+const renameHidden = (hideable: Hideable | undefined): boolean => {
+  if (hideable?.hidden === undefined) return false;
+  hideable.clientHidden ??= hideable.hidden;
+  delete hideable.hidden;
+  return true;
+};
 
 /**
- * Gives the fields declared with the former `hidden` its new name, `clientHidden`, which wins when both are declared.
+ * Gives the fields declared with the former `hidden`, also in their options, its new name, `clientHidden`, which wins when both are
+ * declared.
  *
  * @returns the fields declared with the former name.
  */
-export const renameHiddenFields = <F extends HideableField>({ fields = [] }: { fields?: F[] }): F[] => {
-  const renamedFields = fields.filter(field => field.hidden !== undefined);
-  for (const field of renamedFields) {
-    field.clientHidden ??= field.hidden;
-    delete field.hidden;
-  }
-  return renamedFields;
-};
+export const renameHiddenFields = <F extends HideableField>({ fields = [] }: { fields?: F[] }): F[] =>
+  fields.filter(field => [field, field.options].map(renameHidden).includes(true));
 
 /** Keeps the former `hidden` as an alias of `clientHidden`, for the blueprints that read or set it. */
 export const aliasHiddenField = (field: HideableField): void => {
