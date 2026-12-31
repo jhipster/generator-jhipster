@@ -36,8 +36,8 @@ describe('generator - gradle - internal - addGradlePropertyCallback', () => {
     }
   });
 
-  it('should not add a property without a value that is there, whatever the end of its line', () => {
-    for (const content of [`foo.bar\n${needle}`, `foo.bar\r\n${needle}`, `${needle}\nfoo.bar`]) {
+  it('should not add a property without a value that is there, whatever follows it', () => {
+    for (const content of [`foo.bar=true\n${needle}`, `foo.bar\n${needle}`, `foo.bar\r\n${needle}`, `${needle}\nfoo.bar`]) {
       expect(add(content, { property: 'foo.bar' })).toBe(content);
     }
     expect(add(`foo.bars\n${needle}`, { property: 'foo.bar' })).toBe(`foo.bars\nfoo.bar\n${needle}`);
