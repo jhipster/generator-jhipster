@@ -59,7 +59,7 @@ export default <%- cypressCoverage ? 'async ' : '' %>(on: Cypress.PluginEvents, 
       sourceFilter: {
         '**/<%- clientSrcDir %>**': true,
       },
-      outputDir: './<%- temporaryDir %>/cypress-coverage-reports',
+      outputDir: './<%- relativeDir(clientRootDir, temporaryDir) %>cypress-coverage-reports',
       reports: ['v8', 'console-details'],
     });
 <%_ } _%>
@@ -119,10 +119,10 @@ export default <%- cypressCoverage ? 'async ' : '' %>(on: Cypress.PluginEvents, 
           { extends: 'lighthouse:default' },
         );
 
-        if (!existsSync('target/cypress/')) {
-          mkdirSync('target/cypress/', { recursive: true });
+        if (!existsSync('<%- relativeDir(clientRootDir, cypressTemporaryDir) %>')) {
+          mkdirSync('<%- relativeDir(clientRootDir, cypressTemporaryDir) %>', { recursive: true });
         }
-        writeFileSync('target/cypress/lhreport.html', ReportGenerator.generateReport(lhr, 'html'));
+        writeFileSync('<%- relativeDir(clientRootDir, cypressTemporaryDir) %>lhreport.html', ReportGenerator.generateReport(lhr, 'html'));
 
         const errors: string[] = [];
         const results: string[] = [];
