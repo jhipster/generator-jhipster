@@ -49,7 +49,7 @@ import { AccountService } from 'app/core/auth';
 import { DataUtils } from 'app/core/util';
 <%_ } _%>
 import { Alert, AlertError } from 'app/shared/alert';
-<%_ if (!readOnly && entityAngularAuthorities) { _%>
+<%_ if (angularWriteAuthorities) { _%>
 import { HasAnyAuthorityDirective } from 'app/shared/auth';
 <%_ } _%>
 import { DurationPipe, FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
@@ -69,7 +69,7 @@ import { <%- entityAngularName %>DeleteDialog } from '../delete/<%- entityFileNa
     templateUrl: './<%- entityFileName %>-detail.html',
     imports: [
       FontAwesomeModule,
-<%_ if (!readOnly && entityAngularAuthorities) { _%>
+<%_ if (angularWriteAuthorities) { _%>
       HasAnyAuthorityDirective,
 <%_ } _%>
 <%_ if (anyFieldHasDocumentation) { _%>

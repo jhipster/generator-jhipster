@@ -60,6 +60,8 @@ type ClientAddedFieldProperties = {
   clientDefaultValue?: string;
   /** The TypeScript value of the moment the record is created, for a default value the database computes like `now()`. */
   clientDefaultValueNow?: string;
+  /** The TypeScript value a new record starts with: `clientDefaultValueNow`, or else `clientDefaultValue`. */
+  clientInitialValue?: string;
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
   /**
@@ -153,6 +155,7 @@ export const mutateField = {
     }
     return ['text', 'uuid'].includes(getJsonType(field.fieldType)) ? toSingleQuotedText(String(value)) : String(value);
   },
+  clientInitialValue: ({ clientDefaultValueNow, clientDefaultValue }) => clientDefaultValueNow ?? clientDefaultValue,
   clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
     Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
   clientFormValidate: ({ fieldValidate, clientFormRequired }) => fieldValidate || clientFormRequired,

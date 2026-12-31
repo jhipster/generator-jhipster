@@ -155,6 +155,13 @@ describe('the default value of a new record', () => {
     });
   });
 
+  it('starts a new record with the current moment, or else with the default value', () => {
+    const { clientInitialValue } = entityData.mutateField;
+    expect(clientInitialValue({ clientDefaultValueNow: 'now', clientDefaultValue: "'NEW'" } as any)).toBe('now');
+    expect(clientInitialValue({ clientDefaultValue: "'NEW'" } as any)).toBe("'NEW'");
+    expect(clientInitialValue({} as any)).toBeUndefined();
+  });
+
   it('escapes the text', () => {
     expect(clientDefaultValue('String', String.raw`it's a \ b`)).toBe(String.raw`'it\'s a \\ b'`);
     expect(clientDefaultValue('String', 'a\nb')).toBe(String.raw`'a\nb'`);

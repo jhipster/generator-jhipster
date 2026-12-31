@@ -433,6 +433,7 @@ const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}
         mutateDefaults(entity, {
           entityVueAuthorities: () => asAuthorities(authorities),
           entityVueReadAuthorities: () => asAuthorities(readAuthorities),
+          vueWriteAuthorities: ({ readOnly, entityVueAuthorities }) => (readOnly ? '' : entityVueAuthorities),
           entityClientFields: () =>
             this.generateEntityClientFields(
               entity.primaryKey,

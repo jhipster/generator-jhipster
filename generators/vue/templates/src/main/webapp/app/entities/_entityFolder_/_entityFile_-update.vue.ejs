@@ -245,8 +245,8 @@ const new<%- entityAngularName %> = (): I<%- entityAngularName %> => {
 <%_ for (const field of vueEditableCollectionFields) { _%>
   entity.<%- field.propertyName %> = [];
 <%_ } _%>
-<%_ for (const field of fields.filter(field => !field.id && !field.fieldTypeBoolean && (field.clientDefaultValueNow || field.clientDefaultValue !== undefined))) { _%>
-  entity.<%- field.fieldName %> = <%- field.clientDefaultValueNow ?? field.clientDefaultValue %>;
+<%_ for (const field of fields.filter(field => !field.id && !field.fieldTypeBoolean && field.clientInitialValue)) { _%>
+  entity.<%- field.fieldName %> = <%- field.clientInitialValue %>;
 <%_ } _%>
   return entity;
 };

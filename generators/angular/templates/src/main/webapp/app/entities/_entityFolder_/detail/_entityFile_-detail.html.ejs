@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 <%_ // The buttons changing the entity are for the users with one of its authorities, when it asks for some.
-    const writeAuthority = entityAngularAuthorities ? ` *${jhiPrefix}HasAnyAuthority="[${entityAngularAuthorities}]"` : '';
+    const writeAuthority = angularWriteAuthorities ? ` *${jhiPrefix}HasAnyAuthority="[${angularWriteAuthorities}]"` : '';
 _%>
 <div class="d-flex justify-content-center">
   <div class="col-8">

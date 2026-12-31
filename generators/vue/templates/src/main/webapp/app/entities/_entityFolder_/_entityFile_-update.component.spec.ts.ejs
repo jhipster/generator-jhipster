@@ -524,7 +524,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ const defaultValueFields = fields.filter(field => !field.id && (field.clientDefaultValueNow || field.clientDefaultValue !== undefined)); _%>
+<%_ const defaultValueFields = fields.filter(field => !field.id && field.clientInitialValue); _%>
 <%_ if (defaultValueFields.length > 0) { _%>
       it('Should start a new entity with the default values', () => {
         // GIVEN
@@ -663,7 +663,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ if (fields.some(field => !field.id && field.fieldValidationRequired && !field.clientDefaultValueNow && field.clientDefaultValue === undefined && !field.clientFormReadOnly) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
+<%_ if (fields.some(field => !field.id && field.fieldValidationRequired && !field.clientInitialValue && !field.clientFormReadOnly) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
       it('Should show the validation errors', async () => {
         // GIVEN
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });

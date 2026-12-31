@@ -23,7 +23,7 @@
 <%_ const optionalBooleanFields = fields.filter(field => field.clientFormOptionalBoolean && !field.transient); _%>
 <%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.clientDefaultValue); _%>
 <%_ // The fields with a value in a new entity, which an edited one may not have.
-    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.collection || field.clientDefaultValueNow || field.clientDefaultValue !== undefined);
+    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.collection || field.clientInitialValue);
 _%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
 <%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one. Not a read only
@@ -69,7 +69,7 @@ describe('<%- entityAngularName %> Form Service', () => {
           ]),
         );
       });
-<%_ const emptyTimedFields = timedFields.filter(field => !field.clientDefaultValueNow && !field.clientDefaultValue); _%>
+<%_ const emptyTimedFields = timedFields.filter(field => !field.clientInitialValue); _%>
 <%_ if (emptyTimedFields.length > 0) { _%>
 
       it('should leave the dates and times of a new entity empty', () => {

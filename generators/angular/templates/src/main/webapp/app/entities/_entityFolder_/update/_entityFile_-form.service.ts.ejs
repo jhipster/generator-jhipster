@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 <%_ const formDefaultProperties = [
-      ...fields.filter(field => field.fieldTypeBoolean || field.id || field.collection || field.clientDefaultValueNow || field.clientDefaultValue !== undefined).map(field => field.fieldName),
+      ...fields.filter(field => field.fieldTypeBoolean || field.id || field.collection || field.clientInitialValue).map(field => field.fieldName),
       ...relationships.filter(relationship => relationship.collection && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
     const containDefaultProperties = formDefaultProperties.length > 0;
@@ -241,8 +241,8 @@ export class <%- entityAngularName %>FormService {
     return {
   <%_ for (field of fields) { _%>
     <%_ const { fieldName, fieldTypeBoolean } = field; _%>
-    <%_ if (field.clientDefaultValueNow || field.clientDefaultValue) { _%>
-      <%- fieldName %>: <%- field.clientDefaultValueNow ?? field.clientDefaultValue %>,
+    <%_ if (field.clientInitialValue) { _%>
+      <%- fieldName %>: <%- field.clientInitialValue %>,
     <%_ } else { _%>
       <%_ if (field.id) { _%>
       <%- fieldName %>: null,

@@ -284,6 +284,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
         mutateData(entity, {
           entityAngularAuthorities: asAuthorities(authorities),
           entityAngularReadAuthorities: asAuthorities(readAuthorities),
+          angularWriteAuthorities: entity.readOnly ? undefined : asAuthorities(authorities),
         });
       },
     });

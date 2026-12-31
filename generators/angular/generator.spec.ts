@@ -242,6 +242,7 @@ describe(`generator - ${clientFramework}`, () => {
             fields: [{ fieldName: 'name', fieldType: 'String' }],
           },
           { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Listed', readOnly: true, fields: [{ fieldName: 'name', fieldType: 'String' }] },
           { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
         ])
         .withSharedApplication({ getWebappTranslation: () => 'translated-value' })
@@ -253,6 +254,7 @@ describe(`generator - ${clientFramework}`, () => {
       expect(runResult.entities!.Guarded).toMatchObject({
         entityAngularAuthorities: "'ROLE_EDITOR'",
         entityAngularReadAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
+        angularWriteAuthorities: "'ROLE_EDITOR'",
       });
     });
 
@@ -268,6 +270,10 @@ describe(`generator - ${clientFramework}`, () => {
         entityAngularAuthorities: "'ROLE_USER'",
         entityAngularReadAuthorities: "'ROLE_VIEWER'",
       });
+    });
+
+    it('should prepare no authorities for the buttons changing a read-only entity', () => {
+      expect(runResult.entities!.Listed).toMatchObject({ angularWriteAuthorities: undefined });
     });
 
     it('should prepare no authorities for the routes of an entity declaring empty ones', () => {

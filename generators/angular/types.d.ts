@@ -68,6 +68,8 @@ export type Relationship = ClientRelationship & {
 export interface Entity<F extends Field = Field, R extends Relationship = Relationship> extends ClientEntity<F, R> {
   entityAngularAuthorities?: string;
   entityAngularReadAuthorities?: string;
+  /** The authorities of who sees the buttons changing the entity, unset when every user does or when it is read-only. */
+  angularWriteAuthorities?: string;
   angularEntityListRequiresTranslationPipe?: boolean;
   angularEntityDetailsRequiresTranslationPipe?: boolean;
   angularEntityUpdateRequiresTranslationPipe?: boolean;
