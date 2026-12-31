@@ -81,7 +81,6 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
             {
               groupId: 'org.apache.maven.plugins',
               artifactId: 'maven-checkstyle-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${maven-checkstyle-plugin.version}',
               additionalContent: `
                 <dependencies>
@@ -182,7 +181,6 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
             {
               groupId: 'com.diffplug.spotless',
               artifactId: 'spotless-maven-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${spotless-maven-plugin.version}',
               additionalContent: `
                 <configuration>
@@ -220,7 +218,6 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
             {
               groupId: 'org.codehaus.mojo',
               artifactId: 'properties-maven-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${properties-maven-plugin.version}',
               additionalContent: `
                 <executions>
@@ -240,7 +237,6 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
             {
               groupId: 'org.sonarsource.scanner.maven',
               artifactId: 'sonar-maven-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${sonar-maven-plugin.version}',
             },
           ],
@@ -256,7 +252,6 @@ export default class CodeQualityGenerator extends JavaSimpleApplicationGenerator
             {
               groupId: 'org.gaul',
               artifactId: 'modernizer-maven-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${modernizer-maven-plugin.version}',
               additionalContent: `
                 <executions>

@@ -200,8 +200,6 @@ function generateFakeDataForField(
     }
   } else if (field.fieldType === DURATION) {
     data = `PT${faker.number.int({ min: 1, max: 59 })}M`;
-
-    // eslint-disable-next-line no-template-curly-in-string
   } else if ([FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL].includes(field.fieldType)) {
     const { decimals, min, max } = getFieldFakeDataDecimalRange(field);
     // Drawn from zero: Faker adds the min to a fraction, which the precision of a large min rounds up, out of the range.

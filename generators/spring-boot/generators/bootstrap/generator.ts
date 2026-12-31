@@ -136,7 +136,6 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           });
         }
         if (application.serviceDiscoveryEureka) {
-          // eslint-disable-next-line no-template-curly-in-string
           const jhipsterRegistryUrl = 'http://admin:$${jhipster.registry.password}@jhipster-registry:8761/';
           mutateData(dockerApplicationEnvironment, {
             EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: `${jhipsterRegistryUrl}eureka`,

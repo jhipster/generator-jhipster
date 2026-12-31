@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 
-/* eslint-disable no-template-curly-in-string */
 import type { MavenDefinition } from '../../maven/types.ts';
 
 import { NETTY_COMMON_REACHABILITY_METADATA } from './constants.ts';

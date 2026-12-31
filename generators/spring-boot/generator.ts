@@ -706,7 +706,6 @@ ${classProperties
             properties: [
               {
                 property: 'spring-boot.version',
-                // eslint-disable-next-line no-template-curly-in-string
                 value: '${project.parent.version}',
               },
             ],

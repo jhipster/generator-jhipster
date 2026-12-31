@@ -74,7 +74,6 @@ export default class JibGenerator extends JavaSimpleApplicationGenerator {
             {
               groupId: 'com.google.cloud.tools',
               artifactId: 'jib-maven-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${jib-maven-plugin.version}',
               additionalContent: `<configuration>
     <from>

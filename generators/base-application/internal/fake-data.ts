@@ -177,7 +177,6 @@ export const formatFakeData = (field: BaseApplicationField, value: FakeDataValue
       field.fieldValidateRules?.includes('pattern') || (field.id && typeof data === 'string' && /^[\s#]|[";\r\n]|\s$/.test(data));
     return quoted ? `"${String(data).replaceAll('"', '""')}"` : data;
   }
-  // eslint-disable-next-line no-template-curly-in-string
   if (![BOOLEAN, INTEGER, LONG, FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL].includes(field.fieldType)) {
     data = `'${String(data)
       .replaceAll('\\', '\\\\')
@@ -244,7 +243,6 @@ export function getFieldFakeDataDomain(field: BaseApplicationField): FieldDomain
       return Array.from({ length: max - min + 1 }, (_, index) => min + index);
     }
   }
-  // eslint-disable-next-line no-template-curly-in-string
   if (([FLOAT, '${floatType}', DOUBLE, BIG_DECIMAL] as string[]).includes(field.fieldType)) {
     // The values in the range with the decimals the fake data draws.
     const { decimals, min, max } = getFieldFakeDataDecimalRange(field);

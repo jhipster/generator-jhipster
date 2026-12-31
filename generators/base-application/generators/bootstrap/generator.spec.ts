@@ -427,15 +427,12 @@ describe(`generator - ${generator}`, () => {
         .withJHipsterConfig({ skipUserManagement: true }, [
           {
             name: 'Foo',
-            // eslint-disable-next-line no-template-curly-in-string
             annotations: { entityProperty: '${foo}' },
             fields: [
               {
                 fieldName: 'myField',
                 fieldType: 'String',
-                // eslint-disable-next-line no-template-curly-in-string
                 fieldValidateRulesPattern: '${injected}',
-                // eslint-disable-next-line no-template-curly-in-string
                 options: { fieldProperty: '${foot}' },
               },
             ],

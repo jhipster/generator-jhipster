@@ -93,7 +93,6 @@ export const jacocoMavenDefinition = ({
     {
       groupId: 'org.jacoco',
       artifactId: 'jacoco-maven-plugin',
-      // eslint-disable-next-line no-template-curly-in-string
       version: '${jacoco-maven-plugin.version}',
       additionalContent: `
                 <executions>

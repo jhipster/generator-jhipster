@@ -103,7 +103,6 @@ export default class ServerGenerator extends JavaApplicationGenerator {
         // With e2eTls, `ci:e2e:run` sets E2E_SERVER_PROTOCOL to https, the packaged server being started with its tls
         // profile; the server of the development flows keeps http. wait-on does not verify the certificate, which is
         // self-signed.
-        // eslint-disable-next-line no-template-curly-in-string
         const protocol = application.e2eTls ? '${E2E_SERVER_PROTOCOL:-http}' : 'http';
         const applicationEndpoint =
           application.applicationTypeMicroservice ?

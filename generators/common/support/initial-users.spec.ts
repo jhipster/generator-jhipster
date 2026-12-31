@@ -182,7 +182,6 @@ describe('common - support - initial-users', () => {
       ['a login that is null in a csv', [createUser('null')], "The login of the initial user 'null' must not be 'null'"],
       ['a password with a tab', [createUser('one', { password: 'a\tb' })], "The password of the initial user 'one' must not have"],
       ['a password with an expression', [createUser('one', { password: 'a#{b}' })], "The password of the initial user 'one' must not have"],
-      // eslint-disable-next-line no-template-curly-in-string
       ['a password with a placeholder', [createUser('one', { password: 'a${b}' })], "The password of the initial user 'one' must not have"],
       ['a password with a quote', [createUser('one', { password: "a'b" })], "The password of the initial user 'one' must not have"],
       [

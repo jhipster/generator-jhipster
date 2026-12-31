@@ -148,7 +148,6 @@ export default class NodeGenerator extends JavaApplicationGenerator {
             {
               groupId: 'com.github.eirslett',
               artifactId: 'frontend-maven-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${frontend-maven-plugin.version}',
               additionalContent: `<configuration>
     <installDirectory>target</installDirectory>
@@ -159,13 +158,11 @@ export default class NodeGenerator extends JavaApplicationGenerator {
             {
               groupId: 'net.nicoulaj.maven.plugins',
               artifactId: 'checksum-maven-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${checksum-maven-plugin.version}',
             },
             {
               groupId: 'org.apache.maven.plugins',
               artifactId: 'maven-antrun-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${maven-antrun-plugin.version}',
             },
           ],

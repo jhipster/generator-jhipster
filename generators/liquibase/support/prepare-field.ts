@@ -1,4 +1,3 @@
-/* eslint-disable no-template-curly-in-string */
 /**
  * Copyright 2013-2027 the original author or authors from the JHipster project.
  *

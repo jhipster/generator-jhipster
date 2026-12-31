@@ -71,7 +71,6 @@ describe(`generator - ${generator}`, () => {
     before(async () => {
       await helpers
         .runJHipster(generator)
-        // eslint-disable-next-line no-template-curly-in-string
         .withJHipsterConfig({ applicationProperty: '${injected}' } as any)
         .withSkipWritingPriorities();
     });
@@ -87,7 +86,6 @@ describe(`generator - ${generator}`, () => {
     before(async () => {
       await helpers
         .runJHipster(generator)
-        // eslint-disable-next-line no-template-curly-in-string
         .withJHipsterConfig({ applicationProperty: '${injected}' } as any)
         .withTask('initializing', function () {
           this.getContextData(CONTEXT_DATA_SANITIZATION_KEY, { replacement: (data: any) => ({ ...data, applicationProperty: 'foo' }) });

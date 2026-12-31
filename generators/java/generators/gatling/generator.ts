@@ -103,7 +103,6 @@ export default class GatlingGenerator extends JavaApplicationGenerator {
               { property: 'gatling-maven-plugin.version', value: javaDependencies?.['gatling-maven-plugin'] },
             ],
             dependencies: [
-              // eslint-disable-next-line no-template-curly-in-string
               { groupId: 'io.gatling.highcharts', artifactId: 'gatling-charts-highcharts', version: '${gatling.version}', scope: 'test' },
             ],
             plugins: [{ groupId: 'io.gatling', artifactId: 'gatling-maven-plugin' }],
@@ -111,7 +110,6 @@ export default class GatlingGenerator extends JavaApplicationGenerator {
               {
                 groupId: 'io.gatling',
                 artifactId: 'gatling-maven-plugin',
-                // eslint-disable-next-line no-template-curly-in-string
                 version: '${gatling-maven-plugin.version}',
                 additionalContent: `
 <configuration>
@@ -130,7 +128,6 @@ export default class GatlingGenerator extends JavaApplicationGenerator {
           source.addGradleBuildSrcDependency?.({
             groupId: 'gradle.plugin.io.gatling.gradle',
             artifactId: 'gatling-gradle-plugin',
-            // eslint-disable-next-line no-template-curly-in-string
             version: '${libs.versions.gatling.plugin.get()}',
             scope: 'implementation',
           });

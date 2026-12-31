@@ -163,7 +163,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
                   localDirectory: 'localhost:18080/mem:',
                 }
               : {
-                  // eslint-disable-next-line no-template-curly-in-string
                   buildDirectory: data.buildToolGradle ? `./${data.temporaryDir}` : '${project.build.directory}/',
                 }),
               databaseName: data.devDatabaseName,
@@ -526,9 +525,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         let liquibasePluginJdbcDriver;
         const mavenProperties: MavenProperty[] = [];
         if (relationalApplication.devDatabaseTypeH2Any) {
-          // eslint-disable-next-line no-template-curly-in-string
           liquibasePluginHibernateDialect = '${liquibase-plugin.hibernate-dialect}';
-          // eslint-disable-next-line no-template-curly-in-string
           liquibasePluginJdbcDriver = '${liquibase-plugin.driver}';
           if (shouldAddProperty('h2.version', h2Version)) {
             mavenProperties.push({ property: 'h2.version', value: h2Version });
@@ -585,7 +582,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             {
               groupId: 'org.liquibase',
               artifactId: 'liquibase-maven-plugin',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${liquibase.version}',
               additionalContent: mavenPlugin({
                 backendTypeSpringBoot: application.backendTypeSpringBoot,
@@ -600,11 +596,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
                 hibernateDialect: liquibasePluginHibernateDialect!,
                 defaultSchemaName: application.liquibaseDefaultSchemaName,
                 addLiquibaseHibernate: application.databaseTypeSql && !application.reactive,
-                // eslint-disable-next-line no-template-curly-in-string
                 url: '${liquibase-plugin.url}',
-                // eslint-disable-next-line no-template-curly-in-string
                 username: '${liquibase-plugin.username}',
-                // eslint-disable-next-line no-template-curly-in-string
                 password: '${liquibase-plugin.password}',
               }),
             },
@@ -613,7 +606,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             {
               groupId: 'org.liquibase',
               artifactId: 'liquibase-core',
-              // eslint-disable-next-line no-template-curly-in-string
               version: '${liquibase.version}',
             },
           ],
@@ -624,7 +616,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             inProfile: databaseTypeProfile,
             groupId: 'org.liquibase.ext',
             artifactId: 'liquibase-mssql',
-            // eslint-disable-next-line no-template-curly-in-string
             version: '${liquibase.version}',
           });
         }
@@ -634,7 +625,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             {
               groupId: 'org.liquibase.ext',
               artifactId: 'liquibase-neo4j',
-              // eslint-disable-next-line no-template-curly-in-string
               version: application.javaDependencies['liquibase-neo4j'] ?? '${liquibase.version}',
               // Exclude current neo4j driver and use the one provided by spring-data
               // See: https://github.com/jhipster/generator-jhipster/pull/24241
@@ -657,7 +647,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
           source.addMavenDependency?.({
             groupId: 'org.liquibase.ext',
             artifactId: 'liquibase-cassandra',
-            // eslint-disable-next-line no-template-curly-in-string
             version: '${liquibase.version}',
           });
         }
@@ -680,7 +669,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
         source.applyFromGradle?.({ script: 'gradle/liquibase.gradle' });
         source.addGradlePlugin?.({ id: 'org.liquibase.gradle' });
-        // eslint-disable-next-line no-template-curly-in-string
         source.addGradlePluginManagement?.({ id: 'org.liquibase.gradle', version: '${liquibasePluginVersion}' });
 
         if (application.databaseTypeSql && !application.reactive) {
@@ -689,7 +677,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
               scope: 'liquibaseRuntime',
               groupId: 'org.liquibase.ext',
               artifactId: 'liquibase-hibernate7',
-              // eslint-disable-next-line no-template-curly-in-string
               version: liquibaseVersion ? '${liquibaseVersion}' : "${dependencyManagement.importedProperties['liquibase.version']}",
             },
             { gradleFile: 'gradle/liquibase.gradle' },
