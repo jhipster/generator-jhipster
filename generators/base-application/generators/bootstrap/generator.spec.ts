@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -56,6 +56,38 @@ describe(`generator - ${generator}`, () => {
 
     it('should compose with generators - snapshot', () => {
       expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
+    });
+  });
+
+  describe('with an @Id relationship and a field named as the id it gives', () => {
+    const run = (fields: any[]) =>
+      helpers.runJHipster(generator).withJHipsterConfig({}, [
+        { name: 'Person', changelogDate: '20200101000100', fields: [], relationships: [] },
+        {
+          name: 'Profile',
+          changelogDate: '20200101000200',
+          fields,
+          relationships: [
+            {
+              relationshipName: 'owner',
+              otherEntityName: 'person',
+              relationshipType: 'one-to-one',
+              relationshipSide: 'left',
+              id: true,
+            },
+          ],
+        },
+      ] as any[]);
+
+    it('should tell the entity, the field and the relationship', async () => {
+      await expect(run([{ fieldName: 'id', fieldType: 'Long' }])).rejects.toThrow(
+        'The entity Profile has two ids named id: its field id, and the one of Person, which the @Id relationship owner gives it. Take the field id out of Profile to share the id of Person, or take @Id out of the relationship owner for Profile to have an id of its own.',
+      );
+    });
+
+    it('should accept another field', async () => {
+      await run([{ fieldName: 'bio', fieldType: 'String' }]);
+      expect((result.entities as any).Profile.fields.map(({ fieldName }: any) => fieldName)).toEqual(['id', 'bio']);
     });
   });
 

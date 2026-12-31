@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -439,6 +439,14 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         }
         // derivedPrimary uses '@MapsId', which requires for each relationship id field to have corresponding field in the model
         const { derivedFields } = primaryKey;
+        const repeatedField = entity.fields.find(field => derivedFields!.some(({ fieldName }) => fieldName === field.fieldName));
+        if (repeatedField) {
+          const { fieldName } = repeatedField;
+          const { relationshipName, otherEntity } = primaryKey.relationships[0];
+          throw new Error(
+            `The entity ${entity.name} has two ids named ${fieldName}: its field ${fieldName}, and the one of ${otherEntity.name}, which the @Id relationship ${relationshipName} gives it. Take the field ${fieldName} out of ${entity.name} to share the id of ${otherEntity.name}, or take @Id out of the relationship ${relationshipName} for ${entity.name} to have an id of its own.`,
+          );
+        }
         entity.fields.unshift(...derivedFields!);
       },
       prepareEntityDerivedProperties({ entity }) {

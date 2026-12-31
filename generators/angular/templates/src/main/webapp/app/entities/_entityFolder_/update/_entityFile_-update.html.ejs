@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -58,7 +58,7 @@
                            data-cy="<%- fieldName %>" [formField]="editForm.<%- fieldName %>"/>
                     <label class="form-check-label" for="field_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>
   <%_ } else { _%>
-                    <label class="form-label" for="field_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>
+                    <label class="form-label" for="<%- field.fieldTypeBinary && !field.blobContentTypeText ? 'file' : 'field' %>_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>
     <%_ if (field.clientConstantsAsValues) { _%>
                     <select class="form-select" [formField]="editForm.<%- fieldName %>" id="field_<%- fieldName %>" data-cy="<%- fieldName %>"<%- field.collection ? ` multiple [${jhiPrefix}SelectOptions]="${fieldName}Values"` : '' %>>
       <%_ if (!field.collection) { _%>
@@ -105,7 +105,7 @@
                         </div>
                     }
         <%_ if (!field.clientFormReadOnly) { _%>
-                        <input type="file" id="file_<%- fieldName %>" data-cy="<%- fieldName %>" (change)="setFileData($event, '<%- fieldName %>', <% if (fieldTypeBlobContent === 'image') { %>true)<%- markAsDirty %>" accept="image/*"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addimage"<% } %><% } else { %>false)<%- markAsDirty %>"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addblob"<% } %><% } %> aria-label="<%- fieldNameHumanized %>"/>
+                        <input type="file" id="file_<%- fieldName %>" data-cy="<%- fieldName %>" (change)="setFileData($event, '<%- fieldName %>', <% if (fieldTypeBlobContent === 'image') { %>true)<%- markAsDirty %>" accept="image/*"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addimage"<% } %><% } else { %>false)<%- markAsDirty %>"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addblob"<% } %><% } %>/>
         <%_ } _%>
                     </div>
       <%_ } _%>

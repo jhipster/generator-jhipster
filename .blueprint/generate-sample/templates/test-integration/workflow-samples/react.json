@@ -35,6 +35,11 @@
       "entity": "cassandra"
     },
     {
+      "name": "react-neo4j",
+      "app-sample": "daily-react-maven-neo4j",
+      "entity": "neo4j"
+    },
+    {
       "name": "react-default-windows",
       "app-sample": "none",
       "environment": "dev",

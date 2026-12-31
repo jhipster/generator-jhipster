@@ -2,6 +2,7 @@ package <%- packageName %>.web.filter;
 
 import <%- packageName %>.IntegrationTest;
 import <%- packageName %>.security.AuthoritiesConstants;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import org.springframework.mock.web.MockFilterChain;
@@ -84,6 +85,13 @@ class SpaWebFilterIT {
     @Test
     void forwardUnmappedFirstLevelMapping() throws Exception {
         mockMvc.perform(get("/first-level")).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
+    }
+
+    @Test
+    void forwardMappingStartingWithTheNameOfAServerPath() throws Exception {
+        for (String path : List.of("/api-key", "/api-key/1/view", "/management-report")) {
+            mockMvc.perform(get(path)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
+        }
     }
 
     @Test

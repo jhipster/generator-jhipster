@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -182,19 +182,20 @@ describe(`generator - ${generator}`, () => {
     });
 
     before(async () => {
-      await helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({}, [
-          customer,
-          { ...order, relationships: [relationship('buyer'), relationship('seller'), relationship('owner')] },
-        ]);
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        customer,
+        {
+          ...order,
+          relationships: [relationship('buyer'), relationship('seller'), relationship('owner', { relationshipType: 'one-to-one' })],
+        },
+      ]);
       await generateAgain([
         {
           ...order,
           relationships: [
             relationship('buyer', { relationshipType: 'one-to-one' }),
             relationship('seller', { options: { onDelete: 'CASCADE' } }),
-            relationship('owner', { options: { id: true } }),
+            relationship('owner', { relationshipType: 'one-to-one', options: { id: true } }),
           ],
           entityTableName: 'customer_order',
           documentation: 'The orders of a customer',

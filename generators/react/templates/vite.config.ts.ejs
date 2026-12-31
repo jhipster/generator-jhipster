@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -132,6 +132,7 @@ const config = defineConfig({
 <%_ } _%>
         '/management',
         '/v3/api-docs',
+        '/v3/api-docs.yaml',
 <%_ if (databaseTypeSql && devDatabaseTypeH2Any) { _%>
         '/h2-console',
 <%_ } _%>
@@ -146,7 +147,8 @@ const config = defineConfig({
         '/websocket',
 <%_ } _%>
       ].map(res => [
-        res,
+        // The path and the ones below it, not a page starting with its name, like /api-key.
+        `^${res}(?:[/?]|$)`,
         {
           target: 'http://<%- loopbackAddress %>:<%- applicationTypeMicroservice ? gatewayServerPort : serverPort %>',
 <%_ if (websocketAny) { _%>

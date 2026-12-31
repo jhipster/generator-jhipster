@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -23,7 +23,7 @@
 <%_ const optionalBooleanFields = fields.filter(field => field.clientFormOptionalBoolean && !field.transient); _%>
 <%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.clientDefaultValue); _%>
 <%_ // The fields with a value in a new entity, which an edited one may not have.
-    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.clientDefaultValue !== undefined);
+    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.collection || field.clientDefaultValue !== undefined);
 _%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
 <%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one. Not a read only

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -36,6 +36,8 @@
     // A property of the form that shows no error of the server, a read-only field or an auto-generated id, which a server error must not mark.
     const unshownProperty = fields.find(field => !field.hidden && (field.readonly || (field.id && field.autoGenerate)))?.fieldName;
     const requiredSizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && field.fieldValidationRequired && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
+    // The blobs the form lets fill, a file input or a textarea for a text. A read-only file has no input, an auto-generated field shows once it has a value.
+    const shownBlobFields = fields.filter(field => field.fieldTypeBinary && !field.hidden && !field.autoGenerate && !(builtInUserManagement && field.readonly) && (field.blobContentTypeText || !field.clientFormReadOnly));
 _%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
@@ -44,11 +46,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { submit } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
 
+<%_ if (shownBlobFields.length > 0) { _%>
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
+<%_ } _%>
 <%_ if (enableTranslation) { _%>
 import { provideTranslateService } from '@ngx-translate/core';
 <%_ } _%>
 import { Subject, from, of<%- anyFieldHasFileBasedContentType ? ', throwError' : '' %> } from 'rxjs';
 
+<%_ if (shownBlobFields.length > 0) { _%>
+import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
+<%_ } _%>
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import { DataUtils, EventManager, EventWithContent, FileLoadError } from 'app/core/util';
 <%_ } _%>
@@ -188,6 +196,25 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         });
     });
 
+<%_ if (shownBlobFields.length > 0) { _%>
+    describe('blob fields', () => {
+        it.each([<%- shownBlobFields.map(field => `'${field.fieldName}'`).join(', ') %>])('should name the control of %s with its label', fieldName => {
+            // GIVEN
+            TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+            activatedRoute.data = of({ <%- entityInstance %>: null });
+
+            // WHEN
+            TestBed.tick();
+
+            // THEN
+            const control = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-cy="${fieldName}"]`)!;
+            expect(control.labels).toHaveLength(1);
+            // An aria-label would hide the translated label from the screen readers.
+            expect(control.hasAttribute('aria-label')).toBe(false);
+        });
+    });
+
+<%_ } _%>
     describe('save', () => {
 <%_ if (newEntityFormInvalid) { _%>
         it('should mark the fields of an invalid form instead of saving it', async () => {

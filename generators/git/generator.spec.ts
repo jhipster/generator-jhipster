@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -53,6 +53,16 @@ describe(`generator - ${generator}`, () => {
         expect(runResult.memFs.get(generator.destinationPath('.gitignore')).editorMetadata).toMatchObject({
           gitRoot: generator.destinationPath(),
         });
+      });
+      it('should ignore the folders of the tools at the root only', async () => {
+        const git = runResult.generator.createSimpleGit();
+        // The rules a developer has for every repository are left out.
+        await git.addConfig('core.excludesFile', resolve(runResult.cwd, 'no-global-excludes'));
+        await rm(resolve(runResult.cwd, '.git/info/exclude'), { force: true });
+        const folders = ['tmp', 'classes', 'out', 'coverage'];
+        const ignored = folders.map(folder => `${folder}/file.txt`);
+        const sources = folders.map(folder => `src/main/webapp/app/entities/${folder}/file.txt`);
+        await expect(git.checkIgnore([...ignored, ...sources])).resolves.toEqual(ignored);
       });
       it('should create 1 commit', async () => {
         const git = runResult.generator.createSimpleGit();

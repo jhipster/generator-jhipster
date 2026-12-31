@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -387,6 +387,31 @@ describe(`generator - ${generator}`, () => {
           "Microservice entities cannot have relationships with entities from other microservice: 'CustomerOrder.reference'",
         );
       });
+    });
+  });
+
+  describe('with entities at the same address of the API', () => {
+    const runWithEntities = (config: Record<string, unknown>, ...names: string[]) =>
+      helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig(
+          config,
+          names.map((name, index) => ({ name, changelogDate: `2020010100000${index}` })),
+        );
+
+    it('should refuse a singular and its plural', async () => {
+      await expect(runWithEntities({}, 'Person', 'People')).rejects.toThrow("have the same API address '/api/people'");
+    });
+
+    it('should refuse the address of the built-in users', async () => {
+      await expect(runWithEntities({}, 'Users')).rejects.toThrow("have the same API address '/api/users'");
+    });
+
+    it('should accept Users without the built-in users', async () => {
+      await runWithEntities({ skipUserManagement: true }, 'Users');
+      expect((result.entities!.Users as Record<string, any>).entityApiUrl).toBe('users');
     });
   });
 

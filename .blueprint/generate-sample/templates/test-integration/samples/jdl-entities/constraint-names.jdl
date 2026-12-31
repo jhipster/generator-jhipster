@@ -1,0 +1,13 @@
+/*
+ * An enum named like the constraint of the fields next to it
+ */
+@ChangelogDate(20230301000100)
+entity EntityWithSizeEnum {
+  name String required
+  code String maxlength(20)
+  size Size required
+}
+
+enum Size {
+  S, M, L
+}

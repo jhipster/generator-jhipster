@@ -52,12 +52,13 @@
       }
     },
     {
-      "name": "vue-session-cassandra-fr",
-      "app-sample": "vue-session-cassandra-fr",
-      "entity": "cassandra",
+      "name": "vue-mongodb-kafka-cucumber",
+      "app-sample": "vue-mongodb-kafka-cucumber",
+      "entity": "mongodb",
       "generatorOptions": {
         "defaultEnvironment": "dev"
-      }
+      },
+      "os": "ubuntu-22.04"
     },
     {
       "name": "vue-default-windows",
