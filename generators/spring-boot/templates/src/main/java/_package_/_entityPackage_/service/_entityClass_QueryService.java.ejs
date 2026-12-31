@@ -108,18 +108,6 @@ public class <%- serviceClassName %> extends QueryService<<%- persistClass %>> {
 <%_ } _%>
 
     /**
-     * Return the number of matching entities in the database.
-     * @param criteria The object which holds all the filters, which the entities should match.
-     * @return the number of matching entities.
-     */
-    @Transactional(readOnly = true)
-    public long countByCriteria(<%- criteria %> criteria) {
-        LOG.debug("count by criteria : {}", criteria);
-        final Specification<<%- persistClass %>> specification = createSpecification(criteria);
-        return <%- repository %>.count(specification);
-    }
-
-    /**
      * Function to convert {@link <%- criteria %>} to a {@link Specification}
      * @param criteria The object which holds all the filters, which the entities should match.
      * @return the matching {@link Specification} of the entity.
@@ -129,11 +117,15 @@ public class <%- serviceClassName %> extends QueryService<<%- persistClass %>> {
 <%_ const eagerRelationships = relationships.filter(rel => rel.relationshipType === 'many-to-one' || rel.relationshipType === 'one-to-one' && rel.ownerSide); _%>
 <%_ if (eagerRelationships.length > 0) { _%>
         specification = specification.and((root, query, builder) -> {
+  <%_ if (!paginationNo) { _%>
             if (Long.class != query.getResultType()) {
+  <%_ } _%>
   <%_ for (const relationship of eagerRelationships) { _%>
             root.fetch(<%- persistClass %>_.<%- relationship.propertyName %>, JoinType.LEFT);
   <%_ } _%>
+  <%_ if (!paginationNo) { _%>
             }
+  <%_ } _%>
             return null;
         });
 <%_ } _%>
