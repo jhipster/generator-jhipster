@@ -344,19 +344,29 @@ describe(`generator - ${clientFramework}`, () => {
     const prepareField = (field: Record<string, unknown>) => {
       const getTasks = Object.getOwnPropertyDescriptor(Generator.prototype, 'preparingEachEntityField')!.get!;
       getTasks.call({ asPreparingEachEntityFieldTaskGroup: (tasks: unknown) => tasks }).prepareField({ field });
-      return { clientDefaultValue: field.clientDefaultValue, fieldTsDefaultValue: field.fieldTsDefaultValue };
+      const { clientDefaultValue, clientInitialValue, fieldTsDefaultValue } = field;
+      return { clientDefaultValue, clientInitialValue, fieldTsDefaultValue };
     };
 
     it('should be the one of the clients', () => {
       const value = "'NEW'";
-      const field = { fieldType: 'String', defaultValue: 'OLD', clientDefaultValue: "'OLD'", fieldTsDefaultValue: 'NEW' };
-      expect(prepareField(field)).toEqual({ clientDefaultValue: value, fieldTsDefaultValue: value });
+      const field = {
+        fieldType: 'String',
+        defaultValue: 'OLD',
+        clientDefaultValue: "'OLD'",
+        clientInitialValue: "'OLD'",
+        fieldTsDefaultValue: 'NEW',
+      };
+      expect(prepareField(field)).toEqual({ clientDefaultValue: value, clientInitialValue: value, fieldTsDefaultValue: value });
     });
 
     it('should be the one the client prepared without it', () => {
       const clientDefaultValue = "'OLD'";
-      expect(prepareField({ fieldType: 'String', defaultValue: 'OLD', clientDefaultValue })).toEqual({
+      expect(
+        prepareField({ fieldType: 'String', defaultValue: 'OLD', clientDefaultValue, clientInitialValue: clientDefaultValue }),
+      ).toEqual({
         clientDefaultValue,
+        clientInitialValue: clientDefaultValue,
         fieldTsDefaultValue: clientDefaultValue,
       });
     });

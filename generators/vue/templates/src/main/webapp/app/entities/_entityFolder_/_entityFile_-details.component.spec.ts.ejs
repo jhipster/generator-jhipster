@@ -134,10 +134,21 @@ describe('Component Tests', () => {
         // THEN
         expect(comp.<%- entityInstance %>).toMatchObject(<%- entityInstance %>SampleWithRelationships);
       });
-<%_ const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.hidden); _%>
+<%_ const shownFields = fields.filter(field => !field.hidden);
+    const booleanFields = shownFields.filter(field => field.fieldTypeBoolean);
+_%>
 <%_ if (booleanFields.length > 0) { _%>
 
-      it.each([true, false, null])('Should show a boolean of value %s', async value => {
+      it.each([
+  <%_ if (enableTranslation) { _%>
+        [true, 'entity.boolean.true'],
+        [false, 'entity.boolean.false'],
+  <%_ } else { _%>
+        [true, t$('entity.boolean.true').toString()],
+        [false, t$('entity.boolean.false').toString()],
+  <%_ } _%>
+        [null, ''],
+      ])('Should show a boolean of value %s', async (value, text) => {
         <%- entityInstance %>ServiceStub.find.mockResolvedValue({ ...<%- entityInstance %>Sample, <%- booleanFields.map(field => `${field.fieldName}: value`).join(', ') %> });
         route = {
           params: {
@@ -147,13 +158,9 @@ describe('Component Tests', () => {
         const wrapper = shallowMount(<%- entityAngularName %>Details, { global: mountOptions });
         await flushPromises();
 
-  <%_ if (enableTranslation) { _%>
-        expect(wrapper.text().includes('entity.boolean.true')).toBe(value === true);
-        expect(wrapper.text().includes('entity.boolean.false')).toBe(value === false);
-  <%_ } else { _%>
         const values = wrapper.findAll('dd').map(dd => dd.text());
-        expect(values.includes(t$('entity.boolean.true').toString())).toBe(value === true);
-        expect(values.includes(t$('entity.boolean.false').toString())).toBe(value === false);
+  <%_ for (const field of booleanFields) { _%>
+        expect(values[<%- shownFields.indexOf(field) %>]).toBe(text);
   <%_ } _%>
       });
 <%_ } _%>

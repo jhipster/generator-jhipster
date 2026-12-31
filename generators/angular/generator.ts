@@ -308,6 +308,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
         if (field.fieldTsDefaultValue !== undefined) {
           // A blueprint may give the value here too, after the client prepared the one of the field.
           field.clientDefaultValue = mutateClientField.clientDefaultValue(field);
+          field.clientInitialValue = mutateClientField.clientInitialValue(field);
         }
         mutateData(field, {
           angularFieldNameSingular: ({ propertyNameSingular }) => propertyNameSingular,
