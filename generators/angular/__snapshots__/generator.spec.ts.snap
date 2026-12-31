@@ -2834,7 +2834,7 @@ describe("UserManagement screens", () => {
         ).length;
 
       TestBed.inject(AccountService).authenticate({
-        authorities: ["ROLE_OTHER"],
+        authorities: [] as string[],
       } as Account);
       await fixture.whenStable();
       expect(
@@ -2898,7 +2898,7 @@ describe("UserManagement screens", () => {
       const fixture = await render(sample);
 
       TestBed.inject(AccountService).authenticate({
-        authorities: ["ROLE_OTHER"],
+        authorities: [] as string[],
       } as Account);
       await fixture.whenStable();
       expect(

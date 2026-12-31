@@ -166,6 +166,9 @@ describe('Component Tests', () => {
   <%_ if (enableTranslation) { _%>
         expect(cells).toContain('entity.boolean.true');
         expect(cells).toContain('entity.boolean.false');
+  <%_ } else { _%>
+        expect(cells).toContain(t$('entity.boolean.true').toString());
+        expect(cells).toContain(t$('entity.boolean.false').toString());
   <%_ } _%>
       });
 <%_ } _%>

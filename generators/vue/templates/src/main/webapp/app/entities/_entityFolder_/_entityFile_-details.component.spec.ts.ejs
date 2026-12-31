@@ -134,7 +134,7 @@ describe('Component Tests', () => {
         // THEN
         expect(comp.<%- entityInstance %>).toMatchObject(<%- entityInstance %>SampleWithRelationships);
       });
-<%_ const booleanFields = entityClientListFields.filter(field => field.fieldTypeBoolean); _%>
+<%_ const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.hidden); _%>
 <%_ if (booleanFields.length > 0) { _%>
 
       it.each([true, false, null])('Should show a boolean of value %s', async value => {
@@ -151,7 +151,9 @@ describe('Component Tests', () => {
         expect(wrapper.text().includes('entity.boolean.true')).toBe(value === true);
         expect(wrapper.text().includes('entity.boolean.false')).toBe(value === false);
   <%_ } else { _%>
-        expect(wrapper.find('dl').exists()).toBe(true);
+        const values = wrapper.findAll('dd').map(dd => dd.text());
+        expect(values.includes(t$('entity.boolean.true').toString())).toBe(value === true);
+        expect(values.includes(t$('entity.boolean.false').toString())).toBe(value === false);
   <%_ } _%>
       });
 <%_ } _%>
