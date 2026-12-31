@@ -54,6 +54,13 @@ describe(`generator - ${generator}`, () => {
           gitRoot: generator.destinationPath(),
         });
       });
+      it('should ignore the folders of the tools at the root only', async () => {
+        const git = runResult.generator.createSimpleGit();
+        const folders = ['tmp', 'classes', 'out', 'coverage'];
+        const ignored = folders.map(folder => `${folder}/file.txt`);
+        const sources = folders.map(folder => `src/main/webapp/app/entities/${folder}/file.txt`);
+        await expect(git.checkIgnore([...ignored, ...sources])).resolves.toEqual(ignored);
+      });
       it('should create 1 commit', async () => {
         const git = runResult.generator.createSimpleGit();
         await expect(git.log()).resolves.toMatchObject({
