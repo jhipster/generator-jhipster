@@ -119,7 +119,7 @@ export default defineConfig({
     },
   },
   server: {
-    // Only this computer reaches the dev server, `npm start -- --host` opens it to the network.
+    // Only this computer reaches the dev server, `<%- nodePackageManager %> start<%- nodePackageManagerArgsSeparator %> --host` opens it to the network.
     host: '<%- loopbackAddress %>',
     port: <%- devServerPort %>,
     proxy: [

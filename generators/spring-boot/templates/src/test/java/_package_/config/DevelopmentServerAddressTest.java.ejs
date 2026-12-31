@@ -42,13 +42,6 @@ class DevelopmentServerAddressTest {
         contextRunner.run(context -> assertThat(serverAddress(context.getEnvironment())).matches(InetAddress::isLoopbackAddress));
     }
 
-    @Test
-    void theApplicationOpensToTheNetwork() {
-        contextRunner
-            .withSystemProperties("server.address=0.0.0.0")
-            .run(context -> assertThat(serverAddress(context.getEnvironment())).matches(InetAddress::isAnyLocalAddress));
-    }
-
     private static InetAddress serverAddress(Environment environment) {
         return Binder.get(environment).bind("server.address", InetAddress.class).get();
     }

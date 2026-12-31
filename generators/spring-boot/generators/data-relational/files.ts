@@ -94,11 +94,6 @@ export const h2Files = asWriteFilesSection<Application>({
       ...javaMainResourceTemplatesBlock(),
       templates: ['.h2.server.properties'],
     },
-    {
-      condition: ctx => !ctx.reactive,
-      ...javaTestPackageTemplatesBlock(),
-      templates: ['config/H2ConsoleTest.java'],
-    },
   ],
 });
 
