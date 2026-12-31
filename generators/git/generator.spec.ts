@@ -86,6 +86,11 @@ describe(`generator - ${generator}`, () => {
         const git = runResult.generator.createSimpleGit();
         await expect(git.log()).resolves.toMatchObject({ total: 1 });
         expect((await git.status()).not_added).toContain('draft.txt');
+        // The line endings of the files shown follow the attributes of the repository.
+        const { generator: gitGenerator } = runResult;
+        expect(runResult.memFs.get(gitGenerator.destinationPath('.gitignore')).editorMetadata).toMatchObject({
+          gitRoot: await realpath(runResult.cwd),
+        });
       });
     });
 

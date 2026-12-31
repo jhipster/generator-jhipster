@@ -44,12 +44,11 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
   get initializing() {
     return this.asInitializingTaskGroup({
       async checkGit() {
-        const { exportApplication, deferCommit, dryRun } = this.options as BootstrapOptions & { dryRun?: boolean };
-        if (!this.skipGit && (exportApplication || deferCommit || dryRun)) {
-          // The exported application is an archive and a dry run writes nothing: a git repository would be the only thing written to
-          // disk, and its commit would take what an existing repository has.
-          // `deferCommit` is the child of an export or of a dry run: the parent generator writes the archive, or shows the files.
-          this.log.info('Git repository will not be created, as the application is not written to the disk');
+        const { exportApplication, deferCommit } = this.options as BootstrapOptions;
+        if (!this.skipGit && !this.dryRun && (exportApplication || deferCommit)) {
+          // The exported application is an archive, a git repository would be the only thing written to disk.
+          // `deferCommit` is the child of an export: the parent generator writes the archive.
+          this.log.info('Git repository will not be created, as the application is being exported');
           this.skipGit = true;
         }
         if (!this.skipGit) {
@@ -76,7 +75,7 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
         }
       },
       async initializeMonorepository() {
-        if (!this.skipGit && this.jhipsterConfig.monorepository) {
+        if (!this.skipGit && !this.dryRun && this.jhipsterConfig.monorepository) {
           await this.initializeGitRepository();
         }
       },
@@ -118,7 +117,7 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
     return this.asPostWritingTaskGroup({
       /** Husky commit hook install at install priority requires git to be initialized */
       async initGitRepo() {
-        if (!this.skipGit && !this.jhipsterConfig.monorepository) {
+        if (!this.skipGit && !this.dryRun && !this.jhipsterConfig.monorepository) {
           await this.initializeGitRepository();
         }
       },
@@ -133,7 +132,7 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
     return this.asEndTaskGroup({
       /** Initial commit to git repository after package manager install for package-lock.json */
       async gitCommit() {
-        if (this.skipGit) return;
+        if (this.skipGit || this.dryRun) return;
         // `initGitRepo` is skipped with the postWriting priority, like when only the entities are generated:
         // commit to an existing repository, but don't create one.
         if (!this.gitInitialized && !(await this.inspectRepository()).insideRepository) {
@@ -191,6 +190,11 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
 
   get [BaseGenerator.END]() {
     return this.end;
+  }
+
+  /** A dry run writes nothing: it reads the attributes of an existing repository, but neither creates one nor commits. */
+  private get dryRun(): boolean {
+    return Boolean((this.options as { dryRun?: boolean }).dryRun);
   }
 
   async initializeGitRepository() {
