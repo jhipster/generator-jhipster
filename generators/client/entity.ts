@@ -142,11 +142,16 @@ export const mutateField = {
     return !collection && currentMomentFunction.test(String(defaultValueComputed)) ? currentMoments[field.fieldType] : undefined;
   },
   clientDefaultValue: field => {
-    const { collection, defaultValue } = field as typeof field & { defaultValue?: unknown };
-    if (defaultValue === undefined || defaultValue === null || collection) {
+    // A blueprint may give the value of the clients in fieldTsDefaultValue, the former name of this property.
+    const { collection, defaultValue, fieldTsDefaultValue } = field as typeof field & {
+      defaultValue?: unknown;
+      fieldTsDefaultValue?: unknown;
+    };
+    const value = fieldTsDefaultValue ?? defaultValue;
+    if (value === undefined || value === null || collection) {
       return undefined;
     }
-    return ['text', 'uuid'].includes(getJsonType(field.fieldType)) ? toSingleQuotedText(String(defaultValue)) : String(defaultValue);
+    return ['text', 'uuid'].includes(getJsonType(field.fieldType)) ? toSingleQuotedText(String(value)) : String(value);
   },
   clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
     Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),

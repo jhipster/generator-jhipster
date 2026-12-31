@@ -28,6 +28,8 @@ import type { EntityDescription, EntityId, ListQuery } from './entity.model';
 export interface EntityState<T> {
   entities: readonly T[];
   totalItems: number;
+  /** The search the entities and their total are the result of. */
+  search?: string;
   /** There are more entities after the ones of the list. */
   hasMore: boolean;
   /** The request loading the list: the answer of another one is late, and left out. */
@@ -74,7 +76,7 @@ export const createEntityResource = <T extends object>(description: EntityDescri
           // With infinite scroll, a page is shown after the ones before it.
           const isNextPage = description.pagination === 'infinite-scroll' && Boolean(meta.arg.page);
           const entities = isNextPage ? [...(state.entities as T[]), ...data] : data;
-          return change(state, { listRequestId: undefined, entities, totalItems, hasMore });
+          return change(state, { listRequestId: undefined, entities, totalItems, hasMore, search: meta.arg.search });
         })
         // The page missing is not skipped: the list goes on once it is loaded again.
         .addCase(getEntities.rejected, (state, { meta }) =>

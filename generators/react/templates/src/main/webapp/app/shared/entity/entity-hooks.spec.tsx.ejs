@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Link, MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 
 import { configureStore } from '@reduxjs/toolkit';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -25,6 +25,7 @@ import axios from 'axios';
 import { Provider } from 'react-redux';
 
 import { CONSTRAINT_VIOLATION_TYPE } from 'app/shared/jhipster/error.constants';
+import { JhiPagination } from 'app/shared/pagination/pagination';
 import { clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer' %> } from 'app/shared/reducers/authentication';
 
 import { type EntityResource, createEntityResource } from './entity-resource';
@@ -75,6 +76,27 @@ const List = ({ resource }: { resource: ThingResource }) => {
       <EntityRemoveDialog name="thing" removal={removal}>
         Sure? {removal.removeId}
       </EntityRemoveDialog>
+    </>
+  );
+};
+
+const PagedList = ({ resource }: { resource: ThingResource }) => {
+  const list = useEntityList(resource);
+  const navigate = useNavigate();
+  return (
+    <>
+      <output>{list.items.map(({ name }) => name).join()}</output>
+      <button onClick={() => list.submitSearch('text')}>search</button>
+      <button onClick={() => navigate(-1)}>back</button>
+      {list.totalItems ? (
+        <JhiPagination
+          activePage={list.page}
+          onSelect={list.setPage}
+          maxButtons={5}
+          itemsPerPage={list.itemsPerPage}
+          totalItems={list.totalItems}
+        />
+      ) : null}
     </>
   );
 };
@@ -132,6 +154,7 @@ const renderPage = (resource: ThingResource, path = '/things', state?: object) =
         <Address />
         <Routes>
           <Route path="/things" element={<List resource={resource} />} />
+          <Route path="/paged-things" element={<PagedList resource={resource} />} />
           <Route path="/things/new" element={<Detail resource={resource} />} />
           <Route path="/things/:id" element={<Detail resource={resource} />} />
           <Route path="/forms/:id" element={<Form resource={resource} />} />
@@ -218,6 +241,22 @@ describe('The hooks of the entities', () => {
       fireEvent.click(document.querySelector('button[type="reset"]')!);
       await waitFor(() => expect(address()).toBe('/things?page=1&sort=id,asc'));
       expect(input().value).toBe('');
+    });
+
+    it('should go back from a search with fewer pages to the page left', async () => {
+      vi.mocked(axios.get).mockImplementation((url: string) =>
+        Promise.resolve(url.includes('query=') ? { ...answer(url), headers: { 'x-total-count': '2' } } : answer(url)),
+      );
+      renderPage(createResource(), '/paged-things?page=2&sort=id,asc');
+      await waitFor(() => expect(shown()).toBe('1'));
+      click('search');
+      await waitFor(() => expect(shown()).toBe('0'));
+      expect(address()).toContain('page=1');
+
+      click('back');
+
+      await waitFor(() => expect(shown()).toBe('1'));
+      expect(address()).toBe('/paged-things?page=2&sort=id,asc');
     });
 
     it('should show the entities it had until the next ones are loaded', async () => {

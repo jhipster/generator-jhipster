@@ -131,6 +131,11 @@ describe('the default value of a new record', () => {
     });
   }
 
+  it('is the one a blueprint gives to the clients in fieldTsDefaultValue', () => {
+    expect(clientDefaultValue('Status', undefined, { fieldTsDefaultValue: 'NEW' })).toBe("'NEW'");
+    expect(clientDefaultValue('Integer', 1, { fieldTsDefaultValue: 2 })).toBe('2');
+  });
+
   describe('computed by the database', () => {
     const computed = (fieldType: string, defaultValueComputed: string) => {
       return entityData.mutateField.clientDefaultValueNow({ fieldType, defaultValueComputed } as any);

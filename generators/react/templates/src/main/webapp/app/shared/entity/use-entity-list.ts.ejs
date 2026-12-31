@@ -35,7 +35,7 @@ export const useEntityList = <T extends object>({ description, getEntities, sele
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const { entities, totalItems, hasMore, listRequestId, version } = useAppSelector(selectState);
+  const { entities, totalItems, search: searchLoaded, hasMore, listRequestId, version } = useAppSelector(selectState);
   const isFetching = listRequestId !== undefined;
 
   const address = getPaginationState(location, ITEMS_PER_PAGE, idField);
@@ -73,7 +73,8 @@ export const useEntityList = <T extends object>({ description, getEntities, sele
   return {
     items: entities,
     isFetching,
-    totalItems,
+    /** None until the list of the search is loaded: the pages of another search do not tell the ones of this one. */
+    totalItems: searchLoaded === search ? totalItems : 0,
     /** The page shown, from 1. */
     page: page + 1,
     itemsPerPage,
