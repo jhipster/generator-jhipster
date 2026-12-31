@@ -76,8 +76,9 @@ export const createEntityResource = <T extends object>(description: EntityDescri
           const entities = isNextPage ? [...(state.entities as T[]), ...data] : data;
           return change(state, { listRequestId: undefined, entities, totalItems, hasMore });
         })
+        // The page missing is not skipped: the list goes on once it is loaded again.
         .addCase(getEntities.rejected, (state, { meta }) =>
-          state.listRequestId === meta.requestId ? change(state, { listRequestId: undefined }) : state,
+          state.listRequestId === meta.requestId ? change(state, { listRequestId: undefined, hasMore: false }) : state,
         )
         .addMatcher(isFulfilled(createEntity, updateEntity, partialUpdateEntity, deleteEntity), state =>
           change(state, { version: state.version + 1 }),

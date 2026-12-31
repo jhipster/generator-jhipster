@@ -27,15 +27,21 @@ import { useSubmit } from './use-submit';
 /**
  * The removal of an entity behind the confirmation of an EntityRemoveDialog, which stays open after an error. The notifications
  * tell the entity removed and the error, and the list shown loads again by itself.
+ *
+ * @param options.id The id of the entity of the page, whose dialog closes once the page shows another one.
  */
 export const useEntityRemove = <T extends object>(
   { deleteEntity }: EntityResource<T>,
-  { onRemoved }: { onRemoved?: () => void } = {},
+  { id, onRemoved }: { id?: EntityId; onRemoved?: () => void } = {},
 ) => {
   const dispatch = useAppDispatch();
-  const [removeId, setRemoveId] = useState<EntityId | undefined>();
+  const [dialog, setDialog] = useState<{ id?: EntityId; removeId?: EntityId }>({ id });
+  if (dialog.id !== id) {
+    setDialog({ id });
+  }
+  const { removeId } = dialog;
   const { isPending: isRemoving, submit } = useSubmit(removeId);
-  const closeDialog = () => setRemoveId(undefined);
+  const closeDialog = () => setDialog({ id });
 
   const confirmRemove = () =>
     submit(
@@ -46,7 +52,7 @@ export const useEntityRemove = <T extends object>(
       },
     );
 
-  return { removeId, isRemoving, prepareRemove: (id: EntityId) => setRemoveId(id), closeDialog, confirmRemove };
+  return { removeId, isRemoving, prepareRemove: (entityId: EntityId) => setDialog({ id, removeId: entityId }), closeDialog, confirmRemove };
 };
 
 export type EntityRemoval = ReturnType<typeof useEntityRemove>;

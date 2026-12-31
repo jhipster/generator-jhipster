@@ -131,10 +131,18 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
       preparing({ fieldDefaults }) {
         fieldDefaults(mutateField);
       },
-      prepareEnumName({ application, field }) {
+      prepareEnumName({ application, entity, field }) {
         if (!fieldIsEnum(field.fieldType)) return;
         const { clientReservedEnumNames = [] } = application;
-        field.enumClientName ??= clientReservedEnumNames.includes(field.fieldType) ? `${field.fieldType}Enum` : field.fieldType;
+        let name = field.fieldType;
+        // The other enums of the entity are imported by the same form.
+        while (
+          clientReservedEnumNames.includes(name) ||
+          entity.fields.some(other => other !== field && other.fieldType === name && name !== field.fieldType)
+        ) {
+          name += 'Enum';
+        }
+        field.enumClientName ??= name;
       },
       prepareRestDomainField({ application, field }) {
         // The command of the client gives the prefix its default.

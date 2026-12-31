@@ -27,6 +27,9 @@ type Submission = { id: unknown; isPending: boolean; error?: unknown };
  */
 export const useSubmit = (id?: unknown) => {
   const [submission, setSubmission] = useState<Submission>({ id, isPending: false });
+  if (submission.id !== id) {
+    setSubmission({ id, isPending: false });
+  }
   // What is shown now, none once it is left.
   const shownRef = useRef<object>(undefined);
   useEffect(() => {
@@ -38,18 +41,15 @@ export const useSubmit = (id?: unknown) => {
 
   const submit = async (send: () => Promise<unknown>, onDone?: () => void): Promise<void> => {
     const shown = shownRef.current;
-    const pending: Submission = { id, isPending: true };
-    setSubmission(pending);
+    setSubmission({ id, isPending: true });
     const failure = await send().then(
       () => undefined,
       (error: unknown) => ({ error }),
     );
-    const isShown = shownRef.current === shown;
-    // What was left does not wait anymore either: it may be shown again.
-    setSubmission(current => (current === pending ? { id, isPending: false, ...(isShown && failure) } : current));
-    if (isShown && !failure) onDone?.();
+    if (shownRef.current !== shown) return;
+    setSubmission({ id, isPending: false, ...failure });
+    if (!failure) onDone?.();
   };
 
-  const { isPending, error } = submission.id === id ? submission : { isPending: false, error: undefined };
-  return { isPending, error, submit };
+  return { isPending: submission.isPending, error: submission.error, submit };
 };

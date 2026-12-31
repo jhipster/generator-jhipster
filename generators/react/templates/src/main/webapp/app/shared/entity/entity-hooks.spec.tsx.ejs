@@ -79,12 +79,19 @@ const List = ({ resource }: { resource: ThingResource }) => {
   );
 };
 
+const removed: unknown[] = [];
 const Detail = ({ resource }: { resource: ThingResource }) => {
-  const { entity, isFetching } = useEntity(resource, useParams<'id'>().id);
+  const id = useParams<'id'>().id;
+  const { entity, isFetching } = useEntity(resource, id);
+  const removal = useEntityRemove(resource, { id, onRemoved: () => removed.push(id) });
   return (
     <>
       <output>{isFetching ? 'loading' : JSON.stringify(entity)}</output>
       <Link to="/things/3">third</Link>
+      <button onClick={() => removal.prepareRemove(2)}>remove</button>
+      <EntityRemoveDialog name="thing" removal={removal}>
+        Sure? {removal.removeId}
+      </EntityRemoveDialog>
     </>
   );
 };
@@ -98,6 +105,7 @@ const Form = ({ resource }: { resource: ThingResource }) => {
       <output>{isSaving ? 'saving' : serverErrorProps('name').error?.message}</output>
       <button onClick={() => save({ id: 1 })}>save</button>
       <Link to="/forms/2">next</Link>
+      <Link to="/forms/1">previous</Link>
     </>
   );
 };
@@ -150,6 +158,10 @@ const flush = () =>
   new Promise(resolve => {
     setTimeout(resolve);
   });
+const refusedField = () => {
+  const fieldErrors = [{ objectName: 'thing', field: 'name', message: 'is refused' }];
+  return Object.assign(new Error('refused'), { response: { status: 400, data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors } } });
+};
 const refusedWith = (status: number) => Object.assign(new Error('refused'), { response: { status, data: {} } });
 
 describe('The hooks of the entities', () => {
@@ -318,6 +330,21 @@ describe('The hooks of the entities', () => {
     });
   });
 
+  it('should not skip a page of an infinite scroll that failed', async () => {
+    renderPage(createResource({ pagination: 'infinite-scroll' }));
+    await waitFor(() => expect(shown()).toBe('0'));
+    vi.mocked(axios.get).mockRejectedValueOnce(refusedWith(500));
+    click('Name');
+    await waitFor(() => expect(urls()).toHaveLength(2));
+    await flush();
+
+    expect(screen.getByText<HTMLButtonElement>('more').disabled).toBe(true);
+    click('reload');
+
+    await waitFor(() => expect(screen.getByText<HTMLButtonElement>('more').disabled).toBe(false));
+    expect(urls().at(-1)).toContain('page=0');
+  });
+
   describe('the list without pages', () => {
     it('should load the whole list', async () => {
       renderPage(createResource({ pagination: 'no' }));
@@ -414,10 +441,7 @@ describe('The hooks of the entities', () => {
   });
 
   it('should forget the fields refused of a form once it is the one of another entity', async () => {
-    const fieldErrors = [{ objectName: 'thing', field: 'name', message: 'is refused' }];
-    vi.spyOn(axios, 'put').mockRejectedValue(
-      Object.assign(new Error('refused'), { response: { status: 400, data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors } } }),
-    );
+    vi.spyOn(axios, 'put').mockRejectedValue(refusedField());
     renderPage(createResource(), '/forms/1');
     click('save');
     await waitFor(() => expect(shown()).toContain('is refused'));
@@ -425,6 +449,11 @@ describe('The hooks of the entities', () => {
     click('next');
 
     await waitFor(() => expect(address()).toBe('/forms/2'));
+    expect(shown()).toBe('');
+
+    click('previous');
+
+    await waitFor(() => expect(address()).toBe('/forms/1'));
     expect(shown()).toBe('');
   });
 
@@ -462,11 +491,12 @@ describe('The hooks of the entities', () => {
 
     beforeEach(() => {
       savedForms.length = 0;
+      removed.length = 0;
     });
 
     it.each([
       ['an entity saved', (settle: Settle) => settle.resolve({ data: { id: 1 } })],
-      ['an error', (settle: Settle) => settle.reject(refusedWith(400))],
+      ['an error', (settle: Settle) => settle.reject(refusedField())],
     ])('should change nothing of the form of another entity: %s', async (_answer, answerWith) => {
       const settle = answerLate('put');
       renderPage(createResource(), '/forms/1');
@@ -491,7 +521,7 @@ describe('The hooks of the entities', () => {
       expect(shown()).toBe('');
     });
 
-    it('should remove the entity of a dialog left and shown again, once the late error comes', async () => {
+    it('should not leave the dialog of an entity shown again waiting', async () => {
       const settle = answerLate('delete');
       const confirmButton = () => document.querySelector<HTMLButtonElement>('[data-cy="entityConfirmDeleteButton"]')!;
       renderPage(createResource());
@@ -501,11 +531,37 @@ describe('The hooks of the entities', () => {
       await waitFor(() => expect(confirmButton().disabled).toBe(true));
       fireEvent.click(document.querySelector('.modal .btn-secondary')!);
       click('remove');
-      expect(confirmButton().disabled).toBe(true);
+      expect(confirmButton().disabled).toBe(false);
 
       settle.reject(refusedWith(500));
+      await flush();
 
-      await waitFor(() => expect(confirmButton().disabled).toBe(false));
+      expect(confirmButton().disabled).toBe(false);
+    });
+
+    it('should tell the page of an entity that it is removed', async () => {
+      vi.spyOn(axios, 'delete').mockResolvedValue({ data: '' });
+      renderPage(createResource(), '/things/2');
+      click('remove');
+      fireEvent.click(document.querySelector('[data-cy="entityConfirmDeleteButton"]')!);
+
+      await waitFor(() => expect(removed).toEqual(['2']));
+      expect(screen.queryByText('Sure? 2')).toBeNull();
+    });
+
+    it('should close the dialog of the page of an entity, and leave its answer out, once the page shows another one', async () => {
+      const settle = answerLate('delete');
+      renderPage(createResource(), '/things/2');
+      click('remove');
+      fireEvent.click(document.querySelector('[data-cy="entityConfirmDeleteButton"]')!);
+      click('third');
+      await waitFor(() => expect(address()).toBe('/things/3'));
+      expect(screen.queryByText('Sure? 2')).toBeNull();
+
+      settle.resolve({ data: '' });
+      await flush();
+
+      expect(removed).toEqual([]);
     });
 
     it('should keep waiting for the removal of another entity', async () => {

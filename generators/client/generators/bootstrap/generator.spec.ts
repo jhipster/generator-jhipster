@@ -307,6 +307,19 @@ describe(`generator - ${generator}`, () => {
     }
   });
 
+  it('should not import an enum by the name of another enum of the entity', async () => {
+    const enumField = (fieldName: string, fieldType: string) => ({ fieldName, fieldType, fieldValues: 'ONE,TWO' });
+    await helpers
+      .runJHipster(generator)
+      .withMockedJHipsterGenerators({ except: ['jhipster:react:bootstrap'] })
+      .withMockedSource()
+      .withJHipsterConfig({ clientFramework: 'react' } as any, [
+        { name: 'Seat', changelogDate: '20200101000000', fields: [enumField('kind', 'Date'), enumField('other', 'DateEnum')] } as any,
+      ]);
+    const names = (runResult.entities!.Seat as any).fields.map(({ enumClientName }: any) => enumClientName).filter(Boolean);
+    expect(names).toEqual(['DateEnumEnum', 'DateEnum']);
+  });
+
   describe('the field the list is searched by', () => {
     const field = (fieldName: string, config: object = {}) => ({ fieldName, fieldType: 'String', ...config });
     const fields = [
