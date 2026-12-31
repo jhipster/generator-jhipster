@@ -157,6 +157,12 @@ class SortValidatorTest {
         }
     }
 
+    /** A DTO, whose id has no annotation. */
+    static class UserData {
+
+        UUID id;
+    }
+
     static class WithUuidId {
 
 <%_ if (databaseTypeSql && !reactive) { _%>
@@ -196,6 +202,7 @@ class SortValidatorTest {
     void acceptsAUuidIdOnly() {
         assertThat(SortValidator.isSortable(WithUuidId.class, Sort.by("id", "name"))).isTrue();
         assertThat(SortValidator.isSortable(WithSpringDataId.class, Sort.by("reference"))).isTrue();
+        assertThat(SortValidator.isSortable(UserData.class, Sort.by("id"))).isTrue();
         assertThat(SortValidator.isSortable(Sample.class, Sort.by("reference"))).isFalse();
     }
 

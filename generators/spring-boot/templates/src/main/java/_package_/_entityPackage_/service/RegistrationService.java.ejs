@@ -109,6 +109,10 @@ public class RegistrationService {
 <%_ } _%>
     public <%- reactive ? 'Mono' : 'Optional' %><<%- user.persistClass %>> activateRegistration(String key) {
         LOG.debug("Activating user for activation key {}", key);
+        if (key == null || key.isBlank()) {
+            // The key is required.
+            return <%- reactive ? 'Mono' : 'Optional' %>.empty();
+        }
         return userRepository
             .findOneByActivationKey(key)
             .<%- reactive ? 'flatMap' : 'map' %>(user -> {
@@ -148,7 +152,7 @@ public class RegistrationService {
         return userRepository
             .findOneByLogin(userDTO.getLogin().toLowerCase(Locale.ENGLISH))
             .flatMap(existingUser -> {
-                if (!existingUser.isActivated()) {
+                if (isRegistrationPending(existingUser)) {
   <%_ if (cacheProviderAny) { _%>
                     userService.clearUserCaches(existingUser);
   <%_ } _%>
@@ -159,7 +163,7 @@ public class RegistrationService {
             })
             .then(userRepository.findOneByEmailIgnoreCase(userDTO.getEmail()))
             .flatMap(existingUser -> {
-                if (!existingUser.isActivated()) {
+                if (isRegistrationPending(existingUser)) {
   <%_ if (cacheProviderAny) { _%>
                     userService.clearUserCaches(existingUser);
   <%_ } _%>
@@ -268,9 +272,16 @@ public class RegistrationService {
 <%_ } _%>
     }
 
+    /**
+     * Whether an account was registered and never activated: only such an account gives its login and its email to a new one.
+     */
+    private static boolean isRegistrationPending(<%- user.persistClass %> user) {
+        return !user.isActivated() && user.getActivationKey() != null;
+    }
+
 <%_ if (!reactive) { _%>
     protected boolean removeNonActivatedUser(<%- user.persistClass %> existingUser) {
-        if (existingUser.isActivated()) {
+        if (!isRegistrationPending(existingUser)) {
             return false;
         }
         userRepository.delete(existingUser);

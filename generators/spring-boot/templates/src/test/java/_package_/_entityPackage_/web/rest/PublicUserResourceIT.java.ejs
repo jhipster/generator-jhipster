@@ -76,6 +76,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 @IntegrationTest
 class PublicUserResourceIT {
+<%_ // The list gives these fields of a user, and is sorted by them only.
+    const publicNames = ['id', 'login', ...user.fields.filter(field => !field.builtIn && field.relatedByOtherEntity).map(field => field.fieldName)];
+    const notSortableNames = ['firstName', 'lastName', 'email', 'activated', 'langKey'].filter(name => !publicNames.includes(name));
+_%>
 
 <%_ const DEFAULT_USER = { firstName: 'john', lastName: 'doe' }; _%>
 <%_ for (field of user.fields.filter(field => !field.builtIn && field.relatedByOtherEntity)) { _%>
@@ -188,14 +192,14 @@ class PublicUserResourceIT {
 <%_ } _%>
     }
 
-<%_ if ((databaseTypeSql || databaseTypeCouchbase) && !authenticationTypeOauth2) { _%>
+<%_ if (databaseTypeSql || databaseTypeCouchbase) { _%>
     @Test
   <%_ if (databaseTypeSql && !reactive) { _%>
     @Transactional
   <%_ } _%>
     void getAllUsersSortedByParameters() throws Exception {
         // Initialize the database
-        userRepository.<%- reactive || !databaseTypeSql ? 'save' : 'saveAndFlush' %>(user)<%- reactive ? '.block()' : '' %>;
+        userRepository.<%- databaseTypeSql && reactive && authenticationTypeOauth2 ? 'create' : 'save' %><%- databaseTypeSql && !reactive ? 'AndFlush' : '' %>(user)<%- reactive ? '.block()' : '' %>;
 
   <%_ if (reactive) { _%>
         webTestClient
@@ -222,7 +226,15 @@ class PublicUserResourceIT {
             .exchange()
             .expectStatus()
             .isBadRequest();
-        webTestClient.get().uri("/api/users?sort=id,desc").accept(MediaType.APPLICATION_JSON).exchange().expectStatus().isOk();
+        // Nor by what the list does not give
+        for (String property : Set.of(<%- notSortableNames.map(name => `"${name}"`).join(', ') %>)) {
+            webTestClient.get().uri("/api/users?sort=" + property + ",desc").accept(MediaType.APPLICATION_JSON).exchange()
+                .expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.message").isEqualTo("error.notsortable");
+        }
+        for (String property : Set.of(<%- publicNames.map(name => `"${name}"`).join(', ') %>)) {
+            webTestClient.get().uri("/api/users?sort=" + property + ",desc").accept(MediaType.APPLICATION_JSON).exchange().expectStatus().isOk();
+        }
   <%_ } else { _%>
         restUserMockMvc
             .perform(get("/api/users?sort=resetKey,desc").accept(MediaType.APPLICATION_JSON))
@@ -232,7 +244,16 @@ class PublicUserResourceIT {
         restUserMockMvc
             .perform(get("/api/users?sort=resetKey,desc&sort=id,desc").accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isBadRequest());
-        restUserMockMvc.perform(get("/api/users?sort=id,desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isOk());
+        // Nor by what the list does not give
+        for (String property : Set.of(<%- notSortableNames.map(name => `"${name}"`).join(', ') %>)) {
+            restUserMockMvc
+                .perform(get("/api/users?sort=" + property + ",desc").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("error.notsortable"));
+        }
+        for (String property : Set.of(<%- publicNames.map(name => `"${name}"`).join(', ') %>)) {
+            restUserMockMvc.perform(get("/api/users?sort=" + property + ",desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isOk());
+        }
   <%_ } _%>
     }
 <%_ } _%>

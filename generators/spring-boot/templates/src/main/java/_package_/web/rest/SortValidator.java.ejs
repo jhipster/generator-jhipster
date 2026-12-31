@@ -220,10 +220,8 @@ public final class SortValidator {
 <%_ if (databaseTypeNeo4j) { _%>
             field.isAnnotationPresent(org.springframework.data.neo4j.core.schema.Id.class) ||
 <%_ } _%>
-<%_ if (databaseTypeMongodb) { _%>
-            // A field named id is the id of a document without annotation.
+            // The id of a DTO<%- databaseTypeMongodb ? ', or of a document,' : '' %> has no annotation.
             "id".equals(field.getName()) ||
-<%_ } _%>
             field.isAnnotationPresent(org.springframework.data.annotation.Id.class)
         );
     }

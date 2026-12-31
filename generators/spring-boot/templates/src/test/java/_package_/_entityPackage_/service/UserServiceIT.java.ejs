@@ -47,6 +47,11 @@ import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+<%_ if (!authenticationTypeOauth2 && (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase)) { _%>
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+<%_ } _%>
 <%_ if (databaseTypeSql && !reactive && !authenticationTypeOauth2 && generateUserManagement) { _%>
 import org.springframework.security.test.context.support.WithMockUser;
 <%_ } _%>
@@ -468,6 +473,24 @@ class UserServiceIT {
 
         Optional<<%- user.persistClass %>> maybeUser = userService.completePasswordReset("johndoe2", user.getResetKey())<%- reactorBlockOptional %>;
         assertThat(maybeUser).isNotPresent();
+        userRepository.delete(user)<%- reactive ? '.block()' : '' %>;
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = " ")
+    void assertThatResetKeyIsRequired(String resetKey) {
+        String password = user.getPassword();
+        user.setActivated(true);
+        user.setResetDate(Instant.now());
+        user.setResetKey(null);
+        userRepository.save<%- databaseTypeSql && !reactive ? 'AndFlush' : '' %>(user)<%- reactive ? '.block()' : '' %>;
+
+        Optional<<%- user.persistClass %>> maybeUser = userService.completePasswordReset("johndoe2", resetKey)<%- reactorBlockOptional %>;
+        assertThat(maybeUser).isNotPresent();
+        assertThat(userRepository.findOneByLogin(DEFAULT_LOGIN)<%- reactive ? '.blockOptional()' : '' %>)
+            .map(<%- user.persistClass %>::getPassword)
+            .contains(password);
         userRepository.delete(user)<%- reactive ? '.block()' : '' %>;
     }
 

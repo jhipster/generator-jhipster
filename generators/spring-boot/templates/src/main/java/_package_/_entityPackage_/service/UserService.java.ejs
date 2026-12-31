@@ -185,6 +185,10 @@ public class UserService {
     <%_ } _%>
     public <%- reactive ? 'Mono' : 'Optional' %><<%- user.persistClass %>> completePasswordReset(String newPassword, String key) {
         LOG.debug("Reset user password for reset key {}", key);
+        if (key == null || key.isBlank()) {
+            // The key is required.
+            return <%- reactive ? 'Mono' : 'Optional' %>.empty();
+        }
         return userRepository
             .findOneByResetKey(key)
             .filter(user -> user.getResetDate().isAfter(Instant.now().minus(1, ChronoUnit.DAYS)))
@@ -372,6 +376,10 @@ public class UserService {
     <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
                 user.setImageUrl(userDTO.getImageUrl());
     <%_ } _%>
+                if (user.isActivated() || userDTO.isActivated()) {
+                    // The registration is over: its key does not activate the account later.
+                    user.setActivationKey(null);
+                }
                 user.setActivated(userDTO.isActivated());
     <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
                 if (!userDTO.isActivated()) {
