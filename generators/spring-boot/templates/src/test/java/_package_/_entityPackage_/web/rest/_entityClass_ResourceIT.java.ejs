@@ -116,6 +116,8 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
       || (isUsingMapsId && (!dtoMapstruct && serviceNo) && mapsIdAssoc?.otherEntity?.entityNameCapitalized === 'User');
     // Fields the criteria filter by. Each filter is a case of the same parameterized test.
     const filterFields = jpaMetamodelFiltering ? fieldsToTest.filter(field => field.filterableField) : [];
+    // The relationships no test by the id of the related entity sets. Each one is a case of the same parameterized test.
+    const unsetFilterRelationships = jpaMetamodelFiltering && !reactive ? relationships.filter(rel => !filterTestableRelationships.includes(rel)) : [];
 
     const callBlock = reactive ? '.block()' : '';
     const callListBlock = reactive ? '.collectList().block()' : '';
@@ -286,7 +288,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 <%_ } _%>
 import org.junit.jupiter.api.Test;
-<%_ if (testIdOfTheBody || (!readOnly && updatableEntity && requiredFields.length > 0) || testResourceIdSegment || (!readOnly && !primaryKey.autoGenerate && (primaryKey.typeString || primaryKey.composite) && freeTextIds.length > 0) || filterFields.length > 0) { _%>
+<%_ if (testIdOfTheBody || (!readOnly && updatableEntity && requiredFields.length > 0) || testResourceIdSegment || (!readOnly && !primaryKey.autoGenerate && (primaryKey.typeString || primaryKey.composite) && freeTextIds.length > 0) || filterFields.length > 0 || unsetFilterRelationships.length > 0) { _%>
 import org.junit.jupiter.params.ParameterizedTest;
 <%_ } _%>
 <%_ if (filterFields.length > 0) { _%>
@@ -296,7 +298,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 <%_ if (testIdOfTheBody) { _%>
 import org.junit.jupiter.params.provider.CsvSource;
 <%_ } _%>
-<%_ if ((!readOnly && updatableEntity && requiredFields.length > 0) || testResourceIdSegment || (!readOnly && !primaryKey.autoGenerate && (primaryKey.typeString || primaryKey.composite) && freeTextIds.length > 0)) { _%>
+<%_ if ((!readOnly && updatableEntity && requiredFields.length > 0) || testResourceIdSegment || (!readOnly && !primaryKey.autoGenerate && (primaryKey.typeString || primaryKey.composite) && freeTextIds.length > 0) || unsetFilterRelationships.length > 0) { _%>
 import org.junit.jupiter.params.provider.ValueSource;
 <%_ } _%>
 import org.springframework.beans.factory.annotation.Autowired;
@@ -2324,19 +2326,19 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .andExpect(jsonPath("$").isEmpty());
     }
     <%_ } _%>
-    <%_ // The relationships no test above sets. _%>
-    <%_ for (const relationship of relationships.filter(rel => !filterTestableRelationships.includes(rel))) { _%>
+    <%_ if (unsetFilterRelationships.length > 0) { _%>
 
-    @Test<%- transactionalAnnotation %>
-    void getAll<%- entityClassPlural %>By<%- relationship.relationshipNameCapitalized %>Specified() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = { <%- unsetFilterRelationships.map(rel => `"${rel.relationshipFieldName}Id.specified"`).join(', ') %> })<%- transactionalAnnotation %>
+    void getAll<%- entityClassPlural %>ByUnsetRelationship(String filter) throws Exception {
         // Initialize the database
       <%_ for (const primaryKeySetter of assignedKeySetters) { _%>
         <%- primaryKeySetter %>;
       <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.saveAndFlush(<%- persistInstance %>);
 
-        default<%- entityClass %>ShouldBeFound("<%- relationship.relationshipFieldName %>Id.specified", false);
-        default<%- entityClass %>ShouldNotBeFound("<%- relationship.relationshipFieldName %>Id.specified", true);
+        default<%- entityClass %>ShouldBeFound(filter, false);
+        default<%- entityClass %>ShouldNotBeFound(filter, true);
     }
     <%_ } _%>
   <%_ } _%>
