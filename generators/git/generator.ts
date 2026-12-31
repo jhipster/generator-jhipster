@@ -47,8 +47,8 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
         const { exportApplication, deferCommit } = this.options as BootstrapOptions;
         if (!this.skipGit && (exportApplication || deferCommit)) {
           // The exported application is an archive, a git repository would be the only thing written to disk.
-          // `deferCommit` is the child of an export: the parent generator writes the archive.
-          this.log.info('Git repository will not be created, as the application is being exported');
+          // `deferCommit` is the child of an export or of a dry run: the parent generator writes the archive, or shows the files.
+          this.log.info('Git repository will not be created, as the application is not written to the disk');
           this.skipGit = true;
         }
         if (!this.skipGit) {
