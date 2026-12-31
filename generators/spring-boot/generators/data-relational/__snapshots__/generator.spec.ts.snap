@@ -2562,6 +2562,12 @@ exports[`generator - sql gateway-jwt-postgresql-reactive(true)-gradle-enableTran
 
 exports[`generator - sql gateway-jwt-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix-Entity-Rest-skipCommitHook(false)-cucumber-enableSwaggerCodegen(true)-skipUserManagement(true)-serviceDiscoveryType(no)-enableHibernateCache(true)-h2Memory should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -5534,6 +5540,12 @@ exports[`generator - sql gateway-oauth2-postgresql-reactive(true)-gradle-enableT
 
 exports[`generator - sql gateway-oauth2-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix-Entity-Rest-skipCommitHook(true)-cucumber-enableSwaggerCodegen(false)-consul-enableHibernateCache(true)-h2Disk should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -7505,6 +7517,12 @@ exports[`generator - sql microservice-jwt-postgresql-reactive(true)-gradle-enabl
 
 exports[`generator - sql microservice-jwt-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--DTO-skipCommitHook(false)-gatling-enableSwaggerCodegen(true)-skipUserManagement(true)-eureka-enableHibernateCache(true)-postgresql should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -9338,6 +9356,12 @@ exports[`generator - sql microservice-oauth2-postgresql-reactive(true)-gradle-en
 
 exports[`generator - sql microservice-oauth2-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--DTO-skipCommitHook(true)-gatling-enableSwaggerCodegen(false)-serviceDiscoveryType(no)-enableHibernateCache(true)-h2Memory should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -11922,6 +11946,12 @@ exports[`generator - sql monolith-jwt-postgresql-reactive(true)-gradle-enableTra
 
 exports[`generator - sql monolith-jwt-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--Rest-skipCommitHook(true)-enableSwaggerCodegen(false)-skipUserManagement(true)-consul-enableHibernateCache(true)-postgresql should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -14408,6 +14438,12 @@ exports[`generator - sql monolith-oauth2-postgresql-reactive(true)-gradle-enable
 
 exports[`generator - sql monolith-oauth2-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--Rest-skipCommitHook(true)-cucumber-enableSwaggerCodegen(true)-eureka-enableHibernateCache(true)-h2Memory should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -17260,6 +17296,12 @@ exports[`generator - sql monolith-session-postgresql-reactive(true)-gradle-enabl
 
 exports[`generator - sql monolith-session-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--Rest-skipCommitHook(false)-enableSwaggerCodegen(true)-skipUserManagement(true)-consul-enableHibernateCache(true)-h2Disk should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
