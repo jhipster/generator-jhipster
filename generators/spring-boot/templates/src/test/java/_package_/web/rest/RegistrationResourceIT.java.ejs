@@ -693,6 +693,10 @@ class RegistrationResourceIT {
         <%- user.persistClass %> user = saveNotActivatedUser("activated-by-admin", "registration key");
         <%- user.adminUserDto %> userDTO = new <%- user.adminUserDto %>(user);
 
+        // An update that does not activate the account keeps the key of its registration.
+        userService.updateUser(userDTO)<%- reactorBlock %>;
+        assertThat(userRepository.findOneByLogin("activated-by-admin")<%- reactiveBlockOrElseNull %>.getActivationKey()).isEqualTo("registration key");
+
         userDTO.setActivated(true);
         userService.updateUser(userDTO)<%- reactorBlock %>;
         userDTO.setActivated(false);

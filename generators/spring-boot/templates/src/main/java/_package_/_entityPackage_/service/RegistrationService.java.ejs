@@ -276,7 +276,7 @@ public class RegistrationService {
      * Whether an account was registered and never activated: only such an account gives its login and its email to a new one.
      */
     private static boolean isRegistrationPending(<%- user.persistClass %> user) {
-        return !user.isActivated() && user.getActivationKey() != null && !user.getActivationKey().isBlank();
+        return !user.isActivated() && user.getActivationKey() != null;
     }
 
 <%_ if (!reactive) { _%>
