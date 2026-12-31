@@ -408,6 +408,92 @@ entity Customer {
     });
   });
 
+  for (const { prodDatabaseType, existingRowsColumns, newTableColumns } of [
+    {
+      prodDatabaseType: 'postgresql',
+      existingRowsColumns: ['required_field', 'unique_with_default_value'],
+      newTableColumns: ['optional_field', 'status', 'visits', 'unique_field'],
+    },
+    {
+      // It accepts a single row without a value in a unique column.
+      prodDatabaseType: 'mssql',
+      existingRowsColumns: ['required_field', 'unique_with_default_value', 'unique_field'],
+      newTableColumns: ['optional_field', 'status', 'visits'],
+    },
+  ]) {
+    describe(`when adding fields the existing rows can be without with ${prodDatabaseType}`, () => {
+      const application = jdlApplication.replace(
+        'incrementalChangelog',
+        `prodDatabaseType ${prodDatabaseType}\n      incrementalChangelog`,
+      );
+      const changelogFolder = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/`;
+      const changedFields = `
+  optionalField String
+  requiredField String required
+  @DefaultValue("NEW") status String required
+  @DefaultValue("3") visits Integer
+  @DefaultValue("NEW") uniqueWithDefaultValue String unique
+  uniqueField String unique`;
+      const changeCustomer = (fields: string, creationTimestamp: string) =>
+        helpers
+          .runJDLInApplication(`${application}\nentity Customer {\n  original String${fields}\n}`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+          .withOptions({ creationTimestamp });
+      const readFile = (file: string) => Object.values(runResult.getSnapshot(`**/${file}`))[0].contents!;
+      /** The columns each changeset loads and the ones it skips. */
+      const loadedColumns = (changeSetId: string) => {
+        const [, changeSet] = readFile(`${changelogFolder}20200102000100_updated_entity_migrate_Customer.xml`).split(`id="${changeSetId}"`);
+        const columns = [...changeSet.split('</changeSet>')[0].matchAll(/<column name="(\w+)" type="(\w+)"/g)];
+        return {
+          loaded: columns.filter(([, , type]) => type !== 'skip').map(([, name]) => name),
+          skipped: columns.filter(([, , type]) => type === 'skip').map(([, name]) => name),
+        };
+      };
+      const includedChangelogs = () =>
+        [
+          ...readFile(`${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`).matchAll(
+            /<include file="config\/liquibase\/changelog\/(\w+)\.xml"/g,
+          ),
+        ].map(([, name]) => name);
+
+      before(async () => {
+        await helpers
+          .runJDL(`${application}\nentity Customer {\n  original String\n}`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+        await changeCustomer(changedFields, '2020-01-02');
+      });
+
+      it('should load in every row only the values its columns need', () => {
+        expect(loadedColumns('20200102000100-columns-faker')).toEqual({ loaded: ['id', ...existingRowsColumns], skipped: newTableColumns });
+      });
+
+      it('should load the other ones in a table created by the same run', () => {
+        expect(loadedColumns('20200102000100-optional-columns-faker')).toEqual({
+          loaded: ['id', ...newTableColumns],
+          skipped: existingRowsColumns,
+        });
+      });
+
+      it('should give the existing rows the default value where the database does not', () => {
+        const givenValues = [...readFile(`${changelogFolder}20200102000100_updated_entity_Customer.xml`).matchAll(/ (value\w*="\w+")/g)];
+        expect(givenValues.map(([, value]) => value)).toEqual(
+          prodDatabaseType === 'mssql' ? ['value="NEW"', 'valueNumeric="3"', 'value="NEW"'] : [],
+        );
+      });
+
+      it('should start each run by the changelog the condition asks for, included once', async () => {
+        runResult.assertFile(`${changelogFolder}00000000000000_run_start.xml`);
+        expect(includedChangelogs()[0]).toBe('00000000000000_run_start');
+
+        await changeCustomer(`${changedFields}\n  another String`, '2020-01-03');
+        expect(includedChangelogs().filter(name => name === '00000000000000_run_start')).toHaveLength(1);
+        expect(includedChangelogs()[0]).toBe('00000000000000_run_start');
+      });
+    });
+  }
+
   describe('when changing the primary key', () => {
     before(async () => {
       await helpers.runJDL(`

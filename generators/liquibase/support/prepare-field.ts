@@ -29,7 +29,7 @@ import type { Application as LiquibaseApplication, Entity as LiquibaseEntity, Fi
 
 import formatAsLiquibaseRemarks from './formatting.ts';
 
-const { MYSQL, MARIADB } = databaseTypes;
+const { MSSQL, MYSQL, MARIADB } = databaseTypes;
 const { CommonDBTypes, BlobTypes } = fieldTypes;
 
 const { ZONED_DATE_TIME, INSTANT } = CommonDBTypes;
@@ -123,6 +123,11 @@ export default function prepareField(application: LiquibaseApplication<Liquibase
       liquibaseDefaultValueAttributeValue === undefined ? '' : (
         `${liquibaseDefaultValueAttributeName}="${escape(liquibaseDefaultValueAttributeValue)}"`
       ),
+    // SQL Server leaves the existing rows without the default value of a column added to them, the other databases give it.
+    liquibaseExistingRowsValueAttribute: ({ liquibaseDefaultValueAttribute }) =>
+      application.prodDatabaseType === MSSQL && liquibaseDefaultValueAttribute ?
+        liquibaseDefaultValueAttribute.replace(/^defaultValue/, 'value')
+      : '',
     liquibaseColumnAttributes: ({ liquibaseDefaultValueAttribute, documentation }) =>
       `${liquibaseDefaultValueAttribute ? ` ${liquibaseDefaultValueAttribute}` : ''}${formatAsLiquibaseRemarks(documentation!, true)}`,
     shouldDropDefaultValue: data =>

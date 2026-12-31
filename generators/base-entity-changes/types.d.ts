@@ -38,6 +38,13 @@ export type BaseChangelogData<E extends BaseApplicationEntity = BaseApplicationE
   hasFieldConstraint: boolean;
   /** The required columns added without a default value, the existing rows have no value for. */
   requiredAddedColumnNames: string[];
+  /**
+   * The added fields whose existing rows get a sample value, the ones their column does not accept without one. The other
+   * ones are left empty or with their default value: a sample value would pass for one somebody entered.
+   */
+  addedFieldsWithExistingRowsFakeData: E['fields'];
+  /** The other added fields with fake data, whose sample values only the rows of a table created with them get. */
+  addedFieldsWithNewTableFakeData: E['fields'];
   hasDefaultValueChange: boolean;
   hasRelationshipConstraint: boolean;
   shouldWriteAnyRelationship: boolean;

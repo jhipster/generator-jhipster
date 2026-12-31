@@ -35,6 +35,17 @@ const addLiquibaseChangelogToMasterCallback = ({ changelogName, needle }: Liquib
 export const addLiquibaseChangelogCallback = ({ changelogName, section = 'base' }: LiquibaseChangelogSection) =>
   addLiquibaseChangelogToMasterCallback({ needle: changelogType[section], changelogName });
 
+/** Adds a changelog before the other ones, once: a project keeps its master.xml, which may have no needle for it. */
+export const addFirstLiquibaseChangelogCallback =
+  ({ changelogName }: LiquibaseChangelog) =>
+  (content: string): string =>
+    content.includes(`/${changelogName}.xml"`) ? content : (
+      content.replace(
+        /^([ \t]*)<include /m,
+        `$1<include file="config/liquibase/changelog/${changelogName}.xml" relativeToChangelogFile="false"/>\n$&`,
+      )
+    );
+
 export const addLiquibaseIncrementalChangelogCallback = ({ changelogName }: LiquibaseChangelog) =>
   addLiquibaseChangelogCallback({ changelogName, section: 'incremental' });
 
