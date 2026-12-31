@@ -758,6 +758,59 @@ describe(`generator - ${generator}`, () => {
       expect(configChangesOfTasks[1]).toBe(configChangesOfTasks[0]);
     });
   });
+  describe('generatorConfig and instanceConfig', () => {
+    for (const { title, namespace, section, otherSection } of [
+      { title: 'a blueprint', namespace: 'jhipster-foo:bar', section: 'generator-jhipster-foo', otherSection: 'generator-jhipster' },
+      { title: 'jhipster', namespace: 'jhipster:bar', section: 'generator-jhipster', otherSection: 'generator-jhipster-foo' },
+    ]) {
+      describe(`of a generator of ${title}`, () => {
+        const generatorKey = `:${namespace.split(':')[1]}`;
+        const otherContent = { [generatorKey]: { stored: 'other', '#one': { stored: 'other instance' } } };
+        let read: unknown[];
+
+        class StorageGenerator extends BaseGenerator {
+          get [BaseGenerator.WRITING]() {
+            return this.asWritingTaskGroup({
+              readAndStore() {
+                read = [this.generatorConfig!.get('stored'), this.instanceConfig!.get('stored')];
+                this.generatorConfig!.set('added', 'generator');
+                this.instanceConfig!.set('added', 'instance');
+              },
+            });
+          }
+        }
+
+        before(async () => {
+          read = [];
+          await helpers
+            .run(`${namespace}#one`)
+            .withFiles({
+              '.yo-rc.json': JSON.stringify({
+                [section]: { [generatorKey]: { stored: 'generator', '#one': { stored: 'instance' } } },
+                [otherSection]: otherContent,
+              }),
+            })
+            .withJHipsterGenerators({ useDefaultMocks: true })
+            .withGenerators([[StorageGenerator, { namespace }]]);
+        });
+
+        it('should read the stored values', () => {
+          expect(read).toEqual(['generator', 'instance']);
+        });
+
+        it('should store at the section of its package', () => {
+          const content = result.fs.readJSON(join(result.cwd, '.yo-rc.json')) as Record<string, any>;
+          expect(content[section][generatorKey]).toEqual({
+            stored: 'generator',
+            added: 'generator',
+            '#one': { stored: 'instance', added: 'instance' },
+          });
+          expect(content[otherSection][generatorKey]).toEqual(otherContent[generatorKey]);
+        });
+      });
+    }
+  });
+
   describe('nextTimestamp', () => {
     // A future timestamp, the next one is a second after it.
     const last = Math.floor((Date.now() + 86_400_000) / 1000) * 1000;
