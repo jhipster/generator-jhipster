@@ -48,11 +48,11 @@ _%>
         <tr>
 <%_ const columns = [
       { sortField: primaryKey.name, translationKey: primaryKey.name === 'id' ? 'global.field.id' : `${i18nKeyPrefix}.${primaryKey.name}` },
-      ...entityClientListFields.map(field => ({ sortField: field.fieldName, translationKey: `${i18nKeyPrefix}.${field.fieldName}` })),
+      ...entityClientListFields.map(field => ({ sortField: field.fieldSupportsSortBy ? field.fieldName : undefined, translationKey: `${i18nKeyPrefix}.${field.fieldName}` })),
       ...relationships
         .filter(rel => !rel.otherEntity.embedded && (rel.relationshipSerializePrimaryKeyOnly || (rel.persistableRelationship && (paginationNo || !rel.collection))))
         .map(rel => ({
-          sortField: rel.relationshipSerializePrimaryKeyOnly ? undefined : `${rel.relationshipName}.${rel.otherEntityField}`,
+          sortField: rel.relationshipSerializePrimaryKeyOnly || !rel.relatedField.fieldSupportsSortBy ? undefined : `${rel.relationshipName}.${rel.otherEntityField}`,
           translationKey: rel.propertyTranslationKey,
         })),
     ];

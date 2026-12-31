@@ -255,6 +255,23 @@ describe('Component Tests', () => {
 <%_ } _%>
 <%_ if (!paginationNo) { _%>
     describe('Sort headers', () => {
+  <%_ const sortableColumns = [
+        ...entityClientListFields.filter(field => field.fieldSupportsSortBy),
+        ...relationshipsWithValues.filter(rel => rel.persistableRelationship && !rel.collection && !rel.relationshipSerializePrimaryKeyOnly && rel.relatedField.fieldSupportsSortBy),
+      ];
+  _%>
+      it('Should offer to sort by the columns the server sorts only', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(wrapper.findAll('th button')).toHaveLength(<%- 1 + sortableColumns.length %>);
+      });
+
       it('Should sort by a column from the button of its header', async () => {
         // GIVEN
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
