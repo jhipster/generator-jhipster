@@ -66,6 +66,14 @@ describe('needles - support', () => {
       });
     }
 
+    for (const flags of ['', 'g', 'y']) {
+      it(`should give the same answer each time with a regular expression with the flags '${flags}'`, () => {
+        const contentToCheck = new RegExp('foo', flags);
+        expect([1, 2, 3].map(() => checkContentIn(contentToCheck, 'foo bar'))).toEqual([true, true, true]);
+        expect(checkContentIn(contentToCheck, 'bar')).toBe(false);
+      });
+    }
+
     it('should throw without contentToCheck', () => {
       // @ts-expect-error
       expect(() => checkContentIn(undefined, 'bar')).toThrow();

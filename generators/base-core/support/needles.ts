@@ -181,7 +181,8 @@ export const checkContentIn = (contentToCheck: string | RegExp, content: string,
   assert(contentToCheck, 'contentToCheck is required');
 
   if (typeof contentToCheck !== 'string') {
-    return contentToCheck.test(content);
+    // Unlike test(), search() starts at the beginning whatever a former check with a global or sticky expression left.
+    return content.search(contentToCheck) !== -1;
   }
 
   const text = ignoreWhitespaces ? contentToCheck.trim() : contentToCheck;

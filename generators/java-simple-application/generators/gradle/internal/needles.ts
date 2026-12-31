@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { escapeRegExp } from '../../../../../lib/utils/string-utils.ts';
 import { createNeedleCallback } from '../../../../base-core/support/index.ts';
 import type {
   GradleComment,
@@ -160,7 +161,7 @@ export const addGradlePropertyCallback = ({ comment, property, value }: GradlePr
   createNeedleCallback({
     needle: 'gradle-property',
     contentToAdd: `${typeof comment === 'string' ? `## ${comment}\n` : ''}${property}${typeof value === 'string' ? `=${value}` : ''}`,
-    contentToCheck: new RegExp(`(?:^|\n)${property}${typeof value === 'string' ? '=' : '\n'}`),
+    contentToCheck: new RegExp(`(?:^|\n)${escapeRegExp(property)}${typeof value === 'string' ? '=' : String.raw`\r?(?:\n|$)`}`),
     autoIndent: false,
   });
 
