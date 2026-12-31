@@ -352,6 +352,63 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with default values', () => {
+    const withoutDefaultValues = [
+      { fieldName: 'name', fieldType: 'String' },
+      { fieldName: 'price', fieldType: 'Integer' },
+      { fieldName: 'opened', fieldType: 'Instant' },
+      { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['unique'] },
+      { fieldName: 'createdAt', fieldType: 'Instant' },
+      { fieldName: 'stock', fieldType: 'Integer' },
+    ];
+    const defaultValues: Record<string, object> = {
+      price: { defaultValue: '1' },
+      opened: { defaultValue: '2026-01-01T00:00:00Z' },
+      code: { defaultValue: 'NEW' },
+      createdAt: { defaultValueComputed: 'now()' },
+    };
+    const rowsOf = async (fields: object[]): Promise<Record<string, any>[]> => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({}, [{ name: 'Order', changelogDate: '20200101000100', fields, relationships: [] }] as any[]);
+      return entity('Order').databaseFakeData;
+    };
+    let drawnRows: Record<string, any>[];
+    let rows: Record<string, any>[];
+
+    before(async () => {
+      drawnRows = await rowsOf(withoutDefaultValues);
+      rows = await rowsOf(withoutDefaultValues.map(field => ({ ...field, ...defaultValues[field.fieldName] })));
+    });
+
+    for (const [fieldName, defaultValue] of [
+      ['price', 1],
+      ['opened', new Date('2026-01-01T00:00:00Z')],
+    ] as const) {
+      it(`gives some rows the default value of ${fieldName}, the others the drawn one`, () => {
+        const isDefaultValue = (row: Record<string, any>) => String(row[fieldName]) === String(defaultValue);
+        const rowsWithDefaultValue = rows.filter(isDefaultValue);
+        expect(rowsWithDefaultValue.length).toBeGreaterThan(5);
+        expect(rowsWithDefaultValue.length).toBeLessThan(25);
+        expect(rowsWithDefaultValue[0][fieldName]).toEqual(defaultValue);
+        for (const [index, row] of rows.entries()) {
+          if (!isDefaultValue(row)) expect(row[fieldName]).toEqual(drawnRows[index][fieldName]);
+        }
+      });
+    }
+
+    it('gives different rows the default value of each field', () => {
+      const rowsWithDefaultValue = (fieldName: string) => rows.map((row, index) => row[fieldName] !== drawnRows[index][fieldName]);
+      expect(rowsWithDefaultValue('price')).not.toEqual(rows.map((row, index) => String(row.opened) !== String(drawnRows[index].opened)));
+    });
+
+    it('keeps the drawn values of a unique field, of a computed default value and of the other fields', () => {
+      for (const fieldName of ['id', 'name', 'code', 'createdAt', 'stock']) {
+        expect(rows.map(row => row[fieldName])).toEqual(drawnRows.map(row => row[fieldName]));
+      }
+    });
+  });
+
   describe('with a derived id', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({}, [

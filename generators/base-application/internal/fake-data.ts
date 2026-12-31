@@ -19,6 +19,7 @@
 import { Faker, base, en } from '@faker-js/faker';
 
 import { fieldTypes } from '../../../lib/jhipster/index.ts';
+import { toInstantText } from '../../../lib/utils/date-time.ts';
 import { stringHashCode } from '../../../lib/utils/string.ts';
 import type { Field as BaseApplicationField } from '../types.ts';
 
@@ -27,7 +28,7 @@ import { getFieldNumberLimits } from './number-limits.ts';
 
 const {
   BlobTypes: { TEXT },
-  CommonDBTypes: { BIG_DECIMAL, BOOLEAN, DOUBLE, DURATION, FLOAT, INTEGER, LONG, UUID },
+  CommonDBTypes: { BIG_DECIMAL, BOOLEAN, DOUBLE, DURATION, FLOAT, INSTANT, INTEGER, LONG, UUID, ZONED_DATE_TIME },
   RelationalOnlyDBTypes: { BYTES },
 } = fieldTypes;
 
@@ -122,6 +123,17 @@ export const FAKE_DATA_BLOB_FILE = '../fake-data/blob/hipster.png';
 
 /** The file of the Liquibase fake data of a blob of text, its fake data. */
 export const FAKE_DATA_TEXT_FILE = '../fake-data/blob/hipster.txt';
+
+/** The value of a field from its default value, when it is one of its type: a date and time is a Date. */
+export const toFakeDataOfDefaultValue = (field: BaseApplicationField, defaultValue: unknown): FakeDataValue | undefined => {
+  if (defaultValue === undefined || defaultValue === null || field.fieldTypeBinary) return undefined;
+  const text = String(defaultValue);
+  if (field.fieldType === INSTANT || field.fieldType === ZONED_DATE_TIME) {
+    const instant = toInstantText(text);
+    return instant ? new Date(instant) : undefined;
+  }
+  return isFakeDataOfFieldType(field, text) ? toFakeDataOfFieldType(field, text) : undefined;
+};
 
 /**
  * The fake data of a blob of a file: the path of the file of the Liquibase fake data, cut to its maxbytes and completed

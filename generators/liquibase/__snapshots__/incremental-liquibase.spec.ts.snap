@@ -2136,70 +2136,70 @@ ROLE_USER
   },
   "src/main/resources/config/liquibase/fake-data/20200101000100_entity_one.csv": {
     "contents": "uuid;active;some_long;some_date
-d9fa7ea9-a12d-406a-a189-f6f71ff866ef;false;20261;2019-12-31T16:55:00
+d9fa7ea9-a12d-406a-a189-f6f71ff866ef;false;42;2019-12-31T16:55:00
 cbba8155-9a5a-4abd-9bac-d6abd0cbdedd;true;235;2019-12-31T14:00:00
-dbb14e39-f031-4f04-acf7-bd52893a13a9;false;31886;2019-12-31T06:35:00
-3c78ce6c-617d-4694-8bf6-8a27e7d517a8;true;6494;2019-12-31T02:02:00
-6a9e5106-5278-4069-8df3-76b15c09202e;false;13858;2019-12-31T20:34:00
-14296d62-0bec-4f7e-b825-ff17d4576b97;true;22169;2019-12-31T15:04:00
+dbb14e39-f031-4f04-acf7-bd52893a13a9;false;42;2019-12-31T06:35:00
+3c78ce6c-617d-4694-8bf6-8a27e7d517a8;true;42;2019-12-31T02:02:00
+6a9e5106-5278-4069-8df3-76b15c09202e;true;42;2019-12-31T20:34:00
+14296d62-0bec-4f7e-b825-ff17d4576b97;true;42;2019-12-31T15:04:00
 1a4cd718-28a3-4b37-ae27-1a3ac7fd25dd;false;5502;2019-12-31T06:28:00
-167c1754-de58-4dae-92e0-0c9340024895;true;9236;2019-12-31T14:35:00
-384d3355-4985-43e3-b5e5-4ec5d11cb3a2;false;1611;2019-12-31T01:00:00
-fb4d0d4c-1984-4d6b-917a-6a7f690d57c5;true;15838;2019-12-31T22:05:00
+167c1754-de58-4dae-92e0-0c9340024895;true;42;2019-12-31T14:35:00
+384d3355-4985-43e3-b5e5-4ec5d11cb3a2;false;42;2019-12-31T01:00:00
+fb4d0d4c-1984-4d6b-917a-6a7f690d57c5;true;42;2019-12-31T22:05:00
 6f8b4c92-bcc7-4de6-b4cd-db444709fd0e;false;19770;2019-12-31T14:09:00
 5bf4ed91-dad9-482c-8b2a-de578a315193;true;26011;2019-12-31T07:51:00
-73bc3a2b-a807-41d1-b366-c5afb18e2d25;false;7076;2019-12-31T00:55:00
-1777e165-395a-405d-bba7-b5112b789b4a;true;22610;2019-12-31T00:58:00
-2370197f-78c3-4d44-9324-74710d87168a;true;28238;2019-12-31T11:30:00
-2a06485d-e58f-4650-a4d5-70954ade41cb;false;639;2019-12-31T12:23:00
+73bc3a2b-a807-41d1-b366-c5afb18e2d25;true;7076;2019-12-31T00:55:00
+1777e165-395a-405d-bba7-b5112b789b4a;true;42;2019-12-31T00:58:00
+2370197f-78c3-4d44-9324-74710d87168a;true;42;2019-12-31T11:30:00
+2a06485d-e58f-4650-a4d5-70954ade41cb;true;42;2019-12-31T12:23:00
 1623c1ad-76db-4f51-b4b4-da8b383a0293;true;28052;2019-12-31T13:39:00
-760a4cb6-e707-4ed6-a35a-046ef4769d1b;false;17869;2019-12-31T16:32:00
+760a4cb6-e707-4ed6-a35a-046ef4769d1b;true;42;2019-12-31T16:32:00
 bbe154d8-a13f-48e0-b04a-50bb8967e8d8;false;12183;2019-12-31T10:32:00
 99d1e04f-1f0b-4e24-80d1-1e770045be7f;true;24793;2019-12-31T18:12:00
 3c5f4dfc-d2b1-4dd3-bdd8-d805e1eec709;false;13151;2019-12-31T03:14:00
 863935f9-b136-4897-8daf-5a9bb4dccebf;true;8357;2019-12-31T15:17:00
 50e6fc57-1e10-4c9d-ab45-7c037b9b7b2c;true;4879;2019-12-31T11:57:00
 609cb263-bf4d-47a6-b032-b83837df5d00;false;30619;2019-12-31T21:21:00
-eeeaa3d6-50cc-43d8-963c-1b17e241e8fd;true;17869;2019-12-31T10:21:00
-f1fd7f4b-3887-418f-a4e5-5df027852ce2;false;17112;2019-12-31T19:46:00
+eeeaa3d6-50cc-43d8-963c-1b17e241e8fd;true;42;2019-12-31T10:21:00
+f1fd7f4b-3887-418f-a4e5-5df027852ce2;true;17112;2019-12-31T19:46:00
 f3c10759-fa82-4b05-a545-028741e581dc;false;2462;2019-12-31T22:00:00
-cd092531-85c8-479e-8eeb-29360bfec7fc;true;21425;2019-12-31T08:47:00
-b6a5bb63-d298-4a00-bd8e-decc66bc0094;true;2073;2019-12-31T09:17:00
-cbaf9e75-1b94-4d99-85c1-733d57077d28;false;3657;2019-12-31T13:27:00
+cd092531-85c8-479e-8eeb-29360bfec7fc;true;42;2019-12-31T08:47:00
+b6a5bb63-d298-4a00-bd8e-decc66bc0094;true;42;2019-12-31T09:17:00
+cbaf9e75-1b94-4d99-85c1-733d57077d28;true;3657;2019-12-31T13:27:00
 ",
     "stateCleared": "modified",
   },
   "src/main/resources/config/liquibase/fake-data/20200101000200_entity_two.csv": {
     "contents": "id;comment;computed_date
-1;plain;2019-12-31T19:09:00
-2;actually tribe;2019-12-31T00:35:00
+1;some-default-string-value;2019-12-31T19:09:00
+2;some-default-string-value;2019-12-31T00:35:00
 3;once phooey tuba;2019-12-31T15:50:00
-4;near wide-eyed;2019-12-31T10:39:00
+4;some-default-string-value;2019-12-31T10:39:00
 5;blindly duh but;2019-12-31T23:18:00
-6;although oh sediment;2019-12-31T04:36:00
+6;some-default-string-value;2019-12-31T04:36:00
 7;warm athwart;2019-12-31T10:12:00
-8;aboard recent now;2019-12-31T14:10:00
-9;liberalize that poetry;2019-12-31T09:45:00
+8;some-default-string-value;2019-12-31T14:10:00
+9;some-default-string-value;2019-12-31T09:45:00
 10;standard steel;2019-12-31T14:35:00
 11;duh;2019-12-31T22:55:00
-12;jellyfish unimpressively procurement;2019-12-31T07:32:00
-13;ouch wherever;2019-12-31T03:20:00
-14;word;2019-12-31T19:07:00
-15;overvalue daily;2019-12-31T22:17:00
-16;drat;2019-12-31T14:00:00
-17;blah neglect whoa;2019-12-31T02:58:00
-18;adaptation;2019-12-31T15:01:00
+12;some-default-string-value;2019-12-31T07:32:00
+13;some-default-string-value;2019-12-31T03:20:00
+14;some-default-string-value;2019-12-31T19:07:00
+15;some-default-string-value;2019-12-31T22:17:00
+16;some-default-string-value;2019-12-31T14:00:00
+17;some-default-string-value;2019-12-31T02:58:00
+18;some-default-string-value;2019-12-31T15:01:00
 19;detain off so;2019-12-31T11:26:00
-20;obsess;2019-12-31T16:53:00
-21;veto;2019-12-31T12:34:00
-22;some inquisitively yum;2019-12-31T14:56:00
+20;some-default-string-value;2019-12-31T16:53:00
+21;some-default-string-value;2019-12-31T12:34:00
+22;some-default-string-value;2019-12-31T14:56:00
 23;brand nimble;2019-12-31T11:18:00
 24;charming along dissemble;2019-12-31T01:20:00
 25;ouch incidentally;2019-12-31T13:44:00
 26;kindheartedly;2019-12-31T08:48:00
 27;meanwhile;2019-12-31T03:13:00
 28;biodegradable;2019-12-31T15:56:00
-29;incandescence barring ha;2019-12-31T19:29:00
+29;some-default-string-value;2019-12-31T19:29:00
 30;vivaciously naturally fit;2019-12-31T15:10:00
 ",
     "stateCleared": "modified",
@@ -3487,30 +3487,30 @@ ROLE_USER
   },
   "src/main/resources/config/liquibase/fake-data/20200102000100_entity_one.csv": {
     "contents": "uuid;another_boolean
-d9fa7ea9-a12d-406a-a189-f6f71ff866ef;false
+d9fa7ea9-a12d-406a-a189-f6f71ff866ef;true
 bba81559-a5aa-4bdb-bacd-6abd0cbdedd5;true
 b14e39f0-31f0-44cf-b7bd-52893a13a989;true
 8ce6c617-d694-4bf6-88a2-7e7d517a8243;false
 51065278-069d-4f37-86b1-5c09202e0f6d;true
-d620becf-7e82-45ff-a17d-4576b97d0aa1;false
+d620becf-7e82-45ff-a17d-4576b97d0aa1;true
 1828a3b3-7e27-41a3-9ac7-fd25ddba2416;true
-4de58dae-2e00-4c93-b400-248956349384;false
+4de58dae-2e00-4c93-b400-248956349384;true
 49853e35-e54e-4c5d-811c-b3a2ce00fb4d;true
-984d6b17-a6a7-4f69-b0d5-7c5567e6f8b4;false
+984d6b17-a6a7-4f69-b0d5-7c5567e6f8b4;true
 c7de64cd-db44-4470-a9fd-0efd995bf4ed;false
 982cb2ad-e578-4a31-a519-336c573bc3a2;true
 1d1366c5-afb1-48e2-8d25-fd301777e165;true
 5dba7b51-12b7-489b-a4ae-2b02370197f7;false
 43247471-0d87-4168-aa57-d72a06485de5;true
-4d570954-ade4-41cb-a9b0-81623c1ad76d;false
+4d570954-ade4-41cb-a9b0-81623c1ad76d;true
 b4da8b38-3a02-493f-b2d9-760a4cb6e707;true
-a046ef47-69d1-4ba2-b8bb-be154d8a13f8;false
+a046ef47-69d1-4ba2-b8bb-be154d8a13f8;true
 50bb8967-e8d8-4ef5-9799-d1e04f1f0be2;true
 e770045b-e7f0-4fcc-b3c5-f4dfcd2b1dd3;false
 05e1eec7-09fa-4628-a639-35f9b136897d;false
 bb4dcceb-f1f4-4a50-9e6f-c571e10c9db4;true
 7b9b7b2c-9627-4609-acb2-63bf4d7a6032;true
-7df5d00f-feee-4eea-aa3d-650cc3d863c1;false
+7df5d00f-feee-4eea-aa3d-650cc3d863c1;true
 41e8fd53-86f1-4fd7-bf4b-388718f4e55d;false
 52ce2bb8-df3c-4107-959f-a82b05545028;true
 81dc8b1e-cd09-4253-8185-c879eeeb2936;false
@@ -3522,36 +3522,36 @@ bb4dcceb-f1f4-4a50-9e6f-c571e10c9db4;true
   },
   "src/main/resources/config/liquibase/fake-data/20200102000200_entity_two.csv": {
     "contents": "id;comment_new
-1;plain
-2;actually tribe
-3;once phooey tuba
+1;some-default-string-value
+2;some-default-string-value
+3;some-default-string-value
 4;near wide-eyed
 5;blindly duh but
-6;although oh sediment
-7;warm athwart
+6;some-default-string-value
+7;some-default-string-value
 8;aboard recent now
-9;liberalize that poetry
+9;some-default-string-value
 10;standard steel
 11;duh
-12;jellyfish unimpressively procurement
+12;some-default-string-value
 13;ouch wherever
-14;word
-15;overvalue daily
-16;drat
+14;some-default-string-value
+15;some-default-string-value
+16;some-default-string-value
 17;blah neglect whoa
 18;adaptation
-19;detain off so
+19;some-default-string-value
 20;obsess
-21;veto
-22;some inquisitively yum
-23;brand nimble
-24;charming along dissemble
-25;ouch incidentally
-26;kindheartedly
+21;some-default-string-value
+22;some-default-string-value
+23;some-default-string-value
+24;some-default-string-value
+25;some-default-string-value
+26;some-default-string-value
 27;meanwhile
-28;biodegradable
-29;incandescence barring ha
-30;vivaciously naturally fit
+28;some-default-string-value
+29;some-default-string-value
+30;some-default-string-value
 ",
     "stateCleared": "modified",
   },

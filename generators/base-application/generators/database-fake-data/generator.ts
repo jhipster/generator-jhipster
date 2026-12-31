@@ -21,6 +21,7 @@ import min from 'lodash-es/min.js';
 import { fieldTypes } from '../../../../lib/jhipster/index.ts';
 import type { DerivedField } from '../../entity.ts';
 import BaseApplicationGenerator from '../../index.ts';
+import { toFakeDataOfDefaultValue } from '../../internal/fake-data.ts';
 import { type EntitySample, generateEntitySamples } from '../../support/entity-samples.ts';
 import { getRequiredEntities } from '../../support/required-relationships.ts';
 import type { Application as BaseApplicationApplication } from '../../types.d.ts';
@@ -65,6 +66,16 @@ const hasFakeDataRows = (entity: DatabaseFakeDataEntity) =>
 const isNumericId = (field: Field) => Boolean(field.id) && ([TYPE_INTEGER, TYPE_LONG] as string[]).includes(field.fieldType);
 
 const isDerived = (field: Field): field is DerivedField<DatabaseFakeDataEntity, Field> => 'derived' in field && Boolean(field.derived);
+
+/**
+ * The default value of a field whose rows have it or the drawn value, by chance, as the rows of an application in use do.
+ * None for a field with a value of its own in each row, nor for one only the application writes.
+ */
+const getSampledDefaultValue = (field: Field) => {
+  const { defaultValue, defaultValueComputed } = field as { defaultValue?: unknown; defaultValueComputed?: unknown };
+  if (field.readonly || field.id || field.unique || defaultValueComputed) return undefined;
+  return toFakeDataOfDefaultValue(field, defaultValue);
+};
 
 /**
  * Prepares the fake data of the entities of an application, the rows each generator writing a backend loads into its
@@ -115,6 +126,18 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
           seed: `${application.baseName}-${entity.entityClass}-fake-data`,
           batches: [{ fields: sampleFields, count: this.numberOfRows }],
         });
+
+        for (const field of sampleFields) {
+          const defaultValue = getSampledDefaultValue(field);
+          if (defaultValue === undefined) continue;
+          // Drawn from a seed of its own, once the values are: a default value changes the values of its field only.
+          entity.resetFakerSeed!(`${application.baseName}-${entity.entityClass}-${field.fieldName}-default-value-fake-data`);
+          for (const sample of samples) {
+            if (entity.faker!.datatype.boolean()) {
+              sample[field.fieldName] = defaultValue;
+            }
+          }
+        }
 
         entity.databaseFakeData = samples.map((sample, rowNumber) => {
           // The values in the order of the fields.
