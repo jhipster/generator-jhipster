@@ -17,6 +17,8 @@
  * limitations under the License.
  */
 
+import { existsSync } from 'node:fs';
+
 import type { QueuedAdapter } from '@yeoman/types';
 import chalk from 'chalk';
 import { CheckRepoActions } from 'simple-git';
@@ -49,6 +51,10 @@ export default class GitGenerator extends BaseGenerator<GitConfig, GitOptions> {
           // The exported application is an archive, a git repository would be the only thing written to disk.
           // `deferCommit` is the child of an export: the parent generator writes the archive.
           this.log.info('Git repository will not be created, as the application is being exported');
+          this.skipGit = true;
+        }
+        if (this.dryRun && !existsSync(this.destinationPath())) {
+          // simple-git creates the folder it runs at, and a new application has no file whose attributes matter.
           this.skipGit = true;
         }
         if (!this.skipGit) {

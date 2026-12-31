@@ -79,6 +79,13 @@ describe(`generator - ${generator}`, () => {
         });
       }
 
+      it('should not create the folder of the application', async () => {
+        const destinationRoot = join(tmpdir(), `jhipster-git-dry-run-${process.pid}`);
+        await helpers.runJHipster(generator).withOptions({ skipGit: false, dryRun: true, deferCommit: true, destinationRoot });
+        expect(runResult.generator.destinationPath()).toBe(destinationRoot);
+        await expect(access(destinationRoot)).rejects.toMatchObject({ code: 'ENOENT' });
+      });
+
       it('should not commit to an existing repository', async () => {
         await helpers.runJHipster(generator).withOptions({ skipGit: false });
         await writeFile(resolve(runResult.cwd, 'draft.txt'), 'draft');
