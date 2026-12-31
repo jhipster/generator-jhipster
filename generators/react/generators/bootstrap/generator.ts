@@ -21,7 +21,6 @@ import { ClientApplicationGenerator } from '../../../client/generator.ts';
 import { createDayjsUpdateLanguagesEditFileCallback } from '../../../client/support/update-languages.ts';
 import { generateLanguagesWebappOptions } from '../../../languages/support/languages.ts';
 import { mutateApplication } from '../../application.ts';
-import { reactReservedEnumNames } from '../../support/reserved-names.ts';
 
 export default class ReactBootstrapGenerator extends ClientApplicationGenerator {
   async beforeQueue() {
@@ -36,7 +35,6 @@ export default class ReactBootstrapGenerator extends ClientApplicationGenerator 
     return this.asPreparingTaskGroup({
       defaults({ applicationDefaults }) {
         applicationDefaults(mutateApplication, {
-          clientReservedEnumNames: () => reactReservedEnumNames,
           clientBundler: 'vite',
           devServerPort: (_, { data }) => 9000 + (data.applicationIndex ?? 0),
         });

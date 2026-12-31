@@ -43,8 +43,6 @@ export type ClientAddedApplicationProperties = {
   filterEntitiesAndPropertiesForClient?: <const E extends ClientEntity>(entity: E[]) => E[];
   filterEntityPropertiesForClient?: <const E extends ClientEntity>(entity: E) => E;
   getWebappTranslation?: GetWebappTranslationCallback;
-  /** The enum names the update form imports by another name. Set by the client framework. */
-  clientReservedEnumNames?: readonly string[];
   clientBundlerName: string;
   clientTestFrameworkName: string;
   withAdminUi: boolean;

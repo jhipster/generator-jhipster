@@ -131,19 +131,6 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
       preparing({ fieldDefaults }) {
         fieldDefaults(mutateField);
       },
-      prepareEnumName({ application, entity, field }) {
-        if (!fieldIsEnum(field.fieldType)) return;
-        const { clientReservedEnumNames = [] } = application;
-        let name = field.fieldType;
-        // The other enums of the entity are imported by the same form.
-        while (
-          clientReservedEnumNames.includes(name) ||
-          entity.fields.some(other => other !== field && other.fieldType === name && name !== field.fieldType)
-        ) {
-          name += 'Enum';
-        }
-        field.enumClientName ??= name;
-      },
       prepareRestDomainField({ application, field }) {
         // The command of the client gives the prefix its default.
         mutateData(field, mutateRestDomainField({ restDomainPrefix: application.restDomainPrefix! }));
@@ -176,7 +163,7 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
           mutateDefaults(relationship, mutatePreparedRelationship);
         }
       },
-      prepareFormAndListFields({ application, entity }) {
+      prepareFormAndListFields({ entity }) {
         const { builtInUserManagement } = entity;
         // The fields the clients skip, like the content type the server keeps next to a blob, are left out.
         const clientFields = entity.fields.filter(field => isClientField(field) && !field.hidden);
@@ -186,11 +173,6 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
               field => (!field.id || builtInUserManagement || !field.autoGenerate) && !(builtInUserManagement && field.readonly),
             ),
           entityClientListFields: () => clientFields.filter(field => !field.id && !field.hideListView),
-          // The list of the other clients has no search by a field.
-          clientListSearchField: ({ jpaMetamodelFiltering, searchEngineNo, entityClientListFields }) =>
-            application.clientFrameworkReact && jpaMetamodelFiltering && searchEngineNo ?
-              entityClientListFields!.find(field => field.fieldTypeString && !field.transient && !field.collection)
-            : undefined,
         });
       },
     });

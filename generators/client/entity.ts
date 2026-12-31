@@ -57,11 +57,9 @@ type ClientAddedFieldProperties = {
    * The TypeScript value of the default value of the field, as the JSON of the REST API has it: a new record starts with it.
    * The dates, the times, the durations and the enums are texts.
    */
-  clientDefaultValue?: string;
-  /** Whether clientDefaultValue is the moment the record is created, by a default value the database computes like `now()`. */
-  clientDefaultValueNow?: boolean;
-  /** The name the update form imports the enum of the field with: its own, with a suffix when it collides with another import. */
-  enumClientName?: string;
+  fieldTsDefaultValue?: string;
+  /** The TypeScript value of the moment the record is created, for a default value the database computes like `now()`. */
+  clientDefaultValueNow?: string;
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
   /**
@@ -141,21 +139,14 @@ export const mutateField = {
   },
   clientDefaultValueNow: field => {
     const { defaultValueComputed, collection } = field as typeof field & { defaultValueComputed?: unknown };
-    return !collection && field.fieldType in currentMoments && currentMomentFunction.test(String(defaultValueComputed));
+    return !collection && currentMomentFunction.test(String(defaultValueComputed)) ? currentMoments[field.fieldType] : undefined;
   },
-  clientDefaultValue: field => {
-    if (field.clientDefaultValueNow) {
-      return currentMoments[field.fieldType];
-    }
-    const { collection, defaultValue, fieldTsDefaultValue } = field as typeof field & {
-      defaultValue?: unknown;
-      fieldTsDefaultValue?: unknown;
-    };
-    const value = fieldTsDefaultValue ?? defaultValue;
-    if (value === undefined || value === null || collection) {
+  fieldTsDefaultValue: field => {
+    const { collection, defaultValue } = field as typeof field & { defaultValue?: unknown };
+    if (defaultValue === undefined || defaultValue === null || collection) {
       return undefined;
     }
-    return ['text', 'uuid'].includes(getJsonType(field.fieldType)) ? toSingleQuotedText(String(value)) : String(value);
+    return ['text', 'uuid'].includes(getJsonType(field.fieldType)) ? toSingleQuotedText(String(defaultValue)) : String(defaultValue);
   },
   clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
     Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
@@ -236,11 +227,6 @@ type ClientAddedEntityProperties = {
   entityClientFormFields?: Field[];
   /** The fields of the list, without the primary key, the hidden fields, the ones hidden from the list and the ones the clients skip. */
   entityClientListFields?: Field[];
-  /**
-   * The field the list is searched by, with the filter of the REST API: the first text one the list shows. Only the list of an
-   * entity with filter has it, the one of a search engine has a search of its own.
-   */
-  clientListSearchField?: Field;
   tsSampleWithPartialData?: string;
   tsSampleWithRequiredData?: string;
   tsSampleWithFullData?: string;

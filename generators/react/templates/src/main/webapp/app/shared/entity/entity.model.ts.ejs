@@ -31,8 +31,6 @@ export type EntityDescription<T extends object> = {
   idField: keyof T & string;
   /** How its list is loaded: in pages, a page more each time its end is reached, or whole. */
   pagination: 'pagination' | 'infinite-scroll' | 'no';
-  /** The text field its list is searched by, the search engine of the entity without it. */
-  searchField?: string;
   /** The values of a new entity. */
   defaultValue?: Readonly<T>;
 };

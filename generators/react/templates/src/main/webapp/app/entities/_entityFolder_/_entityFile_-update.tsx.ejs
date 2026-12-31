@@ -64,10 +64,9 @@ import { usersResource } from 'app/shared/reducers/user-management';
 import { <%- otherEntity.entityInstance %>Resource } from 'app/entities/<%- otherEntity.entityFolderName %>/<%- otherEntity.entityFileName %>.reducer';
   <%_ } _%>
 <%_ } _%>
-<%_ const enumImports = entityClientEnumImports; _%>
+<%_ const enumImports = entityClientEnumImports; // The suffix keeps an enum named like another import, or like a global, apart from it. _%>
 <%_ for (const [importedType, importedPath] of enumImports) { _%>
-  <%_ const enumClientName = enumTypeFields.find(({ fieldType }) => fieldType === importedType)?.enumClientName ?? importedType; _%>
-import { <%- importedType %><%- enumClientName === importedType ? '' : ` as ${enumClientName}` %> } from '<%- importedPath %>';
+import { <%- importedType %> as <%- importedType %>Enum } from '<%- importedPath %>';
 <%_ } _%>
 import { <%- entityInstance %>Resource } from './<%- entityFileName %>.reducer';
 
@@ -88,13 +87,13 @@ export const <%- entityReactName %>Update = () => {
   const { isSaving, save<%- formServerErrors ? ', serverErrorProps' : '' %> } = useEntitySave(<%- entityInstance %>Resource, {
     id,
     isNew,
-    onSaved: () => navigate('/<%- entityPage %>'<%- paginationPagination || clientListSearchField ? ' + location.search' : '' %>),
+    onSaved: () => navigate('/<%- entityPage %>'<%- paginationPagination ? ' + location.search' : '' %>),
   });
 <%_ for (const rel of relationshipsWithOptions) { _%>
   const <%- rel.propertyName %>SelectOptions = addMissingOptions(<%- rel.clientFreeOptionsFilter ? `${rel.propertyName}FreeOptions` : rel.otherEntity.entityInstancePlural %>, isNew ? undefined : <%- entityInstance %>Entity?.<%- rel.propertyName %>, '<%- rel.otherEntity.primaryKey.name %>');
 <%_ } _%>
 <%_ for (const enumField of enumTypeFields) { _%>
-  const <%- enumField.enumInstance %>Values = Object.keys(<%- enumField.enumClientName ?? enumField.fieldType %>);
+  const <%- enumField.enumInstance %>Values = Object.keys(<%- enumField.fieldType %>Enum);
 <%_ } _%>
 <%_ for (const field of entityClientFormFields.filter(field => field.clientConstantsAsValues)) { _%>
   const <%- field.fieldName %>Values = <%- field.reactFieldClientConstant.reactConstantValues %>;
@@ -145,13 +144,15 @@ _%>
     isNew
       ? {
 <%_ for (const field of fields.filter(field => !field.id)) { _%>
-  <%_ const { fieldName, clientDefaultValue } = field; _%>
+  <%_ const { fieldName } = field;
+      const newValue = field.clientDefaultValueNow ?? field.fieldTsDefaultValue;
+  _%>
   <%_ if (field.clientFormOptionalBoolean && formFieldsNoId.includes(field)) { _%>
           <%- fieldName %>: <%- field.clientFormOptionalBooleanDefault %>,
-  <%_ } else if (field.fieldTypeTimed && clientDefaultValue !== undefined && formFieldsNoId.includes(field)) { _%>
-          <%- fieldName %>: convertDateTimeFromServer(<%- clientDefaultValue %>),
-  <%_ } else if (clientDefaultValue !== undefined) { _%>
-          <%- fieldName %>: <%- clientDefaultValue %>,
+  <%_ } else if (field.fieldTypeTimed && newValue !== undefined && formFieldsNoId.includes(field)) { _%>
+          <%- fieldName %>: convertDateTimeFromServer(<%- newValue %>),
+  <%_ } else if (newValue !== undefined) { _%>
+          <%- fieldName %>: <%- newValue %>,
   <%_ } _%>
 <%_ } _%>
         }

@@ -305,27 +305,6 @@ export default class AngularGenerator extends AngularApplicationGenerator {
         }
         mutateData(field, {
           angularFieldNameSingular: ({ propertyNameSingular }) => propertyNameSingular,
-          fieldTsDefaultValue: ({ fieldTsDefaultValue, defaultValue, fieldTypeCharSequence, fieldTypeTemporal, fieldIsEnum }) => {
-            let returnValue: string | undefined;
-            if (fieldTsDefaultValue !== undefined || defaultValue !== undefined) {
-              let fieldDefaultValue;
-              if (fieldTsDefaultValue === undefined) {
-                fieldDefaultValue = defaultValue;
-              } else {
-                fieldDefaultValue = fieldTsDefaultValue;
-              }
-
-              fieldDefaultValue = String(fieldDefaultValue).replaceAll("'", String.raw`\'`);
-
-              // The dates of the entity are the strings of the REST API.
-              if (fieldTypeCharSequence || fieldIsEnum || fieldTypeTemporal) {
-                returnValue = `'${fieldDefaultValue}'`;
-              } else {
-                returnValue = fieldDefaultValue;
-              }
-            }
-            return returnValue;
-          },
           fieldValidateRulesPatternAngular: ({ fieldValidateRulesPattern }) =>
             fieldValidateRulesPattern?.replaceAll('\\\\', '\\').replaceAll('\\', '\\\\').replaceAll("'", "\\'"),
         });

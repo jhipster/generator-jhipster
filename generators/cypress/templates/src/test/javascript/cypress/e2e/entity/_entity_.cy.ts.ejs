@@ -16,23 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ const baseApi = `${entityApi}api/`;
-
-    // We cannot generate a required entity with relationship with required relationships.
-    const skipCreateTest = !cypressBootstrapEntities || e2eSkipCreateTest ? '.skip' : '';
-
-    const reason = 'cannot create a required entity with relationship with required relationships.';
-
-    // The search of the list is tested with the value of the entity the test creates.
-    const testsSearch = !readOnly && !skipCreateTest && e2eSearchedField;
-_%>
 import {
   entityTableSelector,
   entityDetailsButtonSelector,
   entityDetailsBackButtonSelector,
-<%_ if (testsSearch) { _%>
-  entitySearchInputSelector,
-<%_ } _%>
 <%_ if (!readOnly) { _%>
   entityCreateButtonSelector,
   entityCreateSaveButtonSelector,
@@ -44,6 +31,13 @@ import {
   entityConfirmDeleteButtonSelector,
 <%_ } _%>
 } from '../../support/entity';
+<%_ const baseApi = `${entityApi}api/`;
+
+    // We cannot generate a required entity with relationship with required relationships.
+    const skipCreateTest = !cypressBootstrapEntities || e2eSkipCreateTest ? '.skip' : '';
+
+    const reason = 'cannot create a required entity with relationship with required relationships.';
+_%>
 
 describe('<%- entityNameCapitalized %> e2e test', () => {
 
@@ -248,20 +242,6 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
       });
 <%_ } _%>
 
-<%_ if (testsSearch) { _%>
-      it('search should list the <%- entityNamePlural %> with the text', () => {
-        cy.intercept({ method: 'GET', pathname: '/<%- baseApi + entityApiUrl %>', query: { '<%- e2eSearchedField %>.contains': <%- entityInstance %>Sample.<%- e2eSearchedField %> } }).as('searchRequest');
-        cy.get(entitySearchInputSelector).type(<%- entityInstance %>Sample.<%- e2eSearchedField %>, { parseSpecialCharSequences: false });
-        cy.get(entitySearchInputSelector).type('{enter}');
-        cy.wait('@searchRequest').then(({ response }) => {
-          expect(response?.statusCode).to.equal(200);
-          expect(response?.body).to.have.length.greaterThan(0);
-        });
-        cy.get(entityTableSelector).should('exist');
-        cy.location('search').should('contain', 'search=');
-      });
-
-<%_ } _%>
       it('detail button click should load details <%- entityNameCapitalized %> page', () => {
         cy.get(entityDetailsButtonSelector).first().click();
         cy.getEntityDetailsHeading('<%- entityInstance %>');
@@ -332,7 +312,7 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
       cy.get(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).should('be.checked');
 
     <%_ } else if (field.fieldTypeBoolean) { _%>
-      <%_ const checkedByDefault = field.clientDefaultValue === 'true'; _%>
+      <%_ const checkedByDefault = field.fieldTsDefaultValue === 'true'; _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).should('<%- checkedByDefault ? '' : 'not.' %>be.checked');
       cy.get(`[data-cy="<%- fieldName %>"]`).click();
       cy.get(`[data-cy="<%- fieldName %>"]`).should('<%- checkedByDefault ? 'not.' : '' %>be.checked');
@@ -344,14 +324,14 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
       cy.get(`[data-cy="<%- fieldName %>"]`).select(<%- field.collection ? `['${fieldValue}']` : `'${fieldValue}'` %>);
 
     <%_ } else if (field.fieldTypeString || field.fieldTypeNumeric || field.fieldTypeLocalDate || field.fieldTypeTimed || field.fieldTypeDuration) { _%>
-      <%_ if (field.clientDefaultValue !== undefined) { _%>
+      <%_ if (field.fieldTsDefaultValue !== undefined || field.clientDefaultValueNow) { _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).clear();
       <%_ } _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).type('<%- fieldValue %>', { parseSpecialCharSequences: false });
       <% if (field.fieldTypeLocalDate || field.fieldTypeTimed || field.fieldTypeDuration) { %>cy.get(`[data-cy="<%- fieldName %>"]`).blur();<% } %> cy.get(`[data-cy="<%- fieldName %>"]`).should('have.value', '<%- fieldValue %>');
 
     <%_ } else { _%>
-      <%_ if (field.clientDefaultValue !== undefined) { _%>
+      <%_ if (field.fieldTsDefaultValue !== undefined || field.clientDefaultValueNow) { _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).clear();
       <%_ } _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).type('<%- fieldValue %>', { parseSpecialCharSequences: false });

@@ -39,7 +39,6 @@ export type AngularFieldClientConstant = {
 };
 
 export type Field = ClientField & {
-  fieldTsDefaultValue?: string;
   defaultValue?: string;
   fieldValidateRulesPatternAngular?: string;
   /** Client constant backing a `clientConstantsAsValues` field. */

@@ -44,18 +44,18 @@
     const blankFields = formInputFields.filter(field => !field.fieldValidationRequired && !field.fieldTypeString && !field.fieldTypeNumeric && !field.fieldTypeTimed);
     // The fields nobody fills in a new form: an optional enum, a date and time.
     const optionalEnums = readOnly ? [] : fields.filter(field => field.fieldIsEnum && !field.clientConstantsAsValues && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly);
-    const untouchedEnums = optionalEnums.filter(field => field.clientDefaultValue === undefined);
+    const untouchedEnums = optionalEnums.filter(field => field.fieldTsDefaultValue === undefined && !field.clientDefaultValueNow);
     const timedFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeTimed && !field.id && !field.hidden && !field.readonly);
-    const untouchedTimedFields = timedFormFields.filter(field => field.clientDefaultValue === undefined);
+    const untouchedTimedFields = timedFormFields.filter(field => field.fieldTsDefaultValue === undefined && !field.clientDefaultValueNow);
     // The fields a new form starts with their default value. The input of a time leaves out the seconds.
-    const defaultValueFields = readOnly ? [] : fields.filter(field => field.clientDefaultValue !== undefined && !field.clientDefaultValueNow && !field.fieldTypeLocalTime && !field.id && !field.hidden && !field.readonly && !field.autoGenerate && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
+    const defaultValueFields = readOnly ? [] : fields.filter(field => field.fieldTsDefaultValue !== undefined && !field.fieldTypeLocalTime && !field.id && !field.hidden && !field.readonly && !field.autoGenerate && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
     const defaultMomentFields = readOnly ? [] : fields.filter(field => field.clientDefaultValueNow && !field.id && !field.hidden && !field.readonly && !field.autoGenerate);
     const localDateFields = formInputFields.filter(field => field.fieldTypeLocalDate);
     const optionalTimedFields = timedFormFields.filter(field => !field.fieldValidationRequired);
     // The optional fields with a choice of constants, one of them the choice of a new form.
     const constantFields = entityClientFormFields.filter(field => field.clientConstantsAsValues && !field.collection && !field.clientFormRequired && !field.clientFormReadOnly);
     // The readonly fields whose empty text is not one of their values: a new form has nothing to show in them.
-    const blankReadOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly && !field.id && !field.collection && field.clientDefaultValue === undefined && !field.fieldTypeString && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
+    const blankReadOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly && !field.id && !field.collection && field.fieldTsDefaultValue === undefined && !field.clientDefaultValueNow && !field.fieldTypeString && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
     const readOnlyNumberFields = entityClientFormFields.filter(field => field.fieldTypeNumeric && field.clientFormReadOnly);
     // The values of the inputs of a form are texts: the numbers, and the dates and times, are converted to be sent.
     const convertedFields = entityClientFormFields.filter(field => (field.fieldTypeNumeric || field.fieldTypeTimed) && !field.id && !field.clientFormReadOnly);
@@ -627,71 +627,6 @@ _%>
       await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
     });
 <%_ } _%>
-<%_ if (clientListSearchField) { _%>
-
-    describe('search', () => {
-      const searchUrls = () => vi.mocked(axios.get).mock.calls.map(([url]) => url as string);
-      const input = (container: HTMLElement) => container.querySelector<HTMLInputElement>('[data-cy="entitySearchInput"]')!;
-      const searchBy = async (container: HTMLElement, text: string) => {
-        vi.mocked(axios.get).mockClear();
-        fireEvent.change(input(container), { target: { value: text } });
-        expect(axios.get).not.toHaveBeenCalled();
-        fireEvent.click(container.querySelector('form button[type="submit"]')!);
-        await waitFor(() => expect(searchUrls().at(-1)).toContain('<%- clientListSearchField.fieldName %>.contains='));
-        await waitFor(() => expect(container.querySelector('th.hand')).not.toBeNull());
-      };
-
-      it('should load the whole list without a search', async () => {
-        const { container } = renderPage();
-        await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
-
-        expect(searchUrls().some(url => url.includes('.contains'))).toBe(false);
-      });
-
-      it('should search by the text once submitted, keep it when the list is sorted, and clear it', async () => {
-        const { container } = renderPage(<%- paginationPagination ? "'?page=2&sort=id,asc'" : '' %>);
-        await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
-
-        await searchBy(container, 'a&b');
-        expect(searchUrls().at(-1)).toContain('<%- clientListSearchField.fieldName %>.contains=a%26b');
-  <%_ if (!paginationNo) { _%>
-        expect(searchUrls().at(-1)).toContain('page=0');
-  <%_ } _%>
-
-        vi.mocked(axios.get).mockClear();
-        fireEvent.click([...container.querySelectorAll('th.hand')].at(-1)!);
-        await waitFor(() => expect(searchUrls()).not.toHaveLength(0));
-        await waitFor(() => expect(container.querySelector('th.hand')).not.toBeNull());
-        expect(searchUrls().at(-1)).toContain('<%- clientListSearchField.fieldName %>.contains=a%26b');
-
-        vi.mocked(axios.get).mockClear();
-        fireEvent.click(container.querySelector('button[type="reset"]')!);
-        await waitFor(() => expect(searchUrls()).not.toHaveLength(0));
-        await waitFor(() => expect(container.querySelector('th.hand')).not.toBeNull());
-        expect(searchUrls().at(-1)).not.toContain('.contains');
-        expect(input(container).value).toBe('');
-      });
-
-      it('should search by the text of the location', async () => {
-        const { container } = renderPage('?search=a%26b');
-        await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
-
-        expect(input(container).value).toBe('a&b');
-        expect(searchUrls().every(url => url.includes('<%- clientListSearchField.fieldName %>.contains=a%26b'))).toBe(true);
-      });
-  <%_ if (!readOnly) { _%>
-
-      it('should come back to the search from the form', async () => {
-        const { container } = renderPage('?search=a%26b');
-        await waitFor(() => expect(container.querySelector('[data-cy="entityEditButton"]')).not.toBeNull());
-
-        await waitFor(() =>
-          expect(container.querySelector('[data-cy="entityEditButton"]')!.getAttribute('href')).toContain('search=a%26b'),
-        );
-      });
-  <%_ } _%>
-    });
-<%_ } _%>
   });
 
   describe('detail', () => {
@@ -1132,7 +1067,7 @@ _%>
       await waitForForm();
 
     <%_ for (const field of defaultValueFields) { _%>
-      <%_ const defaultInputText = field.fieldTypeNumeric ? `String(${field.clientDefaultValue})` : field.clientDefaultValue; _%>
+      <%_ const defaultInputText = field.fieldTypeNumeric ? `String(${field.fieldTsDefaultValue})` : field.fieldTsDefaultValue; _%>
       <%_ const defaultInputValue = field.fieldTypeTimed ? `dayjs(${defaultInputText}).format('YYYY-MM-DDTHH:mm')` : defaultInputText; _%>
       expect(container.querySelector<HTMLInputElement>('[name="<%- field.fieldName %>"]')!.value).toBe(<%- defaultInputValue %>);
     <%_ } _%>

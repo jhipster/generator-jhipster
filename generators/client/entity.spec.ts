@@ -93,13 +93,13 @@ describe('the option a Boolean the form does not require starts on', () => {
 });
 
 describe('the default value of a new record', () => {
-  const clientDefaultValue = (fieldType: string, defaultValue: unknown, field: Record<string, unknown> = {}) =>
-    entityData.mutateField.clientDefaultValue({ fieldType, defaultValue, ...field } as any);
+  const fieldTsDefaultValue = (fieldType: string, defaultValue: unknown, field: Record<string, unknown> = {}) =>
+    entityData.mutateField.fieldTsDefaultValue({ fieldType, defaultValue, ...field } as any);
 
   it('is none without a default value', () => {
-    expect(clientDefaultValue('String', undefined)).toBeUndefined();
-    expect(clientDefaultValue('String', null)).toBeUndefined();
-    expect(clientDefaultValue('Languages', 'en', { collection: true })).toBeUndefined();
+    expect(fieldTsDefaultValue('String', undefined)).toBeUndefined();
+    expect(fieldTsDefaultValue('String', null)).toBeUndefined();
+    expect(fieldTsDefaultValue('Languages', 'en', { collection: true })).toBeUndefined();
   });
 
   for (const [fieldType, defaultValue] of [
@@ -111,7 +111,7 @@ describe('the default value of a new record', () => {
     ['Boolean', false],
   ] as const) {
     it(`is the value itself of a ${fieldType}`, () => {
-      expect(clientDefaultValue(fieldType, defaultValue)).toBe(String(defaultValue));
+      expect(fieldTsDefaultValue(fieldType, defaultValue)).toBe(String(defaultValue));
     });
   }
 
@@ -127,16 +127,13 @@ describe('the default value of a new record', () => {
     ['Status', 'NEW'],
   ]) {
     it(`is a text of a ${fieldType}`, () => {
-      expect(clientDefaultValue(fieldType, defaultValue)).toBe(`'${defaultValue}'`);
+      expect(fieldTsDefaultValue(fieldType, defaultValue)).toBe(`'${defaultValue}'`);
     });
   }
 
   describe('computed by the database', () => {
     const computed = (fieldType: string, defaultValueComputed: string) => {
-      const { clientDefaultValueNow, clientDefaultValue: mutateDefaultValue } = entityData.mutateField;
-      const field: any = { fieldType, defaultValueComputed };
-      field.clientDefaultValueNow = clientDefaultValueNow(field);
-      return mutateDefaultValue(field);
+      return entityData.mutateField.clientDefaultValueNow({ fieldType, defaultValueComputed } as any);
     };
 
     it('is the current moment, by the type of the field', () => {
@@ -154,9 +151,9 @@ describe('the default value of a new record', () => {
   });
 
   it('escapes the text', () => {
-    expect(clientDefaultValue('String', String.raw`it's a \ b`)).toBe(String.raw`'it\'s a \\ b'`);
-    expect(clientDefaultValue('String', 'a\nb')).toBe(String.raw`'a\nb'`);
-    expect(clientDefaultValue('TextBlob', 'a\r\nb\rc')).toBe(String.raw`'a\r\nb\rc'`);
+    expect(fieldTsDefaultValue('String', String.raw`it's a \ b`)).toBe(String.raw`'it\'s a \\ b'`);
+    expect(fieldTsDefaultValue('String', 'a\nb')).toBe(String.raw`'a\nb'`);
+    expect(fieldTsDefaultValue('TextBlob', 'a\r\nb\rc')).toBe(String.raw`'a\r\nb\rc'`);
   });
 });
 

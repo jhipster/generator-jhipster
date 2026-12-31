@@ -109,8 +109,6 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
             e2eRequiredOtherEntities!.some(otherEntity => otherEntity.primaryKey?.derived) ||
             // Cannot generate the required data to test.
             !e2eFakeData,
-          e2eSearchedField: ({ clientListSearchField, e2eTestEntitySample }) =>
-            clientListSearchField && e2eTestEntitySample?.[clientListSearchField.fieldName] ? clientListSearchField.fieldName : undefined,
           e2eCreateTestFields: ({ fields }) =>
             fields.filter(field => (!field.id || !field.autoGenerate) && !field.hidden && !field.readonly),
         });

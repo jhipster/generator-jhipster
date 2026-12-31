@@ -122,12 +122,6 @@ describe('generator - languages:i18n-bootstrap - internal - buildEntityTranslati
     });
   });
 
-  it('should write the text of the search of a list searched by a field only', () => {
-    const homeOf = (config: object) => buildEntityTranslation({ ...entity, ...config }, readTexts('en')).jhipsterApp.orderLine.home;
-    expect(homeOf({ clientListSearchField: {} }).search).toBe('Search for Order Line');
-    expect(homeOf({})).not.toHaveProperty('search');
-  });
-
   it('should write the texts of the changes of a microservice entity under the microservice', () => {
     const translation = buildEntityTranslation({ ...entity, microserviceAppName: 'orders', searchEngineAny: true }, readTexts('en'));
     expect(translation.jhipsterApp.orderLine).not.toHaveProperty('created');

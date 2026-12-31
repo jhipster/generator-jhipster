@@ -69,14 +69,6 @@ describe('The requests of an entity', () => {
       expect(axios.get).toHaveBeenCalledWith('api/things/_search?query=a%26b');
     });
 
-    it('should ask for what a field contains, with a search field', async () => {
-      answerWith([]);
-
-      await createEntityRequests<Thing>({ ...description, pagination: 'no', searchField: 'name' }).list({ search: 'a&b' });
-
-      expect(axios.get).toHaveBeenCalledWith('api/things?name.contains=a%26b');
-    });
-
     it('should sort a list without pages, the entities without a value last', async () => {
       const wholeList = createEntityRequests<Thing>({ ...description, pagination: 'no' });
       const things: Thing[] = [{ name: null }, { name: 'b' }, { name: 'a' }, { name: 'c' }, { name: 'b' }, {}];

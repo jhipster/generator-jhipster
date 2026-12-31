@@ -25,8 +25,6 @@ export type E2eAddedEntityProperties = {
   e2eAdminLogin?: boolean;
   /** The e2e tests cannot create the entity: its required relationships or its data are out of their reach. */
   e2eSkipCreateTest?: boolean;
-  /** The name of the field the list is searched by, when the e2eTestEntitySample has a value of it. */
-  e2eSearchedField?: string;
   /** The fields the creation test of the e2e tests fills. */
   e2eCreateTestFields?: ClientEntity['fields'];
 };

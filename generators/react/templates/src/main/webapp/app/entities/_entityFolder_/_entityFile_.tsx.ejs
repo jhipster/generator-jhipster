@@ -16,12 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-<%_ // The list has a search: the one of its search engine, or the filter of its REST API.
-    const hasSearch = searchEngineAny || clientListSearchField;
-_%>
 import { <%- builtInUserManagement ? 'Badge, ' : '' %>Button, Table } from 'react-bootstrap';
-import { Translate<%- hasSearch && enableTranslation ? ', translate' : '' %> } from 'app/shared/language/translate';
-import { Link<%- (paginationPagination || clientListSearchField) && !readOnly ? ', useLocation' : '' %> } from 'react-router';
+import { Translate<%- searchEngineAny && enableTranslation ? ', translate' : '' %> } from 'app/shared/language/translate';
+import { Link<%- paginationPagination && !readOnly ? ', useLocation' : '' %> } from 'react-router';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 <%_ if (paginationInfiniteScroll) { _%>
@@ -40,7 +37,7 @@ import { DurationFormat } from 'app/shared/DurationFormat';
 <%_ if (!readOnly && entityReactAuthorities) { _%>
 import { hasAnyAuthority } from 'app/shared/auth/private-route';
 <%_ } _%>
-import { <%- readOnly ? '' : 'EntityRemoveDialog, ' %><%- hasSearch ? 'ListSearch, ' : '' %>SortHeader, useEntityList<%- readOnly ? '' : ', useEntityRemove' %><%- builtInUserManagement ? ', useEntitySave' : '' %> } from 'app/shared/entity';
+import { <%- readOnly ? '' : 'EntityRemoveDialog, ' %><%- searchEngineAny ? 'ListSearch, ' : '' %>SortHeader, useEntityList<%- readOnly ? '' : ', useEntityRemove' %><%- builtInUserManagement ? ', useEntitySave' : '' %> } from 'app/shared/entity';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import { byteSize, openFile } from 'app/shared/jhipster/data-utils';
 <%_ } _%>
@@ -55,7 +52,7 @@ import { formatDate } from 'app/shared/util/date-utils';
 import { <%- entityInstance %>Resource } from './<%- entityFileName %>.reducer';
 
 export const <%- entityReactName %> = () => {
-<%_ if ((paginationPagination || clientListSearchField) && !readOnly) { _%>
+<%_ if (paginationPagination && !readOnly) { _%>
   const { search: listParams } = useLocation();
 <%_ } _%>
 <%_ if (builtInUserManagement) { _%>
@@ -97,7 +94,7 @@ export const <%- entityReactName %> = () => {
 <%_ } _%>
         </div>
       </h2>
-<%_ if (hasSearch) { _%>
+<%_ if (searchEngineAny) { _%>
       <ListSearch list={list} placeholder=<% if (enableTranslation) { %>{translate('<%- i18nKeyPrefix %>.home.search')}<% } else { %>"Search"<% } %> />
 <%_ } _%>
       <div className="table-responsive">
@@ -247,7 +244,7 @@ export const <%- entityReactName %> = () => {
   <%_ if (entityReactAuthorities) { _%>
 {canWrite && (<>
   <%_ } _%>
-                          <Link to={`/<%- entityPage %>/${<%- entityInstance %>.<%- primaryKey.name %>}/edit<%- paginationPagination || clientListSearchField ? '${listParams}' : '' %>`} className="btn btn-primary btn-sm" data-cy="entityEditButton">
+                          <Link to={`/<%- entityPage %>/${<%- entityInstance %>.<%- primaryKey.name %>}/edit<%- paginationPagination ? '${listParams}' : '' %>`} className="btn btn-primary btn-sm" data-cy="entityEditButton">
                             <FontAwesomeIcon icon="pencil" /> <span className="d-none d-md-inline"><Translate contentKey="entity.action.edit">Edit</Translate></span>
                           </Link>
                           <Button
