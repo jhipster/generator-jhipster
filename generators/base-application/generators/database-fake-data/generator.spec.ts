@@ -409,6 +409,24 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a field added to an entity', () => {
+    const rowsWith = async (...added: Record<string, unknown>[]) => {
+      const fields = [{ fieldName: 'name', fieldType: 'String' }, ...added];
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ pkType: 'UUID' }, [{ name: 'Item', changelogDate: '20200101000100', fields, relationships: [] }] as any[]);
+      return entity('Item').databaseFakeData as Record<string, any>[];
+    };
+
+    it('keeps the ids of the rows', async () => {
+      const rows = await rowsWith();
+      const rowsWithField = await rowsWith({ fieldName: 'code', fieldType: 'String' });
+      expect(rows[1].id).not.toBe(rows[0].id);
+      expect(rowsWithField.map(({ id }) => id)).toEqual(rows.map(({ id }) => id));
+      expect(rowsWithField[1].code).toBeDefined();
+    });
+  });
+
   describe('with a derived id', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({}, [

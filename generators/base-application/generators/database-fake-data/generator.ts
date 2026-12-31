@@ -122,10 +122,15 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
         // The id fields are generated first, so the values of the other fields do not change their ones.
         const orderedFields = [...fields.filter(field => field.id), ...fields.filter(field => !field.id)];
         const sampleFields = orderedFields.filter(field => !isDerived(field) && !isNumericId(field));
-        const [samples] = generateEntitySamples(entity, {
+        // The ids are drawn before the values: a field added to the entity keeps the ids of the rows its table already has.
+        const [ids, values] = generateEntitySamples(entity, {
           seed: `${application.baseName}-${entity.entityClass}-fake-data`,
-          batches: [{ fields: sampleFields, count: this.numberOfRows }],
+          batches: [
+            { fields: sampleFields.filter(field => field.id), count: this.numberOfRows },
+            { fields: sampleFields.filter(field => !field.id), count: this.numberOfRows },
+          ],
         });
+        const samples = values.slice(0, ids.length).map((sample, row): EntitySample => ({ ...ids[row], ...sample }));
 
         for (const field of sampleFields) {
           const defaultValue = getSampledDefaultValue(field);
