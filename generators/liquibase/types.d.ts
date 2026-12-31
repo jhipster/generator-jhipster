@@ -79,6 +79,8 @@ export type Field = BaseEntityChangesField &
     liquibaseDefaultValueAttribute?: string;
     /** The attribute giving the default value to the existing rows of a table the column is added to, empty when the database gives it. */
     liquibaseExistingRowsValueAttribute?: string;
+    /** The attribute loading the file of the fake data of a blob, like `valueBlobFile="path"`, empty for a value of another type. */
+    liquibaseFakeDataFileAttribute?: string;
     /** The attributes of the column after its type: the default value and the remarks, each with a leading space. */
     liquibaseColumnAttributes?: string;
 

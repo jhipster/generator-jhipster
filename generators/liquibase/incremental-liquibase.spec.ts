@@ -433,7 +433,9 @@ entity Customer {
   @DefaultValue("NEW") status String required
   @DefaultValue("3") visits Integer
   @DefaultValue("NEW") uniqueWithDefaultValue String unique
-  uniqueField String unique`;
+  uniqueField String unique
+  photo ImageBlob
+  requiredText TextBlob required`;
       const changeCustomer = (fields: string, creationTimestamp: string) =>
         helpers
           .runJDLInApplication(`${application}\nentity Customer {\n  original String${fields}\n}`)
@@ -441,13 +443,20 @@ entity Customer {
           .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
           .withOptions({ creationTimestamp });
       const readFile = (file: string) => Object.values(runResult.getSnapshot(`**/${file}`))[0].contents!;
-      /** The columns each changeset loads and the ones it skips. */
+      /** The columns a changeset loads from the CSV, the ones it skips and the ones it loads from a file. */
       const loadedColumns = (changeSetId: string) => {
         const [, changeSet] = readFile(`${changelogFolder}20200102000100_updated_entity_migrate_Customer.xml`).split(`id="${changeSetId}"`);
         const columns = [...changeSet.split('</changeSet>')[0].matchAll(/<column name="(\w+)" type="(\w+)"/g)];
         return {
           loaded: columns.filter(([, , type]) => type !== 'skip').map(([, name]) => name),
-          skipped: columns.filter(([, , type]) => type === 'skip').map(([, name]) => name),
+          skipped: columns
+            .filter(([, , type]) => type === 'skip')
+            .map(([, name]) => name)
+            .toSorted(),
+          files: [...changeSet.split('</changeSet>')[0].matchAll(/<column name="(\w+)" (value\w+File="[^"]+")/g)].map(([, name, file]) => [
+            name,
+            file,
+          ]),
         };
       };
       const includedChangelogs = () =>
@@ -466,13 +475,18 @@ entity Customer {
       });
 
       it('should load in every row only the values its columns need', () => {
-        expect(loadedColumns('20200102000100-columns-faker')).toEqual({ loaded: ['id', ...existingRowsColumns], skipped: newTableColumns });
+        expect(loadedColumns('20200102000100-columns-faker')).toEqual({
+          loaded: ['id', ...existingRowsColumns],
+          skipped: ['required_text', ...newTableColumns, 'photo', 'photo_content_type'].toSorted(),
+          files: [['required_text', 'valueClobFile="../fake-data/blob/hipster.txt"']],
+        });
       });
 
       it('should load the other ones in a table created by the same run', () => {
         expect(loadedColumns('20200102000100-optional-columns-faker')).toEqual({
-          loaded: ['id', ...newTableColumns],
-          skipped: existingRowsColumns,
+          loaded: ['id', ...newTableColumns, 'photo_content_type'],
+          skipped: ['photo', ...existingRowsColumns, 'required_text'].toSorted(),
+          files: [['photo', 'valueBlobFile="../fake-data/blob/hipster.png"']],
         });
       });
 

@@ -25,6 +25,7 @@ import { databaseTypes, fieldTypes } from '../../../lib/jhipster/index.ts';
 import { mutateDefaults } from '../../../lib/utils/index.ts';
 import { escape } from '../../../lib/utils/string-utils.ts';
 import { prepareFieldForDatabase } from '../../base-application/generators/database-bootstrap/support/index.ts';
+import { FAKE_DATA_BLOB_FILE, FAKE_DATA_TEXT_FILE } from '../../base-application/internal/fake-data.ts';
 import type { Application as LiquibaseApplication, Entity as LiquibaseEntity, Field as LiquibaseField } from '../types.d.ts';
 
 import formatAsLiquibaseRemarks from './formatting.ts';
@@ -130,6 +131,11 @@ export default function prepareField(application: LiquibaseApplication<Liquibase
       : '',
     liquibaseColumnAttributes: ({ liquibaseDefaultValueAttribute, documentation }) =>
       `${liquibaseDefaultValueAttribute ? ` ${liquibaseDefaultValueAttribute}` : ''}${formatAsLiquibaseRemarks(documentation!, true)}`,
+    liquibaseFakeDataFileAttribute: ({ loadColumnType }) => {
+      if (loadColumnType === 'blob') return `valueBlobFile="${FAKE_DATA_BLOB_FILE}"`;
+      if (loadColumnType === 'clob') return `valueClobFile="${FAKE_DATA_TEXT_FILE}"`;
+      return '';
+    },
     shouldDropDefaultValue: data =>
       !data.liquibaseDefaultValueAttributeValue && (data.fieldType === ZONED_DATE_TIME || data.fieldType === INSTANT),
     liquibaseGenerateFakeData: true,

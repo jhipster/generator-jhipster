@@ -18,8 +18,7 @@
 -%>
 <%- include('/liquibase-changelog-header') -%>
 
-<%_ const { entityTableName, primaryKey } = entity; _%>
-<%_ if (addedFieldsWithExistingRowsFakeData.length || addedRelationships.length) { _%>
+<%_ if (addedFieldsWithExistingRowsFakeData.length || addedRelationshipsWithFakeData.length) { _%>
     <changeSet id="<%- changelogDate %>-columns-faker" author="jhipster" context="faker">
     <!--
         Load sample data generated with Faker.js
@@ -29,31 +28,7 @@
           This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
           Spring Boot configuration key.
     -->
-        <loadUpdateData
-                  file="../fake-data/<%- changelogDate %>_entity_<%- entityTableName %>.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="<%- primaryKey.fields.map(field => field.columnName).join(',') %>"
-                  tableName="<%- entityTableName %>">
-  <%_ for (const field of primaryKey.fields) { _%>
-            <column name="<%- field.columnName %>" type="<%- field.loadColumnType %>"/>
-  <%_ } _%>
-  <%_ for (const field of addedFieldsWithExistingRowsFakeData) { _%>
-            <column name="<%- field.columnName %>" type="<%- field.loadColumnType %>"/>
-  <%_ } _%>
-  <%_ for (const field of addedFieldsWithNewTableFakeData) { _%>
-            <column name="<%- field.columnName %>" type="skip"/>
-  <%_ } _%>
-  <%_ for (relationship of addedRelationships) { _%>
-    <%_ if (relationship.shouldWriteRelationship) { _%>
-      <%_ for (const field of relationship.otherEntity.primaryKey.fields) { _%>
-            <column name="<%- relationship.columnName %>_<%- field.columnName %>" type="<%- field.loadColumnType %>"/>
-      <%_ } _%>
-    <%_ } _%>
-  <%_ } _%>
-            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
-        </loadUpdateData>
+<%- include('./updated_entity_sample_data', { loadedFields: addedFieldsWithExistingRowsFakeData, skippedFields: addedFieldsWithNewTableFakeData, loadedRelationships: addedRelationshipsWithFakeData, skippedRelationships: [] }) -%>
     </changeSet>
 <%_ } _%>
 <%_ if (addedFieldsWithNewTableFakeData.length) { _%>
@@ -74,30 +49,7 @@
                 AND created.FILENAME LIKE '%_added_entity_<%- entity.entityClass %>.xml'
             </sqlCheck>
         </preConditions>
-        <loadUpdateData
-                  file="../fake-data/<%- changelogDate %>_entity_<%- entityTableName %>.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="<%- primaryKey.fields.map(field => field.columnName).join(',') %>"
-                  tableName="<%- entityTableName %>">
-  <%_ for (const field of primaryKey.fields) { _%>
-            <column name="<%- field.columnName %>" type="<%- field.loadColumnType %>"/>
-  <%_ } _%>
-  <%_ for (const field of addedFieldsWithNewTableFakeData) { _%>
-            <column name="<%- field.columnName %>" type="<%- field.loadColumnType %>"/>
-  <%_ } _%>
-  <%_ for (const field of addedFieldsWithExistingRowsFakeData) { _%>
-            <column name="<%- field.columnName %>" type="skip"/>
-  <%_ } _%>
-  <%_ for (relationship of addedRelationships) { _%>
-    <%_ if (relationship.shouldWriteRelationship) { _%>
-      <%_ for (const field of relationship.otherEntity.primaryKey.fields) { _%>
-            <column name="<%- relationship.columnName %>_<%- field.columnName %>" type="skip"/>
-      <%_ } _%>
-    <%_ } _%>
-  <%_ } _%>
-        </loadUpdateData>
+<%- include('./updated_entity_sample_data', { loadedFields: addedFieldsWithNewTableFakeData, skippedFields: addedFieldsWithExistingRowsFakeData, loadedRelationships: [], skippedRelationships: addedRelationshipsWithFakeData }) -%>
     </changeSet>
 <%_ } _%>
     <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->

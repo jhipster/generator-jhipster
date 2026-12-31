@@ -906,6 +906,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       requiredAddedColumnNames,
       addedFieldsWithExistingRowsFakeData,
       addedFieldsWithNewTableFakeData,
+      addedRelationshipsWithFakeData,
       hasRelationshipConstraint,
       shouldWriteAnyRelationship,
       relationshipsToRecreateForeignKeysOnly,
@@ -927,6 +928,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       requiredAddedColumnNames,
       addedFieldsWithExistingRowsFakeData,
       addedFieldsWithNewTableFakeData,
+      addedRelationshipsWithFakeData,
       addedRelationships,
       removedRelationships,
       relationships: addedRelationships,
@@ -964,7 +966,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   }
 
   private _requiresWritingFakeData(changelogData: BaseChangelogData<LiquibaseEntity>) {
-    return !changelogData.skipFakeData && (changelogData.addedFields.length || changelogData.addedRelationships.length);
+    return !changelogData.skipFakeData && (changelogData.addedFields.length > 0 || changelogData.addedRelationshipsWithFakeData.length > 0);
   }
 
   /**
@@ -1159,6 +1161,9 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       const addedFieldsWithFakeData = entityChanges.addedFields.filter(field => field.liquibaseGenerateFakeData);
       entityChanges.addedFieldsWithExistingRowsFakeData = addedFieldsWithFakeData.filter(requiresExistingRowsValue);
       entityChanges.addedFieldsWithNewTableFakeData = addedFieldsWithFakeData.filter(field => !requiresExistingRowsValue(field));
+      entityChanges.addedRelationshipsWithFakeData = entityChanges.addedRelationships.filter(
+        relationship => relationship.shouldWriteRelationship && relationship.liquibaseGenerateFakeData,
+      );
       if (entityChanges.requiredAddedColumnNames.length > 0) {
         this.log.warn(
           `The required columns ${entityChanges.requiredAddedColumnNames.join(', ')} added to ${entity.entityTableName} have no value in its existing rows: fill them in a changelog before ${databaseChangelog.changelogDate}_updated_entity_constraints_${entity.entityClass}.xml, Liquibase stops at it otherwise.`,

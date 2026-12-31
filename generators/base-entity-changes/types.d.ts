@@ -45,6 +45,8 @@ export type BaseChangelogData<E extends BaseApplicationEntity = BaseApplicationE
   addedFieldsWithExistingRowsFakeData: E['fields'];
   /** The other added fields with fake data, whose sample values only the rows of a table created with them get. */
   addedFieldsWithNewTableFakeData: E['fields'];
+  /** The added relationships whose column has a sample value, the required ones: the optional ones are left empty. */
+  addedRelationshipsWithFakeData: E['relationships'];
   hasDefaultValueChange: boolean;
   hasRelationshipConstraint: boolean;
   shouldWriteAnyRelationship: boolean;

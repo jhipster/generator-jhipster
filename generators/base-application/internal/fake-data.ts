@@ -120,6 +120,9 @@ export type FakeDataFormat = 'csv' | 'cypress' | 'json-serializable' | 'ts';
 /** The file of the Liquibase fake data of a blob of a file, its fake data: the CSV gives Liquibase the path to load. */
 export const FAKE_DATA_BLOB_FILE = '../fake-data/blob/hipster.png';
 
+/** The file of the Liquibase fake data of a blob of text, its fake data. */
+export const FAKE_DATA_TEXT_FILE = '../fake-data/blob/hipster.txt';
+
 /**
  * The fake data of a blob of a file: the path of the file of the Liquibase fake data, cut to its maxbytes and completed
  * to its minbytes. A client measures the text as base64, 3 bytes by 4 characters, and the server by its bytes: no text
