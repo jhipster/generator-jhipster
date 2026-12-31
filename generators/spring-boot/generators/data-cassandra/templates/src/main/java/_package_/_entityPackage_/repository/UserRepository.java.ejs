@@ -43,6 +43,7 @@ import com.datastax.oss.driver.api.mapper.annotations.Delete;
 import com.datastax.oss.driver.api.mapper.annotations.Insert;
 import com.datastax.oss.driver.api.mapper.annotations.Mapper;
 import com.datastax.oss.driver.api.mapper.annotations.Select;
+import com.datastax.oss.driver.api.mapper.entity.saving.NullSavingStrategy;
 <%_ } _%>
 <%_ if (cacheProviderAny) { _%>
 import org.springframework.cache.annotation.Cacheable;
@@ -472,7 +473,8 @@ interface UserDao {
     @Select
     PagingIterable<User> findAll();
 
-    @Insert
+    // By default a null property is left as it is stored, like the key of a registration that is over.
+    @Insert(nullSavingStrategy = NullSavingStrategy.SET_TO_NULL)
     BoundStatement saveQuery(User user);
 
     @Delete

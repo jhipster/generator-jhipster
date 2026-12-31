@@ -699,7 +699,9 @@ class RegistrationResourceIT {
         userService.updateUser(userDTO)<%- reactorBlock %>;
 
         assertThat(registrationService.activateRegistration("registration key")<%- reactive ? '.blockOptional()' : '' %>).isEmpty();
-        assertThat(userRepository.findOneByLogin("activated-by-admin")<%- reactiveBlockOrElseNull %>.isActivated()).isFalse();
+        <%- user.persistClass %> storedUser = userRepository.findOneByLogin("activated-by-admin")<%- reactiveBlockOrElseNull %>;
+        assertThat(storedUser.isActivated()).isFalse();
+        assertThat(storedUser.getActivationKey()).isNull();
 
         userService.deleteUser("activated-by-admin")<%- reactorBlock %>;
     }
