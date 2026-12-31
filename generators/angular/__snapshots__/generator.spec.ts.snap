@@ -1707,6 +1707,12 @@ describe("UserManagement Form Service", () => {
         expect(model.lastModifiedDate).toBe("");
       });
 
+      it("should start a new entity with the default values", () => {
+        const model = service.createUserManagementFormModel();
+
+        expect(model.activated).toBe(true);
+      });
+
       it("passing IUserManagement without dates nor relationships should create a model with empty values", () => {
         const model = service.createUserManagementFormModel({
           ...sampleWithRequiredData,

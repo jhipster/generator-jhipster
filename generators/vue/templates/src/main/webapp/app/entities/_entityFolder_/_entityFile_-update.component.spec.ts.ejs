@@ -524,6 +524,20 @@ _%>
       });
 
 <%_ } _%>
+<%_ const defaultValueFields = fields.filter(field => !field.id && (field.clientDefaultValueNow || field.clientDefaultValue !== undefined)); _%>
+<%_ if (defaultValueFields.length > 0) { _%>
+      it('Should start a new entity with the default values', () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        // THEN
+  <%_ for (const field of defaultValueFields) { _%>
+        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).<%- field.clientDefaultValueNow ? 'toBeTruthy()' : `toBe(${field.clientDefaultValue})` %>;
+  <%_ } _%>
+      });
+
+<%_ } _%>
 <%_ const optionalBooleans = fields.filter(field => field.clientFormOptionalBoolean && !field.hidden && !field.readonly && !field.autoGenerate && !field.transient); _%>
 <%_ const newOptionalBooleans = optionalBooleans.filter(field => field.clientFormOptionalBooleanDefault === 'null'); _%>
 <%_ if (newOptionalBooleans.length > 0) { _%>
@@ -649,7 +663,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ if (fields.some(field => !field.id && field.fieldValidationRequired && !field.clientFormReadOnly) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
+<%_ if (fields.some(field => !field.id && field.fieldValidationRequired && !field.clientDefaultValueNow && field.clientDefaultValue === undefined && !field.clientFormReadOnly) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
       it('Should show the validation errors', async () => {
         // GIVEN
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });

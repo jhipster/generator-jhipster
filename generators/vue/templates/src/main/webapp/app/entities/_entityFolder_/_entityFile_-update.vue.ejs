@@ -196,6 +196,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { type AxiosError } from 'axios';
 
 <%_ } _%>
+<%_ if (fields.some(field => !field.id && field.fieldTypeLocalDate && field.clientDefaultValueNow)) { _%>
+import dayjs from 'dayjs';
+
+<%_ } _%>
 import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
 <%_ const composables = ['useControlledRequest', ...vueFormTimeFields ? ['useDateFormat'] : [], ...sharedOptionsRelationships.length > 0 ? ['useEntityOptions'] : [], ...uniqueOptionsRelationships.length > 0 ? ['useUniqueEntityOptions'] : [], 'useEntityLoadError', 'useEntitySave', 'useEntityValidation']; _%>
 import { <%- composables.join(', ') %> } from '@/composables';
@@ -240,6 +244,9 @@ const new<%- entityAngularName %> = (): I<%- entityAngularName %> => {
 <%_ } _%>
 <%_ for (const field of vueEditableCollectionFields) { _%>
   entity.<%- field.propertyName %> = [];
+<%_ } _%>
+<%_ for (const field of fields.filter(field => !field.id && !field.fieldTypeBoolean && (field.clientDefaultValueNow || field.clientDefaultValue !== undefined))) { _%>
+  entity.<%- field.fieldName %> = <%- field.clientDefaultValueNow ?? field.clientDefaultValue %>;
 <%_ } _%>
   return entity;
 };
