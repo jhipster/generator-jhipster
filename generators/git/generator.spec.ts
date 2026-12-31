@@ -56,6 +56,8 @@ describe(`generator - ${generator}`, () => {
       });
       it('should ignore the folders of the tools at the root only', async () => {
         const git = runResult.generator.createSimpleGit();
+        // The rules a developer has for every repository are left out.
+        await git.addConfig('core.excludesFile', resolve(runResult.cwd, 'no-global-excludes'));
         const folders = ['tmp', 'classes', 'out', 'coverage'];
         const ignored = folders.map(folder => `${folder}/file.txt`);
         const sources = folders.map(folder => `src/main/webapp/app/entities/${folder}/file.txt`);
