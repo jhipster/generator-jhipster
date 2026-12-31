@@ -301,7 +301,7 @@ test.describe('<%- entityNameCapitalized %> e2e test', () => {
       await expect(page.locator(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`)).toBeChecked();
 
     <%_ } else if (field.fieldTypeBoolean) { _%>
-      <%_ const checkedByDefault = field.fieldTsDefaultValue === 'true'; _%>
+      <%_ const checkedByDefault = field.clientDefaultValue === 'true'; _%>
       await expect(page.locator(`[data-cy="<%- fieldName %>"]`)).<%- checkedByDefault ? '' : 'not.' %>toBeChecked();
       await page.locator(`[data-cy="<%- fieldName %>"]`).click();
       await expect(page.locator(`[data-cy="<%- fieldName %>"]`)).<%- checkedByDefault ? 'not.' : '' %>toBeChecked();

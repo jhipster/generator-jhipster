@@ -93,13 +93,13 @@ describe('the option a Boolean the form does not require starts on', () => {
 });
 
 describe('the default value of a new record', () => {
-  const fieldTsDefaultValue = (fieldType: string, defaultValue: unknown, field: Record<string, unknown> = {}) =>
-    entityData.mutateField.fieldTsDefaultValue({ fieldType, defaultValue, ...field } as any);
+  const clientDefaultValue = (fieldType: string, defaultValue: unknown, field: Record<string, unknown> = {}) =>
+    entityData.mutateField.clientDefaultValue({ fieldType, defaultValue, ...field } as any);
 
   it('is none without a default value', () => {
-    expect(fieldTsDefaultValue('String', undefined)).toBeUndefined();
-    expect(fieldTsDefaultValue('String', null)).toBeUndefined();
-    expect(fieldTsDefaultValue('Languages', 'en', { collection: true })).toBeUndefined();
+    expect(clientDefaultValue('String', undefined)).toBeUndefined();
+    expect(clientDefaultValue('String', null)).toBeUndefined();
+    expect(clientDefaultValue('Languages', 'en', { collection: true })).toBeUndefined();
   });
 
   for (const [fieldType, defaultValue] of [
@@ -111,7 +111,7 @@ describe('the default value of a new record', () => {
     ['Boolean', false],
   ] as const) {
     it(`is the value itself of a ${fieldType}`, () => {
-      expect(fieldTsDefaultValue(fieldType, defaultValue)).toBe(String(defaultValue));
+      expect(clientDefaultValue(fieldType, defaultValue)).toBe(String(defaultValue));
     });
   }
 
@@ -127,7 +127,7 @@ describe('the default value of a new record', () => {
     ['Status', 'NEW'],
   ]) {
     it(`is a text of a ${fieldType}`, () => {
-      expect(fieldTsDefaultValue(fieldType, defaultValue)).toBe(`'${defaultValue}'`);
+      expect(clientDefaultValue(fieldType, defaultValue)).toBe(`'${defaultValue}'`);
     });
   }
 
@@ -151,15 +151,15 @@ describe('the default value of a new record', () => {
   });
 
   it('escapes the text', () => {
-    expect(fieldTsDefaultValue('String', String.raw`it's a \ b`)).toBe(String.raw`'it\'s a \\ b'`);
-    expect(fieldTsDefaultValue('String', 'a\nb')).toBe(String.raw`'a\nb'`);
-    expect(fieldTsDefaultValue('TextBlob', 'a\r\nb\rc')).toBe(String.raw`'a\r\nb\rc'`);
+    expect(clientDefaultValue('String', String.raw`it's a \ b`)).toBe(String.raw`'it\'s a \\ b'`);
+    expect(clientDefaultValue('String', 'a\nb')).toBe(String.raw`'a\nb'`);
+    expect(clientDefaultValue('TextBlob', 'a\r\nb\rc')).toBe(String.raw`'a\r\nb\rc'`);
   });
 });
 
-describe('the filter of the entities free for a relationship', () => {
-  const freeOptionsFilter = (relationship: Record<string, unknown>) =>
-    entityData.mutatePreparedRelationship.clientFreeOptionsFilter({
+describe('the filter of the entities not assigned yet in a relationship', () => {
+  const uniqueOptionsFilter = (relationship: Record<string, unknown>) =>
+    entityData.mutatePreparedRelationship.clientUniqueOptionsFilter({
       relationshipOneToOne: true,
       persistableRelationship: true,
       otherRelationship: {},
@@ -169,18 +169,21 @@ describe('the filter of the entities free for a relationship', () => {
     } as any);
 
   it('is the null one of the other side of a one-to-one', () => {
-    expect(freeOptionsFilter({})).toEqual({ name: 'filter', value: 'mainowner-is-null' });
+    expect(uniqueOptionsFilter({})).toEqual({ name: 'filter', value: 'mainowner-is-null' });
   });
 
   it('is the criteria of the other side when the other entity has filters', () => {
-    expect(freeOptionsFilter({ otherEntity: { jpaMetamodelFiltering: true } })).toEqual({ name: 'mainOwnerId.specified', value: 'false' });
+    expect(uniqueOptionsFilter({ otherEntity: { jpaMetamodelFiltering: true } })).toEqual({
+      name: 'mainOwnerId.specified',
+      value: 'false',
+    });
   });
 
   it('is none for a relationship whose related entity is not taken or cannot be told', () => {
-    expect(freeOptionsFilter({ relationshipOneToOne: false })).toBeUndefined();
-    expect(freeOptionsFilter({ persistableRelationship: false })).toBeUndefined();
-    expect(freeOptionsFilter({ otherRelationship: undefined })).toBeUndefined();
-    expect(freeOptionsFilter({ otherEntity: { embedded: true } })).toBeUndefined();
-    expect(freeOptionsFilter({ otherEntity: { builtInUser: true } })).toBeUndefined();
+    expect(uniqueOptionsFilter({ relationshipOneToOne: false })).toBeUndefined();
+    expect(uniqueOptionsFilter({ persistableRelationship: false })).toBeUndefined();
+    expect(uniqueOptionsFilter({ otherRelationship: undefined })).toBeUndefined();
+    expect(uniqueOptionsFilter({ otherEntity: { embedded: true } })).toBeUndefined();
+    expect(uniqueOptionsFilter({ otherEntity: { builtInUser: true } })).toBeUndefined();
   });
 });

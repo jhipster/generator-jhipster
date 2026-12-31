@@ -21,10 +21,10 @@
     const formFieldsNoId = entityClientFormFields.filter(field => !field.id);
     const clientConstantImports = [...new Set(entityClientFormFields.map(field => field.reactFieldClientConstant?.reactConstantImport).filter(Boolean))];
     const relationshipsWithOptions = persistableRelationships.filter(rel => !rel.otherEntity.embedded && !rel.relationshipSerializePrimaryKeyOnly);
-    const freeOptionsRelationships = relationshipsWithOptions.filter(rel => rel.clientFreeOptionsFilter);
+    const uniqueOptionsRelationships = relationshipsWithOptions.filter(rel => rel.clientUniqueOptionsFilter);
     const otherEntitiesWithOptions = otherEntitiesWithPersistableRelationship.filter(otherEntity => !otherEntity.embedded);
-    // The entities whose list is the options of a relationship: the ones of a one-to-one are the entities still free.
-    const listedOtherEntities = otherEntitiesWithOptions.filter(otherEntity => persistableRelationships.some(rel => rel.otherEntity.name === otherEntity.name && !freeOptionsRelationships.includes(rel)));
+    // The entities whose list is the options of a relationship: the ones of a one-to-one are the entities not assigned yet.
+    const listedOtherEntities = otherEntitiesWithOptions.filter(otherEntity => persistableRelationships.some(rel => rel.otherEntity.name === otherEntity.name && !uniqueOptionsRelationships.includes(rel)));
     // Nobody can correct a form of readonly fields: the notification of the error of the server is enough.
     const formServerErrors = entityClientFormFields.some(field => !field.clientFormReadOnly) || persistableRelationships.some(rel => !rel.otherEntity.embedded);
 _%>
@@ -79,9 +79,9 @@ export const <%- entityReactName %>Update = () => {
 <%_ for (const otherEntity of listedOtherEntities) { _%>
   const { options: <%- otherEntity.entityInstancePlural %> } = useEntityOptions(<%- otherEntity.builtInUser ? 'users' : otherEntity.entityInstance %>Resource);
 <%_ } _%>
-<%_ for (const { propertyName, otherEntity, clientFreeOptionsFilter } of freeOptionsRelationships) { _%>
+<%_ for (const { propertyName, otherEntity, clientUniqueOptionsFilter } of uniqueOptionsRelationships) { _%>
   // The entities another record already has are left out: the server refuses them.
-  const { options: <%- propertyName %>FreeOptions } = useEntityOptions(<%- otherEntity.entityInstance %>Resource, { name: '<%- clientFreeOptionsFilter.name %>', value: '<%- clientFreeOptionsFilter.value %>' });
+  const { options: <%- propertyName %>UniqueOptions } = useEntityOptions(<%- otherEntity.entityInstance %>Resource, { name: '<%- clientUniqueOptionsFilter.name %>', value: '<%- clientUniqueOptionsFilter.value %>' });
 <%_ } _%>
   const { entity: <%- entityInstance %>Entity, isFetching } = useEntity(<%- entityInstance %>Resource, id);
   const { isSaving, save<%- formServerErrors ? ', serverErrorProps' : '' %> } = useEntitySave(<%- entityInstance %>Resource, {
@@ -90,7 +90,7 @@ export const <%- entityReactName %>Update = () => {
     onSaved: () => navigate('/<%- entityPage %>'<%- paginationPagination ? ' + location.search' : '' %>),
   });
 <%_ for (const rel of relationshipsWithOptions) { _%>
-  const <%- rel.propertyName %>SelectOptions = addMissingOptions(<%- rel.clientFreeOptionsFilter ? `${rel.propertyName}FreeOptions` : rel.otherEntity.entityInstancePlural %>, isNew ? undefined : <%- entityInstance %>Entity?.<%- rel.propertyName %>, '<%- rel.otherEntity.primaryKey.name %>');
+  const <%- rel.propertyName %>SelectOptions = addMissingOptions(<%- rel.clientUniqueOptionsFilter ? `${rel.propertyName}UniqueOptions` : rel.otherEntity.entityInstancePlural %>, isNew ? undefined : <%- entityInstance %>Entity?.<%- rel.propertyName %>, '<%- rel.otherEntity.primaryKey.name %>');
 <%_ } _%>
 <%_ for (const enumField of enumTypeFields) { _%>
   const <%- enumField.enumInstance %>Values = Object.keys(<%- enumField.fieldType %>Enum);
@@ -145,7 +145,7 @@ _%>
       ? {
 <%_ for (const field of fields.filter(field => !field.id)) { _%>
   <%_ const { fieldName } = field;
-      const newValue = field.clientDefaultValueNow ?? field.fieldTsDefaultValue;
+      const newValue = field.clientDefaultValueNow ?? field.clientDefaultValue;
   _%>
   <%_ if (field.clientFormOptionalBoolean && formFieldsNoId.includes(field)) { _%>
           <%- fieldName %>: <%- field.clientFormOptionalBooleanDefault %>,

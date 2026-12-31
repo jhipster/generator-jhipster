@@ -57,7 +57,7 @@ type ClientAddedFieldProperties = {
    * The TypeScript value of the default value of the field, as the JSON of the REST API has it: a new record starts with it.
    * The dates, the times, the durations and the enums are texts.
    */
-  fieldTsDefaultValue?: string;
+  clientDefaultValue?: string;
   /** The TypeScript value of the moment the record is created, for a default value the database computes like `now()`. */
   clientDefaultValueNow?: string;
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
@@ -141,7 +141,7 @@ export const mutateField = {
     const { defaultValueComputed, collection } = field as typeof field & { defaultValueComputed?: unknown };
     return !collection && currentMomentFunction.test(String(defaultValueComputed)) ? currentMoments[field.fieldType] : undefined;
   },
-  fieldTsDefaultValue: field => {
+  clientDefaultValue: field => {
     const { collection, defaultValue } = field as typeof field & { defaultValue?: unknown };
     if (defaultValue === undefined || defaultValue === null || collection) {
       return undefined;
@@ -170,15 +170,15 @@ export type Field = CommonField & LanguagesField & ClientAddedFieldProperties & 
 
 type ClientAddedPreparedRelationshipProperties = {
   /**
-   * The parameter of the REST API listing the entities still free for a bidirectional one-to-one relationship, the ones
+   * The parameter of the REST API listing the entities not assigned yet in a bidirectional one-to-one relationship, the ones
    * its form chooses from: another one already has its record, which a unique constraint refuses to share.
    */
-  clientFreeOptionsFilter?: { name: string; value: string };
+  clientUniqueOptionsFilter?: { name: string; value: string };
 };
 
 export const mutatePreparedRelationship = {
   __override__: false,
-  clientFreeOptionsFilter: relationship => {
+  clientUniqueOptionsFilter: relationship => {
     const { relationshipOneToOne, persistableRelationship, otherRelationship, otherEntityRelationshipName, otherEntity } =
       relationship as RelationshipWithEntity<Relationship, BaseApplicationEntity>;
     // The list of the users has no filter.

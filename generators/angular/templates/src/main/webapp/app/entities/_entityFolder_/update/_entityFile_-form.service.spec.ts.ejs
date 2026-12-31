@@ -21,9 +21,9 @@
 <%_ const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient); _%>
 <%_ const emptyValueFields = fields.filter(field => field.angularFormKeepsEmptyValue); _%>
 <%_ const optionalBooleanFields = fields.filter(field => field.clientFormOptionalBoolean && !field.transient); _%>
-<%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.fieldTsDefaultValue); _%>
+<%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.clientDefaultValue); _%>
 <%_ // The fields with a value in a new entity, which an edited one may not have.
-    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.fieldTsDefaultValue !== undefined);
+    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.clientDefaultValue !== undefined);
 _%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
 <%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one. Not a read only
@@ -69,12 +69,12 @@ describe('<%- entityAngularName %> Form Service', () => {
           ]),
         );
       });
-<%_ if (timedFields.some(field => !field.fieldTsDefaultValue)) { _%>
+<%_ if (timedFields.some(field => !field.clientDefaultValue)) { _%>
 
       it('should leave the dates and times of a new entity empty', () => {
         const model = service.create<%- entityAngularName %>FormModel();
 
-  <%_ for (const field of timedFields.filter(field => !field.fieldTsDefaultValue)) { _%>
+  <%_ for (const field of timedFields.filter(field => !field.clientDefaultValue)) { _%>
         expect(model.<%- field.fieldName %>).toBe('');
   <%_ } _%>
       });

@@ -305,6 +305,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
         }
         mutateData(field, {
           angularFieldNameSingular: ({ propertyNameSingular }) => propertyNameSingular,
+          fieldTsDefaultValue: ({ clientDefaultValue }) => clientDefaultValue,
           fieldValidateRulesPatternAngular: ({ fieldValidateRulesPattern }) =>
             fieldValidateRulesPattern?.replaceAll('\\\\', '\\').replaceAll('\\', '\\\\').replaceAll("'", "\\'"),
         });

@@ -44,18 +44,18 @@
     const blankFields = formInputFields.filter(field => !field.fieldValidationRequired && !field.fieldTypeString && !field.fieldTypeNumeric && !field.fieldTypeTimed);
     // The fields nobody fills in a new form: an optional enum, a date and time.
     const optionalEnums = readOnly ? [] : fields.filter(field => field.fieldIsEnum && !field.clientConstantsAsValues && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly);
-    const untouchedEnums = optionalEnums.filter(field => field.fieldTsDefaultValue === undefined && !field.clientDefaultValueNow);
+    const untouchedEnums = optionalEnums.filter(field => field.clientDefaultValue === undefined && !field.clientDefaultValueNow);
     const timedFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeTimed && !field.id && !field.hidden && !field.readonly);
-    const untouchedTimedFields = timedFormFields.filter(field => field.fieldTsDefaultValue === undefined && !field.clientDefaultValueNow);
+    const untouchedTimedFields = timedFormFields.filter(field => field.clientDefaultValue === undefined && !field.clientDefaultValueNow);
     // The fields a new form starts with their default value. The input of a time leaves out the seconds.
-    const defaultValueFields = readOnly ? [] : fields.filter(field => field.fieldTsDefaultValue !== undefined && !field.fieldTypeLocalTime && !field.id && !field.hidden && !field.readonly && !field.autoGenerate && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
+    const defaultValueFields = readOnly ? [] : fields.filter(field => field.clientDefaultValue !== undefined && !field.fieldTypeLocalTime && !field.id && !field.hidden && !field.readonly && !field.autoGenerate && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
     const defaultMomentFields = readOnly ? [] : fields.filter(field => field.clientDefaultValueNow && !field.id && !field.hidden && !field.readonly && !field.autoGenerate);
     const localDateFields = formInputFields.filter(field => field.fieldTypeLocalDate);
     const optionalTimedFields = timedFormFields.filter(field => !field.fieldValidationRequired);
     // The optional fields with a choice of constants, one of them the choice of a new form.
     const constantFields = entityClientFormFields.filter(field => field.clientConstantsAsValues && !field.collection && !field.clientFormRequired && !field.clientFormReadOnly);
     // The readonly fields whose empty text is not one of their values: a new form has nothing to show in them.
-    const blankReadOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly && !field.id && !field.collection && field.fieldTsDefaultValue === undefined && !field.clientDefaultValueNow && !field.fieldTypeString && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
+    const blankReadOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly && !field.id && !field.collection && field.clientDefaultValue === undefined && !field.clientDefaultValueNow && !field.fieldTypeString && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
     const readOnlyNumberFields = entityClientFormFields.filter(field => field.fieldTypeNumeric && field.clientFormReadOnly);
     // The values of the inputs of a form are texts: the numbers, and the dates and times, are converted to be sent.
     const convertedFields = entityClientFormFields.filter(field => (field.fieldTypeNumeric || field.fieldTypeTimed) && !field.id && !field.clientFormReadOnly);
@@ -63,7 +63,7 @@
     const formRelationships = readOnly ? [] : persistableRelationships.filter(rel => !rel.otherEntity.embedded);
     // The relationships whose related entity is chosen from a page of options.
     const optionRelationships = readOnly ? [] : formRelationships.filter(rel => !rel.collection && !rel.relationshipSerializePrimaryKeyOnly);
-    const freeOptionsRelationships = optionRelationships.filter(rel => rel.clientFreeOptionsFilter);
+    const uniqueOptionsRelationships = optionRelationships.filter(rel => rel.clientUniqueOptionsFilter);
     const numericIdCollections = requiredCollections.filter(rel => !rel.relationshipSerializePrimaryKeyOnly && rel.otherEntity.primaryKey?.typeNumeric);
     // An id the user gives is a field of the form too.
     const newFormFields = readOnly ? [] : fields.filter(field => !field.autoGenerate && !field.hidden && !field.readonly);
@@ -758,16 +758,16 @@ _%>
       await waitFor(() => expect(axios.put).toHaveBeenCalledWith(`${apiUrl}/${sample.<%- primaryKeyName %>}`, expect.anything()));
       await waitFor(() => expect(heading()).not.toBeNull());
     });
-  <%_ for (const { propertyName, otherEntity, clientFreeOptionsFilter } of freeOptionsRelationships) { _%>
+  <%_ for (const { propertyName, otherEntity, clientUniqueOptionsFilter } of uniqueOptionsRelationships) { _%>
 
     it('should choose <%- propertyName %> from the entities no other record has', async () => {
       renderPage('/new');
       await waitForForm();
 
-      expect(axios.get).toHaveBeenCalledWith('<%- otherEntity.entityApi %>api/<%- otherEntity.entityApiUrl %>?<%- clientFreeOptionsFilter.name %>=<%- clientFreeOptionsFilter.value %>');
+      expect(axios.get).toHaveBeenCalledWith('<%- otherEntity.entityApi %>api/<%- otherEntity.entityApiUrl %>?<%- clientUniqueOptionsFilter.name %>=<%- clientUniqueOptionsFilter.value %>');
     });
   <%_ } _%>
-  <%_ if (freeOptionsRelationships.length > 0) { _%>
+  <%_ if (uniqueOptionsRelationships.length > 0) { _%>
 
     it('should show the form when the entities no other record has do not load', async () => {
       const getEntities = vi.mocked(axios.get).getMockImplementation()!;
@@ -777,7 +777,7 @@ _%>
       const { container } = renderPage('/new');
       await waitFor(() => expect(container.querySelector('#save-entity')).not.toBeNull());
 
-    <%_ for (const rel of freeOptionsRelationships) { _%>
+    <%_ for (const rel of uniqueOptionsRelationships) { _%>
       expect(container.querySelector<HTMLSelectElement>('[name="<%- rel.relationshipFieldName %>"]')?.options.length).toBeLessThan(2);
     <%_ } _%>
     });
@@ -1067,7 +1067,7 @@ _%>
       await waitForForm();
 
     <%_ for (const field of defaultValueFields) { _%>
-      <%_ const defaultInputText = field.fieldTypeNumeric ? `String(${field.fieldTsDefaultValue})` : field.fieldTsDefaultValue; _%>
+      <%_ const defaultInputText = field.fieldTypeNumeric ? `String(${field.clientDefaultValue})` : field.clientDefaultValue; _%>
       <%_ const defaultInputValue = field.fieldTypeTimed ? `dayjs(${defaultInputText}).format('YYYY-MM-DDTHH:mm')` : defaultInputText; _%>
       expect(container.querySelector<HTMLInputElement>('[name="<%- field.fieldName %>"]')!.value).toBe(<%- defaultInputValue %>);
     <%_ } _%>

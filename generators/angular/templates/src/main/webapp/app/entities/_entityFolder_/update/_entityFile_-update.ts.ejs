@@ -125,7 +125,7 @@ export class <%- entityAngularName %>Update implements OnInit {
 <%_ } _%>
 
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
-  <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.clientFreeOptionsFilter); _%>
+  <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.clientUniqueOptionsFilter); _%>
   <%_ if (relationshipsByEntityNeedingOptions.length > relationshipsWithCustomUniqueOptions.length) { _%>
     <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
     <%- otherEntity.entityInstancePlural %>SharedCollection = signal<I<%- otherEntity.entityAngularName %>[]>([]);
@@ -279,7 +279,7 @@ export class <%- entityAngularName %>Update implements OnInit {
 <%_ if (relationships.some(rel => rel.persistableRelationship)) { _%>
 
   <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
-    <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.clientFreeOptionsFilter); _%>
+    <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.clientUniqueOptionsFilter); _%>
     <%_ const relationshipsWithCustomSharedOptions = relationshipsByEntityNeedingOptions.filter(rel => !relationshipsWithCustomUniqueOptions.includes(rel)); _%>
     <%_ if (relationshipsWithCustomSharedOptions.length > 0) { _%>
       <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
@@ -308,7 +308,7 @@ export class <%- entityAngularName %>Update implements OnInit {
 <%_ if (allRelationshipsByEntityNeedingOptions.length > 0) { _%>
     private loadRelationshipsOptions(): void {
   <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
-    <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.clientFreeOptionsFilter); _%>
+    <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.clientUniqueOptionsFilter); _%>
 
     <%_ const relationshipsWithCustomSharedOptions = relationshipsByEntityNeedingOptions.filter(rel => !relationshipsWithCustomUniqueOptions.includes(rel)); _%>
     <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
@@ -331,7 +331,7 @@ export class <%- entityAngularName %>Update implements OnInit {
     <%_ for (const relationship of relationshipsWithCustomUniqueOptions) { _%>
 
         this.<%- relationship.otherEntityName %>Service
-            .query({ '<%- relationship.clientFreeOptionsFilter.name %>': '<%- relationship.clientFreeOptionsFilter.value %>' })
+            .query({ '<%- relationship.clientUniqueOptionsFilter.name %>': '<%- relationship.clientUniqueOptionsFilter.value %>' })
             .pipe(map((res: HttpResponse<I<%- relationship.otherEntity.entityAngularName %>[]>) => res.body ?? []))
             .pipe(map((<%- otherEntity.entityInstancePlural %>: I<%- otherEntity.entityAngularName %>[]) => this.<%- otherEntity.entityInstance %>Service.add<%- otherEntity.entityAngularName %>ToCollectionIfMissing<I<%- otherEntity.entityAngularName %>>(<%- otherEntity.entityInstancePlural %>, this.<%- entityInstance %>?.<%- relationship.propertyName %>)))
             .subscribe((<%- otherEntity.entityInstancePlural %>: I<%- otherEntity.entityAngularName %>[]) => (this.<%- relationship.relationshipFieldNamePlural %>Collection.set(<%- otherEntity.entityInstancePlural %>)));
