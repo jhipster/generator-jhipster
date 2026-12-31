@@ -18,12 +18,24 @@
 -%>
 package <%- packageName %>.web.filter;
 
+import java.util.regex.Pattern;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
+<%_ const serverPaths = [
+      'api',
+      'management',
+      'v3/api-docs',
+      ...authenticationTypeOauth2 && (applicationTypeGateway || applicationTypeMonolith) ? ['login', 'oauth2'] : [],
+      ...applicationTypeGateway ? ['services'] : [],
+    ];
+_%>
 public class SpaWebFilter implements WebFilter {
+
+    /** The paths of the server and the ones below them: a page of the client may start with one of their names, like {@code /api-key}. */
+    private static final Pattern SERVER_PATHS = Pattern.compile("/(?:<%- serverPaths.join('|') %>)(?:/.*)?");
 
     /**
      * Forwards any unmapped paths (except those containing a period) to the client {@code index.html}.
@@ -32,16 +44,7 @@ public class SpaWebFilter implements WebFilter {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
         if (
-            !path.startsWith("/api") &&
-            !path.startsWith("/management") &&
-            !path.startsWith("/v3/api-docs") &&
-<%_ if (authenticationTypeOauth2 && (applicationTypeGateway || applicationTypeMonolith)) { _%>
-            !path.startsWith("/login") &&
-            !path.startsWith("/oauth2") &&
-<%_ } _%>
-<%_ if (applicationTypeGateway) { _%>
-            !path.startsWith("/services") &&
-<%_ } _%>
+            !SERVER_PATHS.matcher(path).matches() &&
             !path.contains(".") &&
             path.matches("/(.*)")
         ) {

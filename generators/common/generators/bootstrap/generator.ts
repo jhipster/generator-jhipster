@@ -22,6 +22,7 @@ import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { mutateApplication } from '../../application.ts';
 import { mutateEntity as commonMutateEntity, mutateField as commonMutateField } from '../../entity.ts';
 import { getJsonType, jsonTypeDerivedProperties } from '../../internal/json-type.ts';
+import { checkEntitiesApiConflicts } from '../../support/entity-api.ts';
 import {
   checkInitialUsers,
   checkInitialUsersLength,
@@ -174,6 +175,9 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<CommonE
 
   get default() {
     return this.asDefaultTaskGroup({
+      checkEntitiesApiConflicts({ application, entities }) {
+        checkEntitiesApiConflicts(entities, application);
+      },
       postPreparingEntities({ entities }) {
         for (const entity of entities) {
           mutateDefaults(entity, {
