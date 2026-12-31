@@ -1,4 +1,4 @@
-# JHipster-RFC-5: Modular needles.
+# JHipster-RFC-8: Modular needles.
 
 <!-- This is an RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
 
