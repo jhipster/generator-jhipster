@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import { after, before, describe, expect, it } from 'expect-node';
-import { access, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
@@ -78,6 +78,36 @@ describe(`generator - ${generator}`, () => {
       });
       it('should not create .git, the application is exported as an archive', async () => {
         await expect(access(resolve(runResult.cwd, '.git'))).rejects.toThrow();
+      });
+    });
+
+    describe('with a dry run', () => {
+      for (const monorepository of [false, true]) {
+        it(`should not create .git, nothing is written, with monorepository ${monorepository}`, async () => {
+          await helpers.runJHipster(generator).withOptions({ skipGit: false, dryRun: true }).withJHipsterConfig({ monorepository });
+          await expect(access(resolve(runResult.cwd, '.git'))).rejects.toMatchObject({ code: 'ENOENT' });
+        });
+      }
+
+      it('should not create the folder of the application', async () => {
+        const destinationRoot = join(tmpdir(), `jhipster-git-dry-run-${process.pid}`);
+        await helpers.runJHipster(generator).withOptions({ skipGit: false, dryRun: true, deferCommit: true, destinationRoot });
+        expect(runResult.generator.destinationPath()).toBe(destinationRoot);
+        await expect(access(destinationRoot)).rejects.toMatchObject({ code: 'ENOENT' });
+      });
+
+      it('should not commit to an existing repository', async () => {
+        await helpers.runJHipster(generator).withOptions({ skipGit: false });
+        await writeFile(resolve(runResult.cwd, 'draft.txt'), 'draft');
+        await helpers.runJHipsterInApplication(generator).withOptions({ skipGit: false, forceGit: true, dryRun: true });
+        const git = runResult.generator.createSimpleGit();
+        await expect(git.log()).resolves.toMatchObject({ total: 1 });
+        expect((await git.status()).not_added).toContain('draft.txt');
+        // The line endings of the files shown follow the attributes of the repository.
+        const { generator: gitGenerator } = runResult;
+        expect(runResult.memFs.get(gitGenerator.destinationPath('.gitignore')).editorMetadata).toMatchObject({
+          gitRoot: await realpath(runResult.cwd),
+        });
       });
     });
 

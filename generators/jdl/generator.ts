@@ -334,8 +334,10 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
   }
 
   async runNonInteractive(applications: ApplicationWithEntitiesAndPath[], options: any) {
-    // The archive is written once, by the workspace root, children defer their commit and hand the files over.
-    const deferCommit = Boolean((this.options as BootstrapOptions).exportApplication) && applications.length > 1;
+    // An archive is written once, by the workspace root, and a dry run writes nothing: the children, each one with a mem-fs of
+    // its own, defer their commit and hand the files over, else the root would prepare applications without a configuration.
+    const { exportApplication, dryRun } = this.options as BootstrapOptions & { dryRun?: boolean };
+    const deferCommit = Boolean(exportApplication || dryRun) && applications.length > 1;
     await Promise.all(
       applications.map(async application => {
         const rootCwd = this.destinationPath();
@@ -360,7 +362,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
 
         if (deferCommit && application.sharedFs) {
           // Every environment commits its own mem-fs: the files must be moved to this environment's mem-fs before it
-          // commits, otherwise they are never exported.
+          // prepares the applications and commits, otherwise they are neither read nor exported.
           this.adoptPendingFiles(application.sharedFs);
         }
       }),
@@ -369,7 +371,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
 
   /**
    * Moves the files a child environment left pending to this environment's mem-fs, so that they are committed
-   * (exported) with the rest of the workspace.
+   * (exported, or shown by a dry run) with the rest of the workspace.
    */
   private adoptPendingFiles(childFs: MemFs<MemFsEditorFile>) {
     childFs.each(file => {
