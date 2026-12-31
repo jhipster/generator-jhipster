@@ -157,5 +157,6 @@ export default asWritingTask<ClientEntity, ClientApplication>(async function cle
       `${application.clientSrcDir}app/shared/sort/jhi-sort-indicator.vue`,
       `${application.clientSrcDir}app/entities/entities.component.ts`,
     ],
+    '10.0.0-beta.1': [`${application.clientSrcDir}app/shims-vue.d.ts`],
   });
 });

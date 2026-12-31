@@ -59,7 +59,6 @@ export const vueFiles = asWriteFilesSection({
       ...clientApplicationTemplatesBlock(),
       templates: [
         'app.vue',
-        'shims-vue.d.ts',
         'declarations.d.ts',
         'main.ts',
         'shared/alert/alert.service.ts',
