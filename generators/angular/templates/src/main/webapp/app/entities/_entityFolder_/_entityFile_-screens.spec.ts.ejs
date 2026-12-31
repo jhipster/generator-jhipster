@@ -26,6 +26,9 @@
     const primaryKeyName = primaryKey.name;
     const [firstKey, secondKey] = primaryKey.tsSampleProperties;
     const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.hidden);
+    // The user management shows its own texts for activated.
+    const listBooleanFields = booleanFields.filter(field => !field.hideListView && !(builtInUserManagement && field.fieldName === 'activated'));
+    const falseBooleans = booleanFields.map(field => `${field.fieldName}: false`).join(', ');
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
     // The properties of the update form whose messages of validation the screen shows: a readonly field is never touched nor changed.
     const validatedProperties = [
@@ -180,6 +183,20 @@ describe('<%- entityAngularName %> screens', () => {
       expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
     });
 
+<%_ if (listBooleanFields.length > 0) { _%>
+    it('should translate a boolean', async () => {
+      const fixture = await render([sample, { ...sample, ...sampleWithoutData, <%- falseBooleans %> }]);
+
+      const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody td'), cell => cell.textContent.trim());
+      expect(cells).not.toContain('true');
+      expect(cells).not.toContain('false');
+  <%_ if (enableTranslation) { _%>
+      expect(cells).toContainEqual(expect.stringContaining('entity.boolean.true'));
+      expect(cells).toContainEqual(expect.stringContaining('entity.boolean.false'));
+  <%_ } _%>
+    });
+
+<%_ } _%>
     it('should tell when there are no entities', async () => {
       const fixture = await render([]);
 
@@ -307,6 +324,17 @@ describe('<%- entityAngularName %> screens', () => {
       expect(fixture.nativeElement.querySelector('dd')).not.toBeNull();
     });
 
+<%_ if (booleanFields.length > 0 && !builtInUserManagement) { _%>
+    it('should show a false boolean', async () => {
+      const fixture = await render({ ...sample, <%- falseBooleans %> });
+
+  <%_ if (enableTranslation) { _%>
+      expect(fixture.nativeElement.textContent).toContain('entity.boolean.false');
+  <%_ } _%>
+      expect(fixture.nativeElement.textContent).not.toContain('entity.boolean.true');
+    });
+
+<%_ } _%>
     it('should show nothing without an entity', async () => {
       const fixture = await render(null);
 

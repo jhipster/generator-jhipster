@@ -30,6 +30,9 @@ _%>
               <a @click="dataUtils.openFile(<%- entityInstance %>.<%- contentTypeFieldName %>, <%- entityInstance %>.<%- fieldName %>)">{{ t$('entity.action.open') }}</a>
               {{<%- entityInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityInstance %>.<%- fieldName %>)}}
             </div>
+  <%_ } else if (field.fieldTypeBoolean) { _%>
+            <span v-if="<%- entityInstance %>.<%- fieldName %>">{{ t$('entity.boolean.true') }}</span>
+            <span v-else-if="<%- entityInstance %>.<%- fieldName %> === false">{{ t$('entity.boolean.false') }}</span>
   <%_ } else if (field.fieldTypeDuration) { _%>
             <span>{{dateFormat.formatDuration(<%- entityInstance %>.<%- fieldName %>)}} ({{<%- entityInstance %>.<%- fieldName %>}})</span>
   <%_ } else if (field.fieldTypeTimed) { _%>

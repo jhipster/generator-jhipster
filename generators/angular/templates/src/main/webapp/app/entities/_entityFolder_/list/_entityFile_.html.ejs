@@ -162,6 +162,14 @@ _%>
                                 [disabled]="!currentAccount() || currentAccount()?.login === <%- entityInstance %>.login">__jhiTranslateTag__('<%- i18nKeyPrefix %>.activated')</button>
                     }
                     </td>
+  <%_ } else if (field.fieldTypeBoolean) { _%>
+                    <td>
+                    @if (<%- entityInstance %>.<%- fieldName %>) {
+                        <span>__jhiTranslateTag__('entity.boolean.true')</span>
+                    } @else if (<%- entityInstance %>.<%- fieldName %> === false) {
+                        <span>__jhiTranslateTag__('entity.boolean.false')</span>
+                    }
+                    </td>
   <%_ } else { _%>
                     <td<% if (field.id) { %>><a<%- routerLink %><% } %>>{{ <%- entityInstance %>.<%- fieldName %> }}<%- field.id ? '</a>' : '' %></td>
   <%_ } _%>

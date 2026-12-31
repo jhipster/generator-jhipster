@@ -62,6 +62,12 @@ _%>
             {{ <%- entityInstance %>Ref.<%- contentTypeFieldName %> }}, {{ byteSize(<%- entityInstance %>Ref.<%- fieldName %>) }}
           </div>
         }
+  <%_ } else if (field.fieldTypeBoolean) { _%>
+          @if (<%- entityInstance %>Ref.<%- fieldName %>) {
+            <span>__jhiTranslateTag__('entity.boolean.true')</span>
+          } @else if (<%- entityInstance %>Ref.<%- fieldName %> === false) {
+            <span>__jhiTranslateTag__('entity.boolean.false')</span>
+          }
   <%_ } else if (field.fieldTypeDuration) { _%>
           <span>{{ <%- entityInstance %>Ref.<%- fieldName %> | duration }} ({{ <%- entityInstance %>Ref.<%- fieldName %> }})</span>
   <%_ } else if (field.fieldTypeTimed) { _%>

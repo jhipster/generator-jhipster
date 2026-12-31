@@ -136,6 +136,27 @@ describe('Component Tests', () => {
         // THEN
         expect(comp.<%- entityInstance %>).toMatchObject(<%- entityInstance %>SampleWithRelationships);
       });
+<%_ const booleanFields = entityClientListFields.filter(field => field.fieldTypeBoolean); _%>
+<%_ if (booleanFields.length > 0) { _%>
+
+      it.each([true, false, null])('Should show a boolean of value %s', async value => {
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue({ ...<%- entityInstance %>Sample, <%- booleanFields.map(field => `${field.fieldName}: value`).join(', ') %> });
+        route = {
+          params: {
+            <%- entityInstance %>Id: '' + <%- tsKeyId %>,
+          },
+        };
+        const wrapper = shallowMount(<%- entityAngularName %>Details, { global: mountOptions });
+        await flushPromises();
+
+  <%_ if (enableTranslation) { _%>
+        expect(wrapper.text().includes('entity.boolean.true')).toBe(value === true);
+        expect(wrapper.text().includes('entity.boolean.false')).toBe(value === false);
+  <%_ } else { _%>
+        expect(wrapper.find('dl').exists()).toBe(true);
+  <%_ } _%>
+      });
+<%_ } _%>
     });
 
     describe('Previous state', () => {
