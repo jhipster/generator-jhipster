@@ -409,6 +409,40 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('with a boolean whose default value a blueprint gives to the clients', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ ...commonConfig }, [
+          {
+            name: 'Order',
+            changelogDate: '20200101000000',
+            fields: [
+              {
+                fieldName: 'paid',
+                fieldType: 'Boolean',
+                fieldValidateRules: ['required'],
+                defaultValue: true,
+                fieldTsDefaultValue: 'false',
+              },
+              { fieldName: 'open', fieldType: 'Boolean', fieldValidateRules: ['required'], defaultValue: true },
+            ],
+          } as any,
+        ])
+        .withMockedSource()
+        .withSharedApplication({ getWebappTranslation: () => 'translated-value' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should start a new record with it', () => {
+      const { entityClientFieldDefaultValues } = runResult.entities!.Order as any;
+      expect(entityClientFieldDefaultValues).toEqual({
+        paid: 'this.paid = this.paid ?? false;',
+        open: 'this.open = this.open ?? true;',
+      });
+    });
+  });
+
   describe('entity without rest layer', () => {
     before(async () => {
       await helpers

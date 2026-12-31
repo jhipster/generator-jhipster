@@ -422,13 +422,7 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/config/store.ts": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-update.tsx": {
@@ -461,13 +455,7 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/entities/microservice/index.tsx": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/microservice/microservice-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/microservice/microservice-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/microservice/microservice-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/microservice/microservice-update.tsx": {
@@ -500,13 +488,7 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
   "clientRoot/src/app/entities/simple/index.tsx": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/simple/simple-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/simple/simple-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/simple/simple-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/simple/simple-update.tsx": {
@@ -597,6 +579,54 @@ exports[`generator - react gateway-jwt-skipUserManagement(true)-withAdminUi(fals
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/auth/private-route.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-hooks.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-remove-dialog.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-requests.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-requests.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-resource.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity.model.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/index.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/list-search.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/sort-header.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-list.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-options.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-remove.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-save.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/error/error-boundary-routes.spec.tsx": {
@@ -1401,13 +1431,7 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/config/translation.ts": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/admin/authority/authority-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/admin/authority/authority-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/admin/authority/authority-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/admin/authority/authority-update.tsx": {
@@ -1431,13 +1455,7 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/entities/admin/authority/index.tsx": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-update.tsx": {
@@ -1470,13 +1488,7 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/entities/microservice/index.tsx": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/microservice/microservice-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/microservice/microservice-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/microservice/microservice-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/microservice/microservice-update.tsx": {
@@ -1509,13 +1521,7 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
   "clientRoot/src/app/entities/simple/index.tsx": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/simple/simple-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/simple/simple-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/simple/simple-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/simple/simple-update.tsx": {
@@ -1639,6 +1645,54 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/auth/private-route.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-hooks.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-remove-dialog.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-requests.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-requests.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-resource.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity.model.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/index.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/list-search.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/sort-header.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-list.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-options.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-remove.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-save.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/error/error-boundary-routes.spec.tsx": {
@@ -1882,9 +1936,6 @@ exports[`generator - react gateway-oauth2-withAdminUi(true)-skipJhipsterDependen
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/reducer.utils.ts": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/shared/reducers/user-management.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/reducers/user-management.ts": {
@@ -2821,13 +2872,7 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/config/store.ts": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/entity-with-custom-id/entity-with-custom-id-update.tsx": {
@@ -2860,13 +2905,7 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/entities/microservice/index.tsx": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/microservice/microservice-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/microservice/microservice-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/microservice/microservice-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/microservice/microservice-update.tsx": {
@@ -2899,13 +2938,7 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
   "clientRoot/src/app/entities/simple/index.tsx": {
     "stateCleared": "modified",
   },
-  "clientRoot/src/app/entities/simple/simple-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "clientRoot/src/app/entities/simple/simple-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "clientRoot/src/app/entities/simple/simple-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/entities/simple/simple-update.tsx": {
@@ -2993,6 +3026,54 @@ exports[`generator - react microservice-jwt-skipUserManagement(false)-withAdminU
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/auth/private-route.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-hooks.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-remove-dialog.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-requests.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-requests.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity-resource.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/entity.model.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/index.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/list-search.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/sort-header.tsx": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-list.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-options.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-remove.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity-save.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/shared/error/error-boundary-routes.spec.tsx": {
@@ -3389,7 +3470,7 @@ import type { createModuleFederationConfig } from '@module-federation/sdk';
 import packageJson from './package.json' with { type: 'json' };
 
 // Microfrontend API, should match across gateway and microservices.
-const apiVersion = '0.0.1';
+const apiVersion = '0.0.2';
 
 const sharedDefaults = { singleton: true, strictVersion: true, requiredVersion: apiVersion };
 // Application modules are not installed packages, \`import\` points the federation plugin to the source file.
@@ -3872,13 +3953,7 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/config/translation.ts": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-update.tsx": {
@@ -3911,13 +3986,7 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/entities/microservice/index.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/microservice/microservice-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/microservice/microservice-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/microservice/microservice-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/microservice/microservice-update.tsx": {
@@ -3950,13 +4019,7 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
   "src/main/webapp/app/entities/simple/index.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/simple/simple-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/simple/simple-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/simple/simple-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/simple/simple-update.tsx": {
@@ -4071,6 +4134,54 @@ exports[`generator - react microservice-oauth2-withAdminUi(true)-skipJhipsterDep
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/auth/private-route.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-hooks.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-remove-dialog.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-requests.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-requests.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-resource.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/index.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/list-search.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/sort-header.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-list.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-options.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-remove.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-save.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/error/error-boundary-routes.spec.tsx": {
@@ -4533,7 +4644,7 @@ import type { createModuleFederationConfig } from '@module-federation/sdk';
 import packageJson from './package.json' with { type: 'json' };
 
 // Microfrontend API, should match across gateway and microservices.
-const apiVersion = '0.0.1';
+const apiVersion = '0.0.2';
 
 const sharedDefaults = { singleton: true, strictVersion: true, requiredVersion: apiVersion };
 // Application modules are not installed packages, \`import\` points the federation plugin to the source file.
@@ -5012,13 +5123,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/config/translation.ts": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/admin/authority/authority-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/admin/authority/authority-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/admin/authority/authority-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/admin/authority/authority-update.tsx": {
@@ -5045,13 +5150,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/entities/admin/user-management/index.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/admin/user-management/user-management-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/admin/user-management/user-management-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/admin/user-management/user-management-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/admin/user-management/user-management-update.tsx": {
@@ -5072,13 +5171,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/entities/admin/user-management/user-management.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-update.tsx": {
@@ -5108,13 +5201,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/entities/microservice/index.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/microservice/microservice-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/microservice/microservice-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/microservice/microservice-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/microservice/microservice-update.tsx": {
@@ -5147,13 +5234,7 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
   "src/main/webapp/app/entities/simple/index.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/simple/simple-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/simple/simple-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/simple/simple-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/simple/simple-update.tsx": {
@@ -5334,6 +5415,54 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/auth/private-route.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-hooks.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-remove-dialog.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-requests.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-requests.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-resource.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/index.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/list-search.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/sort-header.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-list.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-options.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-remove.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-save.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/error/error-boundary-routes.spec.tsx": {
@@ -5580,9 +5709,6 @@ exports[`generator - react monolith-jwt-skipUserManagement(false)-withAdminUi(tr
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/reducer.utils.ts": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/shared/reducers/user-management.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/reducers/user-management.ts": {
@@ -6215,13 +6341,7 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/config/store.ts": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-update.tsx": {
@@ -6251,13 +6371,7 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/entities/microservice/index.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/microservice/microservice-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/microservice/microservice-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/microservice/microservice-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/microservice/microservice-update.tsx": {
@@ -6290,13 +6404,7 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
   "src/main/webapp/app/entities/simple/index.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/simple/simple-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/simple/simple-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/simple/simple-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/simple/simple-update.tsx": {
@@ -6372,6 +6480,54 @@ exports[`generator - react monolith-oauth2-withAdminUi(false)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/auth/private-route.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-hooks.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-remove-dialog.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-requests.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-requests.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-resource.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/index.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/list-search.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/sort-header.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-list.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-options.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-remove.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-save.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/error/error-boundary-routes.spec.tsx": {
@@ -7163,13 +7319,7 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/app/config/store.ts": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/entity-with-custom-id/entity-with-custom-id-update.tsx": {
@@ -7199,13 +7349,7 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/app/entities/microservice/index.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/microservice/microservice-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/microservice/microservice-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/microservice/microservice-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/microservice/microservice-update.tsx": {
@@ -7238,13 +7382,7 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
   "src/main/webapp/app/entities/simple/index.tsx": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/app/entities/simple/simple-delete-dialog.tsx": {
-    "stateCleared": "modified",
-  },
   "src/main/webapp/app/entities/simple/simple-detail.tsx": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/app/entities/simple/simple-reducer.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/simple/simple-update.tsx": {
@@ -7323,6 +7461,54 @@ exports[`generator - react monolith-session-skipUserManagement(true)-withAdminUi
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/auth/private-route.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-hooks.spec.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-remove-dialog.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-requests.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-requests.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity-resource.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/entity.model.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/index.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/list-search.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/sort-header.tsx": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-list.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-options.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-remove.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity-save.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-entity.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-request.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/shared/entity/use-submit.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/shared/error/error-boundary-routes.spec.tsx": {

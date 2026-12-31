@@ -416,6 +416,7 @@ ${comment}
             [application.microfrontend, 'webpack/webpack.microfrontend.js'],
           ],
           '9.5.1': [`${application.clientSrcDir}app/modules/login/login-modal.tsx`],
+          '10.0.0-beta.1': [`${application.clientSrcDir}app/shared/reducers/user-management.spec.ts`],
         });
       },
       cleanupOldFilesTask,

@@ -42,7 +42,7 @@ export type Field = ClientField & {
 };
 
 export interface Entity<F extends ClientField = Field, R extends ClientRelationship = ClientRelationship> extends ClientEntity<F, R> {
-  /** The path of the entity in the state of the store. */
+  /** The path of the entity in the state of the store. No template reads it anymore. */
   entityReactState?: string;
   /** The authorities of the routes that change the entity, as a list of string literals, unset when they ask for none. */
   entityReactAuthorities?: string;

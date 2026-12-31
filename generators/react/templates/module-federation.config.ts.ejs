@@ -23,7 +23,7 @@ import type { createModuleFederationConfig } from '@module-federation/sdk';
 import packageJson from './package.json' with { type: 'json' };
 
 // Microfrontend API, should match across gateway and microservices.
-const apiVersion = '0.0.1';
+const apiVersion = '0.0.2';
 
 const sharedDefaults = { singleton: true, strictVersion: true, requiredVersion: apiVersion };
 // Application modules are not installed packages, `import` points the federation plugin to the source file.

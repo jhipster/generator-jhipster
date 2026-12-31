@@ -1,0 +1,113 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { type SerializedError, createAsyncThunk, createSlice, isAnyOf, isFulfilled } from '@reduxjs/toolkit';
+
+import type { IRootState } from 'app/config/store';
+import { clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer' %> } from 'app/shared/reducers/authentication';
+
+import { createEntityRequests } from './entity-requests';
+import type { EntityDescription, EntityId, ListQuery } from './entity.model';
+
+/** The last list loaded of an entity: it is shown again, when going back to it, until the next one is loaded. */
+export interface EntityState<T> {
+  entities: readonly T[];
+  totalItems: number;
+  /** The search the entities and their total are the result of. */
+  search?: string;
+  /** There are more entities after the ones of the list. */
+  hasMore: boolean;
+  /** The request loading the list: the answer of another one is late, and left out. */
+  listRequestId?: string;
+  /** How many times an entity was saved or removed: the list shown loads again. */
+  version: number;
+}
+
+/**
+ * An entity for the hooks of the screens: its requests, and the reducer keeping its list.
+ */
+export const createEntityResource = <T extends object>(description: EntityDescription<T>) => {
+  const { name } = description;
+  const requests = createEntityRequests(description);
+  // The error is given as it is: the notifications and the forms read more than its message.
+  const options = { serializeError: (error: unknown) => error as SerializedError };
+
+  const getEntities = createAsyncThunk(`${name}/fetch_entity_list`, (query: ListQuery) => requests.list(query), options);
+  const getEntityOptions = createAsyncThunk(`${name}/fetch_entity_options`, (query: ListQuery) => requests.list(query), options);
+  const getEntity = createAsyncThunk(`${name}/fetch_entity`, (id: EntityId) => requests.get(id), options);
+  const createEntity = createAsyncThunk(`${name}/create_entity`, (entity: object) => requests.create(entity as T), options);
+  const updateEntity = createAsyncThunk(`${name}/update_entity`, (entity: object) => requests.update(entity as T), options);
+  const partialUpdateEntity = createAsyncThunk(
+    `${name}/partial_update_entity`,
+    (entity: object) => requests.partialUpdate(entity as T),
+    options,
+  );
+  const deleteEntity = createAsyncThunk(`${name}/delete_entity`, (id: EntityId) => requests.remove(id), options);
+
+  const initialState: EntityState<T> = { entities: [], totalItems: 0, hasMore: false, version: 0 };
+  const change = (state: object, changes: Partial<EntityState<T>>) => ({ ...(state as EntityState<T>), ...changes });
+
+  const slice = createSlice({
+    name,
+    initialState,
+    reducers: {
+      reset: () => initialState,
+    },
+    extraReducers(builder) {
+      builder
+        .addCase(getEntities.pending, (state, { meta }) => change(state, { listRequestId: meta.requestId }))
+        .addCase(getEntities.fulfilled, (state, { meta, payload: { data, totalItems = data.length, hasMore = false } }) => {
+          if (state.listRequestId !== meta.requestId) return state;
+          // With infinite scroll, a page is shown after the ones before it.
+          const isNextPage = description.pagination === 'infinite-scroll' && Boolean(meta.arg.page);
+          const entities = isNextPage ? [...(state.entities as T[]), ...data] : data;
+          return change(state, { listRequestId: undefined, entities, totalItems, hasMore, search: meta.arg.search });
+        })
+        // The page missing is not skipped: the list goes on once it is loaded again.
+        .addCase(getEntities.rejected, (state, { meta }) =>
+          state.listRequestId === meta.requestId ? change(state, { listRequestId: undefined, hasMore: false }) : state,
+        )
+        .addMatcher(isFulfilled(createEntity, updateEntity, partialUpdateEntity, deleteEntity), state =>
+          change(state, { version: state.version + 1 }),
+        )
+        // The next user does not see what this one loaded.
+        .addMatcher(isAnyOf(clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer.pending' %>), ({ version }) => ({ ...initialState, version }));
+    },
+  });
+
+  return {
+    description,
+    getEntities,
+    getEntityOptions,
+    getEntity,
+    createEntity,
+    updateEntity,
+    partialUpdateEntity,
+    deleteEntity,
+    reset: slice.actions.reset,
+    reducer: slice.reducer,
+<%_ if (microfrontend || applicationTypeGateway) { _%>
+    // The entities of the menus of the application are in its own part of the store, the ones of the administration at its root.
+    selectState: (state: IRootState): EntityState<T> => state.<%- lowercaseBaseName %>?.[name] ?? state[name] ?? initialState,
+<%_ } else { _%>
+    selectState: (state: IRootState): EntityState<T> => state[name],
+<%_ } _%>
+  };
+};
+
+export type EntityResource<T extends object> = ReturnType<typeof createEntityResource<T>>;

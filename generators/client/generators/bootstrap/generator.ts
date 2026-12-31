@@ -20,7 +20,7 @@ import { mutateData, mutateDefaults, overrideMutateDataProperty } from '../../..
 import { fieldIsEnum } from '../../../base-application/support/field-utils.ts';
 import { mutateApplication } from '../../application.ts';
 import clientCommand from '../../command.ts';
-import { mutateEntity, mutateField, mutatePreparedField } from '../../entity.ts';
+import { mutateEntity, mutateField, mutatePreparedField, mutatePreparedRelationship } from '../../entity.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 import {
   filterEntitiesForClient,
@@ -156,6 +156,11 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
       prepareFormFields({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, mutatePreparedField);
+        }
+      },
+      prepareFormRelationships({ entity }) {
+        for (const relationship of entity.relationships) {
+          mutateDefaults(relationship, mutatePreparedRelationship);
         }
       },
       prepareFormAndListFields({ entity }) {

@@ -39,7 +39,7 @@ const EntitiesMenu = () => {
   useEffect(() => {
     // Register the microfrontend translations into the host for the current locale.
     dispatch(addTranslationSourcePrefix('<%- lowercaseBaseName.replaceAll('-', '_') %>/'));
-  }, [currentLocale]);
+  }, [currentLocale, dispatch]);
 
 <%_ } _%>
   return (

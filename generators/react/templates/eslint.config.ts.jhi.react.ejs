@@ -88,6 +88,15 @@ import vitest from '@vitest/eslint-plugin';
     },
   },
   {
+    // The screens of the entities and their hooks: a missing dependency shows the data of another entity.
+    files: ['<%- relativeDir(clientRootDir, clientSrcDir) %>app/{entities,shared/entity}/**/*.{ts,tsx}'],
+    rules: {
+      '@eslint-react/exhaustive-deps': 'error',
+      '@eslint-react/rules-of-hooks': 'error',
+      '@eslint-react/set-state-in-effect': 'error',
+    },
+  },
+  {
     files: ['<%- relativeDir(clientRootDir, clientSrcDir) %>**/*.spec.{ts,tsx}'],
     extends: [vitest.configs.recommended],
     rules: {

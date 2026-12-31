@@ -39,13 +39,14 @@ export type AngularFieldClientConstant = {
 };
 
 export type Field = ClientField & {
-  fieldTsDefaultValue?: string;
   defaultValue?: string;
   fieldValidateRulesPatternAngular?: string;
   /** Client constant backing a `clientConstantsAsValues` field. */
   angularFieldClientConstant?: AngularFieldClientConstant;
   /** @deprecated Use `propertyNameSingular` instead. */
   angularFieldNameSingular?: string;
+  /** @deprecated Use `clientDefaultValue` instead. */
+  fieldTsDefaultValue?: string;
   /**
    * The form shows two values of the field as a single empty one, an unchecked box for null and false, an empty text for null and '':
    * the form service keeps the one of the edited entity.

@@ -16,17 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import {
-  addMissingOptions,
-  cleanEntity,
-  getPaginationState,
-  getSortState,
-  leaveWhenNotFound,
-  loadMoreDataWhenScrolled,
-  mapIdList,
-} from './entity-utils';
+import { addMissingOptions, cleanEntity, getPaginationState, getSortState, mapIdList } from './entity-utils';
 
 describe('Entity utils', () => {
   describe('cleanEntity', () => {
@@ -99,24 +91,6 @@ describe('Entity utils', () => {
     });
   });
 
-  describe('leaveWhenNotFound', () => {
-    it.each([
-      ['the record does not exist', 404],
-      ['the id of the address is not one', 400],
-    ])('should leave for the page not found when %s', (_reason, status) => {
-      const navigate = vi.fn();
-      leaveWhenNotFound(navigate)({ response: { status } });
-      expect(navigate).toHaveBeenCalledWith('/404', { replace: true });
-    });
-
-    it('should stay for the other errors', () => {
-      const navigate = vi.fn();
-      leaveWhenNotFound(navigate)({ response: { status: 500 } });
-      leaveWhenNotFound(navigate)(new Error('Network Error'));
-      expect(navigate).not.toHaveBeenCalled();
-    });
-  });
-
   describe('getSortState', () => {
     it('should give the default field and order without a sort parameter', () => {
       expect(getSortState({ search: '' })).toEqual({ sort: 'id', order: 'asc' });
@@ -156,25 +130,6 @@ describe('Entity utils', () => {
       expect(['?page=invalid', '?page=0', '?page=-2', '?page=3abc'].map(search => getPaginationState({ search }, 25).activePage)).toEqual([
         1, 1, 1, 1,
       ]);
-    });
-  });
-
-  describe('loadMoreDataWhenScrolled', () => {
-    it('should give the items of the page alone for a single page or without items loaded', () => {
-      expect(loadMoreDataWhenScrolled([{ id: 1 }], [{ id: 2 }], { first: 0, last: 0 })).toEqual([{ id: 2 }]);
-      expect(loadMoreDataWhenScrolled([], [{ id: 2 }], { first: 0, last: 3 })).toEqual([{ id: 2 }]);
-    });
-
-    it('should add the items of the page after the ones loaded', () => {
-      expect(loadMoreDataWhenScrolled([{ id: 1 }, { id: 2 }], [{ id: 3 }], { first: 0, last: 3 })).toEqual([
-        { id: 1 },
-        { id: 2 },
-        { id: 3 },
-      ]);
-    });
-
-    it('should give null for a page with more items than the ones loaded', () => {
-      expect(loadMoreDataWhenScrolled([{ id: 1 }], [{ id: 2 }, { id: 3 }], { first: 0, last: 3 })).toBeNull();
     });
   });
 });

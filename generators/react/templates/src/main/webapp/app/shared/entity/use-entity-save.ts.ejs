@@ -1,0 +1,59 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { useState } from 'react';
+
+import { getFieldErrorMessage } from 'app/config/notification-middleware';
+import { useAppDispatch } from 'app/config/store';
+
+import { toEntityError } from './entity-requests';
+import type { EntityResource } from './entity-resource';
+import type { EntityId } from './entity.model';
+import { useSubmit } from './use-submit';
+
+/**
+ * The save of an entity, created or updated, with the errors of the fields the server refuses. The notifications tell the entity
+ * saved and the error.
+ *
+ * @param options.id The id of the entity of the form.
+ */
+export const useEntitySave = <T extends object>(
+  { createEntity, updateEntity }: EntityResource<T>,
+  { id, isNew = false, onSaved }: { id?: EntityId; isNew?: boolean; onSaved?: () => void } = {},
+) => {
+  const dispatch = useAppDispatch();
+  const { isPending: isSaving, error, submit } = useSubmit(id);
+  // The fields changed since the server refused them, whose rules show again.
+  const [changedFields, setChangedFields] = useState<string[]>([]);
+
+  const save = (entity: T) => {
+    setChangedFields([]);
+    return submit(() => dispatch(isNew ? createEntity(entity) : updateEntity(entity)).unwrap(), onSaved);
+  };
+
+  /** A field the server refused is marked invalid, with the message of its error, until its value changes. */
+  const serverErrorProps = (name: string) => {
+    const fieldError = changedFields.includes(name) ? undefined : toEntityError(error).fieldErrors.find(({ field }) => field === name);
+    return {
+      error: fieldError && { type: 'server', message: getFieldErrorMessage(fieldError) },
+      onChange: () => setChangedFields(fields => [...fields, name]),
+    };
+  };
+
+  return { isSaving, save, serverErrorProps };
+};

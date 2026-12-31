@@ -1,0 +1,92 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import axios, { type AxiosResponse } from 'axios';
+
+import { entityUrl } from 'app/shared/jhipster/entity-url';
+import { getMessageFromHeaders } from 'app/shared/jhipster/headers';
+import { parseLinkHeader } from 'app/shared/jhipster/link-header';
+import { getServerProblem, isConstraintViolation } from 'app/shared/jhipster/problem-details';
+import { cleanEntity } from 'app/shared/util/entity-utils';
+import { DESC } from 'app/shared/util/pagination.constants';
+
+import type { EntityAnswer, EntityDescription, EntityError, EntityId, EntityRequests, EntitySort } from './entity.model';
+
+/** The entities sorted by a field, the ones without a value last. */
+const sortEntities = <T extends object>(entities: T[], { field, order }: EntitySort): T[] => {
+  const direction = order === DESC ? -1 : 1;
+  const compare = (a: any, b: any) => {
+    if (a === b) return 0;
+    if (a === undefined || a === null) return 1;
+    if (b === undefined || b === null) return -1;
+    return a < b ? -direction : direction;
+  };
+  return [...entities].sort((a, b) => compare(a[field as keyof T], b[field as keyof T]));
+};
+
+/** The entity of an answer of the server, with the alert of its headers. */
+const toAnswer = <T>({ data, headers }: AxiosResponse<T>): EntityAnswer<T> => ({ data, notice: getMessageFromHeaders(headers ?? {}) });
+
+/**
+ * The requests of an entity to its REST API. The hooks of the screens load and save through them only: an application keeping its
+ * entities elsewhere replaces this file. The account and the administration have requests of their own.
+ */
+export const createEntityRequests = <T extends object>({
+  apiUrl,
+  idField,
+  pagination,
+}: Pick<EntityDescription<T>, 'apiUrl' | 'idField' | 'pagination'>): EntityRequests<T> => {
+  const getUrl = (entity: T) => entityUrl(apiUrl, entity[idField] as EntityId);
+  return {
+    async list({ page, size, sort, search, filter }) {
+      const params = [
+        search && `query=${encodeURIComponent(search)}`,
+        filter && `${filter.name}=${encodeURIComponent(filter.value)}`,
+        page !== undefined && `page=${page}`,
+        size !== undefined && `size=${size}`,
+        sort && `sort=${sort.field},${sort.order}`,
+      ].filter(Boolean);
+      const url = search ? `${apiUrl}/_search` : apiUrl;
+      const { data, headers } = await axios.get<T[]>(params.length > 0 ? `${url}?${params.join('&')}` : url);
+      if (pagination === 'no') {
+        // The server does not sort a list without pages.
+        return { data: sort ? sortEntities(data, sort) : data };
+      }
+      return {
+        data,
+        totalItems: Number(headers['x-total-count']),
+        hasMore: pagination === 'infinite-scroll' && Boolean(headers.link && parseLinkHeader(headers.link).next),
+      };
+    },
+    get: id => axios.get<T>(entityUrl(apiUrl, id)),
+    create: async entity => toAnswer(await axios.post<T>(apiUrl, cleanEntity(entity))),
+    update: async entity => toAnswer(await axios.put<T>(getUrl(entity), cleanEntity(entity))),
+    partialUpdate: async entity => toAnswer(await axios.patch<T>(getUrl(entity), cleanEntity(entity))),
+    remove: async id => toAnswer(await axios.delete(entityUrl(apiUrl, id))),
+  };
+};
+
+/** What the screens read of the error of a request. */
+export const toEntityError = (error: any): EntityError => {
+  const problem = getServerProblem(error?.response?.data);
+  return {
+    status: error?.response?.status,
+    message: error?.message,
+    fieldErrors: isConstraintViolation(problem) ? problem.fieldErrors : [],
+  };
+};

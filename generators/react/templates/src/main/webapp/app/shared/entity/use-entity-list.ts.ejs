@@ -1,0 +1,97 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+
+import { useAppDispatch, useAppSelector } from 'app/config/store';
+import { getPaginationState } from 'app/shared/util/entity-utils';
+import { ASC, DESC, ITEMS_PER_PAGE, SEARCH } from 'app/shared/util/pagination.constants';
+
+import type { EntityResource } from './entity-resource';
+
+/**
+ * The list of an entity. Its page, the size of its pages, its sort and its search are the ones of the address, but the page
+ * reached by an infinite scroll. The entities shown stay until the next ones are loaded.
+ */
+export const useEntityList = <T extends object>({ description, getEntities, selectState }: EntityResource<T>) => {
+  const { idField, pagination } = description;
+  const infiniteScroll = pagination === 'infinite-scroll';
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { entities, totalItems, search: searchLoaded, hasMore, listRequestId, version } = useAppSelector(selectState);
+  const isFetching = listRequestId !== undefined;
+
+  const address = getPaginationState(location, ITEMS_PER_PAGE, idField);
+  const { sort: field, order } = address;
+  const search = new URLSearchParams(location.search).get(SEARCH) ?? '';
+  const [reloads, setReloads] = useState(0);
+  // The page reached belongs to the list it was scrolled in: another one starts from its first page.
+  const list = [field, order, search, version, reloads].join();
+  const [scrolled, setScrolled] = useState({ list, page: 0 });
+  if (scrolled.list !== list) {
+    setScrolled({ list, page: 0 });
+  }
+  const page = infiniteScroll ? scrolled.page : address.activePage - 1;
+  const itemsPerPage = infiniteScroll ? ITEMS_PER_PAGE : address.itemsPerPage;
+
+  useEffect(() => {
+    dispatch(getEntities({ ...(pagination === 'no' ? {} : { page, size: itemsPerPage }), sort: { field, order }, search }));
+  }, [dispatch, getEntities, pagination, page, itemsPerPage, field, order, search, list]);
+
+  const show = (next: { page?: number; sort?: string; search?: string }) => {
+    const { page: nextPage = 1, sort = `${field},${order}`, search: nextSearch = search } = next;
+    const params = [
+      pagination === 'pagination' && `page=${nextPage}`,
+      `sort=${sort}`,
+      // The size of the pages stays in the address when it is not the default one.
+      itemsPerPage !== ITEMS_PER_PAGE && `size=${itemsPerPage}`,
+      nextSearch && `${SEARCH}=${encodeURIComponent(nextSearch)}`,
+    ].filter(Boolean);
+    navigate(`${location.pathname}?${params.join('&')}`);
+  };
+
+  /** Loads the list again, from its first page with infinite scroll. */
+  const reload = () => setReloads(reloads + 1);
+
+  return {
+    items: entities,
+    isFetching,
+    /** None until the list of the search is loaded: the pages of another search do not tell the ones of this one. */
+    totalItems: searchLoaded === search ? totalItems : 0,
+    /** The page shown, from 1. */
+    page: page + 1,
+    itemsPerPage,
+    setPage: (newPage: number) => show({ page: newPage }),
+    /** Another one for another sort or search, and once the list is loaded again: an infinite scroll starts again. */
+    id: list,
+    /** There are more entities to load, once the ones being loaded are shown. */
+    hasMore: hasMore && !isFetching,
+    loadMore: () => setScrolled({ list, page: page + 1 }),
+    sort: { field, order },
+    /** Sorts from the first page: a new column ascending first, the sorted one the other way. */
+    changeSort: (newField: string) => show({ sort: `${newField},${newField === field && order === ASC ? DESC : ASC}` }),
+    search,
+    /** Shows the results of a search from their first page, the whole list for an empty one. The same search loads again. */
+    submitSearch: (text: string) => (text === search ? reload() : show({ search: text })),
+    reload,
+  };
+};
+
+export type EntityList = ReturnType<typeof useEntityList>;

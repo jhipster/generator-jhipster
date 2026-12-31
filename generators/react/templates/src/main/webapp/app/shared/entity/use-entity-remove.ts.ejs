@@ -1,0 +1,58 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { useState } from 'react';
+
+import { useAppDispatch } from 'app/config/store';
+
+import type { EntityResource } from './entity-resource';
+import type { EntityId } from './entity.model';
+import { useSubmit } from './use-submit';
+
+/**
+ * The removal of an entity behind the confirmation of an EntityRemoveDialog, which stays open after an error. The notifications
+ * tell the entity removed and the error, and the list shown loads again by itself.
+ *
+ * @param options.id The id of the entity of the page, whose dialog closes once the page shows another one.
+ */
+export const useEntityRemove = <T extends object>(
+  { deleteEntity }: EntityResource<T>,
+  { id, onRemoved }: { id?: EntityId; onRemoved?: () => void } = {},
+) => {
+  const dispatch = useAppDispatch();
+  const [dialog, setDialog] = useState<{ id?: EntityId; removeId?: EntityId }>({ id });
+  if (dialog.id !== id) {
+    setDialog({ id });
+  }
+  const { removeId } = dialog;
+  const { isPending: isRemoving, submit } = useSubmit(removeId);
+  const closeDialog = () => setDialog({ id });
+
+  const confirmRemove = () =>
+    submit(
+      () => dispatch(deleteEntity(removeId!)).unwrap(),
+      () => {
+        closeDialog();
+        onRemoved?.();
+      },
+    );
+
+  return { removeId, isRemoving, prepareRemove: (entityId: EntityId) => setDialog({ id, removeId: entityId }), closeDialog, confirmRemove };
+};
+
+export type EntityRemoval = ReturnType<typeof useEntityRemove>;

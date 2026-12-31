@@ -17,6 +17,8 @@ exports[`mutation object test expects mutateEntity to match snapshot 1`] = `
 
 exports[`mutation object test expects mutateField to match snapshot 1`] = `
 {
+  "clientDefaultValue": undefined,
+  "clientDefaultValueNow": undefined,
   "clientFormOptionalBoolean": false,
   "clientFormOptionalBooleanDefault": undefined,
   "clientFormRequired": false,
@@ -29,5 +31,14 @@ exports[`mutation object test expects mutateField to match snapshot 1`] = `
 exports[`mutation object test expects mutatePreparedField to match snapshot 1`] = `
 {
   "clientFormReadOnly": undefined,
+}
+`;
+
+exports[`mutation object test expects mutatePreparedRelationship to match snapshot 1`] = `
+{
+  "clientUniqueOptionsFilter": {
+    "name": "filter",
+    "value": "otherentityrelationshipname-is-null",
+  },
 }
 `;
