@@ -60,6 +60,9 @@ export type NeedleInsertion = {
    * Content to add.
    */
   contentToAdd: string | string[] | ContentToAdd[] | ((content: string, options: NeedleContentToAddCallback) => string);
+  /**
+   * Content telling that the content to add is already there, instead of the content to add itself.
+   */
   contentToCheck?: string | RegExp;
   /**
    * check existing content ignoring white spaces and new lines.
@@ -166,7 +169,8 @@ export const getNeedlesPositions = (content: string, needle = String.raw`jhipste
 };
 
 /**
- * Check if contentToCheck existing in content
+ * Check if contentToCheck existing in content.
+ * A text is matched as whole words, not as a part of another word.
  *
  * @param contentToCheck
  * @param content
@@ -176,20 +180,23 @@ export const checkContentIn = (contentToCheck: string | RegExp, content: string,
   assert(content, 'content is required');
   assert(contentToCheck, 'contentToCheck is required');
 
-  let re: RegExp;
-  if (typeof contentToCheck === 'string') {
-    const pattern =
-      ignoreWhitespaces ?
-        convertToPrettierExpressions(escapeRegExp(contentToCheck))
-      : contentToCheck
-          .split('\n')
-          .map(line => String.raw`\s*${escapeRegExp(line)}`)
-          .join('\n');
-    re = new RegExp(pattern);
-  } else {
-    re = contentToCheck;
+  if (typeof contentToCheck !== 'string') {
+    // Unlike test(), search() starts at the beginning whatever a former check with a global or sticky expression left.
+    return content.search(contentToCheck) !== -1;
   }
-  return re.test(content);
+
+  const text = ignoreWhitespaces ? contentToCheck.trim() : contentToCheck;
+  const pattern =
+    ignoreWhitespaces ?
+      convertToPrettierExpressions(escapeRegExp(text))
+    : text
+        .split('\n')
+        .map(line => String.raw`\s*${escapeRegExp(line)}`)
+        .join('\n');
+  // An end which is a word character is the end of a word: `FooModule,` is not in `BarFooModule,`.
+  const start = /^[\w$]/.test(text) ? String.raw`(?<![\w$])` : '';
+  const end = /[\w$]$/.test(text) ? String.raw`(?![\w$])` : '';
+  return new RegExp(start + pattern + end).test(content);
 };
 
 const addNeedlePrefix = (needle: string): string => (needle.includes('jhipster-needle-') ? needle : `jhipster-needle-${needle}`);
@@ -308,6 +315,8 @@ export const createNeedleCallback = <Generator extends CoreGenerator = CoreGener
       return content;
     }
     const contentHasNeedleStart = hasNeedleStart(content, addNeedlePrefix(needle));
+    // The content to add is searched only when nothing else is given to check.
+    let checked = Boolean(contentToCheck);
     if (isArrayOfContentToAdd(contentToAdd)) {
       if (!contentHasNeedleStart) {
         contentToAdd = contentToAdd.filter(
@@ -318,13 +327,14 @@ export const createNeedleCallback = <Generator extends CoreGenerator = CoreGener
         return content;
       }
       contentToAdd = contentToAdd.map(({ content }) => content);
+      checked = true;
     }
     if (typeof contentToAdd !== 'function') {
       if (typeof contentToAdd === 'string' && contentToAdd.startsWith('\n')) {
         contentToAdd = contentToAdd.slice(1);
       }
       contentToAdd = Array.isArray(contentToAdd) ? contentToAdd : [contentToAdd];
-      if (!needle || !contentHasNeedleStart) {
+      if (!checked && (!needle || !contentHasNeedleStart)) {
         contentToAdd = contentToAdd.filter(eachContent => !checkContentIn(eachContent, content, ignoreWhitespaces));
       }
       if (contentToAdd.length === 0) {

@@ -54,6 +54,26 @@ describe('needles - support', () => {
       expect(() => checkContentIn('bar')).toThrow();
     });
 
+    for (const ignoreWhitespaces of [true, false]) {
+      it(`should match whole words only with ignoreWhitespaces ${ignoreWhitespaces}`, () => {
+        const isIn = (contentToCheck: string, content: string) => checkContentIn(contentToCheck, content, ignoreWhitespaces);
+        expect(isIn('FooModule,', '  BarFooModule,')).toBe(false);
+        expect(isIn('FooModule', 'FooModules')).toBe(false);
+        expect(isIn('$foo', 'a$foo')).toBe(false);
+        expect(isIn('FooModule,', 'BarFooModule,\n  FooModule,')).toBe(true);
+        expect(isIn('  FooModule', '  FooModule\n')).toBe(true);
+        expect(isIn("'foo'", "bar'foo'bar")).toBe(true);
+      });
+    }
+
+    for (const flags of ['', 'g', 'y']) {
+      it(`should give the same answer each time with a regular expression with the flags '${flags}'`, () => {
+        const contentToCheck = new RegExp('foo', flags);
+        expect([1, 2, 3].map(() => checkContentIn(contentToCheck, 'foo bar'))).toEqual([true, true, true]);
+        expect(checkContentIn(contentToCheck, 'bar')).toBe(false);
+      });
+    }
+
     it('should throw without contentToCheck', () => {
       // @ts-expect-error
       expect(() => checkContentIn(undefined, 'bar')).toThrow();
@@ -476,6 +496,39 @@ content to add
 content to add2
 // jhipster-needle-a-needle"
 `);
+    });
+
+    for (const names of [
+      ['BarFoo', 'Foo'],
+      ['Foo', 'BarFoo'],
+      ['Foo', 'FooBar'],
+    ]) {
+      it(`should add ${names.join(' then ')} once each, when added again too`, () => {
+        const addModules = (content: string) => {
+          for (const name of names) {
+            content = createNeedleCallback({ contentToAdd: `${name}Module`, needle }).call(gen, content, 'file')!;
+          }
+          return content;
+        };
+        const content = addModules(`// jhipster-needle-${needle}`);
+        expect(content).toBe(`${names[0]}Module\n${names[1]}Module\n// jhipster-needle-${needle}`);
+        expect(addModules(content)).toBe(content);
+      });
+    }
+
+    it('should check contentToCheck instead of contentToAdd', () => {
+      const content = `use(foo);\n// jhipster-needle-${needle}`;
+      const add = (contentToCheck: string) =>
+        createNeedleCallback({ contentToAdd: 'foo', contentToCheck, needle }).call(gen, content, 'file');
+      expect(add('import foo')).toBe(`use(foo);\nfoo\n// jhipster-needle-${needle}`);
+      expect(add('use(foo)')).toBe(content);
+    });
+
+    it('should check the contentToCheck of each item instead of its content', () => {
+      const content = `use(foo);\n// jhipster-needle-${needle}`;
+      expect(
+        createNeedleCallback({ contentToAdd: [{ content: 'foo', contentToCheck: 'import foo' }], needle }).call(gen, content, 'file'),
+      ).toBe(`use(foo);\nfoo\n// jhipster-needle-${needle}`);
     });
 
     it('contentToAdd should be called - snapshot', () => {
