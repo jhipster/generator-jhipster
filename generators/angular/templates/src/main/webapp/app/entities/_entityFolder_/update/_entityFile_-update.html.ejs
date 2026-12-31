@@ -220,7 +220,7 @@
 
                 <div class="mb-3">
                     <label class="form-label" for="field_<%- relationshipName %>">__jhiTranslateTag__('<%- relationship.propertyTranslationKey %>')</label>
-                    <select class="form-select" id="field_<%- relationshipName %>" data-cy="<%- propertyName %>" [formField]="editForm.<%- propertyName %>" [<%- jhiPrefix %>SelectOptions]="<% if (!relationship.otherRelationship || relationship.relationshipManyToOne) { %><%- otherEntity.entityInstancePlural %>Shared<% } else { %><%- relationshipFieldNamePlural %><% } %>Collection()" [compareWith]="compare<%- otherEntity.entityAngularName %>">
+                    <select class="form-select" id="field_<%- relationshipName %>" data-cy="<%- propertyName %>" [formField]="editForm.<%- propertyName %>" [<%- jhiPrefix %>SelectOptions]="<% if (relationship.clientUniqueOptionsFilter) { %><%- relationshipFieldNamePlural %><% } else { %><%- otherEntity.entityInstancePlural %>Shared<% } %>Collection()" [compareWith]="compare<%- otherEntity.entityAngularName %>">
     <%_ if (!relationshipRequired) { _%>
                         <option value=""></option>
     <%_ } else if (relationship.otherRelationship) { _%>
@@ -232,7 +232,7 @@
                         <option value=""></option>
                     }
     <%_ } _%>
-                    @for (<%- otherEntityName %>Option of <% if (!relationship.otherRelationship || relationship.relationshipManyToOne) { %><%- otherEntity.entityInstancePlural %>Shared<% } else { %><%- relationshipFieldNamePlural %><% } %>Collection(); track $index) {
+                    @for (<%- otherEntityName %>Option of <% if (relationship.clientUniqueOptionsFilter) { %><%- relationshipFieldNamePlural %><% } else { %><%- otherEntity.entityInstancePlural %>Shared<% } %>Collection(); track $index) {
                         <option [value]="$index">{{ <%- otherEntityName %>Option.<%- otherEntityField %> }}</option>
                     }
                     </select>

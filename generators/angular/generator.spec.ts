@@ -333,6 +333,29 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('the default value a blueprint gives while the fields are prepared', () => {
+    // The task of the generator, which a blueprint decorating the priority runs after its own ones.
+    const prepareField = (field: Record<string, unknown>) => {
+      const getTasks = Object.getOwnPropertyDescriptor(Generator.prototype, 'preparingEachEntityField')!.get!;
+      getTasks.call({ asPreparingEachEntityFieldTaskGroup: (tasks: unknown) => tasks }).prepareField({ field });
+      return { clientDefaultValue: field.clientDefaultValue, fieldTsDefaultValue: field.fieldTsDefaultValue };
+    };
+
+    it('should be the one of the clients', () => {
+      const value = "'NEW'";
+      const field = { fieldType: 'String', defaultValue: 'OLD', clientDefaultValue: "'OLD'", fieldTsDefaultValue: 'NEW' };
+      expect(prepareField(field)).toEqual({ clientDefaultValue: value, fieldTsDefaultValue: value });
+    });
+
+    it('should be the one the client prepared without it', () => {
+      const clientDefaultValue = "'OLD'";
+      expect(prepareField({ fieldType: 'String', defaultValue: 'OLD', clientDefaultValue })).toEqual({
+        clientDefaultValue,
+        fieldTsDefaultValue: clientDefaultValue,
+      });
+    });
+  });
+
   describe('builtIn UserManagementEntity', () => {
     before(async () => {
       await dryRunHelpers

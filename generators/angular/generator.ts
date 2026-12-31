@@ -26,6 +26,7 @@ import { mutateData, mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { getEntityAuthorities } from '../base-application/support/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
+import { mutateField as mutateClientField } from '../client/entity.ts';
 import { generateEntityClientEnumImports as getClientEnumImportsFormat } from '../client/support/index.ts';
 import { defaultLanguage } from '../languages/support/index.ts';
 
@@ -302,6 +303,10 @@ export default class AngularGenerator extends AngularApplicationGenerator {
           }
           field.angularFieldClientConstant = angularFieldClientConstant;
           field.tsType = angularFieldClientConstant.angularConstantTsType;
+        }
+        if (field.fieldTsDefaultValue !== undefined) {
+          // A blueprint may give the value here too, after the client prepared the one of the field.
+          field.clientDefaultValue = mutateClientField.clientDefaultValue(field);
         }
         mutateData(field, {
           angularFieldNameSingular: ({ propertyNameSingular }) => propertyNameSingular,

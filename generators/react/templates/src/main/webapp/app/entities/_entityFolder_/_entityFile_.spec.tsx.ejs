@@ -300,7 +300,14 @@ _%>
       const { container } = renderPage();
 
       await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(1));
-      expect(container.querySelector('tbody')!.textContent).not.toMatch(/false/);
+      const cells = Array.from(container.querySelectorAll('tbody td'), td => td.textContent);
+      expect(cells).not.toContain('false');
+  <%_ if (enableTranslation) { _%>
+      expect(cells).not.toContainEqual(expect.stringContaining('entity.boolean'));
+  <%_ } else { _%>
+      expect(cells).not.toContain(translate('entity.boolean.true'));
+      expect(cells).not.toContain(translate('entity.boolean.false'));
+  <%_ } _%>
     });
 <%_ } _%>
 
@@ -649,8 +656,15 @@ _%>
       vi.mocked(axios.get).mockResolvedValue({ data: { ...sampleWithoutData, <%- nullBooleans %> } });
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}`);
 
-      await waitFor(() => expect(container.querySelector('dd')).not.toBeNull());
-      expect(container.querySelector('dl')!.textContent).not.toMatch(/false/);
+      await waitFor(() => expect(container.querySelector('dd')?.textContent).toContain(`${sampleWithoutData.<%- primaryKeyName %>}`));
+      const values = Array.from(container.querySelectorAll('dd'), dd => dd.textContent.trim());
+      expect(values).not.toContain('false');
+  <%_ if (enableTranslation) { _%>
+      expect(values).not.toContainEqual(expect.stringContaining('entity.boolean'));
+  <%_ } else { _%>
+      expect(values).not.toContain(translate('entity.boolean.true'));
+      expect(values).not.toContain(translate('entity.boolean.false'));
+  <%_ } _%>
     });
 
 <%_ } _%>
