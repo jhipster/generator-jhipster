@@ -64,10 +64,8 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
         const [[testEntitySample], [testEntity], [fakeData]]: (EntitySample | undefined)[][] = generateEntitySamples(entity, {
           seed: 'e2e',
           batches: [
-            // The parts of a composite primary key are required to create the entity.
-            {
-              fields: jsonFields.filter(field => !(field as { nullable?: boolean }).nullable || (entity.primaryKey?.composite && field.id)),
-            },
+            // An id that is not generated is required to create the entity, even without the required validation.
+            { fields: jsonFields.filter(field => field.id || !(field as { nullable?: boolean }).nullable) },
             { fields: jsonFields },
             { fields: fields.filter(field => !field.id || !field.autoGenerate) },
           ],

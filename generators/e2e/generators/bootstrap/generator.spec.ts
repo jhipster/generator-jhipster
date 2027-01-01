@@ -188,4 +188,63 @@ describe(`generator - ${generator}`, () => {
       expect([skips('NeedsFull'), skips('NeedsFree')]).toEqual([true, false]);
     });
   });
+
+  describe('with an id', () => {
+    const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+    const idField = (config: Record<string, unknown>) => ({ fieldName: 'id', options: { id: true, autoGenerate: false }, ...config });
+    const entity = (name: string, id: Record<string, unknown>) => ({
+      name,
+      changelogDate: '20220129025419',
+      fields: [
+        id,
+        { fieldName: 'what', fieldType: 'String', fieldValidateRules: ['required'] },
+        { fieldName: 'notes', fieldType: 'String' },
+      ],
+    });
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({
+          except: ['jhipster:client:bootstrap', 'jhipster:common:bootstrap', 'jhipster:base-application:database-bootstrap'],
+        })
+        .withJHipsterConfig({ clientFramework: 'angular' }, [
+          entity('UuidId', idField({ fieldType: 'UUID' })),
+          entity(
+            'TextId',
+            idField({ fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[A-Z]{3}[0-9]{2}$' }),
+          ),
+          entity(
+            'NumberId',
+            idField({ fieldType: 'Long', fieldValidateRules: ['min', 'max'], fieldValidateRulesMin: 5, fieldValidateRulesMax: 9 }),
+          ),
+          entity('GeneratedId', idField({ fieldType: 'UUID', options: { id: true, autoGenerate: true } })),
+        ] as any[]);
+    });
+
+    const samplesOf = (name: string) => {
+      const { e2eTestEntitySample, e2eTestEntity, e2eFieldsFakeData } = result.entities![name] as Record<string, any>;
+      return { e2eTestEntitySample, e2eTestEntity, e2eFieldsFakeData };
+    };
+
+    for (const [name, isValid] of [
+      ['UuidId', (id: unknown) => uuidPattern.test(id as string)],
+      ['TextId', (id: unknown) => /^[A-Z]{3}[0-9]{2}$/.test(id as string)],
+      ['NumberId', (id: unknown) => Number.isInteger(id) && (id as number) >= 5 && (id as number) <= 9],
+    ] as const) {
+      it(`should create a ${name} with a valid id, not the one its creation test fills`, () => {
+        const { e2eTestEntitySample, e2eTestEntity, e2eFieldsFakeData } = samplesOf(name);
+        expect(Object.keys(e2eTestEntitySample)).toEqual(['id', 'what']);
+        expect(isValid(e2eTestEntitySample.id)).toBe(true);
+        expect(isValid(e2eTestEntity.id)).toBe(true);
+        expect(new Set([e2eTestEntitySample.id, e2eTestEntity.id, e2eFieldsFakeData.id].map(String)).size).toBe(3);
+      });
+    }
+
+    it('should not send a generated id', () => {
+      const { e2eTestEntitySample, e2eTestEntity } = samplesOf('GeneratedId');
+      expect(Object.keys(e2eTestEntitySample)).toEqual(['what']);
+      expect(Object.keys(e2eTestEntity)).toEqual(['what', 'notes']);
+    });
+  });
 });
