@@ -35,6 +35,13 @@ describe('generator - base-application - internal - fake-data', () => {
       expect(csv('a ', { id: true })).toBe('"a "');
     });
 
+    it('quotes a text with a separator, a quote or a line break', () => {
+      expect(csv('Lake Isabelleboro; CH')).toBe('"Lake Isabelleboro; CH"');
+      expect(csv('a"b')).toBe('"a""b"');
+      expect(csv('a\nb')).toBe('"a\nb"');
+      expect(csv('a\rb')).toBe('"a\rb"');
+    });
+
     it('leaves another text as it is', () => {
       expect(csv('a b#c', { id: true })).toBe('a b#c');
       expect(csv('practical ')).toBe('practical ');

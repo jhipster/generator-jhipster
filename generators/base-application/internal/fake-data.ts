@@ -171,10 +171,11 @@ export const formatFakeData = (field: BaseApplicationField, value: FakeDataValue
     return value;
   }
   if (format === 'csv') {
-    // A text of a pattern can have the separator: it is quoted, a quote written twice as RFC 4180 tells. So is an id the
-    // reader would change: an entity that takes its id from the one of a relationship has no pattern of its own.
+    // A text of a pattern, or with a separator, a quote or a line break, is quoted, a quote written twice as RFC 4180 tells.
+    // So is an id the reader would change: an entity that takes its id from the one of a relationship has no pattern of its own.
     const quoted =
-      field.fieldValidateRules?.includes('pattern') || (field.id && typeof data === 'string' && /^[\s#]|[";\r\n]|\s$/.test(data));
+      field.fieldValidateRules?.includes('pattern') ||
+      (typeof data === 'string' && (/[";\r\n]/.test(data) || (field.id && /^[\s#]|\s$/.test(data))));
     return quoted ? `"${String(data).replaceAll('"', '""')}"` : data;
   }
   // eslint-disable-next-line no-template-curly-in-string
