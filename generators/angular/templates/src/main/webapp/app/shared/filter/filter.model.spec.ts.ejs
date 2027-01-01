@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ParamMap, Params, convertToParamMap } from '@angular/router';
+import { Params, convertToParamMap } from '@angular/router';
 
 import { FilterOption, FilterOptions } from './filter.model';
 
@@ -210,9 +210,9 @@ describe('FilterModel Tests', () => {
       };
 
       it('should parse from Params if there are any and not emit next element', () => {
-        const filters: FilterOptions = new FilterOptions([new FilterOption('foo', ['bar'])]);
+        const filters = new FilterOptions([new FilterOption('foo', ['bar'])]);
         vi.spyOn(filters.filterChanges, 'next');
-        const paramMap: ParamMap = convertToParamMap(oneValidParam);
+        const paramMap = convertToParamMap(oneValidParam);
 
         filters.initializeFromParams(paramMap);
 
@@ -221,8 +221,8 @@ describe('FilterModel Tests', () => {
       });
 
       it('should parse from Params and have none if there are none', () => {
-        const filters: FilterOptions = new FilterOptions();
-        const paramMap: ParamMap = convertToParamMap(noValidParam);
+        const filters = new FilterOptions();
+        const paramMap = convertToParamMap(noValidParam);
         vi.spyOn(filters.filterChanges, 'next');
 
         filters.initializeFromParams(paramMap);
@@ -232,10 +232,10 @@ describe('FilterModel Tests', () => {
       });
 
       it('should parse from Params and have a parameter with 2 values and one additional value', () => {
-        const filters: FilterOptions = new FilterOptions([new FilterOption('hello.in', ['world'])]);
+        const filters = new FilterOptions([new FilterOption('hello.in', ['world'])]);
         vi.spyOn(filters.filterChanges, 'next');
 
-        const paramMap: ParamMap = convertToParamMap(paramWithTwoValues);
+        const paramMap = convertToParamMap(paramWithTwoValues);
 
         filters.initializeFromParams(paramMap);
 
@@ -244,10 +244,10 @@ describe('FilterModel Tests', () => {
       });
 
       it('should parse from Params and have a parameter with 2 keys', () => {
-        const filters: FilterOptions = new FilterOptions();
+        const filters = new FilterOptions();
         vi.spyOn(filters.filterChanges, 'next');
 
-        const paramMap: ParamMap = convertToParamMap(paramWithTwoKeys);
+        const paramMap = convertToParamMap(paramWithTwoKeys);
 
         filters.initializeFromParams(paramMap);
 

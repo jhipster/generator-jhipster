@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 import { inject, isDevMode } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
 
 import { map } from 'rxjs';
 
@@ -27,7 +27,7 @@ import { AuthServerProvider } from './auth-session.service';
 <%_ } _%>
 import { StateStorageService } from './state-storage.service';
 
-export const userRouteAccessService: CanActivateFn = (next: ActivatedRouteSnapshot, state: RouterStateSnapshot) => {
+export const userRouteAccessService: CanActivateFn = (next, state) => {
   const accountService = inject(AccountService);
   const router = inject(Router);
   const stateStorageService = inject(StateStorageService);

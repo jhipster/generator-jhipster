@@ -19,7 +19,7 @@
 import { HttpParams } from '@angular/common/http';
 
 export const createRequestOption = (req?: object): HttpParams => {
-  let options: HttpParams = new HttpParams();
+  let options = new HttpParams();
 
   if (req) {
     for (const [key, val] of Object.entries(req)) {

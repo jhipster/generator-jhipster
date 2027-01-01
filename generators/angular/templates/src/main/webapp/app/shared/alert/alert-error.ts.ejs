@@ -53,12 +53,12 @@ export class AlertError implements OnDestroy {
 <% } %>
 
   constructor() {
-    this.errorListener = this.eventManager.subscribe('<%- frontendAppName %>.error', (response: EventWithContent<unknown>) => {
+    this.errorListener = this.eventManager.subscribe('<%- frontendAppName %>.error', response => {
       const errorResponse = (response as EventWithContent<AlertErrorModel>).content;
       this.addErrorAlert(errorResponse.message<%- enableTranslation ? ', errorResponse.key, errorResponse.params' : '' %>);
     });
 
-    this.httpErrorListener = this.eventManager.subscribe('<%- frontendAppName %>.httpError', (response: EventWithContent<unknown>) => {
+    this.httpErrorListener = this.eventManager.subscribe('<%- frontendAppName %>.httpError', response => {
       this.handleHttpError(response);
     });
   }
@@ -137,8 +137,7 @@ export class AlertError implements OnDestroy {
   private handleDefaultError(httpErrorResponse: HttpErrorResponse): void {
     // The body of an error may be a problem of the server, another object, a text or nothing.
     const { error } = httpErrorResponse;
-    const problem: JHipsterProblem | undefined =
-      getServerProblem(error) ?? (typeof error === 'object' && error !== null ? (error as JHipsterProblem) : undefined);
+    const problem = getServerProblem(error) ?? (typeof error === 'object' && error !== null ? (error as JHipsterProblem) : undefined);
 <%_ if (enableTranslation) { _%>
     const params = isProblemWithMessage(problem) ? problem.params : undefined;
 <%_ } _%>
@@ -156,11 +155,11 @@ export class AlertError implements OnDestroy {
     for (const fieldError of fieldErrors.filter(({ field }) => !this.formFields().includes(field))) {
 <%_ if (enableTranslation) { _%>
       // The code of the constraint is the key of its translation, older servers send it as the message.
-      const code: string = fieldError.code ?? fieldError.message;
+      const code = fieldError.code ?? fieldError.message;
       const errorKey = ['Min', 'Max', 'DecimalMin', 'DecimalMax'].includes(code) ? 'Size' : code;
 <%_ } _%>
       // convert 'something[14].other[4].id' to 'something[].other[].id' so translations can be written to it
-      const convertedField: string = fieldError.field.replaceAll(/\[\d*\]/g, '[]');
+      const convertedField = fieldError.field.replaceAll(/\[\d*\]/g, '[]');
 <%_ if (enableTranslation) { _%>
       // The keys of the users are not prefixed by the application.
       const keyPrefix = fieldError.objectName === 'userManagement' ? 'userManagement' : `<%- frontendAppName %>.${fieldError.objectName}`;
@@ -169,7 +168,7 @@ export class AlertError implements OnDestroy {
       // Without the translation of its label, the field is named as the server names it.
       const fieldName = label === `${translationNotFoundMessage}[${labelKey}]` ? convertedField : label;
 <%_ } else { _%>
-      const fieldName: string = convertedField.charAt(0).toUpperCase() + convertedField.slice(1);
+      const fieldName = convertedField.charAt(0).toUpperCase() + convertedField.slice(1);
 <%_ } _%>
       // Without the translation of its code, the error shows the field and the message of the server.
       this.addErrorAlert(`${fieldName}: ${fieldError.message}`<%- enableTranslation ? ', `error.${errorKey}`, { fieldName }' : '' %>);
