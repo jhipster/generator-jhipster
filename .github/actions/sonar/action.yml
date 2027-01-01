@@ -275,7 +275,7 @@ runs:
     # Create or update PR comment with SonarQube results
     - name: 'Post SonarQube results as PR comment'
       if: github.event_name == 'pull_request' && inputs.comment-token && steps.sonar_metrics.outcome == 'success'
-      uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+      uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
       with:
         issue-number: ${{ github.event.pull_request.number }}
         body: ${{ env.COMMENT_BODY }}
