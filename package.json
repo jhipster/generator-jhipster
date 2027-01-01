@@ -187,7 +187,7 @@
     "yeoman-generator": "10.6.0"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "6.1.1",
+    "@stylistic/eslint-plugin": "6.1.2",
     "@types/debug": "4.1.13",
     "@types/didyoumean": "1.2.3",
     "@types/node": "24.19.5",
