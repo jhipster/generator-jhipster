@@ -27,7 +27,7 @@
     "@eslint/js": "10.0.1",
     "@module-federation/runtime": "2.9.7",
     "@module-federation/vite": "1.26.3",
-    "@stylistic/eslint-plugin": "6.1.1",
+    "@stylistic/eslint-plugin": "6.1.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
