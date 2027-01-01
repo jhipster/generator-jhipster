@@ -296,8 +296,6 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           if (!entity.builtIn) {
             renamedFields.push(...fields.map(({ fieldName }) => `${entity.name}.${fieldName}`));
           }
-          // Before the blueprints prepare the entities.
-          entity.fields?.forEach(aliasHiddenField);
         }
         if (renamedFields.length > 0) {
           this.log.warn(
@@ -330,6 +328,8 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           }
           // A new array: the fields of the entity file are left as they are.
           entity.fields = withContentTypeFields(entity.fields) as typeof entity.fields;
+          // Before the blueprints prepare the entities.
+          entity.fields.forEach(aliasHiddenField);
           for (const relationship of entity.relationships) {
             // ownerSide backward compatibility
             relationship.ownerSide ??= isOwnerSideByDefault(relationship);

@@ -100,9 +100,12 @@ describe(`generator - ${generator}`, () => {
         { fieldName: 'declared', fieldType: 'String', hidden: true },
         { fieldName: 'renamed', fieldType: 'String', options: { clientHidden: true } },
         { fieldName: 'shown', fieldType: 'String' },
+        { fieldName: 'picture', fieldType: 'ImageBlob' },
       ],
     };
     let warn: ReturnType<typeof exnode.spyOn>;
+
+    let hiddenFields: string[];
 
     before(async () => {
       await helpers
@@ -110,6 +113,14 @@ describe(`generator - ${generator}`, () => {
         .withJHipsterConfig({}, [foo])
         .onGenerator(generator => {
           warn = exnode.spyOn(generator.log, 'warn');
+          // A task a blueprint has before the ones of the generator.
+          const tasks = (generator as any).preparingEachEntity;
+          const readHiddenFields = ({ entity }: any) => {
+            if (entity.name === 'Foo') {
+              hiddenFields = entity.fields.filter((field: any) => field.hidden).map(({ fieldName }: any) => fieldName);
+            }
+          };
+          Object.defineProperty(generator, 'preparingEachEntity', { value: { readHiddenFields, ...tasks } });
         });
     });
 
@@ -120,6 +131,8 @@ describe(`generator - ${generator}`, () => {
         ['declared', true, true],
         ['renamed', true, true],
         ['shown', undefined, undefined],
+        ['picture', undefined, undefined],
+        ['pictureContentType', true, true],
       ]);
     });
 
@@ -130,6 +143,10 @@ describe(`generator - ${generator}`, () => {
       expect(messages).toHaveLength(1);
       expect(messages[0]).toContain('The field annotation @Hidden is renamed to @ClientHidden, rename it in: Foo.annotated, Foo.declared.');
       expect(messages[0]).toContain('the API still gives its value');
+    });
+
+    it('should give the former name to the blueprints preparing the entity, also of the content type of a blob', () => {
+      expect(hiddenFields).toEqual(['annotated', 'declared', 'renamed', 'pictureContentType']);
     });
 
     it('should not rename them in the entity file', () => {
