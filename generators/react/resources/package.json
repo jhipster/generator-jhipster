@@ -33,7 +33,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
-    "@vitest/eslint-plugin": "1.6.29",
+    "@vitest/eslint-plugin": "1.6.30",
     "autoprefixer": "10.7.1",
     "eslint": "10.17.0",
     "globals": "17.15.1",
