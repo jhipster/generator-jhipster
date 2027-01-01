@@ -21,13 +21,6 @@
 type Hideable = { clientHidden?: boolean; hidden?: boolean };
 type HideableField = Hideable & { fieldName?: string; options?: Hideable };
 
-const renameHidden = (hideable: Hideable | undefined): boolean => {
-  if (hideable?.hidden === undefined) return false;
-  hideable.clientHidden ??= hideable.hidden;
-  delete hideable.hidden;
-  return true;
-};
-
 /**
  * Gives the fields declared with the former `hidden`, also in their options, its new name, `clientHidden`, which wins when both are
  * declared.
@@ -35,7 +28,15 @@ const renameHidden = (hideable: Hideable | undefined): boolean => {
  * @returns the fields declared with the former name.
  */
 export const renameHiddenFields = <F extends HideableField>({ fields = [] }: { fields?: F[] }): F[] =>
-  fields.filter(field => [field, field.options].map(renameHidden).includes(true));
+  fields.filter(field => {
+    const { clientHidden } = field;
+    const formerFields = [field, field.options].filter(hideable => hideable?.hidden !== undefined) as Hideable[];
+    for (const former of formerFields) {
+      former.clientHidden ??= clientHidden ?? former.hidden;
+      delete former.hidden;
+    }
+    return formerFields.length > 0;
+  });
 
 /** Keeps the former `hidden` as an alias of `clientHidden`, for the blueprints that read or set it. */
 export const aliasHiddenField = (field: HideableField): void => {
