@@ -36,7 +36,7 @@
     "@types/node": "24.19.5",
     "@types/sockjs-client": "1.5.4",
     "@vitejs/plugin-vue": "6.1.2",
-    "@vitest/eslint-plugin": "1.6.29",
+    "@vitest/eslint-plugin": "1.6.30",
     "@vue/test-utils": "2.6.0",
     "@vue/tsconfig": "0.9.1",
     "autoprefixer": "10.7.1",
