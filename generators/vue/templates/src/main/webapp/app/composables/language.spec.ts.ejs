@@ -88,10 +88,13 @@ describe('language', () => {
     localStorage.setItem('currentLanguage', language);
     const composer = mountLanguage('xx', {});
 
-    await vi.waitFor(() =>
-      expect(composer.setLocaleMessage).toHaveBeenCalledWith(language, expect.objectContaining({ <%- exposeMicrofrontend ? 'remote' : 'global' %>: expect.anything() })),
+    // The file of the translations is transformed at its first import, slow in a busy machine.
+    await vi.waitFor(
+      () =>
+        expect(composer.setLocaleMessage).toHaveBeenCalledWith(language, expect.objectContaining({ <%- exposeMicrofrontend ? 'remote' : 'global' %>: expect.anything() })),
+      { timeout: 20_000 },
     );
-  });
+  }, 30_000);
 
   it('should not load the language the application already has', async () => {
     mountLanguage('<%- nativeLanguage %>');
