@@ -49,7 +49,7 @@ updates:
     open-pull-requests-limit: 10
     versioning-strategy: increase
     labels:
-      - 'blueprint :paw_prints:'
+      - 'theme: blueprint :paw_prints:'
       - 'theme: dependencies'
       - 'skip-changelog'
 
