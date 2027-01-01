@@ -121,11 +121,12 @@ const Detail = ({ resource }: { resource: ThingResource }) => {
 const savedForms: unknown[] = [];
 const Form = ({ resource }: { resource: ThingResource }) => {
   const id = useParams<'id'>().id;
-  const { isSaving, save, serverErrorProps } = useEntitySave(resource, { id, onSaved: () => savedForms.push(id) });
+  const { isSaving, save, serverErrorProps } = useEntitySave(resource, { id, isNew: !id, onSaved: () => savedForms.push(id) });
   return (
     <>
       <output>{isSaving ? 'saving' : serverErrorProps('name').error?.message}</output>
       <button onClick={() => save({ id: 1 })}>save</button>
+      <button onClick={serverErrorProps('name').onChange}>change</button>
       <Link to="/forms/2">next</Link>
       <Link to="/forms/1">previous</Link>
     </>
@@ -157,6 +158,7 @@ const renderPage = (resource: ThingResource, path = '/things', state?: object) =
           <Route path="/paged-things" element={<PagedList resource={resource} />} />
           <Route path="/things/new" element={<Detail resource={resource} />} />
           <Route path="/things/:id" element={<Detail resource={resource} />} />
+          <Route path="/forms/new" element={<Form resource={resource} />} />
           <Route path="/forms/:id" element={<Form resource={resource} />} />
           <Route path="/options" element={<Options resource={resource} />} />
           <Route path="/free-options" element={<Options resource={resource} filter={{ name: 'filter', value: 'owner-is-null' }} />} />
@@ -194,6 +196,7 @@ describe('The hooks of the entities', () => {
 
   afterEach(() => {
     cleanup();
+    savedForms.length = 0;
     vi.restoreAllMocks();
   });
 
@@ -479,6 +482,31 @@ describe('The hooks of the entities', () => {
     expect(getState().thing).toMatchObject({ entities: [], totalItems: 0 });
   });
 
+  it('should create the entity of a new form', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { id: 1 } });
+    vi.spyOn(axios, 'put');
+    renderPage(createResource(), '/forms/new');
+
+    click('save');
+
+    await waitFor(() => expect(savedForms).toHaveLength(1));
+    expect(axios.post).toHaveBeenCalledWith('api/things', { id: 1 });
+    expect(axios.put).not.toHaveBeenCalled();
+  });
+
+  it('should show a field refused until it changes, and again once it is refused again', async () => {
+    vi.spyOn(axios, 'put').mockRejectedValue(refusedField());
+    renderPage(createResource(), '/forms/1');
+    click('save');
+    await waitFor(() => expect(shown()).toContain('is refused'));
+
+    click('change');
+    expect(shown()).toBe('');
+
+    click('save');
+    await waitFor(() => expect(shown()).toContain('is refused'));
+  });
+
   it('should forget the fields refused of a form once it is the one of another entity', async () => {
     vi.spyOn(axios, 'put').mockRejectedValue(refusedField());
     renderPage(createResource(), '/forms/1');
@@ -529,7 +557,6 @@ describe('The hooks of the entities', () => {
     };
 
     beforeEach(() => {
-      savedForms.length = 0;
       removed.length = 0;
     });
 
