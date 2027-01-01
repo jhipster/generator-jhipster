@@ -20,29 +20,42 @@ package <%- packageName %>.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
 import java.net.InetAddress;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.core.env.Environment;
-import tech.jhipster.config.JHipsterConstants;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.mock.env.MockEnvironment;
 
 /**
- * Tests the address the application listens on in the dev profile.
+ * Tests the address the application listens on in the dev profile, by its own file: the one of the tests has an address too.
  */
 class DevelopmentServerAddressTest {
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-        .withInitializer(context -> context.getEnvironment().setActiveProfiles(JHipsterConstants.SPRING_PROFILE_DEVELOPMENT))
-        .withInitializer(new ConfigDataApplicationContextInitializer());
+    private final MockEnvironment environment = new MockEnvironment();
+
+    @BeforeEach
+    void setup() throws IOException {
+        new YamlPropertySourceLoader()
+            .load("dev", new ClassPathResource("config/application-dev.yml"))
+            .forEach(environment.getPropertySources()::addLast);
+    }
 
     @Test
     void onlyThisComputerReachesTheApplication() {
-        contextRunner.run(context -> assertThat(serverAddress(context.getEnvironment())).matches(InetAddress::isLoopbackAddress));
+        assertThat(serverAddress()).matches(InetAddress::isLoopbackAddress);
     }
 
-    private static InetAddress serverAddress(Environment environment) {
+    @Test
+    void theContainerImageOpensTheApplication() {
+        environment.setProperty("DEV_SERVER_ADDRESS", "0.0.0.0");
+
+        assertThat(serverAddress()).matches(InetAddress::isAnyLocalAddress);
+    }
+
+    private InetAddress serverAddress() {
         return Binder.get(environment).bind("server.address", InetAddress.class).get();
     }
 }

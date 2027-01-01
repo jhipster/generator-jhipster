@@ -289,6 +289,8 @@ In the dev profile, only your computer reaches the application. To open it to th
 SERVER_ADDRESS=0.0.0.0 <%- buildToolMaven ? './mvnw' : './gradlew' %>
 ```
 
+The container image of the application listens on every address, also in the dev profile: the ports you publish decide who reaches it.
+
 <%_ } _%>
 ### Code quality using Sonar
 
