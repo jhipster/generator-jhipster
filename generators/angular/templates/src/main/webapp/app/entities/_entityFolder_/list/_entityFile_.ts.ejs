@@ -85,6 +85,9 @@ import { AccountService } from 'app/core/auth';
 import { <%- [anyFieldHasFileBasedContentType ? 'DataUtils' : undefined, paginationInfiniteScroll ? 'ParseLinks' : undefined].filter(Boolean).join(', ') %> } from 'app/core/util';
 <%_ } _%>
 import { Alert, AlertError } from 'app/shared/alert';
+<%_ if (angularWriteAuthorities) { _%>
+import { HasAnyAuthorityDirective } from 'app/shared/auth';
+<%_ } _%>
 import { DurationPipe, FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 <%_ if (jpaMetamodelFiltering && paginationPagination) { _%>
 import { Filter, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
@@ -117,6 +120,9 @@ import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %
       FormsModule,
 <%_ } _%>
       FontAwesomeModule,
+<%_ if (angularWriteAuthorities) { _%>
+      HasAnyAuthorityDirective,
+<%_ } _%>
       AlertError,
       Alert,
       SortDirective,

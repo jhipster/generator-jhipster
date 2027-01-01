@@ -7,7 +7,7 @@
           <font-awesome-icon icon="arrows-rotate" :spin="isFetching"></font-awesome-icon> <span>{{ t$('<%- i18nKeyPrefix %>.home.refreshListLabel') }}</span>
         </button>
 <%_ if (!readOnly) { _%>
-        <router-link :to="{name: '<%- entityAngularName %>Create'}" custom v-slot="{ navigate }">
+        <router-link<%- vueWriteAuthorities ? ' v-if="canWrite"' : '' %> :to="{name: '<%- entityAngularName %>Create'}" custom v-slot="{ navigate }">
           <button @click="navigate" id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary">
             <font-awesome-icon icon="plus"></font-awesome-icon>
             <span>{{ t$('<%- i18nKeyPrefix %>.home.createLabel') }}</span>
@@ -45,11 +45,11 @@
         <tr>
 <%_ const columns = [
       { sortField: primaryKey.name, translationKey: primaryKey.name === 'id' ? 'global.field.id' : `${i18nKeyPrefix}.${primaryKey.name}` },
-      ...entityClientListFields.map(field => ({ sortField: field.fieldName, translationKey: `${i18nKeyPrefix}.${field.fieldName}` })),
+      ...entityClientListFields.map(field => ({ sortField: field.fieldSupportsSortBy ? field.fieldName : undefined, translationKey: `${i18nKeyPrefix}.${field.fieldName}` })),
       ...relationships
         .filter(rel => !rel.otherEntity.embedded && (rel.relationshipSerializePrimaryKeyOnly || (rel.persistableRelationship && (paginationNo || !rel.collection))))
         .map(rel => ({
-          sortField: rel.relationshipSerializePrimaryKeyOnly ? undefined : `${rel.relationshipName}.${rel.otherEntityField}`,
+          sortField: rel.relationshipSerializePrimaryKeyOnly || !rel.relatedField.fieldSupportsSortBy ? undefined : `${rel.relationshipName}.${rel.otherEntityField}`,
           translationKey: rel.propertyTranslationKey,
         })),
     ];
@@ -93,6 +93,11 @@ _%>
           <td>{{ <%- entityInstance %>.<%- fieldName %><%- field.collection ? '?.join(\', \')' : '' %> }}</td>
   <%_ } else if (field.fieldIsEnum) { _%>
           <td><% if (enableTranslation) { %>{{ t$('<%- frontendAppName %>.<%- fieldType %>.' + <%- entityInstance %>.<%- fieldName %>) }}<% } else { %>{{ <%- entityInstance %>.<%- fieldName %> }}<% } %></td>
+  <%_ } else if (field.fieldTypeBoolean) { _%>
+          <td>
+            <span v-if="<%- entityInstance %>.<%- fieldName %>">{{ t$('entity.boolean.true') }}</span>
+            <span v-else-if="<%- entityInstance %>.<%- fieldName %> === false">{{ t$('entity.boolean.false') }}</span>
+          </td>
   <%_ } else if (field.fieldTypeDuration) { _%>
           <td>{{dateFormat.formatDuration(<%- entityInstance %>.<%- fieldName %>)}}</td>
   <%_ } else if (field.fieldTypeTimed) { _%>
@@ -149,9 +154,9 @@ _%>
               </router-link>
 <%_ if (!readOnly) { _%>
   <%_ if (authenticationTypeSession) { _%>
-              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
+              <router-link<%- vueWriteAuthorities ? ' v-if="canWrite"' : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } else { _%>
-              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
+              <router-link<%- vueWriteAuthorities ? ' v-if="canWrite"' : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
                 <button @click="navigate" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } _%>
                   <font-awesome-icon icon="pencil"></font-awesome-icon>
@@ -160,7 +165,7 @@ _%>
                 </button>
   <%_ } _%>
               </router-link>
-              <b-button @click="prepareRemove(<%- entityInstance %>)"
+              <b-button<%- vueWriteAuthorities ? ' v-if="canWrite"' : '' %> @click="prepareRemove(<%- entityInstance %>)"
                   variant="danger"
                   size="sm"
   <%_ if (builtInUserManagement) { _%>
@@ -212,7 +217,7 @@ _%>
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue';
+import { <%- vueWriteAuthorities ? 'computed, ' : '' %>inject } from 'vue';
 <%_ if (enableTranslation) { _%>
 import { useI18n } from 'vue-i18n';
 <%_ } _%>
@@ -220,7 +225,7 @@ import { useI18n } from 'vue-i18n';
 import { type AxiosError } from 'axios';
 
 import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
-<%_ const composables = [...anyFieldIsDuration || anyFieldIsTimeDerived ? ['useDateFormat'] : [], 'useEntityList', ...readOnly ? [] : ['useEntityRemove'], ...builtInUserManagement ? ['useCurrentAccount'] : []]; _%>
+<%_ const composables = [...anyFieldIsDuration || anyFieldIsTimeDerived ? ['useDateFormat'] : [], 'useEntityList', ...readOnly ? [] : ['useEntityRemove'], ...builtInUserManagement || vueWriteAuthorities ? ['useCurrentAccount'] : []]; _%>
 import { <%- composables.join(', ') %> } from '@/composables';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import useDataUtils from '@/composables/data-utils';
@@ -244,8 +249,12 @@ const dataUtils = useDataUtils();
 <%_ } _%>
 const <%- entityInstance %>Service = inject(<%- entityInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
 const alertService = inject(alertServiceKey, () => useAlertService(), true);
-<%_ if (builtInUserManagement) { _%>
-const { username } = useCurrentAccount();
+<%_ if (builtInUserManagement || vueWriteAuthorities) { _%>
+const { <%- [builtInUserManagement && 'username', vueWriteAuthorities && 'hasAnyAuthority'].filter(Boolean).join(', ') %> } = useCurrentAccount();
+<%_ } _%>
+<%_ if (vueWriteAuthorities) { _%>
+// The server refuses the changes of the other users.
+const canWrite = computed(() => hasAnyAuthority([<%- vueWriteAuthorities %>]));
 <%_ } _%>
 
 <%_ const listProperties = [

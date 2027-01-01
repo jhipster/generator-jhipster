@@ -50,6 +50,8 @@ export interface Entity<F extends ClientField = Field, R extends ClientRelations
   entityVueAuthorities?: string;
   /** The authorities of the routes that read the entity, as a list of string literals, empty when they ask for none. */
   entityVueReadAuthorities?: string;
+  /** The authorities of who sees the buttons changing the entity, empty when every user does or when it is read-only. */
+  vueWriteAuthorities?: string;
   /** Whether a field of the update form is an Instant or a ZonedDateTime. */
   vueFormTimeFields?: boolean;
   /** The fields of the update form whose constants it edits as a collection, with a multiple select. */

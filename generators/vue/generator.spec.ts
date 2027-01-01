@@ -334,6 +334,7 @@ describe(`generator - ${clientFramework}`, () => {
             fields: [{ fieldName: 'name', fieldType: 'String' }],
           },
           { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Listed', readOnly: true, fields: [{ fieldName: 'name', fieldType: 'String' }] },
           { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
         ])
         .withSharedApplication({ getWebappTranslation: () => 'translations' })
@@ -345,6 +346,7 @@ describe(`generator - ${clientFramework}`, () => {
       expect(runResult.entities!.Guarded).toMatchObject({
         entityVueAuthorities: "'ROLE_EDITOR'",
         entityVueReadAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
+        vueWriteAuthorities: "'ROLE_EDITOR'",
       });
     });
 
@@ -357,6 +359,10 @@ describe(`generator - ${clientFramework}`, () => {
         entityVueAuthorities: "'ROLE_USER'",
         entityVueReadAuthorities: "'ROLE_VIEWER'",
       });
+    });
+
+    it('should prepare no authorities for the buttons changing a read-only entity', () => {
+      expect(runResult.entities!.Listed).toMatchObject({ vueWriteAuthorities: '' });
     });
 
     it('should prepare no authorities for the routes of an entity declaring empty ones', () => {

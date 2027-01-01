@@ -341,6 +341,33 @@ _%>
 <%_ } _%>
     });
 
+<%_ const uniqueOptionsRelationships = allRelationshipsThatNeedSelectOptions.flat().filter(relationship => relationship.clientUniqueOptionsFilter); _%>
+<%_ if (uniqueOptionsRelationships.length > 0) { _%>
+    describe('options', () => {
+  <%_ for (const { relationshipFieldName, relationshipRequired, otherEntity, clientUniqueOptionsFilter } of uniqueOptionsRelationships) { _%>
+      it('Should choose <%- relationshipFieldName %> from the entities no other record has and the one of the record', async () => {
+        // GIVEN
+        const retrieve = vi.fn().mockResolvedValue({ data: [{ <%- otherEntity.primaryKey.name %>: <%- otherEntity.primaryKey.tsSampleValues[1] %> }] });
+        const provide = {
+          ...mountOptions.provide,
+          [<%- otherEntity.entityInstance %>ServiceKey as symbol]: () => ({ retrieve }),
+          [<%- entityInstance %>ServiceKey as symbol]: () => ({ ...<%- entityInstance %>ServiceStub<%- otherEntity.entityInstance === entityInstance ? ', retrieve' : '' %> }),
+        };
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>SampleWithRelationships);
+        route = { params: { <%- entityInstance %>Id: '123' } };
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: { ...mountOptions, provide } });
+        await flushPromises();
+
+        // THEN
+        expect(retrieve).toHaveBeenCalledWith(expect.objectContaining({ '<%- clientUniqueOptionsFilter.name %>': '<%- clientUniqueOptionsFilter.value %>' }));
+        expect(wrapper.findAll('[data-cy="<%- relationshipFieldName %>"] option')).toHaveLength(<%- relationshipRequired ? 2 : 3 %>);
+      });
+  <%_ } _%>
+    });
+
+<%_ } _%>
     describe('Before route enter', () => {
       it('Should retrieve data', async () => {
         // GIVEN
@@ -497,6 +524,20 @@ _%>
       });
 
 <%_ } _%>
+<%_ const defaultValueFields = fields.filter(field => !field.id && field.clientInitialValue); _%>
+<%_ if (defaultValueFields.length > 0) { _%>
+      it('Should start a new entity with the default values', () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        // THEN
+  <%_ for (const field of defaultValueFields) { _%>
+        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).<%- field.clientDefaultValueNow ? 'toBeTruthy()' : `toBe(${field.clientDefaultValue})` %>;
+  <%_ } _%>
+      });
+
+<%_ } _%>
 <%_ const optionalBooleans = fields.filter(field => field.clientFormOptionalBoolean && !field.hidden && !field.readonly && !field.autoGenerate && !field.transient); _%>
 <%_ const newOptionalBooleans = optionalBooleans.filter(field => field.clientFormOptionalBooleanDefault === 'null'); _%>
 <%_ if (newOptionalBooleans.length > 0) { _%>
@@ -622,7 +663,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ if (fields.some(field => !field.id && field.fieldValidationRequired && !field.clientFormReadOnly) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
+<%_ if (fields.some(field => !field.id && field.fieldValidationRequired && !field.clientInitialValue && !field.clientFormReadOnly) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
       it('Should show the validation errors', async () => {
         // GIVEN
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -874,6 +915,9 @@ _%>
         expect(comp.isSaving).toBe(false);
       });
 
+<%_ // The entities are asked once for the relationships choosing from all of them, and once for each one choosing from the free ones.
+    const optionsRequests = new Set(allRelationshipsThatNeedSelectOptions.flat().map(rel => rel.clientUniqueOptionsFilter ? rel : rel.otherEntity));
+_%>
 <%_ if (allRelationshipsThatNeedSelectOptions.length > 0) { _%>
       it('Should show the error of a failed load of the relationships', async () => {
         // GIVEN
@@ -900,7 +944,7 @@ _%>
         await flushPromises();
 
         // THEN
-        expect(showHttpError).toHaveBeenCalledTimes(<%- allRelationshipsThatNeedSelectOptions.length %>);
+        expect(showHttpError).toHaveBeenCalledTimes(<%- optionsRequests.size %>);
         expect(showHttpError).toHaveBeenCalledWith({ status: 500 });
       });
 

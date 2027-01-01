@@ -23,7 +23,7 @@
 <%_ const optionalBooleanFields = fields.filter(field => field.clientFormOptionalBoolean && !field.transient); _%>
 <%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.clientDefaultValue); _%>
 <%_ // The fields with a value in a new entity, which an edited one may not have.
-    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.collection || field.clientDefaultValue !== undefined);
+    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.collection || field.clientInitialValue);
 _%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
 <%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one. Not a read only
@@ -69,13 +69,36 @@ describe('<%- entityAngularName %> Form Service', () => {
           ]),
         );
       });
-<%_ if (timedFields.some(field => !field.clientDefaultValue)) { _%>
+<%_ const emptyTimedFields = timedFields.filter(field => !field.clientInitialValue); _%>
+<%_ if (emptyTimedFields.length > 0) { _%>
 
       it('should leave the dates and times of a new entity empty', () => {
         const model = service.create<%- entityAngularName %>FormModel();
 
-  <%_ for (const field of timedFields.filter(field => !field.clientDefaultValue)) { _%>
+  <%_ for (const field of emptyTimedFields) { _%>
         expect(model.<%- field.fieldName %>).toBe('');
+  <%_ } _%>
+      });
+<%_ } _%>
+<%_ const defaultValueFields = fields.filter(field => field.clientDefaultValue && !field.clientDefaultValueNow && !field.id && !field.collection && !field.fieldTypeTimed && !field.fieldTypeLocalDate); _%>
+<%_ const defaultMomentFields = fields.filter(field => field.clientDefaultValueNow && !field.id); _%>
+<%_ if (defaultMomentFields.length > 0) { _%>
+
+      it('should start a new entity with the moment of the default values computed as now', () => {
+        const model = service.create<%- entityAngularName %>FormModel();
+
+  <%_ for (const field of defaultMomentFields) { _%>
+        expect(model.<%- field.fieldName %>).toBeTruthy();
+  <%_ } _%>
+      });
+<%_ } _%>
+<%_ if (defaultValueFields.length > 0) { _%>
+
+      it('should start a new entity with the default values', () => {
+        const model = service.create<%- entityAngularName %>FormModel();
+
+  <%_ for (const field of defaultValueFields) { _%>
+        expect(model.<%- field.fieldName %>).toBe(<%- field.clientDefaultValue %>);
   <%_ } _%>
       });
 <%_ } _%>

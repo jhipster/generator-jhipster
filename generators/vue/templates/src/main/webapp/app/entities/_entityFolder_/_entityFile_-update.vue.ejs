@@ -146,7 +146,7 @@ _%>
     <%_ } else { _%>
               <option :value="null"></option>
     <%_ } _%>
-              <option :value="<%- entityInstance %>.<%- relationshipFieldName %> && <%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %> === <%- entityInstance %>.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %> ? <%- entityInstance %>.<%- relationshipFieldName %> : <%- otherEntityName %>Option" v-for="<%- otherEntityName %>Option in <%- relationship.otherEntity.entityInstancePlural %>" :key="<%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %>">{{<%- otherEntityName %>Option.<%- otherEntityField %>}}</option>
+              <option :value="<%- entityInstance %>.<%- relationshipFieldName %> && <%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %> === <%- entityInstance %>.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %> ? <%- entityInstance %>.<%- relationshipFieldName %> : <%- otherEntityName %>Option" v-for="<%- otherEntityName %>Option in <%- relationship.clientUniqueOptionsFilter ? `${relationshipFieldName}UniqueOptions` : relationship.otherEntity.entityInstancePlural %>" :key="<%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %>">{{<%- otherEntityName %>Option.<%- otherEntityField %>}}</option>
             </select>
           </div>
   <%_ } _%>
@@ -177,6 +177,11 @@ _%>
       .values(relationshipsByOtherEntity)
       .map(relationships => relationships.filter(rel => vueFormRelationships.includes(rel)))
       .filter(relationships => relationships.length > 0);
+    const uniqueOptionsRelationships = vueFormRelationships.filter(rel => rel.clientUniqueOptionsFilter);
+    // The entities whose list is asked once, for every relationship that chooses from all of them.
+    const sharedOptionsRelationships = allRelationshipsThatNeedSelectOptions
+      .map(relationships => relationships.filter(rel => !rel.clientUniqueOptionsFilter))
+      .filter(relationships => relationships.length > 0);
     const relationshipsContainManyToOne = relationships.some(rel => !rel.otherEntity.embedded && rel.collection && rel.persistableRelationship);
     const clientConstantFields = entityClientFormFields.filter(field => field.clientConstantsAsValues);
     const usesGetSelected = relationships.some(rel => !rel.otherEntity.embedded && rel.collection && rel.persistableRelationship && !rel.relationshipSerializePrimaryKeyOnly);
@@ -191,8 +196,12 @@ import { useRoute, useRouter } from 'vue-router';
 import { type AxiosError } from 'axios';
 
 <%_ } _%>
+<%_ if (fields.some(field => !field.id && field.fieldTypeLocalDate && field.clientDefaultValueNow)) { _%>
+import dayjs from 'dayjs';
+
+<%_ } _%>
 import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
-<%_ const composables = ['useControlledRequest', ...vueFormTimeFields ? ['useDateFormat'] : [], ...allRelationshipsThatNeedSelectOptions.length > 0 ? ['useEntityOptions'] : [], 'useEntityLoadError', 'useEntitySave', 'useEntityValidation']; _%>
+<%_ const composables = ['useControlledRequest', ...vueFormTimeFields ? ['useDateFormat'] : [], ...sharedOptionsRelationships.length > 0 ? ['useEntityOptions'] : [], ...uniqueOptionsRelationships.length > 0 ? ['useUniqueEntityOptions'] : [], 'useEntityLoadError', 'useEntitySave', 'useEntityValidation']; _%>
 import { <%- composables.join(', ') %> } from '@/composables';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import useDataUtils from '@/composables/data-utils';
@@ -236,6 +245,9 @@ const new<%- entityAngularName %> = (): I<%- entityAngularName %> => {
 <%_ for (const field of vueEditableCollectionFields) { _%>
   entity.<%- field.propertyName %> = [];
 <%_ } _%>
+<%_ for (const field of fields.filter(field => !field.id && !field.fieldTypeBoolean && field.clientInitialValue)) { _%>
+  entity.<%- field.fieldName %> = <%- field.clientInitialValue %>;
+<%_ } _%>
   return entity;
 };
 <%_ for (const [relationship] of allRelationshipsThatNeedSelectOptions) { _%>
@@ -247,8 +259,10 @@ const <%- relationship.otherEntity.entityInstancePlural %> = useEntityOptions(op
 
 const <%- relationship.otherEntity.entityInstance %>Service = inject(<%- relationship.otherEntity.entityInstance %>ServiceKey, () => new <%- relationship.otherEntity.entityAngularName %>Service());
     <%_ } _%>
+    <%_ if (sharedOptionsRelationships.some(([{ otherEntity }]) => otherEntity === relationship.otherEntity)) { _%>
 
 const <%- relationship.otherEntity.entityInstancePlural %> = useEntityOptions(options => <%- relationship.otherEntity.entityInstance %>Service().retrieve(options), showLoadError);
+    <%_ } _%>
   <%_ } _%>
 <%_ } _%>
 <%_ for (const enumField of enumTypeFields) { _%>
@@ -289,6 +303,14 @@ const { data: <%- entityInstance %>, isLoading } = useControlledRequest(
     onError: useEntityLoadError(alertService),
   },
 );
+<%_ for (const { relationshipFieldName, otherEntity, clientUniqueOptionsFilter } of uniqueOptionsRelationships) { _%>
+// The entities another record already has are left out: the server refuses them.
+const <%- relationshipFieldName %>UniqueOptions = useUniqueEntityOptions(
+  options => <%- otherEntity.entityInstance %>Service().retrieve({ ...options, '<%- clientUniqueOptionsFilter.name %>': '<%- clientUniqueOptionsFilter.value %>' }),
+  { entity: <%- entityInstance %>, getRelated: ({ <%- relationshipFieldName %> }) => <%- relationshipFieldName %>, key: '<%- otherEntity.primaryKey.name %>' },
+  showLoadError,
+);
+<%_ } _%>
 <%_ if (vueFormTimeFields) { _%>
 const dateFormat = useDateFormat({ entityRef: <%- entityInstance %> });
 <%_ } _%>

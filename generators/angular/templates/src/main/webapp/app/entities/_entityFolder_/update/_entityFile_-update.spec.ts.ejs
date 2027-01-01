@@ -25,7 +25,7 @@
     const testEntityPrimaryKey1 = tsPrimaryKeySamples[1];
     // A new entity leaves empty a field the form requires.
     const newEntityFormInvalid = !primaryKey.autoGenerate
-      || fields.some(field => field.fieldValidationRequired && !field.id && !field.fieldTypeBoolean && !field.fieldTypeTimed && field.clientDefaultValue === undefined)
+      || fields.some(field => field.fieldValidationRequired && !field.id && !field.fieldTypeBoolean && !field.fieldTypeTimed && !field.clientInitialValue)
       || relationships.some(relationship => relationship.persistableRelationship && relationship.relationshipRequired);
     // The relationships the form requires, which the sample of the required data does not have.
     const requiredRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.relationshipRequired);

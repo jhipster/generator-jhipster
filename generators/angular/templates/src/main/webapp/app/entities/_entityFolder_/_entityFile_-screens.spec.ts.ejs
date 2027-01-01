@@ -26,6 +26,9 @@
     const primaryKeyName = primaryKey.name;
     const [firstKey, secondKey] = primaryKey.tsSampleProperties;
     const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.hidden);
+    // The user management shows its own texts for activated.
+    const listBooleanFields = booleanFields.filter(field => !field.hideListView && !(builtInUserManagement && field.fieldName === 'activated'));
+    const falseBooleans = booleanFields.map(field => `${field.fieldName}: false`).join(', ');
     const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
     // The properties of the update form whose messages of validation the screen shows: a readonly field is never touched nor changed.
     const validatedProperties = [
@@ -59,7 +62,7 @@ import relativeTime from 'dayjs/esm/plugin/relativeTime';
 <%_ } _%>
 import { of } from 'rxjs';
 
-<%_ if (builtInUserManagement) { _%>
+<%_ if (builtInUserManagement || angularWriteAuthorities) { _%>
 import { Account } from 'app/core/auth/account.model';
 import { AccountService } from 'app/core/auth/account.service';
 
@@ -180,6 +183,23 @@ describe('<%- entityAngularName %> screens', () => {
       expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
     });
 
+<%_ if (listBooleanFields.length > 0) { _%>
+    it('should translate a boolean', async () => {
+      const fixture = await render([sample, { ...sample, ...sampleWithoutData, <%- falseBooleans %> }]);
+
+      const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody td'), cell => cell.textContent.trim());
+      expect(cells).not.toContain('true');
+      expect(cells).not.toContain('false');
+  <%_ if (enableTranslation) { _%>
+      expect(cells).toContainEqual(expect.stringContaining('entity.boolean.true'));
+      expect(cells).toContainEqual(expect.stringContaining('entity.boolean.false'));
+  <%_ } else { _%>
+      expect(cells).toContain(__jhiTransformTranslateStringify__('entity.boolean.true'));
+      expect(cells).toContain(__jhiTransformTranslateStringify__('entity.boolean.false'));
+  <%_ } _%>
+    });
+
+<%_ } _%>
     it('should tell when there are no entities', async () => {
       const fixture = await render([]);
 
@@ -259,8 +279,8 @@ describe('<%- entityAngularName %> screens', () => {
 
 <%_ } _%>
     it('should accept the actions of the rows', async () => {
-<%_ if (builtInUserManagement) { _%>
-      TestBed.inject(AccountService).authenticate({ login: 'other' } as Account);
+<%_ if (builtInUserManagement || angularWriteAuthorities) { _%>
+      TestBed.inject(AccountService).authenticate({ login: 'other', authorities: [<%- angularWriteAuthorities %>] } as Account);
 <%_ } _%>
       const fixture = await render([sample<%- builtInUserManagement ? ', { ...sample, activated: false }' : '' %>]);
 
@@ -268,6 +288,23 @@ describe('<%- entityAngularName %> screens', () => {
 
       expect(fixture.nativeElement.querySelector('h2')).not.toBeNull();
     });
+<%_ if (angularWriteAuthorities) { _%>
+
+    it('should show the buttons changing the entity to the users with its authorities only', async () => {
+      const fixture = await render([sample]);
+      const buttons = (): number =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll('[data-cy="entityCreateButton"], [data-cy="entityEditButton"], [data-cy="entityDeleteButton"]').length;
+
+      TestBed.inject(AccountService).authenticate({ authorities: [] as string[] } as Account);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-cy="entityDetailsButton"]')).not.toBeNull();
+      expect(buttons()).toBe(0);
+
+      TestBed.inject(AccountService).authenticate({ authorities: [<%- angularWriteAuthorities %>] } as Account);
+      await fixture.whenStable();
+      expect(buttons()).toBe(<%- updatableEntity ? 3 : 2 %>);
+    });
+<%_ } _%>
   });
 
   describe('detail', () => {
@@ -290,6 +327,21 @@ describe('<%- entityAngularName %> screens', () => {
       expect(fixture.nativeElement.querySelector('dd')).not.toBeNull();
     });
 
+<%_ if (booleanFields.length > 0 && !builtInUserManagement) { _%>
+    it('should show a false boolean', async () => {
+      const fixture = await render({ ...sample, <%- falseBooleans %> });
+
+  <%_ if (enableTranslation) { _%>
+      expect(fixture.nativeElement.textContent).toContain('entity.boolean.false');
+      expect(fixture.nativeElement.textContent).not.toContain('entity.boolean.true');
+  <%_ } else { _%>
+      const values = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('dd'), value => value.textContent.trim());
+      expect(values).toContain(__jhiTransformTranslateStringify__('entity.boolean.false'));
+      expect(values).not.toContain(__jhiTransformTranslateStringify__('entity.boolean.true'));
+  <%_ } _%>
+    });
+
+<%_ } _%>
     it('should show nothing without an entity', async () => {
       const fixture = await render(null);
 
@@ -297,8 +349,8 @@ describe('<%- entityAngularName %> screens', () => {
     });
 
     it('should accept the actions', async () => {
-<%_ if (builtInUserManagement) { _%>
-      TestBed.inject(AccountService).authenticate({ login: 'other' } as Account);
+<%_ if (builtInUserManagement || angularWriteAuthorities) { _%>
+      TestBed.inject(AccountService).authenticate({ login: 'other', authorities: [<%- angularWriteAuthorities %>] } as Account);
 <%_ } _%>
       const fixture = await render(sample);
 
@@ -306,6 +358,21 @@ describe('<%- entityAngularName %> screens', () => {
 
       expect(fixture.nativeElement.querySelector('dd')).not.toBeNull();
     });
+<%_ if (angularWriteAuthorities) { _%>
+
+    it('should show the buttons changing the entity to the users with its authorities only', async () => {
+      const fixture = await render(sample);
+
+      TestBed.inject(AccountService).authenticate({ authorities: [] as string[] } as Account);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-cy="entityDetailsBackButton"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.btn-primary, [data-cy="entityDeleteButton"]')).toBeNull();
+
+      TestBed.inject(AccountService).authenticate({ authorities: [<%- angularWriteAuthorities %>] } as Account);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-cy="entityDeleteButton"]')).not.toBeNull();
+    });
+<%_ } _%>
   });
 <%_ if (!readOnly) { _%>
 

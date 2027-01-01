@@ -209,6 +209,7 @@ export class UserManagementDeleteDialog {
       </button>
 
       <button
+        *jhiHasAnyAuthority="['ROLE_ADMIN']"
         type="button"
         [routerLink]="['/admin/user-management', userManagementRef.login, 'edit']"
         class="btn btn-primary"
@@ -217,6 +218,7 @@ export class UserManagementDeleteDialog {
       </button>
 
       <button
+        *jhiHasAnyAuthority="['ROLE_ADMIN']"
         type="button"
         (click)="delete(userManagementRef)"
         class="btn btn-danger"
@@ -346,6 +348,7 @@ import { filter, tap } from "rxjs";
 import { ITEM_DELETED_EVENT } from "app/config";
 import { AccountService } from "app/core/auth";
 import { Alert, AlertError } from "app/shared/alert";
+import { HasAnyAuthorityDirective } from "app/shared/auth";
 import {
   DurationPipe,
   FormatMediumDatePipe,
@@ -359,6 +362,7 @@ import { UserManagementDeleteDialog } from "../delete/user-management-delete-dia
   templateUrl: "./user-management-detail.html",
   imports: [
     FontAwesomeModule,
+    HasAnyAuthorityDirective,
     Alert,
     AlertError,
     RouterLink,
@@ -411,6 +415,7 @@ export class UserManagementDetail {
       </button>
 
       <button
+        *jhiHasAnyAuthority="['ROLE_ADMIN']"
         id="jh-create-entity"
         data-cy="entityCreateButton"
         class="btn btn-primary"
@@ -533,6 +538,7 @@ export class UserManagementDetail {
               </a>
 
               <a
+                *jhiHasAnyAuthority="['ROLE_ADMIN']"
                 [routerLink]="['/admin/user-management', userManagement.login, 'edit']"
                 class="btn btn-primary btn-sm"
                 data-cy="entityEditButton"
@@ -542,6 +548,7 @@ export class UserManagementDetail {
               </a>
 
               <button
+                *jhiHasAnyAuthority="['ROLE_ADMIN']"
                 type="button"
                 (click)="delete(userManagement)"
                 class="btn btn-danger btn-sm"
@@ -930,6 +937,7 @@ import {
 } from "app/config";
 import { AccountService } from "app/core/auth";
 import { Alert, AlertError } from "app/shared/alert";
+import { HasAnyAuthorityDirective } from "app/shared/auth";
 import {
   DurationPipe,
   FormatMediumDatePipe,
@@ -958,6 +966,7 @@ import { UserManagementService } from "../service/user-management.service";
   imports: [
     RouterLink,
     FontAwesomeModule,
+    HasAnyAuthorityDirective,
     AlertError,
     Alert,
     SortDirective,
@@ -1696,6 +1705,12 @@ describe("UserManagement Form Service", () => {
 
         expect(model.createdDate).toBe("");
         expect(model.lastModifiedDate).toBe("");
+      });
+
+      it("should start a new entity with the default values", () => {
+        const model = service.createUserManagementFormModel();
+
+        expect(model.activated).toBe(true);
       });
 
       it("passing IUserManagement without dates nor relationships should create a model with empty values", () => {
@@ -2799,6 +2814,7 @@ describe("UserManagement screens", () => {
     it("should accept the actions of the rows", async () => {
       TestBed.inject(AccountService).authenticate({
         login: "other",
+        authorities: ["ROLE_ADMIN"],
       } as Account);
       const fixture = await render([sample, { ...sample, activated: false }]);
 
@@ -2808,6 +2824,29 @@ describe("UserManagement screens", () => {
       );
 
       expect(fixture.nativeElement.querySelector("h2")).not.toBeNull();
+    });
+
+    it("should show the buttons changing the entity to the users with its authorities only", async () => {
+      const fixture = await render([sample]);
+      const buttons = (): number =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll(
+          '[data-cy="entityCreateButton"], [data-cy="entityEditButton"], [data-cy="entityDeleteButton"]',
+        ).length;
+
+      TestBed.inject(AccountService).authenticate({
+        authorities: [] as string[],
+      } as Account);
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector('[data-cy="entityDetailsButton"]'),
+      ).not.toBeNull();
+      expect(buttons()).toBe(0);
+
+      TestBed.inject(AccountService).authenticate({
+        authorities: ["ROLE_ADMIN"],
+      } as Account);
+      await fixture.whenStable();
+      expect(buttons()).toBe(3);
     });
   });
 
@@ -2846,12 +2885,40 @@ describe("UserManagement screens", () => {
     it("should accept the actions", async () => {
       TestBed.inject(AccountService).authenticate({
         login: "other",
+        authorities: ["ROLE_ADMIN"],
       } as Account);
       const fixture = await render(sample);
 
       await clickAll(fixture, "a:not([href]), button");
 
       expect(fixture.nativeElement.querySelector("dd")).not.toBeNull();
+    });
+
+    it("should show the buttons changing the entity to the users with its authorities only", async () => {
+      const fixture = await render(sample);
+
+      TestBed.inject(AccountService).authenticate({
+        authorities: [] as string[],
+      } as Account);
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector(
+          '[data-cy="entityDetailsBackButton"]',
+        ),
+      ).not.toBeNull();
+      expect(
+        fixture.nativeElement.querySelector(
+          '.btn-primary, [data-cy="entityDeleteButton"]',
+        ),
+      ).toBeNull();
+
+      TestBed.inject(AccountService).authenticate({
+        authorities: ["ROLE_ADMIN"],
+      } as Account);
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector('[data-cy="entityDeleteButton"]'),
+      ).not.toBeNull();
     });
   });
 

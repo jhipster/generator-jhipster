@@ -17,8 +17,9 @@
  limitations under the License.
 -%>
 <%_ const tsKeyId = primaryKey.tsSampleValues[0]; _%>
+<%_ const usesCurrentAccount = builtInUserManagement || vueWriteAuthorities; _%>
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { <%- builtInUserManagement ? 'reactive, ref' : 'reactive' %> } from 'vue';
+import { <%- usesCurrentAccount ? 'reactive, ref' : 'reactive' %> } from 'vue';
 import { type RouteLocation } from 'vue-router';
 
 import { type MountingOptions, flushPromises, shallowMount } from '@vue/test-utils';
@@ -26,7 +27,7 @@ import axios, { CanceledError } from 'axios';
 import { createBootstrap } from 'bootstrap-vue-next';
 
 import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
-<%_ if (builtInUserManagement) { _%>
+<%_ if (usesCurrentAccount) { _%>
 import { currentAccountKey } from '@/config/injection-keys';
 <%_ } _%>
 import { bButtonStub, bModalStub, routerLinkStub, triggerAll } from '@/testing/stubs';
@@ -73,9 +74,15 @@ describe('Component Tests', () => {
 
   describe('<%- entityAngularName %> Management Detail Component', () => {
     let <%- entityInstance %>ServiceStub: Record<string, Mock>;
+<%_ if (usesCurrentAccount) { _%>
+    const currentAccount = { username: ref('admin'), hasAnyAuthority: vi.fn<(authorities: string | string[]) => boolean>() };
+<%_ } _%>
     let mountOptions: NonNullable<MountingOptions<<%- entityAngularName %>DetailsComponentType>['global']>;
 
     beforeEach(() => {
+<%_ if (usesCurrentAccount) { _%>
+      currentAccount.hasAnyAuthority.mockReturnValue(true);
+<%_ } _%>
       route = {};
       <%- entityInstance %>ServiceStub = {
         find: vi.fn(),
@@ -103,8 +110,8 @@ describe('Component Tests', () => {
         provide: {
           [alertServiceKey as symbol]: alertService,
           [<%- entityInstance %>ServiceKey as symbol]: () => <%- entityInstance %>ServiceStub,
-<%_ if (builtInUserManagement) { _%>
-          [currentAccountKey as symbol]: { username: ref('admin') },
+<%_ if (usesCurrentAccount) { _%>
+          [currentAccountKey as symbol]: currentAccount,
 <%_ } _%>
         },
       };
@@ -127,6 +134,36 @@ describe('Component Tests', () => {
         // THEN
         expect(comp.<%- entityInstance %>).toMatchObject(<%- entityInstance %>SampleWithRelationships);
       });
+<%_ const shownFields = fields.filter(field => !field.hidden);
+    const booleanFields = shownFields.filter(field => field.fieldTypeBoolean);
+_%>
+<%_ if (booleanFields.length > 0) { _%>
+
+      it.each([
+  <%_ if (enableTranslation) { _%>
+        [true, 'entity.boolean.true'],
+        [false, 'entity.boolean.false'],
+  <%_ } else { _%>
+        [true, t$('entity.boolean.true').toString()],
+        [false, t$('entity.boolean.false').toString()],
+  <%_ } _%>
+        [null, ''],
+      ])('Should show a boolean of value %s', async (value, text) => {
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue({ ...<%- entityInstance %>Sample, <%- booleanFields.map(field => `${field.fieldName}: value`).join(', ') %> });
+        route = {
+          params: {
+            <%- entityInstance %>Id: '' + <%- tsKeyId %>,
+          },
+        };
+        const wrapper = shallowMount(<%- entityAngularName %>Details, { global: mountOptions });
+        await flushPromises();
+
+        const values = wrapper.findAll('dd').map(dd => dd.text());
+  <%_ for (const field of booleanFields) { _%>
+        expect(values[<%- shownFields.indexOf(field) %>]).toBe(text);
+  <%_ } _%>
+      });
+<%_ } _%>
     });
 
     describe('Previous state', () => {
@@ -196,6 +233,29 @@ describe('Component Tests', () => {
         expect(<%- entityInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- tsKeyId %>);
 <%_ } _%>
       });
+<%_ if (vueWriteAuthorities) { _%>
+
+      it('Should hide the buttons changing the entity from a user without its authorities', async () => {
+        // GIVEN
+        currentAccount.hasAnyAuthority.mockReturnValue(false);
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
+        route = {
+          params: {
+            <%- entityInstance %>Id: '' + <%- tsKeyId %>,
+          },
+        };
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>Details, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(currentAccount.hasAnyAuthority).toHaveBeenCalledWith([<%- vueWriteAuthorities %>]);
+        expect(wrapper.find('[data-cy="entityDetailsBackButton"]').exists()).toBe(true);
+        expect(wrapper.find('[data-cy="entityDeleteButton"]').exists()).toBe(false);
+        expect(wrapper.find('.btn-primary').exists()).toBe(false);
+      });
+<%_ } _%>
     });
 
     describe('Route changes', () => {
@@ -292,7 +352,7 @@ describe('Component Tests', () => {
         };
 
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>Details, { global: { ...mountOptions, provide: {<%- builtInUserManagement ? " [currentAccountKey as symbol]: { username: ref('admin') } " : '' %>}, plugins: [createBootstrap()] } });
+        const wrapper = shallowMount(<%- entityAngularName %>Details, { global: { ...mountOptions, provide: {<%- usesCurrentAccount ? ' [currentAccountKey as symbol]: currentAccount ' : '' %>}, plugins: [createBootstrap()] } });
         await flushPromises();
 
         // THEN
