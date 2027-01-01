@@ -207,8 +207,7 @@ public class PersistentTokenRememberMeServices extends AbstractRememberMeService
                 PersistentToken token = getPersistentToken(cookieTokens);
 <%_ if (databaseTypeSql) { _%>
                 persistentTokenRepository.deleteById(token.getSeries());
-<%_ } _%>
-<%_ if (databaseTypeMongodb || databaseTypeCouchbase) { _%>
+<%_ } else { _%>
                 persistentTokenRepository.delete(token);
 <%_ } _%>
             } catch (InvalidCookieException ice) {
@@ -246,8 +245,7 @@ public class PersistentTokenRememberMeServices extends AbstractRememberMeService
             // Token doesn't match series value. Delete this session and throw an exception.
 <%_ if (databaseTypeSql) { _%>
             persistentTokenRepository.deleteById(token.getSeries());
-<%_ } _%>
-<%_ if (databaseTypeMongodb || databaseTypeCouchbase) { _%>
+<%_ } else { _%>
             persistentTokenRepository.delete(token);
 <%_ } _%>
             throw new CookieTheftException("Invalid remember-me token (Series/token) mismatch. Implies previous " + "cookie theft attack.");
@@ -260,8 +258,7 @@ public class PersistentTokenRememberMeServices extends AbstractRememberMeService
 <%_ } _%>
 <%_ if (databaseTypeSql) { _%>
             persistentTokenRepository.deleteById(token.getSeries());
-<%_ } _%>
-<%_ if (databaseTypeMongodb || databaseTypeCouchbase) { _%>
+<%_ } else { _%>
             persistentTokenRepository.delete(token);
 <%_ } _%>
             throw new RememberMeAuthenticationException("Remember-me login has expired");

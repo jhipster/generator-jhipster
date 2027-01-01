@@ -4359,6 +4359,9 @@ exports[`generator - neo4j monolith-session-reactive(false)-maven-enableTranslat
   "src/test/java/tech/jhipster/security/OpenSessionsTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/security/PersistentTokenRememberMeServicesTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
