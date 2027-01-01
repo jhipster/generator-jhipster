@@ -43,7 +43,6 @@ export const javaReservedKeywords = [
   'IMPORT',
   'PUBLIC',
   'THROWS',
-  'LIST',
   'CASE',
   'ENUM',
   'INSTANCEOF',
@@ -72,3 +71,8 @@ export const javaReservedKeywords = [
 ];
 
 export const isReservedJavaKeyword = (keyword: string) => javaReservedKeywords.includes(keyword.toUpperCase());
+
+/** The classes of Java the code of an entity uses by their simple name: an entity can't have it. They are names as any other out of a class. */
+export const javaReservedClassNames: readonly string[] = ['LIST'];
+
+export const isReservedJavaClassName = (name: string) => javaReservedClassNames.includes(name.toUpperCase());

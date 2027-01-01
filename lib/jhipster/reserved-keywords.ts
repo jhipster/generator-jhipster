@@ -18,7 +18,7 @@
  */
 
 import { angularReservedKeywords } from '../../generators/angular/support/reserved-keywords.ts';
-import { javaReservedKeywords } from '../../generators/java/support/reserved-keywords.ts';
+import { isReservedJavaClassName, javaReservedKeywords } from '../../generators/java/support/reserved-keywords.ts';
 import { typescriptReservedKeywords } from '../../generators/javascript-simple-application/support/reserved-words.ts';
 import { cassandraReservedKeywords } from '../../generators/spring-boot/generators/data-cassandra/support/reserved-keywords.ts';
 import { couchbaseReservedKeywords } from '../../generators/spring-boot/generators/data-couchbase/support/reserved-keywords.ts';
@@ -60,7 +60,11 @@ export function isReserved(keyword?: string, type?: string) {
 
 export function isReservedClassName(keyword: string) {
   return (
-    isReserved(keyword, 'JHIPSTER') || isReserved(keyword, 'ANGULAR') || isReserved(keyword, 'TYPESCRIPT') || isReserved(keyword, 'JAVA')
+    isReserved(keyword, 'JHIPSTER') ||
+    isReserved(keyword, 'ANGULAR') ||
+    isReserved(keyword, 'TYPESCRIPT') ||
+    isReserved(keyword, 'JAVA') ||
+    isReservedJavaClassName(keyword)
   );
 }
 
