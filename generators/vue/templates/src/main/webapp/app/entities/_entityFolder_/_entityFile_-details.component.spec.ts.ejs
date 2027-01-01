@@ -134,7 +134,7 @@ describe('Component Tests', () => {
         // THEN
         expect(comp.<%- entityInstance %>).toMatchObject(<%- entityInstance %>SampleWithRelationships);
       });
-<%_ const shownFields = fields.filter(field => !field.hidden);
+<%_ const shownFields = fields.filter(field => !field.clientHidden);
     const booleanFields = shownFields.filter(field => field.fieldTypeBoolean);
 _%>
 <%_ if (booleanFields.length > 0) { _%>

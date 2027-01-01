@@ -360,10 +360,10 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       prepareTranslationPipeUsage({ application: { enableTranslation }, entity }) {
         mutateData(entity as AngularEntity & { searchEngineAny?: boolean }, {
           angularEntityDetailsRequiresTranslationPipe: ({ fields }) =>
-            enableTranslation && fields.some(field => !field.hidden && Boolean(field.documentation)),
+            enableTranslation && fields.some(field => !field.clientHidden && Boolean(field.documentation)),
           angularEntityUpdateRequiresTranslationPipe: ({ angularEntityDetailsRequiresTranslationPipe, fields }) =>
             Boolean(angularEntityDetailsRequiresTranslationPipe) ||
-            (enableTranslation && fields.some(field => !field.hidden && field.fieldIsEnum && !field.clientConstantsAsValues)),
+            (enableTranslation && fields.some(field => !field.clientHidden && field.fieldIsEnum && !field.clientConstantsAsValues)),
           angularEntityListRequiresTranslationPipe: ({ searchEngineAny, relationships }) =>
             enableTranslation &&
             (searchEngineAny ||
@@ -405,7 +405,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       prepareServerErrors({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            angularShowsServerError: ({ hidden, readonly, id, autoGenerate }) => !hidden && !readonly && !(id && autoGenerate),
+            angularShowsServerError: ({ clientHidden, readonly, id, autoGenerate }) => !clientHidden && !readonly && !(id && autoGenerate),
           });
         }
         for (const relationship of entity.relationships) {

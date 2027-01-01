@@ -32,6 +32,7 @@ import { mutateApplication } from '../../application.ts';
 import { mutateRelationship, mutateRelationshipWithEntity } from '../../entity.ts';
 import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
+import { aliasHiddenField, renameHiddenFields } from '../../internal/client-hidden.ts';
 import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
 import { getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
 import {
@@ -76,6 +77,9 @@ function addBuiltInEntityToLoad(entitiesToLoad: EntityToLoad<any>[], entity: any
 }
 
 export default class BootstrapBaseApplicationGenerator extends BaseApplicationGenerator<BaseApplicationEntity, BaseApplicationApplication> {
+  /** The fields the project declares in UserManagement with the former `hidden`. */
+  #renamedUserManagementFields: { fieldName?: string }[] = [];
+
   declare readonly customObjectNames: readonly ['enums'];
 
   async beforeQueue() {
@@ -236,6 +240,8 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
       loadUserManagement({ application, entitiesToLoad }) {
         if (application.generateBuiltInUserEntity && application.generateUserManagement) {
           const customUserManagementData: any = this.getEntityConfig('UserManagement')?.getAll() ?? {};
+          // Before they are merged with the fields of the generator, which have the new name.
+          this.#renamedUserManagementFields = renameHiddenFields(customUserManagementData);
           application.userManagement = addBuiltInEntityToLoad(
             entitiesToLoad,
             createUserManagementEntity.call(
@@ -283,6 +289,19 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
 
         const entities = entitiesToLoad.map(({ entityBootstrap }) => entityBootstrap);
         loadEntitiesAnnotations(entities);
+        const renamedFields = this.#renamedUserManagementFields.map(({ fieldName }) => `UserManagement.${fieldName}`);
+        for (const entity of entities) {
+          const fields = renameHiddenFields(entity);
+          // The other fields of a built-in entity are declared by a generator, not by the project.
+          if (!entity.builtIn) {
+            renamedFields.push(...fields.map(({ fieldName }) => `${entity.name}.${fieldName}`));
+          }
+        }
+        if (renamedFields.length > 0) {
+          this.log.warn(
+            `The field annotation @Hidden is renamed to @ClientHidden, rename it in: ${renamedFields.join(', ')}. It leaves the field out of the screens only, the API still gives its value.`,
+          );
+        }
         this.validateResult(loadEntitiesOtherSide(entities, { application }));
         const { skipClient, clientFramework } = this.jhipsterConfigWithDefaults as { skipClient?: boolean; clientFramework?: string };
         this.validateResult(
@@ -309,6 +328,8 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           }
           // A new array: the fields of the entity file are left as they are.
           entity.fields = withContentTypeFields(entity.fields) as typeof entity.fields;
+          // Before the blueprints prepare the entities.
+          entity.fields.forEach(aliasHiddenField);
           for (const relationship of entity.relationships) {
             // ownerSide backward compatibility
             relationship.ownerSide ??= isOwnerSideByDefault(relationship);
@@ -398,6 +419,7 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
       prepareFieldsForTemplates({ entity, field }) {
         requireContentTypeFieldWithBlob(field, entity.fields);
         prepareCommonFieldForTemplates(entity, field, this);
+        aliasHiddenField(field);
       },
     });
   }

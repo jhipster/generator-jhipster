@@ -69,7 +69,7 @@ export const <%- entityReactName %>Detail = () => {
         </h2>
         <hr />
           <dl className="row-md jh-entity-details">
-<%_ for (field of fields.filter(field => !field.hidden)) { _%>
+<%_ for (field of fields.filter(field => !field.clientHidden)) { _%>
   <%_ const { fieldName, fieldNameHumanized, contentTypeFieldName } = field; _%>
             <dt>
               <span>

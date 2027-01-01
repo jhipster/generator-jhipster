@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 <%_ const notSortableFieldsAfterSearchArray = searchEngineNo ? [] : fields
-      .filter(field => !field.hidden && !field.fieldTypeBoolean && !field.fieldTypeNumeric && !field.fieldTypeTemporal);
+      .filter(field => !field.clientHidden && !field.fieldTypeBoolean && !field.fieldTypeNumeric && !field.fieldTypeTemporal);
 
     const notSortableFieldsAfterSearchFieldNames = notSortableFieldsAfterSearchArray
       .map(field => field.fieldName);

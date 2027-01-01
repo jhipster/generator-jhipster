@@ -25,7 +25,7 @@
       .filter(relationships => relationships.length > 0);
 _%>
 <%_ const constantLabelPipes = [...new Map(fields.filter(field => field.angularFieldClientConstant?.angularConstantLabelPipe).map(field => [field.angularFieldClientConstant.angularConstantLabelPipe.importName, field.angularFieldClientConstant.angularConstantLabelPipe])).values()]; _%>
-<%_ const anyFieldHasTypeLocalDate = fields.some(field => !field.hidden && field.fieldTypeLocalDate); _%>
+<%_ const anyFieldHasTypeLocalDate = fields.some(field => !field.clientHidden && field.fieldTypeLocalDate); _%>
 <%_ const editableId = !primaryKey.autoGenerate && !builtInUserManagement; _%>
 <%_ const usesServerError = angularServerErrorProperties.length > 0; _%>
 <%# The form renders selects only for the relationships to entities with a primary key -%>
