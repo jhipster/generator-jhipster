@@ -7,7 +7,7 @@
           <font-awesome-icon icon="arrows-rotate" :spin="isFetching"></font-awesome-icon> <span>{{ t$('<%- i18nKeyPrefix %>.home.refreshListLabel') }}</span>
         </button>
 <%_ if (!readOnly) { _%>
-        <router-link<%- vueWriteAuthorities ? ' v-if="canWrite"' : '' %> :to="{name: '<%- entityAngularName %>Create'}" custom v-slot="{ navigate }">
+        <router-link<%- vueWriteAuthorities ? ` v-if="${entityInstance}CanWrite()"` : '' %> :to="{name: '<%- entityAngularName %>Create'}" custom v-slot="{ navigate }">
           <button @click="navigate" id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary">
             <font-awesome-icon icon="plus"></font-awesome-icon>
             <span>{{ t$('<%- i18nKeyPrefix %>.home.createLabel') }}</span>
@@ -154,9 +154,9 @@ _%>
               </router-link>
 <%_ if (!readOnly) { _%>
   <%_ if (authenticationTypeSession) { _%>
-              <router-link<%- vueWriteAuthorities ? ' v-if="canWrite"' : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
+              <router-link<%- vueWriteAuthorities ? ` v-if="${entityInstance}CanWrite()"` : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } else { _%>
-              <router-link<%- vueWriteAuthorities ? ' v-if="canWrite"' : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
+              <router-link<%- vueWriteAuthorities ? ` v-if="${entityInstance}CanWrite()"` : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
                 <button @click="navigate" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } _%>
                   <font-awesome-icon icon="pencil"></font-awesome-icon>
@@ -165,7 +165,7 @@ _%>
                 </button>
   <%_ } _%>
               </router-link>
-              <b-button<%- vueWriteAuthorities ? ' v-if="canWrite"' : '' %> @click="prepareRemove(<%- entityInstance %>)"
+              <b-button<%- vueWriteAuthorities ? ` v-if="${entityInstance}CanWrite()"` : '' %> @click="prepareRemove(<%- entityInstance %>)"
                   variant="danger"
                   size="sm"
   <%_ if (builtInUserManagement) { _%>
@@ -217,7 +217,7 @@ _%>
 </template>
 
 <script setup lang="ts">
-import { <%- vueWriteAuthorities ? 'computed, ' : '' %>inject } from 'vue';
+import { inject } from 'vue';
 <%_ if (enableTranslation) { _%>
 import { useI18n } from 'vue-i18n';
 <%_ } _%>
@@ -250,11 +250,11 @@ const dataUtils = useDataUtils();
 const <%- entityInstance %>Service = inject(<%- entityInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
 const alertService = inject(alertServiceKey, () => useAlertService(), true);
 <%_ if (builtInUserManagement || vueWriteAuthorities) { _%>
-const { <%- [builtInUserManagement && 'username', vueWriteAuthorities && 'hasAnyAuthority'].filter(Boolean).join(', ') %> } = useCurrentAccount();
+const { <%- [builtInUserManagement && 'username', vueWriteAuthorities && `hasAnyAuthority: ${entityInstance}HasAnyAuthority`].filter(Boolean).join(', ') %> } = useCurrentAccount();
 <%_ } _%>
 <%_ if (vueWriteAuthorities) { _%>
 // The server refuses the changes of the other users.
-const canWrite = computed(() => hasAnyAuthority([<%- vueWriteAuthorities %>]));
+const <%- entityInstance %>CanWrite = () => <%- entityInstance %>HasAnyAuthority([<%- vueWriteAuthorities %>]);
 <%_ } _%>
 
 <%_ const listProperties = [
