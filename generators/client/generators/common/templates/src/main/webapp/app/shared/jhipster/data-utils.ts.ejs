@@ -39,10 +39,10 @@ export const byteLength = (value: string): number => (value.length / 4) * 3 - pa
 export const utf8ByteLength = (value: string): number => new TextEncoder().encode(value).length;
 
 export const toBase64 = (file: File, callback: (base64Data: string) => void): void => {
-  const fileReader: FileReader = new FileReader();
+  const fileReader = new FileReader();
   fileReader.onload = (e: ProgressEvent<FileReader>) => {
     if (typeof e.target?.result === 'string') {
-      const base64Data: string = e.target.result.substring(e.target.result.indexOf('base64,') + 'base64,'.length);
+      const base64Data = e.target.result.substring(e.target.result.indexOf('base64,') + 'base64,'.length);
       callback(base64Data);
     }
   };

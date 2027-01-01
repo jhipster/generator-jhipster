@@ -64,9 +64,9 @@ export class DataUtils {
    */
   loadFile(event: Event, isImage: boolean): Observable<LoadedFile> {
     return new Observable((observer: Observer<LoadedFile>) => {
-      const eventTarget: HTMLInputElement | null = event.target as HTMLInputElement | null;
+      const eventTarget = event.target as HTMLInputElement | null;
       if (eventTarget?.files?.[0]) {
-        const file: File = eventTarget.files[0];
+        const file = eventTarget.files[0];
         if (isImage && !file.type.startsWith('image/')) {
           const error: FileLoadError = {
             message: `File was expected to be an image but was found to be '${file.type}'`,
@@ -75,7 +75,7 @@ export class DataUtils {
           };
           observer.error(error);
         } else {
-          toBase64(file, (base64Data: string) => {
+          toBase64(file, base64Data => {
             observer.next({ data: base64Data, contentType: file.type });
             observer.complete();
           });

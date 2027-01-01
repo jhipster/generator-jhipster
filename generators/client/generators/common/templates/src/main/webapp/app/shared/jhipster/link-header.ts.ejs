@@ -28,18 +28,18 @@ export function parseLinkHeader(header: string): Record<string, Record<string, s
   }
 
   // Split parts by comma
-  const parts: string[] = header.split(',');
+  const parts = header.split(',');
 
   // Parse each part into a named link
   return Object.fromEntries(
     parts.map(p => {
-      const section: string[] = p.split(';');
+      const section = p.split(';');
 
       if (section.length !== 2) {
         throw new Error('section could not be split on ";"');
       }
 
-      const url: string = section[0].replace(/<(.*)>/, '$1').trim(); // NOSONAR
+      const url = section[0].replace(/<(.*)>/, '$1').trim(); // NOSONAR
       const queryString: Record<string, string> = {};
 
       url.replaceAll(/([^?=&]+)(=([^&]*))?/g, (_$0: string, $1: string | undefined, _$2: string | undefined, $3: string | undefined) => {
@@ -49,7 +49,7 @@ export function parseLinkHeader(header: string): Record<string, Record<string, s
         return $3 ?? '';
       });
 
-      const name: string = section[1].replace(/rel="(.*)"/, '$1').trim();
+      const name = section[1].replace(/rel="(.*)"/, '$1').trim();
       return [name, queryString];
     }),
   );

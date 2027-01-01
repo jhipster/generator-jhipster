@@ -149,13 +149,13 @@ describe('<%- entityAngularName %> Service', () => {
 
         describe('add<%- entityAngularName %>ToCollectionIfMissing', () => {
             it('should add a <%- entityAngularName %> to an empty array', () => {
-                const entity: I<%- entityAngularName %> = sampleWithRequiredData;
+                const entity = sampleWithRequiredData;
                 expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], entity);
                 expect(expectedResult).toEqual([entity]);
             });
 
             it('should not add a <%- entityAngularName %> to an array that contains it', () => {
-                const entity: I<%- entityAngularName %> = sampleWithRequiredData;
+                const entity = sampleWithRequiredData;
                 const entityCollection: I<%- entityAngularName %>[] = [{
                     ...entity,
                 }, sampleWithPartialData];
@@ -164,7 +164,7 @@ describe('<%- entityAngularName %> Service', () => {
             });
 
             it("should add a <%- entityAngularName %> to an array that doesn't contain it", () => {
-                const entity: I<%- entityAngularName %> = sampleWithRequiredData;
+                const entity = sampleWithRequiredData;
                 const entityCollection: I<%- entityAngularName %>[] = [sampleWithPartialData];
                 expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(entityCollection, entity);
                 expect(expectedResult).toHaveLength(2);
@@ -179,14 +179,14 @@ describe('<%- entityAngularName %> Service', () => {
             });
 
             it('should accept varargs', () => {
-                const entity: I<%- entityAngularName %> = sampleWithRequiredData;
-                const entity2: I<%- entityAngularName %> = sampleWithPartialData;
+                const entity = sampleWithRequiredData;
+                const entity2 = sampleWithPartialData;
                 expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], entity, entity2);
                 expect(expectedResult).toEqual([entity, entity2]);
             });
 
             it('should accept null and undefined values', () => {
-                const entity: I<%- entityAngularName %> = sampleWithRequiredData;
+                const entity = sampleWithRequiredData;
                 expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], null, entity, undefined);
                 expect(expectedResult).toEqual([entity]);
             });

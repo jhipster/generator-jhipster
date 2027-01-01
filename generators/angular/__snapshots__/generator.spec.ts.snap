@@ -1381,7 +1381,7 @@ describe("UserManagement Service", () => {
 
     describe("addUserManagementToCollectionIfMissing", () => {
       it("should add a UserManagement to an empty array", () => {
-        const entity: IUserManagement = sampleWithRequiredData;
+        const entity = sampleWithRequiredData;
         expectedResult = service.addUserManagementToCollectionIfMissing(
           [],
           entity,
@@ -1390,7 +1390,7 @@ describe("UserManagement Service", () => {
       });
 
       it("should not add a UserManagement to an array that contains it", () => {
-        const entity: IUserManagement = sampleWithRequiredData;
+        const entity = sampleWithRequiredData;
         const entityCollection: IUserManagement[] = [
           {
             ...entity,
@@ -1405,7 +1405,7 @@ describe("UserManagement Service", () => {
       });
 
       it("should add a UserManagement to an array that doesn't contain it", () => {
-        const entity: IUserManagement = sampleWithRequiredData;
+        const entity = sampleWithRequiredData;
         const entityCollection: IUserManagement[] = [sampleWithPartialData];
         expectedResult = service.addUserManagementToCollectionIfMissing(
           entityCollection,
@@ -1430,8 +1430,8 @@ describe("UserManagement Service", () => {
       });
 
       it("should accept varargs", () => {
-        const entity: IUserManagement = sampleWithRequiredData;
-        const entity2: IUserManagement = sampleWithPartialData;
+        const entity = sampleWithRequiredData;
+        const entity2 = sampleWithPartialData;
         expectedResult = service.addUserManagementToCollectionIfMissing(
           [],
           entity,
@@ -1441,7 +1441,7 @@ describe("UserManagement Service", () => {
       });
 
       it("should accept null and undefined values", () => {
-        const entity: IUserManagement = sampleWithRequiredData;
+        const entity = sampleWithRequiredData;
         expectedResult = service.addUserManagementToCollectionIfMissing(
           [],
           null,

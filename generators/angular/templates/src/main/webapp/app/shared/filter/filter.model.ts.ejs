@@ -111,7 +111,7 @@ export class FilterOptions implements IFilterOptions {
   }
 
   initializeFromParams(params: ParamMap): boolean {
-    const oldFilters: FilterOptions = this.clone();
+    const oldFilters = this.clone();
 
     this._filterOptions = [];
 
