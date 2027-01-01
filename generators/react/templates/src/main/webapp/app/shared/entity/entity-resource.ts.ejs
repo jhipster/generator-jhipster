@@ -30,6 +30,8 @@ export interface EntityState<T> {
   totalItems: number;
   /** The search the entities and their total are the result of. */
   search?: string;
+  /** The last load of the list succeeded: an empty list has no entities. */
+  isLoaded: boolean;
   /** There are more entities after the ones of the list. */
   hasMore: boolean;
   /** The request loading the list: the answer of another one is late, and left out. */
@@ -59,7 +61,7 @@ export const createEntityResource = <T extends object>(description: EntityDescri
   );
   const deleteEntity = createAsyncThunk(`${name}/delete_entity`, (id: EntityId) => requests.remove(id), options);
 
-  const initialState: EntityState<T> = { entities: [], totalItems: 0, hasMore: false, version: 0 };
+  const initialState: EntityState<T> = { entities: [], totalItems: 0, isLoaded: false, hasMore: false, version: 0 };
   const change = (state: object, changes: Partial<EntityState<T>>) => ({ ...(state as EntityState<T>), ...changes });
 
   const slice = createSlice({
@@ -76,11 +78,11 @@ export const createEntityResource = <T extends object>(description: EntityDescri
           // With infinite scroll, a page is shown after the ones before it.
           const isNextPage = description.pagination === 'infinite-scroll' && Boolean(meta.arg.page);
           const entities = isNextPage ? [...(state.entities as T[]), ...data] : data;
-          return change(state, { listRequestId: undefined, entities, totalItems, hasMore, search: meta.arg.search });
+          return change(state, { listRequestId: undefined, entities, totalItems, isLoaded: true, hasMore, search: meta.arg.search });
         })
         // The page missing is not skipped: the list goes on once it is loaded again.
         .addCase(getEntities.rejected, (state, { meta }) =>
-          state.listRequestId === meta.requestId ? change(state, { listRequestId: undefined, hasMore: false }) : state,
+          state.listRequestId === meta.requestId ? change(state, { listRequestId: undefined, isLoaded: false, hasMore: false }) : state,
         )
         .addMatcher(isFulfilled(createEntity, updateEntity, partialUpdateEntity, deleteEntity), state =>
           change(state, { version: state.version + 1 }),
