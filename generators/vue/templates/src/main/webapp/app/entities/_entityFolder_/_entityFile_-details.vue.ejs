@@ -87,12 +87,12 @@
           <font-awesome-icon icon="arrow-left"></font-awesome-icon>&nbsp;<span>{{ t$('entity.action.back') }}</span>
         </button>
 <%_ if (!readOnly) { _%>
-        <router-link v-if="<%- vueWriteAuthorities ? 'canWrite && ' : '' %><%- entityInstance %>.<%- primaryKey.name %>" :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
+        <router-link v-if="<%- vueWriteAuthorities ? `${entityInstance}CanWrite() && ` : '' %><%- entityInstance %>.<%- primaryKey.name %>" :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
           <button @click="navigate" class="btn btn-primary">
             <font-awesome-icon icon="pencil"></font-awesome-icon>&nbsp;<span>{{ t$('entity.action.edit') }}</span>
           </button>
         </router-link>
-        <b-button v-if="<%- vueWriteAuthorities ? 'canWrite && ' : '' %><%- entityInstance %>.<%- primaryKey.name %>" @click="prepareRemove(<%- entityInstance %>)" variant="danger"<% if (builtInUserManagement) { %> :disabled="username === <%- entityInstance %>.login"<% } %> data-cy="entityDeleteButton">
+        <b-button v-if="<%- vueWriteAuthorities ? `${entityInstance}CanWrite() && ` : '' %><%- entityInstance %>.<%- primaryKey.name %>" @click="prepareRemove(<%- entityInstance %>)" variant="danger"<% if (builtInUserManagement) { %> :disabled="username === <%- entityInstance %>.login"<% } %> data-cy="entityDeleteButton">
           <font-awesome-icon icon="trash"></font-awesome-icon>&nbsp;<span>{{ t$('entity.action.delete') }}</span>
         </b-button>
 <%_ } _%>
@@ -120,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { <%- vueWriteAuthorities ? 'computed, ' : '' %>inject } from 'vue';
+import { inject } from 'vue';
 <%_ if (enableTranslation) { _%>
 import { useI18n } from 'vue-i18n';
 <%_ } _%>
@@ -147,11 +147,11 @@ const dateFormat = useDateFormat();
 const <%- entityInstance %>Service = inject(<%- entityInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
 const alertService = inject(alertServiceKey, () => useAlertService(), true);
 <%_ if (builtInUserManagement || vueWriteAuthorities) { _%>
-const { <%- [builtInUserManagement && 'username', vueWriteAuthorities && 'hasAnyAuthority'].filter(Boolean).join(', ') %> } = useCurrentAccount();
+const { <%- [builtInUserManagement && 'username', vueWriteAuthorities && `hasAnyAuthority: ${entityInstance}HasAnyAuthority`].filter(Boolean).join(', ') %> } = useCurrentAccount();
 <%_ } _%>
 <%_ if (vueWriteAuthorities) { _%>
 // The server refuses the changes of the other users.
-const canWrite = computed(() => hasAnyAuthority([<%- vueWriteAuthorities %>]));
+const <%- entityInstance %>CanWrite = () => <%- entityInstance %>HasAnyAuthority([<%- vueWriteAuthorities %>]);
 <%_ } _%>
 
 <% if (anyFieldHasFileBasedContentType) { %>
