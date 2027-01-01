@@ -409,6 +409,13 @@ export default class SqlGenerator extends BaseApplicationGenerator<
             method: 'pluginRequireSecure',
           });
         }
+        if (application.prodDatabaseTypePostgresql) {
+          source.addAllowBlockingCallsInside!({
+            classPath: 'io.r2dbc.postgresql.authentication.SASLAuthenticationHandler',
+            // draws a random number, which may read it from the system
+            method: 'handleAuthenticationSASL',
+          });
+        }
         if (application.prodDatabaseTypeMssql) {
           source.addAllowBlockingCallsInside!({
             classPath: 'io.r2dbc.mssql.client.ssl.TdsSslHandler',
