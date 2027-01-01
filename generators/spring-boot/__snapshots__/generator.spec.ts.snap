@@ -704,6 +704,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/test/java/com/mycompany/myapp/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/config/LiquibaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
@@ -1782,6 +1785,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/test/java/com/mycompany/myapp/config/CRLFLogConverterTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/config/LoggingAspectConfigurationTest.java": {
     "stateCleared": "modified",
   },
@@ -2715,6 +2721,9 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/CRLFLogConverterTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/LoggingAspectConfigurationTest.java": {

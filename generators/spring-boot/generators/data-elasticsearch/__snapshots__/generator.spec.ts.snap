@@ -1541,6 +1541,9 @@ exports[`generator - elasticsearch gateway-oauth2-reactive(true)-gradle-enableTr
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/ElasticsearchTestConfiguration.java": {
     "stateCleared": "modified",
   },
@@ -1919,6 +1922,9 @@ exports[`generator - elasticsearch microservice-jwt-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CRLFLogConverterTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/ElasticsearchTestConfiguration.java": {
@@ -3558,6 +3564,9 @@ exports[`generator - elasticsearch monolith-jwt-reactive(true)-gradle-enableTran
   "src/test/java/com/mycompany/config/AsyncSyncConfiguration.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/ElasticsearchTestConfiguration.java": {
     "stateCleared": "modified",
   },
@@ -3927,6 +3936,9 @@ exports[`generator - elasticsearch monolith-oauth2-reactive(false)-maven-enableT
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CRLFLogConverterTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/ElasticsearchTestConfiguration.java": {
@@ -4807,6 +4819,9 @@ exports[`generator - elasticsearch monolith-session-reactive(false)-maven-enable
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CRLFLogConverterTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/ElasticsearchTestConfiguration.java": {

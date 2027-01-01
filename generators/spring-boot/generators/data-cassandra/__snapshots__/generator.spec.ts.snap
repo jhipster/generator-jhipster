@@ -1337,6 +1337,9 @@ exports[`generator - cassandra gateway-oauth2-reactive(true)-gradle-enableTransl
   "src/test/java/com/mycompany/config/CassandraTestContainer.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
     "stateCleared": "modified",
   },
@@ -1637,6 +1640,9 @@ exports[`generator - cassandra microservice-jwt-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CassandraTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
@@ -3012,6 +3018,9 @@ exports[`generator - cassandra monolith-jwt-reactive(true)-gradle-enableTranslat
   "src/test/java/com/mycompany/config/CassandraTestContainer.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/JHipsterBlockHoundIntegration.java": {
     "stateCleared": "modified",
   },
@@ -3294,6 +3303,9 @@ exports[`generator - cassandra monolith-oauth2-reactive(false)-maven-enableTrans
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CassandraTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {
@@ -4000,6 +4012,9 @@ exports[`generator - cassandra monolith-session-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/CassandraTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DevelopmentServerAddressTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/LoggingAspectConfigurationTest.java": {

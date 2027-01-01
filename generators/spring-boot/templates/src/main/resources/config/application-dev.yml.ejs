@@ -206,6 +206,10 @@ spring:
     cache: false
 
 server:
+<%_ if (!serviceDiscoveryAny) { _%>
+  # Only this computer reaches the application, the environment variable SERVER_ADDRESS=0.0.0.0 opens it to the network. The container image sets the one below.
+  address: ${DEV_SERVER_ADDRESS:<%- loopbackAddress %>}
+<%_ } _%>
   port: <%- serverPort %>
   # make sure to request the proxy uri instead of the server one
   request:

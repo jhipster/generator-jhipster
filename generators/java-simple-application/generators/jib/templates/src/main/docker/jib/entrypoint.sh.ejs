@@ -36,6 +36,9 @@ file_env 'SPRING_DATASOURCE_PASSWORD'
 file_env 'SPRING_LIQUIBASE_URL'
 file_env 'SPRING_LIQUIBASE_USER'
 file_env 'SPRING_LIQUIBASE_PASSWORD'
+
+# Only the dev profile reads it: its loopback address is reached by nothing out of the container
+export DEV_SERVER_ADDRESS="${DEV_SERVER_ADDRESS:-0.0.0.0}"
 <%_ } _%>
 file_env 'JHIPSTER_REGISTRY_PASSWORD'
 

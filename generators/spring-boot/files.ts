@@ -339,6 +339,12 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
       templates: ['Application.java'],
     },
     {
+      condition: data => !data.serviceDiscoveryAny,
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: moveToJavaPackageTestDir,
+      templates: ['config/DevelopmentServerAddressTest.java'],
+    },
+    {
       path: `${SERVER_TEST_SRC_DIR}_package_/`,
       renameTo: (data, filename) => moveToJavaPackageTestDir(data, filename.replace('ApplicationTest.java', `${data.mainClass}Test.java`)),
       templates: ['ApplicationTest.java'],

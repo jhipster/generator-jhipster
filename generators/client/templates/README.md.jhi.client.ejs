@@ -83,6 +83,14 @@ auto-refreshes when files change on your hard drive.
 <%- nodePackageManagerCommand %> run start
 ```
 
+<%_ if (clientBundlerVite || clientBundlerRsbuild) { _%>
+Only your computer reaches the client dev server. To open it to the network, like to test on a phone, start it with `--host`:
+
+```bash
+<%- nodePackageManagerCommand %> start<%- nodePackageManagerArgsSeparator %> --host
+```
+
+<%_ } _%>
 <%- clientPackageMngrName %> is also used to manage CSS and JavaScript dependencies used in this application. You can upgrade dependencies by
 specifying a newer version in [package.json](package.json). You can also run `<%- nodePackageManagerCommand %> update` and `<%- nodePackageManagerCommand %> install` to manage dependencies.
 Add the `help` flag on any command to see how you can use it. For example, `<%- nodePackageManagerCommand %> help update`.
