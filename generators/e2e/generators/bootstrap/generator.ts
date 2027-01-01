@@ -28,9 +28,6 @@ import {
 import { mutateApplication } from '../../application.ts';
 import type { Application as E2eApplication, Entity as E2eEntity } from '../../types.ts';
 
-/** The entities the tests create, with the format of their values. */
-const testEntityFormats = { e2eTestEntitySample: 'json-serializable', e2eTestEntity: 'json-serializable', e2eFakeData: 'cypress' } as const;
-
 /** The properties of the application the e2e test frameworks share. */
 export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eEntity, E2eApplication> {
   async beforeQueue() {
@@ -63,6 +60,8 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
         const jsonFields = fields.filter(field => !field.autoGenerate && !isContentTypeField(field));
         const [[testEntitySample], [testEntity], [fakeData]]: (EntitySample | undefined)[][] = generateEntitySamples(entity, {
           seed: 'e2e',
+          // The server refuses a unique value a row of its database has.
+          usedSamples: (entity as typeof entity & { databaseFakeData?: EntitySample[] }).databaseFakeData,
           batches: [
             // An id that is not generated is required to create the entity, even without the required validation.
             { fields: jsonFields.filter(field => field.id || !(field as { nullable?: boolean }).nullable) },
@@ -124,18 +123,10 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
 
   get default() {
     return this.asDefaultTaskGroup({
-      // The fake data of every entity is prepared: the server refuses an entity with a unique value of one of its rows.
-      avoidFakeDataValues({ entities }) {
+      skipTestsWithoutRequiredEntities({ entities }) {
         for (const entity of entities) {
-          const { databaseFakeData = [] } = entity as typeof entity & { databaseFakeData?: EntitySample[] };
-          this.#replaceUsedValues(entity, databaseFakeData);
-        }
-        for (const entity of entities) {
-          const { e2eFakeData, e2eTestEntitySample, e2eRequiredOtherEntities = [] } = entity;
-          if (!e2eFakeData || !e2eTestEntitySample || e2eRequiredOtherEntities.some(other => !(other as E2eEntity).e2eTestEntity)) {
-            // A required unique field of the entity, or of one the tests create first, has no value left.
-            entity.e2eSkipCreateTest = true;
-          }
+          // The tests create the required entities first, known once every entity is prepared.
+          entity.e2eSkipCreateTest ||= Boolean(entity.e2eRequiredOtherEntities?.some(other => !(other as E2eEntity).e2eTestEntity));
         }
       },
     });
@@ -143,39 +134,5 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
 
   get [BaseApplicationGenerator.DEFAULT]() {
     return this.default;
-  }
-
-  /** Draws again the unique fields whose value a row has. A test entity without a value left for a required one is undefined. */
-  #replaceUsedValues(entity: E2eEntity, rows: EntitySample[]): void {
-    const names = Object.keys(testEntityFormats) as (keyof typeof testEntityFormats)[];
-    const isUsed = (field: E2eEntity['fields'][number]) =>
-      names.some(name => {
-        const value = entity[name]?.[field.fieldName];
-        const format = (row: EntitySample) => formatEntitySample([field], row, testEntityFormats[name])[field.fieldName];
-        return value !== undefined && rows.some(row => String(format(row)) === String(value));
-      });
-    const usedFields = entity.fields
-      .filter(field => field.unique || (field.id && !field.autoGenerate && !entity.primaryKey?.composite))
-      .filter(field => isUsed(field));
-    if (usedFields.length === 0) return;
-
-    const samples = generateEntitySamples(entity, {
-      seed: 'e2e-unique',
-      usedValues: new Map(usedFields.map(field => [field, rows.map(row => row[field.fieldName])])),
-      batches: names.map(() => ({ fields: usedFields })),
-    });
-    for (const [index, name] of names.entries()) {
-      const testEntity = entity[name];
-      const [sample] = samples[index];
-      const values = sample && formatEntitySample(usedFields, sample, testEntityFormats[name]);
-      const updated =
-        testEntity &&
-        values &&
-        Object.fromEntries(Object.entries(testEntity).map(([key, value]) => [key, key in values ? values[key] : value]));
-      if (name === 'e2eFakeData' && updated && entity.e2eFieldsFakeData === testEntity) {
-        entity.e2eFieldsFakeData = updated;
-      }
-      entity[name] = updated;
-    }
   }
 }

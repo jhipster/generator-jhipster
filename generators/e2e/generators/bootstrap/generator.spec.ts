@@ -157,14 +157,6 @@ describe(`generator - ${generator}`, () => {
       expect(e2eFieldsFakeData).toEqual({});
     });
 
-    it('should keep the values of the skipped test when the database has them all', async () => {
-      const fields = [{ fieldName: 'flag', fieldType: 'Flag', fieldValues: 'ON,OFF,AUTO', fieldValidateRules: ['required', 'unique'] }];
-      const databaseFakeData = ['ON', 'OFF', 'AUTO'].map(flag => ({ flag }));
-      const { e2eSkipCreateTest, e2eFieldsFakeData } = await prepareEntities(databaseFakeData, { fields });
-      expect(e2eSkipCreateTest).toBe(true);
-      expect(Object.keys(e2eFieldsFakeData)).toEqual(['flag']);
-    });
-
     it('should not create an entity requiring one without a value left', async () => {
       const required = (otherEntityName: string) => ({
         relationshipName: 'other',
@@ -179,13 +171,14 @@ describe(`generator - ${generator}`, () => {
         .runJHipster(generator)
         .withMockedJHipsterGenerators({ except: ['jhipster:client:bootstrap', 'jhipster:common:bootstrap'] })
         .withJHipsterConfig({ clientFramework: 'angular' }, [
+          entity('ANeedsFull', { relationships: [required('full')] }),
           entity('Full', { fields, databaseFakeData: [{ active: true }, { active: false }] }),
           entity('Free', {}),
           entity('NeedsFull', { relationships: [required('full')] }),
           entity('NeedsFree', { relationships: [required('free')] }),
         ] as any[]);
       const skips = (name: string) => (result.entities![name] as any).e2eSkipCreateTest;
-      expect([skips('NeedsFull'), skips('NeedsFree')]).toEqual([true, false]);
+      expect([skips('ANeedsFull'), skips('NeedsFull'), skips('NeedsFree')]).toEqual([true, true, false]);
     });
   });
 

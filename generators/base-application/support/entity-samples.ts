@@ -45,9 +45,9 @@ export type EntitySamplesBatch<F extends BaseApplicationField = BaseApplicationF
 /**
  * Generate samples of an entity, reproducible by the seed, each consumer giving its own.
  * The values are serializable to JSON, each consumer converting them as it needs, like formatEntitySample does.
- * The batches draw one after the other from the seed, and the values of a unique field do not repeat among them.
+ * The batches draw one after the other from the seed, and the values of a unique field do not repeat among them,
+ * nor the ones of the samples already used, like the rows of the database.
  * A field that has no value left is undefined, and ends the batch if it is required.
- * The values already used elsewhere, like the ones of the fake data of the database, do not repeat in a unique field.
  * The values of a small domain go through the domain when a batch has several samples.
  *
  * @example
@@ -55,22 +55,17 @@ export type EntitySamplesBatch<F extends BaseApplicationField = BaseApplicationF
  */
 export function generateEntitySamples<F extends BaseApplicationField>(
   entity: Pick<BaseApplicationEntity, 'faker' | 'resetFakerSeed'>,
-  {
-    seed,
-    batches,
-    usedValues: initialValues,
-  }: { seed: string; batches: EntitySamplesBatch<F>[]; usedValues?: Map<F, (FakeDataValue | undefined)[]> },
+  { seed, batches, usedSamples = [] }: { seed: string; batches: EntitySamplesBatch<F>[]; usedSamples?: EntitySample[] },
 ): EntitySample[][] {
   entity.resetFakerSeed!(seed);
-  const usedValues = new Map<F, unknown[]>(
-    [...(initialValues ?? [])].map(([field, values]) => [
-      field,
-      values.filter(value => value !== undefined).map(value => (value instanceof Date ? value.toISOString() : value)),
-    ]),
-  );
+  const usedValues = new Map<F, unknown[]>();
   const getUsedValues = (field: F) => {
     if (!usedValues.has(field)) {
-      usedValues.set(field, []);
+      const values = usedSamples.map(sample => sample[field.fieldName]).filter(value => value !== undefined);
+      usedValues.set(
+        field,
+        values.map(value => (value instanceof Date ? value.toISOString() : value)),
+      );
     }
     return usedValues.get(field)!;
   };
