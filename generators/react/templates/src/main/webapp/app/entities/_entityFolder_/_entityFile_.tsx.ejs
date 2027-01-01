@@ -65,7 +65,7 @@ export const <%- entityReactName %> = () => {
   const canWrite = useAppSelector(state => hasAnyAuthority(state.authentication.account.authorities, [<%- entityReactAuthorities %>]));
 <%_ } _%>
   const list = useEntityList(<%- entityInstance %>Resource);
-  const { items: <%- entityInstance %>List, isFetching } = list;
+  const { items: <%- entityInstance %>List, isFetching, isLoaded } = list;
 <%_ if (!readOnly) { _%>
   const entityRemoval = useEntityRemove(<%- entityInstance %>Resource);
 <%_ } _%>
@@ -270,7 +270,7 @@ export const <%- entityReactName %> = () => {
               </tbody>
             </Table>
           ) : (
-              !isFetching && <div className="alert alert-warning">
+              isLoaded && <div className="alert alert-warning">
               <Translate contentKey="<%- i18nKeyPrefix %>.home.notFound">
                 No <%- entityNamePluralHumanized %> found
               </Translate>

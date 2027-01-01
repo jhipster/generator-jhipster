@@ -431,11 +431,11 @@ export class UserManagementDetail {
 
   <jhi-alert />
 
-  @if (userManagements().length === 0) {
+  @if (userManagements().length === 0) { @if (isLoaded()) {
   <div class="alert alert-warning" id="no-result">
     <span>No user found</span>
   </div>
-  } @else {
+  } } @else {
   <div class="table-responsive table-entities" id="entities">
     <table class="table table-striped" aria-describedby="page-heading">
       <thead>
@@ -1001,6 +1001,11 @@ export class UserManagement {
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly isLoading =
     this.userManagementService.userManagementsResource.isLoading;
+  /** The server gave the list, and did not refuse it: without entities, there are none. */
+  // eslint-disable-next-line @typescript-eslint/member-ordering
+  readonly isLoaded = computed(() =>
+    this.userManagementService.userManagementsResource.hasValue(),
+  );
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly activatedRouteState = toSignal(
     combineLatest([
@@ -2762,6 +2767,23 @@ describe("UserManagement screens", () => {
       const fixture = await render([]);
 
       expect(fixture.nativeElement.querySelector("#no-result")).not.toBeNull();
+    });
+
+    it("should not tell there are no entities while the list loads, nor when it is refused", async () => {
+      const fixture = TestBed.createComponent(UserManagementList);
+      TestBed.tick();
+      expect(fixture.nativeElement.querySelector("h2")).not.toBeNull();
+      expect(fixture.nativeElement.querySelector("#no-result")).toBeNull();
+
+      httpMock
+        .match(() => true)
+        .forEach((request) =>
+          request.flush("error", { status: 500, statusText: "Server Error" }),
+        );
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.isLoading()).toBe(false);
+      expect(fixture.nativeElement.querySelector("#no-result")).toBeNull();
     });
 
     it("should navigate to the sort chosen", async () => {

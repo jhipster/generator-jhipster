@@ -68,9 +68,11 @@ _%>
 <%_ } _%>
 
 @if (<%- entityInstancePlural %>().length === 0) {
-    <div class="alert alert-warning" id="no-result">
-        <span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.notFound')</span>
-    </div>
+    @if (isLoaded()) {
+        <div class="alert alert-warning" id="no-result">
+            <span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.notFound')</span>
+        </div>
+    }
 } @else {
     <div class="table-responsive table-entities" id="entities">
         <table class="table table-striped" aria-describedby="page-heading">
