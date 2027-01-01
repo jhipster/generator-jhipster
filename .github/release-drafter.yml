@@ -34,7 +34,7 @@ categories:
       - 'changes: minor'
   - title: 🐞 Bug Fixes
     labels:
-      - 'area: bug'
+      - 'area: bug :bug:'
       - 'pr: bug-fix'
   - title: 🖥️ Frontend
     labels:
