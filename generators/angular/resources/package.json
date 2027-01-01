@@ -27,7 +27,7 @@
     "@types/folder-hash": "4.0.5",
     "@types/node": "24.19.5",
     "@types/sockjs-client": "1.5.4",
-    "@vitest/eslint-plugin": "1.6.29",
+    "@vitest/eslint-plugin": "1.6.30",
     "angular-eslint": "22.9.0",
     "deepmerge": "4.3.1",
     "eslint": "10.17.0",
