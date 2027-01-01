@@ -46,6 +46,34 @@ describe(`generator - ${generator}`, () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
 
+  describe('with a required field that has a default value', () => {
+    const runWithRequiredField = (options: Record<string, unknown> = {}) =>
+      helpers
+        .runJHipster(generator)
+        .withOptions({ skipChecks: false, skipEnvironmentChecks: true })
+        .withJHipsterConfig({ skipClient: true, buildTool: 'gradle' }, [
+          {
+            name: 'Book',
+            changelogDate: '20200101000100',
+            fields: [{ fieldName: 'status', fieldType: 'String', fieldValidateRules: ['required'], defaultValue: 'new', options }],
+          } as any,
+        ]);
+
+    it('should reject it, as a request gives the value', async () => {
+      await expect(runWithRequiredField()).rejects.toThrow('The field status in entity Book has both columnRequired and a defaultValue');
+    });
+
+    for (const option of ['readonly', 'restHidden']) {
+      it(`should accept a ${option} one, which the create fills with it`, async () => {
+        await runWithRequiredField({ [option]: true });
+        expect(result.entities!.Book.fields!.find(field => field.fieldName === 'status')).toMatchObject({
+          columnRequired: true,
+          liquibaseDefaultValueAttributeValue: 'new',
+        });
+      });
+    }
+  });
+
   describe('with fake data', () => {
     const fakeDataEntities: any[] = [
       {

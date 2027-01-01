@@ -233,6 +233,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         }
       },
       validateConsistencyOfField({ entity, field }) {
+        // The create fills a field the REST API does not write with its default value: a required one has to have it.
+        if (field.readonly || field.restHidden) return;
         if (field.columnRequired && field.liquibaseDefaultValueAttributeValue) {
           this.handleCheckFailure(
             `The field ${field.fieldName} in entity ${entity.name} has both columnRequired and a defaultValue, this can lead to unexpected behaviors.`,
