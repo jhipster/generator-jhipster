@@ -188,8 +188,8 @@ export const needsOtherRelationship = (_entity: BaseApplicationEntity, relations
   Boolean(relationship.otherEntityRelationshipName) || relationship.relationshipType === 'many-to-many';
 
 /**
- * Adds the other side of the relationships of the entities that need it and miss it, a built-in entity at the other side
- * being left as it is with a warning.
+ * Adds the other side of the relationships of the entities that need it and miss it. A built-in entity at the other side is
+ * left as it is, with a warning when something declared is lost: the name of the other side, or the side owning the relationship.
  */
 export const addEntitiesOtherRelationships = (
   entities: BaseApplicationEntity[],
@@ -203,9 +203,16 @@ export const addEntitiesOtherRelationships = (
     for (const relationship of entity.relationships ?? []) {
       if (!relationship.otherRelationship && !relationship.otherEntity.embedded && needsIt(entity, relationship)) {
         if (relationship.otherEntity.builtIn) {
-          result.warning.push(
-            `Ignoring '${entity.name}' definitions as it is using a built-in Entity '${relationship.otherEntityName}': 'otherEntityRelationshipName' is set with value '${relationship.otherEntityRelationshipName}' at relationship '${relationship.relationshipName}' but no back-reference was found`,
-          );
+          const { relationshipName, otherEntityName, otherEntityRelationshipName } = relationship;
+          if (!relationship.ownerSide) {
+            result.warning.push(
+              `The relationship '${relationshipName}' of '${entity.name}' depends on its other side at the built-in entity '${otherEntityName}', which is not generated: declare the relationship from '${entity.name}' as its owner`,
+            );
+          } else if (otherEntityRelationshipName) {
+            result.warning.push(
+              `The relationship '${relationshipName}' of '${entity.name}' is generated, but not its other side '${otherEntityRelationshipName}' at the built-in entity '${otherEntityName}'`,
+            );
+          }
         } else {
           relationship.otherRelationship = addOtherRelationship(entity, relationship.otherEntity, relationship);
         }

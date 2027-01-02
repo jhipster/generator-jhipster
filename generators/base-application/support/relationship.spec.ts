@@ -20,7 +20,7 @@ import { describe, expect, it } from 'expect-node';
 
 import type { Entity } from '../types.ts';
 
-import { loadEntitiesOtherSide } from './relationship.ts';
+import { addEntitiesOtherRelationships, loadEntitiesOtherSide } from './relationship.ts';
 
 // The json entities of `relationship OneToOne { Country to Capital }` and `relationship OneToMany { Country to Region }`,
 // as the jdl writes them: naming no field, the relationships are bidirectional.
@@ -82,5 +82,43 @@ describe('generator - base-application - support - loadEntitiesOtherSide', () =>
     expect(region.relationships.map(({ relationshipName }) => relationshipName)).toEqual(['country']);
     expect(region.relationships[0].otherEntity).toBe(country);
     expect(result.warning).toEqual([]);
+  });
+});
+
+describe('generator - base-application - support - addEntitiesOtherRelationships', () => {
+  const addToBuiltInUser = (relationship: Record<string, unknown>) => {
+    const user = { name: 'User', builtIn: true, builtInUser: true, relationships: [] };
+    const team = {
+      name: 'Team',
+      relationships: [{ relationshipName: 'member', otherEntityName: 'user', otherEntity: user, ownerSide: true, ...relationship }],
+    };
+    const { warning } = addEntitiesOtherRelationships([team, user] as unknown as Entity[], () => true);
+    return { warning, team, user };
+  };
+
+  for (const relationshipType of ['many-to-many', 'one-to-one']) {
+    describe(`with a ${relationshipType} to a built-in entity`, () => {
+      it('does not warn when the other side has no name', () => {
+        expect(addToBuiltInUser({ relationshipType }).warning).toEqual([]);
+      });
+
+      it('warns that only the named other side is not generated', () => {
+        expect(addToBuiltInUser({ relationshipType, otherEntityRelationshipName: 'team' }).warning).toEqual([
+          "The relationship 'member' of 'Team' is generated, but not its other side 'team' at the built-in entity 'user'",
+        ]);
+      });
+
+      it('does not add the other side', () => {
+        const { team, user } = addToBuiltInUser({ relationshipType, otherEntityRelationshipName: 'team' });
+        expect(user.relationships).toEqual([]);
+        expect(team.relationships[0]).not.toHaveProperty('otherRelationship');
+      });
+    });
+  }
+
+  it('warns that a relationship owned by the built-in entity misses its owner side', () => {
+    expect(addToBuiltInUser({ relationshipType: 'one-to-many', ownerSide: false }).warning).toEqual([
+      "The relationship 'member' of 'Team' depends on its other side at the built-in entity 'user', which is not generated: declare the relationship from 'Team' as its owner",
+    ]);
   });
 });
