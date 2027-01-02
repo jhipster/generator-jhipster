@@ -20,7 +20,7 @@ import chalk from 'chalk';
 import { isFileStateModified } from 'mem-fs-editor/state';
 
 import { clientFrameworkTypes, fieldTypes } from '../../lib/jhipster/index.ts';
-import { mutateDefaults } from '../../lib/utils/index.ts';
+import { mutateData, mutateDefaults } from '../../lib/utils/index.ts';
 import { getEntityAuthorities } from '../base-application/support/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
 import { ClientApplicationGenerator } from '../client/generator.ts';
@@ -325,11 +325,13 @@ ${comment}
           }
           field.reactFieldClientConstant = reactFieldClientConstant;
         }
-        // The lines of a documentation are joined by a literal \n.
-        const documentation = field.documentation?.replaceAll(String.raw`\n`, '\n');
-        if (documentation) {
-          field.reactFieldDocumentation ??= /[&<>{}\n]/.test(documentation) ? `{${JSON.stringify(documentation)}}` : documentation;
-        }
+        mutateData(field, {
+          reactFieldDocumentation: ({ documentation }) => {
+            // The lines of a documentation are joined by a literal \n.
+            const text = documentation?.replaceAll(String.raw`\n`, '\n');
+            return text && /[&<>{}\n]/.test(text) ? `{${JSON.stringify(text)}}` : text;
+          },
+        });
         const { fieldValidateRulesPattern } = field;
         if (fieldValidateRulesPattern !== undefined) {
           // Single-quoted string literal content, given to `new RegExp` by the form, as Angular and Vue do: a regex literal
