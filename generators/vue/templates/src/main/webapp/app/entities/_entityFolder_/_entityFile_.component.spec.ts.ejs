@@ -419,11 +419,24 @@ describe('Component Tests', () => {
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
 
         // WHEN
-        shallowMount(<%- entityAngularName %>List, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // THEN
         expect(showHttpError).toHaveBeenCalledWith({ status: 500 });
+        expect(wrapper.find('.alert-warning').exists()).toBe(false);
+      });
+
+      it('Should tell when there are no entities', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [] });
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(wrapper.find('.alert-warning').exists()).toBe(true);
       });
 
       it('Should use the default service', async () => {

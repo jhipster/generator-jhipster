@@ -59,6 +59,28 @@ describe('generator - elasticsearch', () => {
   shouldSupportFeatures(Generator);
   describe('blueprint support', () => testBlueprintSupport(generator));
 
+  describe('with a field the REST API does not have, in an entity without a search', () => {
+    for (const [restHidden, expected] of [
+      [true, true],
+      [undefined, false],
+    ] as const) {
+      it(`should ${expected ? '' : 'not '}leave fields out of the indexes ${expected ? 'with' : 'without'} one`, async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedSource()
+          .withMockedJHipsterGenerators()
+          .withJHipsterConfig({ skipClient: true, databaseType: SQL, searchEngine: 'no' }, [
+            {
+              name: 'Area',
+              changelogDate: '20220129025419',
+              fields: [{ fieldName: 'note', fieldType: 'String', options: { restHidden } }],
+            },
+          ] as any);
+        expect(runResult.application).toMatchObject({ elasticsearchSkipsRestHiddenFields: expected });
+      });
+    }
+  });
+
   it('samples matrix should match snapshot', () => {
     expect(testSamples).toMatchSnapshot();
   });

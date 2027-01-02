@@ -312,6 +312,13 @@ export default class AngularGenerator extends AngularApplicationGenerator {
         }
         mutateData(field, {
           angularFieldNameSingular: ({ propertyNameSingular }) => propertyNameSingular,
+          // The lines of a documentation are joined by a literal \n.
+          angularFieldDocumentation: ({ documentation }) =>
+            documentation
+              ?.replaceAll(String.raw`\n`, '\n')
+              .replaceAll(/[&"<>\n]/g, character => `&#${character.codePointAt(0)};`)
+              // Angular reads an interpolation in the entities too: the opening braces are the value of one.
+              .replaceAll('{{', "{{ '{{' }}"),
           fieldTsDefaultValue: ({ clientDefaultValue }) => clientDefaultValue,
           fieldValidateRulesPatternAngular: ({ fieldValidateRulesPattern }) =>
             fieldValidateRulesPattern?.replaceAll('\\\\', '\\').replaceAll('\\', '\\\\').replaceAll("'", "\\'"),
@@ -405,7 +412,8 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       prepareServerErrors({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            angularShowsServerError: ({ clientHidden, readonly, id, autoGenerate }) => !clientHidden && !readonly && !(id && autoGenerate),
+            angularShowsServerError: ({ clientHidden, skipClient, readonly, id, autoGenerate }) =>
+              !clientHidden && !skipClient && !readonly && !(id && autoGenerate),
           });
         }
         for (const relationship of entity.relationships) {

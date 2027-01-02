@@ -39,6 +39,31 @@ describe(`generator - ${generator}`, () => {
       expect(result.getStateSnapshot()).toMatchSnapshot();
     });
   });
+  describe('with fields the REST API does not have', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({}, [
+          {
+            name: 'Company',
+            changelogDate: '20220129025419',
+            fields: [
+              { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['required'] },
+              { fieldName: 'secret', fieldType: 'String', options: { restHidden: true } },
+              { fieldName: 'photo', fieldType: 'ImageBlob', options: { restHidden: true } },
+            ],
+          } as any,
+        ]);
+    });
+
+    it('should not send them', () => {
+      const { gatlingEntityBodies } = result.entities!.Company as unknown as { gatlingEntityBodies: string[] };
+      expect(Object.keys(JSON.parse(gatlingEntityBodies[0].replaceAll('\\"', '"')))).toEqual(['name']);
+    });
+  });
+
   describe('with gradle build tool', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ buildTool: 'gradle' });

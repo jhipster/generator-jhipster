@@ -49,6 +49,32 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with fields the REST API does not have', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators({ except: ['jhipster:client:bootstrap', 'jhipster:common:bootstrap'] })
+        .withJHipsterConfig({ clientFramework: 'angular' }, [
+          {
+            name: 'Company',
+            changelogDate: '20220129025419',
+            fields: [
+              { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['required'] },
+              { fieldName: 'secret', fieldType: 'String', options: { restHidden: true } },
+              { fieldName: 'photo', fieldType: 'ImageBlob', options: { restHidden: true } },
+            ],
+          } as any,
+        ]);
+    });
+
+    it('should neither send nor fill them', () => {
+      const { e2eTestEntity, e2eFakeData, e2eCreateTestFields } = result.entities!.Company as Record<string, any>;
+      expect(Object.keys(e2eTestEntity)).toEqual(['name']);
+      expect(Object.keys(e2eFakeData)).toEqual(['name']);
+      expect(e2eCreateTestFields.map(({ fieldName }: any) => fieldName)).toEqual(['name']);
+    });
+  });
+
   describe('with entities of different authorities', () => {
     const entity = (name: string, config: Record<string, unknown> = {}) => ({ name, changelogDate: '20220129025419', ...config });
     const relationshipTo = (otherEntityName: string, otherEntityField = 'id', required = true) => ({

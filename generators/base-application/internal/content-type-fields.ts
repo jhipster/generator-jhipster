@@ -34,6 +34,8 @@ export type ContentTypeField = Field & {
   clientHidden: true;
   /** Stored in no column, like its blob. */
   transient?: true;
+  /** Not in the REST API, like its blob. */
+  restHidden?: true;
   fakerTemplate: string;
 };
 
@@ -42,6 +44,9 @@ const isTransient = (field: Field & { transient?: boolean }): boolean => Boolean
 
 /** Whether the clients skip a field, as its options not loaded yet declare it too. */
 const isSkipClient = (field: Field & { skipClient?: boolean }): boolean => Boolean(field.skipClient ?? field.options?.skipClient);
+
+/** Whether the REST API does not have a field, as its options not loaded yet declare it too. */
+const isRestHidden = (field: Field & { restHidden?: boolean }): boolean => Boolean(field.restHidden ?? field.options?.restHidden);
 
 export const isContentTypeField = (field: Field): field is ContentTypeField => 'contentTypeOf' in field;
 
@@ -71,6 +76,7 @@ export const withContentTypeFields = <F extends Field>(fields: F[]): (F | Conten
         ...(isTransient(field) ? { transient: true } : {}),
         // The clients have it with its blob.
         ...(isSkipClient(field) ? { skipClient: true } : {}),
+        ...(isRestHidden(field) ? { restHidden: true } : {}),
         // The content type of the image the fake data has.
         fakerTemplate: 'image/png',
       };

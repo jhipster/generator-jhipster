@@ -34,7 +34,7 @@ import {
   getReadersWithoutRelatedEntity,
 } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
-import { javaValue } from '../../../java/support/index.ts';
+import { isSameJavaValue, javaValue, javaValueImports } from '../../../java/support/index.ts';
 import {
   checkRequiredReadOnlyFields,
   compositeIdFieldTypes,
@@ -277,8 +277,15 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           fieldJavaBuildSpecification: getSpecificationBuildForType(field.fieldType as FieldType),
           // The content type of a blob is not filtered, like the blob.
           filterableField:
-            !([TYPE_BYTES, TYPE_BYTE_BUFFER] as string[]).includes(field.fieldType) && !field.transient && !isContentTypeField(field),
+            !([TYPE_BYTES, TYPE_BYTE_BUFFER] as string[]).includes(field.fieldType) &&
+            !field.transient &&
+            !field.restHidden &&
+            !isContentTypeField(field),
         });
+        if (field.restHidden) {
+          // A sort by the field tells its value.
+          field.notSortable = true;
+        }
         if (field.filterableField) {
           const { fieldType } = field;
           mutateDefaults(field, mutateFilterableField);
@@ -350,8 +357,38 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      prepareDefaultValues({ entity }) {
+        for (const field of entity.fields.filter(({ restAccessReadOnly, restHidden }) => restAccessReadOnly || restHidden)) {
+          const { defaultValue } = field as { defaultValue?: string | number | boolean };
+          if (defaultValue === undefined || field.transient) continue;
+          mutateDefaults(field, {
+            javaDefaultValue: () => javaValue(field, defaultValue),
+            javaDefaultValueImports: () =>
+              field.fieldIsEnum ?
+                [`${entity.entityAbsolutePackage}.domain.enumeration.${field.javaFieldType}`]
+              : (javaValueImports[field.javaFieldType] ?? []),
+          });
+        }
+      },
       checkRequiredReadOnlyFields({ entity }) {
-        checkRequiredReadOnlyFields(entity);
+        checkRequiredReadOnlyFields(entity, {
+          fillsDefaultValue: field => (field as { javaDefaultValue?: string }).javaDefaultValue !== undefined,
+        });
+      },
+      checkRestHiddenFields({ entity }) {
+        const restHiddenField = entity.fields.find(field => field.restHidden);
+        if (!restHiddenField) return;
+        const { fieldName } = restHiddenField;
+        if (entity.embedded) {
+          throw new Error(
+            `The field ${fieldName} of the embedded entity ${entity.name} can't be @RestHidden: an update of the entity that holds it would erase the value`,
+          );
+        }
+        if (entity.searchEngineCouchbase) {
+          throw new Error(
+            `The field ${fieldName} of ${entity.name} can't be @RestHidden: the search of Couchbase finds the entity by its value`,
+          );
+        }
       },
       prepareRelatedEntityJsonProperties({ entity }) {
         for (const relationship of entity.relationships.filter(({ relatedEntityRestricted }) => relatedEntityRestricted)) {
@@ -494,7 +531,7 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
             sbTestUpdatedValue: updated,
             // The byte arrays are validated by their size, a ByteBuffer is not, nor a readonly field, whose value the REST API ignores.
             sbTestRejectedBlobSizes:
-              field.fieldTypeBytes && !field.restAccessReadOnly ?
+              field.fieldTypeBytes && !field.restAccessReadOnly && !field.restHidden ?
                 [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])]
               : [],
           });
@@ -502,7 +539,7 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
         // A text one character over its max length, which its validation rejects. Not a readonly field, whose value the REST API ignores.
         for (const field of entity.fields.filter(
-          field => field.fieldTypeString && field.fieldValidationMaxLength && !field.restAccessReadOnly,
+          field => field.fieldTypeString && field.fieldValidationMaxLength && !field.restAccessReadOnly && !field.restHidden,
         )) {
           const rejectedLength = Number(field.fieldValidateRulesMaxlength) + 1;
           // A longer text may not reach the validation: a reactive application reads a body of 256 KB at most by default.
@@ -517,6 +554,18 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           mutateDefaults(field, {
             sbTestDefaultValue: javaValue(field, sample),
             sbTestUpdatedValue: javaValue(field, updated),
+          });
+        }
+
+        for (const field of entity.fields.filter(({ restAccessReadOnly, restHidden }) => restAccessReadOnly || restHidden)) {
+          const { javaDefaultValue } = field;
+          const isIgnored = (value: string | undefined) =>
+            value === undefined || javaDefaultValue === undefined || !isSameJavaValue(value, javaDefaultValue);
+          mutateDefaults(field, {
+            sbTestIgnoredValues: ({ sbTestDefaultValue, sbTestUpdatedValue }) => [
+              ...(isIgnored(sbTestDefaultValue) ? (['DEFAULT'] as const) : []),
+              ...(isIgnored(sbTestUpdatedValue) ? (['UPDATED'] as const) : []),
+            ],
           });
         }
       },

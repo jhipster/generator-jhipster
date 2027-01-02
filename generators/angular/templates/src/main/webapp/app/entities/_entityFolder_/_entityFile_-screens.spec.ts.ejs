@@ -206,6 +206,19 @@ describe('<%- entityAngularName %> screens', () => {
       expect(fixture.nativeElement.querySelector('#no-result')).not.toBeNull();
     });
 
+    it('should not tell there are no entities while the list loads, nor when it is refused', async () => {
+      const fixture = TestBed.createComponent(<%- entityAngularName %>List);
+      TestBed.tick();
+      expect(fixture.nativeElement.querySelector('h2')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('#no-result')).toBeNull();
+
+      httpMock.match(() => true).forEach(request => request.flush('error', { status: 500, statusText: 'Server Error' }));
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.isLoading()).toBe(false);
+      expect(fixture.nativeElement.querySelector('#no-result')).toBeNull();
+    });
+
 <%_ if (searchEngineAny) { _%>
   <%_ const notSortableFieldName = fields.find(field => !field.clientHidden && !field.fieldTypeBoolean && !field.fieldTypeNumeric && !field.fieldTypeTemporal)?.fieldName; _%>
   <%_ if (notSortableFieldName) { _%>

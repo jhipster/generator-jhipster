@@ -88,6 +88,7 @@ export const useEntityList = <T>({ retrieve, search, pagination, idField = 'id',
   const {
     data: items,
     isLoading: isFetching,
+    error,
     execute: retrieveItems,
   } = useControlledRequest(
     async (params, { signal }): Promise<T[]> => {
@@ -119,6 +120,9 @@ export const useEntityList = <T>({ retrieve, search, pagination, idField = 'id',
       onError,
     },
   );
+
+  /** The list is loaded, and not one being loaded nor a load that failed: without items, there are none. */
+  const isLoaded = computed(() => !isFetching.value && error.value === undefined);
 
   const clear = () => {
     // With the infinite scroll, the list loads again from its first page, the parameters changed or not.
@@ -196,6 +200,7 @@ export const useEntityList = <T>({ retrieve, search, pagination, idField = 'id',
   return {
     items,
     isFetching,
+    isLoaded,
     reload,
     clear,
     currentSearch,

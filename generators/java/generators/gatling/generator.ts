@@ -44,7 +44,7 @@ export default class GatlingGenerator extends JavaApplicationGenerator {
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
       prepareEntityBodies({ entity }) {
-        const fields = entity.fields.filter(field => !(field.id && field.autoGenerate) && !isContentTypeField(field));
+        const fields = entity.fields.filter(field => !(field.id && field.autoGenerate) && !field.restHidden && !isContentTypeField(field));
         // Each creation of the simulation creates its own entity: an entity with an id the request gives or a unique field
         // gets a sample for each creation of a default run, the 100 users of the simulation creating 2 each (`repeat(2)`),
         // its values distinct and valid. More users than that reuse them, the feeder being circular.

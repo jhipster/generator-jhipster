@@ -68,7 +68,7 @@ public interface <%- entityClass %>Mapper extends EntityMapper<<%- dtoClass %>, 
     _%>
     @Mapping(target = "<%- relationship.propertyName %>", source = "<%- relationship.propertyName %>", qualifiedByName="<%- qualifiedByName %>")
   <%_ } _%>
-  <%_ for (const field of fields.filter(field => field.mapstructExpression)) { _%>
+  <%_ for (const field of fields.filter(field => field.mapstructExpression && !field.restHidden)) { _%>
     <%_ renMapAnotEnt = true; _%>
     @Mapping( target = "<%- field.propertyName %>", expression = "<%- field.mapstructExpression %>")
   <%_ } _%>
@@ -82,6 +82,10 @@ public interface <%- entityClass %>Mapper extends EntityMapper<<%- dtoClass %>, 
     <%_ for (const id of primaryKey.ids) { _%>
     @Mapping(target = "id.<%- id.name %>", source = "<%- id.nameDotted %>")
     <%_ } _%>
+  <%_ } _%>
+  <%_ for (const field of fields.filter(field => field.restHidden && !field.transient)) { _%>
+    <%_ renMapAnotDto = true; _%>
+    @Mapping(target = "<%- field.propertyName %>", ignore = true)
   <%_ } _%>
   <%_ for (relationship of dtoRelationships) { _%>
     <%_ if (!relationship.ownerSide) { _%>

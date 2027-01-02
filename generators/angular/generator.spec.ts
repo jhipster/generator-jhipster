@@ -440,4 +440,41 @@ describe(`generator - ${clientFramework}`, () => {
       );
     });
   });
+
+  describe('with the documentation of the fields', () => {
+    const documentations = [
+      ['plain', 'The plain name', 'The plain name'],
+      ['quoted', `The "short" name, it's short`, `The &#34;short&#34; name, it's short`],
+      ['braces', 'The {{ code }}', "The {{ '{{' }} code }}"],
+      ['signs', 'a < b & c > d', 'a &#60; b &#38; c &#62; d'],
+      ['backslash', String.raw`like \d`, String.raw`like \d`],
+      ['lines', String.raw`one\ntwo`, 'one&#10;two'],
+    ];
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework, enableTranslation: false, skipServer: true }, [
+          {
+            name: 'Documented',
+            changelogDate: '20200101000000',
+            fields: [
+              ...documentations.map(([fieldName, documentation]) => ({ fieldName, fieldType: 'String', documentation })),
+              { fieldName: 'none', fieldType: 'String' },
+            ],
+          } as any,
+        ])
+        .withMockedSource()
+        .withSkipWritingPriorities()
+        .withMockedGenerators(['jhipster:common']);
+    });
+
+    it('should escape what the template would read as code', () => {
+      const { fields } = runResult.entities!.Documented as any;
+      const prepared = fields
+        .filter(({ fieldName }: any) => fieldName !== 'id')
+        .map(({ fieldName, angularFieldDocumentation }: any) => [fieldName, angularFieldDocumentation]);
+      expect(prepared).toEqual([...documentations.map(([fieldName, , expected]) => [fieldName, expected]), ['none', undefined]]);
+    });
+  });
 });

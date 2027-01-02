@@ -34,6 +34,7 @@ import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
 import { aliasHiddenField, renameHiddenFields } from '../../internal/client-hidden.ts';
 import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
+import { skipRestHiddenFieldsInClients } from '../../internal/rest-hidden.ts';
 import { getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
 import {
   createAuthorityEntity,
@@ -299,8 +300,11 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         }
         if (renamedFields.length > 0) {
           this.log.warn(
-            `The field annotation @Hidden is renamed to @ClientHidden, rename it in: ${renamedFields.join(', ')}. It leaves the field out of the screens only, the API still gives its value.`,
+            `The field annotation @Hidden is renamed to @ClientHidden, rename it in: ${renamedFields.join(', ')}. It leaves the field out of the screens only, the API still gives its value. For a value the API must not give use @RestHidden instead, when the backend supports it, like the Spring Boot of JHipster.`,
           );
+        }
+        for (const entity of entities) {
+          skipRestHiddenFieldsInClients(entity);
         }
         this.validateResult(loadEntitiesOtherSide(entities, { application }));
         const { skipClient, clientFramework } = this.jhipsterConfigWithDefaults as { skipClient?: boolean; clientFramework?: string };

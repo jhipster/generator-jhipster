@@ -61,4 +61,43 @@ describe('generator - entity - prompts', () => {
       expect(askedQuestionNames).not.toContain('bidirectional');
     });
   });
+
+  describe('with an enum field', () => {
+    it('should refuse the name of a Java class the generated code uses', async () => {
+      let fieldAdded = false;
+      let validateEnumType: ((input: string) => unknown) | undefined;
+      await helpers
+        .runJHipster('entity')
+        .withJHipsterConfig()
+        .withJHipsterContextOptions()
+        .withAnswers(
+          {
+            fieldName: 'list',
+            fieldType: 'Enum',
+            enumType: 'Color',
+            fieldValues: 'RED,BLUE',
+            fieldValidate: false,
+            relationshipAdd: false,
+            service: 'no',
+            dto: 'no',
+            pagination: 'no',
+          },
+          {
+            callback: (answer, { question }) => {
+              if (question.name === 'enumType') validateEnumType = (question as any).validate;
+              if (question.name !== 'fieldAdd') return answer;
+              const add = !fieldAdded;
+              fieldAdded = true;
+              return add;
+            },
+          },
+        )
+        .withArguments(['Foo'])
+        .withSkipWritingPriorities()
+        .withMockedSource();
+
+      expect(await validateEnumType!('List')).toBe('Your enum name cannot be the name of a Java class the generated code uses');
+      expect(await validateEnumType!('Color')).toBe(true);
+    });
+  });
 });

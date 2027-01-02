@@ -40,16 +40,27 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
       rel.shouldWriteJoinTable && rel.otherEntity.entityRestLayer && !rel.otherEntity.builtInUser && !rel.otherEntity.anyRelationshipIsRequired
       && rel.otherEntity.primaryKey.autoGenerate && !rel.otherEntity.primaryKey.typeUUID && rel.otherEntity.entityNameCapitalized !== entityNameCapitalized) : [];
     const fieldsToTest = fields.filter(field => !field.id && !field.autoGenerate && !field.transient);
-    // Fields a request may not set to null. Each is patched to null by the same test.
-    const requiredFields = fieldsToTest.filter(field => field.fieldValidate && field.fieldValidationRequired);
+    // The REST API does not have the @RestHidden fields: it gives the others.
+    const restHiddenFields = fieldsToTest.filter(field => field.restHidden);
+    const restFieldsToTest = fieldsToTest.filter(field => !field.restHidden);
+    // The fields the REST API does not write, whose stored value an update keeps.
+    const restKeptFields = fields.filter(field => field.restAccessReadOnly || restHiddenFields.includes(field));
+    // A value to send that is not the one the create gives, to tell the REST API ignores it: a project may give one instead of the
+    // default value. None for a field of a single value.
+    const ignoredValues = new Map(restKeptFields.map(field => [
+      field,
+      field.sbTestIgnoredValues.map(prefix => `${prefix}_${field.fieldNameUnderscored.toUpperCase()}`),
+    ]));
+    // Fields a request may not set to null. Each is patched to null by the same test. The REST API ignores the ones it does not write.
+    const requiredFields = fieldsToTest.filter(field => !restKeptFields.includes(field) && field.fieldValidate && field.fieldValidationRequired);
     // A field a patch may write, given a JSON object no field reads its value from.
     const patchTestable = !readOnly && updatableEntity && databaseTypeSql && !reactive;
-    const patchableField = patchTestable ? fieldsToTest.find(field => !field.restAccessReadOnly) : undefined;
+    const patchableField = patchTestable ? fieldsToTest.find(field => !restKeptFields.includes(field)) : undefined;
     // An entity without fields: a relationship does not read its value from a text.
     const patchableRelationships = patchTestable && !patchableField ? relationships.filter(rel => rel.persistableRelationship && !rel.id && !rel.otherEntity.embedded) : [];
     const requiredPatchableRelationship = patchableRelationships.find(rel => rel.relationshipRequired);
     // An entity without required fields: another validation tells the patch validates what it writes.
-    const patchMaxLengthField = !patchableField || requiredFields.length > 0 ? undefined : fieldsToTest.find(field => !field.restAccessReadOnly
+    const patchMaxLengthField = !patchableField || requiredFields.length > 0 ? undefined : fieldsToTest.find(field => !restKeptFields.includes(field)
       && field.fieldTypeString && field.fieldValidateRules?.includes('maxlength') && field.fieldValidateRulesMaxlength < 65536);
     // The changes a patch is refused for, each one a test.
     const refusedPatches = [
@@ -118,6 +129,17 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     const filterFields = jpaMetamodelFiltering ? fieldsToTest.filter(field => field.filterableField) : [];
     // The relationships no test by the id of the related entity sets. Each one is a case of the same parameterized test.
     const unsetFilterRelationships = jpaMetamodelFiltering && !reactive ? relationships.filter(rel => !filterTestableRelationships.includes(rel)) : [];
+
+    // A field the REST API does not write, to write by the application while a request updates the entity. The transactions of
+    // the test are its own: without a reactive application nothing would remove the entities a required relationship creates. The
+    // embedded H2 waits for a locked row blocking the thread, which the tests of a reactive application refuse. A field of a
+    // single value would not tell a lost one.
+    const concurrentKeptField = databaseTypeSql && !readOnly && updatableEntity && !isUsingMapsId && (reactive ? !devDatabaseTypeH2Any : !anyRelationshipIsRequired)
+      ? restKeptFields.find(field => field.sbTestDefaultValue !== field.sbTestUpdatedValue
+        && (field.fieldTypeString || field.fieldTypeInteger || field.fieldTypeLong || field.fieldTypeBoolean || field.fieldTypeLocalDate || field.fieldIsEnum))
+      : undefined;
+    // The request changes another field: with nothing to change the entity may not be written.
+    const concurrentChangedField = restFieldsToTest.find(field => !restKeptFields.includes(field) && field.sbTestUpdatedValue !== undefined);
 
     const callBlock = reactive ? '.block()' : '';
     const callListBlock = reactive ? '.collectList().block()' : '';
@@ -259,7 +281,7 @@ import <%- entityAbsolutePackage %>.service.mapper.<%- entityClass %>Mapper;
 import <%- entityAbsolutePackage %>.service.criteria.<%- entityClass %>Criteria;
 <%_ } _%>
 import tools.jackson.databind.ObjectMapper;
-<%_ if (refusedPatches.length > 0 || testIdOfTheBody || (testResourceCompositeId && updatableEntity) || (updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0 || invalidReadOnlyField) { _%>
+<%_ if (refusedPatches.length > 0 || testIdOfTheBody || (testResourceCompositeId && updatableEntity) || (updatableEntity && fields.some(field => field.fieldValidate && field.fieldValidationRequired)) || noCascadeRelationships.length > 0 || invalidReadOnlyField || (!readOnly && restHiddenFields.length > 0)) { _%>
 import tools.jackson.databind.node.ObjectNode;
 <%_ } _%>
 <%_ if (reactiveJoinTableRelationships.length > 0 || noCascadeRelationships.some(({ relationship }) => relationship.collection)) { _%>
@@ -386,6 +408,21 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 <%_ } _%>
 import java.util.List;
+<%_ if (concurrentKeptField) { _%>
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+  <%_ if (!searchEngineAny) { _%>
+import java.util.concurrent.TimeUnit;
+  <%_ } _%>
+  <%_ if (reactive) { _%>
+import org.springframework.transaction.ReactiveTransactionManager;
+import org.springframework.transaction.reactive.TransactionalOperator;
+  <%_ } else { _%>
+import java.util.concurrent.locks.LockSupport;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+  <%_ } _%>
+<%_ } _%>
 <%_ if (anyFieldIsUUID || (primaryKey.typeString && idsWithValues.length === 0) || otherEntityPrimaryKeyTypesIncludesUUID || primaryKeyGeneratorUsesUuid) { _%>
 import java.util.UUID;
 <%_ } _%>
@@ -540,6 +577,11 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     private <%- reactive ? 'R2dbcEntityTemplate template' : 'EntityManager em' %>;
 <%_ } _%>
 
+<%_ if (concurrentKeptField) { _%>
+    @Autowired
+    private <%- reactive ? 'Reactive' : 'Platform' %>TransactionManager transactionManager;
+
+<%_ } _%>
     @Autowired
 <%_ if (reactive) { _%>
     private WebTestClient webTestClient;
@@ -742,6 +784,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (primaryKeyGeneratedByService) { _%>
         <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(null);
   <%_ } _%>
+  <%_ for (const field of restKeptFields.filter(field => field.restAccessReadOnly && ignoredValues.get(field).length > 0)) { _%>
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(<%- ignoredValues.get(field)[0] %>);
+  <%_ } _%>
         // Create the <%- entityClass %>
   <%_ if (dtoMapstruct) { _%>
         <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(<%- persistInstance %>);
@@ -783,9 +828,15 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ if (dtoMapstruct) { _%>
         var returned<%- persistClass %> = <%- entityInstance %>Mapper.toEntity(returned<%- dtoClass %>);
   <%_ } _%>
+  <%_ if (restHiddenFields.length > 0) { _%>
+        // The response does not have the fields the REST API does not give
+    <%_ for (const field of restHiddenFields) { _%>
+        returned<%- persistClass %>.<%- field.propertyConsumerName %>(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>());
+    <%_ } _%>
+  <%_ } _%>
         assert<%- persistClass %>UpdatableFieldsEquals(returned<%- persistClass %>, getPersisted<%- persistClass %>(returned<%- persistClass %>));
-  <%_ for (const field of fields.filter(field => field.restAccessReadOnly)) { _%>
-        assertThat(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>()).as("the REST API does not write the readonly <%- field.propertyName %>").isNull();
+  <%_ for (const field of restKeptFields.filter(field => field.restAccessReadOnly && ignoredValues.get(field).length > 0)) { _%>
+        assertThat(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>()).as("the REST API does not write <%- field.propertyName %>").<%- field.fieldTypeBigDecimal && field.javaDefaultValue ? 'isNotEqualByComparingTo' : 'isNotEqualTo' %>(<%- ignoredValues.get(field)[0] %>);
   <%_ } _%>
   <%_ if (searchEngineElasticsearch) { _%>
     <%_ if (databaseTypeSql && !reactive) { _%>
@@ -867,7 +918,133 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ if (databaseTypeCouchbase) { _%>
         SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
     <%_ } _%>
-        assertThat(getPersisted<%- persistClass %>(inserted<%- persistClass %>).<%- invalidReadOnlyField.propertySupplierName %>()).isNull();
+        assertThat(getPersisted<%- persistClass %>(inserted<%- persistClass %>).<%- invalidReadOnlyField.propertySupplierName %>()).isNotEqualTo("a".repeat(<%- invalidReadOnlyField.fieldValidateRulesMaxlength %> + 1));
+    }
+
+  <%_ } _%>
+  <%_ if (restHiddenFields.length > 0) { _%>
+    @Test<%- transactionalAnnotation %>
+    void neitherGiveNorWriteTheFieldsTheApiDoesNotHave() throws Exception {
+    <%_ if (primaryKeyGeneratedByService) { _%>
+        <%- persistInstance %>.<%- primaryKey.propertyConsumerName %>(null);
+    <%_ } _%>
+        // Create the <%- entityClass %> with a value the REST API ignores
+        ObjectNode createNode = om.valueToTree(<%- dtoMapstruct ? `${entityInstance}Mapper.toDto(${persistInstance})` : persistInstance %>);
+    <%_ for (const field of restHiddenFields) { _%>
+        createNode.set("<%- field.propertyName %>", om.valueToTree(<%- ignoredValues.get(field).at(-1) ?? `UPDATED_${field.fieldNameUnderscored.toUpperCase()}` %>));
+    <%_ } _%>
+    <%_ if (reactive) { _%>
+        var returned<%- restClass %> = om.readValue(
+            webTestClient.post().uri(ENTITY_API_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(om.writeValueAsBytes(createNode))
+                .exchange()
+                .expectStatus()
+                .isCreated()
+                .expectBody()
+      <%_ for (const field of restHiddenFields) { _%>
+                .jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath()
+      <%_ } _%>
+                .returnResult()
+                .getResponseBody(),
+            <%- restClass %>.class
+        );
+    <%_ } else { _%>
+        var returned<%- restClass %> = om.readValue(
+            rest<%- entityClass %>MockMvc
+                .perform(
+                  post(ENTITY_API_URL)
+      <%_ if (serverUsesCsrf) { _%>
+                  .with(csrf())
+      <%_ } _%>
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(om.writeValueAsBytes(createNode))
+                )
+                .andExpect(status().isCreated())
+      <%_ for (const field of restHiddenFields) { _%>
+                .andExpect(jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath())
+      <%_ } _%>
+                .andReturn()
+                .getResponse()
+                .getContentAsString(),
+            <%- restClass %>.class
+        );
+    <%_ } _%>
+    <%_ if (databaseTypeCouchbase) { _%>
+        SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
+    <%_ } _%>
+        inserted<%- persistClass %> = <%- dtoMapstruct ? `${entityInstance}Mapper.toEntity(returned${dtoClass})` : `returned${persistClass}` %>;
+        <%- persistClass %> stored<%- persistClass %> = getPersisted<%- persistClass %>(inserted<%- persistClass %>);
+    <%_ for (const field of restHiddenFields.filter(field => ignoredValues.get(field).length > 0)) { _%>
+        assertThat(stored<%- persistClass %>.<%- field.propertySupplierName %>()).<%- field.fieldTypeBigDecimal && field.javaDefaultValue ? 'isNotEqualByComparingTo' : 'isNotEqualTo' %>(<%- ignoredValues.get(field).at(-1) %>);
+    <%_ } _%>
+    <%_ if (updatableEntity) { _%>
+
+        // The code of the application writes it
+      <%_ for (const field of restHiddenFields) { _%>
+        stored<%- persistClass %>.<%- field.propertyConsumerName %>(DEFAULT_<%- field.fieldNameUnderscored.toUpperCase() %>);
+      <%_ } _%>
+        <%- entityInstance %>Repository.<%- saveMethod %>(stored<%- persistClass %>)<%- callBlock %>;
+
+        // An update with another value keeps the stored one
+        ObjectNode updateNode = om.valueToTree(returned<%- restClass %>);
+      <%_ for (const field of restHiddenFields) { _%>
+        updateNode.set("<%- field.propertyName %>", om.valueToTree(UPDATED_<%- field.fieldNameUnderscored.toUpperCase() %>));
+      <%_ } _%>
+      <%_ if (reactive) { _%>
+        webTestClient.put().uri(ENTITY_API_URL_ID, returned<%- restClass %>.<%- primaryKey.propertySupplierName %>())
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(om.writeValueAsBytes(updateNode))
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+        <%_ for (const field of restHiddenFields) { _%>
+            .jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath()
+        <%_ } _%>;
+      <%_ } else { _%>
+        rest<%- entityClass %>MockMvc.perform(put(ENTITY_API_URL_ID, <%- idUriVariablesStart %>returned<%- restClass %>.<%- primaryKey.propertySupplierName %>()<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(om.writeValueAsBytes(updateNode)))
+            .andExpect(status().isOk())
+        <%_ for (const field of restHiddenFields) { _%>
+            .andExpect(jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath())
+        <%_ } _%>;
+      <%_ } _%>
+      <%_ if (databaseTypeCouchbase) { _%>
+        SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
+      <%_ } _%>
+      <%_ for (const field of restHiddenFields) { _%>
+        assertThat(getPersisted<%- persistClass %>(inserted<%- persistClass %>).<%- field.propertySupplierName %>()).<%- field.fieldTypeBigDecimal ? 'isEqualByComparingTo' : 'isEqualTo' %>(DEFAULT_<%- field.fieldNameUnderscored.toUpperCase() %>);
+      <%_ } _%>
+
+      <%_ if (reactive) { _%>
+        webTestClient.patch().uri(ENTITY_API_URL_ID, returned<%- restClass %>.<%- primaryKey.propertySupplierName %>())
+            .contentType(MediaType.valueOf("application/merge-patch+json"))
+            .bodyValue(om.writeValueAsBytes(updateNode))
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+        <%_ for (const field of restHiddenFields) { _%>
+            .jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath()
+        <%_ } _%>;
+      <%_ } else { _%>
+        rest<%- entityClass %>MockMvc.perform(patch(ENTITY_API_URL_ID, <%- idUriVariablesStart %>returned<%- restClass %>.<%- primaryKey.propertySupplierName %>()<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            .contentType("application/merge-patch+json")
+            .content(om.writeValueAsBytes(updateNode)))
+            .andExpect(status().isOk())
+        <%_ for (const field of restHiddenFields) { _%>
+            .andExpect(jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath())
+        <%_ } _%>;
+      <%_ } _%>
+      <%_ if (databaseTypeCouchbase) { _%>
+        SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
+      <%_ } _%>
+      <%_ for (const field of restHiddenFields) { _%>
+        assertThat(getPersisted<%- persistClass %>(inserted<%- persistClass %>).<%- field.propertySupplierName %>()).<%- field.fieldTypeBigDecimal ? 'isEqualByComparingTo' : 'isEqualTo' %>(DEFAULT_<%- field.fieldNameUnderscored.toUpperCase() %>);
+      <%_ } _%>
+    <%_ } _%>
     }
 
   <%_ } _%>
@@ -1487,7 +1664,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     }
   <%_ } _%>
   <%_ for (field of fieldsToTest) { _%>
-    <%_ if (field.fieldValidate) { _%>
+    <%_ if (field.fieldValidate && !restKeptFields.includes(field)) { _%>
       <%_ if (field.fieldValidationRequired) { _%>
 
     @Test<%- transactionalAnnotation %>
@@ -1689,6 +1866,10 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         assertThat(<%- entityInstance %>List).isNotNull();
         assertThat(<%- entityInstance %>List).hasSize(1);
         <%- persistClass %> test<%- entityClass %> = <%- entityInstance %>List.getFirst();
+  <%_ for (const field of restHiddenFields) { _%>
+        assertThat(test<%- entityClass %>.<%- field.propertySupplierName %>()).isNull();
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(null);
+  <%_ } _%>
 
   <%_ if (databaseTypeSql) { _%>
         // Test fails because reactive API returns an empty object instead of null
@@ -1728,7 +1909,10 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.[*].<%- path %>").value(hasItem(<%- value %>))<%- reactive ? '' : ')' %>
   <%_ } _%>
 <%_ } _%>
-<%_ for (field of fieldsToTest) { _%>
+<%_ for (const field of restHiddenFields) { _%>
+            <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.[*].<%- field.fieldName %>").doesNotExist()<%- reactive ? '' : ')' %>
+<%_ } _%>
+<%_ for (field of restFieldsToTest) { _%>
             <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.[*].<%- field.fieldName %>").value(hasItem(<% if (field.fieldTypeBinary && !field.blobContentTypeText) { %>Base64.getEncoder().encodeToString(<% } else
   if (field.fieldTypeZonedDateTime) { %>sameInstant(<% } else
   if (field.fieldTypeBigDecimal) { %>sameNumber(<% } else if (field.fieldTypeLong || field.fieldTypeDouble) { %>sameNumber(BigDecimal.valueOf(<% } else if (field.fieldTypeFloat) { %>Double.valueOf(<% } %><%- `DEFAULT_${field.fieldNameUnderscored.toUpperCase()}` %><% if (field.fieldTypeBinary && !field.blobContentTypeText) { %><%- databaseTypeCassandra ? '.array()' : '' %>)<% } else
@@ -1843,7 +2027,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     }
 <%_ } _%>
 <%_ if (databaseTypeCouchbase && !paginationNo) { _%>
-  <%_ const sortField = fieldsToTest.find(field => !field.fieldTypeBinary); _%>
+  <%_ const sortField = restFieldsToTest.find(field => !field.fieldTypeBinary); _%>
 
     @Test
     void getAll<%- entityClassPlural %>SortedByTheirProperties() <%- reactive ? '' : 'throws Exception ' %>{
@@ -1916,6 +2100,35 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .andExpect(jsonPath("$.message").value("error.notsortable"));
   <%_ } _%>
     }
+  <%_ const restHiddenSorts = [
+        ...restHiddenFields.map(field => field.fieldName),
+        ...relationships
+          .filter(({ persistableRelationship, collection, otherEntity }) => persistableRelationship && !collection && !otherEntity.embedded)
+          .flatMap(({ relationshipName, otherEntity }) => otherEntity.fields.filter(field => field.restHidden).map(field => `${relationshipName}.${field.fieldName}`)),
+      ];
+  _%>
+  <%_ if (restHiddenSorts.length > 0) { _%>
+
+    @Test<%- transactionalAnnotation %>
+    void getAll<%- entityClassPlural %>SortedByAFieldTheApiDoesNotHave() <%- reactive ? '' : 'throws Exception ' %>{
+        for (String property : new String[] { <%- restHiddenSorts.map(property => `"${property}"`).join(', ') %> }) {
+    <%_ if (reactive) { _%>
+            webTestClient.get().uri(ENTITY_API_URL + "?sort=" + property + ",asc")
+                .accept(MediaType.APPLICATION_JSON)
+                .exchange()
+                .expectStatus()
+                .isBadRequest()
+                .expectBody()
+                .jsonPath("$.message")
+                .isEqualTo("error.notsortable");
+    <%_ } else { _%>
+            rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "?sort=" + property + ",asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("error.notsortable"));
+    <%_ } _%>
+        }
+    }
+  <%_ } _%>
   <%_ if (sortRelationship) { _%>
 
     @Test<%- transactionalAnnotation %>
@@ -2115,7 +2328,10 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.<%- path %>").value(<%- reactive ? 'is(' : '' %><%- value %>))
   <%_ } _%>
 <%_ } _%>
-<%_ for (field of fieldsToTest) { _%>
+<%_ for (const field of restHiddenFields) { _%>
+            <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.<%- field.fieldName %>").doesNotHaveJsonPath()<%- reactive ? '' : ')' %>
+<%_ } _%>
+<%_ for (field of restFieldsToTest) { _%>
             <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.<%- field.fieldName %>").value(<%- reactive ? 'is(' : '' %><% if (field.fieldTypeBinary && !field.blobContentTypeText) { %>Base64.getEncoder().encodeToString(<% } else
   if (field.fieldTypeZonedDateTime) { %>sameInstant(<% } else
   if (field.fieldTypeBigDecimal) { %>sameNumber(<% } else if (field.fieldTypeLong || field.fieldTypeDouble) { %>sameNumber(BigDecimal.valueOf(<% } else if (field.fieldTypeFloat) { %>Double.valueOf(<% } %><%- `DEFAULT_${field.fieldNameUnderscored.toUpperCase()}` %><% if (field.fieldTypeBinary && !field.blobContentTypeText) { %><%- databaseTypeCassandra ? '.array()' : '' %>)<% } else
@@ -2343,6 +2559,24 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ } _%>
   <%_ } _%>
 
+  <%_ if (restHiddenFields.length > 0) { _%>
+    @Test<%- transactionalAnnotation %>
+    void getAll<%- entityClassPlural %>IgnoresAFilterByAFieldTheApiDoesNotHave() <%- reactive ? '' : 'throws Exception ' %>{
+        // Initialize the database
+    <%_ if (!primaryKey.derived) { _%>
+      <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+        <%- primaryKeySetter %>;
+      <%_ } _%>
+    <%_ } _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+
+        // Each one has a value, a filter by it would leave the <%- entityInstance %> out
+    <%_ for (const field of restHiddenFields) { _%>
+        default<%- entityClass %>ShouldBeFound("<%- field.fieldName %>.specified", false);
+    <%_ } _%>
+    }
+
+  <%_ } _%>
     /**
      * Executes the search, and checks that the default entity is returned.
      */
@@ -2357,7 +2591,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ for (const { path, value } of idJsonPaths.slice(0, -1)) { _%>
             .jsonPath("$.[*].<%- path %>").value(hasItem(<%- value %>))
     <%_ } _%>
-            .jsonPath("$.[*].<%- idJsonPaths.at(-1).path %>").value(hasItem(<%- idJsonPaths.at(-1).value %>))<% for (field of fieldsToTest) { %>
+            .jsonPath("$.[*].<%- idJsonPaths.at(-1).path %>").value(hasItem(<%- idJsonPaths.at(-1).value %>))<% for (field of restFieldsToTest) { %>
             .jsonPath("$.[*].<%- field.fieldName %>").value(hasItem(<% if
       (field.fieldTypeBinary && !field.blobContentTypeText) { %>Base64.getEncoder().encodeToString(<% } else
       if (field.fieldTypeZonedDateTime) { %>sameInstant(<% } else
@@ -2392,7 +2626,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     <%_ for (const { path, value } of primaryKeyAssertions.slice(0, -1)) { _%>
             .andExpect(jsonPath("$.[*].<%- path %>").value(hasItem(<%- value %>)))
     <%_ } _%>
-            .andExpect(jsonPath("$.[*].<%- primaryKeyAssertions.at(-1).path %>").value(hasItem(<%- primaryKeyAssertions.at(-1).value %>)))<% for (const field of fieldsToTest) { %>
+            .andExpect(jsonPath("$.[*].<%- primaryKeyAssertions.at(-1).path %>").value(hasItem(<%- primaryKeyAssertions.at(-1).value %>)))<% for (const field of restFieldsToTest) { %>
             .andExpect(jsonPath("$.[*].<%- field.fieldName %>").value(hasItem(<% if (field.fieldTypeBinary && !field.blobContentTypeText) { %>Base64.getEncoder().encodeToString(<% } else
     if (field.fieldTypeZonedDateTime) { %>sameInstant(<% } else
     if (field.fieldTypeBigDecimal) { %>sameNumber(<% } else if (field.fieldTypeLong || field.fieldTypeDouble) { %>sameNumber(BigDecimal.valueOf(<% } else if (field.fieldTypeFloat) { %>Double.valueOf(<% } %><%- `DEFAULT_${field.fieldNameUnderscored.toUpperCase()}` %><% if (field.fieldTypeBinary && !field.blobContentTypeText) { %><%- databaseTypeCassandra ? '.array()' : '' %>)<% } else
@@ -2472,6 +2706,83 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
 <%_ } _%>
     }
 <%_ if (!readOnly && updatableEntity) { _%>
+  <%_ if (concurrentKeptField) { _%>
+    <%_ const keptGetter = `${concurrentKeptField.propertySupplierName}()`;
+        const keptValue = `UPDATED_${concurrentKeptField.fieldNameUnderscored.toUpperCase()}`;
+    _%>
+    <%_ for (const method of ['put', 'patch']) { _%>
+
+    @Test
+    void <%- method %>KeepsTheValueTheApplicationWritesMeanwhile() throws Exception {
+        // Initialize the database
+      <%_ if (!primaryKey.derived) { _%>
+        <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+        <%- primaryKeySetter %>;
+        <%_ } _%>
+      <%_ } _%>
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+        var id = inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>();
+      <%_ const contentType = method === 'put' ? 'MediaType.APPLICATION_JSON' : '"application/merge-patch+json"'; _%>
+      <%_ for (const firstRequest of [true, false]) { _%>
+        <%_ if (firstRequest) { _%>
+
+        // The first request is slower than the next ones: with it done, the concurrent one reaches the row in time
+        <%_ } else { _%>
+
+          <%_ if (concurrentChangedField) { _%>
+        inserted<%- persistClass %>.<%- concurrentChangedField.propertyConsumerName %>(UPDATED_<%- concurrentChangedField.fieldNameUnderscored.toUpperCase() %>);
+          <%_ } _%>
+        <%_ } _%>
+        <%- firstRequest ? 'byte[] ' : '' %>content = om.writeValueAsBytes(<%- dtoMapstruct ? `${entityInstance}Mapper.toDto(inserted${persistClass})` : `inserted${persistClass}` %>);
+        <%_ if (!firstRequest) { _%>
+
+        // The application writes the field the REST API does not write, its transaction ends after the request starts
+        CountDownLatch written = new CountDownLatch(1);
+          <%_ if (reactive) { _%>
+        CompletableFuture<?> operation = <%- entityInstance %>Repository
+            .findById(id)
+            .flatMap(stored -> {
+                stored.<%- concurrentKeptField.propertyConsumerName %>(<%- keptValue %>);
+                return <%- entityInstance %>Repository.save(stored);
+            })
+            .doOnNext(saved -> written.countDown())
+            .delayElement(Duration.ofMillis(500))
+            .as(TransactionalOperator.create(transactionManager)::transactional)
+            .toFuture();
+          <%_ } else { _%>
+        CompletableFuture<?> operation = CompletableFuture.runAsync(() ->
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                <%- persistClass %> stored = <%- entityInstance %>Repository.findById(id).orElseThrow();
+                stored.<%- concurrentKeptField.propertyConsumerName %>(<%- keptValue %>);
+                <%- entityInstance %>Repository.saveAndFlush(stored);
+                written.countDown();
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(500));
+            })
+        );
+          <%_ } _%>
+        assertThat(written.await(10, TimeUnit.SECONDS)).isTrue();
+
+        <%_ } _%>
+        <%_ if (reactive) { _%>
+        webTestClient.<%- method %>().uri(ENTITY_API_URL_ID, id)
+            .<%- method === 'put' ? 'contentType' : 'header' %>(<%- method === 'put' ? contentType : `"Content-Type", ${contentType}` %>)
+            .bodyValue(content)
+            .exchange()
+            .expectStatus()
+            .isOk();
+        <%_ } else { _%>
+        rest<%- entityClass %>MockMvc.perform(<%- method %>(ENTITY_API_URL_ID, <%- idUriVariablesStart %>id<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
+            .contentType(<%- contentType %>)
+            .content(content))
+            .andExpect(status().isOk());
+        <%_ } _%>
+      <%_ } _%>
+        operation.get(10, TimeUnit.SECONDS);
+
+        assertThat(<%- entityInstance %>Repository.findById(id)<%- reactive ? '.block()' : '.orElseThrow()' %>.<%- keptGetter %>).isEqualTo(<%- keptValue %>);
+    }
+    <%_ } _%>
+  <%_ } _%>
 
     @Test<%- transactionalAnnotation %>
     void putExisting<%- entityClass %>() throws Exception {
@@ -2526,9 +2837,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
   <%_ } _%>
         assertSameRepositoryCount(databaseSizeBeforeUpdate);
-  <%_ if (fields.some(field => field.restAccessReadOnly)) { _%>
-        // The REST API keeps the stored values of the readonly fields
-    <%_ for (const field of fields.filter(field => field.restAccessReadOnly)) { _%>
+  <%_ if (restKeptFields.length > 0) { _%>
+        // The REST API keeps the stored values of the fields it does not write
+    <%_ for (const field of restKeptFields) { _%>
         updated<%- persistClass %>.<%- field.propertyConsumerName %>(DEFAULT_<%- field.fieldNameUnderscored.toUpperCase() %>);
     <%_ } _%>
   <%_ } _%>
@@ -2546,6 +2857,12 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
             List<<%- persistClass %>> <%- entityInstance %>SearchList = Streamable.of(<%- entityInstance %>SearchRepository.findAll()<%- callListBlock %>).toList();
             <%- persistClass %> test<%- entityClass %>Search = <%- entityInstance %>SearchList.get(searchDatabaseSizeAfter - 1);
+    <%_ if (restHiddenFields.length > 0) { _%>
+            // The index does not have the fields the REST API does not give
+      <%_ for (const field of restHiddenFields) { _%>
+            updated<%- persistClass %>.<%- field.propertyConsumerName %>(null);
+      <%_ } _%>
+    <%_ } _%>
 
     <%_ if (reactive && databaseTypeSql) { _%>
             // Test fails because reactive API returns an empty object instead of null
@@ -3118,7 +3435,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.[*].<%- path %>").value(hasItem(<%- value %>))<%- reactive ? '' : ')' %>
     <%_ } _%>
   <%_ } _%>
-  <%_ for (field of fieldsToTest) { _%>
+  <%_ for (field of restFieldsToTest) { _%>
             <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.[*].<%- field.fieldName %>").value(hasItem(<% if (field.fieldTypeBinary && !field.blobContentTypeText) { %>Base64.getEncoder().encodeToString(<% } else
   if (field.fieldTypeZonedDateTime) { %>sameInstant(<% } else
   if (field.fieldTypeBigDecimal) { %>sameNumber(<% } else if (field.fieldTypeLong || field.fieldTypeDouble) { %>sameNumber(BigDecimal.valueOf(<% } else if (field.fieldTypeFloat) { %>Double.valueOf(<% } %><%- `DEFAULT_${field.fieldNameUnderscored.toUpperCase()}` %><% if (field.fieldTypeBinary && !field.blobContentTypeText) { %><%- databaseTypeCassandra ? '.array()' : '' %>)<% } else
@@ -3134,6 +3451,38 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     && !field.fieldTypeDouble
   ) { %>.toString()<% } %>))<%- reactive ? '' : ')' %>
   <%_ } _%><%- searchEngineCouchbase ? ')' : '' %>;
+    }
+<%_ } _%>
+
+<%_ // A hidden text whose validations accept the value searched for. _%>
+<%_ const searchHiddenField = searchEngineElasticsearch ? restHiddenFields.find(field => field.fieldTypeString && !field.fieldValidateRules?.includes('pattern')
+      && (field.fieldValidateRulesMinlength ?? 0) <= 10 && (field.fieldValidateRulesMaxlength ?? 10) >= 10) : undefined;
+_%>
+<%_ if (searchHiddenField) { _%>
+    @Test<%- transactionalAnnotation %>
+    void search<%- entityClassPlural %>ByAFieldTheApiDoesNotHave() <%- reactive ? '' : 'throws Exception ' %>{
+        // Initialize the database
+  <%_ if (!primaryKey.derived) { _%>
+    <%_ for (const primaryKeySetter of primaryKeySetters) { _%>
+        <%- primaryKeySetter %>;
+    <%_ } _%>
+  <%_ } _%>
+        <%- persistInstance %>.<%- searchHiddenField.propertyConsumerName %>("notsearche");
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
+        <%- entityInstance %>SearchRepository.save(<%- persistInstance %>)<%- callBlock %>;
+
+        // The value is in no other field
+  <%_ if (reactive) { _%>
+        webTestClient.get().uri(ENTITY_SEARCH_API_URL + "?query=notsearche")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$").isEmpty();
+  <%_ } else { _%>
+        rest<%- entityClass %>MockMvc.perform(get(ENTITY_SEARCH_API_URL + "?query=notsearche"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isEmpty());
+  <%_ } _%>
     }
 <%_ } _%>
 

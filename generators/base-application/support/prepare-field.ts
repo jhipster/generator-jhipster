@@ -136,6 +136,14 @@ const fieldsWithPatternOutOfLength = new WeakSet<BaseApplicationField>();
  */
 /** Draws of a unique value of a domain that cannot be listed, like a pattern. */
 const MAX_UNIQUE_ATTEMPTS = 100;
+
+/** The day before the first one of some days, as `YYYY-MM-DD`. */
+const getDayBefore = (days: string[]): string => {
+  const date = new Date(days.toSorted()[0]);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().split('T')[0];
+};
+
 function generateFakeDataForField(
   this: CoreGenerator,
   field: BaseApplicationField,
@@ -432,9 +440,12 @@ export function prepareCommonFieldForTemplates(
           generated = free === undefined ? {} : generate(free);
         }
       } else {
+        // Once the draws give no free value, a LocalDate takes the day before the first one used.
+        const dayBeforeUsed = field.fieldType === LOCAL_DATE && !checkFakerTemplate(field)?.ofFieldType;
+        const lastValue = () => (dayBeforeUsed ? generate(getDayBefore(uniqueValues as string[])) : {});
         for (let attempt = 0; generated.data !== undefined && uniqueValues.includes(generated.uniqueData); attempt++) {
           // A date has few values in the default range: each attempt goes a day further.
-          generated = attempt === MAX_UNIQUE_ATTEMPTS ? {} : generate(undefined, attempt + 2);
+          generated = attempt === MAX_UNIQUE_ATTEMPTS ? lastValue() : generate(undefined, attempt + 2);
         }
       }
       if (generated.data === undefined) {

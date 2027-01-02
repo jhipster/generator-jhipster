@@ -136,6 +136,19 @@ describe('useEntityList', () => {
 
       expect(onError).toHaveBeenCalledWith('error');
     });
+
+    it('should tell the list is loaded once a load succeeds', async () => {
+      const retrieve = vi.fn().mockRejectedValueOnce('error').mockResolvedValue(response([]));
+      const { list } = mountList({ retrieve });
+      expect(list.isLoaded.value).toBe(false);
+      await flushPromises();
+      expect(list.isLoaded.value).toBe(false);
+
+      list.reload();
+      await flushPromises();
+
+      expect(list.isLoaded.value).toBe(true);
+    });
   });
 
   describe('with pagination', () => {

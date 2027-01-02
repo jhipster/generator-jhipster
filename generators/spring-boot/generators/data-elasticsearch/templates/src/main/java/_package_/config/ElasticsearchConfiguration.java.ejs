@@ -18,6 +18,9 @@
 -%>
 package <%- packageName %>.config;
 
+<%_ if (elasticsearchSkipsRestHiddenFields) { _%>
+import com.fasterxml.jackson.annotation.JsonIgnore;
+<%_ } _%>
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -26,7 +29,7 @@ import org.springframework.data.convert.WritingConverter;
 import org.springframework.data.elasticsearch.config.ElasticsearchConfigurationSupport;
 import org.springframework.data.elasticsearch.core.convert.ElasticsearchCustomConversions;
 import org.springframework.data.elasticsearch.repository.config.Enable<%- reactivePrefix %>ElasticsearchRepositories;
-<%_ if (databaseTypeMongodb) { _%>
+<%_ if (databaseTypeMongodb || elasticsearchSkipsRestHiddenFields) { _%>
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 import org.springframework.data.elasticsearch.core.mapping.ElasticsearchPersistentProperty;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchPersistentProperty;
@@ -126,7 +129,7 @@ public class ElasticsearchConfiguration extends ElasticsearchConfigurationSuppor
             return LocalDate.parse(source);
         }
     }
-<%_ if (databaseTypeMongodb) { _%>
+<%_ if (databaseTypeMongodb || elasticsearchSkipsRestHiddenFields) { _%>
 
     @Bean
     @Override
@@ -138,10 +141,16 @@ public class ElasticsearchConfiguration extends ElasticsearchConfigurationSuppor
     }
 <%_ } _%>
 }
-<%_ if (databaseTypeMongodb) { _%>
+<%_ if (databaseTypeMongodb || elasticsearchSkipsRestHiddenFields) { _%>
 
 /**
+  <%_ if (databaseTypeMongodb) { _%>
  * Custom mapping context in order to use the same entities for both MongoDB and Elasticsearch datasources
+  <%_ } _%>
+  <%_ if (elasticsearchSkipsRestHiddenFields) { _%>
+ * Custom mapping context in order to keep out of the indexes, also in a related entity, the fields the REST API does not give:
+ * a search by one of them would tell its value
+  <%_ } _%>
  */
 class CustomElasticsearchMappingContext extends SimpleElasticsearchMappingContext {
 
@@ -161,10 +170,19 @@ class CustomElasticsearchPersistentProperty extends SimpleElasticsearchPersisten
     public CustomElasticsearchPersistentProperty(Property property, PersistentEntity owner, SimpleTypeHolder simpleTypeHolder) {
         super(property, owner, simpleTypeHolder);
     }
+  <%_ if (databaseTypeMongodb) { _%>
 
     @Override
     public boolean isAssociation() {
         return false;
     }
+  <%_ } _%>
+  <%_ if (elasticsearchSkipsRestHiddenFields) { _%>
+
+    @Override
+    public boolean isWritable() {
+        return super.isWritable() && !isAnnotationPresent(JsonIgnore.class);
+    }
+  <%_ } _%>
 }
 <%_ } _%>

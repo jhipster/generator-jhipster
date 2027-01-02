@@ -4,6 +4,7 @@
   "elasticsearchIndexName": "legacy_plural_job_data",
   "fields": [
     {
+      "documentation": "The {code} or {{ code }} of the job, a \"short\" one.",
       "fieldName": "reference",
       "fieldType": "String"
     }

@@ -81,18 +81,17 @@ export default class ServerI18NGenerator extends BaseApplicationGenerator<Server
           renameTo: () => `${serverI18nTestDir}${destination}`,
           templates: [`i18n/messages_${suffix}.properties`],
         });
+        const testFiles = [testFile('en')];
+        if (!skipUserManagement) {
+          testFiles.push(...languages.map(language => testFile(language.javaLocaleMessageSourceSuffix!, languageFile(language))));
+          if (!enableTranslation && application.nativeLanguageDefinition.languageTag !== 'en') {
+            // The users of the tests have the native language. Without its file, Java looks for the messages in the
+            // language of the machine, and finds the english ones of the tests only in an english machine.
+            testFiles.push(testFile('en', languageFile(application.nativeLanguageDefinition)));
+          }
+        }
         await this.writeFiles({
-          blocks: [
-            testFile('en'),
-            ...(skipUserManagement ?
-              []
-            : languages.map(({ javaLocaleMessageSourceSuffix, languageTag }) =>
-                testFile(
-                  javaLocaleMessageSourceSuffix!,
-                  `messages_${serverI18nFileNaming === 'languageTag' ? languageTag : javaLocaleMessageSourceSuffix}.properties`,
-                ),
-              )),
-          ],
+          blocks: testFiles,
           context: application,
         });
       },

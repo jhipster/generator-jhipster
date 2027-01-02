@@ -67,6 +67,7 @@ describe('jdl - ReservedKeywords', () => {
       it('should return true', () => {
         expect(reservedKeywords.isReservedClassName('CONTINUE')).toBe(true);
         expect(reservedKeywords.isReservedClassName('ACCOUNT')).toBe(true);
+        expect(reservedKeywords.isReservedClassName('List')).toBe(true);
       });
     });
   });
@@ -74,6 +75,7 @@ describe('jdl - ReservedKeywords', () => {
     describe('when passing a valid field name', () => {
       it('should return false', () => {
         expect(reservedKeywords.isReservedFieldName('item')).toBe(false);
+        expect(reservedKeywords.isReservedFieldName('list')).toBe(false);
         expect(reservedKeywords.isReservedFieldName('mySuperField')).toBe(false);
       });
     });

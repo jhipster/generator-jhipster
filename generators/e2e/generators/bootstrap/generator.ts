@@ -73,7 +73,8 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
       prepareTestEntities({ application, entity }) {
-        const { fields } = entity;
+        // The tests create the entity by the REST API, which does not have the @RestHidden fields.
+        const fields = entity.fields.filter(field => !field.restHidden);
         // The JSON samples give each blob the content type of its file, without its content type field.
         const jsonFields = fields.filter(field => !field.autoGenerate && !isContentTypeField(field));
         const [[testEntitySample], [testEntity], [fakeData]]: (EntitySample | undefined)[][] = generateEntitySamples(entity, {
@@ -120,7 +121,7 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
               );
             }),
           e2eCreateTestFields: ({ fields }) =>
-            fields.filter(field => (!field.id || !field.autoGenerate) && !field.clientHidden && !field.readonly),
+            fields.filter(field => (!field.id || !field.autoGenerate) && !field.clientHidden && !field.skipClient && !field.readonly),
           e2eSkipCreateTest: ({ requiredRelationships, e2eRequiredOtherEntities, e2eFakeData, e2eCreateTestFields }) =>
             // Cannot create a required relationship with itself.
             requiredRelationships!.some(rel => rel.otherEntity.builtInUser) ||

@@ -43,6 +43,13 @@ class <%- entityClass %>MapperTest {
     void shouldConvertToDtoAndBack() {
         var expected = get<%- persistClass %>Sample1();
         var actual = <%- entityInstance %>Mapper.toEntity(<%- entityInstance %>Mapper.toDto(expected));
+<%_ const restHiddenFields = fields.filter(field => field.restHidden && !field.transient); _%>
+<%_ if (restHiddenFields.length > 0) { _%>
+        // The DTO does not have the fields the REST API does not give
+  <%_ for (const field of restHiddenFields) { _%>
+        expected.<%- field.propertyConsumerName %>(null);
+  <%_ } _%>
+<%_ } _%>
         assert<%- persistClass %>AllPropertiesEquals(expected, actual);
     }
 <%_ if (uuidMapMethod) { _%>
