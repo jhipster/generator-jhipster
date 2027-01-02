@@ -682,6 +682,26 @@ exports[`generator - app - --incremental-changelog when adding a field without c
 ",
     "stateCleared": "modified",
   },
+  "src/main/resources/config/liquibase/changelog/00000000000000_run_start.xml": {
+    "contents": "<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Runs at the start of each run of Liquibase: what is executed after it, by the order of the executed changesets, is of
+        the current run. The sample data of the columns added to a table asks whether the table was created by the same run.
+    -->
+    <changeSet id="00000000000000-run-start" author="jhipster" context="faker" runAlways="true">
+        <empty/>
+    </changeSet>
+</databaseChangeLog>
+",
+    "stateCleared": "modified",
+  },
   "src/main/resources/config/liquibase/changelog/20200102000100_updated_entity_Customer.xml": {
     "contents": "<?xml version="1.0" encoding="utf-8"?>
 <databaseChangeLog
@@ -715,15 +735,23 @@ exports[`generator - app - --incremental-changelog when adding a field without c
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
                         http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
 
-    <changeSet id="20200102000100-columns-faker" author="jhipster" context="faker">
+    <changeSet id="20200102000100-optional-columns-faker" author="jhipster" context="faker">
     <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
+        The sample data of the columns the existing rows can be without, loaded only when the table was created and filled
+        with its sample data by this run of Liquibase, as in a new database: after the changeset each run starts with.
+        The rows a database already has are kept: their columns are empty, or have their default value.
     -->
+        <!-- An error, as with the tables of Liquibase in another schema, leaves the columns as they are too. -->
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+                FROM \${database.databaseChangeLogTableName} created
+                INNER JOIN \${database.databaseChangeLogTableName} started ON created.ORDEREXECUTED > started.ORDEREXECUTED
+                WHERE started.ID = '00000000000000-run-start'
+                AND created.ID LIKE '%-1-data'
+                AND created.FILENAME LIKE '%_added_entity_Customer.xml'
+            </sqlCheck>
+        </preConditions>
         <loadUpdateData
                   file="../fake-data/20200102000100_entity_customer.csv"
                   relativeToChangelogFile="true"
@@ -813,6 +841,7 @@ ROLE_USER
     <property name="datetimeType" value="datetime" dbms="postgresql"/>
     <property name="timeType" value="time(6)" dbms="postgresql"/>
 
+    <include file="config/liquibase/changelog/00000000000000_run_start.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/00000000000000_initial_schema.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
@@ -1018,41 +1047,6 @@ exports[`generator - app - --incremental-changelog when adding a many-to-many re
 ",
     "stateCleared": "modified",
   },
-  "src/main/resources/config/liquibase/changelog/20200102000100_updated_entity_migrate_One.xml": {
-    "contents": "<?xml version="1.0" encoding="utf-8"?>
-<databaseChangeLog
-    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
-                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
-
-    <changeSet id="20200102000100-columns-faker" author="jhipster" context="faker">
-    <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
-    -->
-        <loadUpdateData
-                  file="../fake-data/20200102000100_entity_one.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="one_id"
-                  tableName="one">
-            <column name="one_id" type="numeric"/>
-            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
-        </loadUpdateData>
-    </changeSet>
-    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
-
-</databaseChangeLog>
-",
-    "stateCleared": "modified",
-  },
   "src/main/resources/config/liquibase/data/authority.csv": {
     "contents": "name
 ROLE_ADMIN
@@ -1072,41 +1066,6 @@ ROLE_USER
 1;ROLE_ADMIN
 1;ROLE_USER
 2;ROLE_USER
-",
-    "stateCleared": "modified",
-  },
-  "src/main/resources/config/liquibase/fake-data/20200102000100_entity_one.csv": {
-    "contents": "one_id
-1
-2
-3
-4
-5
-6
-7
-8
-9
-10
-11
-12
-13
-14
-15
-16
-17
-18
-19
-20
-21
-22
-23
-24
-25
-26
-27
-28
-29
-30
 ",
     "stateCleared": "modified",
   },
@@ -1130,7 +1089,6 @@ ROLE_USER
     <include file="config/liquibase/changelog/20200101000100_added_entity_One.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200101000200_added_entity_Another.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000100_updated_entity_One.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20200102000100_updated_entity_migrate_One.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000100_updated_entity_constraints_One.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>
@@ -1325,42 +1283,6 @@ exports[`generator - app - --incremental-changelog when adding a relationship sh
 ",
     "stateCleared": "modified",
   },
-  "src/main/resources/config/liquibase/changelog/20200102000100_updated_entity_migrate_One.xml": {
-    "contents": "<?xml version="1.0" encoding="utf-8"?>
-<databaseChangeLog
-    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
-                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
-
-    <changeSet id="20200102000100-columns-faker" author="jhipster" context="faker">
-    <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
-    -->
-        <loadUpdateData
-                  file="../fake-data/20200102000100_entity_one.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="one_id"
-                  tableName="one">
-            <column name="one_id" type="numeric"/>
-            <column name="another_another_id" type="numeric"/>
-            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
-        </loadUpdateData>
-    </changeSet>
-    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
-
-</databaseChangeLog>
-",
-    "stateCleared": "modified",
-  },
   "src/main/resources/config/liquibase/data/authority.csv": {
     "contents": "name
 ROLE_ADMIN
@@ -1380,41 +1302,6 @@ ROLE_USER
 1;ROLE_ADMIN
 1;ROLE_USER
 2;ROLE_USER
-",
-    "stateCleared": "modified",
-  },
-  "src/main/resources/config/liquibase/fake-data/20200102000100_entity_one.csv": {
-    "contents": "one_id
-1
-2
-3
-4
-5
-6
-7
-8
-9
-10
-11
-12
-13
-14
-15
-16
-17
-18
-19
-20
-21
-22
-23
-24
-25
-26
-27
-28
-29
-30
 ",
     "stateCleared": "modified",
   },
@@ -1438,7 +1325,6 @@ ROLE_USER
     <include file="config/liquibase/changelog/20200101000100_added_entity_One.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200101000200_added_entity_Another.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000100_updated_entity_One.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20200102000100_updated_entity_migrate_One.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000100_updated_entity_constraints_One.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>
@@ -1626,42 +1512,6 @@ exports[`generator - app - --incremental-changelog when adding a relationship wi
 ",
     "stateCleared": "modified",
   },
-  "src/main/resources/config/liquibase/changelog/20200102000100_updated_entity_migrate_One.xml": {
-    "contents": "<?xml version="1.0" encoding="utf-8"?>
-<databaseChangeLog
-    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
-                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
-
-    <changeSet id="20200102000100-columns-faker" author="jhipster" context="faker">
-    <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
-    -->
-        <loadUpdateData
-                  file="../fake-data/20200102000100_entity_one.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="one_id"
-                  tableName="one">
-            <column name="one_id" type="numeric"/>
-            <column name="another_another_id" type="numeric"/>
-            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
-        </loadUpdateData>
-    </changeSet>
-    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
-
-</databaseChangeLog>
-",
-    "stateCleared": "modified",
-  },
 }
 `;
 
@@ -1700,15 +1550,23 @@ exports[`generator - app - --incremental-changelog when adding required relation
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
                         http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
 
-    <changeSet id="20200102000100-columns-faker" author="jhipster" context="faker">
+    <changeSet id="20200102000100-optional-columns-faker" author="jhipster" context="faker">
     <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
+        The sample data of the columns the existing rows can be without, loaded only when the table was created and filled
+        with its sample data by this run of Liquibase, as in a new database: after the changeset each run starts with.
+        The rows a database already has are kept: their columns are empty, or have their default value.
     -->
+        <!-- An error, as with the tables of Liquibase in another schema, leaves the columns as they are too. -->
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+                FROM \${database.databaseChangeLogTableName} created
+                INNER JOIN \${database.databaseChangeLogTableName} started ON created.ORDEREXECUTED > started.ORDEREXECUTED
+                WHERE started.ID = '00000000000000-run-start'
+                AND created.ID LIKE '%-1-data'
+                AND created.FILENAME LIKE '%_added_entity_Seat.xml'
+            </sqlCheck>
+        </preConditions>
         <loadUpdateData
                   file="../fake-data/20200102000100_entity_seat.csv"
                   relativeToChangelogFile="true"
@@ -2278,70 +2136,70 @@ ROLE_USER
   },
   "src/main/resources/config/liquibase/fake-data/20200101000100_entity_one.csv": {
     "contents": "uuid;active;some_long;some_date
-d9fa7ea9-a12d-406a-a189-f6f71ff866ef;false;20261;2019-12-31T16:55:00
-cbba8155-9a5a-4abd-9bac-d6abd0cbdedd;true;235;2019-12-31T14:00:00
-dbb14e39-f031-4f04-acf7-bd52893a13a9;false;31886;2019-12-31T06:35:00
-3c78ce6c-617d-4694-8bf6-8a27e7d517a8;true;6494;2019-12-31T02:02:00
-6a9e5106-5278-4069-8df3-76b15c09202e;false;13858;2019-12-31T20:34:00
-14296d62-0bec-4f7e-b825-ff17d4576b97;true;22169;2019-12-31T15:04:00
-1a4cd718-28a3-4b37-ae27-1a3ac7fd25dd;false;5502;2019-12-31T06:28:00
-167c1754-de58-4dae-92e0-0c9340024895;true;9236;2019-12-31T14:35:00
-384d3355-4985-43e3-b5e5-4ec5d11cb3a2;false;1611;2019-12-31T01:00:00
-fb4d0d4c-1984-4d6b-917a-6a7f690d57c5;true;15838;2019-12-31T22:05:00
-6f8b4c92-bcc7-4de6-b4cd-db444709fd0e;false;19770;2019-12-31T14:09:00
-5bf4ed91-dad9-482c-8b2a-de578a315193;true;26011;2019-12-31T07:51:00
-73bc3a2b-a807-41d1-b366-c5afb18e2d25;false;7076;2019-12-31T00:55:00
-1777e165-395a-405d-bba7-b5112b789b4a;true;22610;2019-12-31T00:58:00
-2370197f-78c3-4d44-9324-74710d87168a;true;28238;2019-12-31T11:30:00
-2a06485d-e58f-4650-a4d5-70954ade41cb;false;639;2019-12-31T12:23:00
-1623c1ad-76db-4f51-b4b4-da8b383a0293;true;28052;2019-12-31T13:39:00
-760a4cb6-e707-4ed6-a35a-046ef4769d1b;false;17869;2019-12-31T16:32:00
-bbe154d8-a13f-48e0-b04a-50bb8967e8d8;false;12183;2019-12-31T10:32:00
-99d1e04f-1f0b-4e24-80d1-1e770045be7f;true;24793;2019-12-31T18:12:00
-3c5f4dfc-d2b1-4dd3-bdd8-d805e1eec709;false;13151;2019-12-31T03:14:00
-863935f9-b136-4897-8daf-5a9bb4dccebf;true;8357;2019-12-31T15:17:00
-50e6fc57-1e10-4c9d-ab45-7c037b9b7b2c;true;4879;2019-12-31T11:57:00
-609cb263-bf4d-47a6-b032-b83837df5d00;false;30619;2019-12-31T21:21:00
-eeeaa3d6-50cc-43d8-963c-1b17e241e8fd;true;17869;2019-12-31T10:21:00
-f1fd7f4b-3887-418f-a4e5-5df027852ce2;false;17112;2019-12-31T19:46:00
-f3c10759-fa82-4b05-a545-028741e581dc;false;2462;2019-12-31T22:00:00
-cd092531-85c8-479e-8eeb-29360bfec7fc;true;21425;2019-12-31T08:47:00
-b6a5bb63-d298-4a00-bd8e-decc66bc0094;true;2073;2019-12-31T09:17:00
-cbaf9e75-1b94-4d99-85c1-733d57077d28;false;3657;2019-12-31T13:27:00
+d9fa7ea9-a12d-406a-a189-f6f71ff866ef;true;42;2019-12-31T21:46:00
+a9bcbba8-1559-4a5a-babd-bacd6abd0cbd;true;29625;2019-12-31T17:11:00
+dd5f09db-b14e-439f-8031-f04cf7bd5289;true;42;2019-12-31T05:19:00
+a13a989f-43c7-48ce-96c6-17d694bf68a2;true;42;2019-12-31T17:43:00
+e7d517a8-2431-46a9-9e51-065278069df3;true;42;2019-12-31T19:22:00
+6b15c092-02e0-4f6d-a142-96d620becf7e;true;42;2019-12-31T18:15:00
+25ff17d4-576b-497d-a0aa-1a4cd71828a3;true;30748;2019-12-31T15:42:00
+37e271a3-ac7f-4d25-bddb-a24167c1754d;true;42;2019-12-31T10:08:00
+58dae2e0-0c93-4400-9248-956349384d33;false;42;2019-12-31T16:54:00
+549853e3-5e54-4ec5-bd11-cb3a2ce00fb4;true;42;2019-12-31T05:40:00
+0d4c1984-d6b1-47a6-9a7f-690d57c5567e;false;4894;2019-12-31T13:43:00
+f8b4c92b-cc7d-4e64-bcdd-b444709fd0ef;true;21355;2019-12-31T00:08:00
+995bf4ed-91da-4d98-a2cb-2ade578a3151;true;26645;2019-12-31T12:14:00
+336c573b-c3a2-4ba8-b071-d1366c5afb18;true;42;2019-12-31T21:27:00
+2d25fd30-1777-4e16-8539-5a05dba7b511;false;42;2019-12-31T10:20:00
+b789b4ae-2b02-4370-9197-f78c3d443247;true;42;2019-12-31T18:04:00
+710d8716-8a57-4d72-ba06-485de58f6504;true;1210;2019-12-31T14:56:00
+570954ad-e41c-4b9b-9081-623c1ad76dbf;true;42;2019-12-31T02:54:00
+14b4da8b-383a-4029-83f2-d9760a4cb6e7;true;12666;2019-12-31T18:30:00
+7ed635a0-46ef-4476-a9d1-ba28bbbe154d;false;20976;2019-12-31T23:31:00
+a13f8e00-4a50-4bb8-b967-e8d8ef5799d1;false;29592;2019-12-31T11:22:00
+04f1f0be-240d-411e-b770-045be7f0fcc3;true;3210;2019-12-31T16:34:00
+5f4dfcd2-b1dd-43dd-98d8-05e1eec709fa;false;8846;2019-12-31T21:00:00
+2863935f-9b13-4689-b7da-f5a9bb4dcceb;true;19360;2019-12-31T08:45:00
+1f4a50e6-fc57-41e1-90c9-db457c037b9b;false;42;2019-12-31T11:15:00
+b2c96276-09cb-4263-9bf4-d7a6032b8383;true;7677;2019-12-31T20:35:00
+df5d00ff-eeee-4eaa-83d6-50cc3d863c1b;true;14549;2019-12-31T01:14:00
+7e241e8f-d538-46f1-9fd7-f4b388718f4e;true;42;2019-12-31T20:21:00
+5df02785-2ce2-4bb8-9df3-c10759fa82b0;true;42;2019-12-31T05:07:00
+54502874-1e58-41dc-a8b1-ecd09253185c;true;3657;2019-12-31T13:27:00
 ",
     "stateCleared": "modified",
   },
   "src/main/resources/config/liquibase/fake-data/20200101000200_entity_two.csv": {
     "contents": "id;comment;computed_date
-1;plain;2019-12-31T19:09:00
-2;actually tribe;2019-12-31T00:35:00
+1;some-default-string-value;2019-12-31T19:09:00
+2;some-default-string-value;2019-12-31T00:35:00
 3;once phooey tuba;2019-12-31T15:50:00
-4;near wide-eyed;2019-12-31T10:39:00
+4;some-default-string-value;2019-12-31T10:39:00
 5;blindly duh but;2019-12-31T23:18:00
-6;although oh sediment;2019-12-31T04:36:00
+6;some-default-string-value;2019-12-31T04:36:00
 7;warm athwart;2019-12-31T10:12:00
-8;aboard recent now;2019-12-31T14:10:00
-9;liberalize that poetry;2019-12-31T09:45:00
+8;some-default-string-value;2019-12-31T14:10:00
+9;some-default-string-value;2019-12-31T09:45:00
 10;standard steel;2019-12-31T14:35:00
 11;duh;2019-12-31T22:55:00
-12;jellyfish unimpressively procurement;2019-12-31T07:32:00
-13;ouch wherever;2019-12-31T03:20:00
-14;word;2019-12-31T19:07:00
-15;overvalue daily;2019-12-31T22:17:00
-16;drat;2019-12-31T14:00:00
-17;blah neglect whoa;2019-12-31T02:58:00
-18;adaptation;2019-12-31T15:01:00
+12;some-default-string-value;2019-12-31T07:32:00
+13;some-default-string-value;2019-12-31T03:20:00
+14;some-default-string-value;2019-12-31T19:07:00
+15;some-default-string-value;2019-12-31T22:17:00
+16;some-default-string-value;2019-12-31T14:00:00
+17;some-default-string-value;2019-12-31T02:58:00
+18;some-default-string-value;2019-12-31T15:01:00
 19;detain off so;2019-12-31T11:26:00
-20;obsess;2019-12-31T16:53:00
-21;veto;2019-12-31T12:34:00
-22;some inquisitively yum;2019-12-31T14:56:00
+20;some-default-string-value;2019-12-31T16:53:00
+21;some-default-string-value;2019-12-31T12:34:00
+22;some-default-string-value;2019-12-31T14:56:00
 23;brand nimble;2019-12-31T11:18:00
 24;charming along dissemble;2019-12-31T01:20:00
 25;ouch incidentally;2019-12-31T13:44:00
 26;kindheartedly;2019-12-31T08:48:00
 27;meanwhile;2019-12-31T03:13:00
 28;biodegradable;2019-12-31T15:56:00
-29;incandescence barring ha;2019-12-31T19:29:00
+29;some-default-string-value;2019-12-31T19:29:00
 30;vivaciously naturally fit;2019-12-31T15:10:00
 ",
     "stateCleared": "modified",
@@ -3023,42 +2881,6 @@ exports[`generator - app - --incremental-changelog when modifying a relationship
 ",
     "stateCleared": "modified",
   },
-  "src/main/resources/config/liquibase/changelog/20200103000100_updated_entity_migrate_One.xml": {
-    "contents": "<?xml version="1.0" encoding="utf-8"?>
-<databaseChangeLog
-    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
-                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
-
-    <changeSet id="20200103000100-columns-faker" author="jhipster" context="faker">
-    <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
-    -->
-        <loadUpdateData
-                  file="../fake-data/20200103000100_entity_one.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="one_id"
-                  tableName="one">
-            <column name="one_id" type="numeric"/>
-            <column name="another_another_id" type="numeric"/>
-            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
-        </loadUpdateData>
-    </changeSet>
-    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
-
-</databaseChangeLog>
-",
-    "stateCleared": "modified",
-  },
 }
 `;
 
@@ -3250,42 +3072,6 @@ exports[`generator - app - --incremental-changelog when modifying an existing re
 ",
     "stateCleared": "modified",
   },
-  "src/main/resources/config/liquibase/changelog/20200103000100_updated_entity_migrate_One.xml": {
-    "contents": "<?xml version="1.0" encoding="utf-8"?>
-<databaseChangeLog
-    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
-                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
-
-    <changeSet id="20200103000100-columns-faker" author="jhipster" context="faker">
-    <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
-    -->
-        <loadUpdateData
-                  file="../fake-data/20200103000100_entity_one.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="one_id"
-                  tableName="one">
-            <column name="one_id" type="numeric"/>
-            <column name="another_ent_another_id" type="numeric"/>
-            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
-        </loadUpdateData>
-    </changeSet>
-    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
-
-</databaseChangeLog>
-",
-    "stateCleared": "modified",
-  },
 }
 `;
 
@@ -3416,6 +3202,26 @@ exports[`generator - app - --incremental-changelog when modifying default values
 ",
     "stateCleared": "modified",
   },
+  "src/main/resources/config/liquibase/changelog/00000000000000_run_start.xml": {
+    "contents": "<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Runs at the start of each run of Liquibase: what is executed after it, by the order of the executed changesets, is of
+        the current run. The sample data of the columns added to a table asks whether the table was created by the same run.
+    -->
+    <changeSet id="00000000000000-run-start" author="jhipster" context="faker" runAlways="true">
+        <empty/>
+    </changeSet>
+</databaseChangeLog>
+",
+    "stateCleared": "modified",
+  },
   "src/main/resources/config/liquibase/changelog/20200102000100_updated_entity_One.xml": {
     "contents": "<?xml version="1.0" encoding="utf-8"?>
 <databaseChangeLog
@@ -3449,15 +3255,23 @@ exports[`generator - app - --incremental-changelog when modifying default values
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
                         http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
 
-    <changeSet id="20200102000100-columns-faker" author="jhipster" context="faker">
+    <changeSet id="20200102000100-optional-columns-faker" author="jhipster" context="faker">
     <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
+        The sample data of the columns the existing rows can be without, loaded only when the table was created and filled
+        with its sample data by this run of Liquibase, as in a new database: after the changeset each run starts with.
+        The rows a database already has are kept: their columns are empty, or have their default value.
     -->
+        <!-- An error, as with the tables of Liquibase in another schema, leaves the columns as they are too. -->
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+                FROM \${database.databaseChangeLogTableName} created
+                INNER JOIN \${database.databaseChangeLogTableName} started ON created.ORDEREXECUTED > started.ORDEREXECUTED
+                WHERE started.ID = '00000000000000-run-start'
+                AND created.ID LIKE '%-1-data'
+                AND created.FILENAME LIKE '%_added_entity_One.xml'
+            </sqlCheck>
+        </preConditions>
         <loadUpdateData
                   file="../fake-data/20200102000100_entity_one.csv"
                   relativeToChangelogFile="true"
@@ -3518,15 +3332,23 @@ exports[`generator - app - --incremental-changelog when modifying default values
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
                         http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
 
-    <changeSet id="20200102000200-columns-faker" author="jhipster" context="faker">
+    <changeSet id="20200102000200-optional-columns-faker" author="jhipster" context="faker">
     <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
+        The sample data of the columns the existing rows can be without, loaded only when the table was created and filled
+        with its sample data by this run of Liquibase, as in a new database: after the changeset each run starts with.
+        The rows a database already has are kept: their columns are empty, or have their default value.
     -->
+        <!-- An error, as with the tables of Liquibase in another schema, leaves the columns as they are too. -->
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+                FROM \${database.databaseChangeLogTableName} created
+                INNER JOIN \${database.databaseChangeLogTableName} started ON created.ORDEREXECUTED > started.ORDEREXECUTED
+                WHERE started.ID = '00000000000000-run-start'
+                AND created.ID LIKE '%-1-data'
+                AND created.FILENAME LIKE '%_added_entity_Two.xml'
+            </sqlCheck>
+        </preConditions>
         <loadUpdateData
                   file="../fake-data/20200102000200_entity_two.csv"
                   relativeToChangelogFile="true"
@@ -3580,41 +3402,6 @@ exports[`generator - app - --incremental-changelog when modifying default values
     -->
     <changeSet id="20200102000300-relationship-foreign-keys" author="jhipster">
     </changeSet>
-</databaseChangeLog>
-",
-    "stateCleared": "modified",
-  },
-  "src/main/resources/config/liquibase/changelog/20200102000300_updated_entity_migrate_One.xml": {
-    "contents": "<?xml version="1.0" encoding="utf-8"?>
-<databaseChangeLog
-    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
-                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
-
-    <changeSet id="20200102000300-columns-faker" author="jhipster" context="faker">
-    <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
-    -->
-        <loadUpdateData
-                  file="../fake-data/20200102000300_entity_one.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="uuid"
-                  tableName="one">
-            <column name="uuid" type="\${uuidType}"/>
-            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
-        </loadUpdateData>
-    </changeSet>
-    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
-
 </databaseChangeLog>
 ",
     "stateCleared": "modified",
@@ -3676,42 +3463,6 @@ exports[`generator - app - --incremental-changelog when modifying default values
 ",
     "stateCleared": "modified",
   },
-  "src/main/resources/config/liquibase/changelog/20200102000400_updated_entity_migrate_Two.xml": {
-    "contents": "<?xml version="1.0" encoding="utf-8"?>
-<databaseChangeLog
-    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
-                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
-
-    <changeSet id="20200102000400-columns-faker" author="jhipster" context="faker">
-    <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
-    -->
-        <loadUpdateData
-                  file="../fake-data/20200102000400_entity_two.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="id"
-                  tableName="two">
-            <column name="id" type="numeric"/>
-            <column name="one_uuid" type="\${uuidType}"/>
-            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
-        </loadUpdateData>
-    </changeSet>
-    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
-
-</databaseChangeLog>
-",
-    "stateCleared": "modified",
-  },
   "src/main/resources/config/liquibase/data/authority.csv": {
     "contents": "name
 ROLE_ADMIN
@@ -3736,141 +3487,71 @@ ROLE_USER
   },
   "src/main/resources/config/liquibase/fake-data/20200102000100_entity_one.csv": {
     "contents": "uuid;another_boolean
-d9fa7ea9-a12d-406a-a189-f6f71ff866ef;false
-bba81559-a5aa-4bdb-bacd-6abd0cbdedd5;true
-b14e39f0-31f0-44cf-b7bd-52893a13a989;true
-8ce6c617-d694-4bf6-88a2-7e7d517a8243;false
-51065278-069d-4f37-86b1-5c09202e0f6d;true
-d620becf-7e82-45ff-a17d-4576b97d0aa1;false
-1828a3b3-7e27-41a3-9ac7-fd25ddba2416;true
-4de58dae-2e00-4c93-b400-248956349384;false
-49853e35-e54e-4c5d-811c-b3a2ce00fb4d;true
-984d6b17-a6a7-4f69-b0d5-7c5567e6f8b4;false
-c7de64cd-db44-4470-a9fd-0efd995bf4ed;false
-982cb2ad-e578-4a31-a519-336c573bc3a2;true
-1d1366c5-afb1-48e2-8d25-fd301777e165;true
-5dba7b51-12b7-489b-a4ae-2b02370197f7;false
-43247471-0d87-4168-aa57-d72a06485de5;true
-4d570954-ade4-41cb-a9b0-81623c1ad76d;false
-b4da8b38-3a02-493f-b2d9-760a4cb6e707;true
-a046ef47-69d1-4ba2-b8bb-be154d8a13f8;false
-50bb8967-e8d8-4ef5-9799-d1e04f1f0be2;true
-e770045b-e7f0-4fcc-b3c5-f4dfcd2b1dd3;false
-05e1eec7-09fa-4628-a639-35f9b136897d;false
-bb4dcceb-f1f4-4a50-9e6f-c571e10c9db4;true
-7b9b7b2c-9627-4609-acb2-63bf4d7a6032;true
-7df5d00f-feee-4eea-aa3d-650cc3d863c1;false
-41e8fd53-86f1-4fd7-bf4b-388718f4e55d;false
-52ce2bb8-df3c-4107-959f-a82b05545028;true
-81dc8b1e-cd09-4253-8185-c879eeeb2936;false
-7fc1fa5b-6a5b-4b63-9d29-8a00d8edecc6;true
-94c116cb-af9e-4751-8b94-d995c1733d57;true
-83118d8e-c343-4180-8efa-9a0f1fc857f8;false
+d9fa7ea9-a12d-406a-a189-f6f71ff866ef;true
+a9bcbba8-1559-4a5a-babd-bacd6abd0cbd;true
+dd5f09db-b14e-439f-8031-f04cf7bd5289;true
+a13a989f-43c7-48ce-96c6-17d694bf68a2;true
+e7d517a8-2431-46a9-9e51-065278069df3;false
+6b15c092-02e0-4f6d-a142-96d620becf7e;true
+25ff17d4-576b-497d-a0aa-1a4cd71828a3;true
+37e271a3-ac7f-4d25-bddb-a24167c1754d;true
+58dae2e0-0c93-4400-9248-956349384d33;true
+549853e3-5e54-4ec5-bd11-cb3a2ce00fb4;true
+0d4c1984-d6b1-47a6-9a7f-690d57c5567e;false
+f8b4c92b-cc7d-4e64-bcdd-b444709fd0ef;true
+995bf4ed-91da-4d98-a2cb-2ade578a3151;true
+336c573b-c3a2-4ba8-b071-d1366c5afb18;false
+2d25fd30-1777-4e16-8539-5a05dba7b511;true
+b789b4ae-2b02-4370-9197-f78c3d443247;true
+710d8716-8a57-4d72-ba06-485de58f6504;true
+570954ad-e41c-4b9b-9081-623c1ad76dbf;true
+14b4da8b-383a-4029-83f2-d9760a4cb6e7;true
+7ed635a0-46ef-4476-a9d1-ba28bbbe154d;false
+a13f8e00-4a50-4bb8-b967-e8d8ef5799d1;false
+04f1f0be-240d-411e-b770-045be7f0fcc3;true
+5f4dfcd2-b1dd-43dd-98d8-05e1eec709fa;false
+2863935f-9b13-4689-b7da-f5a9bb4dcceb;true
+1f4a50e6-fc57-41e1-90c9-db457c037b9b;true
+b2c96276-09cb-4263-9bf4-d7a6032b8383;false
+df5d00ff-eeee-4eaa-83d6-50cc3d863c1b;true
+7e241e8f-d538-46f1-9fd7-f4b388718f4e;true
+5df02785-2ce2-4bb8-9df3-c10759fa82b0;true
+54502874-1e58-41dc-a8b1-ecd09253185c;false
 ",
     "stateCleared": "modified",
   },
   "src/main/resources/config/liquibase/fake-data/20200102000200_entity_two.csv": {
     "contents": "id;comment_new
-1;plain
-2;actually tribe
-3;once phooey tuba
+1;some-default-string-value
+2;some-default-string-value
+3;some-default-string-value
 4;near wide-eyed
 5;blindly duh but
-6;although oh sediment
-7;warm athwart
+6;some-default-string-value
+7;some-default-string-value
 8;aboard recent now
-9;liberalize that poetry
+9;some-default-string-value
 10;standard steel
 11;duh
-12;jellyfish unimpressively procurement
+12;some-default-string-value
 13;ouch wherever
-14;word
-15;overvalue daily
-16;drat
+14;some-default-string-value
+15;some-default-string-value
+16;some-default-string-value
 17;blah neglect whoa
 18;adaptation
-19;detain off so
+19;some-default-string-value
 20;obsess
-21;veto
-22;some inquisitively yum
-23;brand nimble
-24;charming along dissemble
-25;ouch incidentally
-26;kindheartedly
+21;some-default-string-value
+22;some-default-string-value
+23;some-default-string-value
+24;some-default-string-value
+25;some-default-string-value
+26;some-default-string-value
 27;meanwhile
-28;biodegradable
-29;incandescence barring ha
-30;vivaciously naturally fit
-",
-    "stateCleared": "modified",
-  },
-  "src/main/resources/config/liquibase/fake-data/20200102000300_entity_one.csv": {
-    "contents": "uuid
-d9fa7ea9-a12d-406a-a189-f6f71ff866ef
-bba81559-a5aa-4bdb-bacd-6abd0cbdedd5
-b14e39f0-31f0-44cf-b7bd-52893a13a989
-8ce6c617-d694-4bf6-88a2-7e7d517a8243
-51065278-069d-4f37-86b1-5c09202e0f6d
-d620becf-7e82-45ff-a17d-4576b97d0aa1
-1828a3b3-7e27-41a3-9ac7-fd25ddba2416
-4de58dae-2e00-4c93-b400-248956349384
-49853e35-e54e-4c5d-811c-b3a2ce00fb4d
-984d6b17-a6a7-4f69-b0d5-7c5567e6f8b4
-c7de64cd-db44-4470-a9fd-0efd995bf4ed
-982cb2ad-e578-4a31-a519-336c573bc3a2
-1d1366c5-afb1-48e2-8d25-fd301777e165
-5dba7b51-12b7-489b-a4ae-2b02370197f7
-43247471-0d87-4168-aa57-d72a06485de5
-4d570954-ade4-41cb-a9b0-81623c1ad76d
-b4da8b38-3a02-493f-b2d9-760a4cb6e707
-a046ef47-69d1-4ba2-b8bb-be154d8a13f8
-50bb8967-e8d8-4ef5-9799-d1e04f1f0be2
-e770045b-e7f0-4fcc-b3c5-f4dfcd2b1dd3
-05e1eec7-09fa-4628-a639-35f9b136897d
-bb4dcceb-f1f4-4a50-9e6f-c571e10c9db4
-7b9b7b2c-9627-4609-acb2-63bf4d7a6032
-7df5d00f-feee-4eea-aa3d-650cc3d863c1
-41e8fd53-86f1-4fd7-bf4b-388718f4e55d
-52ce2bb8-df3c-4107-959f-a82b05545028
-81dc8b1e-cd09-4253-8185-c879eeeb2936
-7fc1fa5b-6a5b-4b63-9d29-8a00d8edecc6
-94c116cb-af9e-4751-8b94-d995c1733d57
-83118d8e-c343-4180-8efa-9a0f1fc857f8
-",
-    "stateCleared": "modified",
-  },
-  "src/main/resources/config/liquibase/fake-data/20200102000400_entity_two.csv": {
-    "contents": "id
-1
-2
-3
-4
-5
-6
-7
-8
-9
-10
-11
-12
-13
-14
-15
-16
-17
-18
-19
-20
-21
-22
-23
-24
-25
-26
-27
-28
-29
-30
+28;some-default-string-value
+29;some-default-string-value
+30;some-default-string-value
 ",
     "stateCleared": "modified",
   },
@@ -3888,6 +3569,7 @@ bb4dcceb-f1f4-4a50-9e6f-c571e10c9db4
     <property name="datetimeType" value="datetime" dbms="postgresql"/>
     <property name="timeType" value="time(6)" dbms="postgresql"/>
 
+    <include file="config/liquibase/changelog/00000000000000_run_start.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/00000000000000_initial_schema.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
@@ -3897,10 +3579,8 @@ bb4dcceb-f1f4-4a50-9e6f-c571e10c9db4
     <include file="config/liquibase/changelog/20200102000100_updated_entity_migrate_One.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000200_updated_entity_Two.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000200_updated_entity_migrate_Two.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20200102000300_updated_entity_migrate_One.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000300_updated_entity_constraints_One.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000400_updated_entity_Two.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20200102000400_updated_entity_migrate_Two.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000400_updated_entity_constraints_Two.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>
@@ -4037,6 +3717,26 @@ exports[`generator - app - --incremental-changelog when modifying fields and rel
 ",
     "stateCleared": "modified",
   },
+  "src/main/resources/config/liquibase/changelog/00000000000000_run_start.xml": {
+    "contents": "<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Runs at the start of each run of Liquibase: what is executed after it, by the order of the executed changesets, is of
+        the current run. The sample data of the columns added to a table asks whether the table was created by the same run.
+    -->
+    <changeSet id="00000000000000-run-start" author="jhipster" context="faker" runAlways="true">
+        <empty/>
+    </changeSet>
+</databaseChangeLog>
+",
+    "stateCleared": "modified",
+  },
   "src/main/resources/config/liquibase/changelog/20200102000100_updated_entity_One.xml": {
     "contents": "<?xml version="1.0" encoding="utf-8"?>
 <databaseChangeLog
@@ -4070,15 +3770,23 @@ exports[`generator - app - --incremental-changelog when modifying fields and rel
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
                         http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
 
-    <changeSet id="20200102000100-columns-faker" author="jhipster" context="faker">
+    <changeSet id="20200102000100-optional-columns-faker" author="jhipster" context="faker">
     <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
+        The sample data of the columns the existing rows can be without, loaded only when the table was created and filled
+        with its sample data by this run of Liquibase, as in a new database: after the changeset each run starts with.
+        The rows a database already has are kept: their columns are empty, or have their default value.
     -->
+        <!-- An error, as with the tables of Liquibase in another schema, leaves the columns as they are too. -->
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+                FROM \${database.databaseChangeLogTableName} created
+                INNER JOIN \${database.databaseChangeLogTableName} started ON created.ORDEREXECUTED > started.ORDEREXECUTED
+                WHERE started.ID = '00000000000000-run-start'
+                AND created.ID LIKE '%-1-data'
+                AND created.FILENAME LIKE '%_added_entity_One.xml'
+            </sqlCheck>
+        </preConditions>
         <loadUpdateData
                   file="../fake-data/20200102000100_entity_one.csv"
                   relativeToChangelogFile="true"
@@ -4139,15 +3847,23 @@ exports[`generator - app - --incremental-changelog when modifying fields and rel
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
                         http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
 
-    <changeSet id="20200102000200-columns-faker" author="jhipster" context="faker">
+    <changeSet id="20200102000200-optional-columns-faker" author="jhipster" context="faker">
     <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
+        The sample data of the columns the existing rows can be without, loaded only when the table was created and filled
+        with its sample data by this run of Liquibase, as in a new database: after the changeset each run starts with.
+        The rows a database already has are kept: their columns are empty, or have their default value.
     -->
+        <!-- An error, as with the tables of Liquibase in another schema, leaves the columns as they are too. -->
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+                FROM \${database.databaseChangeLogTableName} created
+                INNER JOIN \${database.databaseChangeLogTableName} started ON created.ORDEREXECUTED > started.ORDEREXECUTED
+                WHERE started.ID = '00000000000000-run-start'
+                AND created.ID LIKE '%-1-data'
+                AND created.FILENAME LIKE '%_added_entity_Another.xml'
+            </sqlCheck>
+        </preConditions>
         <loadUpdateData
                   file="../fake-data/20200102000200_entity_another.csv"
                   relativeToChangelogFile="true"
@@ -4211,42 +3927,6 @@ exports[`generator - app - --incremental-changelog when modifying fields and rel
                                  referencedTableName="one"
                                  />
     </changeSet>
-</databaseChangeLog>
-",
-    "stateCleared": "modified",
-  },
-  "src/main/resources/config/liquibase/changelog/20200102000400_updated_entity_migrate_Another.xml": {
-    "contents": "<?xml version="1.0" encoding="utf-8"?>
-<databaseChangeLog
-    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
-    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
-                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
-
-    <changeSet id="20200102000400-columns-faker" author="jhipster" context="faker">
-    <!--
-        Load sample data generated with Faker.js
-        - This data can be easily edited using a CSV editor (or even MS Excel) and
-          is located in the 'src/main/resources/config/liquibase/fake-data' directory
-        - By default this data is applied when running with the JHipster 'dev' profile.
-          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
-          Spring Boot configuration key.
-    -->
-        <loadUpdateData
-                  file="../fake-data/20200102000400_entity_another.csv"
-                  relativeToChangelogFile="true"
-                  separator=";"
-                  onlyUpdate="true"
-                  primaryKey="another_id"
-                  tableName="another">
-            <column name="another_id" type="numeric"/>
-            <column name="one_one_id" type="numeric"/>
-            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
-        </loadUpdateData>
-    </changeSet>
-    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
-
 </databaseChangeLog>
 ",
     "stateCleared": "modified",
@@ -4343,41 +4023,6 @@ ROLE_USER
 ",
     "stateCleared": "modified",
   },
-  "src/main/resources/config/liquibase/fake-data/20200102000400_entity_another.csv": {
-    "contents": "another_id
-1
-2
-3
-4
-5
-6
-7
-8
-9
-10
-11
-12
-13
-14
-15
-16
-17
-18
-19
-20
-21
-22
-23
-24
-25
-26
-27
-28
-29
-30
-",
-    "stateCleared": "modified",
-  },
   "src/main/resources/config/liquibase/master.xml": {
     "contents": "<?xml version="1.0" encoding="utf-8"?>
 <databaseChangeLog
@@ -4392,6 +4037,7 @@ ROLE_USER
     <property name="datetimeType" value="datetime" dbms="postgresql"/>
     <property name="timeType" value="time(6)" dbms="postgresql"/>
 
+    <include file="config/liquibase/changelog/00000000000000_run_start.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/00000000000000_initial_schema.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
@@ -4402,7 +4048,6 @@ ROLE_USER
     <include file="config/liquibase/changelog/20200102000200_updated_entity_Another.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000200_updated_entity_migrate_Another.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000400_updated_entity_Another.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20200102000400_updated_entity_migrate_Another.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20200102000400_updated_entity_constraints_Another.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

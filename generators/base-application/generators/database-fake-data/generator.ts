@@ -21,6 +21,7 @@ import min from 'lodash-es/min.js';
 import { fieldTypes } from '../../../../lib/jhipster/index.ts';
 import type { DerivedField } from '../../entity.ts';
 import BaseApplicationGenerator from '../../index.ts';
+import { toFakeDataOfDefaultValue } from '../../internal/fake-data.ts';
 import { type EntitySample, generateEntitySamples } from '../../support/entity-samples.ts';
 import { getRequiredEntities } from '../../support/required-relationships.ts';
 import type { Application as BaseApplicationApplication } from '../../types.d.ts';
@@ -67,6 +68,16 @@ const isNumericId = (field: Field) => Boolean(field.id) && ([TYPE_INTEGER, TYPE_
 const isDerived = (field: Field): field is DerivedField<DatabaseFakeDataEntity, Field> => 'derived' in field && Boolean(field.derived);
 
 /**
+ * The default value of a field whose rows have it or the drawn value, by chance, as the rows of an application in use do.
+ * None for a field with a value of its own in each row, nor for one only the application writes.
+ */
+const getSampledDefaultValue = (field: Field) => {
+  const { defaultValue, defaultValueComputed } = field as { defaultValue?: unknown; defaultValueComputed?: unknown };
+  if (field.readonly || field.id || field.unique || defaultValueComputed) return undefined;
+  return toFakeDataOfDefaultValue(field, defaultValue);
+};
+
+/**
  * Prepares the fake data of the entities of an application, the rows each generator writing a backend loads into its
  * database: Liquibase and the blueprints of other backends read the same rows, each writing them in its own format.
  */
@@ -111,10 +122,27 @@ export default class DatabaseFakeDataGenerator extends BaseApplicationGenerator<
         // The id fields are generated first, so the values of the other fields do not change their ones.
         const orderedFields = [...fields.filter(field => field.id), ...fields.filter(field => !field.id)];
         const sampleFields = orderedFields.filter(field => !isDerived(field) && !isNumericId(field));
-        const [samples] = generateEntitySamples(entity, {
+        // The ids are drawn before the values: a field added to the entity keeps the ids of the rows its table already has.
+        const [ids, values] = generateEntitySamples(entity, {
           seed: `${application.baseName}-${entity.entityClass}-fake-data`,
-          batches: [{ fields: sampleFields, count: this.numberOfRows }],
+          batches: [
+            { fields: sampleFields.filter(field => field.id), count: this.numberOfRows },
+            { fields: sampleFields.filter(field => !field.id), count: this.numberOfRows },
+          ],
         });
+        const samples = values.slice(0, ids.length).map((sample, row): EntitySample => ({ ...ids[row], ...sample }));
+
+        for (const field of sampleFields) {
+          const defaultValue = getSampledDefaultValue(field);
+          if (defaultValue === undefined) continue;
+          // Drawn from a seed of its own, once the values are: a default value changes the values of its field only.
+          entity.resetFakerSeed!(`${application.baseName}-${entity.entityClass}-${field.fieldName}-default-value-fake-data`);
+          for (const sample of samples) {
+            if (entity.faker!.datatype.boolean()) {
+              sample[field.fieldName] = defaultValue;
+            }
+          }
+        }
 
         entity.databaseFakeData = samples.map((sample, rowNumber) => {
           // The values in the order of the fields.

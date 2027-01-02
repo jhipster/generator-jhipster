@@ -119,6 +119,23 @@ export const updateMigrateFiles = asWriteFilesSection<any>({
   ],
 });
 
+/** The name of the changelog each run of Liquibase starts with, which the sample data of the added columns asks for. */
+export const RUN_START_CHANGELOG = '00000000000000_run_start';
+
+export const runStartFiles = asWriteFilesSection<any>({
+  dbChangelog: [
+    {
+      path: SERVER_MAIN_RES_DIR,
+      templates: [
+        {
+          file: 'config/liquibase/changelog/run_start.xml',
+          renameTo: () => `config/liquibase/changelog/${RUN_START_CHANGELOG}.xml`,
+        },
+      ],
+    },
+  ],
+});
+
 export const migratedTextBlobLargeObjectsFiles = asWriteFilesSection<any>({
   dbChangelog: [
     {

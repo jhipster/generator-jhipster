@@ -25,11 +25,12 @@ import { databaseTypes, fieldTypes } from '../../../lib/jhipster/index.ts';
 import { mutateDefaults } from '../../../lib/utils/index.ts';
 import { escape } from '../../../lib/utils/string-utils.ts';
 import { prepareFieldForDatabase } from '../../base-application/generators/database-bootstrap/support/index.ts';
+import { FAKE_DATA_BLOB_FILE, FAKE_DATA_TEXT_FILE } from '../../base-application/internal/fake-data.ts';
 import type { Application as LiquibaseApplication, Entity as LiquibaseEntity, Field as LiquibaseField } from '../types.d.ts';
 
 import formatAsLiquibaseRemarks from './formatting.ts';
 
-const { MYSQL, MARIADB } = databaseTypes;
+const { MSSQL, MYSQL, MARIADB } = databaseTypes;
 const { CommonDBTypes, BlobTypes } = fieldTypes;
 
 const { ZONED_DATE_TIME, INSTANT } = CommonDBTypes;
@@ -123,8 +124,18 @@ export default function prepareField(application: LiquibaseApplication<Liquibase
       liquibaseDefaultValueAttributeValue === undefined ? '' : (
         `${liquibaseDefaultValueAttributeName}="${escape(liquibaseDefaultValueAttributeValue)}"`
       ),
+    // SQL Server leaves the existing rows without the default value of a column added to them, the other databases give it.
+    liquibaseExistingRowsValueAttribute: ({ liquibaseDefaultValueAttribute }) =>
+      application.prodDatabaseType === MSSQL && liquibaseDefaultValueAttribute ?
+        liquibaseDefaultValueAttribute.replace(/^defaultValue/, 'value')
+      : '',
     liquibaseColumnAttributes: ({ liquibaseDefaultValueAttribute, documentation }) =>
       `${liquibaseDefaultValueAttribute ? ` ${liquibaseDefaultValueAttribute}` : ''}${formatAsLiquibaseRemarks(documentation!, true)}`,
+    liquibaseFakeDataFileAttribute: ({ loadColumnType }) => {
+      if (loadColumnType === 'blob') return `valueBlobFile="${FAKE_DATA_BLOB_FILE}"`;
+      if (loadColumnType === 'clob') return `valueClobFile="${FAKE_DATA_TEXT_FILE}"`;
+      return '';
+    },
     shouldDropDefaultValue: data =>
       !data.liquibaseDefaultValueAttributeValue && (data.fieldType === ZONED_DATE_TIME || data.fieldType === INSTANT),
     liquibaseGenerateFakeData: true,

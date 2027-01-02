@@ -50,11 +50,13 @@ import type { Entity as ServerEntity } from '../server/types.ts';
 import type { Application as SpringDataRelationalApplication } from '../spring-boot/generators/data-relational/types.ts';
 
 import {
+  RUN_START_CHANGELOG,
   addEntityFiles,
   fakeFiles,
   fakeJoinTableFiles,
   migratedTextBlobLargeObjectsFiles,
   removeEntityFiles,
+  runStartFiles,
   updateConstraintsFiles,
   updateEntityFiles,
   updateMigrateFiles,
@@ -62,6 +64,7 @@ import {
 import { liquibaseFiles } from './files.ts';
 import { CONTEXT_DATA_LIQUIBASE_ENTITY_CHANGES_KEY } from './internal/constants.ts';
 import {
+  addFirstLiquibaseChangelogCallback,
   addLiquibaseChangelogCallback,
   addLiquibaseConstraintsChangelogCallback,
   addLiquibaseIncrementalChangelogCallback,
@@ -466,6 +469,14 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       writeChangelogs() {
         return Promise.all(this.databaseChangelogs.map(databaseChangelog => this.writeChangelog({ databaseChangelog })));
       },
+      async writeRunStartChangelog({ application }) {
+        if (!this.#requiresRunStart(application)) return;
+        await this.writeFiles({ sections: runStartFiles, context: application });
+        this.editFile(
+          `${application.srcMainResources}config/liquibase/master.xml`,
+          addFirstLiquibaseChangelogCallback({ changelogName: RUN_START_CHANGELOG }),
+        );
+      },
       async writeTextBlobLargeObjectsChangelogs({ application, entities }) {
         for (const entity of entities) {
           const changelog = this.#textBlobLargeObjectsChangelog(application, entity);
@@ -794,6 +805,20 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     return columns.length > 0 ? { changelogDate, textBlobColumns: columns } : undefined;
   }
 
+  /** Whether a changelog, written now or before, asks what the current run of Liquibase executed (see RUN_START_CHANGELOG). */
+  #requiresRunStart(application: LiquibaseApplication<LiquibaseEntity>): boolean {
+    return (
+      this.databaseChangelogs.some(
+        ({ newEntity, entity, changelogData }) =>
+          !newEntity &&
+          !entity.skipServer &&
+          changelogData?.requiresUpdateChangelogs &&
+          !changelogData.skipFakeData &&
+          changelogData.addedFieldsWithNewTableFakeData.length > 0,
+      ) || this.existsDestination(`${application.srcMainResources}config/liquibase/changelog/${RUN_START_CHANGELOG}.xml`)
+    );
+  }
+
   /** The files a changelog prepared for writing writes, by the section of master.xml they are added to. */
   #changelogFiles(databaseChangelog: LiquibaseDatabaseChangelog): LiquibaseChangelogSection[] {
     const { entity } = databaseChangelog;
@@ -879,6 +904,9 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       removedRelationships,
       hasFieldConstraint,
       requiredAddedColumnNames,
+      addedFieldsWithExistingRowsFakeData,
+      addedFieldsWithNewTableFakeData,
+      addedRelationshipsWithFakeData,
       hasRelationshipConstraint,
       shouldWriteAnyRelationship,
       relationshipsToRecreateForeignKeysOnly,
@@ -898,6 +926,9 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       allFields,
       hasFieldConstraint,
       requiredAddedColumnNames,
+      addedFieldsWithExistingRowsFakeData,
+      addedFieldsWithNewTableFakeData,
+      addedRelationshipsWithFakeData,
       addedRelationships,
       removedRelationships,
       relationships: addedRelationships,
@@ -935,7 +966,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   }
 
   private _requiresWritingFakeData(changelogData: BaseChangelogData<LiquibaseEntity>) {
-    return !changelogData.skipFakeData && (changelogData.addedFields.length || changelogData.addedRelationships.length);
+    return !changelogData.skipFakeData && (changelogData.addedFields.length > 0 || changelogData.addedRelationshipsWithFakeData.length > 0);
   }
 
   /**
@@ -1123,6 +1154,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       entityChanges.requiredAddedColumnNames = entityChanges.addedFields
         .filter(field => field.columnRequired && !field.liquibaseDefaultValueAttributeValue)
         .map(field => field.columnName!);
+      const { prodDatabaseTypeMssql } = application as unknown as SpringDataRelationalApplication;
+      // The default value repeats in the existing rows, and so does the missing one, which SQL Server accepts only once.
+      const requiresExistingRowsValue = (field: LiquibaseField) =>
+        field.liquibaseDefaultValueAttributeValue ? field.unique : field.columnRequired || (field.unique && prodDatabaseTypeMssql);
+      const addedFieldsWithFakeData = entityChanges.addedFields.filter(field => field.liquibaseGenerateFakeData);
+      entityChanges.addedFieldsWithExistingRowsFakeData = addedFieldsWithFakeData.filter(requiresExistingRowsValue);
+      entityChanges.addedFieldsWithNewTableFakeData = addedFieldsWithFakeData.filter(field => !requiresExistingRowsValue(field));
+      entityChanges.addedRelationshipsWithFakeData = entityChanges.addedRelationships.filter(
+        relationship => relationship.shouldWriteRelationship && relationship.liquibaseGenerateFakeData,
+      );
       if (entityChanges.requiredAddedColumnNames.length > 0) {
         this.log.warn(
           `The required columns ${entityChanges.requiredAddedColumnNames.join(', ')} added to ${entity.entityTableName} have no value in its existing rows: fill them in a changelog before ${databaseChangelog.changelogDate}_updated_entity_constraints_${entity.entityClass}.xml, Liquibase stops at it otherwise.`,

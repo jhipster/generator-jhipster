@@ -25,7 +25,7 @@
     <changeSet id="<%- changelogDate %>-1-add-columns" author="jhipster">
         <addColumn tableName="<%- entity.entityTableName %>">
   <%_ for (field of addedFields) { _%>
-            <column name="<%- field.columnName %>" type="<%- field.columnType %>"<%- field.liquibaseColumnAttributes %>/>
+            <column name="<%- field.columnName %>" type="<%- field.columnType %>"<%- field.liquibaseColumnAttributes %><%- field.liquibaseExistingRowsValueAttribute && ` ${field.liquibaseExistingRowsValueAttribute}` %>/>
   <%_ } _%>
   <%_ // End for (field of addedFields) _%>
         </addColumn>
