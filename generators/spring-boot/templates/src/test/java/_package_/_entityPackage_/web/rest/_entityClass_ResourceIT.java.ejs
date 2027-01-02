@@ -2819,6 +2819,14 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         <%_ if (databaseTypeSql && !reactive) { _%>
         em.persist(<%- relatedVariable(relationship) %>);
         <%_ } else if (!databaseTypeSql) { _%>
+          <%_ if (databaseTypeMongodb) { _%>
+            <%_ // The saved required entity has the related entity the tests give to every one.
+                const exclusiveRelationships = relationship.otherEntity.relationships.filter(rel => rel.ownerSide && rel.relationshipOneToOne && rel.relationshipValidate && !rel.otherEntity.embedded && !rel.otherEntity.hasCyclicRequiredRelationship);
+            _%>
+            <%_ for (const { propertySupplierName, otherEntity } of exclusiveRelationships) { _%>
+        <%- relatedVariable(relationship) %>.<%- propertySupplierName %>().<%- otherEntity.primaryKey.propertyConsumerName %>("another-id-for-tests");
+            <%_ } _%>
+          <%_ } _%>
         <%- relatedVariable(relationship) %> = <%- relatedRepository(relationship) %>.save(<%- relatedVariable(relationship) %>)<%- callBlock %>;
         <%_ } _%>
       <%_ } else { _%>
