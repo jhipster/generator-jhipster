@@ -2634,8 +2634,16 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .andExpect(status().isOk())
             .andReturn();
         JsonNode listBody = om.readTree(listResult.getResponse().getContentAsString());
+        JsonNode listed<%- persistClass %> = null;
+        for (JsonNode node : listBody) {
+            if (String.valueOf(<%- idJsonPaths[0].value %>).equals(node.get("<%- idJsonPaths[0].path %>").asText())) {
+                listed<%- persistClass %> = node;
+                break;
+            }
+        }
+        assertThat(listed<%- persistClass %>).isNotNull();
     <%_ for (const field of readonlyFieldsToTest) { _%>
-        assertThat(listBody.get(0).get("<%- field.fieldName %>").toString()).isEqualTo(om.valueToTree(STORED_<%- field.fieldNameUnderscored.toUpperCase() %>).toString());
+        assertThat(listed<%- persistClass %>.get("<%- field.fieldName %>").toString()).isEqualTo(om.valueToTree(STORED_<%- field.fieldNameUnderscored.toUpperCase() %>).toString());
     <%_ } _%>
 
     <%_ const filterableReadonlyFields = readonlyFieldsToTest.filter(field => field.filterableField); _%>
@@ -2647,8 +2655,8 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       <%_ } _%>
     <%_ } _%>
 
-        // The sorts read the stored values too. A UUID is only a sortable column when it is the id.
-    <%_ for (const field of readonlyFieldsToTest.filter(field => !field.fieldTypeUUID)) { _%>
+        // The sorts read the stored values too, for the fields the API can sort on.
+    <%_ for (const field of readonlyFieldsToTest.filter(field => field.fieldSupportsSortBy)) { _%>
         rest<%- entityClass %>MockMvc.perform(get(ENTITY_API_URL + "?sort=<%- field.fieldName %>,asc"))
             .andExpect(status().isOk())
       <%_ for (const { path, value } of idJsonPaths) { _%>
