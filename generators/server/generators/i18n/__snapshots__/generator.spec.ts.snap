@@ -16,3 +16,20 @@ exports[`generator - server:i18n with a serverI18nDir and the translation enable
   },
 }
 `;
+
+exports[`generator - server:i18n with the translation disabled and a native language other than english should write the test messages of the native language, and no main ones - snapshot 1`] = `
+{
+  ".yo-rc.json": {
+    "stateCleared": "modified",
+  },
+  "server/src/i18n/messages.properties": {
+    "stateCleared": "modified",
+  },
+  "server/test/i18n/messages_en.properties": {
+    "stateCleared": "modified",
+  },
+  "server/test/i18n/messages_pt_BR.properties": {
+    "stateCleared": "modified",
+  },
+}
+`;

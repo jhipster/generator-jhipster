@@ -76,13 +76,8 @@ describe(`generator - ${generator}`, () => {
         .withJHipsterConfig({ enableTranslation: false, nativeLanguage: 'pt-br' });
     });
 
-    it('should write the test messages of the native language, and no main ones', () => {
-      result.assertFile([
-        'server/src/i18n/messages.properties',
-        'server/test/i18n/messages_en.properties',
-        'server/test/i18n/messages_pt_BR.properties',
-      ]);
-      result.assertNoFile('server/src/i18n/messages_pt_BR.properties');
+    it('should write the test messages of the native language, and no main ones - snapshot', () => {
+      expect(result.getStateSnapshot()).toMatchSnapshot();
     });
   });
 });
