@@ -28,6 +28,24 @@ import {
 import { mutateApplication } from '../../application.ts';
 import type { Application as E2eApplication, Entity as E2eEntity } from '../../types.ts';
 
+/** The rows the database has: the fake data is prepared without being loaded with skipFakeData. */
+const getDatabaseRows = (application: E2eApplication, entity: E2eEntity): EntitySample[] | undefined => {
+  type WithFakeData = { skipFakeData?: boolean; databaseFakeData?: EntitySample[] };
+  const { skipFakeData, databaseFakeData } = entity as WithFakeData;
+  return skipFakeData || (application as WithFakeData).skipFakeData ? undefined : databaseFakeData;
+};
+
+/** Whether the form gives a value to a field the test does not fill: the default value, or false for an unchecked checkbox. */
+const isFilledByTheForm = ({
+  clientDefaultValue,
+  fieldTypeBoolean,
+  clientFormOptionalBoolean,
+  clientFormOptionalBooleanDefault,
+}: E2eEntity['fields'][number]): boolean => {
+  if (clientFormOptionalBoolean) return clientFormOptionalBooleanDefault !== 'null';
+  return fieldTypeBoolean || clientDefaultValue !== undefined;
+};
+
 /** The properties of the application the e2e test frameworks share. */
 export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eEntity, E2eApplication> {
   async beforeQueue() {
@@ -54,18 +72,18 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
-      prepareTestEntities({ entity }) {
+      prepareTestEntities({ application, entity }) {
         // The tests create the entity by the REST API, which does not have the @RestHidden fields.
         const fields = entity.fields.filter(field => !field.restHidden);
         // The JSON samples give each blob the content type of its file, without its content type field.
         const jsonFields = fields.filter(field => !field.autoGenerate && !isContentTypeField(field));
         const [[testEntitySample], [testEntity], [fakeData]]: (EntitySample | undefined)[][] = generateEntitySamples(entity, {
           seed: 'e2e',
+          // The server refuses a unique value a row of its database has.
+          usedSamples: getDatabaseRows(application, entity),
           batches: [
-            // The parts of a composite primary key are required to create the entity.
-            {
-              fields: jsonFields.filter(field => !(field as { nullable?: boolean }).nullable || (entity.primaryKey?.composite && field.id)),
-            },
+            // An id that is not generated is required to create the entity, even without the required validation.
+            { fields: jsonFields.filter(field => field.id || !(field as { nullable?: boolean }).nullable) },
             { fields: jsonFields },
             { fields: fields.filter(field => !field.id || !field.autoGenerate) },
           ],
@@ -75,7 +93,8 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
           e2eTestEntitySample: testEntitySample && formatEntitySample(fields, testEntitySample, 'json-serializable'),
           e2eTestEntity: testEntity && formatEntitySample(fields, testEntity, 'json-serializable'),
           e2eFakeData,
-          e2eFieldsFakeData: e2eFakeData,
+          // The test is written without the data too, skipped.
+          e2eFieldsFakeData: e2eFakeData ?? {},
         });
       },
       prepareTestPlan({ entity }) {
@@ -101,7 +120,9 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
                 [authorities, readAuthorities].some(required => required.includes('ROLE_ADMIN') && !required.includes('ROLE_USER'))
               );
             }),
-          e2eSkipCreateTest: ({ requiredRelationships, e2eRequiredOtherEntities, e2eFakeData }) =>
+          e2eCreateTestFields: ({ fields }) =>
+            fields.filter(field => (!field.id || !field.autoGenerate) && !field.clientHidden && !field.skipClient && !field.readonly),
+          e2eSkipCreateTest: ({ requiredRelationships, e2eRequiredOtherEntities, e2eFakeData, e2eCreateTestFields }) =>
             // Cannot create a required relationship with itself.
             requiredRelationships!.some(rel => rel.otherEntity.builtInUser) ||
             // Required relationships that contain another required relationship are complex to handle.
@@ -109,9 +130,9 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
             // Same as above.
             e2eRequiredOtherEntities!.some(otherEntity => otherEntity.primaryKey?.derived) ||
             // Cannot generate the required data to test.
-            !e2eFakeData,
-          e2eCreateTestFields: ({ fields }) =>
-            fields.filter(field => (!field.id || !field.autoGenerate) && !field.clientHidden && !field.skipClient && !field.readonly),
+            !e2eFakeData ||
+            // The form repeats a value of a unique field without a value left.
+            e2eCreateTestFields!.some(field => field.unique && e2eFakeData[field.fieldName] === undefined && isFilledByTheForm(field)),
         });
       },
     });
@@ -119,5 +140,20 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
 
   get [BaseApplicationGenerator.POST_PREPARING_EACH_ENTITY]() {
     return this.postPreparingEachEntity;
+  }
+
+  get default() {
+    return this.asDefaultTaskGroup({
+      skipTestsWithoutRequiredEntities({ entities }) {
+        for (const entity of entities) {
+          // The tests create the required entities first, known once every entity is prepared.
+          entity.e2eSkipCreateTest ||= Boolean(entity.e2eRequiredOtherEntities?.some(other => !(other as E2eEntity).e2eTestEntity));
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.DEFAULT]() {
+    return this.default;
   }
 }

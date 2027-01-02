@@ -86,14 +86,16 @@ export const select<%- entityNameCapitalized %> = (select: Locator, { collection
   select.selectOption(collection ? { index: 0 } : { index: 1 });
 
 /** Creates an instance of <%- entityNameCapitalized %>, returning it: an object, even without its id, for the test to delete. */
-export const create<%- entityNameCapitalized %> = async (jhi: JHipster, body: Record<string, any>): Promise<any> =>
-  (
-    await jhi.authenticatedRequest({
-      method: 'POST',
-      url: <%- entityInstance %>ApiUrl,
-      body,
-    })
-  ).json();
+export const create<%- entityNameCapitalized %> = async (jhi: JHipster, body: Record<string, any>): Promise<any> => {
+  const response = await jhi.authenticatedRequest({
+    method: 'POST',
+    url: <%- entityInstance %>ApiUrl,
+    body,
+  });
+  // The body of a refusal tells its reason.
+  expect(response.status(), await response.text()).toBe(201);
+  return response.json();
+};
 
 /** Waits for the page to create an instance of <%- entityNameCapitalized %>, returning its id: an object, for the test to delete. */
 export const waitFor<%- entityNameCapitalized %>Create = async (page: Page): Promise<any> => {

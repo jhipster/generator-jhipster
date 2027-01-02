@@ -45,7 +45,8 @@ export type EntitySamplesBatch<F extends BaseApplicationField = BaseApplicationF
 /**
  * Generate samples of an entity, reproducible by the seed, each consumer giving its own.
  * The values are serializable to JSON, each consumer converting them as it needs, like formatEntitySample does.
- * The batches draw one after the other from the seed, and the values of a unique field do not repeat among them.
+ * The batches draw one after the other from the seed, and the values of a unique field do not repeat among them,
+ * nor the ones of the samples already used, like the rows of the database.
  * A field that has no value left is undefined, and ends the batch if it is required.
  * The values of a small domain go through the domain when a batch has several samples.
  *
@@ -54,13 +55,17 @@ export type EntitySamplesBatch<F extends BaseApplicationField = BaseApplicationF
  */
 export function generateEntitySamples<F extends BaseApplicationField>(
   entity: Pick<BaseApplicationEntity, 'faker' | 'resetFakerSeed'>,
-  { seed, batches }: { seed: string; batches: EntitySamplesBatch<F>[] },
+  { seed, batches, usedSamples = [] }: { seed: string; batches: EntitySamplesBatch<F>[]; usedSamples?: EntitySample[] },
 ): EntitySample[][] {
   entity.resetFakerSeed!(seed);
   const usedValues = new Map<F, unknown[]>();
   const getUsedValues = (field: F) => {
     if (!usedValues.has(field)) {
-      usedValues.set(field, []);
+      const values = usedSamples.map(sample => sample[field.fieldName]).filter(value => value !== undefined);
+      usedValues.set(
+        field,
+        values.map(value => (value instanceof Date ? value.toISOString() : value)),
+      );
     }
     return usedValues.get(field)!;
   };
@@ -78,7 +83,8 @@ export function generateEntitySamples<F extends BaseApplicationField>(
           uniqueValues.length = 0;
         }
         const value = field.generateFakeData!('json-serializable', { uniqueValues, unique: uniqueField || domain !== undefined });
-        if (value === undefined && uniqueField && (field.id || field.fieldValidationRequired)) {
+        const required = field.id || field.fieldValidationRequired || (field as { nullable?: boolean }).nullable === false;
+        if (value === undefined && uniqueField && required) {
           exhausted = true;
         }
         return value;

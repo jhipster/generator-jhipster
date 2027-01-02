@@ -97,6 +97,10 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     expect(samples([field], 4)).toHaveLength(3);
   });
 
+  it('should return fewer samples when a unique field whose column is required has no value left', () => {
+    expect(samples([{ ...enumField(['unique']), nullable: false }], 5)).toHaveLength(3);
+  });
+
   it('should cycle a field of a small domain that is not unique', () => {
     const values = samples([enumField()], 6).map(sample => sample.color);
     expect([...values.slice(0, 3)].sort()).toEqual(['BLUE', 'GREEN', 'RED']);
