@@ -282,6 +282,22 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the name of a Java class the generated code uses', () => {
+    const runWithEntity = (entity: Record<string, unknown>) => helpers.runJHipster(generator).withJHipsterConfig({}, [entity as any]);
+
+    it('should reject an entity of that name', async () => {
+      await expect(runWithEntity({ name: 'List' })).rejects.toThrow(
+        "The entity name 'List' is the name of a Java class the generated code uses.",
+      );
+    });
+
+    it('should accept a field and a relationship of that name', async () => {
+      const list = { otherEntityName: 'foo', relationshipName: 'list', relationshipType: 'many-to-one', relationshipSide: 'left' };
+      await expect(runWithEntity({ name: 'Foo', fields: [{ fieldName: 'list', fieldType: 'String' }] })).resolves.toBeDefined();
+      await expect(runWithEntity({ name: 'Foo', relationships: [list] })).resolves.toBeDefined();
+    });
+  });
+
   describe('with custom properties values', () => {
     before(async () => {
       await helpers

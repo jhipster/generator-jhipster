@@ -57,4 +57,8 @@ describe(`generator - ${generator}`, () => {
       'The package name "com.public.myapp" contains a reserved Java keyword "public".',
     );
   });
+
+  it('packageName with the name of a Java class', async () => {
+    await expect(helpers.runJHipster(generator).withJHipsterConfig({ packageName: 'com.list.myapp' })).resolves.toBeDefined();
+  });
 });

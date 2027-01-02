@@ -22,7 +22,7 @@ import type { Source as CommonSource } from '../../../common/types.d.ts';
 import { mutateValidatedField } from '../../application.ts';
 import { JavaApplicationGenerator } from '../../generator.ts';
 import { javaTestPackageTemplatesBlock } from '../../support/index.ts';
-import { isReservedJavaKeyword } from '../../support/reserved-keywords.ts';
+import { isReservedJavaClassName, isReservedJavaKeyword } from '../../support/reserved-keywords.ts';
 
 import { entityServerFiles, enumFiles } from './entity-files.ts';
 import { qualifyHiddenConstraints } from './internal/constraints.ts';
@@ -50,6 +50,9 @@ export default class DomainGenerator extends JavaApplicationGenerator {
       checkForReservedKeyword({ entityName }) {
         if (isReservedJavaKeyword(entityName)) {
           throw new Error(`The entity name '${entityName}' is a reserved Java keyword.`);
+        }
+        if (isReservedJavaClassName(entityName)) {
+          throw new Error(`The entity name '${entityName}' is the name of a Java class the generated code uses.`);
         }
       },
       prepareEntity({ entity }) {
