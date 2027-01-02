@@ -66,4 +66,18 @@ describe(`generator - ${generator}`, () => {
       result.assertNoFile(['server/src/i18n/messages_pt_BR.properties', 'server/src/i18n/messages_zh_CN.properties']);
     });
   });
+
+  describe('with the translation disabled and a native language other than english', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withSharedApplication({ serverI18nDir: 'server/src/i18n/', serverI18nTestDir: 'server/test/i18n/' })
+        .withJHipsterConfig({ enableTranslation: false, nativeLanguage: 'pt-br' });
+    });
+
+    it('should write the test messages of the native language, and no main ones - snapshot', () => {
+      expect(result.getStateSnapshot()).toMatchSnapshot();
+    });
+  });
 });
