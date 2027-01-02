@@ -64,6 +64,10 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
+    it('should be the humanized base name when it is empty', async () => {
+      expect(await prepare({ applicationName: '' })).toMatchObject({ applicationName: 'My Clinic', applicationNameHtml: 'My Clinic' });
+    });
+
     it('should be the configured one', async () => {
       expect(await prepare({ applicationName: "Clínica d'Ávila & Filhos" })).toEqual({
         applicationName: "Clínica d'Ávila & Filhos",
