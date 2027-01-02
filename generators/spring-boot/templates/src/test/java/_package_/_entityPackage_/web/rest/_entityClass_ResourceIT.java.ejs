@@ -1542,6 +1542,21 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     }
   <%_ } _%>
   <%_ if (databaseTypeMongodb) { _%>
+    <%_ for (const relationship of relationships.filter(rel => rel.relationshipValidationAnnotation && rel.relationshipManyToOne)) { _%>
+
+    @Test
+    void acceptsAnotherWithTheSame<%- relationship.relationshipNameCapitalized %>() {
+        inserted<%- persistClass %> = <%- entityInstance %>Repository.save(<%- persistInstance %>)<%- callBlock %>;
+        long databaseSizeBeforeTest = getRepositoryCount();
+        <%- persistInstance %> = createUpdatedEntity();
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(inserted<%- persistClass %>.<%- relationship.propertySupplierName %>());
+
+        <%- persistClass %> other<%- persistClass %> = <%- entityInstance %>Repository.save(<%- persistInstance %>)<%- callBlock %>;
+
+        assertIncrementedRepositoryCount(databaseSizeBeforeTest);
+        <%- entityInstance %>Repository.delete(other<%- persistClass %>)<%- callBlock %>;
+    }
+    <%_ } _%>
     <%_ for (const field of fieldsToTest.filter(field => field.fieldValidationUnique && !field.restAccessReadOnly)) { _%>
 
     @Test
