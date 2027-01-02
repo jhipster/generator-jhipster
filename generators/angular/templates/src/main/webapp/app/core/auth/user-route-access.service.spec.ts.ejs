@@ -1,0 +1,105 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+
+<%_ if (enableTranslation) { _%>
+import { provideTranslateService } from '@ngx-translate/core';
+<%_ } _%>
+import { Observable, firstValueFrom, of } from 'rxjs';
+
+import { Account } from './account.model';
+import { AccountService } from './account.service';
+<%_ if (authenticationTypeOauth2) { _%>
+import { AuthServerProvider } from './auth-session.service';
+<%_ } _%>
+import { StateStorageService } from './state-storage.service';
+import { userRouteAccessService } from './user-route-access.service';
+
+const account: Account = {
+  activated: true,
+  authorities: ['ROLE_USER'],
+  email: 'user@localhost',
+  firstName: 'first',
+  langKey: 'en',
+  lastName: 'last',
+  login: 'user',
+  imageUrl: null,
+};
+
+describe('userRouteAccessService', () => {
+  const access = (identity: Account | null, authorities?: string[]): Promise<unknown> => {
+    const accountService = TestBed.inject(AccountService);
+    accountService.authenticate(identity);
+    vi.spyOn(accountService, 'identity').mockReturnValue(of(identity));
+    const route = { data: { authorities } } as unknown as ActivatedRouteSnapshot;
+    const state = { url: '/admin/logs' } as RouterStateSnapshot;
+    return firstValueFrom(TestBed.runInInjectionContext(() => userRouteAccessService(route, state)) as Observable<unknown>);
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [<%- enableTranslation ? 'provideTranslateService(), ' : '' %>provideHttpClientTesting()],
+    });
+    TestBed.inject(StateStorageService).clearUrl();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('should open a route without authorities to an authenticated user', async () => {
+    expect(await access(account)).toBe(true);
+    expect(await access(account, [])).toBe(true);
+  });
+
+  it('should open a route to a user with one of its authorities', async () => {
+    expect(await access(account, ['ROLE_ADMIN', 'ROLE_USER'])).toBe(true);
+  });
+
+  it('should refuse a user without the authorities of the route', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    expect(await access(account, ['ROLE_ADMIN'])).toEqual(TestBed.inject(Router).parseUrl('/accessdenied'));
+    expect(error).toHaveBeenCalledWith(expect.any(String), ['ROLE_ADMIN']);
+  });
+
+  it('should not log the authorities of the route in production', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('ngDevMode', false);
+
+    expect(await access(account, ['ROLE_ADMIN'])).toEqual(TestBed.inject(Router).parseUrl('/accessdenied'));
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('should send an anonymous user to the login, and keep the route', async () => {
+<%_ if (authenticationTypeOauth2) { _%>
+    const login = vi.spyOn(TestBed.inject(AuthServerProvider), 'login').mockImplementation(() => undefined);
+
+    expect(await access(null, ['ROLE_ADMIN'])).toBe(false);
+    expect(login).toHaveBeenCalled();
+<%_ } else { _%>
+    expect(await access(null, ['ROLE_ADMIN'])).toEqual(TestBed.inject(Router).parseUrl('/login'));
+<%_ } _%>
+    expect(TestBed.inject(StateStorageService).getUrl()).toBe('/admin/logs');
+  });
+});

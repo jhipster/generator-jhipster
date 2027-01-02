@@ -7,7 +7,7 @@
           <font-awesome-icon icon="arrows-rotate" :spin="isFetching"></font-awesome-icon> <span>{{ t$('<%- i18nKeyPrefix %>.home.refreshListLabel') }}</span>
         </button>
 <%_ if (!readOnly) { _%>
-        <router-link :to="{name: '<%- entityAngularName %>Create'}" custom v-slot="{ navigate }">
+        <router-link<%- vueWriteAuthorities ? ` v-if="${entityInstance}CanWrite()"` : '' %> :to="{name: '<%- entityAngularName %>Create'}" custom v-slot="{ navigate }">
           <button @click="navigate" id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary">
             <font-awesome-icon icon="plus"></font-awesome-icon>
             <span>{{ t$('<%- i18nKeyPrefix %>.home.createLabel') }}</span>
@@ -36,7 +36,7 @@
       </div>
     </div>
 <%_ } _%>
-    <div class="alert alert-warning" v-if="!isFetching && <%- entityInstancePlural %>?.length === 0">
+    <div class="alert alert-warning" v-if="isLoaded && <%- entityInstancePlural %>?.length === 0">
       <span>{{ t$('<%- i18nKeyPrefix %>.home.notFound') }}</span>
     </div>
     <div class="table-responsive" v-if="<%- entityInstancePlural %>?.length > 0">
@@ -45,11 +45,11 @@
         <tr>
 <%_ const columns = [
       { sortField: primaryKey.name, translationKey: primaryKey.name === 'id' ? 'global.field.id' : `${i18nKeyPrefix}.${primaryKey.name}` },
-      ...entityClientListFields.map(field => ({ sortField: field.fieldName, translationKey: `${i18nKeyPrefix}.${field.fieldName}` })),
+      ...entityClientListFields.map(field => ({ sortField: field.fieldSupportsSortBy ? field.fieldName : undefined, translationKey: `${i18nKeyPrefix}.${field.fieldName}` })),
       ...relationships
         .filter(rel => !rel.otherEntity.embedded && (rel.relationshipSerializePrimaryKeyOnly || (rel.persistableRelationship && (paginationNo || !rel.collection))))
         .map(rel => ({
-          sortField: rel.relationshipSerializePrimaryKeyOnly ? undefined : `${rel.relationshipName}.${rel.otherEntityField}`,
+          sortField: rel.relationshipSerializePrimaryKeyOnly || !rel.relatedField.fieldSupportsSortBy ? undefined : `${rel.relationshipName}.${rel.otherEntityField}`,
           translationKey: rel.propertyTranslationKey,
         })),
     ];
@@ -93,36 +93,41 @@ _%>
           <td>{{ <%- entityInstance %>.<%- fieldName %><%- field.collection ? '?.join(\', \')' : '' %> }}</td>
   <%_ } else if (field.fieldIsEnum) { _%>
           <td><% if (enableTranslation) { %>{{ t$('<%- frontendAppName %>.<%- fieldType %>.' + <%- entityInstance %>.<%- fieldName %>) }}<% } else { %>{{ <%- entityInstance %>.<%- fieldName %> }}<% } %></td>
+  <%_ } else if (field.fieldTypeBoolean) { _%>
+          <td>
+            <span v-if="<%- entityInstance %>.<%- fieldName %>">{{ t$('entity.boolean.true') }}</span>
+            <span v-else-if="<%- entityInstance %>.<%- fieldName %> === false">{{ t$('entity.boolean.false') }}</span>
+          </td>
   <%_ } else if (field.fieldTypeDuration) { _%>
           <td>{{dateFormat.formatDuration(<%- entityInstance %>.<%- fieldName %>)}}</td>
   <%_ } else if (field.fieldTypeTimed) { _%>
-          <td>{{dateFormat.formatDateShort(<%- entityInstance %>.<%- fieldName %>) || ''}}</td>
+          <td>{{dateFormat.formatDateShort(<%- entityInstance %>.<%- fieldName %>)}}</td>
   <%_ } else { _%>
           <td>{{<%- entityInstance %>.<%- fieldName %>}}</td>
   <%_ } _%>
 <%_ } _%>
 <%_ for (relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
-  <%_ const { relationshipFieldName, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
+  <%_ const { relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
           <td>
-            <div v-for="<%- relationshipFieldName %> in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- relationshipFieldName %>">
-              <span class="badge bg-info">{{ <%- relationshipFieldName %> }}</span>
+            <div v-for="<%- propertyNameSingular %> in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>">
+              <span class="badge bg-info">{{ <%- propertyNameSingular %> }}</span>
             </div>
           </td>
   <%_ } else if (relationship.persistableRelationship && (paginationNo || !relationship.collection)) { _%>
           <td>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- relationshipFieldName %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
-              {{<%- relationshipFieldName %>.<%- otherEntityField %>}}
+            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
+              {{<%- propertyNameSingular %>.<%- otherEntityField %>}}
             </span>
       <%_ } else { _%>
             {{<%- `${entityInstance}.${relationshipFieldName}` %> ? <%- `${entityInstance}.${relationshipFieldName}.${otherEntityField}` %> : ''}}
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- relationshipFieldName %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
-              <router-link class="form-control-static" :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${relationshipFieldName}.${otherEntityField}` %>}}</router-link>
+            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
+              <router-link class="form-control-static" :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${propertyNameSingular}.${otherEntityField}` %>}}</router-link>
             </span>
       <%_ } else { _%>
             <div v-if="<%- `${entityInstance}.${relationshipFieldName}` %>">
@@ -149,9 +154,9 @@ _%>
               </router-link>
 <%_ if (!readOnly) { _%>
   <%_ if (authenticationTypeSession) { _%>
-              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
+              <router-link<%- vueWriteAuthorities ? ` v-if="${entityInstance}CanWrite()"` : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } else { _%>
-              <router-link :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
+              <router-link<%- vueWriteAuthorities ? ` v-if="${entityInstance}CanWrite()"` : '' %> :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
                 <button @click="navigate" class="btn btn-primary btn-sm edit" data-cy="entityEditButton">
   <%_ } _%>
                   <font-awesome-icon icon="pencil"></font-awesome-icon>
@@ -160,7 +165,7 @@ _%>
                 </button>
   <%_ } _%>
               </router-link>
-              <b-button @click="prepareRemove(<%- entityInstance %>)"
+              <b-button<%- vueWriteAuthorities ? ` v-if="${entityInstance}CanWrite()"` : '' %> @click="prepareRemove(<%- entityInstance %>)"
                   variant="danger"
                   size="sm"
   <%_ if (builtInUserManagement) { _%>
@@ -175,10 +180,8 @@ _%>
           </td>
         </tr>
         </tbody>
-<%_ if (!databaseTypeCassandra) { _%>
-  <%_ if (paginationInfiniteScroll) { _%>
+<%_ if (!databaseTypeCassandra && paginationInfiniteScroll) { _%>
         <span ref="infiniteScrollEl"></span>
-  <%_ } _%>
 <%_ } _%>
       </table>
     </div>
@@ -200,8 +203,7 @@ _%>
       </template>
     </b-modal>
 <%_ } _%>
-<%_ if (!databaseTypeCassandra) { _%>
-  <%_ if (paginationPagination) { _%>
+<%_ if (!databaseTypeCassandra && paginationPagination) { _%>
     <div v-show="<%- entityInstancePlural %>?.length > 0">
       <div class="d-flex justify-content-center">
         <jhi-item-count :page="page" :total="totalItems" :items-per-page="itemsPerPage"></jhi-item-count>
@@ -210,7 +212,6 @@ _%>
         <b-pagination :total-rows="totalItems" v-model="page" :per-page="itemsPerPage"></b-pagination>
       </div>
     </div>
-  <%_ } _%>
 <%_ } _%>
   </div>
 </template>
@@ -224,7 +225,7 @@ import { useI18n } from 'vue-i18n';
 import { type AxiosError } from 'axios';
 
 import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
-<%_ const composables = [...anyFieldIsDuration || anyFieldIsTimeDerived ? ['useDateFormat'] : [], 'useEntityList', ...readOnly ? [] : ['useEntityRemove'], ...builtInUserManagement ? ['useCurrentAccount'] : []]; _%>
+<%_ const composables = [...anyFieldIsDuration || anyFieldIsTimeDerived ? ['useDateFormat'] : [], 'useEntityList', ...readOnly ? [] : ['useEntityRemove'], ...builtInUserManagement || vueWriteAuthorities ? ['useCurrentAccount'] : []]; _%>
 import { <%- composables.join(', ') %> } from '@/composables';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import useDataUtils from '@/composables/data-utils';
@@ -248,13 +249,18 @@ const dataUtils = useDataUtils();
 <%_ } _%>
 const <%- entityInstance %>Service = inject(<%- entityInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
 const alertService = inject(alertServiceKey, () => useAlertService(), true);
-<%_ if (builtInUserManagement) { _%>
-const { username } = useCurrentAccount();
+<%_ if (builtInUserManagement || vueWriteAuthorities) { _%>
+const { <%- [builtInUserManagement && 'username', vueWriteAuthorities && `hasAnyAuthority: ${entityInstance}HasAnyAuthority`].filter(Boolean).join(', ') %> } = useCurrentAccount();
+<%_ } _%>
+<%_ if (vueWriteAuthorities) { _%>
+// The server refuses the changes of the other users.
+const <%- entityInstance %>CanWrite = () => <%- entityInstance %>HasAnyAuthority([<%- vueWriteAuthorities %>]);
 <%_ } _%>
 
 <%_ const listProperties = [
       `items: ${entityInstancePlural}`,
       'isFetching',
+      'isLoaded',
       'reload',
       ...searchEngineAny ? ['currentSearch', 'search', 'clear'] : [],
       ...paginationNo ? [] : ['propOrder', 'reverse', 'changeOrder'],
@@ -269,6 +275,9 @@ const { <%- listProperties.join(', ') %> } = useEntityList({
 <%_ } _%>
 <%_ if (!paginationNo) { _%>
   pagination: '<%- paginationInfiniteScroll ? 'infinite-scroll' : 'pagination' %>',
+<%_ } _%>
+<%_ if (primaryKey.name !== 'id') { _%>
+  idField: '<%- primaryKey.name %>',
 <%_ } _%>
   onError: error => alertService.showHttpError((error as AxiosError).response),
 });

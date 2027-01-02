@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -32,14 +32,14 @@ export default class EntitiesGenerator extends BaseApplicationGenerator {
       loadArguments() {
         this.jhipsterConfig.entities ??= [];
 
-        if (!this.entities?.length) {
-          this.entities = this.getExistingEntityNames();
-        } else {
+        if (this.entities?.length) {
           for (const entity of this.entities) {
             if (!this.jhipsterConfig.entities.includes(entity)) {
               this.jhipsterConfig.entities.push(entity);
             }
           }
+        } else {
+          this.entities = this.getExistingEntityNames();
         }
         if (this.entities) {
           this.log.verboseInfo('Generating entities', ...this.entities);

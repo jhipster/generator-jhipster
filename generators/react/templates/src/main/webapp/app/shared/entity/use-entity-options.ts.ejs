@@ -1,0 +1,44 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { useCallback } from 'react';
+
+import { useAppDispatch } from 'app/config/store';
+
+import type { EntityResource } from './entity-resource';
+import type { EntityFilter } from './entity.model';
+import { useRequest } from './use-request';
+
+const noOptions: readonly never[] = [];
+
+/**
+ * The entities a form chooses a relationship from: the ones of a page, which may miss the ones the record holds.
+ *
+ * @param filter The criterion of the entities to choose from, all of them without it.
+ */
+export const useEntityOptions = <T extends object>({ getEntityOptions }: EntityResource<T>, filter?: EntityFilter) => {
+  const dispatch = useAppDispatch();
+  const { name = '', value = '' } = filter ?? {};
+  const load = useCallback(
+    () => dispatch(getEntityOptions(name ? { filter: { name, value } } : {})).unwrap(),
+    [dispatch, getEntityOptions, name, value],
+  );
+  const { data, isLoading: isFetching } = useRequest(load);
+
+  return { options: data?.data ?? (noOptions as readonly T[]), isFetching };
+};

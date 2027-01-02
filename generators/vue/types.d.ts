@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -46,10 +46,12 @@ export type Field = ClientField & {
 };
 
 export interface Entity<F extends ClientField = Field, R extends ClientRelationship = ClientRelationship> extends ClientEntity<F, R> {
-  /** The authorities of the routes that change the entity, as a list of string literals. */
+  /** The authorities of the routes that change the entity, as a list of string literals, empty when they ask for none. */
   entityVueAuthorities?: string;
-  /** The authorities of the routes that read the entity, as a list of string literals. */
+  /** The authorities of the routes that read the entity, as a list of string literals, empty when they ask for none. */
   entityVueReadAuthorities?: string;
+  /** The authorities of who sees the buttons changing the entity, empty when every user does or when it is read-only. */
+  vueWriteAuthorities?: string;
   /** Whether a field of the update form is an Instant or a ZonedDateTime. */
   vueFormTimeFields?: boolean;
   /** The fields of the update form whose constants it edits as a collection, with a multiple select. */

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -22,6 +22,7 @@ import type { ConfigAll, OptionsAll } from '../lib/types/command-all.ts';
 import type { SourceAll } from '../lib/types/source-all.d.ts';
 
 import BaseApplicationGenerator from './base-application/index.ts';
+
 export {
   CLIENT_MAIN_SRC_DIR as JAVA_WEBAPP_SOURCES_DIR,
   CLIENT_MAIN_SRC_DIR as TEMPLATES_WEBAPP_SOURCES_DIR,

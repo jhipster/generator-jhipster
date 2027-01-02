@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -48,10 +48,10 @@ describe('needle API i18n: JHipster language generator with blueprint', () => {
   });
 
   it('Assert english entity global.json contain the new key', () => {
-    runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}i18n/en/global.json`, '"my_entity_key": "My Entity Value"');
+    runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}i18n/en/_global.json`, '"my_entity_key": "My Entity Value"');
   });
 
   it('Assert french entity global.json contain the new key', () => {
-    runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}i18n/fr/global.json`, '"ma_cle_entite": "Ma Valeur Entite"');
+    runResult.assertFileContent(`${CLIENT_MAIN_SRC_DIR}i18n/fr/_global.json`, '"ma_cle_entite": "Ma Valeur Entite"');
   });
 });

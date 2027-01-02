@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -31,8 +31,6 @@ import { Account, AccountService, AuthServerProvider, Login } from 'app/core/aut
 
 @Service()
 export class LoginService {
-<%_ if (authenticationTypeSession) { _%>
-<%_ } _%>
 <%_ if (!authenticationTypeOauth2) { _%>
   private readonly accountService = inject(AccountService);
 <%_ } _%>

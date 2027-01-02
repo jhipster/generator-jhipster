@@ -7,6 +7,7 @@
       "createOrEditLabel": "Foydalanuvchini tahrirlash"
     },
     "created": "Yangi foydalanuvchi {{ param }} bilan qo`shildi",
+    "createdWithoutEmail": "Foydalanuvchi yaratildi, lekin yaratilish xati yuborilmadi. {{ param }}",
     "updated": "{{ param }} - foydalanuvchi saqlandi",
     "deleted": "{{ param }} - foydalanuvchi o'chirildi",
     "delete": {

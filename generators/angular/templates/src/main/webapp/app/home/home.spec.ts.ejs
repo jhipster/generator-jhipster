@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,10 +16,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it<%- authenticationTypeOauth2 ? ', vi' : '' %> } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 <%_ if (!authenticationTypeOauth2) { _%>
-import { Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 <%_ } _%>
 
 <%_ if (enableTranslation) { _%>
@@ -34,17 +34,20 @@ import { LoginService } from 'app/login/login.service';
 import Home from './home';
 
 describe('Home Component', () => {
+<%_ if (authenticationTypeOauth2) { _%>
   let comp: Home;
+<%_ } _%>
   let fixture: ComponentFixture<Home>;
 <%_ if (authenticationTypeOauth2) { _%>
   let mockLoginService: LoginService;
-<%_ } else { _%>
-  let mockRouter: Router;
 <%_ } _%>
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
+<%_ if (!authenticationTypeOauth2) { _%>
+        provideRouter([]),
+<%_ } _%>
 <%_ if (enableTranslation) { _%>
         provideTranslateService(),
 <%_ } _%>
@@ -65,14 +68,9 @@ describe('Home Component', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(Home);
-    comp = fixture.componentInstance;
 <%_ if (authenticationTypeOauth2) { _%>
+    comp = fixture.componentInstance;
     mockLoginService = TestBed.inject(LoginService);
-<%_ } else { _%>
-
-    mockRouter = TestBed.inject(Router);
-    vi.spyOn(mockRouter, 'navigate');
-
 <%_ } _%>
   });
 
@@ -86,12 +84,12 @@ describe('Home Component', () => {
       expect(mockLoginService.login).toHaveBeenCalled();
     });
 <%_ } else { _%>
-    it('should navigate to /login on login', () => {
+    it('should link to /login', async () => {
       // WHEN
-      comp.login();
+      await fixture.whenStable();
 
       // THEN
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/login']);
+      expect((fixture.nativeElement as HTMLElement).querySelector('a.alert-link[href="/login"]')).not.toBeNull();
     });
 <%_ } _%>
   });

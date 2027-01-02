@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -140,7 +140,14 @@ describe('Logs', () => {
       const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('tbody tr:first-child button');
       buttons.forEach(button => button.click());
 
-      expect(vi.mocked(service.changeLevel).mock.calls.map(([, level]) => level)).toEqual(['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'OFF']);
+      expect(vi.mocked(service.changeLevel).mock.calls.map(([, level]) => level)).toEqual([
+        'TRACE',
+        'DEBUG',
+        'INFO',
+        'WARN',
+        'ERROR',
+        'OFF',
+      ]);
     });
   });
 
@@ -174,6 +181,20 @@ describe('Logs', () => {
     expect(service.findAll).toHaveBeenLastCalledWith(undefined);
   });
 
+  it('should load the loggers of the microservice selected', async () => {
+    vi.spyOn(fixture.debugElement.injector.get(GatewayRoutesService), 'findAll').mockReturnValue(
+      of([{ path: 'services/blog/**', serviceId: 'blogService', serviceInstances: [] }]),
+    );
+    vi.spyOn(service, 'findAll').mockReturnValue(of(loggers));
+    await renderLoggers();
+
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('#routesSelect');
+    select.value = 'blogService';
+    select.dispatchEvent(new Event('change'));
+
+    expect(service.findAll).toHaveBeenLastCalledWith('blog');
+  });
+
 <%_ } _%>
   it('should have no loggers before they load', () => {
     expect(comp.filteredAndOrderedLoggers()).toEqual([]);
@@ -186,5 +207,19 @@ describe('Logs', () => {
 
     expect(comp.loggers()).toEqual([]);
     expect(comp.isLoading()).toBe(false);
+  });
+});
+
+describe('Logs without view', () => {
+  it('should order the loggers without rendering them', async () => {
+    // Compiled again from its metadata, the ones of the deferred block included.
+    TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
+    TestBed.overrideComponent(Logs, { set: { template: '' } });
+    await TestBed.compileComponents();
+    const { componentInstance: comp } = TestBed.createComponent(Logs);
+
+    comp.loggers.set([...loggers].reverse());
+
+    expect(comp.filteredAndOrderedLoggers()?.map(({ name }) => name)).toEqual(['main', 'ROOT']);
   });
 });

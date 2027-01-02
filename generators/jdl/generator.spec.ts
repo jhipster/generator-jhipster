@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import { before, describe, exnode, expect, it } from 'expect-node';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
@@ -25,6 +25,7 @@ import type EnvironmentBuilder from '../../cli/environment-builder.ts';
 import { getDefaultJDLDefinitions } from '../../lib/jdl-config/jdl-runtime.ts';
 import { buildJDLApplicationConfig } from '../../lib/jdl-config/jhipster-jdl-config.ts';
 import BaseGenerator from '../base/index.ts';
+import { CONTEXT_DATA_APPLICATION_KEY } from '../base-simple-application/support/index.ts';
 
 import Generator from './index.ts';
 
@@ -433,6 +434,29 @@ describe(`generator - ${generator}`, () => {
       });
     });
 
+    describe('generating the applications', () => {
+      before(async () => {
+        await helpers.runJHipster(generator).withOptions({
+          inline: `application { config { baseName jhipster skipClient true } entities Foo } entity Foo { name String }
+application { config { baseName jhipster2 skipClient true } entities Bar } entity Bar { name String }`,
+        });
+      });
+
+      it('should write each application in its folder', () => {
+        runResult.assertFile([
+          'jhipster/.yo-rc.json',
+          'jhipster/.jhipster/Foo.json',
+          'jhipster2/.yo-rc.json',
+          'jhipster2/.jhipster/Bar.json',
+        ]);
+        runResult.assertFile([
+          'jhipster/src/main/java/com/mycompany/myapp/domain/Foo.java',
+          'jhipster2/src/main/java/com/mycompany/myapp/domain/Bar.java',
+        ]);
+        runResult.assertNoFile(['jhipster/.jhipster/Bar.json', 'jhipster2/.jhipster/Foo.json']);
+      });
+    });
+
     describe('with the createEnvBuilder option', () => {
       const run = exnode.fn();
       // A builder whose environment only records what it is asked to run.
@@ -441,18 +465,10 @@ describe(`generator - ${generator}`, () => {
       );
 
       before(async () => {
-        await helpers
-          .runJHipster(generator)
-          .withMockedGenerators([MOCKED_APP, MOCKED_ENTITIES, MOCKED_DOCKER_COMPOSE])
-          .onEnvironment(env => {
-            // The adapter of the tests cannot create the adapter of another environment.
-            const adapter = env.adapter as typeof env.adapter & { newAdapter: () => typeof env.adapter };
-            adapter.newAdapter = () => adapter;
-          })
-          .withOptions({
-            inline: 'application { entities Foo } entity Foo {} application { config { baseName jhipster2 } entities Bar } entity Bar',
-            createEnvBuilder,
-          });
+        await helpers.runJHipster(generator).withMockedGenerators([MOCKED_APP, MOCKED_ENTITIES, MOCKED_DOCKER_COMPOSE]).withOptions({
+          inline: 'application { entities Foo } entity Foo {} application { config { baseName jhipster2 } entities Bar } entity Bar',
+          createEnvBuilder,
+        });
       });
 
       it('should build the environment of each application with it', () => {
@@ -559,6 +575,55 @@ describe(`generator - ${generator}`, () => {
         expect(runResult.getSnapshot()).toMatchSnapshot();
       });
     });
+  });
+
+  describe('for two applications, one with a blueprint, prepared by the workspace root', () => {
+    const blueprint = 'generator-jhipster-foo';
+    const applicationJdl = (baseName: string, config = '') =>
+      `application { config { baseName ${baseName} applicationType monolith clientFramework no ${config} } }`;
+
+    // Each application is generated in a mem-fs of its own, which the root reads from the disk or takes the files of.
+    for (const [description, options, writtenToDisk] of [
+      ['committing to the disk', {}, true],
+      ['exporting the application', { exportApplication: true }, false],
+      ['with a dry run', { dryRun: true }, false],
+    ] as const) {
+      it(`should prepare each application with its configuration and its blueprints, ${description}`, async () => {
+        await helpers
+          .runJDL(`${applicationJdl('backend', `blueprints [${blueprint}]`)}\n${applicationJdl('other')}`)
+          .withFiles(
+            createBlueprintFiles(blueprint, {
+              generator: 'common/generators/bootstrap',
+              generatorContent: `export const createGenerator = async env => {
+  const BaseGenerator = await env.requireGenerator('jhipster:base-application');
+  return class extends BaseGenerator {
+    sbsBlueprint = true;
+    get [BaseGenerator.LOADING]() {
+      return {
+        fromBlueprint({ applicationDefaults }) {
+          applicationDefaults({ preparedBy: '${blueprint}' });
+        },
+      };
+    }
+  };
+};
+`,
+            }),
+          )
+          .commitFiles()
+          .withSkipWritingPriorities()
+          .withOptions({ workspaces: true, monorepository: true, skipInstall: true, ...options });
+
+        const applications = ['backend', 'other'].map(
+          folder => runResult.env.getContextMap(join(runResult.cwd, folder)).get(CONTEXT_DATA_APPLICATION_KEY) as Record<string, unknown>,
+        );
+        expect(applications.map(({ baseName, preparedBy }) => ({ baseName, preparedBy }))).toEqual([
+          { baseName: 'backend', preparedBy: blueprint },
+          { baseName: 'other', preparedBy: undefined },
+        ]);
+        expect(existsSync(join(runResult.cwd, 'backend/.yo-rc.json'))).toBe(writtenToDisk);
+      });
+    }
   });
 
   describe('over the configuration written before, in memory', () => {

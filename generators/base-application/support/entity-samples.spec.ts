@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -26,7 +26,7 @@ import { getFieldFakeDataDomain } from '../internal/fake-data.ts';
 import { formatEntitySample, generateEntitySamples } from './entity-samples.ts';
 import { createFaker } from './faker.ts';
 import prepareEntityForTemplates from './prepare-entity.ts';
-import { prepareCommonFieldForTemplates } from './prepare-field.ts';
+import { ID_PATH_SEGMENT_PATTERN, prepareCommonFieldForTemplates } from './prepare-field.ts';
 
 const config = getConfigWithDefaults();
 
@@ -117,6 +117,61 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     expect(getFieldFakeDataDomain(field)).toEqual([3]);
   });
 
+  for (const fieldType of ['Float', 'Double']) {
+    it(`should draw a ${fieldType} of a range without a hundredth in its range, with the fewest decimals giving one`, () => {
+      const field = prepareField({ fieldName: 'measurement', fieldType, columnName: 'measurement', fieldValidateRules: ['min', 'max'] });
+      Object.assign(field, { fieldFakeDataMin: 0.001, fieldFakeDataMax: 0.009 });
+      expect(getFieldFakeDataDomain(field)).toEqual([0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009]);
+      for (const { measurement } of samples([field], 10)) {
+        expect(measurement).toBeGreaterThanOrEqual(0.001);
+        expect(measurement).toBeLessThanOrEqual(0.009);
+      }
+    });
+  }
+
+  it('should draw a Double of a range without a hundredth nor a thousandth with the fewest decimals giving one', () => {
+    const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+    Object.assign(field, { fieldFakeDataMin: 0.0111, fieldFakeDataMax: 0.0119 });
+    expect(getFieldFakeDataDomain(field)).toEqual([0.0111, 0.0112, 0.0113, 0.0114, 0.0115, 0.0116, 0.0117, 0.0118, 0.0119]);
+  });
+
+  it('should keep two decimals for a Double of a range with a hundredth', () => {
+    const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+    Object.assign(field, { fieldFakeDataMin: 0.001, fieldFakeDataMax: 0.01 });
+    expect(getFieldFakeDataDomain(field)).toEqual([0.01]);
+  });
+
+  // Faker finds no multiple of the decimals in these ranges, which have one: 0.0003 * 10000 is 2.9999999999999996.
+  for (const [min, max, expected] of [
+    [0.00029, 0.0003, [0.0003]],
+    [0.28, 0.29, [0.28, 0.29]],
+  ] as const) {
+    it(`should draw a Double from ${min} to ${max}`, () => {
+      const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+      Object.assign(field, { fieldFakeDataMin: min, fieldFakeDataMax: max });
+      expect(getFieldFakeDataDomain(field)).toEqual(expected);
+      for (const { measurement } of samples([field], 10)) {
+        expect(expected).toContain(measurement);
+      }
+    });
+  }
+
+  it('should draw a Double of a range of large values in its range', () => {
+    const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+    Object.assign(field, { fieldFakeDataMin: 1_000_000_000_000.001, fieldFakeDataMax: 1_000_000_000_000.002 });
+    // Enough draws to reach the end of the range, where a rounding takes them out of it.
+    const draws = Array.from({ length: 1000 }, () => field.generateFakeData!());
+    expect([...new Set(draws)].sort()).toEqual([1_000_000_000_000.001, 1_000_000_000_000.002]);
+  });
+
+  it('should not list a decimal that the rounding takes out of the range', () => {
+    const field = prepareField({ fieldName: 'measurement', fieldType: 'Double' });
+    Object.assign(field, { fieldFakeDataMin: 0.00100000001, fieldFakeDataMax: 0.003 });
+    expect(getFieldFakeDataDomain(field)).toEqual([0.002, 0.003]);
+    Object.assign(field, { fieldFakeDataMin: -0.003, fieldFakeDataMax: -0.00100000001 });
+    expect(getFieldFakeDataDomain(field)).toEqual([-0.003, -0.002]);
+  });
+
   it('should not list a decimal of a large range', () => {
     const field = prepareField({ fieldName: 'rate', fieldType: 'Double' });
     Object.assign(field, { fieldFakeDataMin: 0, fieldFakeDataMax: 10.01 });
@@ -167,6 +222,69 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     const field = prepareField({ fieldName: 'day', fieldType: 'LocalDate', fieldValidateRules: ['unique'] });
     const values = samples([field], 20).map(sample => sample.day);
     expect(new Set(values).size).toBe(20);
+  });
+
+  it('should draw the values of a String id the caller gives from its default pattern', () => {
+    const field = prepareField({ fieldName: 'code', fieldType: 'String', columnName: 'code', id: true, autoGenerate: false });
+    const pattern = new RegExp(ID_PATH_SEGMENT_PATTERN);
+    const values = samples([field], 20).map(({ code }) => String(code));
+    expect(values.filter(value => !pattern.test(value))).toEqual([]);
+    // Characters a url reserves, which the clients encode.
+    expect(values.some(value => /[^\w-]/.test(value))).toBe(true);
+  });
+
+  it('should draw ids that differ without case nor trailing spaces, none of dots only', () => {
+    const field = prepareField({ fieldName: 'code', fieldType: 'String', columnName: 'code', id: true, autoGenerate: false });
+    const values = samples([field], 500).map(({ code }) => String(code));
+    expect(new Set(values.map(value => value.toLowerCase().trimEnd())).size).toBe(500);
+    expect(values.filter(value => /^\.+$/.test(value))).toEqual([]);
+  });
+
+  it('should draw an id of a short max length within it', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      columnName: 'code',
+      id: true,
+      autoGenerate: false,
+      fieldValidateRules: ['maxlength'],
+      fieldValidateRulesMaxlength: 4,
+    });
+    const values = samples([field], 10).map(({ code }) => String(code));
+    expect(values).toHaveLength(10);
+    // Cut from a UUID: no ids that differ by case only, none starting with `#` nor equal to `null`, which the database
+    // loader does not load.
+    expect(values.filter(value => !/^[0-9a-f]{4}$/.test(value))).toEqual([]);
+  });
+
+  it('should draw enough distinct one-character ids for a batch', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      columnName: 'code',
+      id: true,
+      autoGenerate: false,
+      fieldValidateRules: ['maxlength'],
+      fieldValidateRulesMaxlength: 1,
+    });
+    const values = samples([field], 30).map(({ code }) => String(code));
+    expect(values).toHaveLength(30);
+    expect(values.filter(value => !/^[0-9a-z]$/.test(value))).toEqual([]);
+  });
+
+  it('should draw an id of a long min length within it', () => {
+    const field = prepareField({
+      fieldName: 'code',
+      fieldType: 'String',
+      columnName: 'code',
+      id: true,
+      autoGenerate: false,
+      fieldValidateRules: ['minlength'],
+      fieldValidateRulesMinlength: 40,
+    });
+    const values = samples([field], 10).map(({ code }) => String(code));
+    expect(values).toHaveLength(10);
+    expect(values.filter(value => !/^[0-9a-f-]{36}X{4}$/.test(value))).toEqual([]);
   });
 
   it('should take a value of the type of a field whose faker template gives a text of another type', () => {
@@ -359,7 +477,8 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     );
     samples([field], 3);
     samples([field], 3);
-    expect(warnings).toStrictEqual([
+    // The field takes the default max length, which its pattern does not fit: its fake data fails too, each time.
+    expect(warnings.filter(warning => warning.startsWith('The pattern'))).toStrictEqual([
       'The pattern ^[a-z]{300}$ of the field code gives no value of 0 to 255 characters (its minlength, and its maxlength or the 255 characters of its column): its fake data may be dropped or longer than its column.',
     ]);
   });

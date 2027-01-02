@@ -90,6 +90,7 @@ exports[`generator - generate-blueprint with all option should match application
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": false,
   "ecmaVersion": 2025,
+  "fullCoverage": false,
   "generators": Any<Object>,
   "gitDependency": undefined,
   "githubActions": {
@@ -148,6 +149,7 @@ exports[`generator - generate-blueprint with all option should match application
   },
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -350,6 +352,36 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
     "stateCleared": "modified",
   },
   "generators/base-application/generators/database-changelogs/templates/template-file-base-application:database-changelogs.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-fake-data/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-fake-data/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-fake-data/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-fake-data/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/database-fake-data/templates/template-file-base-application:database-fake-data.ejs": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/migration/command.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/migration/generator.spec.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/migration/generator.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/migration/index.ts": {
+    "stateCleared": "modified",
+  },
+  "generators/base-application/generators/migration/templates/template-file-base-application:migration.ejs": {
     "stateCleared": "modified",
   },
   "generators/base-application/index.ts": {
@@ -2090,6 +2122,7 @@ exports[`generator - generate-blueprint with default config should match applica
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": false,
   "ecmaVersion": 2025,
+  "fullCoverage": false,
   "gitDependency": undefined,
   "githubActions": {
     "actions/checkout": "actions/checkout@VERSION",
@@ -2147,6 +2180,7 @@ exports[`generator - generate-blueprint with default config should match applica
   },
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -2304,6 +2338,7 @@ exports[`generator - generate-blueprint with local-blueprint option and app gene
   "dockerImage": undefined,
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": true,
+  "fullCoverage": false,
   "generators": {
     "app": {
       "priorities": [
@@ -2316,11 +2351,18 @@ exports[`generator - generate-blueprint with local-blueprint option and app gene
         "composingBootstrap",
         "preparing",
         "postPreparing",
+        "configuringEachEntity",
+        "loadingEntities",
+        "postLoadingEntities",
+        "preparingEachEntity",
+        "preparingEachEntityField",
+        "preparingEachEntityRelationship",
+        "postPreparingEachEntity",
         "default",
         "writing",
-        "multistepTransform",
+        "writingEntities",
         "postWriting",
-        "transform",
+        "postWritingEntities",
         "install",
         "postInstall",
         "end",
@@ -2385,6 +2427,7 @@ exports[`generator - generate-blueprint with local-blueprint option and app gene
   },
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -2476,6 +2519,7 @@ exports[`generator - generate-blueprint with local-blueprint option should match
   "dockerImage": undefined,
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dynamic": true,
+  "fullCoverage": false,
   "gitDependency": undefined,
   "githubActions": {
     "actions/checkout": "actions/checkout@VERSION",
@@ -2533,6 +2577,7 @@ exports[`generator - generate-blueprint with local-blueprint option should match
   },
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,

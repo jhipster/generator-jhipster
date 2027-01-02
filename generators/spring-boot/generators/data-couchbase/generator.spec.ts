@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,6 +20,7 @@ import { before, describe, expect, it } from 'expect-node';
 import { basename, join, resolve } from 'node:path';
 
 import { databaseTypes } from '../../../../lib/jhipster/index.ts';
+import { SERVER_MAIN_RES_DIR } from '../../../generator-constants.ts';
 import { filterBasicServerGenerators, shouldComposeWithLiquibase } from '../../../server/__test-support/index.ts';
 
 import Generator from './generator.ts';
@@ -60,10 +61,7 @@ describe(`generator - ${databaseType}`, () => {
     const { authenticationType } = sampleConfig;
 
     describe(name, () => {
-      if (
-        sampleConfig.websocket &&
-        (sampleConfig.reactive || sampleConfig.applicationType === 'microservice' || sampleConfig.applicationType === 'gateway')
-      ) {
+      if (sampleConfig.websocket && (sampleConfig.reactive || sampleConfig.applicationType === 'microservice')) {
         it('should throw an error', async () => {
           await expect(helpers.runJHipster(generatorFile).withJHipsterConfig(sampleConfig)).rejects.toThrow();
         });
@@ -93,5 +91,23 @@ describe(`generator - ${databaseType}`, () => {
       });
       shouldComposeWithLiquibase(false, () => runResult);
     });
+  });
+
+  it('should remove the default users that are not initial users anymore', async () => {
+    const folder = `${SERVER_MAIN_RES_DIR}config/couchmove/changelog/V0.1__initial_setup/user/`;
+    await helpers
+      .runJHipster(generator)
+      .withMockedSource()
+      .withJHipsterConfig({ databaseType })
+      .withFiles({ [`${folder}admin.json`]: '{}', [`${folder}user.json`]: '{}' })
+      .commitFiles()
+      .withSharedApplication({
+        initialUsers: [
+          { login: 'user', password: 'user', firstName: 'User', lastName: 'User', email: 'user@example.com', roles: ['USER'] },
+          { login: 'jane', password: 'admin', firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', roles: ['ADMIN'] },
+        ],
+      } as any);
+    runResult.assertNoFile(`${folder}admin.json`);
+    runResult.assertFile([`${folder}user.json`, `${folder}jane.json`]);
   });
 });

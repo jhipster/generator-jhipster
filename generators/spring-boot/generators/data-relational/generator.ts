@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -85,7 +85,6 @@ export default class SqlGenerator extends BaseApplicationGenerator<
               'org.springframework.data.r2dbc.repository.R2dbcRepository'
             : 'org.springframework.data.jpa.repository.JpaRepository',
         });
-        application.devDatabaseExtraOptions = getDBCExtraOption(application.devDatabaseType);
         application.prodDatabaseExtraOptions = getDBCExtraOption(application.prodDatabaseType);
 
         const { baseName, prodDatabaseType, dockerContainers } = application;
@@ -408,6 +407,13 @@ export default class SqlGenerator extends BaseApplicationGenerator<
             classPath: 'org.mariadb.r2dbc.message.flow.AuthenticationFlow',
             // loads authentication plugins through ServiceLoader, which reads the driver jar
             method: 'pluginRequireSecure',
+          });
+        }
+        if (application.prodDatabaseTypePostgresql) {
+          source.addAllowBlockingCallsInside!({
+            classPath: 'io.r2dbc.postgresql.authentication.SASLAuthenticationHandler',
+            // draws a random number, which may read it from the system
+            method: 'handleAuthenticationSASL',
           });
         }
         if (application.prodDatabaseTypeMssql) {

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import chalk from 'chalk';
-import union from 'lodash-es/union.js';
 import semver from 'semver';
 import type { PackageJson } from 'type-fest';
 import type { Store } from 'yeoman-environment';
@@ -95,7 +94,7 @@ export class BlueprintsResolver {
         blueprint = [blueprint];
       }
       this.#log.warn('--blueprint option is deprecated. Please use --blueprints instead');
-      argvBlueprints = union(blueprint, argvBlueprints.split(',')).join(',');
+      argvBlueprints = [...new Set([...blueprint, ...argvBlueprints.split(',')])].join(',');
     }
     const blueprints = mergeBlueprints(parseBlueprints(argvBlueprints), this.#generator.config.get('blueprints') ?? []);
 
@@ -115,7 +114,7 @@ export class BlueprintsResolver {
       this.#generator.config.set('blueprints', blueprints);
     }
 
-    if (!this.#generator.skipChecks) {
+    if (!this.#generator.skipEnvironmentChecks) {
       const namespaces = blueprints.map(blueprint => packageNameToNamespace(blueprint.name));
       // Verify if the blueprints have been registered.
       const missing = namespaces.filter(namespace => !this.#env.isPackageRegistered(namespace));
@@ -180,7 +179,7 @@ export class BlueprintsResolver {
       throw new Error(
         `The installed ${chalk.yellow(
           blueprintPkgName,
-        )} blueprint targets JHipster v${compatibleJhipsterRange} and is not compatible with this JHipster version. Either update the blueprint or JHipster. You can also disable this check using --skip-checks at your own risk`,
+        )} blueprint targets JHipster v${compatibleJhipsterRange} and is not compatible with this JHipster version. Either update the blueprint or JHipster. You can also disable this check using --skip-environment-checks at your own risk`,
       );
     }
     this.#log.warn(`Could not retrieve version of JHipster declared by blueprint '${blueprintPkgName}'`);

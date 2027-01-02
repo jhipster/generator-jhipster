@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -67,12 +67,6 @@ export default class JDLApplication {
     this.config.forEachOption(passedFunction);
   }
 
-  forEachNamespaceConfiguration(passedFunction: (option: JDLApplicationConfiguration) => void) {
-    for (const namespaceConfig of this.namespaceConfigs) {
-      passedFunction(namespaceConfig);
-    }
-  }
-
   addEntityName(entityName: string) {
     if (!entityName) {
       throw new Error('An entity name has to be passed so as to be added to the application.');
@@ -86,13 +80,6 @@ export default class JDLApplication {
 
   getEntityNames(): string[] {
     return this.entityNames.toArray();
-  }
-
-  hasEntityName(entityName: string) {
-    if (!entityName) {
-      return false;
-    }
-    return this.entityNames.has(entityName);
   }
 
   forEachEntityName(passedFunction: (entityName: string) => void): void {
@@ -120,7 +107,7 @@ export default class JDLApplication {
   toString(): string {
     let stringifiedApplication = `application {
 ${this.config.toString(2)}
-${this.namespaceConfigs.map(config => `${config.toString(2)}\n`).join()}`;
+${this.namespaceConfigs.map(config => `${config.toString(2)}\n`).join('')}`;
     if (this.entityNames.size() !== 0) {
       stringifiedApplication += `\n${this.entityNames.toString(2)}\n`;
     }

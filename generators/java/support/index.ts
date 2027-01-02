@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -27,7 +27,7 @@ export * from './java-file-edit.ts';
 export * from './java-formatting.ts';
 export * from './java-value.ts';
 export * from './key-store-node-crypto.ts';
-export * from './key-store.ts';
+export * from './legacy-names.ts';
 export { default as packageInfoTransform } from './package-info-transform.ts';
 export * from './package-info-transform.ts';
 export * from './prepare-entity.ts';

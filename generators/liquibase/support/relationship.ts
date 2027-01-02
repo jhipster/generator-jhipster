@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -76,10 +76,11 @@ export function prepareRelationshipForLiquibase({
 
   if (relationship.shouldWriteJoinTable) {
     const joinTableName = relationship.joinTable!.name;
-    const { prodDatabaseType } = application;
+    const { prodDatabaseType, skipCheckLengthOfIdentifier } = application as typeof application & { skipCheckLengthOfIdentifier?: boolean };
     mutateData(relationship.joinTable!, {
-      constraintName: getFKConstraintName(joinTableName, entity.entityTableName, { prodDatabaseType }).value,
-      otherConstraintName: getFKConstraintName(joinTableName, relationship.columnName!, { prodDatabaseType }).value,
+      constraintName: getFKConstraintName(joinTableName, entity.entityTableName, { prodDatabaseType, skipCheckLengthOfIdentifier }).value,
+      otherConstraintName: getFKConstraintName(joinTableName, relationship.columnName!, { prodDatabaseType, skipCheckLengthOfIdentifier })
+        .value,
     });
   }
 

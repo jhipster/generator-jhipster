@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -38,11 +38,13 @@ export default class JdlBootstrapGenerator extends BaseGenerator<JdlBootstrapCon
 
           const destinationPath = this.destinationPath();
           const jdlStorePath = this.destinationPath(this.jhipsterConfig.jdlStore);
-          // Without a definition the runtime only knows the built in options and silently drops the others from the jdl.
+          // Without a definition the runtime only knows the built-in options and silently drops the others from the jdl.
           const { jdlDefinitions } = this.options;
 
           this.setFeatures({
-            commitTransformFactory: () => exportJDLTransform({ destinationPath, jdlStorePath, jdlDefinitions }),
+            commitTransformFactory: () => [
+              { stage: 'start', transform: exportJDLTransform({ destinationPath, jdlStorePath, jdlDefinitions }) },
+            ],
           });
           await this.pipeline(
             { refresh: true, pendingFiles: false },

@@ -1,0 +1,158 @@
+/*
+ * Entities whose generated tests differ from the ones of the other samples.
+ */
+
+/*
+ * Relationship to the built-in user, without fluent methods
+ */
+@ChangelogDate(20240201000000)
+entity NonFluentWithUsers {
+  name String
+}
+
+relationship ManyToMany {
+  NonFluentWithUsers{user(login)} to User with builtInEntity
+}
+
+noFluentMethod NonFluentWithUsers
+
+/*
+ * Read only, with a service, eager relationships and no filtering, showing the default label of the related entity
+ */
+@ChangelogDate(20240201000100)
+entity ReadOnlyWithRelated {
+  name String
+}
+
+@ChangelogDate(20240201000101)
+@DefaultLabel(name)
+entity ReadOnlyRelated {
+  name String
+}
+
+relationship ManyToOne {
+  ReadOnlyWithRelated{related} to ReadOnlyRelated
+}
+
+service ReadOnlyWithRelated with serviceClass
+readOnly ReadOnlyWithRelated
+
+/*
+ * Id given by the caller, whose length is validated
+ */
+@ChangelogDate(20240201000200)
+entity StringIdMinLength {
+  @Id code String required minlength(3) maxlength(20)
+  name String
+}
+
+/*
+ * Composite key, whose only writable property is a required relationship
+ */
+@ChangelogDate(20240201000300)
+entity CompositeIdOnlyRelationship {
+  @Id orderId Long
+  @Id ref UUID
+}
+
+@ChangelogDate(20240201000301)
+entity CompositeIdRelated {
+  name String
+}
+
+relationship ManyToOne {
+  CompositeIdOnlyRelationship{related(name) required} to CompositeIdRelated
+}
+
+/*
+ * Free one-to-one, of an entity that requires a one-to-one of its own
+ */
+@ChangelogDate(20240201000400)
+entity OneToOneTarget {
+  name String
+}
+
+@ChangelogDate(20240201000401)
+entity FreeWithRequiredOneToOne {
+  name String
+}
+
+@ChangelogDate(20240201000402)
+entity FreeFilteringWithRequiredOneToOne {
+  name String
+}
+
+@ChangelogDate(20240201000403)
+entity OneToOneOwner {
+  name String
+}
+
+/*
+ * Free one-to-one, of an entity that requires a one-to-one with an entity that requires one too
+ */
+@ChangelogDate(20240201000404)
+entity RequiredOneToOneLink {
+  name String
+}
+
+@ChangelogDate(20240201000405)
+entity FreeWithRequiredChain {
+  name String
+}
+
+relationship OneToOne {
+  FreeWithRequiredOneToOne{target required} to OneToOneTarget
+  FreeFilteringWithRequiredOneToOne{target required} to OneToOneTarget
+  RequiredOneToOneLink{target required} to OneToOneTarget
+  FreeWithRequiredChain{link required} to RequiredOneToOneLink
+  OneToOneOwner{freeChain} to FreeWithRequiredChain{owner}
+  OneToOneOwner{free} to FreeWithRequiredOneToOne{owner}
+  OneToOneOwner{freeFiltering} to FreeFilteringWithRequiredOneToOne{owner}
+}
+
+/*
+ * Required one-to-one with an entity that has a unique field, which another related entity requires too
+ */
+@ChangelogDate(20240201000500)
+entity UniqueTarget {
+  name String unique
+}
+
+@ChangelogDate(20240201000501)
+entity RequiresUniqueTarget {
+  name String
+}
+
+@ChangelogDate(20240201000502)
+entity SharesUniqueTarget {
+  name String
+}
+
+relationship OneToOne {
+  RequiresUniqueTarget{target required} to UniqueTarget
+  SharesUniqueTarget{link} to RequiresUniqueTarget
+}
+
+relationship ManyToOne {
+  SharesUniqueTarget{target required} to UniqueTarget
+}
+
+/*
+ * Filter by a one-to-one required in the side that is not the owner
+ */
+@ChangelogDate(20240201000600)
+entity RequiredInverseOwner {
+  name String
+}
+
+@ChangelogDate(20240201000601)
+entity RequiredInverse {
+  name String
+}
+
+relationship OneToOne {
+  RequiredInverseOwner{inverse} to RequiredInverse{owner required}
+}
+
+service FreeFilteringWithRequiredOneToOne, RequiredInverse with serviceClass
+filter FreeFilteringWithRequiredOneToOne, RequiredInverse

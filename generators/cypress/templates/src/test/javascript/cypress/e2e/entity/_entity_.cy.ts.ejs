@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -55,14 +55,15 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
 
   before(() => {
     cy.credentials().then(credentials => {
-      ({ <%- adminEntity ? 'adminUsername : ' : '' %>username, <%- adminEntity ? 'adminPassword : ' : '' %>password } = credentials);
+      ({ <%- e2eAdminLogin ? 'adminUsername : ' : '' %>username, <%- e2eAdminLogin ? 'adminPassword : ' : '' %>password } = credentials);
     });
   });
 
   beforeEach(() => {
     cy.intercept('GET', '/<%- baseApi + entityApiUrl %>+(?*|)').as('entitiesRequest');
     cy.intercept('POST', '/<%- baseApi + entityApiUrl %>').as('postEntityRequest');
-    cy.intercept('DELETE', '/<%- baseApi + entityApiUrl %><%- primaryKey.fields.map(() => '/*').join('') %>').as('deleteEntityRequest');
+    // A glob star does not match an id starting with a dot.
+    cy.intercept('DELETE', /\/<%- (baseApi + entityApiUrl).replaceAll('/', String.raw`\/`) %><%- primaryKey.fields.map(() => String.raw`\/[^/?#]+`).join('') %>$/).as('deleteEntityRequest');
     cy.login(username, password);
   });
 
@@ -305,8 +306,13 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
         fieldValue = typeof fieldValue === 'string' ? fieldValue.replaceAll('\\', '\\\\').replaceAll("'", "\\'") : fieldValue;
     _%>
 
-    <%_ if (field.fieldTypeBoolean) { _%>
-      <%_ const checkedByDefault = field.fieldTsDefaultValue === 'true' || field.defaultValue === true; _%>
+    <%_ if (field.clientFormOptionalBoolean) { _%>
+      cy.get(`[data-cy="<%- fieldName %>-<%- field.clientFormOptionalBooleanDefault %>"]`).should('be.checked');
+      cy.get(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).check();
+      cy.get(`[data-cy="<%- fieldName %>-<%- fieldValue %>"]`).should('be.checked');
+
+    <%_ } else if (field.fieldTypeBoolean) { _%>
+      <%_ const checkedByDefault = field.clientDefaultValue === 'true'; _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).should('<%- checkedByDefault ? '' : 'not.' %>be.checked');
       cy.get(`[data-cy="<%- fieldName %>"]`).click();
       cy.get(`[data-cy="<%- fieldName %>"]`).should('<%- checkedByDefault ? 'not.' : '' %>be.checked');
@@ -318,16 +324,23 @@ describe('<%- entityNameCapitalized %> e2e test', () => {
       cy.get(`[data-cy="<%- fieldName %>"]`).select(<%- field.collection ? `['${fieldValue}']` : `'${fieldValue}'` %>);
 
     <%_ } else if (field.fieldTypeString || field.fieldTypeNumeric || field.fieldTypeLocalDate || field.fieldTypeTimed || field.fieldTypeDuration) { _%>
+      <%_ if (field.clientDefaultValue !== undefined || field.clientDefaultValueNow) { _%>
+      cy.get(`[data-cy="<%- fieldName %>"]`).clear();
+      <%_ } _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).type('<%- fieldValue %>', { parseSpecialCharSequences: false });
       <% if (field.fieldTypeLocalDate || field.fieldTypeTimed || field.fieldTypeDuration) { %>cy.get(`[data-cy="<%- fieldName %>"]`).blur();<% } %> cy.get(`[data-cy="<%- fieldName %>"]`).should('have.value', '<%- fieldValue %>');
 
     <%_ } else { _%>
+      <%_ if (field.clientDefaultValue !== undefined || field.clientDefaultValueNow) { _%>
+      cy.get(`[data-cy="<%- fieldName %>"]`).clear();
+      <%_ } _%>
       cy.get(`[data-cy="<%- fieldName %>"]`).type('<%- fieldValue %>', { parseSpecialCharSequences: false });
       cy.get(`[data-cy="<%- fieldName %>"]`).should('have.value', '<%- fieldValue %>');
 
     <%_ } _%>
   <%_ } _%>
-  <%_ for (const relationship of requiredRelationships) { _%>
+  <%_ // The form has no field of a relationship the other entity stores. _%>
+  <%_ for (const relationship of requiredRelationships.filter(rel => rel.persistableRelationship)) { _%>
       cy.get(`[data-cy="<%- relationship.relationshipFieldName %>"]`).select(<%- relationship.collection ? '[0]' : '1' %>);
   <%_ } _%>
 

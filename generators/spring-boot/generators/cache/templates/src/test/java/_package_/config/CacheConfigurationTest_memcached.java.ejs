@@ -1,0 +1,114 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+<%_ if (generateBuiltInUserEntity) { _%>
+import <%- packageName %>.repository.UserRepository;
+<%_ } _%>
+import com.google.code.ssm.Cache;
+import com.google.code.ssm.CacheFactory;
+import com.google.code.ssm.providers.xmemcached.XMemcachedConfiguration;
+import com.google.code.ssm.spring.SSMCacheManager;
+import java.net.InetSocketAddress;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.cache.support.NoOpCacheManager;
+import tech.jhipster.config.JHipsterProperties;
+
+/**
+ * Unit tests for the {@link CacheConfiguration} class.
+ */
+class CacheConfigurationTest {
+
+    private final JHipsterProperties jHipsterProperties = new JHipsterProperties();
+
+    private final JHipsterProperties.Cache.Memcached memcached = jHipsterProperties.getCache().getMemcached();
+
+    private final CacheConfiguration cacheConfiguration = new CacheConfiguration();
+
+    @BeforeEach
+    void setup() {
+        memcached.setEnabled(true);
+        memcached.setServers("<%- loopbackAddress %>:11211");
+    }
+
+    @Test
+    void cachesNothingWhenMemcachedIsDisabled() throws Exception {
+        memcached.setEnabled(false);
+
+        assertThat(cacheConfiguration.memcachedCacheManager(jHipsterProperties, List.of())).isInstanceOf(NoOpCacheManager.class);
+        assertThat(cacheConfiguration.defaultCacheFactory(jHipsterProperties)).isNull();
+    }
+
+    @Test
+    void theManagerHasTheCachesOfTheFactories() throws Exception {
+        memcached.setExpiration(42);
+        var cache = mock(Cache.class);
+        when(cache.getName()).thenReturn("cache");
+        var cacheFactory = mock(CacheFactory.class);
+        when(cacheFactory.getObject()).thenReturn(cache);
+
+        var cacheManager = (SSMCacheManager) cacheConfiguration.memcachedCacheManager(jHipsterProperties, List.of(cacheFactory));
+
+        assertThat(cacheManager.getCaches())
+            .singleElement()
+            .satisfies(ssmCache -> {
+                assertThat(ssmCache.getCache()).isSameAs(cache);
+                assertThat(ssmCache.getExpiration()).isEqualTo(42);
+            });
+    }
+
+    @Test
+    void theFactoriesUseTheServers() {
+        memcached.setUseBinaryProtocol(false);
+
+        var cacheFactory = cacheConfiguration.defaultCacheFactory(jHipsterProperties);
+
+        assertThat(cacheFactory.getCacheName()).isEqualTo("default");
+        assertThat(cacheFactory.getAddressProvider().getAddresses()).containsExactly(new InetSocketAddress("<%- loopbackAddress %>", 11211));
+        assertThat(cacheFactory.getConfiguration()).isInstanceOfSatisfying(XMemcachedConfiguration.class, configuration -> {
+            assertThat(configuration.isConsistentHashing()).isTrue();
+            assertThat(configuration.isUseBinaryProtocol()).isFalse();
+            assertThat(configuration.getAuthInfoMap()).isNull();
+        });
+    }
+<%_ if (generateBuiltInUserEntity) { _%>
+
+    @Test
+    void theUsersHaveTheirCaches() {
+        assertThat(cacheConfiguration.usersByLoginCache(jHipsterProperties).getCacheName()).isEqualTo(UserRepository.USERS_BY_LOGIN_CACHE);
+        assertThat(cacheConfiguration.usersByEmailCache(jHipsterProperties).getCacheName()).isEqualTo(UserRepository.USERS_BY_EMAIL_CACHE);
+    }
+<%_ } _%>
+
+    @Test
+    void theFactoriesAuthenticateInTheServer() {
+        memcached.getAuthentication().setEnabled(true).setUsername("user").setPassword("password");
+
+        var configuration = (XMemcachedConfiguration) cacheConfiguration.defaultCacheFactory(jHipsterProperties).getConfiguration();
+
+        assertThat(configuration.getAuthInfoMap().keySet()).isEqualTo(Set.of(new InetSocketAddress("<%- loopbackAddress %>", 11211)));
+    }
+}

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -79,6 +79,41 @@ describe(`generator - ${generator}`, () => {
       const [first, second] = (runResult.entities!.Code as ClientEntity).primaryKey!.tsSampleValues!;
       expect(first).not.toEqual(second);
       expect([first, second]).not.toEqual(["'ABC'", "'CBA'"]);
+    });
+  });
+
+  describe('the fields the update form requires', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Code',
+          fields: [
+            { fieldName: 'code', fieldType: 'String', options: { id: true } },
+            { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['required'] },
+            { fieldName: 'active', fieldType: 'Boolean', fieldValidateRules: ['required'] },
+            { fieldName: 'notes', fieldType: 'String' },
+            { fieldName: 'size', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 10 },
+          ],
+        },
+        { name: 'Generated', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+      ]);
+    });
+
+    const fieldsOf = (entityName: string, property: 'clientFormRequired' | 'clientFormValidate') =>
+      Object.fromEntries((runResult.entities![entityName] as ClientEntity).fields.map(field => [field.fieldName, field[property]]));
+
+    it('should require an id the application does not generate and a required field but a boolean', () => {
+      expect(fieldsOf('Code', 'clientFormRequired')).toEqual({ code: true, name: true, active: false, notes: false, size: false });
+    });
+
+    it('should not require an id the application generates', () => {
+      expect(fieldsOf('Generated', 'clientFormRequired')).toEqual({ id: false, name: false });
+    });
+
+    it('should validate a field the backend validates and a field the form requires, an id with its default pattern included', () => {
+      // A String without a max length gets the default one, which the backend validates.
+      expect(fieldsOf('Code', 'clientFormValidate')).toEqual({ code: true, name: true, active: true, notes: true, size: true });
+      expect(fieldsOf('Generated', 'clientFormValidate')).toEqual({ id: false, name: true });
     });
   });
 
@@ -163,7 +198,7 @@ describe(`generator - ${generator}`, () => {
       it('should keep the content type field of a blob as a hidden field, and the anyField properties', () => {
         const { application, entities } = runResult;
         const [bar] = application!.filterEntitiesAndPropertiesForClient!([entities!.Bar as ClientEntity]);
-        expect(bar.fields.map(field => [field.fieldName, Boolean(field.hidden)])).toEqual([
+        expect(bar.fields.map(field => [field.fieldName, Boolean(field.clientHidden)])).toEqual([
           ['id', false],
           ['picture', false],
           ['pictureContentType', true],

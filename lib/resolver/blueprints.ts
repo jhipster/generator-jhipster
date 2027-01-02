@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -115,8 +115,9 @@ export class GeneratorsResolver {
       });
     }
     const notFound = this.findMissing(namespaces);
-    for (const namespace of missing.filter(namespace => !notFound.includes(namespace))) {
-      // The generators of the packages the blueprint takes, under its namespace.
+    for (const namespace of namespaces.filter(namespace => !notFound.includes(namespace))) {
+      // The generators of the packages the blueprint takes, under its namespace. The cli of a blueprint adds its generators
+      // to the store before this lookup, without the ones it takes.
       registerBlueprintAliases(this.store, namespace);
     }
     this.blueprints.push(...namespaces.filter(namespace => !notFound.includes(namespace) && !this.blueprints.includes(namespace)));

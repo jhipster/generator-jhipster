@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+import { parseEnumValue, splitEnumValues } from '../../utils/enum-values.ts';
 import { lowerFirst, upperFirst } from '../../utils/string-utils.ts';
 import { asJdlRelationshipType } from '../core/basic-types/relationship-types.ts';
 import type { JDLOptionName } from '../core/built-in-options/binary-options.ts';
@@ -35,7 +36,7 @@ import JDLValidation from '../core/models/jdl-validation.ts';
 import type { JSONEntity, JSONField, JSONRelationship } from '../core/types/json-config.ts';
 
 const { BUILT_IN_ENTITY } = relationshipOptions;
-const { FILTER, NO_FLUENT_METHOD, READ_ONLY, EMBEDDED } = unaryOptions;
+const { FILTER, NO_FLUENT_METHOD, READ_ONLY, EMBEDDED, SKIP_CLIENT, SKIP_SERVER } = unaryOptions;
 const { ANGULAR_SUFFIX, CLIENT_ROOT_FOLDER, DTO, MICROSERVICE, PAGINATION, SEARCH, SERVICE } = binaryOptions.Options;
 
 export default {
@@ -126,7 +127,7 @@ function addEnumsToJDL(entity: JSONEntity): void {
       jdlObject.addEnum(
         new JDLEnum({
           name: field.fieldType,
-          values: getEnumValuesFromString(field.fieldValues),
+          values: getEnumValuesFromString(field.fieldValues, field.fieldValuesJavadocs),
           comment: field.fieldTypeDocumentation,
         }),
       );
@@ -134,19 +135,11 @@ function addEnumsToJDL(entity: JSONEntity): void {
   });
 }
 
-function getEnumValuesFromString(valuesAsString: string): any[] {
-  return valuesAsString.split(',').map(fieldValue => {
-    // if fieldValue looks like ENUM_VALUE (something)
-    if (fieldValue.includes('(')) {
-      const [key, value] = fieldValue
-        .replace(/^(\w+)\s\((\w+)\)$/, (_match, matchedKey, matchedValue) => `${matchedKey},${matchedValue}`)
-        .split(',');
-      return {
-        key,
-        value,
-      };
-    }
-    return { key: fieldValue };
+function getEnumValuesFromString(valuesAsString: string, fieldValuesJavadocs: Record<string, string> = {}): any[] {
+  // Each value trimmed, as the generators read them: `A, B (b)` is the same enum as `A,B (b)`.
+  return splitEnumValues(valuesAsString).map(enumValue => {
+    const { name: key, value } = parseEnumValue(enumValue);
+    return { key, value, comment: fieldValuesJavadocs[key] };
   });
 }
 
@@ -232,7 +225,7 @@ function getRelationship(relationship: JSONRelationship, entityName: string) {
 function getSourceEntitySideAttributes(entityName: string, relationship: JSONRelationship): JDLSourceEntitySide {
   return {
     sourceEntity: entityName,
-    injectedFieldInSourceEntity: getInjectedFieldInSourceEntity(relationship),
+    injectedFieldInSourceEntity: getInjectedField(relationship),
     injectedFieldInSourceIsRequired: !!relationship.relationshipValidateRules,
     commentForSourceEntity: relationship.documentation,
   };
@@ -252,10 +245,7 @@ function getDestinationEntitySideAttributes(
     return {};
   }
   // Bidirectional relationship
-  let injectedFieldInDestinationEntity = foundDestinationSideEntity.relationshipName;
-  if (!!foundDestinationSideEntity.otherEntityField && foundDestinationSideEntity.otherEntityField !== 'id') {
-    injectedFieldInDestinationEntity += `(${foundDestinationSideEntity.otherEntityField})`;
-  }
+  const injectedFieldInDestinationEntity = getInjectedField(foundDestinationSideEntity);
   const injectedFieldInDestinationIsRequired = !!foundDestinationSideEntity.relationshipValidateRules;
   const commentForDestinationEntity = foundDestinationSideEntity.documentation;
   return {
@@ -279,11 +269,9 @@ function getRelationshipOptions(relationship: JSONRelationship): JDLRelationship
   return options;
 }
 
-function getInjectedFieldInSourceEntity(relationship: JSONRelationship): string {
-  return (
-    relationship.relationshipName +
-    (relationship.otherEntityField && relationship.otherEntityField !== 'id' ? `(${relationship.otherEntityField})` : '')
-  );
+/** The relationship with the field it shows, when the entity has one, the id included: another default is not known here. */
+function getInjectedField({ relationshipName, otherEntityField }: JSONRelationship): string {
+  return otherEntityField ? `${relationshipName}(${otherEntityField})` : relationshipName;
 }
 
 function addEntityOptionsToJDL(entity: JSONEntity, entityName: string): void {
@@ -314,6 +302,12 @@ function addEntityOptionsToJDL(entity: JSONEntity, entityName: string): void {
   }
   if (entity.embedded) {
     addUnaryOptionToJDL(EMBEDDED, entityName);
+  }
+  if (entity.skipClient) {
+    addUnaryOptionToJDL(SKIP_CLIENT, entityName);
+  }
+  if (entity.skipServer) {
+    addUnaryOptionToJDL(SKIP_SERVER, entityName);
   }
   if (entity.clientRootFolder) {
     addBinaryOptionToJDL(CLIENT_ROOT_FOLDER, entity.clientRootFolder, entityName);

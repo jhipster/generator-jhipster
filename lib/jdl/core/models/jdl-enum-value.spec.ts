@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -51,6 +51,16 @@ describe('jdl - JDLEnumValue', () => {
 
       it('should include it', () => {
         expect(enumValue.toString()).toBe('FRENCH (frenchy)');
+      });
+    });
+    describe('with a value that is not a name', () => {
+      it('should write it as a string, its quotes and backslashes escaped', () => {
+        expect(new JDLEnumValue('A', String.raw`say "hi" \ there`).toString()).toBe(String.raw`A ("say \"hi\" \\ there")`);
+      });
+    });
+    describe('with a documentation comment', () => {
+      it('should write it before the value', () => {
+        expect(new JDLEnumValue('FRENCH', 'frenchy', 'The language.').toString()).toBe('/** The language. */ FRENCH (frenchy)');
       });
     });
   });

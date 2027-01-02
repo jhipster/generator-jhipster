@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -185,6 +185,10 @@ public class UserService {
     <%_ } _%>
     public <%- reactive ? 'Mono' : 'Optional' %><<%- user.persistClass %>> completePasswordReset(String newPassword, String key) {
         LOG.debug("Reset user password for reset key {}", key);
+        if (key == null || key.isBlank()) {
+            // The key is required.
+            return <%- reactive ? 'Mono' : 'Optional' %>.empty();
+        }
         return userRepository
             .findOneByResetKey(key)
             .filter(user -> user.getResetDate().isAfter(Instant.now().minus(1, ChronoUnit.DAYS)))
@@ -203,7 +207,7 @@ public class UserService {
                 user.setPassword(passwordEncoder.encode(newPassword));
                 user.setResetKey(null);
                 user.setResetDate(null);
-      <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+      <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
                 removePersistentTokens(user);
       <%_ } _%>
       <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
@@ -372,8 +376,12 @@ public class UserService {
     <%_ if (databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) { _%>
                 user.setImageUrl(userDTO.getImageUrl());
     <%_ } _%>
+                if (user.isActivated() || userDTO.isActivated()) {
+                    // The registration is over: its key does not activate the account later.
+                    user.setActivationKey(null);
+                }
                 user.setActivated(userDTO.isActivated());
-    <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+    <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
                 if (!userDTO.isActivated()) {
                     removePersistentTokens(user);
                 }
@@ -465,7 +473,7 @@ public class UserService {
     <%_ } else { _%>
     public void deleteUser(String login) {
         userRepository.findOneByLogin(login).ifPresent(user -> {
-      <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+      <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
             removePersistentTokens(user);
       <%_ } _%>
       <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
@@ -616,7 +624,7 @@ public class UserService {
             .doOnNext(user -> LOG.debug("Changed password for User: {}", user))
             .then();
     <%_ } else { _%>
-      <%_ if (!databaseTypeNo && authenticationTypeSession && authenticationUsesRememberMe) { _%>
+      <%_ if (authenticationTypeSession && authenticationUsesRememberMe) { _%>
                 removePersistentTokens(user);
       <%_ } _%>
       <%_ if (authenticationTypeSession && generateUserManagement && !reactive) { _%>
@@ -695,7 +703,7 @@ public class UserService {
   <%_ if ((databaseTypeSql || databaseTypeMongodb || databaseTypeNeo4j || databaseTypeCouchbase) && authenticationTypeSession && !reactive) { _%>
 
     /**
-     * Persistent Token are used for providing automatic authentication, they should be automatically deleted after
+     * Persistent tokens are used for providing automatic authentication, they should be automatically deleted after
      * 30 days.
      * <p>
      * This is scheduled to get fired every day, at midnight.

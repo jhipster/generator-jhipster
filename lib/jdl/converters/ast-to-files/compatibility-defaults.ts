@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -26,6 +26,7 @@ import { binaryOptions } from '../../core/built-in-options/index.ts';
 import logger from '../../core/utils/objects/logger.ts';
 
 import type { JDLFiles } from './ast-to-files.ts';
+
 const { SERVICE_CLASS } = binaryOptions.Values.service;
 
 /*

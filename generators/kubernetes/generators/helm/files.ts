@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -62,6 +62,12 @@ export const applicationKubernetesFiles = (suffix: string) =>
         condition: data => data.app.databaseTypeCouchbase,
         renameTo: data => `${data.app.baseName.toLowerCase()}-${suffix}/templates/couchbase-secret.yml`,
         templates: ['secret/couchbase-secret.yml'],
+      },
+      {
+        // No chart is required for neo4j: the database is deployed with the application, with the secret of its password.
+        condition: data => data.app.databaseTypeNeo4j,
+        renameTo: data => `${data.app.baseName.toLowerCase()}-${suffix}/templates/${data.app.baseName.toLowerCase()}-neo4j.yml`,
+        templates: ['db/neo4j.yml'],
       },
     ],
     istio: [

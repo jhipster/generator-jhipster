@@ -27,52 +27,52 @@ exports[`generator - client:i18n with defaults options should match files snapsh
   ".yo-rc.json": {
     "stateCleared": "modified",
   },
-  "src/main/webapp/i18n/en/activate.json": {
+  "src/main/webapp/i18n/en/_activate.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_configuration.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_error.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_global.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_health.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_home.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_login.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_logs.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_metrics.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_password.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_register.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_reset.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_sessions.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_settings.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/i18n/en/_user-management.json": {
     "stateCleared": "modified",
   },
   "src/main/webapp/i18n/en/adminAuthority.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/configuration.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/error.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/global.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/health.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/home.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/login.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/logs.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/metrics.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/password.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/register.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/reset.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/sessions.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/settings.json": {
-    "stateCleared": "modified",
-  },
-  "src/main/webapp/i18n/en/user-management.json": {
     "stateCleared": "modified",
   },
 }

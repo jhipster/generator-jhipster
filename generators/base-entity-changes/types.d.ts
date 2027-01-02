@@ -3,6 +3,7 @@ import type {
   Field as BaseApplicationField,
   Relationship as BaseApplicationRelationship,
 } from '../base-application/types.ts';
+
 export type { Application, Config, Features, Options, Relationship, Source } from '../base-application/types.ts';
 
 export type Field = BaseApplicationField & {
@@ -28,6 +29,10 @@ export type BaseChangelogData<E extends BaseApplicationEntity = BaseApplicationE
   addedRelationships: E['relationships'];
   removedRelationships: E['relationships'];
   relationshipsToRecreateForeignKeysOnly: E['relationships'];
+  /** The added relationships whose columns are added to the table of the entity: the ones of a foreign key recreated only are there. */
+  relationshipsToAddColumns: E['relationships'];
+  /** The removed relationships whose columns are dropped from the table of the entity, like relationshipsToAddColumns. */
+  relationshipsToDropColumns: E['relationships'];
   removedDefaultValueFields: E['fields'];
   addedDefaultValueFields: E['fields'];
   hasFieldConstraint: boolean;
@@ -52,7 +57,6 @@ export type BaseChangelog<E extends BaseApplicationEntity = BaseApplicationEntit
     incrementalChangelog: boolean;
   };
   newEntity: boolean;
-  changedEntity: boolean;
   incremental: boolean;
 
   entityName: string;
@@ -60,9 +64,6 @@ export type BaseChangelog<E extends BaseApplicationEntity = BaseApplicationEntit
 
   changelogDate?: string;
   previousEntity?: E;
-
-  fieldChangelog?: boolean;
-  relationshipChangelog?: boolean;
 
   addedFields: E['fields'];
   removedFields: E['fields'];

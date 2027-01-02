@@ -1,3 +1,4 @@
 login;id
-<%- defaultAdminUsername %>;1
-<%- defaultUserUsername %>;2
+<%_ for (const [index, initialUser] of initialUsers.entries()) { _%>
+<%- initialUser.login %>;<%- index + 1 %>
+<%_ } _%>

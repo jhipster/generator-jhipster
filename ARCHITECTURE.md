@@ -421,7 +421,7 @@ get [Generator.END]() {
   return this.asEndTaskGroup({
     preparing({ application }) {
       this.log.success('Tech application generated successfully');
-      this.log.log(`Start the application running 'npm run start:app'`);
+      this.log.log(`Start the application running 'npm run app:start'`);
     },
   });
 }

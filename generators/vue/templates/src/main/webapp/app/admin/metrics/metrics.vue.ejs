@@ -46,7 +46,12 @@
             <tr v-for="(row, rowIndex) of table.rows" :key="rowIndex">
               <td v-for="(cell, cellIndex) of row" :key="cellIndex" :class="{ 'text-end': table.columns[cellIndex].numeric }">
                 <b-progress v-if="cell.gauge" :max="100">
-                  <b-progress-bar :variant="cell.gauge.status" striped :value="cell.gauge.percent" :label="cell.gauge.text"></b-progress-bar>
+                  <b-progress-bar
+                    :variant="cell.gauge.status"
+                    striped
+                    :value="cell.gauge.percent"
+                    :label="cell.gauge.text"
+                  ></b-progress-bar>
                 </b-progress>
                 <template v-else>{{ cell.text }}</template>
               </td>
@@ -115,7 +120,7 @@ const openModal = (blockDetails: MetricDetails): void => {
 };
 
 onMounted(() => {
-  refresh();
+  void refresh();
 });
 
 defineExpose({

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -135,6 +135,12 @@ describe('metrics', () => {
       expect(texts).toContainEqual(['Process CPU usage', '25 %']);
       expect(texts).toContainEqual(['Process files open', '12']);
       expect(texts.map(([text]) => text)).not.toContain('Process files max');
+    });
+
+    it('should tell the uptime in the plural of the units counted more than once, leaving out the ones not counted', () => {
+      const [{ blocks }] = toSections({ ...metrics, processMetrics: { ...metrics.processMetrics, 'process.uptime': 180002000 } });
+
+      expect(blocks[2].items.find(({ label }) => label.text === 'Uptime')?.value).toBe('2 days 2 hours 2 seconds');
     });
 
     it('should convert the garbage collector', () => {

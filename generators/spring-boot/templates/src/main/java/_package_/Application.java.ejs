@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -120,14 +120,17 @@ public class <%- mainClass %> {
             .orElse("http");
         String applicationName = env.getProperty("spring.application.name");
         String serverPort = env.getProperty("server.port");
-        String contextPath = Optional.ofNullable(env.getProperty("server.servlet.context-path"))
+        String contextPath = Optional.ofNullable(env.getProperty("<%- reactive ? 'spring.webflux.base-path' : 'server.servlet.context-path' %>"))
             .filter(StringUtils::isNotBlank)
             .orElse("/");
-        var hostAddress = "localhost";
-        try {
-            hostAddress = InetAddress.getLocalHost().getHostAddress();
-        } catch (UnknownHostException e) {
-            LOG.warn("The host name could not be determined, using `localhost` as fallback");
+        String hostAddress = env.getProperty("server.address");
+        if (StringUtils.isBlank(hostAddress) || "0.0.0.0".equals(hostAddress)) {
+            hostAddress = "localhost";
+            try {
+                hostAddress = InetAddress.getLocalHost().getHostAddress();
+            } catch (UnknownHostException e) {
+                LOG.warn("The host name could not be determined, using `localhost` as fallback");
+            }
         }
         LOG.info(
             CRLFLogConverter.CRLF_SAFE_MARKER,

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -110,6 +110,7 @@ describe(`generator - ${clientFramework}`, () => {
           dockerComposeFiles: expect.any(Object),
           dockerContainers: expect.any(Object),
           entities: expect.any(Array),
+          initialUsers: expect.any(Array),
           languages: expect.any(Array),
           javaNodeBuildPaths: expect.any(Array),
           jhipsterPackageJson: expect.any(Object),
@@ -298,6 +299,58 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('entity without rest layer', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework }, [
+          { name: 'WithRest', changelogDate: '20220129000100', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'ModelOnly',
+            changelogDate: '20220129000200',
+            // An entity option the server generator declares.
+            ...{ entityRestLayer: false },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+        ])
+        // The server bootstrap tells which entities have the client model only, like the application does.
+        .withTask('composing', async function () {
+          await this.dependsOnBootstrap('server');
+        })
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should generate the client model only', () => {
+      runResult.assertFile(`${CLIENT_MAIN_SRC_DIR}app/shared/model/model-only.model.ts`);
+      runResult.assertNoFile([
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-detail.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-update.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-delete-dialog.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.reducer.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/index.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-reducer.spec.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.spec.tsx`,
+      ]);
+    });
+
+    it('should generate the pages of the entity with rest layer', () => {
+      runResult.assertFile([
+        `${CLIENT_MAIN_SRC_DIR}app/shared/model/with-rest.model.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.tsx`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.reducer.ts`,
+      ]);
+    });
+
+    it('should add only the entity with rest layer to the client', () => {
+      expect(runResult.sourceCallsArg.addEntitiesToClient).toEqual([
+        { application: 'Application[jhipster]', entities: ['Entity[UserManagement]', 'Entity[Authority]', 'Entity[WithRest]'] },
+      ]);
+    });
+  });
+
   describe('entity with quotes in validation patterns', () => {
     before(async () => {
       // Prettier is required: an invalid string literal fails to parse.
@@ -342,6 +395,51 @@ describe(`generator - ${clientFramework}`, () => {
       runResult.assertFileContent(updateFile, String.raw`value: new RegExp("^/a\\/b$"), // NOSONAR`);
       runResult.assertFileContent(updateFile, String.raw`pattern: "^/a\\/b$"`);
       runResult.assertFileContent(updateFile, String.raw`value: new RegExp("^[0-9/.\\-]*$"), // NOSONAR`);
+    });
+  });
+
+  describe('entity authorities', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedSource()
+        .withJHipsterConfig({ clientFramework, skipServer: true }, [
+          { name: 'Plain', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'Guarded',
+            annotations: { entityAuthority: 'ROLE_EDITOR', entityReadAuthority: 'ROLE_VIEWER' },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+          { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ]);
+    });
+
+    it('should prepare the authorities of the routes of an entity, the ones reading it with the ones writing it', () => {
+      expect(runResult.entities!.Guarded).toMatchObject({
+        entityReactAuthorities: "'ROLE_EDITOR'",
+        entityReactReadAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
+        entityReactRoutesAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
+      });
+    });
+
+    it('should prepare ROLE_USER for the routes of an entity without authorities', () => {
+      expect(runResult.entities!.Plain).toMatchObject({
+        entityReactAuthorities: "'ROLE_USER'",
+        entityReactReadAuthorities: "'ROLE_USER'",
+      });
+    });
+
+    it('should prepare the reading authorities alone for the routes reading an entity declaring only them', () => {
+      expect(runResult.entities!.Viewed).toMatchObject({
+        entityReactAuthorities: "'ROLE_USER'",
+        entityReactReadAuthorities: "'ROLE_VIEWER'",
+        entityReactRoutesAuthorities: "'ROLE_USER', 'ROLE_VIEWER'",
+      });
+    });
+
+    it('should prepare no authorities for the routes of an entity declaring empty ones', () => {
+      expect(runResult.entities!.Open).toMatchObject({ entityReactAuthorities: undefined, entityReactReadAuthorities: undefined });
     });
   });
 

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -39,13 +39,14 @@ export type AngularFieldClientConstant = {
 };
 
 export type Field = ClientField & {
-  fieldTsDefaultValue?: string;
   defaultValue?: string;
   fieldValidateRulesPatternAngular?: string;
   /** Client constant backing a `clientConstantsAsValues` field. */
   angularFieldClientConstant?: AngularFieldClientConstant;
-  /** Singular form of the field name, used to name items of collection fields. */
+  /** @deprecated Use `propertyNameSingular` instead. */
   angularFieldNameSingular?: string;
+  /** @deprecated Use `clientDefaultValue` instead. */
+  fieldTsDefaultValue?: string;
   /**
    * The form shows two values of the field as a single empty one, an unchecked box for null and false, an empty text for null and '':
    * the form service keeps the one of the edited entity.
@@ -67,6 +68,8 @@ export type Relationship = ClientRelationship & {
 export interface Entity<F extends Field = Field, R extends Relationship = Relationship> extends ClientEntity<F, R> {
   entityAngularAuthorities?: string;
   entityAngularReadAuthorities?: string;
+  /** The authorities of who sees the buttons changing the entity, unset when every user does or when it is read-only. */
+  angularWriteAuthorities?: string;
   angularEntityListRequiresTranslationPipe?: boolean;
   angularEntityDetailsRequiresTranslationPipe?: boolean;
   angularEntityUpdateRequiresTranslationPipe?: boolean;
@@ -89,7 +92,5 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
 }
 
 export type Application<E extends Entity = Entity> = {
-  /** @experimental to be replaced with needles */
-  angularEntities?: E[];
   angularLocaleId?: string;
 } & ClientApplication<E>;

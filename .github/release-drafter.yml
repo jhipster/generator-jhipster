@@ -34,7 +34,7 @@ categories:
       - 'changes: minor'
   - title: 🐞 Bug Fixes
     labels:
-      - 'area: bug'
+      - 'area: bug :bug:'
       - 'pr: bug-fix'
   - title: 🖥️ Frontend
     labels:
@@ -46,7 +46,7 @@ categories:
     labels:
       - 'theme: OIDC/OAuth2'
       - 'theme: security'
-      - 'theme: keycloak"'
+      - 'theme: keycloak'
   - title: 🐾 JDL/Internals/Blueprints
     labels:
       - 'theme: JDL'

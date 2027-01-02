@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -41,7 +41,7 @@ public enum <%- enumName %> {
     <%_ if (enumWithCustomValue.name === enumWithCustomValue.value) { _%>
     <%- enumWithCustomValue.name %><%- index < enumValues.length - 1 ? ',' : ';' %>
     <%_ } else { _%>
-    <%- enumWithCustomValue.name %>("<%- enumWithCustomValue.value %>")<%- index < enumValues.length - 1 ? ',' : ';' %>
+    <%- enumWithCustomValue.name %>(<%- JSON.stringify(enumWithCustomValue.value) %>)<%- index < enumValues.length - 1 ? ',' : ';' %>
     <%_ } _%>
   <%_ } _%>
   <%_ if (!withoutCustomValues) { _%>

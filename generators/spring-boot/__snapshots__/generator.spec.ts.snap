@@ -51,7 +51,7 @@ def integrationTest = tasks.register('integrationTest', Test) {
         exceptionFormat = "full"
     }
     systemProperty('spring.profiles.active', springTestProfiles)
-    // uncomment if the tests reports are not generated
+    // uncomment if the test reports are not generated
     // see https://github.com/jhipster/generator-jhipster/pull/2771 and https://github.com/jhipster/generator-jhipster/pull/4484
     // ignoreFailures true
     reports.html.required = false
@@ -103,7 +103,7 @@ def integrationTest = tasks.register('integrationTest', Test) {
         exceptionFormat = "full"
     }
     systemProperty('spring.profiles.active', springTestProfiles)
-    // uncomment if the tests reports are not generated
+    // uncomment if the test reports are not generated
     // see https://github.com/jhipster/generator-jhipster/pull/2771 and https://github.com/jhipster/generator-jhipster/pull/4484
     // ignoreFailures true
     reports.html.required = false
@@ -157,7 +157,7 @@ def integrationTest = tasks.register('integrationTest', Test) {
         exceptionFormat = "full"
     }
     systemProperty('spring.profiles.active', springTestProfiles)
-    // uncomment if the tests reports are not generated
+    // uncomment if the test reports are not generated
     // see https://github.com/jhipster/generator-jhipster/pull/2771 and https://github.com/jhipster/generator-jhipster/pull/4484
     // ignoreFailures true
     reports.html.required = false
@@ -209,7 +209,7 @@ def integrationTest = tasks.register('integrationTest', Test) {
         exceptionFormat = "full"
     }
     systemProperty('spring.profiles.active', springTestProfiles)
-    // uncomment if the tests reports are not generated
+    // uncomment if the test reports are not generated
     // see https://github.com/jhipster/generator-jhipster/pull/2771 and https://github.com/jhipster/generator-jhipster/pull/4484
     // ignoreFailures true
     reports.html.required = false
@@ -410,6 +410,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/main/java/com/mycompany/myapp/config/DateTimeFormatConfiguration.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/config/JacksonConfiguration.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/config/JacksonHibernateConfiguration.java": {
     "stateCleared": "modified",
   },
@@ -503,6 +506,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/main/java/com/mycompany/myapp/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -548,6 +554,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/main/java/com/mycompany/myapp/web/rest/OrderLineResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/web/rest/PublicUserResource.java": {
     "stateCleared": "modified",
   },
@@ -579,6 +588,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/rest/errors/LoginAlreadyUsedException.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/rest/errors/package-info.java": {
@@ -665,13 +677,22 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/main/resources/templates/mail/passwordResetEmail.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/IntegrationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/JhipsterAppTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/TechnicalStructureTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/aop/logging/LoggingAspectTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/AsyncConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/AsyncSyncConfiguration.java": {
@@ -681,6 +702,24 @@ exports[`generator - spring-boot with a composite primary key should match gener
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/DatabaseTestcontainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/LiquibaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/LoggingConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/SecurityConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/SecurityJwtConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/SpringBootTestClassOrderer.java": {
@@ -693,6 +732,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/timezone/HibernateTimeZoneIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/domain/AssertUtils.java": {
@@ -708,6 +750,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/domain/OrderLineAsserts.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/domain/OrderLineIdTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/domain/OrderLineTest.java": {
@@ -734,6 +779,12 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/test/java/com/mycompany/myapp/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/security/SpringSecurityAuditorAwareTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/security/UserNotActivatedExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/security/jwt/AuthenticationIntegrationTest.java": {
     "stateCleared": "modified",
   },
@@ -755,6 +806,15 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/test/java/com/mycompany/myapp/service/UserServiceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/service/dto/PasswordChangeDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/service/dto/UserDTOTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/service/mapper/UserMapperTest.java": {
     "stateCleared": "modified",
   },
@@ -767,10 +827,16 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/web/rest/AuthenticateControllerTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/web/rest/AuthorityResourceIT.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/OrderLineResourceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/PageUriBuilderTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/PublicUserResourceIT.java": {
@@ -788,6 +854,9 @@ exports[`generator - spring-boot with a composite primary key should match gener
   "src/test/java/com/mycompany/myapp/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -795,6 +864,15 @@ exports[`generator - spring-boot with a composite primary key should match gener
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/vm/LoginVMTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/vm/ManagedUserVMTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application-testdev.yml": {
@@ -1121,7 +1199,6 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   ],
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
-  "emptyOrReactive": "",
   "enableGradleDevelocity": false,
   "enableHibernateCache": true,
   "enableI18nRTL": false,
@@ -1133,6 +1210,7 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   ],
   "entitySuffix": "",
   "feignClient": false,
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "generateAuthenticationApi": true,
   "generateBuiltInAuthorityEntity": true,
@@ -1164,8 +1242,10 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaCompatibleVersions": [
     "21",
     "25",
@@ -1196,6 +1276,7 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
     "jib-maven-plugin": "'JIB-MAVEN-PLUGIN-VERSION'",
     "jib-spring-boot-extension-maven": "'JIB-SPRING-BOOT-EXTENSION-MAVEN-VERSION'",
     "lifecycle-mapping": "'LIFECYCLE-MAPPING-VERSION'",
+    "logstash-logback-encoder": "'LOGSTASH-LOGBACK-ENCODER-VERSION'",
     "lz4-java": "'LZ-4-JAVA-VERSION'",
     "mapstruct": "'MAPSTRUCT-VERSION'",
     "maven-antrun-plugin": "'MAVEN-ANTRUN-PLUGIN-VERSION'",
@@ -1265,7 +1346,7 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
   "listOrFlux": "List",
-  "listOrFluxClassPath": "java.util.List",
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -1302,6 +1383,7 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   },
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "./npmw",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -1309,8 +1391,6 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "nodeWebappBuildTarget": "webapp:build",
   "oauth2AppSchemes": undefined,
   "optionalOrMono": "Optional",
-  "optionalOrMonoClassPath": "java.util.Optional",
-  "optionalOrMonoOfNullable": "Optional.ofNullable",
   "packageFolder": "com/mycompany/myapp/",
   "packageInfoJavadocs": [
     {
@@ -1434,6 +1514,7 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "skipUserManagement": false,
   "skipUserRegistration": undefined,
   "sortsCompositePrimaryKeys": false,
+  "sortsRestrictedRelatedEntities": false,
   "springBootBaseRepositoryClass": undefined,
   "springBootBaseRepositoryImport": undefined,
   "springBootDependencies": Any<Object>,
@@ -1455,6 +1536,9 @@ exports[`generator - spring-boot with jwt should match application snapshot 1`] 
   "useNpmWrapper": true,
   "user": Any<Object>,
   "userManagement": Any<Object>,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "websocket": "no",
   "websocketAny": false,
   "websocketNo": true,
@@ -1501,6 +1585,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/config/DateTimeFormatConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/myapp/config/JacksonConfiguration.java": {
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/config/LoggingAspectConfiguration.java": {
@@ -1554,6 +1641,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/main/java/com/mycompany/myapp/service/InvalidPasswordException.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/service/MailNotSentException.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/service/MailService.java": {
     "stateCleared": "modified",
   },
@@ -1587,6 +1677,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/main/java/com/mycompany/myapp/web/rest/AuthorityResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/web/rest/PublicUserResource.java": {
     "stateCleared": "modified",
   },
@@ -1618,6 +1711,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/rest/errors/LoginAlreadyUsedException.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/rest/vm/KeyAndPasswordVM.java": {
@@ -1665,7 +1761,13 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/main/resources/templates/mail/passwordResetEmail.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/IntegrationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/JhipsterAppTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/TechnicalStructureTest.java": {
@@ -1674,10 +1776,25 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/test/java/com/mycompany/myapp/aop/logging/LoggingAspectTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/AsyncConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/config/AsyncSyncConfiguration.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/CRLFLogConverterTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/LoggingConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/SecurityConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/SpringBootTestClassOrderer.java": {
@@ -1690,6 +1807,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/WebConfigurerTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/domain/AbstractAuditingEntityTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/domain/AssertUtils.java": {
@@ -1710,6 +1830,12 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/test/java/com/mycompany/myapp/security/SecurityUtilsUnitTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/security/SpringSecurityAuditorAwareTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/security/UserNotActivatedExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/service/MailServiceIT.java": {
     "stateCleared": "modified",
   },
@@ -1717,6 +1843,15 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/service/UserServiceIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/service/dto/AdminUserDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/service/dto/PasswordChangeDTOTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/service/dto/UserDTOTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/service/mapper/UserMapperTest.java": {
@@ -1734,6 +1869,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/test/java/com/mycompany/myapp/web/rest/AuthorityResourceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/web/rest/PageUriBuilderTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/web/rest/PublicUserResourceIT.java": {
     "stateCleared": "modified",
   },
@@ -1749,6 +1887,9 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
   "src/test/java/com/mycompany/myapp/web/rest/WithUnauthenticatedMockUser.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/web/rest/errors/BadRequestAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/web/rest/errors/ExceptionTranslatorIT.java": {
     "stateCleared": "modified",
   },
@@ -1756,6 +1897,12 @@ exports[`generator - spring-boot with jwt should match generated files snapshot 
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertExceptionTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/vm/ManagedUserVMTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {
@@ -2075,7 +2222,6 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   ],
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
-  "emptyOrReactive": "",
   "enableGradleDevelocity": false,
   "enableHibernateCache": true,
   "enableI18nRTL": false,
@@ -2087,6 +2233,7 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   ],
   "entitySuffix": "",
   "feignClient": false,
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "generateAuthenticationApi": true,
   "generateBuiltInAuthorityEntity": false,
@@ -2118,8 +2265,10 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "imperativeOrReactive": "imperative",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaCompatibleVersions": [
     "21",
     "25",
@@ -2150,6 +2299,7 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
     "jib-maven-plugin": "'JIB-MAVEN-PLUGIN-VERSION'",
     "jib-spring-boot-extension-maven": "'JIB-SPRING-BOOT-EXTENSION-MAVEN-VERSION'",
     "lifecycle-mapping": "'LIFECYCLE-MAPPING-VERSION'",
+    "logstash-logback-encoder": "'LOGSTASH-LOGBACK-ENCODER-VERSION'",
     "lz4-java": "'LZ-4-JAVA-VERSION'",
     "mapstruct": "'MAPSTRUCT-VERSION'",
     "maven-antrun-plugin": "'MAVEN-ANTRUN-PLUGIN-VERSION'",
@@ -2219,7 +2369,7 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
   "listOrFlux": "List",
-  "listOrFluxClassPath": "java.util.List",
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -2256,6 +2406,7 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   },
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "./npmw",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -2263,8 +2414,6 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "nodeWebappBuildTarget": "webapp:build",
   "oauth2AppSchemes": undefined,
   "optionalOrMono": "Optional",
-  "optionalOrMonoClassPath": "java.util.Optional",
-  "optionalOrMonoOfNullable": "Optional.ofNullable",
   "packageFolder": "com/mycompany/myapp/",
   "packageInfoJavadocs": [
     {
@@ -2388,6 +2537,7 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
   "sortsCompositePrimaryKeys": false,
+  "sortsRestrictedRelatedEntities": false,
   "springBootBaseRepositoryClass": undefined,
   "springBootBaseRepositoryImport": undefined,
   "springBootDependencies": Any<Object>,
@@ -2408,6 +2558,9 @@ exports[`generator - spring-boot with oauth2 should match application snapshot 1
   "upperFirstCamelCaseBaseName": "Jhipster",
   "useNpmWrapper": true,
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "websocket": "no",
   "websocketAny": false,
   "websocketNo": true,
@@ -2456,6 +2609,9 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
   "src/main/java/com/mycompany/myapp/config/DateTimeFormatConfiguration.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/config/JacksonConfiguration.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/config/LoggingAspectConfiguration.java": {
     "stateCleared": "modified",
   },
@@ -2492,6 +2648,9 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
   "src/main/java/com/mycompany/myapp/web/rest/AccountResource.java": {
     "stateCleared": "modified",
   },
+  "src/main/java/com/mycompany/myapp/web/rest/PageUriBuilder.java": {
+    "stateCleared": "modified",
+  },
   "src/main/java/com/mycompany/myapp/web/rest/SortValidator.java": {
     "stateCleared": "modified",
   },
@@ -2505,6 +2664,9 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/rest/errors/FieldErrorVM.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertException.java": {
     "stateCleared": "modified",
   },
   "src/main/resources/banner.txt": {
@@ -2537,7 +2699,13 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
   "src/main/resources/templates/error.html": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/ApplicationWebXmlTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/IntegrationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/JhipsterAppTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/TechnicalStructureTest.java": {
@@ -2546,10 +2714,22 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
   "src/test/java/com/mycompany/myapp/aop/logging/LoggingAspectTest.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/AsyncConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/config/AsyncSyncConfiguration.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/CRLFLogConverterTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/DevelopmentServerAddressTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/LoggingAspectConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/LoggingConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/SpringBootTestClassOrderer.java": {
@@ -2564,10 +2744,16 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
   "src/test/java/com/mycompany/myapp/config/WebConfigurerTestController.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/domain/AbstractAuditingEntityTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/domain/AssertUtils.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/security/SecurityUtilsUnitTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/security/SpringSecurityAuditorAwareTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/test/util/TestUtil.java": {
@@ -2579,10 +2765,16 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
   "src/test/java/com/mycompany/myapp/web/rest/AccountResourceIT.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/web/rest/PageUriBuilderTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/myapp/web/rest/SortValidatorTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/WithUnauthenticatedMockUser.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/errors/BadRequestAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/errors/ExceptionTranslatorIT.java": {
@@ -2592,6 +2784,9 @@ exports[`generator - spring-boot with oauth2 should match generated files snapsh
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/web/rest/errors/ExceptionTranslatorTestController.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/web/rest/errors/NotFoundAlertExceptionTest.java": {
     "stateCleared": "modified",
   },
   "src/test/resources/config/application.yml": {

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -48,6 +48,145 @@ describe(`generator - ${generator}`, () => {
     it('should compose with generators - snapshot', () => {
       expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
     });
+  });
+
+  describe('with initial users', () => {
+    const jane = {
+      login: 'jane',
+      password: 'admin',
+      firstName: 'Jane',
+      lastName: 'Doe',
+      email: 'jane@localhost',
+      activated: true,
+      langKey: 'en',
+      roles: ['ADMIN'],
+    };
+
+    it('should prepare the default ones', async () => {
+      await helpers.runJHipster(generator).withMockedJHipsterGenerators().withMockedSource().withJHipsterConfig();
+      expect(result.application!.initialUsers.map(({ login, passwordHash }) => ({ login, passwordHash }))).toEqual([
+        { login: 'admin', passwordHash: '$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC' },
+        { login: 'user', passwordHash: '$2a$10$VEjxo0jq2YG9Rbk2HmX9S.k1uZBGYUHdUcid3g/vfiEl7lwWgOH/K' },
+      ]);
+    });
+
+    it('should keep the emails at localhost stored in the application', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({ localhostUserEmails: true } as any);
+      expect(result.application!.initialUsers.map(({ email }) => email)).toEqual(['admin@localhost', 'user@localhost']);
+    });
+
+    it('should follow the default credentials changed at the preparing priority', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig()
+        .withTask('preparing', ({ application }: any) => {
+          application.defaultAdminUsername = 'root';
+        });
+      expect(result.application!.initialUsers[0].login).toBe('root');
+      expect(result.application!.defaultAdminUsername).toBe('root');
+    });
+
+    it('should follow the initial users changed at the preparing priority', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig()
+        .withTask('preparing', ({ application }: any) => {
+          application.initialUsers = [jane];
+        });
+      expect(result.application).toMatchObject({
+        initialUsers: [{ login: 'jane' }],
+        defaultAdminUsername: 'jane',
+        defaultAdminPassword: 'admin',
+        defaultUserUsername: 'jane',
+      });
+    });
+
+    describe('with a single user kept in memory', () => {
+      const runInMemory = () =>
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withJHipsterConfig({ skipUserManagement: true })
+          .withSharedApplication({ generateInMemoryUserCredentials: true });
+      const adminCredentials = {
+        defaultAdminUsername: 'admin',
+        defaultAdminPassword: 'admin',
+        defaultAdminRoles: ['ADMIN', 'USER'],
+        defaultUserUsername: 'admin',
+        defaultUserPassword: 'admin',
+        defaultUserRoles: ['ADMIN', 'USER'],
+      };
+
+      it('should prepare the admin only', async () => {
+        await runInMemory();
+        expect(result.application!.initialUsers.map(({ login }) => login)).toEqual(['admin']);
+        expect(result.application).toMatchObject(adminCredentials);
+      });
+
+      it('should use the credentials of the admin with other initial users', async () => {
+        await runInMemory().withTask('preparing', ({ application }: any) => {
+          application.initialUsers = [
+            { ...jane, password: 'user', roles: ['USER'] },
+            { ...jane, login: 'root', email: 'root@localhost' },
+          ];
+        });
+        expect(result.application).toMatchObject({
+          defaultAdminUsername: 'root',
+          defaultAdminPassword: 'admin',
+          defaultAdminRoles: ['ADMIN'],
+          defaultUserUsername: 'root',
+          defaultUserPassword: 'admin',
+          defaultUserRoles: ['ADMIN'],
+        });
+      });
+    });
+
+    it('should refuse invalid ones', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withJHipsterConfig()
+          .withTask('preparing', ({ application }: any) => {
+            application.initialUsers = [jane, jane];
+          }),
+      ).rejects.toThrow("The login 'jane' is the one of more than one initial user.");
+    });
+
+    for (const [fieldName, maxlength] of [
+      ['login', 50],
+      ['firstName', 50],
+      ['lastName', 50],
+      ['email', 191],
+      ['langKey', 10],
+    ] as const) {
+      const runWithLength = (length: number, config = {}) =>
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withJHipsterConfig(config)
+          .withTask('preparing', ({ application }: any) => {
+            application.initialUsers = [{ ...jane, [fieldName]: 'a'.repeat(length) }];
+          });
+
+      it(`should refuse a ${fieldName} longer than its field`, async () => {
+        await runWithLength(maxlength);
+        await expect(runWithLength(maxlength + 1)).rejects.toThrow(
+          new RegExp(`The ${fieldName} of the initial user '\\w+' must have at most ${maxlength} characters.`),
+        );
+      });
+    }
   });
 
   describe('with entities', () => {
@@ -204,6 +343,75 @@ describe(`generator - ${generator}`, () => {
         jsonTypeUuid: true,
         jsonTypeText: false,
       });
+    });
+  });
+
+  describe('with a microservice entity related to an entity without microserviceName', () => {
+    // The entity sub-generator stores the microserviceName, an entity of a JDL may have none.
+    const entities = (microserviceName: string) => [
+      { name: 'Reference', changelogDate: '20200101000000' },
+      {
+        name: 'CustomerOrder',
+        changelogDate: '20200101000100',
+        microserviceName,
+        relationships: [{ relationshipName: 'reference', otherEntityName: 'reference', relationshipType: 'many-to-one' as const }],
+      },
+    ];
+
+    describe('of the same microservice', () => {
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withMockedSource()
+          .withSharedApplication({})
+          .withJHipsterConfig({ baseName: 'orders', applicationType: 'microservice' }, entities('orders'));
+      });
+
+      it('should give the microserviceName of the application to the entity without one', () => {
+        expect((result.entities!.Reference as Record<string, any>).microserviceName).toBe('orders');
+        expect((result.entities!.CustomerOrder as Record<string, any>).microserviceName).toBe('orders');
+      });
+    });
+
+    describe('of another microservice', () => {
+      it('should reject the relationship', async () => {
+        await expect(
+          helpers
+            .runJHipster(generator)
+            .withMockedJHipsterGenerators()
+            .withMockedSource()
+            .withSharedApplication({})
+            .withJHipsterConfig({ baseName: 'orders', applicationType: 'microservice' }, entities('invoices')),
+        ).rejects.toThrow(
+          "Microservice entities cannot have relationships with entities from other microservice: 'CustomerOrder.reference'",
+        );
+      });
+    });
+  });
+
+  describe('with entities at the same address of the API', () => {
+    const runWithEntities = (config: Record<string, unknown>, ...names: string[]) =>
+      helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig(
+          config,
+          names.map((name, index) => ({ name, changelogDate: `2020010100000${index}` })),
+        );
+
+    it('should refuse a singular and its plural', async () => {
+      await expect(runWithEntities({}, 'Person', 'People')).rejects.toThrow("have the same API address '/api/people'");
+    });
+
+    it('should refuse the address of the built-in users', async () => {
+      await expect(runWithEntities({}, 'Users')).rejects.toThrow("have the same API address '/api/users'");
+    });
+
+    it('should accept Users without the built-in users', async () => {
+      await runWithEntities({ skipUserManagement: true }, 'Users');
+      expect((result.entities!.Users as Record<string, any>).entityApiUrl).toBe('users');
     });
   });
 

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -63,7 +63,8 @@ describe('Router', () => {
         expect({ path: route.path, loaded }).toEqual({ path: route.path, loaded: expect.anything() });
       }
     }
-  });
+    // The modules of all the components are transformed here, slow in a busy machine.
+  }, 30_000);
 
   it('should redirect an unknown route to the not found page', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

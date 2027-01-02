@@ -1,0 +1,66 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.web.rest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import <%- packageName %>.web.rest.vm.RouteVM;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.webflux.autoconfigure.WebFluxProperties;
+import org.springframework.cloud.client.ServiceInstance;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.cloud.gateway.handler.predicate.PathRoutePredicateFactory;
+import org.springframework.cloud.gateway.route.Route;
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.test.util.ReflectionTestUtils;
+import reactor.core.publisher.Flux;
+
+/**
+ * Unit tests for the {@link GatewayResource} class.
+ */
+class GatewayResourceTest {
+
+    @Test
+    void givesTheRoutesOfTheOtherServices() {
+        var instance = mock(ServiceInstance.class);
+        var discoveryClient = mock(DiscoveryClient.class);
+        when(discoveryClient.getInstances("orders")).thenReturn(List.of(instance));
+        RouteLocator routeLocator = () -> Flux.just(routeOf("ORDERS"), routeOf("GATEWAY"));
+        var gatewayResource = new GatewayResource(routeLocator, discoveryClient);
+        ReflectionTestUtils.setField(gatewayResource, "appName", "gateway");
+
+        var routes = gatewayResource.activeRoutes().getBody();
+
+        assertThat(routes).extracting(RouteVM::getServiceId).containsExactly("orders");
+        assertThat(routes).extracting(RouteVM::getPath).containsExactly("/services/orders/**");
+        assertThat(routes).flatExtracting(RouteVM::getServiceInstances).containsExactly(instance);
+    }
+
+    private static Route routeOf(String service) {
+        var path = "/services/" + service.toLowerCase() + "/**";
+        return Route.async()
+            .id("ReactiveCompositeDiscoveryClient_" + service)
+            .uri("lb://" + service)
+            .asyncPredicate(new PathRoutePredicateFactory(new WebFluxProperties()).applyAsync(config -> config.setPatterns(List.of(path))))
+            .build();
+    }
+}

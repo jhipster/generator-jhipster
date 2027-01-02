@@ -1,0 +1,677 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+
+import { configureStore } from '@reduxjs/toolkit';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import axios from 'axios';
+import { Provider } from 'react-redux';
+
+import { CONSTRAINT_VIOLATION_TYPE } from 'app/shared/jhipster/error.constants';
+import { JhiPagination } from 'app/shared/pagination/pagination';
+import { clearAuth, <%- authenticationTypeJwt ? 'logoutSession' : 'logoutServer' %> } from 'app/shared/reducers/authentication';
+
+import { type EntityResource, createEntityResource } from './entity-resource';
+import type { EntityDescription, EntityFilter } from './entity.model';
+
+import {
+  EntityRemoveDialog,
+  ListSearch,
+  SortHeader,
+  useEntity,
+  useEntityList,
+  useEntityOptions,
+  useEntityRemove,
+  useEntitySave,
+} from './index';
+
+type Thing = { id?: number; name?: string };
+type ThingResource = EntityResource<Thing>;
+
+const createResource = (options: Partial<EntityDescription<Thing>> = {}): ThingResource =>
+  createEntityResource<Thing>({ name: 'thing', apiUrl: 'api/things', idField: 'id', pagination: 'pagination', ...options });
+
+const List = ({ resource }: { resource: ThingResource }) => {
+  const list = useEntityList(resource);
+  const removal = useEntityRemove(resource);
+  const { save } = useEntitySave(resource);
+  return (
+    <>
+      <output>{list.items.map(({ name }) => name).join()}</output>
+      <ListSearch list={list} placeholder="Search" />
+      <table>
+        <thead>
+          <tr>
+            <SortHeader field="name" list={list}>
+              Name
+            </SortHeader>
+          </tr>
+        </thead>
+      </table>
+      <button onClick={list.reload}>reload</button>
+      <button onClick={list.loadMore} disabled={!list.hasMore}>
+        more
+      </button>
+      <button onClick={() => list.setPage(3)}>page 3</button>
+      <button onClick={() => removal.prepareRemove(1)}>remove</button>
+      <button onClick={() => removal.prepareRemove(2)}>remove 2</button>
+      <button onClick={() => save({ id: 1 })}>save</button>
+      <EntityRemoveDialog name="thing" removal={removal}>
+        Sure? {removal.removeId}
+      </EntityRemoveDialog>
+    </>
+  );
+};
+
+const PagedList = ({ resource }: { resource: ThingResource }) => {
+  const list = useEntityList(resource);
+  const navigate = useNavigate();
+  return (
+    <>
+      <output>{list.items.map(({ name }) => name).join()}</output>
+      <button onClick={() => list.submitSearch('text')}>search</button>
+      <button onClick={() => navigate(-1)}>back</button>
+      {list.totalItems ? (
+        <JhiPagination
+          activePage={list.page}
+          onSelect={list.setPage}
+          maxButtons={5}
+          itemsPerPage={list.itemsPerPage}
+          totalItems={list.totalItems}
+        />
+      ) : null}
+    </>
+  );
+};
+
+const removed: unknown[] = [];
+const Detail = ({ resource }: { resource: ThingResource }) => {
+  const id = useParams<'id'>().id;
+  const { entity, isFetching } = useEntity(resource, id);
+  const removal = useEntityRemove(resource, { id, onRemoved: () => removed.push(id) });
+  return (
+    <>
+      <output>{isFetching ? 'loading' : JSON.stringify(entity)}</output>
+      <Link to="/things/3">third</Link>
+      <button onClick={() => removal.prepareRemove(2)}>remove</button>
+      <EntityRemoveDialog name="thing" removal={removal}>
+        Sure? {removal.removeId}
+      </EntityRemoveDialog>
+    </>
+  );
+};
+
+const savedForms: unknown[] = [];
+const Form = ({ resource }: { resource: ThingResource }) => {
+  const id = useParams<'id'>().id;
+  const { isSaving, save, serverErrorProps } = useEntitySave(resource, { id, isNew: !id, onSaved: () => savedForms.push(id) });
+  return (
+    <>
+      <output>{isSaving ? 'saving' : serverErrorProps('name').error?.message}</output>
+      <button onClick={() => save({ id: 1 })}>save</button>
+      <button onClick={serverErrorProps('name').onChange}>change</button>
+      <Link to="/forms/2">next</Link>
+      <Link to="/forms/1">previous</Link>
+    </>
+  );
+};
+
+const Options = ({ resource, filter }: { resource: ThingResource; filter?: EntityFilter }) => {
+  const { options, isFetching } = useEntityOptions(resource, filter);
+  return <output>{isFetching ? 'loading' : options.length}</output>;
+};
+
+const Address = () => {
+  const { pathname, search } = useLocation();
+  return <address>{pathname + search}</address>;
+};
+
+const renderPage = (resource: ThingResource, path = '/things', state?: object) => {
+  const store = configureStore({
+    reducer: { thing: resource.reducer },
+    preloadedState: state && { thing: state as any },
+    middleware: getDefaultMiddleware => getDefaultMiddleware({ serializableCheck: false }),
+  });
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[path]}>
+        <Address />
+        <Routes>
+          <Route path="/things" element={<List resource={resource} />} />
+          <Route path="/paged-things" element={<PagedList resource={resource} />} />
+          <Route path="/things/new" element={<Detail resource={resource} />} />
+          <Route path="/things/:id" element={<Detail resource={resource} />} />
+          <Route path="/forms/new" element={<Form resource={resource} />} />
+          <Route path="/forms/:id" element={<Form resource={resource} />} />
+          <Route path="/options" element={<Options resource={resource} />} />
+          <Route path="/free-options" element={<Options resource={resource} filter={{ name: 'filter', value: 'owner-is-null' }} />} />
+        </Routes>
+      </MemoryRouter>
+    </Provider>,
+  );
+  return store;
+};
+
+const shown = () => document.querySelector('output')?.textContent;
+const address = () => document.querySelector('address')?.textContent;
+const urls = () => vi.mocked(axios.get).mock.calls.map(([url]) => url);
+const click = (name: string) => fireEvent.click(screen.getByText(name));
+/** Each page has a thing named by its url, and there is always another page. */
+const answer = (url: string) => ({
+  data: [{ id: 1, name: /page=(\d+)/.exec(url)?.[1] ?? 'all' }],
+  headers: { 'x-total-count': '40', link: '<api/things?page=9>; rel="next"' },
+});
+type Settle = { resolve: (value: unknown) => void; reject: (error: Error) => void };
+const flush = () =>
+  new Promise(resolve => {
+    setTimeout(resolve);
+  });
+const refusedField = () => {
+  const fieldErrors = [{ objectName: 'thing', field: 'name', message: 'is refused' }];
+  return Object.assign(new Error('refused'), { response: { status: 400, data: { type: CONSTRAINT_VIOLATION_TYPE, fieldErrors } } });
+};
+const refusedWith = (status: number) => Object.assign(new Error('refused'), { response: { status, data: {} } });
+
+describe('The hooks of the entities', () => {
+  beforeEach(() => {
+    vi.spyOn(axios, 'get').mockImplementation((url: string) => Promise.resolve(answer(url)));
+  });
+
+  afterEach(() => {
+    cleanup();
+    savedForms.length = 0;
+    vi.restoreAllMocks();
+  });
+
+  describe('the list in pages', () => {
+    it('should show the page, the sort and the size of the address', async () => {
+      renderPage(createResource(), '/things?page=2&sort=name,desc&size=5');
+
+      await waitFor(() => expect(shown()).toBe('1'));
+      expect(urls()).toEqual(['api/things?page=1&size=5&sort=name,desc']);
+
+      click('page 3');
+      await waitFor(() => expect(shown()).toBe('2'));
+      expect(address()).toBe('/things?page=3&sort=name,desc&size=5');
+    });
+
+    it('should sort a new column ascending from the first page, then the other way', async () => {
+      renderPage(createResource(), '/things?page=2');
+      await waitFor(() => expect(shown()).toBe('1'));
+
+      click('Name');
+      await waitFor(() => expect(address()).toBe('/things?page=1&sort=name,asc'));
+      await waitFor(() => expect(shown()).toBe('0'));
+      click('Name');
+      await waitFor(() => expect(address()).toBe('/things?page=1&sort=name,desc'));
+      click('Name');
+      await waitFor(() => expect(address()).toBe('/things?page=1&sort=name,asc'));
+    });
+
+    it('should keep the search in the address, load the same one again and clear it', async () => {
+      renderPage(createResource(), '/things?page=2');
+      await waitFor(() => expect(shown()).toBe('1'));
+      const input = () => document.querySelector<HTMLInputElement>('[name="search"]')!;
+
+      fireEvent.change(input(), { target: { value: 'a&b' } });
+      fireEvent.submit(input().form!);
+      await waitFor(() => expect(address()).toBe('/things?page=1&sort=id,asc&search=a%26b'));
+      expect(input().value).toBe('a&b');
+      expect(urls().at(-1)).toBe('api/things/_search?query=a%26b&page=0&size=20&sort=id,asc');
+
+      const loads = urls().length;
+      fireEvent.submit(input().form!);
+      await waitFor(() => expect(urls()).toHaveLength(loads + 1));
+      expect(urls().at(-1)).toBe(urls().at(-2));
+
+      fireEvent.click(document.querySelector('button[type="reset"]')!);
+      await waitFor(() => expect(address()).toBe('/things?page=1&sort=id,asc'));
+      expect(input().value).toBe('');
+    });
+
+    it('should go back from a search with fewer pages to the page left', async () => {
+      vi.mocked(axios.get).mockImplementation((url: string) =>
+        Promise.resolve(url.includes('query=') ? { ...answer(url), headers: { 'x-total-count': '2' } } : answer(url)),
+      );
+      renderPage(createResource(), '/paged-things?page=2&sort=id,asc');
+      await waitFor(() => expect(shown()).toBe('1'));
+      click('search');
+      await waitFor(() => expect(shown()).toBe('0'));
+      expect(address()).toContain('page=1');
+
+      click('back');
+
+      await waitFor(() => expect(shown()).toBe('1'));
+      expect(address()).toBe('/paged-things?page=2&sort=id,asc');
+    });
+
+    it('should show the entities it had until the next ones are loaded', async () => {
+      const resource = createResource();
+      const { getState } = renderPage(resource);
+      await waitFor(() => expect(shown()).toBe('0'));
+      cleanup();
+      vi.mocked(axios.get).mockReturnValue(new Promise(() => undefined));
+
+      renderPage(resource, '/things', getState().thing);
+
+      expect(shown()).toBe('0');
+    });
+
+    it('should leave out the late answer of the page left, an error too', async () => {
+      const late: Settle[] = [];
+      vi.mocked(axios.get).mockImplementation(() => new Promise((resolve, reject) => late.push({ resolve, reject })));
+      const { getState } = renderPage(createResource());
+      click('page 3');
+      await waitFor(() => expect(late).toHaveLength(2));
+      click('Name');
+      await waitFor(() => expect(late).toHaveLength(3));
+
+      late[0].resolve(answer('page=0'));
+      late[1].reject(new Error('late'));
+      await new Promise(resolve => {
+        setTimeout(resolve);
+      });
+      expect(shown()).toBe('');
+      expect(getState().thing.listRequestId).toBeDefined();
+
+      late[2].reject(new Error('refused'));
+      await waitFor(() => expect(getState().thing.listRequestId).toBeUndefined());
+      expect(shown()).toBe('');
+    });
+
+    it('should load again once an entity is saved or removed', async () => {
+      vi.spyOn(axios, 'put').mockResolvedValue({ data: { id: 1 } });
+      vi.spyOn(axios, 'delete').mockResolvedValue({ data: '' });
+      renderPage(createResource());
+      await waitFor(() => expect(urls()).toHaveLength(1));
+
+      click('save');
+      await waitFor(() => expect(urls()).toHaveLength(2));
+
+      click('remove');
+      fireEvent.click(document.querySelector('[data-cy="entityConfirmDeleteButton"]')!);
+      await waitFor(() => expect(urls()).toHaveLength(3));
+      expect(axios.delete).toHaveBeenCalledWith('api/things/1');
+      await waitFor(() => expect(screen.queryByText('Sure? 1')).toBeNull());
+      expect(urls()).toHaveLength(3);
+    });
+
+    it('should keep the dialog open when the removal is refused', async () => {
+      vi.spyOn(axios, 'delete').mockRejectedValue(refusedWith(500));
+      renderPage(createResource());
+      await waitFor(() => expect(urls()).toHaveLength(1));
+
+      click('remove');
+      const confirm = document.querySelector<HTMLButtonElement>('[data-cy="entityConfirmDeleteButton"]')!;
+      fireEvent.click(confirm);
+      expect(confirm.disabled).toBe(true);
+
+      await waitFor(() => expect(confirm.disabled).toBe(false));
+      expect(screen.getByText('Sure? 1')).not.toBeNull();
+      expect(urls()).toHaveLength(1);
+    });
+  });
+
+  describe('the list with infinite scroll', () => {
+    const scrollTwice = async () => {
+      renderPage(createResource({ pagination: 'infinite-scroll' }), '/things?size=5');
+      await waitFor(() => expect(shown()).toBe('0'));
+      click('more');
+      await waitFor(() => expect(shown()).toBe('0,1'));
+      click('more');
+      // Nothing more is asked for until the page being loaded is shown.
+      click('more');
+      await waitFor(() => expect(shown()).toBe('0,1,2'));
+    };
+
+    it('should show each page after the ones before it, of the default size', async () => {
+      await scrollTwice();
+
+      expect(urls()).toEqual([0, 1, 2].map(page => `api/things?page=${page}&size=20&sort=id,asc`));
+    });
+
+    it.each(['reload', 'Name'])('should start again from the first page, loaded once, by %s', async name => {
+      await scrollTwice();
+
+      click(name);
+
+      await waitFor(() => expect(shown()).toBe('0'));
+      expect(urls()).toHaveLength(4);
+      expect(address()).not.toContain('page=');
+    });
+
+    it('should start again from the first page when it comes back to the same list', async () => {
+      await scrollTwice();
+      const input = document.querySelector<HTMLInputElement>('[name="search"]')!;
+      fireEvent.change(input, { target: { value: 'text' } });
+      fireEvent.submit(input.form!);
+      await waitFor(() => expect(address()).toContain('search=text'));
+      await waitFor(() => expect(shown()).toBe('0'));
+
+      fireEvent.click(document.querySelector('button[type="reset"]')!);
+
+      await waitFor(() => expect(urls()).toHaveLength(5));
+      expect(urls().at(-1)).toBe('api/things?page=0&size=20&sort=id,asc');
+    });
+  });
+
+  it('should not skip a page of an infinite scroll that failed', async () => {
+    renderPage(createResource({ pagination: 'infinite-scroll' }));
+    await waitFor(() => expect(shown()).toBe('0'));
+    vi.mocked(axios.get).mockRejectedValueOnce(refusedWith(500));
+    click('Name');
+    await waitFor(() => expect(urls()).toHaveLength(2));
+    await flush();
+
+    expect(screen.getByText<HTMLButtonElement>('more').disabled).toBe(true);
+    click('reload');
+
+    await waitFor(() => expect(screen.getByText<HTMLButtonElement>('more').disabled).toBe(false));
+    expect(urls().at(-1)).toContain('page=0');
+  });
+
+  describe('the list without pages', () => {
+    it('should load the whole list', async () => {
+      renderPage(createResource({ pagination: 'no' }));
+
+      await waitFor(() => expect(shown()).toBe('all'));
+      expect(urls()).toEqual(['api/things?sort=id,asc']);
+    });
+  });
+
+  describe('an entity', () => {
+    it('should be empty while it loads', async () => {
+      vi.mocked(axios.get).mockResolvedValue({ data: { id: 2 } });
+      renderPage(createResource(), '/things/2');
+
+      expect(shown()).toBe('loading');
+      await waitFor(() => expect(shown()).toBe('{"id":2}'));
+    });
+
+    it('should have the default values when it is new', () => {
+      renderPage(createResource({ defaultValue: { name: 'new' } }), '/things/new');
+      expect(shown()).toBe('{"name":"new"}');
+      cleanup();
+
+      renderPage(createResource(), '/things/new');
+      expect(shown()).toBe('{}');
+      expect(urls()).toEqual([]);
+    });
+
+    it('should stay when the server fails', async () => {
+      vi.mocked(axios.get).mockRejectedValue(refusedWith(500));
+      renderPage(createResource(), '/things/2');
+
+      await waitFor(() => expect(shown()).toBe('{}'));
+      expect(address()).toBe('/things/2');
+    });
+
+    it.each([400, 404])('should leave for the page not found when the server answers %s', async status => {
+      vi.mocked(axios.get).mockRejectedValue(refusedWith(status));
+      renderPage(createResource(), '/things/2');
+
+      await waitFor(() => expect(address()).toBe('/404'));
+    });
+
+    it.each([
+      ['an entity', (late: Settle) => late.resolve({ data: { id: 2 } })],
+      ['an error', (late: Settle) => late.reject(refusedWith(404))],
+    ])('should leave out the late answer of another one: %s', async (_answer, answerLate) => {
+      let late!: Settle;
+      vi.mocked(axios.get).mockImplementation((url: string) =>
+        url.endsWith('/2')
+          ? new Promise((resolve, reject) => {
+              late = { resolve, reject };
+            })
+          : Promise.resolve({ data: { id: 3 } }),
+      );
+      renderPage(createResource(), '/things/2');
+      click('third');
+      await waitFor(() => expect(shown()).toBe('{"id":3}'));
+
+      answerLate(late);
+      await flush();
+
+      expect(shown()).toBe('{"id":3}');
+      expect(address()).toBe('/things/3');
+    });
+  });
+
+  it('should load the list again once an entity is updated in part, and forget it by a reset', async () => {
+    const resource = createResource();
+    const { dispatch, getState } = renderPage(resource);
+    vi.spyOn(axios, 'patch').mockResolvedValue({ data: { id: 1 } });
+    await waitFor(() => expect(shown()).toBe('0'));
+
+    await dispatch(resource.partialUpdateEntity({ id: 1, name: 'patched' }));
+
+    expect(axios.patch).toHaveBeenCalledWith('api/things/1', { id: 1, name: 'patched' });
+    await waitFor(() => expect(urls()).toHaveLength(2));
+    cleanup();
+    dispatch(resource.reset());
+    expect(getState().thing.entities).toEqual([]);
+  });
+
+  it.each([
+    ['logs out', <%- authenticationTypeJwt ? 'logoutSession.type' : 'logoutServer.pending.type' %>],
+    ['has no session anymore', clearAuth.type],
+  ])('should forget what was loaded when the user %s', async (_reason, type) => {
+    const { dispatch, getState } = renderPage(createResource());
+    await waitFor(() => expect(getState().thing.entities).toHaveLength(1));
+    cleanup();
+
+    dispatch({ type });
+
+    expect(getState().thing).toMatchObject({ entities: [], totalItems: 0 });
+  });
+
+  it('should create the entity of a new form', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { id: 1 } });
+    vi.spyOn(axios, 'put');
+    renderPage(createResource(), '/forms/new');
+
+    click('save');
+
+    await waitFor(() => expect(savedForms).toHaveLength(1));
+    expect(axios.post).toHaveBeenCalledWith('api/things', { id: 1 });
+    expect(axios.put).not.toHaveBeenCalled();
+  });
+
+  it('should show a field refused until it changes, and again once it is refused again', async () => {
+    vi.spyOn(axios, 'put').mockRejectedValue(refusedField());
+    renderPage(createResource(), '/forms/1');
+    click('save');
+    await waitFor(() => expect(shown()).toContain('is refused'));
+
+    click('change');
+    expect(shown()).toBe('');
+
+    click('save');
+    await waitFor(() => expect(shown()).toContain('is refused'));
+  });
+
+  it('should forget the fields refused of a form once it is the one of another entity', async () => {
+    vi.spyOn(axios, 'put').mockRejectedValue(refusedField());
+    renderPage(createResource(), '/forms/1');
+    click('save');
+    await waitFor(() => expect(shown()).toContain('is refused'));
+
+    click('next');
+
+    await waitFor(() => expect(address()).toBe('/forms/2'));
+    expect(shown()).toBe('');
+
+    click('previous');
+
+    await waitFor(() => expect(address()).toBe('/forms/1'));
+    expect(shown()).toBe('');
+  });
+
+  describe('the options of a relationship', () => {
+    it.each([
+      ['all', '/options', 'api/things'],
+      ['by a criterion', '/free-options', 'api/things?filter=owner-is-null'],
+    ])('should be the entities, %s, and leave the list as it is', async (_name, path, url) => {
+      const { getState } = renderPage(createResource(), path);
+
+      expect(shown()).toBe('loading');
+      await waitFor(() => expect(shown()).toBe('1'));
+      expect(urls()).toEqual([url]);
+      expect(getState().thing.entities).toEqual([]);
+    });
+
+    it('should be none after an error', async () => {
+      vi.mocked(axios.get).mockRejectedValue(refusedWith(500));
+      renderPage(createResource(), '/options');
+
+      await waitFor(() => expect(shown()).toBe('0'));
+    });
+  });
+
+  describe('the answer of a form or of a dialog left', () => {
+    const answerLate = (method: 'put' | 'delete') => {
+      let settle!: Settle;
+      vi.spyOn(axios, method as 'put').mockReturnValue(
+        new Promise<any>((resolve, reject) => {
+          settle = { resolve, reject };
+        }),
+      );
+      return settle;
+    };
+
+    beforeEach(() => {
+      removed.length = 0;
+    });
+
+    it.each([
+      ['an entity saved', (settle: Settle) => settle.resolve({ data: { id: 1 } })],
+      ['an error', (settle: Settle) => settle.reject(refusedField())],
+    ])('should change nothing of the form of another entity: %s', async (_answer, answerWith) => {
+      const settle = answerLate('put');
+      renderPage(createResource(), '/forms/1');
+      click('save');
+      await waitFor(() => expect(shown()).toBe('saving'));
+      click('next');
+      await waitFor(() => expect(shown()).toBe(''));
+
+      answerWith(settle);
+      await flush();
+
+      expect(shown()).toBe('');
+      expect(savedForms).toEqual([]);
+    });
+
+    it('should tell the form shown that its entity is saved', async () => {
+      vi.spyOn(axios, 'put').mockResolvedValue({ data: { id: 1 } });
+      renderPage(createResource(), '/forms/1');
+      click('save');
+
+      await waitFor(() => expect(savedForms).toEqual(['1']));
+      expect(shown()).toBe('');
+    });
+
+    it('should not leave the dialog of an entity shown again waiting', async () => {
+      const settle = answerLate('delete');
+      const confirmButton = () => document.querySelector<HTMLButtonElement>('[data-cy="entityConfirmDeleteButton"]')!;
+      renderPage(createResource());
+      await waitFor(() => expect(shown()).toBe('0'));
+      click('remove');
+      fireEvent.click(confirmButton());
+      await waitFor(() => expect(confirmButton().disabled).toBe(true));
+      fireEvent.click(document.querySelector('.modal .btn-secondary')!);
+      click('remove');
+      expect(confirmButton().disabled).toBe(false);
+
+      settle.reject(refusedWith(500));
+      await flush();
+
+      expect(confirmButton().disabled).toBe(false);
+    });
+
+    it('should tell the page of an entity that it is removed', async () => {
+      vi.spyOn(axios, 'delete').mockResolvedValue({ data: '' });
+      renderPage(createResource(), '/things/2');
+      click('remove');
+      fireEvent.click(document.querySelector('[data-cy="entityConfirmDeleteButton"]')!);
+
+      await waitFor(() => expect(removed).toEqual(['2']));
+      expect(screen.queryByText('Sure? 2')).toBeNull();
+    });
+
+    it('should close the dialog of the page of an entity, and leave its answer out, once the page shows another one', async () => {
+      const settle = answerLate('delete');
+      renderPage(createResource(), '/things/2');
+      click('remove');
+      fireEvent.click(document.querySelector('[data-cy="entityConfirmDeleteButton"]')!);
+      click('third');
+      await waitFor(() => expect(address()).toBe('/things/3'));
+      expect(screen.queryByText('Sure? 2')).toBeNull();
+
+      settle.resolve({ data: '' });
+      await flush();
+
+      expect(removed).toEqual([]);
+    });
+
+    it('should keep waiting for the removal of another entity', async () => {
+      const confirmButton = () => document.querySelector<HTMLButtonElement>('[data-cy="entityConfirmDeleteButton"]')!;
+      renderPage(createResource());
+      await waitFor(() => expect(shown()).toBe('0'));
+      const settle = answerLate('delete');
+      click('remove');
+      fireEvent.click(confirmButton());
+      const settleOther = answerLate('delete');
+      click('remove 2');
+      fireEvent.click(confirmButton());
+
+      settle.reject(refusedWith(500));
+      await flush();
+      expect(confirmButton().disabled).toBe(true);
+
+      settleOther.resolve({ data: '' });
+      await waitFor(() => expect(confirmButton()).toBeNull());
+    });
+
+    it('should not close the dialog of another entity', async () => {
+      const settle = answerLate('delete');
+      renderPage(createResource());
+      await waitFor(() => expect(shown()).toBe('0'));
+      click('remove');
+      fireEvent.click(document.querySelector('[data-cy="entityConfirmDeleteButton"]')!);
+      click('remove 2');
+
+      settle.resolve({ data: '' });
+      await waitFor(() => expect(urls()).toHaveLength(2));
+
+      expect(screen.getByText('Sure? 2')).not.toBeNull();
+      expect(document.querySelector<HTMLButtonElement>('[data-cy="entityConfirmDeleteButton"]')!.disabled).toBe(false);
+    });
+  });
+<%_ if (microfrontend || applicationTypeGateway) { _%>
+
+  it('should read the entities of the part of the store of the application, empty until it has them', () => {
+    const { selectState } = createResource();
+    const state = { entities: [{ id: 1 }] };
+
+    expect(selectState({ <%- lowercaseBaseName %>: { thing: state } })).toBe(state);
+    expect(selectState({}).entities).toEqual([]);
+  });
+<%_ } _%>
+});

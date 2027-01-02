@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -25,6 +25,9 @@ import axios from 'axios';
 
 import { healthEndpoint, toHealthChecks } from '@/shared/jhipster/health';
 import { type HealthCheck } from '@/shared/jhipster/health.model';
+<%_ if (enableTranslation) { _%>
+import { translateLabel } from '@/testing/stubs';
+<%_ } _%>
 
 import HealthService, { healthServiceKey } from './health.service';
 import Health from './health.vue';
@@ -137,5 +140,32 @@ describe('Health view', () => {
     expect(show).toHaveBeenCalledTimes(1);
     expect(wrapper.vm.currentCheck).toEqual(check);
     expect(wrapper.find('#showHealthLabel').exists()).toBe(true);
+  });
+
+  it('should show the check chosen, with its sublabel', async () => {
+<%_ if (enableTranslation) { _%>
+    translateLabel();
+<%_ } _%>
+    const check: HealthCheck = {
+      id: 'check',
+      label: { text: 'Check'<%- enableTranslation ? ", translationKey: 'label'" : '' %> },
+      sublabel: 'part',
+      status: { text: 'DOWN' },
+      healthy: false,
+      error: 'An error',
+    };
+    vi.mocked(toHealthChecks).mockReturnValue([check]);
+    vi.spyOn(axios, 'get').mockResolvedValue({ data: healthResponse });
+    const wrapper = shallowMount(Health, {
+      global: {
+        stubs: { bModal: modalStub, 'font-awesome-icon': true, 'health-modal': true },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('.badge').classes()).toContain('bg-danger');
+    await wrapper.find('a.hand').trigger('click');
+
+    expect(wrapper.find('#showHealthLabel').text()).toBe('<%- enableTranslation ? 'Translated label' : 'Check' %> - part');
   });
 });

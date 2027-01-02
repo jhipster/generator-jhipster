@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -48,10 +48,7 @@ describe(`generator - ${databaseType}`, () => {
     const { authenticationType } = sampleConfig;
 
     describe(name, () => {
-      if (
-        sampleConfig.websocket &&
-        (sampleConfig.reactive || sampleConfig.applicationType === 'microservice' || sampleConfig.applicationType === 'gateway')
-      ) {
+      if (sampleConfig.websocket && (sampleConfig.reactive || sampleConfig.applicationType === 'microservice')) {
         it('should throw an error', async () => {
           await expect(helpers.runJHipster(generatorFile).withJHipsterConfig(sampleConfig)).rejects.toThrow();
         });

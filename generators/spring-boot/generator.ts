@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -23,12 +23,13 @@ import { cacheTypes, databaseTypes, searchEngineTypes, testFrameworkTypes, webso
 import { mutateDefaults } from '../../lib/utils/index.ts';
 import { lowerFirst } from '../../lib/utils/string-utils.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
+import { isRelationshipOnDisk } from '../base-application/internal/legacy-names.ts';
 import { createNeedleCallback, isWin32 } from '../base-core/support/index.ts';
 import { editPropertiesFileCallback } from '../base-core/support/properties-file.ts';
 import type { Config as ClientConfig } from '../client/types.ts';
 import type { Source as CommonSource } from '../common/types.ts';
 import { ADD_SPRING_MILESTONE_REPOSITORY } from '../generator-constants.ts';
-import { addJavaImport, createKeyStore, javaBeanCase } from '../java/support/index.ts';
+import { addJavaImport, createKeyStore, hasLegacyPluralNames, javaBeanCase, saveLegacyColumnNames } from '../java/support/index.ts';
 import type { JavaArtifactType } from '../java-simple-application/types.ts';
 import { compositeIdFieldTypes, insertContentIntoApplicationProperties } from '../server/support/index.ts';
 
@@ -471,6 +472,25 @@ ${classProperties
     return this.postPreparing;
   }
 
+  get configuringEachEntity() {
+    return this.asConfiguringEachEntityTaskGroup({
+      saveLegacyColumnNames({ application, control, entityName, entityStorage, entityConfig }) {
+        if (!hasLegacyPluralNames(control)) return;
+        const databaseType = (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType;
+        // Older versions stored a collection named in the plural with another plural ending, kept for the existing documents.
+        if (
+          saveLegacyColumnNames(entityConfig.relationships ?? [], databaseType, isRelationshipOnDisk(this.getEntityConfigPath(entityName)))
+        ) {
+          entityStorage.save();
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.CONFIGURING_EACH_ENTITY]() {
+    return this.configuringEachEntity;
+  }
+
   get preparingEachEntityRelationship() {
     return this.asPreparingEachEntityRelationshipTaskGroup({
       checkUserRelationships({ entity, entityName, relationship }) {
@@ -479,6 +499,19 @@ ${classProperties
             `Entity ${entityName} doesn't use DTO. You should check for User data leakage through ${relationship.relationshipName} relationship.`,
           );
         }
+      },
+      checkRelatedEntityAuthorities({ entity, entityName, relationship }) {
+        const { otherEntity, otherEntityField, readersWithoutRelatedEntity, relatedEntityRestricted } = relationship;
+        // Returned by the entity saving the relationship, and by the other one of a one-to-one when it has no DTO, which leaves it out.
+        if (entity.skipServer || !entity.entityRestLayer || !readersWithoutRelatedEntity) return;
+        if (!relationship.persistableRelationship && (!relationship.relationshipOneToOne || entity.dtoMapstruct)) return;
+
+        const shownField = otherEntityField === otherEntity.primaryKey?.name ? '' : ` and the ${otherEntityField}`;
+        const returned =
+          relatedEntityRestricted || entity.dtoMapstruct ? `only the ${otherEntity.primaryKey?.name}${shownField} of` : 'all of';
+        this.log.warn(
+          `Entity ${entityName} returns ${returned} its ${relationship.relationshipName} relationship to ${readersWithoutRelatedEntity}, who cannot read the entity ${otherEntity.name}. To let them read it, add them to the @EntityReadAuthority of ${otherEntity.name}; not to return it, restrict who reads ${entityName} or remove the relationship.`,
+        );
       },
       checkDtoRelationships({ entity, entityName, relationship }) {
         if (
@@ -539,6 +572,13 @@ ${classProperties
           sortsCompositePrimaryKeys: entities.some(entity => entity.primaryKey?.composite && !entity.embedded && !entity.skipServer),
         });
       },
+      prepareSortsRestrictedRelatedEntities({ application, entities }) {
+        mutateDefaults(application, {
+          sortsRestrictedRelatedEntities: entities.some(
+            entity => !entity.skipServer && entity.relationships.some(relationship => relationship.relatedEntityJsonProperties),
+          ),
+        });
+      },
       checkCompositeKeyRelationships({ entities }) {
         // A relationship to a composite key entity is not supported: the related entity's id is a synthetic key class
         // that neither the REST layer nor the client knows how to serialize or look up.
@@ -566,7 +606,6 @@ ${classProperties
         await control.cleanupFiles({
           '9.2.1': [
             [application.applicationTypeMicroservice && application.microfrontend, `${application.srcMainResources}static/index.html`],
-            `${application.javaPackageSrcDir}config/JacksonConfiguration.java`,
           ],
         });
         if (control.isJhipsterVersionLessThan('9.5.1')) {
@@ -703,6 +742,16 @@ ${classProperties
           classPath: 'org.springframework.web.reactive.result.method.InvocableHandlerMethod',
           method: 'invoke',
         });
+      },
+      addLogstashEncoder({ application, source }) {
+        // Writes the logs in json and sends them to logstash, optional in jhipster-framework.
+        source.addJavaDependencies?.([
+          {
+            groupId: 'net.logstash.logback',
+            artifactId: 'logstash-logback-encoder',
+            version: application.javaDependencies['logstash-logback-encoder'],
+          },
+        ]);
       },
       addSpringdoc({ application, source }) {
         const springdocDependency = `springdoc-openapi-starter-${application.reactive ? 'webflux' : 'webmvc'}-api`;
@@ -959,7 +1008,7 @@ if (os.isMacOsX() && !arch.isAmd64()) {
         const { buildToolExecutable } = application;
         this.log.ok(`Spring Boot ${application.springBootDependencies['spring-boot-dependencies']} application generated successfully.`);
 
-        if (application.dockerServices?.length && !this.skipChecks && !control.environmentHasDockerCompose) {
+        if (application.dockerServices?.length && !this.skipEnvironmentChecks && !control.environmentHasDockerCompose) {
           const dockerComposeCommand = chalk.yellow.bold('docker compose');
           this.log('');
           this.log

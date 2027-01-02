@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,7 +20,7 @@ import { mutateData, mutateDefaults, overrideMutateDataProperty } from '../../..
 import { fieldIsEnum } from '../../../base-application/support/field-utils.ts';
 import { mutateApplication } from '../../application.ts';
 import clientCommand from '../../command.ts';
-import { mutateEntity, mutateField } from '../../entity.ts';
+import { mutateEntity, mutateField, mutatePreparedField, mutatePreparedRelationship } from '../../entity.ts';
 import { ClientApplicationGenerator } from '../../generator.ts';
 import {
   filterEntitiesForClient,
@@ -153,10 +153,20 @@ export default class ClientBootstrap extends ClientApplicationGenerator {
         // The fields of the JSON: the ones of the client, the content type field of each blob included.
         entity.restDomainFields ??= entity.fields.filter(field => isClientField(field));
       },
+      prepareFormFields({ entity }) {
+        for (const field of entity.fields) {
+          mutateDefaults(field, mutatePreparedField);
+        }
+      },
+      prepareFormRelationships({ entity }) {
+        for (const relationship of entity.relationships) {
+          mutateDefaults(relationship, mutatePreparedRelationship);
+        }
+      },
       prepareFormAndListFields({ entity }) {
         const { builtInUserManagement } = entity;
         // The fields the clients skip, like the content type the server keeps next to a blob, are left out.
-        const clientFields = entity.fields.filter(field => isClientField(field) && !field.hidden);
+        const clientFields = entity.fields.filter(field => isClientField(field) && !field.clientHidden);
         mutateDefaults(entity, {
           entityClientFormFields: () =>
             clientFields.filter(

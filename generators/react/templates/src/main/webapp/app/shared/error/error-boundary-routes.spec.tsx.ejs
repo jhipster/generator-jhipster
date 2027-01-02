@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -70,5 +70,17 @@ describe('error-boundary-routes component', () => {
       </MemoryRouter>,
     );
     expect(container.innerHTML).toEqual('<div>No error</div>');
+  });
+
+  it('should show the page not found for an address no route has', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/path/other']}>
+        <ErrorBoundaryRoutes>
+          <Route path="/path" element={<NoErrorComp />} />
+        </ErrorBoundaryRoutes>
+      </MemoryRouter>,
+    );
+    expect(container.querySelector('.alert-danger')).toBeTruthy();
+    expect(container.textContent).not.toContain('No error');
   });
 });

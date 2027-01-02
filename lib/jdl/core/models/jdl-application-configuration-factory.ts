@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -70,13 +70,13 @@ function createUnknownJDLConfigurationOption(
   let type: JDLApplicationOptionTypeValue;
   if (typeof value === 'boolean') {
     type = 'boolean';
-  } else if (/^\d+$/.test(value as string)) {
-    value = Number.parseInt(value as string, 10);
+  } else if (Number.isSafeInteger(value)) {
     type = 'integer';
   } else if (Array.isArray(value)) {
     type = 'list';
-  } else if (typeof value === 'string') {
-    type = 'string';
+  } else if (typeof value === 'string' || typeof value === 'number') {
+    // A string, a decimal and a number too big for an integer are written in quotes, so that they come back as strings.
+    return new StringJDLApplicationConfigurationOption(name, String(value), true);
   } else {
     throw new TypeError(`Unknown value type for option ${name}`);
   }
@@ -109,7 +109,6 @@ function createJDLConfigurationOption(
       return new ListJDLApplicationConfigurationOption(name, value as string[]);
     case 'quotedList':
       return new ListJDLApplicationConfigurationOption(name, value as string[], true);
-    /* istanbul ignore next */
     default:
       // It should not happen! This is a developer error.
       // If this is the case then an option's type isn't one of the cases

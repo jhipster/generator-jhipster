@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -271,11 +271,27 @@ JHipster Control Center can help you manage and control your application(s). You
 ```bash
 docker compose -f <%- dockerServicesDir %>jhipster-control-center.yml up
 ```
+<%_ if (!serviceDiscoveryAny) { _%>
+
+On Linux, its container only reaches an application in the dev profile that is open to the network, see [Access from the network](#access-from-the-network).
+<%_ } _%>
 
 <&_ } -&>
 
 <&_ if (fragment.othersSection) { -&>
 
+<%_ if (!serviceDiscoveryAny) { _%>
+### Access from the network
+
+In the dev profile, only your computer reaches the application. To open it to the network, start it with the `SERVER_ADDRESS` environment variable:
+
+```bash
+SERVER_ADDRESS=0.0.0.0 <%- buildToolMaven ? './mvnw' : './gradlew' %>
+```
+
+The container image of the application listens on every address, also in the dev profile: the ports you publish decide who reaches it.
+
+<%_ } _%>
 ### Code quality using Sonar
 
 Sonar is used to analyse code quality. You can start a local Sonar server (accessible on http://localhost:9001) with:

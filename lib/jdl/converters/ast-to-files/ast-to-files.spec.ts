@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -132,6 +132,17 @@ microservice Order with orders
     );
     expect(relativeRoot).toBeNull();
     expect(Object.keys(files)).toEqual(['docker-compose/.yo-rc.json', 'kubernetes/.yo-rc.json']);
+  });
+
+  it('should refuse an annotation repeated on an entity with different values', () => {
+    expect(() => convert('@Dto(mapstruct)\n@Dto(no)\nentity Product')).toThrow(
+      'The annotation @Dto of entity Product is repeated with different values, it accepts only one.',
+    );
+  });
+
+  it('should read an annotation repeated on a field with different values as a list', () => {
+    const { files } = convert('entity Product {\n  @Foo("a")\n  @Foo("b")\n  name String\n}');
+    expect(files['.jhipster/Product.json'].fields[0].options).toEqual({ foo: ['a', 'b'] });
   });
 
   it('should convert an empty jdl to no file', () => {
@@ -279,6 +290,29 @@ filter B
     expect(files['.jhipster/B.json']).toMatchObject({ searchEngine: 'elasticsearch', service: 'no', jpaMetamodelFiltering: true });
   });
 
+  it('should take the value of an option written in quotes without its quotes', () => {
+    const { files } = convert(`
+entity Product
+clientRootFolder Product with "../shared"
+`);
+    expect(files['.jhipster/Product.json'].clientRootFolder).toBe('../shared');
+  });
+
+  it('should write the integer options of an application as numbers', () => {
+    const { files } = convert(`
+application {
+  config { baseName shop serverPort 8091 gatewayServerPort 8092 creationTimestamp 1700000000000 }
+}
+`);
+    expect(files['shop/.yo-rc.json']['generator-jhipster']).toEqual({
+      baseName: 'shop',
+      serverPort: 8091,
+      gatewayServerPort: 8092,
+      creationTimestamp: 1700000000000,
+      entities: [],
+    });
+  });
+
   it('should give each application its own entities, with the options of the jdl then its own', () => {
     const { files } = convert(`
 application {
@@ -330,6 +364,23 @@ application {
         blueprints: [{ name: 'generator-jhipster-foo' }, { name: 'generator-jhipster-bar' }],
         entities: [],
       },
+    });
+  });
+
+  it('should read an integer of a blueprint config as a number and a string in quotes as a string', () => {
+    const { files } = convert(`
+application {
+  config { baseName shop blueprints [foo] }
+  config(foo) { count 8 negative -5 digits "8" zeros "007" code 007 big 12345678901234567890 }
+}
+`);
+    expect(files['shop/.yo-rc.json']['generator-jhipster-foo']).toEqual({
+      count: 8,
+      negative: -5,
+      digits: '8',
+      zeros: '007',
+      code: '007',
+      big: '12345678901234567890',
     });
   });
 

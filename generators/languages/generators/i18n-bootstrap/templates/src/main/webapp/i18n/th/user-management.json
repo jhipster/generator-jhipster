@@ -7,6 +7,7 @@
       "createOrEditLabel": "สร้างหรือแก้ไขผู้ใช้"
     },
     "created": "ผู้ใช้ใหม่ถูกสร้างด้วย {{ param }}",
+    "createdWithoutEmail": "สร้างผู้ใช้แล้ว แต่ไม่ได้ส่งอีเมลการสร้าง {{ param }}",
     "updated": "ผู้ใช้ถูกแก้ไขด้วย {{ param }}",
     "deleted": "ผู้ใช้ถูกลบด้วย {{ param }}",
     "delete": {

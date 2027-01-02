@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -64,7 +64,7 @@ export default class JavaGenerator extends JavaSimpleApplicationGenerator {
   get initializing() {
     return this.asInitializingTaskGroup({
       validateJava() {
-        if (!this.skipChecks) {
+        if (!this.skipEnvironmentChecks) {
           this.checkJava();
         }
       },

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -59,6 +59,15 @@ describe('generator - languages - translation-data', () => {
     it('fails on a placeholder without value', () => {
       expect(() => translationData.getClientTranslation('global.minlength', {})).toThrow(
         'Missing the value of min for the translation global.minlength',
+      );
+    });
+
+    it('uses the id for a login placeholder written without spaces', () => {
+      const marathi = createTranslationData({
+        userManagement: { delete: { question: 'आपण {{login}} वापरकर्ता हटवू इच्छिता याची खात्री आहे?' } },
+      });
+      expect(marathi.getClientTranslation('userManagement.delete.question', { id: '{{ removeId }}' })).toBe(
+        'आपण {{ removeId }} वापरकर्ता हटवू इच्छिता याची खात्री आहे?',
       );
     });
   });

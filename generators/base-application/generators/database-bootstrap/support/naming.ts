@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -141,11 +141,16 @@ export function getJoinTableName(
 type UXConstraintName = {
   prodDatabaseType?: string;
   noSnakeCase?: boolean;
+  skipCheckLengthOfIdentifier?: boolean;
 };
 
 /**
  * get a unique constraint name for tables in JHipster preferred style.
  */
-export function getUXConstraintName(entityName: string, columnName: string, { prodDatabaseType, noSnakeCase }: UXConstraintName = {}) {
-  return calculateDbName(entityName, columnName, { prodDatabaseType, noSnakeCase, prefix: 'ux_' });
+export function getUXConstraintName(
+  entityName: string,
+  columnName: string,
+  { prodDatabaseType, noSnakeCase, skipCheckLengthOfIdentifier }: UXConstraintName = {},
+) {
+  return calculateDbName(entityName, columnName, { prodDatabaseType, noSnakeCase, prefix: 'ux_', skipCheckLengthOfIdentifier });
 }

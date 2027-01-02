@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -21,7 +21,7 @@ import { inspect } from 'node:util';
 
 import type { GetWebappTranslationCallback } from '../../client/translation.ts';
 
-import { createTranslationReplacer } from './translate-angular.ts';
+import { createTranslationReplacer, isTranslatedAngularFile } from './translate-angular.ts';
 
 describe('generator - angular - transform', () => {
   describe('replaceAngularTranslations', () => {
@@ -272,6 +272,29 @@ title: 'translated-value-activate.title2-1',
         });
       });
 
+      describe('a translation with a backslash and quotes', () => {
+        it('should escape them for the quotes of the title', () => {
+          const replaceTranslations = createTranslationReplacer(() => String.raw`C:\l'"été`, {
+            jhiPrefix: 'jhi',
+            enableTranslation: false,
+          });
+          expect(replaceTranslations(`title: 'error.title',\ntitle: "error.title",`, '.routes.ts')).toBe(
+            String.raw`title: 'C:\\l\'"été',
+title: "C:\\l'\"été",`,
+          );
+        });
+      });
+
+      describe('an enum with the characters of the html and of the expressions in its texts', () => {
+        it('should write them by their codes', () => {
+          const getTexts = (() => ({ A: '{1} & <b>"x"</b>', B: 'plain' })) as unknown as GetWebappTranslationCallback;
+          const replaceTranslations = createTranslationReplacer(getTexts, { jhiPrefix: 'jhi', enableTranslation: false });
+          expect(replaceTranslations(`<b>__jhiTranslatePipeEnum__('app.Size', { "value": "size" })</b>`, '.html')).toBe(
+            String.raw`<b>{{ {"A":"\u007b1\u007d \u0026 \u003cb\u003e\"x\"\u003c/b\u003e","B":"plain"}[size] }}</b>`,
+          );
+        });
+      });
+
       describe('.module.ts files', () => {
         const extension = '.module.ts';
 
@@ -306,5 +329,17 @@ errorMessage: 'translated-value-activate.title2-1',
         });
       });
     });
+  });
+
+  describe('isTranslatedAngularFile', () => {
+    for (const folder of ['/home/user/work/app', '/home/user/.work/app']) {
+      it(`should match the files of an application in ${folder}`, () => {
+        expect(isTranslatedAngularFile({ path: `${folder}/src/main/webapp/app/app.html` } as any)).toBe(true);
+      });
+
+      it(`should not match the other files of an application in ${folder}`, () => {
+        expect(isTranslatedAngularFile({ path: `${folder}/src/main/webapp/app/app.scss` } as any)).toBe(false);
+      });
+    }
   });
 });

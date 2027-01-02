@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -44,6 +44,7 @@ class mockBlueprintSubGen extends GeneratorBaseApplication {
         source.addGradleBuildSrcDependency?.({ scope: 'scope5', groupId: 'group5', artifactId: 'name5', version: 'version5' });
         source.addGradleDependencyCatalogVersion?.({ name: 'version-name', version: 'version' });
         source.addGradleBuildSrcDependencyCatalogVersion?.({ name: 'version-name', version: 'version' });
+        source.addGradleBuildSrcDependencyCatalogVersions?.([{ name: 'build-src-version-name', version: 'build-src-version' }]);
 
         source.addGradleDependencyCatalogLibraries?.([
           { libraryName: 'library-foo1', module: 'group-foo1:artifact-foo1', version: 'version1' },
@@ -123,6 +124,11 @@ describe('needle API server gradle: JHipster server generator with blueprint', (
 
   it('Assert buildSrc/gradle/libs.versions.toml has the version added', () => {
     runResult.assertFileContent('buildSrc/gradle/libs.versions.toml', 'version-name = "version"');
+  });
+
+  it('Assert buildSrc/gradle/libs.versions.toml has the versions added, and only it', () => {
+    runResult.assertFileContent('buildSrc/gradle/libs.versions.toml', 'build-src-version-name = "build-src-version"');
+    runResult.assertNoFileContent('gradle/libs.versions.toml', 'build-src-version-name');
   });
 
   it('Assert gradle/libs.versions.toml has the library added', () => {

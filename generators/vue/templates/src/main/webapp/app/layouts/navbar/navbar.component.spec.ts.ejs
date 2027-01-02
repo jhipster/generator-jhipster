@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -285,5 +285,32 @@ describe('JhiNavbar', () => {
 <%_ } else { _%>
     expect(wrapper.find('#login').attributes('to')).toBe('/login');
 <%_ } _%>
+  });
+
+  it.each([
+    ['1.0.0', 'v1.0.0'],
+    ['v1.0.0', 'v1.0.0'],
+  ])('should show the version %s as %s', (version, shown) => {
+    vi.stubGlobal('VERSION', version);
+    const navbar = shallowMount(JhiNavbar, {
+      global: {
+        plugins: [pinia, router],
+        stubs,
+        provide: {
+<%_ if (authenticationUsesCsrf) { _%>
+          [loginServiceKey as symbol]: loginService,
+<%_ } _%>
+<%_ if (enableTranslation) { _%>
+          [changeLanguageKey as symbol]: changeLanguage,
+<%_ } _%>
+          [accountServiceKey as symbol]: accountService,
+          [currentAccountKey as symbol]: currentAccount,
+          [envProfilesKey as symbol]: { activeProfiles, ribbonOnProfiles: ref('') },
+        },
+      },
+    });
+    vi.unstubAllGlobals();
+
+    expect(navbar.find('.navbar-version').text()).toBe(shown);
   });
 });

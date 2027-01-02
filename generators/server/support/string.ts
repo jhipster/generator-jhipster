@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -15,14 +15,6 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- */
-
-/**
- * get hibernate SnakeCase in JHipster preferred style.
- *
- * @param {string} value - table column name or table name string
- * @see org.springframework.boot.orm.jpa.hibernate.SpringNamingStrategy
- * @returns hibernate SnakeCase in JHipster preferred style
  */
 
 /**

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -27,13 +27,21 @@ import org.springframework.dao.ConcurrencyFailureException;
 <%_ if (!databaseTypeNo) { _%>
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 <%_ } _%>
 <%_ if (databaseTypeSql && reactive) { _%>
+import io.r2dbc.spi.R2dbcDataIntegrityViolationException;
 import io.r2dbc.spi.R2dbcNonTransientResourceException;
 import org.springframework.r2dbc.UncategorizedR2dbcException;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
+import java.sql.SQLException;
+import jakarta.persistence.EntityNotFoundException;
+import org.hibernate.PropertyValueException;
 import org.hibernate.TransientObjectException;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
+import org.hibernate.exception.DataException;
 import org.hibernate.query.sqm.UnknownPathException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.orm.ObjectRetrievalFailureException;
@@ -45,6 +53,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.ErrorResponseException;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -67,8 +77,21 @@ public class ExceptionTranslatorTestController {
         throw new DataIntegrityViolationException("test data integrity violation");
     }
 
+    @GetMapping("/duplicate-key")
+    public void duplicateKey() {
+        throw new DuplicateKeyException("test duplicate key");
+    }
+
 <%_ } _%>
 <%_ if (databaseTypeSql && reactive) { _%>
+    @GetMapping("/constraint-violation")
+    public void constraintViolation(@RequestParam String sqlState) {
+        throw new DataIntegrityViolationException(
+            "test constraint violation",
+            new R2dbcDataIntegrityViolationException("test constraint violation", sqlState)
+        );
+    }
+
     @GetMapping("/data-exception")
     public void dataException() {
         throw new UncategorizedR2dbcException(
@@ -80,6 +103,30 @@ public class ExceptionTranslatorTestController {
 
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
+    @GetMapping("/constraint-violation")
+    public void constraintViolation(@RequestParam ConstraintKind kind, @RequestParam String sql) {
+        throw new DataIntegrityViolationException(
+            "test constraint violation",
+            new ConstraintViolationException("test constraint violation", new SQLException("test"), sql, kind, "test_constraint")
+        );
+    }
+
+    @GetMapping("/missing-property")
+    public void missingProperty() {
+        throw new DataIntegrityViolationException(
+            "test missing property",
+            new PropertyValueException("test missing property", "Test", "name")
+        );
+    }
+
+    @GetMapping("/data-exception")
+    public void dataException() {
+        throw new DataIntegrityViolationException(
+            "test data exception",
+            new DataException("test value too long", new SQLException("test", "22001"), "update test")
+        );
+    }
+
     @GetMapping("/transient-reference")
     public void transientReference() {
         throw new InvalidDataAccessApiUsageException(
@@ -91,6 +138,28 @@ public class ExceptionTranslatorTestController {
     @GetMapping("/unknown-reference")
     public void unknownReference() {
         throw new ObjectRetrievalFailureException(Object.class, 1L);
+    }
+
+    @GetMapping("/unknown-lazy-reference")
+    public void unknownLazyReference() {
+        throw new EntityNotFoundException("test unknown reference");
+    }
+
+    @GetMapping("/unknown-reference-as-cause")
+    public void unknownReferenceAsCause() {
+        throw new IllegalStateException("test wrapped exception", new EntityNotFoundException("test unknown reference"));
+    }
+
+    @GetMapping("/unknown-reference-with-response-status-exception")
+    public void unknownReferenceWithResponseStatusException() {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "test not found", new EntityNotFoundException("test unknown reference"));
+    }
+
+    @GetMapping("/unknown-reference-with-response-status")
+    public void unknownReferenceWithResponseStatus() {
+        throw (TestResponseStatusException) new TestResponseStatusException().initCause(
+            new EntityNotFoundException("test unknown reference")
+        );
     }
 
     @GetMapping("/invalid-sort")
@@ -156,9 +225,27 @@ public class ExceptionTranslatorTestController {
         throw new BadRequestAlertException("test bad request", "entity", "testkey");
     }
 
+    @GetMapping("/not-found-alert")
+    public void notFoundAlert() {
+        throw new NotFoundAlertException("test not found", "entity", "testkey");
+    }
+
     @GetMapping("/response-status-exception")
     public void responseStatusException() {
         throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    @GetMapping("/problem-detail")
+    public void problemDetail() {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The room is not free");
+        problem.setTitle("Room not free");
+        problem.setProperty("room", 12);
+        throw new ErrorResponseException(HttpStatus.CONFLICT, problem, null);
+    }
+
+    @GetMapping("/problem-detail-without-detail")
+    public void problemDetailWithoutDetail() {
+        throw new ErrorResponseException(HttpStatus.CONFLICT);
     }
 
     @GetMapping("/binding-failure")

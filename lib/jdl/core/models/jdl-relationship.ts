@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,11 +16,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { upperFirst } from '../../../utils/string-utils.ts';
 import { relationshipTypeExists } from '../basic-types/relationship-types.ts';
 import type { RelationshipSide } from '../basic-types/relationships.ts';
 import { Validations } from '../built-in-options/index.ts';
 import type { JDLRelationshipType } from '../parsing/index.ts';
+import { formatJDLAnnotations } from '../utils/jdl-value-writer.ts';
 
 const { REQUIRED } = Validations;
 
@@ -102,18 +102,6 @@ export default class JDLRelationship implements JDLRelationshipModel {
     });
   }
 
-  forEachSourceOption(passedFunction: (optionName: string, value: any) => void) {
-    Object.entries(this.options.source).forEach(([key, value]) => {
-      passedFunction(key, value);
-    });
-  }
-
-  forEachDestinationOption(passedFunction: (optionName: string, value: any) => void) {
-    Object.entries(this.options.destination).forEach(([key, value]) => {
-      passedFunction(key, value);
-    });
-  }
-
   toString() {
     let string = `relationship ${this.type} {\n  `;
 
@@ -158,12 +146,9 @@ export default class JDLRelationship implements JDLRelationshipModel {
     if (Object.keys(options).length === 0) {
       return '';
     }
-    return Object.keys(options)
-      .map(name => {
-        const value = options[name];
-        const capitalizedName = upperFirst(name);
-        return `@${capitalizedName}${value != null && value !== true ? `(${value}) ` : ' '}`;
-      })
+    return Object.entries(options)
+      .flatMap(([name, value]) => formatJDLAnnotations(name, value))
+      .map(annotation => `${annotation} `)
       .join('');
   }
 

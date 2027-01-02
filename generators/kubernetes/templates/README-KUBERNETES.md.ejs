@@ -108,7 +108,7 @@ This is because the rolling upgrade strategy first stops a running replica in or
 
 Generator is also packaged with [Prometheus operator by CoreOS](https://github.com/prometheus-operator/prometheus-operator).
 
-**Hint**: use must build your apps with `prometheus` profile active!
+**Hint**: you must build your apps with `prometheus` profile active!
 
 Application metrics can be explored in Prometheus through:
 
@@ -315,7 +315,7 @@ cert-manager first creates a temporary certificate. Once you see the event "The 
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by `kubectl create secret docker-registry` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -323,12 +323,11 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the `initialDelaySeconds` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
-<%_ if (useKeycloak) { _%>
-  <%_ if (ingressTypeGke) { _%>
+<%_ if (useKeycloak && ingressTypeGke) { _%>
 > my applications don't start, because of 'Remote host terminated the handshake' or 'PKIX path building failed'
 
 The k8s sub-generator configures Let's Encrypt staging environment, which is not trusted by browsers and Java applications by default. In the Kubernetes descriptors, the staging CAs are added to the applications truststore and registry truststore. Note that cert-manager issues a temporary certificate first, but the applications and registry don't trust the ad-hoc CA, and will fail the startup until the Let's Encrypt certificate is ready and updated in the ingress service. You will see the application pod STATUS as Error and CrashLoopBackOff during the multiple startup attempts. You can check the certificate status with the following command:
@@ -336,5 +335,4 @@ The k8s sub-generator configures Let's Encrypt staging environment, which is not
 ```
 kubectl describe certificate keycloak-ssl <%- kubernetesNamespaceDefault ? '' : ` -n ${kubernetesNamespace}` %>
 ```
-  <%_ } _%>
 <%_ } _%>

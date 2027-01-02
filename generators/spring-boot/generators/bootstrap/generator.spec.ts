@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -44,6 +44,39 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with a dollar in the password of the user kept in memory', () => {
+    it('should escape it in the environment of docker compose', async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withSharedApplication({ defaultAdminPassword: 'a$b$$c' })
+        .withJHipsterConfig({ databaseType: 'no' });
+      expect(result.application!.dockerApplicationEnvironment.SPRING_SECURITY_USER_PASSWORD).toBe('a$$b$$$$c');
+    });
+  });
+
+  describe('with an entity declaring only the authority reading it', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withSharedApplication({})
+        .withJHipsterConfig({}, [
+          { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ]);
+    });
+
+    it('should require the default authority writing it and the declared one alone reading it', () => {
+      expect(result.entities!.Viewed).toMatchObject({
+        entitySpringPreAuthorize: "hasAnyAuthority('ROLE_USER')",
+        entitySpringReadPreAuthorize: "hasAnyAuthority('ROLE_VIEWER')",
+        entitySpringMockUserAuthorities: '"ROLE_USER", "ROLE_VIEWER"',
+      });
+    });
+  });
+
   describe('with defaults options', () => {
     before(async () => {
       await helpers.runJHipster(generator).withMockedJHipsterGenerators().withMockedSource().withSharedApplication({}).withJHipsterConfig();
@@ -59,6 +92,53 @@ describe(`generator - ${generator}`, () => {
 
     it('should compose with generators - snapshot', () => {
       expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
+    });
+  });
+
+  describe('with the texts of an entity', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedSource()
+        .withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'Book',
+            changelogDate: '20200101000000',
+            fields: [
+              { fieldName: 'title', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 50 },
+              { fieldName: 'label', fieldType: 'String' },
+              { fieldName: 'longest', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 65535 },
+              { fieldName: 'tooLong', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 65536 },
+              { fieldName: 'pages', fieldType: 'Integer' },
+              {
+                fieldName: 'code',
+                fieldType: 'String',
+                fieldValidateRules: ['maxlength'],
+                fieldValidateRulesMaxlength: 20,
+                options: { readonly: true },
+              },
+            ],
+            relationships: [],
+          } as any,
+        ]);
+    });
+
+    const field = (fieldName: string): Record<string, any> =>
+      (result.entities!.Book as Record<string, any>).fields.find((field: Record<string, any>) => field.fieldName === fieldName);
+
+    it('should reject in the resource test a text one character over its max length', () => {
+      expect(field('title').sbTestRejectedLength).toBe(51);
+      expect(field('label').sbTestRejectedLength).toBe(256);
+      expect(field('pages').sbTestRejectedLength).toBeUndefined();
+    });
+
+    it('should not reject in the resource test a readonly text, whose value the REST API ignores', () => {
+      expect(field('code').sbTestRejectedLength).toBeUndefined();
+    });
+
+    it('should not reject in the resource test a text too long to reach the validation', () => {
+      expect(field('longest').sbTestRejectedLength).toBe(65536);
+      expect(field('tooLong').sbTestRejectedLength).toBeUndefined();
     });
   });
 

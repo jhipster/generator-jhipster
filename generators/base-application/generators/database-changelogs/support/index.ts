@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -23,4 +23,5 @@ export {
   hasFormerEntityChangelogs,
   isNewEntityChangelog,
 } from './changelogs.ts';
-export type { ChangelogOperation, EntityChangelogObject } from '../types.ts';
+export { getEntityChangelogChanges, getPreviousEntityOfChangelog } from './changes.ts';
+export type { ChangelogOperation, EntityChangelogChanges, EntityChangelogObject } from '../types.ts';

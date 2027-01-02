@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -100,6 +100,11 @@ export default function prepareRelationship(
     this.log.warn(
       `Entity ${entityName}: this entity has the DTO option, and it has a relationship with entity "${otherEntity.name}" that doesn't have the DTO option. This will result in an error.`,
     );
+  }
+
+  if (relationship.propertyNameSingular === lowerFirst(entityName)) {
+    // An item named after the entity would hide it: `job of job.jobs`.
+    relationship.propertyNameSingular = relationship.relationshipFieldName;
   }
 
   if (typeof relationship.relationshipValidateRules === 'string') {

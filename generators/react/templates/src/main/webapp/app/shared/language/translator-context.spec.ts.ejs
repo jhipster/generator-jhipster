@@ -1,0 +1,105 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TranslatorContext } from './translator-context';
+
+describe('TranslatorContext', () => {
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+    Object.assign(TranslatorContext.context, {
+      previousLocale: null,
+      defaultLocale: null,
+      locale: null,
+      lastChange: 0,
+      translations: {},
+      renderInnerTextForMissingKeys: true,
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('registerTranslations', () => {
+    it('should register the translations of a new locale', () => {
+      TranslatorContext.registerTranslations('en', { home: { title: 'Welcome' } });
+
+      expect(TranslatorContext.context.translations).toEqual({ en: { home: { title: 'Welcome' } } });
+      expect(TranslatorContext.context.lastChange).toBe(1000);
+    });
+
+    it('should merge the translations into the ones of a registered locale, the nested ones too', () => {
+      TranslatorContext.registerTranslations('en', { home: { title: 'Welcome', logged: { message: 'Logged in' } }, footer: 'Footer' });
+      vi.mocked(Date.now).mockReturnValue(2000);
+
+      TranslatorContext.registerTranslations('en', {
+        home: { subtitle: 'Home page', logged: { message: 'Signed in' } },
+        footer: { text: 'Footer' },
+        error: { title: 'Error' },
+      });
+
+      expect(TranslatorContext.context.translations.en).toEqual({
+        home: { title: 'Welcome', subtitle: 'Home page', logged: { message: 'Signed in' } },
+        footer: { text: 'Footer' },
+        error: { title: 'Error' },
+      });
+      expect(TranslatorContext.context.lastChange).toBe(2000);
+    });
+
+    it('should not share the objects of the translations merged', () => {
+      const error = { title: 'Error', http: { 404: 'Not found' } };
+      TranslatorContext.registerTranslations('en', {});
+
+      TranslatorContext.registerTranslations('en', { error });
+      TranslatorContext.registerTranslations('en', { error: { title: 'Failure', http: { 404: 'Missing' } } });
+
+      expect(error).toEqual({ title: 'Error', http: { 404: 'Not found' } });
+    });
+
+    it('should skip the __proto__ key', () => {
+      TranslatorContext.registerTranslations('en', { home: { title: 'Welcome' } });
+
+      TranslatorContext.registerTranslations('en', JSON.parse('{"__proto__":{"polluted":"yes"},"home":{"__proto__":{"polluted":"yes"}}}'));
+
+      const { en } = TranslatorContext.context.translations;
+      expect(en).toEqual({ home: { title: 'Welcome' } });
+      expect(Object.getPrototypeOf(en)).toBe(Object.prototype);
+      expect(Object.getPrototypeOf(en.home)).toBe(Object.prototype);
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    });
+  });
+
+  it('should set the default locale', () => {
+    TranslatorContext.setDefaultLocale('en');
+
+    expect(TranslatorContext.context.defaultLocale).toBe('en');
+    expect(TranslatorContext.context.lastChange).toBe(1000);
+  });
+
+  it('should set whether the inner text is rendered for the missing keys', () => {
+    TranslatorContext.setRenderInnerTextForMissingKeys(false);
+
+    expect(TranslatorContext.context.renderInnerTextForMissingKeys).toBe(false);
+    expect(TranslatorContext.context.lastChange).toBe(1000);
+  });
+
+  describe('setLocale', () => {
+    it('should set the locale keeping the previous one', () => {
+      TranslatorContext.setLocale('en');
+      vi.mocked(Date.now).mockReturnValue(2000);
+
+      TranslatorContext.setLocale('fr');
+
+      expect(TranslatorContext.context).toMatchObject({ previousLocale: 'en', locale: 'fr', lastChange: 2000 });
+    });
+
+    it('should fall back to the default locale without a locale', () => {
+      TranslatorContext.setDefaultLocale('en');
+      TranslatorContext.setLocale('fr');
+      vi.mocked(Date.now).mockReturnValue(2000);
+
+      TranslatorContext.setLocale('');
+
+      expect(TranslatorContext.context).toMatchObject({ previousLocale: 'fr', locale: 'en', lastChange: 2000 });
+    });
+  });
+});

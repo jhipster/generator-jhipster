@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -48,7 +48,7 @@ const packageInfoTransform = ({ javaRoots, javadocs }: PackageInfoTransformOptio
     function () {
       for (const [packageInfoFilePath, { root }] of Object.entries(packageInfoFilesToWrite)) {
         if (existingPackageInfoFiles.has(packageInfoFilePath)) {
-          return;
+          continue;
         }
         const directory = dirname(packageInfoFilePath);
         const packageName = relative(root, directory).replaceAll(/[/\\]/g, '.');
@@ -70,6 +70,6 @@ package ${packageName};
   );
 };
 
-export const matchMainJavaFiles = (srcMainJava: string) => new Minimatch(`**/${srcMainJava}/**/*.java`);
+export const matchMainJavaFiles = (srcMainJava: string) => new Minimatch(`**/${srcMainJava}/**/*.java`, { dot: true });
 
 export default packageInfoTransform;

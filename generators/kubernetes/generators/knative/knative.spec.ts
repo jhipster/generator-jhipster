@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -37,7 +37,6 @@ const expectedFiles = {
   mspsql: [
     './knative/mspsql-knative/mspsql-service.yml',
     './knative/mspsql-knative/mspsql-postgresql.yml',
-    './knative/mspsql-knative/mspsql-service.yml',
     './knative/mspsql-knative/mspsql-elasticsearch.yml',
   ],
   msmongodb: ['./knative/msmongodb-knative/msmongodb-service.yml', './knative/msmongodb-knative/msmongodb-mongodb.yml'],
@@ -105,12 +104,8 @@ const helmExpectedFiles = {
     './knative/msmariadb-knative/values.yml',
     './knative/msmariadb-knative/templates/_helpers.tpl',
     './knative/msmariadb-knative/templates/msmariadb-service.yml',
-    './knative/msmariadb-knative/templates/msmariadb-service.yml',
   ],
-  kafka: [
-    './knative/samplekafka-knative/templates/samplekafka-service.yml',
-    './knative/samplekafka-knative/templates/samplekafka-service.yml',
-  ],
+  kafka: ['./knative/samplekafka-knative/templates/samplekafka-service.yml'],
   jhgategateway: [
     './knative/jhgate-knative/templates/jhgate-gateway.yml',
     './knative/jhgate-knative/templates/jhgate-destination-rule.yml',
@@ -379,6 +374,82 @@ describe('generator - Knative', () => {
       it('sets the r2dbc username and no jdbc datasource', () => {
         runResult.assertFileContent('./knative/msreactivepsql-knative/msreactivepsql-service.yml', /SPRING_R2DBC_USERNAME/);
         runResult.assertNoFileContent('./knative/msreactivepsql-knative/msreactivepsql-service.yml', /SPRING_DATASOURCE_/);
+      });
+    });
+
+    describe('neo4j microservice', () => {
+      before(async () => {
+        await helpers
+          .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+          .withWorkspaceApplicationAtFolder('neo4j', {
+            applicationType: 'microservice',
+            baseName: 'msneo4j',
+            databaseType: 'neo4j',
+            serverPort: 8081,
+          })
+          .withGenerateWorkspaceApplications();
+
+        await helpers
+          .runJHipsterDeployment(GENERATOR_KUBERNETES_KNATIVE)
+          .withOptions({
+            askAnswered: true,
+          })
+          .withAnswers({
+            deploymentApplicationType: 'microservice',
+            directoryPath: '../',
+            chosenApps: ['neo4j'],
+            dockerRepositoryName: 'jhipster',
+            dockerPushCommand: 'docker push',
+            kubernetesNamespace: 'default',
+            jhipsterConsole: false,
+            clusteredDbApps: [],
+            generatorType: 'k8s',
+            istio: true,
+          });
+      });
+      it('deploys neo4j with the application', () => {
+        runResult.assertFile('./knative/msneo4j-knative/msneo4j-neo4j.yml');
+      });
+      it('sets the uri of the neo4j service', () => {
+        runResult.assertFileContent(
+          './knative/msneo4j-knative/msneo4j-service.yml',
+          '- name: SPRING_NEO4J_URI\n          value: bolt://msneo4j-neo4j.default.svc.cluster.local:7687\n',
+        );
+      });
+    });
+
+    describe('neo4j microservice with helm', () => {
+      before(async () => {
+        await helpers
+          .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+          .withWorkspaceApplicationAtFolder('neo4j', {
+            applicationType: 'microservice',
+            baseName: 'msneo4j',
+            databaseType: 'neo4j',
+            serverPort: 8081,
+          })
+          .withGenerateWorkspaceApplications();
+
+        await helpers
+          .runJHipsterDeployment(GENERATOR_KUBERNETES_KNATIVE)
+          .withOptions({
+            askAnswered: true,
+          })
+          .withAnswers({
+            deploymentApplicationType: 'microservice',
+            directoryPath: '../',
+            chosenApps: ['neo4j'],
+            dockerRepositoryName: 'jhipster',
+            dockerPushCommand: 'docker push',
+            kubernetesNamespace: 'default',
+            jhipsterConsole: false,
+            clusteredDbApps: [],
+            generatorType: 'helm',
+            istio: true,
+          });
+      });
+      it('deploys neo4j with the application, as no chart is required for it', () => {
+        runResult.assertFile('./knative/msneo4j-knative/templates/msneo4j-neo4j.yml');
       });
     });
 

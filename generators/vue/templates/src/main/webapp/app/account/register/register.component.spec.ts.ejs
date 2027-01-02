@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -24,7 +24,7 @@ import axios from 'axios';
 
 import { currentLanguageKey } from '@/config/injection-keys';
 import { EMAIL_ALREADY_USED_TYPE, LOGIN_ALREADY_USED_TYPE } from '@/shared/jhipster/error.constants';
-import { formValues, setAllValues } from '@/testing/stubs';
+import { formValues, setAllValues, triggerAll } from '@/testing/stubs';
 
 import Register from './register.vue';
 
@@ -84,6 +84,21 @@ describe('Register Component', () => {
     expect(register.v$.registerAccount.login.$invalid).toBe(true);
   });
 
+  it('should reject a password longer than <%- userPasswordMaxBytes %> UTF-8 bytes', async () => {
+    // An é takes two UTF-8 bytes: within the characters a password accepts, but over the bytes BCrypt accepts.
+    const password = '\u00e9'.repeat(<%- Math.floor(userPasswordMaxBytes / 2) + 1 %>);
+    register.registerAccount = { ...filledRegisterAccount, password };
+    register.confirmPassword = password;
+    await register.$nextTick();
+
+    expect(register.v$.registerAccount.password.maxLengthBytes.$invalid).toBe(true);
+
+    register.register();
+    await flushPromises();
+
+    expect(axiosStub.post).not.toHaveBeenCalled();
+  });
+
   it('should link to the login page', () => {
     const wrapper = shallowMount(Register, { global: { stubs: { 'router-link': RouterLinkStub } } });
 
@@ -110,7 +125,7 @@ describe('Register Component', () => {
     expect(register.errorUserExists).toBeNull();
   });
 
-  it('should register when password match but throw error when login already exist', async () => {
+  it('should register when password match but throw error when login already exists', async () => {
     const error = { response: { status: 400, data: { type: LOGIN_ALREADY_USED_TYPE } } };
     axiosStub.post.mockRejectedValue(error);
     register.registerAccount = filledRegisterAccount;
@@ -178,5 +193,13 @@ describe('Register Component', () => {
     });
     expect(wrapper.vm.success).toBe(true);
     language.mockRestore();
+  });
+
+  it('should mark the fields once they are left', async () => {
+    const wrapper = shallowMount(Register, { global: { stubs: { 'router-link': RouterLinkStub } } });
+
+    await triggerAll(wrapper, 'input', 'blur');
+
+    expect(wrapper.findAll('input.is-touched')).toHaveLength(wrapper.findAll('input').length);
   });
 });

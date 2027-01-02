@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -67,6 +67,14 @@ describe('useEntityList', () => {
   };
 
   describe('without pagination', () => {
+    it('should sort by the field identifying an item', async () => {
+      const retrieve = vi.fn().mockResolvedValue(response([{ id: 1 }]));
+      mountList({ retrieve, idField: 'slug' });
+      await flushPromises();
+
+      expect(retrieve).toHaveBeenCalledExactlyOnceWith({ sort: ['slug,asc'], signal: expect.any(AbortSignal) });
+    });
+
     it('should load the whole list', async () => {
       const retrieve = vi.fn().mockResolvedValue(response([{ id: 1 }]));
       const { list } = mountList({ retrieve });
@@ -128,6 +136,19 @@ describe('useEntityList', () => {
 
       expect(onError).toHaveBeenCalledWith('error');
     });
+
+    it('should tell the list is loaded once a load succeeds', async () => {
+      const retrieve = vi.fn().mockRejectedValueOnce('error').mockResolvedValue(response([]));
+      const { list } = mountList({ retrieve });
+      expect(list.isLoaded.value).toBe(false);
+      await flushPromises();
+      expect(list.isLoaded.value).toBe(false);
+
+      list.reload();
+      await flushPromises();
+
+      expect(list.isLoaded.value).toBe(true);
+    });
   });
 
   describe('with pagination', () => {
@@ -156,6 +177,34 @@ describe('useEntityList', () => {
       const { list } = mountList({ retrieve: vi.fn().mockResolvedValue(response([])), pagination: 'pagination' });
 
       expect({ propOrder: list.propOrder.value, reverse: list.reverse.value }).toEqual({ propOrder: 'id', reverse: false });
+    });
+
+    it('should load the pages of the size of the route, and keep it in the route', async () => {
+      await router.push({ query: { size: '2' } });
+      const retrieve = vi.fn().mockResolvedValue(response([{ id: 1 }], { 'x-total-count': '3' }));
+      const { list } = mountList({ retrieve, pagination: 'pagination' });
+      await flushPromises();
+
+      expect(list.itemsPerPage.value).toBe(2);
+      expect(retrieve).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, size: 2 }));
+
+      list.page.value = 2;
+      await flushPromises();
+      list.changeOrder('name');
+      await flushPromises();
+
+      expect(router.currentRoute.value.query).toEqual({ page: '1', size: '2', sort: ['name,asc'] });
+      expect(retrieve).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, size: 2 }));
+    });
+
+    it('should load pages of the default size for a size that is not a positive integer', async () => {
+      await router.push({ query: { size: '0' } });
+      const retrieve = vi.fn().mockResolvedValue(response([]));
+      const { list } = mountList({ retrieve, pagination: 'pagination' });
+      await flushPromises();
+
+      expect(list.itemsPerPage.value).toBe(20);
+      expect(retrieve).toHaveBeenLastCalledWith(expect.objectContaining({ size: 20 }));
     });
 
     it('should keep the page in the route', async () => {

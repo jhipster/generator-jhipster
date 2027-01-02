@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,8 +20,8 @@
 import { lstat, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { GENERATOR_JHIPSTER } from '../../generators/generator-constants.ts';
 import type { InfoFile } from '../../generators/info/support/extract-info.ts';
+import { GENERATOR_JHIPSTER } from '../constants/jhipster.ts';
 import type { YoRcContent } from '../types/command-all.ts';
 import { mutateData } from '../utils/object.ts';
 

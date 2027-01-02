@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -116,7 +116,8 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
                 this.editFile(gradleFile, addGradleDependenciesCallback((source as any)._gradleDependencies.sort(sortDependencies)));
                 source._gradleDependencies = [];
               },
-              taskName: '_persiteGradleDependencies',
+              // Once per folder: a task whose name is already queued is dropped, and the environment may run several applications.
+              taskName: `${this.destinationRoot()}#_persiteGradleDependencies`,
               once: true,
               queueName: PRE_CONFLICTS_QUEUE,
             });
@@ -160,11 +161,11 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
 
         source.addGradleBuildSrcDependency = dependency =>
           source.addGradleDependencies!([dependency], { gradleFile: `${gradleBuildSrc}/build.gradle` });
-        source.addGradleBuildSrcDependencyCatalogVersion = version =>
-          source.addGradleDependencyCatalogVersions!([version], {
+        source.addGradleBuildSrcDependencyCatalogVersions = versions =>
+          source.addGradleDependencyCatalogVersions!(versions, {
             gradleVersionCatalogFile: `${gradleBuildSrc}/gradle/libs.versions.toml`,
           });
-        source.addGradleBuildSrcDependencyCatalogVersions = versions => source.addGradleDependencyCatalogVersions!(versions);
+        source.addGradleBuildSrcDependencyCatalogVersion = version => source.addGradleBuildSrcDependencyCatalogVersions!([version]);
         source.addGradleBuildSrcDependencyCatalogLibraries = libs =>
           source.addGradleDependencyCatalogLibraries!(libs, {
             gradleFile: `${gradleBuildSrc}/build.gradle`,
@@ -204,7 +205,8 @@ export default class GradleGenerator extends BaseSimpleApplicationGenerator<Grad
         const { gradleVersion } = application;
         if (gradleVersion !== this.gradleVersionFromWrapper) {
           this.editFile('gradle/wrapper/gradle-wrapper.properties', content =>
-            content.replace(`-${this.gradleVersionFromWrapper!}-`, `-${gradleVersion!}-`),
+            // Another character could end the url of the distribution the wrapper runs, and give another one.
+            content.replace(`-${this.gradleVersionFromWrapper!}-`, `-${gradleVersion!.replaceAll(/[^\w.+-]/g, '')}-`),
           );
         }
       },

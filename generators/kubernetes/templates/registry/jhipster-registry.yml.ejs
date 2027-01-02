@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -27,7 +27,7 @@
 # To scale your JHipster Registry cluster :
 #   In this file, change the value of spec.replicas and CLUSTER_SIZE to any value
 #   Apply the descriptor again : `kubectl apply -f jhipster-registry.yml`
-#   This will create new replicas with the correct CLUSTER_SIZE which is mandatory so that all Eureka server can connect directly to all the others.
+#   This will create new replicas with the correct CLUSTER_SIZE which is mandatory so that all Eureka servers can connect directly to all the others.
 #   Then delete the previous replica pods one by one so that they can be recreated with the correct CLUSTER_SIZE configuration.
 #   `kubectl delete pod jhipster-registry-0`, `kubectl delete pod jhipster-registry-1`
 apiVersion: <%- KUBERNETES_CORE_API_VERSION %>
@@ -144,19 +144,16 @@ spec:
         volumeMounts:
         - name: config-volume
           mountPath: /central-config
-<%_ if (useKeycloak) { _%>
-  <%_ if (ingressTypeGke) { _%>
+<%_ if (useKeycloak && ingressTypeGke) { _%>
         # Custom trustStore required when using Let's Encrypt staging
         - name: java-truststore
           mountPath: /etc/pki/java
-  <%_ } _%>
 <%_ } _%>
       volumes:
       - name: config-volume
         configMap:
           name: application-config
-<%_ if (useKeycloak) { _%>
-  <%_ if (ingressTypeGke) { _%>
+<%_ if (useKeycloak && ingressTypeGke) { _%>
       # When using Let's Encrypt staging certificates, for a successful start, add CAs to java truststore
       - name: java-truststore
         secret:
@@ -164,5 +161,4 @@ spec:
           items:
           - key: truststore.jks
             path: cacerts
-  <%_ } _%>
 <%_ } _%>

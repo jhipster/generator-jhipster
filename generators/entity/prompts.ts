@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -19,7 +19,6 @@
 import fs from 'node:fs';
 
 import chalk from 'chalk';
-import isArray from 'lodash-es/isArray.js';
 import uniq from 'lodash-es/uniq.js';
 
 import { APPLICATION_TYPE_GATEWAY } from '../../lib/core/application-types.ts';
@@ -884,7 +883,7 @@ function logFieldsAndRelationships(this: EntityGenerator) {
     this.log.log(chalk.white('Fields'));
     this.entityConfig.fields.forEach(field => {
       const validationDetails: string[] = [];
-      const fieldValidate = isArray(field.fieldValidateRules) && field.fieldValidateRules.length >= 1;
+      const fieldValidate = Array.isArray(field.fieldValidateRules) && field.fieldValidateRules.length >= 1;
       if (fieldValidate) {
         if (field.fieldValidateRules!.includes(REQUIRED)) {
           validationDetails.push(REQUIRED);

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -20,9 +20,15 @@
 <%_ const timedFields = fields.filter(field => field.fieldTypeTimed); _%>
 <%_ const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient); _%>
 <%_ const emptyValueFields = fields.filter(field => field.angularFormKeepsEmptyValue); _%>
+<%_ const optionalBooleanFields = fields.filter(field => field.clientFormOptionalBoolean && !field.transient); _%>
+<%_ const optionalBooleanFieldsWithoutDefault = optionalBooleanFields.filter(field => !field.clientDefaultValue); _%>
+<%_ // The fields with a value in a new entity, which an edited one may not have.
+    const defaultedFields = fields.filter(field => (field.fieldTypeBoolean && !field.clientFormOptionalBoolean) || field.collection || field.clientInitialValue);
+_%>
 <%_ const collectionRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.collection); _%>
-<%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one.
-    const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
+<%_ // The blobs of a file with a size to validate, and the sizes in bytes the form accepts and rejects for each one. Not a read only
+    // one: the form does not validate it.
+    const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.clientFormReadOnly && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
     const minBytes = field => field.fieldValidationMinBytes ? Math.trunc(field.fieldValidateRulesMinbytes) : 0;
     const acceptedSize = field => Math.max(1, minBytes(field));
     const rejectedSizes = sizedFileFields.flatMap(field => [
@@ -63,13 +69,36 @@ describe('<%- entityAngularName %> Form Service', () => {
           ]),
         );
       });
-<%_ if (timedFields.filter(field => !field.fieldTsDefaultValue).length > 0) { _%>
+<%_ const emptyTimedFields = timedFields.filter(field => !field.clientInitialValue); _%>
+<%_ if (emptyTimedFields.length > 0) { _%>
 
       it('should leave the dates and times of a new entity empty', () => {
         const model = service.create<%- entityAngularName %>FormModel();
 
-  <%_ for (const field of timedFields.filter(field => !field.fieldTsDefaultValue)) { _%>
+  <%_ for (const field of emptyTimedFields) { _%>
         expect(model.<%- field.fieldName %>).toBe('');
+  <%_ } _%>
+      });
+<%_ } _%>
+<%_ const defaultValueFields = fields.filter(field => field.clientDefaultValue && !field.clientDefaultValueNow && !field.id && !field.collection && !field.fieldTypeTimed && !field.fieldTypeLocalDate); _%>
+<%_ const defaultMomentFields = fields.filter(field => field.clientDefaultValueNow && !field.id); _%>
+<%_ if (defaultMomentFields.length > 0) { _%>
+
+      it('should start a new entity with the moment of the default values computed as now', () => {
+        const model = service.create<%- entityAngularName %>FormModel();
+
+  <%_ for (const field of defaultMomentFields) { _%>
+        expect(model.<%- field.fieldName %>).toBeTruthy();
+  <%_ } _%>
+      });
+<%_ } _%>
+<%_ if (defaultValueFields.length > 0) { _%>
+
+      it('should start a new entity with the default values', () => {
+        const model = service.create<%- entityAngularName %>FormModel();
+
+  <%_ for (const field of defaultValueFields) { _%>
+        expect(model.<%- field.fieldName %>).toBe(<%- field.clientDefaultValue %>);
   <%_ } _%>
       });
 <%_ } _%>
@@ -91,6 +120,30 @@ describe('<%- entityAngularName %> Form Service', () => {
   <%_ } _%>
   <%_ for (const relationship of collectionRelationships) { _%>
         expect(model.<%- relationship.propertyName %>).toEqual([]);
+  <%_ } _%>
+      });
+<%_ } _%>
+<%_ if (defaultedFields.length > 0) { _%>
+
+      it('should leave empty what an edited entity does not have, whatever the default of a new one', () => {
+        const model = service.create<%- entityAngularName %>FormModel({
+          ...sampleWithRequiredData,
+  <%_ for (const field of defaultedFields) { _%>
+          <%- field.fieldName %>: null,
+  <%_ } _%>
+        });
+
+  <%_ for (const field of defaultedFields) { _%>
+    <%_ if (field.fieldTypeBoolean) { _%>
+        expect(model.<%- field.fieldName %>).toBe(<%- field.clientFormOptionalBoolean ? 'null' : 'false' %>);
+    <%_ } else if (field.collection) { _%>
+        expect(model.<%- field.fieldName %>).toEqual([]);
+    <%_ } else if (field.fieldTypeNumeric || field.fieldTypeLocalDate) { _%>
+        expect(model.<%- field.fieldName %>).toBeNull();
+    <%_ } else { _%>
+        expect(model.<%- field.fieldName %>).toBe('');
+        expect(service.get<%- entityAngularName %>(model).<%- field.fieldName %>).toBeNull();
+    <%_ } _%>
   <%_ } _%>
       });
 <%_ } _%>
@@ -124,7 +177,11 @@ describe('<%- entityAngularName %> Form Service', () => {
           service.create<%- entityAngularName %>Form(signal(service.create<%- entityAngularName %>FormModel(entity))<%- editableId ? ', signal(true)' : '' %>),
         );
 
-        expect(form().errorSummary().map(error => error.kind)).toEqual([]);
+        expect(
+          form()
+            .errorSummary()
+            .map(error => error.kind),
+        ).toEqual([]);
         expect(form().valid()).toBe(true);
       });
 <%_ } _%>
@@ -194,26 +251,66 @@ describe('<%- entityAngularName %> Form Service', () => {
   <%_ } _%>
       });
 <%_ } _%>
+<%_ const readOnlyFields = fields.filter(field => field.clientFormReadOnly); _%>
+<%_ if (readOnlyFields.length > 0) { _%>
+
+      it('should keep the readonly fields from being changed', () => {
+        const form = TestBed.runInInjectionContext(() => service.create<%- entityAngularName %>Form(signal(service.create<%- entityAngularName %>FormModel())<%- editableId ? ', signal(false)' : '' %>));
+
+  <%_ for (const field of readOnlyFields) { _%>
+        expect(form.<%- field.fieldName %>().<%- field.clientFormReadOnly %>()).toBe(true);
+  <%_ } _%>
+      });
+<%_ } _%>
     });
 
     describe('get<%- entityAngularName %>', () => {
       it('should return New<%- entityAngularName %> for default <%- entityAngularName %> initial value', () => {
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(sampleWithNewData));
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(sampleWithNewData));
 
-        expect(<%- entityInstance %>).toMatchObject(sampleWithNewData);
+        expect(result).toMatchObject(sampleWithNewData);
       });
 
       it('should return New<%- entityAngularName %> for empty <%- entityAngularName %> initial value', () => {
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel());
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel());
 
-        expect(<%- entityInstance %>).toMatchObject({});
+        expect(result).toMatchObject({});
       });
 
       it('should return I<%- entityAngularName %>', () => {
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(sampleWithRequiredData));
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(sampleWithRequiredData));
 
-        expect(<%- entityInstance %>).toMatchObject(sampleWithRequiredData);
+        expect(result).toMatchObject(sampleWithRequiredData);
       });
+<%_ if (optionalBooleanFields.length > 0) { _%>
+
+      it('should keep the booleans not informed of the edited entity', () => {
+        const entity = {
+          ...sampleWithRequiredData,
+  <%_ for (const field of optionalBooleanFields) { _%>
+          <%- field.fieldName %>: null,
+  <%_ } _%>
+        };
+
+        const model = service.create<%- entityAngularName %>FormModel(entity);
+        const result = service.get<%- entityAngularName %>(model<%- angularFormKeepsEmptyValues ? ', entity' : '' %>);
+
+  <%_ for (const field of optionalBooleanFields) { _%>
+        expect(model.<%- field.fieldName %>).toBeNull();
+        expect(result.<%- field.fieldName %>).toBeNull();
+  <%_ } _%>
+      });
+<%_ } _%>
+<%_ if (optionalBooleanFieldsWithoutDefault.length > 0) { _%>
+
+      it('should start the booleans of a new entity not informed', () => {
+        const model = service.create<%- entityAngularName %>FormModel();
+
+  <%_ for (const field of optionalBooleanFieldsWithoutDefault) { _%>
+        expect(model.<%- field.fieldName %>).toBeNull();
+  <%_ } _%>
+      });
+<%_ } _%>
 <%_ if (emptyValueFields.length > 0) { _%>
 
       it('should keep the empty values of the edited entity', () => {
@@ -224,10 +321,10 @@ describe('<%- entityAngularName %> Form Service', () => {
   <%_ } _%>
         };
 
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
 
   <%_ for (const field of emptyValueFields) { _%>
-        expect(<%- entityInstance %>.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBeNull()' : "toBe('')" %>;
+        expect(result.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBeNull()' : "toBe('')" %>;
   <%_ } _%>
       });
 
@@ -239,10 +336,10 @@ describe('<%- entityAngularName %> Form Service', () => {
   <%_ } _%>
         };
 
-        const <%- entityInstance %> = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
+        const result = service.get<%- entityAngularName %>(service.create<%- entityAngularName %>FormModel(entity), entity);
 
   <%_ for (const field of emptyValueFields) { _%>
-        expect(<%- entityInstance %>.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBe(false)' : 'toBeNull()' %>;
+        expect(result.<%- field.fieldName %>).<%- field.fieldTypeBoolean ? 'toBe(false)' : 'toBeNull()' %>;
   <%_ } _%>
       });
 <%_ } _%>

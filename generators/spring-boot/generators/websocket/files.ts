@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,8 +17,8 @@
  * limitations under the License.
  */
 import { asWriteFilesSection, asWritingTask } from '../../../base-application/support/task-type-inference.ts';
-import { SERVER_MAIN_SRC_DIR } from '../../../generator-constants.ts';
-import { moveToJavaPackageSrcDir } from '../../../java/support/files.ts';
+import { SERVER_MAIN_SRC_DIR, SERVER_TEST_SRC_DIR } from '../../../generator-constants.ts';
+import { moveToJavaPackageSrcDir, moveToJavaPackageTestDir } from '../../../java/support/files.ts';
 
 const files = asWriteFilesSection({
   websocketFiles: [
@@ -26,6 +26,11 @@ const files = asWriteFilesSection({
       path: `${SERVER_MAIN_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageSrcDir,
       templates: ['config/WebsocketConfiguration.java', 'config/WebsocketSecurityConfiguration.java'],
+    },
+    {
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: moveToJavaPackageTestDir,
+      templates: ['config/WebsocketSecurityConfigurationTest.java'],
     },
     {
       condition: ctx => ctx.generateUserTracker,

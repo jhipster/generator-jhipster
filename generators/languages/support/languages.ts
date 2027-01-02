@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -22,7 +22,7 @@
  * @param language
  */
 export function languageSnakeCase(language: string): string {
-  return language.replace(/-/g, '_');
+  return language.replaceAll('-', '_');
 }
 
 /**
@@ -72,7 +72,7 @@ const languageToDayjsLanguage = (languageTag: string): string => {
 type specificLocales =
   /**
    * Locale id fallback for java.
-   * Tags can be found at [Java 21 locales tags](https://www.oracle.com/java/technologies/javase/jdk21-suported-locales.html#modules)
+   * Tags can be found at [Java 21 locales tags](https://www.oracle.com/java/technologies/javase/jdk21-supported-locales.html#modules)
    */
   | 'javaLocaleMessageSourceSuffix'
   /**

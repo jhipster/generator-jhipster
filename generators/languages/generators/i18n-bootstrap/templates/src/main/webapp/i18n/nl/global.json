@@ -62,14 +62,14 @@
       "validate": {
         "newpassword": {
           "required": "Uw wachtwoord is vereist.",
-          "minlength": "Uw wachtwoord moet minstens 4 tekens lang zijn.",
-          "maxlength": "Uw wachtwoord kan niet langer zijn dan 50 tekens.",
+          "minlength": "Uw wachtwoord moet minstens {{ min }} tekens lang zijn.",
+          "maxlength": "Uw wachtwoord kan niet langer zijn dan {{ max }} tekens.",
           "strength": "Wachtwoord sterkte:"
         },
         "confirmpassword": {
           "required": "Uw wachtwoord bevestiging is vereist.",
-          "minlength": "Uw wachtwoord bevestiging moet minstens 4 tekens lang zijn.",
-          "maxlength": "Uw wachtwoord bevestiging kan niet langer zijn dan 50 tekens."
+          "minlength": "Uw wachtwoord bevestiging moet minstens {{ min }} tekens lang zijn.",
+          "maxlength": "Uw wachtwoord bevestiging kan niet langer zijn dan {{ max }} tekens."
         },
         "email": {
           "required": "Uw email is vereist.",
@@ -105,12 +105,19 @@
     "delete": {
       "title": "Bevestig wisbewerking"
     },
+    "boolean": {
+      "null": "Niet opgegeven",
+      "false": "Nee",
+      "true": "Ja"
+    },
     "validation": {
       "required": "Dit veld is vereist.",
       "minlength": "Dit veld moet minstens {{min}} tekens lang zijn.",
       "maxlength": "Dit veld kan niet langer zijn dan {{max}} tekens.",
       "min": "Dit veld moet minstens {{min}} zijn.",
       "max": "Dit veld kan niet langer zijn dan {{max}}.",
+      "minbytes": "Dit veld moet minstens {{min}} bytes lang zijn.",
+      "maxbytes": "Dit veld kan niet meer dan {{max}} bytes lang zijn.",
       "pattern": "Dit veld zou het patroon moeten volgen {{pattern}}.",
       "number": "Dit veld zou een getal moeten zijn.",
       "datetimelocal": "Dit veld zou een datum en tijd moeten zijn.",

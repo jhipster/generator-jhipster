@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -68,10 +68,8 @@ export default defineConfig({
     },
   },
   output: {
-<%_ if (microfrontend) { _%>
-  <%_ if (applicationTypeMicroservice) { _%>
+<%_ if (microfrontend && applicationTypeMicroservice) { _%>
     assetPrefix: 'auto',
-  <%_ } _%>
 <%_ } _%>
     cleanDistPath: true,
     distPath: {
@@ -121,12 +119,14 @@ export default defineConfig({
     },
   },
   server: {
+    // Only this computer reaches the dev server, `<%- nodePackageManager %> start<%- nodePackageManagerArgsSeparator %> --host` opens it to the network.
+    host: '<%- loopbackAddress %>',
     port: <%- devServerPort %>,
-    proxy: Object.fromEntries(
-      [
+    proxy: [
         '/api',
         '/management',
         '/v3/api-docs',
+        '/v3/api-docs.yaml',
 <%_ if (databaseTypeSql && devDatabaseTypeH2Any) { _%>
         '/h2-console',
 <%_ } _%>
@@ -143,16 +143,14 @@ export default defineConfig({
 <%_ if (websocketAny) { _%>
         '/websocket',
 <%_ } _%>
-      ].map(res => [
-        res,
-        {
-          target: 'http://<%- loopbackAddress %>:<%- applicationTypeMicroservice ? gatewayServerPort : serverPort %>',
+    ].map(res => ({
+      // The path and the ones below it, not a page starting with its name, like /api-key.
+      pathFilter: (path: string) => path === res || path.startsWith(`${res}/`),
+      target: 'http://<%- loopbackAddress %>:<%- applicationTypeMicroservice ? gatewayServerPort : serverPort %>',
 <%_ if (websocketAny) { _%>
-          ws: res === '/websocket',
+      ws: res === '/websocket',
 <%_ } _%>
-        },
-      ]),
-    ),
+    })),
     historyApiFallback: true,
   },
 });

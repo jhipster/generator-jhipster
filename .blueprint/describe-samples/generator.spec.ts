@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -171,7 +171,7 @@ describe(`generator - ${generator}`, () => {
     it('should describe the jdl entities of the sample', () => {
       const [sample] = runResult.generator.samples;
       assert(sample.generator === 'app');
-      expect(sample.jdlEntity).toBe('*,composite-id');
+      expect(sample.jdlEntity).toBe('*,composite-id,resource-variations');
       expect(sample.jdls['custom-id.jdl']).toEqual({
         file: '.blueprint/generate-sample/templates/test-integration/samples/jdl-entities/custom-id.jdl',
       });

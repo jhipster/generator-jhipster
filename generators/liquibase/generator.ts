@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,9 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import min from 'lodash-es/min.js';
 
-import { fieldTypes } from '../../lib/jhipster/index.ts';
 import type { EntityAll } from '../../lib/types/application-all.d.ts';
 import { mutateData, mutateDefaults } from '../../lib/utils/object.ts';
 import { escape } from '../../lib/utils/string-utils.ts';
@@ -27,17 +25,21 @@ import {
   mutateRelationshipWithEntity as mutateBaseApplicationRelationshipWithEntity,
 } from '../base-application/entity.ts';
 import { getJdbcUrl } from '../base-application/generators/database-bootstrap/support/database-url.ts';
-import { getFKConstraintName, getUXConstraintName } from '../base-application/generators/database-bootstrap/support/index.ts';
+import {
+  getFKConstraintName,
+  getUXConstraintName,
+  prepareEntityForDatabase,
+} from '../base-application/generators/database-bootstrap/support/index.ts';
+import type DatabaseFakeDataGenerator from '../base-application/generators/database-fake-data/generator.ts';
+import { DEFAULT_FAKE_DATA_ROWS } from '../base-application/generators/database-fake-data/generator.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import {
   formatEntitySample,
-  generateEntitySamples,
   prepareCommonFieldForTemplates,
   prepareEntity,
   prepareEntityPrimaryKeyForTemplates,
   prepareRelationship,
 } from '../base-application/support/index.ts';
-import type { DerivedField } from '../base-application/types.ts';
 import type { BaseChangelogData } from '../base-entity-changes/types.ts';
 import { mutateField as commonMutateField } from '../common/entity.ts';
 import type { Field as CommonField } from '../common/types.ts';
@@ -50,6 +52,8 @@ import type { Application as SpringDataRelationalApplication } from '../spring-b
 import {
   addEntityFiles,
   fakeFiles,
+  fakeJoinTableFiles,
+  migratedTextBlobLargeObjectsFiles,
   removeEntityFiles,
   updateConstraintsFiles,
   updateEntityFiles,
@@ -65,6 +69,7 @@ import {
 import { checkAndReturnRelationshipOnValue } from './internal/relationship-on-handler-options.ts';
 import type { LiquibaseDatabaseChangelog, LiquibaseEntityChange, LiquibaseEntityChanges } from './internal/types.ts';
 import {
+  formatAsSqlLiteral,
   liquibaseComment,
   postPrepareEntity,
   prepareField as prepareFieldForLiquibase,
@@ -82,9 +87,9 @@ import type {
   Source as LiquibaseSource,
 } from './types.ts';
 
-const {
-  CommonDBTypes: { LONG: TYPE_LONG, INTEGER: TYPE_INTEGER },
-} = fieldTypes;
+/** The columns of the TextBlob fields of an entity. */
+const textBlobColumns = (entity: LiquibaseEntity): string[] =>
+  entity.fields.filter(field => !field.transient && field.fieldTypeBytes && field.blobContentTypeText).map(field => field.columnName!);
 
 export default class LiquibaseGenerator extends BaseApplicationGenerator<
   LiquibaseEntity,
@@ -94,7 +99,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   LiquibaseSource
 > {
   #masterXml?: string;
-  numberOfRows!: number;
+  #fakeDataGenerator?: DatabaseFakeDataGenerator;
+  #numberOfRows?: number;
   databaseChangelogs: LiquibaseDatabaseChangelog[] = [];
   injectBuildTool = true;
   injectLogs = true;
@@ -106,6 +112,13 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
     await this.dependsOnBootstrap('java');
     await this.dependsOnBootstrap('server');
+    // An existing database refuses changes in the data of its initial changelog, like other emails of the initial users.
+    await this.dependsOnJHipster('jhipster:base-application:migration');
+    // The fake data rows the changelogs load.
+    this.#fakeDataGenerator = await this.dependsOnJHipster('jhipster:base-application:database-fake-data');
+    if (this.#numberOfRows !== undefined) {
+      this.#fakeDataGenerator.numberOfRows = this.#numberOfRows;
+    }
     // The changes of the entities, whose changelogs this generator writes, from the entity files or the changelog objects.
     await this.dependsOnJHipster(
       this.jhipsterConfigWithDefaults.liquibaseChangelogs === 'objects' ?
@@ -158,7 +171,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             });
           },
         });
-        this.numberOfRows = 30;
       },
       addNeedles({ source, application }) {
         source.addLiquibaseChangelog = changelog =>
@@ -185,6 +197,25 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         const incrementalSection = this.#masterXml.split('jhipster-needle-liquibase-add-constraints-changelog')[1] ?? '';
         if (incrementalSection.includes(`/${changelogDate}_added_entity_${entityName}.xml"`)) {
           entityConfig.annotations = { ...annotations, incrementalChangelogDate: changelogDate };
+        }
+      },
+      migrateTextBlobLargeObjects({ control, entityConfig }) {
+        // JHipster 8.0.0 to 9.4.0 saved a TextBlob field on PostgreSQL as a large object, its OID in the text column.
+        const annotations = entityConfig.annotations ?? {};
+        if (annotations.textBlobLargeObjectsChangelogDate || !control.isMigrationPending('text-blob-large-objects', '10.0.0-beta.1'))
+          return;
+        if (control.isJhipsterVersionLessThan('8.0.0')) return;
+        const { databaseType, prodDatabaseType, reactive } = this.jhipsterConfigWithDefaults as {
+          databaseType?: string;
+          prodDatabaseType?: string;
+          reactive?: boolean;
+        };
+        if (databaseType !== 'sql' || prodDatabaseType !== 'postgresql' || reactive) return;
+        const hasTextBlobField = (entityConfig.fields ?? []).some(
+          field => field.fieldType === 'TextBlob' || (field.fieldType === 'byte[]' && field.fieldTypeBlobContent === 'text'),
+        );
+        if (hasTextBlobField) {
+          entityConfig.annotations = { ...annotations, textBlobLargeObjectsChangelogDate: this.nextTimestamp() };
         }
       },
     });
@@ -233,6 +264,36 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
       postPrepareEntity,
+      prepareLiquibaseFakeData({ entity }) {
+        // The rows of the database fake data, written as the values of a CSV once drawn, from this priority on.
+        let liquibaseFakeData: LiquibaseEntity['liquibaseFakeData'] | undefined;
+        Object.defineProperty(entity, 'liquibaseFakeData', {
+          get: () => {
+            if (!liquibaseFakeData && entity.databaseFakeData) {
+              const fields = entity.fields.filter(field => !field.transient);
+              liquibaseFakeData = entity.databaseFakeData.map(row => formatEntitySample(fields, row, 'csv'));
+            }
+            return liquibaseFakeData;
+          },
+          set: (value: LiquibaseEntity['liquibaseFakeData']) => {
+            liquibaseFakeData = value;
+          },
+          enumerable: true,
+          configurable: true,
+        });
+        Object.defineProperty(entity, 'fakeDataCount', { get: () => entity.databaseFakeDataCount, enumerable: true, configurable: true });
+      },
+      planTextBlobLargeObjectsColumns({ entity, entityName }) {
+        // Keep the columns of the run that planned the migration, so a later rename of a field leaves its changelog as it was written.
+        const annotations = entity.annotations ?? {};
+        if (!annotations.textBlobLargeObjectsChangelogDate || annotations.textBlobLargeObjectsColumns) return;
+        const columns = textBlobColumns(entity);
+        if (columns.length === 0) return;
+        const textBlobLargeObjectsColumns = columns.join(',');
+        const storage = this.getEntityConfig(entityName, true)!;
+        storage.set('annotations', { ...(storage.get('annotations') as object), textBlobLargeObjectsColumns });
+        entity.annotations = { ...annotations, textBlobLargeObjectsColumns };
+      },
     });
   }
 
@@ -242,6 +303,35 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
 
   get default() {
     return this.asDefaultTaskGroup({
+      prepareLiquibaseFakeDataReferences({ entities }) {
+        // The id of the row of the other entity each row references, none past the rows the other entity loads.
+        for (const entity of entities.filter(entity => entity.databaseFakeData)) {
+          for (const relationship of entity.relationships.filter(relationship => relationship.databaseFakeDataRows)) {
+            const { otherEntity } = relationship;
+            const otherCount = otherEntity.databaseFakeDataCount ?? 0;
+            relationship.liquibaseFakeDataReferences = relationship.databaseFakeDataRows!.map(row =>
+              row < otherCount ? otherEntity.liquibaseFakeData[row][otherEntity.primaryKey!.name] : undefined,
+            );
+          }
+          for (const relationship of entity.relationships.filter(({ joinTable }) => joinTable?.joinColumns.length === 1)) {
+            const { otherEntity, databaseFakeDataJoinRows, joinTable } = relationship;
+            if (!databaseFakeDataJoinRows || !otherEntity.databaseFakeDataCount || joinTable!.inverseJoinColumns.length > 1) continue;
+            const rows = databaseFakeDataJoinRows
+              .map((otherRow, row) => [row, otherRow])
+              .filter(([, otherRow]) => otherRow < otherEntity.databaseFakeDataCount!);
+            relationship.liquibaseFakeDataJoinRows = rows.map(([row, otherRow]) => [
+              entity.liquibaseFakeData[row][entity.primaryKey!.name],
+              otherEntity.liquibaseFakeData[otherRow][otherEntity.primaryKey!.name],
+            ]);
+            // The values as the tables have them: the ones of a CSV may be quoted.
+            relationship.liquibaseFakeDataJoinedIds = [entity, otherEntity].map((joinedEntity, index) =>
+              Array.from(new Set(rows.map(row => row[index])), row =>
+                formatAsSqlLiteral(joinedEntity.databaseFakeData![row][joinedEntity.primaryKey!.name]),
+              ),
+            );
+          }
+        }
+      },
       calculateChangelogs({ application }) {
         const { entityChanges } = this.#entityChanges;
         if (!application.databaseTypeSql || this.options.skipDbChangelog) {
@@ -255,6 +345,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             const entity = databaseChangelog.previousEntity!;
             // TODO fix types
             prepareEntity(entity, this);
+            // The table an entity file does not declare, like the current entities: the join tables are named after it.
+            prepareEntityForDatabase({ entity });
             // TODO fix types
             prepareEntityForServer(entity, application);
             if (!entity.embedded && !entity.primaryKey) {
@@ -288,7 +380,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         for (const databaseChangelog of entityChanges) {
           // A removal is written last, see below.
           if (databaseChangelog.removedEntity) continue;
-          if (databaseChangelog.newEntity) {
+          // An update recorded with its date is written whole: another changelog would have the same date, and so the same files.
+          if (databaseChangelog.newEntity || databaseChangelog.changelogDate) {
             this.#addChangelogOf(databaseChangelog, {
               databaseChangelog: {
                 ...databaseChangelog,
@@ -301,7 +394,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
               databaseChangelog: {
                 ...databaseChangelog,
                 changelogData: { ...databaseChangelog.changelogData! },
-                fieldChangelog: true,
                 addedRelationships: [],
                 removedRelationships: [],
                 removedDefaultValueFields: [],
@@ -316,6 +408,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         for (const databaseChangelog of entityChanges) {
           if (
             databaseChangelog.incremental &&
+            !databaseChangelog.changelogDate &&
             (databaseChangelog.addedRelationships.length > 0 ||
               databaseChangelog.removedRelationships.length > 0 ||
               databaseChangelog.removedDefaultValueFields.length > 0 ||
@@ -325,7 +418,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
               databaseChangelog: {
                 ...databaseChangelog,
                 changelogData: { ...databaseChangelog.changelogData! },
-                relationshipChangelog: true,
                 addedFields: [],
                 removedFields: [],
               },
@@ -374,6 +466,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       writeChangelogs() {
         return Promise.all(this.databaseChangelogs.map(databaseChangelog => this.writeChangelog({ databaseChangelog })));
       },
+      async writeTextBlobLargeObjectsChangelogs({ application, entities }) {
+        for (const entity of entities) {
+          const changelog = this.#textBlobLargeObjectsChangelog(application, entity);
+          if (!changelog) continue;
+          await this.writeFiles({
+            sections: migratedTextBlobLargeObjectsFiles,
+            context: { ...application, entity, ...changelog },
+          });
+        }
+      },
     });
   }
 
@@ -402,7 +504,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         const checkProperty = (property: string) => {
           if (!source.hasJavaManagedProperty?.(property) && !source.hasJavaProperty?.(property)) {
             const message = `${property} is required by maven-liquibase-plugin, make sure to add it to your pom.xml`;
-            if (this.skipChecks) {
+            if (this.skipConsistencyChecks) {
               this.log.warn(message);
             } else {
               throw new Error(message);
@@ -611,6 +713,14 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
   get postWritingEntities() {
     return this.asPostWritingEntitiesTaskGroup({
       postWriteChangelogs({ source }) {
+        // The incremental section has the constraints of the new entities among their tables: the tables are added first, the
+        // constraints added with each entity can reference any of them.
+        for (const databaseChangelog of this.databaseChangelogs) {
+          if (databaseChangelog.newEntity && databaseChangelog.incremental && !databaseChangelog.entity.skipServer) {
+            const [tableFile] = this.#addedEntityFiles(databaseChangelog.entity, databaseChangelog);
+            source.addLiquibaseChangelog!(tableFile);
+          }
+        }
         return Promise.all(
           this.databaseChangelogs.map(databaseChangelog => {
             const { entity } = databaseChangelog;
@@ -635,6 +745,17 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
             return undefined;
           }),
         );
+      },
+      // After the changelogs of this run, which can rename a TextBlob column.
+      postWriteTextBlobLargeObjectsChangelogs({ application, entities, source }) {
+        for (const entity of entities) {
+          const changelog = this.#textBlobLargeObjectsChangelog(application, entity);
+          if (changelog) {
+            source.addLiquibaseIncrementalChangelog!({
+              changelogName: `${changelog.changelogDate}_migrated_text_blob_large_objects_${entity.entityClass}`,
+            });
+          }
+        }
       },
     });
   }
@@ -661,6 +782,18 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     entityChange.liquibaseFiles = [...(entityChange.liquibaseFiles ?? []), ...this.#changelogFiles(databaseChangelog)];
   }
 
+  /** The changelog that moves the TextBlob fields of an entity out of PostgreSQL large objects, if it was planned for it. */
+  #textBlobLargeObjectsChangelog(
+    application: LiquibaseApplication<LiquibaseEntity>,
+    entity: LiquibaseEntity,
+  ): { changelogDate: string; textBlobColumns: string[] } | undefined {
+    const changelogDate = entity.annotations?.textBlobLargeObjectsChangelogDate as string | undefined;
+    if (!changelogDate || entity.skipServer || !application.prodDatabaseTypePostgresql || application.reactive) return undefined;
+    const plannedColumns = entity.annotations?.textBlobLargeObjectsColumns as string | undefined;
+    const columns = plannedColumns ? plannedColumns.split(',').filter(Boolean) : textBlobColumns(entity);
+    return columns.length > 0 ? { changelogDate, textBlobColumns: columns } : undefined;
+  }
+
   /** The files a changelog prepared for writing writes, by the section of master.xml they are added to. */
   #changelogFiles(databaseChangelog: LiquibaseDatabaseChangelog): LiquibaseChangelogSection[] {
     const { entity } = databaseChangelog;
@@ -679,17 +812,23 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
    */
   _writeLiquibaseFiles({ context: writeContext, changelogData }: { context: any; changelogData: BaseChangelogData<LiquibaseEntity> }) {
     const promises: any[] = [];
+    const fakeDataJoinTableRelationships =
+      changelogData.skipFakeData ? [] : changelogData.relationships.filter(relationship => relationship.liquibaseFakeDataJoinRows?.length);
     const context = {
       ...writeContext,
       skipFakeData: changelogData.skipFakeData,
       fields: changelogData.allFields,
       allFields: changelogData.allFields,
       relationships: changelogData.relationships,
+      fakeDataJoinTableRelationships,
     };
     // Write initial liquibase files
     promises.push(this.writeFiles({ sections: addEntityFiles, context }));
     if (!changelogData.skipFakeData) {
       promises.push(this.writeFiles({ sections: fakeFiles, context }));
+      for (const relationship of fakeDataJoinTableRelationships) {
+        promises.push(this.writeFiles({ sections: fakeJoinTableFiles, context: { ...context, relationship } }));
+      }
     }
 
     return Promise.all(promises);
@@ -712,7 +851,7 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     }
   }
 
-  /** The files the changelogs of a new entity write, by the section of master.xml they are added to. */
+  /** The files the changelogs of a new entity write, its table then its constraints, by the section of master.xml they are added to. */
   #addedEntityFiles(entity: LiquibaseEntity, databaseChangelog: LiquibaseDatabaseChangelog): LiquibaseChangelogSection[] {
     const { changelogDate, incremental } = databaseChangelog;
     return [
@@ -743,6 +882,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       hasRelationshipConstraint,
       shouldWriteAnyRelationship,
       relationshipsToRecreateForeignKeysOnly,
+      relationshipsToAddColumns,
+      relationshipsToDropColumns,
       hasDefaultValueChange,
       removedDefaultValueFields,
       addedDefaultValueFields,
@@ -763,6 +904,8 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       hasRelationshipConstraint,
       shouldWriteAnyRelationship,
       relationshipsToRecreateForeignKeysOnly,
+      relationshipsToAddColumns,
+      relationshipsToDropColumns,
       hasDefaultValueChange,
       removedDefaultValueFields,
       addedDefaultValueFields,
@@ -847,10 +990,14 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     { idRelationship = false }: { idRelationship?: boolean } = {},
   ) {
     const { entityTableName } = entity;
-    const { prodDatabaseType } = application as { prodDatabaseType: string };
+    const { prodDatabaseType, skipCheckLengthOfIdentifier } = application as {
+      prodDatabaseType: string;
+      skipCheckLengthOfIdentifier?: boolean;
+    };
     if (relationship.shouldWriteRelationship) {
       mutateDefaults(relationship, {
-        liquibaseForeignKeyName: () => this.getFKConstraintName(entityTableName, relationship.relationshipName, prodDatabaseType, false),
+        liquibaseForeignKeyName: () =>
+          this.getFKConstraintName(entityTableName, relationship.relationshipName, prodDatabaseType, false, skipCheckLengthOfIdentifier),
       });
     }
     if (
@@ -865,10 +1012,31 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
           Object.fromEntries(
             [...new Set([...fields, ...(ownFields ?? [])])].map(idField => [
               idField.columnName,
-              this.getUXConstraintName(entityTableName, `${relationship.columnName}_${idField.columnName}`, prodDatabaseType, false),
+              this.getUXConstraintName(
+                entityTableName,
+                `${relationship.columnName}_${idField.columnName}`,
+                prodDatabaseType,
+                false,
+                skipCheckLengthOfIdentifier,
+              ),
             ]),
           ),
       });
+    }
+  }
+
+  /**
+   * The fake data rows generated for each entity.
+   * @deprecated set numberOfRows of the jhipster:base-application:database-fake-data generator, which prepares the rows.
+   */
+  get numberOfRows(): number {
+    return this.#fakeDataGenerator?.numberOfRows ?? this.#numberOfRows ?? DEFAULT_FAKE_DATA_ROWS;
+  }
+
+  set numberOfRows(numberOfRows: number) {
+    this.#numberOfRows = numberOfRows;
+    if (this.#fakeDataGenerator) {
+      this.#fakeDataGenerator.numberOfRows = numberOfRows;
     }
   }
 
@@ -914,55 +1082,10 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     if (databaseChangelog.newEntity) {
       entityChanges.fields = entityChanges.allFields;
     } else {
+      // The rows to update are found by their primary key, which an embedded entity does not have.
+      entityChanges.skipFakeData ||= !entity.primaryKey;
       entityChanges.addedFields = databaseChangelog.addedFields.filter(field => !field.transient);
       entityChanges.removedFields = databaseChangelog.removedFields.filter(field => !field.transient);
-    }
-
-    const seed = `${entity.entityClass}-liquibase`;
-
-    entity.liquibaseFakeData = [];
-
-    // fakeDataCount must be limited to the size of required unique relationships.
-    Object.defineProperty(entity, 'fakeDataCount', {
-      get: () => {
-        const uniqueRelationships = entity.relationships.filter(rel => rel.unique && (rel.columnRequired || rel.id));
-        return min([entity.liquibaseFakeData.length, ...uniqueRelationships.map(rel => rel.otherEntity.fakeDataCount)]);
-      },
-      configurable: true,
-    });
-
-    const fields: LiquibaseField[] =
-      databaseChangelog.newEntity ?
-        // generate id fields first to improve reproducibility
-        [...entityChanges.fields.filter(f => f.id), ...entityChanges.fields.filter(f => !f.id)]
-      : [...entityChanges.allFields.filter(f => f.id), ...entityChanges.addedFields.filter(f => !f.id)];
-    const isDerived = (field: LiquibaseField) => 'derived' in field && Boolean(field.derived);
-    // A numeric id is the number of the row, a derived field the value of the row of its entity.
-    const isRowNumber = (field: LiquibaseField) => field.id && ([TYPE_INTEGER, TYPE_LONG] as string[]).includes(field.fieldType);
-    const sampleFields = fields.filter(field => !isDerived(field) && !isRowNumber(field));
-    const [samples] = generateEntitySamples(entity, {
-      seed: `${application.baseName}-${seed}`,
-      batches: [{ fields: sampleFields, count: this.numberOfRows }],
-    });
-
-    for (const [rowNumber, sample] of samples.entries()) {
-      const rowData = formatEntitySample(sampleFields, sample, 'csv');
-      for (const field of fields.filter(field => isRowNumber(field))) {
-        rowData[field.fieldName] = rowNumber + 1;
-      }
-      for (const field of fields.filter(field => isDerived(field))) {
-        const derivedField = field as DerivedField<LiquibaseEntity, LiquibaseField>;
-        Object.defineProperty(rowData, field.fieldName, {
-          get: () => {
-            if (!derivedField.derivedEntity.liquibaseFakeData || rowNumber >= derivedField.derivedEntity.liquibaseFakeData.length) {
-              return undefined;
-            }
-            return derivedField.derivedEntity.liquibaseFakeData[rowNumber][field.fieldName];
-          },
-        });
-      }
-
-      entity.liquibaseFakeData.push(rowData);
     }
 
     if (databaseChangelog.newEntity) {
@@ -1007,10 +1130,14 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
       }
       entityChanges.hasDefaultValueChange =
         entityChanges.addedDefaultValueFields.length > 0 || entityChanges.removedDefaultValueFields.length > 0;
-      entityChanges.hasRelationshipConstraint = entityChanges.addedRelationships.some(
-        relationship =>
-          (relationship.shouldWriteRelationship || relationship.shouldWriteJoinTable) && (relationship.unique || !relationship.nullable),
-      );
+      const writesColumns = (relationship: LiquibaseEntity['relationships'][number]) =>
+        Boolean(relationship.shouldWriteRelationship) && !entityChanges.relationshipsToRecreateForeignKeysOnly.includes(relationship);
+      entityChanges.relationshipsToAddColumns = entityChanges.addedRelationships.filter(writesColumns);
+      entityChanges.relationshipsToDropColumns = entityChanges.removedRelationships.filter(writesColumns);
+      // Only a relationship with a column in the table of the entity has them: the columns of a join table are required by its creation.
+      entityChanges.hasRelationshipConstraint =
+        entityChanges.relationshipsToAddColumns.some(relationship => relationship.unique) ||
+        entityChanges.addedRelationships.some(relationship => relationship.shouldWriteRelationship && !relationship.nullable);
       entityChanges.shouldWriteAnyRelationship =
         entityChanges.addedRelationships.some(relationship => relationship.shouldWriteRelationship || relationship.shouldWriteJoinTable) ||
         entityChanges.removedRelationships.some(relationship => relationship.shouldWriteRelationship || relationship.shouldWriteJoinTable);
@@ -1084,9 +1211,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
    * @param {string} relationshipName - name of the related entity
    * @param {string} prodDatabaseType - database type
    * @param {boolean} noSnakeCase - do not convert names to snakecase
+   * @param {boolean} [skipCheckLengthOfIdentifier] - keep a name longer than the database allows
    */
-  getFKConstraintName(entityName: string, relationshipName: string, prodDatabaseType: string, noSnakeCase: boolean): string {
-    const result = getFKConstraintName(entityName, relationshipName, { prodDatabaseType, noSnakeCase });
+  getFKConstraintName(
+    entityName: string,
+    relationshipName: string,
+    prodDatabaseType: string,
+    noSnakeCase: boolean,
+    skipCheckLengthOfIdentifier?: boolean,
+  ): string {
+    const result = getFKConstraintName(entityName, relationshipName, { prodDatabaseType, noSnakeCase, skipCheckLengthOfIdentifier });
     this.validateResult(result);
     return result.value;
   }
@@ -1099,9 +1233,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
    * @param {string} columnName - name of the column
    * @param {string} prodDatabaseType - database type
    * @param {boolean} noSnakeCase - do not convert names to snakecase
+   * @param {boolean} [skipCheckLengthOfIdentifier] - keep a name longer than the database allows
    */
-  getUXConstraintName(entityName: string, columnName: string, prodDatabaseType: string, noSnakeCase: boolean): string {
-    const result = getUXConstraintName(entityName, columnName, { prodDatabaseType, noSnakeCase });
+  getUXConstraintName(
+    entityName: string,
+    columnName: string,
+    prodDatabaseType: string,
+    noSnakeCase: boolean,
+    skipCheckLengthOfIdentifier?: boolean,
+  ): string {
+    const result = getUXConstraintName(entityName, columnName, { prodDatabaseType, noSnakeCase, skipCheckLengthOfIdentifier });
     this.validateResult(result);
     return result.value;
   }

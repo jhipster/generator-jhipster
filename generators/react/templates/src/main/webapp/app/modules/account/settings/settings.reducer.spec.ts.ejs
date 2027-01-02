@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,9 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, <%- enableTranslation && enableI18nRTL ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 <%_ if (enableTranslation) { _%>
-import { TranslatorContext } from 'react-jhipster';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 
 import { configureStore } from '@reduxjs/toolkit';
@@ -27,8 +27,13 @@ import axios from 'axios';
 <%_ if (enableTranslation) { _%>
 import { getStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
 <%_ } _%>
+<%_ if (enableTranslation && enableI18nRTL) { _%>
+import { languages } from 'app/config/translation';
+<%_ } _%>
 
-import account, { reset, <%- enableTranslation ? 'saveAccountSettings, ' : '' %>updateAccount } from './settings.reducer';
+import authentication from 'app/shared/reducers/authentication';
+
+import account, { reset, saveAccountSettings, updateAccount } from './settings.reducer';
 
 describe('Settings reducer tests', () => {
 <%_ if (enableTranslation) { _%>
@@ -116,6 +121,17 @@ describe('Settings reducer tests', () => {
       expect(updateAccount.fulfilled.match(result)).toBe(true);
       expect(result.payload).toBe(resolvedObject);
     });
+    it('saves the account and then fetches the session again', async () => {
+      const settingsStore = configureStore({ reducer: { settings: account, authentication } });
+      const saved = { login: 'user', firstName: 'First' };
+
+      settingsStore.dispatch(saveAccountSettings(saved));
+
+      await vi.waitFor(() => expect(axios.get).toHaveBeenCalledExactlyOnceWith('api/account'));
+      expect(axios.post).toHaveBeenCalledExactlyOnceWith('api/account', saved);
+      expect(vi.mocked(axios.post).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(axios.get).mock.invocationCallOrder[0]);
+      expect(settingsStore.getState().settings).toMatchObject({ updateSuccess: true, successMessage: <%- enableTranslation ? "'settings.messages.success'" : "__jhiTransformTranslate__('settings.messages.success')" %> });
+    });
     it('dispatches RESET actions', async () => {
       await store.dispatch(reset());
       expect(store.getState()).toEqual([expect.any(Object), expect.objectContaining(reset())]);
@@ -129,6 +145,20 @@ describe('Settings reducer tests', () => {
       saveAccountSettings({ langKey: '<%- nativeLanguage %>' })(dispatch, getState, extra);
       await vi.waitFor(() => expect(getStoredLocale()).toBeNull());
     });
+  <%_ if (enableI18nRTL) { _%>
+    it('writes in the direction of the language saved', async () => {
+      const { dir } = document.documentElement;
+      onTestFinished(() => {
+        document.documentElement.dir = dir;
+      });
+      document.documentElement.dir = 'ltr';
+      const rtlLanguage = Object.keys(languages).find(language => languages[language].rtl)!;
+
+      saveAccountSettings({ langKey: rtlLanguage })(dispatch, getState, extra);
+
+      await vi.waitFor(() => expect(document.documentElement.dir).toBe('rtl'));
+    });
+  <%_ } _%>
 <%_ } _%>
   });
 });

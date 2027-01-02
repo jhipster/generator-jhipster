@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -22,9 +22,12 @@ import { TestBed } from '@angular/core/testing';
 import dayjs from 'dayjs/esm';
 import duration from 'dayjs/esm/plugin/duration';
 import relativeTime from 'dayjs/esm/plugin/relativeTime';
+<%_ if (enableTranslation) { _%>
+import { firstValueFrom } from 'rxjs';
+<%_ } _%>
 
 <%_ if (enableTranslation) { _%>
-import { missingTranslationHandler } from 'app/config/translation.config';
+import { missingTranslationHandler, translatePartialLoader } from 'app/config/translation.config';
 <%_ } _%>
 import { createRequestOption } from 'app/core/request/request-util';
 import { DataUtils } from 'app/core/util/data-util.service';
@@ -161,6 +164,18 @@ describe('Shared utilities', () => {
     it('should tell a missing translation', () => {
       expect(missingTranslationHandler().handle({ key: 'foo' } as never)).toBe('translation-not-found[foo]');
     });
+
+  <%_ if (microfrontend) { _%>
+    it('should fail to load a language the application does not have', async () => {
+      await expect(firstValueFrom(translatePartialLoader().getTranslation('other'))).rejects.toThrow();
+    });
+  <%_ } else { _%>
+    it('should load the translations of a language', async () => {
+      const translations = await firstValueFrom(translatePartialLoader().getTranslation('<%- nativeLanguage %>'));
+
+      expect(translations).toHaveProperty('global');
+    });
+  <%_ } _%>
 
     it('should find a language', () => {
       TestBed.runInInjectionContext(() => {

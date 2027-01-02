@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,6 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+<%_ // The buttons changing the entity are for the users with one of its authorities, when it asks for some.
+    const writeAuthority = angularWriteAuthorities ? ` *${jhiPrefix}HasAnyAuthority="[${angularWriteAuthorities}]"` : '';
+_%>
 <div>
     <h2 id="page-heading" data-cy="<%- entityNameCapitalized %>Heading">
         <span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.title')</span>
@@ -27,7 +30,7 @@
             </button>
 <%_ if (!readOnly) { _%>
 
-            <button id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary" [routerLink]="['/<%- entityPage %>/new']">
+            <button<%- writeAuthority %> id="jh-create-entity" data-cy="entityCreateButton" class="btn btn-primary" [routerLink]="['/<%- entityPage %>/new']">
                 <fa-icon icon="plus" />
                 <span <%- searchEngineAny ? 'class="hidden-sm-down" ' : '' %>>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.createLabel')</span>
             </button>
@@ -44,7 +47,7 @@
         <div class="col-sm-12">
             <div class="input-group w-100 mt-3">
                 <label class="visually-hidden" for="currentSearch">__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.search')</label>
-                <input type="text" class="form-control" [(ngModel)]="currentSearch" id="currentSearch" name="currentSearch" placeholder="__jhiTranslatePipe__('<%- i18nKeyPrefix %>.home.search')">
+                <input type="text" class="form-control" [ngModel]="currentSearch()" (ngModelChange)="currentSearch.set($event)" id="currentSearch" name="currentSearch" placeholder="__jhiTranslatePipe__('<%- i18nKeyPrefix %>.home.search')">
 
                 <button class="btn btn-info" (click)="search(currentSearch())">
                     <fa-icon icon="magnifying-glass" />
@@ -65,15 +68,17 @@
 <%_ } _%>
 
 @if (<%- entityInstancePlural %>().length === 0) {
-    <div class="alert alert-warning" id="no-result">
-        <span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.notFound')</span>
-    </div>
+    @if (isLoaded()) {
+        <div class="alert alert-warning" id="no-result">
+            <span>__jhiTranslateTag__('<%- i18nKeyPrefix %>.home.notFound')</span>
+        </div>
+    }
 } @else {
     <div class="table-responsive table-entities" id="entities">
         <table class="table table-striped" aria-describedby="page-heading">
             <thead>
                 <tr <%- jhiPrefix %>Sort [sortState]="sortState()" (sortStateChange)="sortState.set($event); navigateToWithComponentValues($event)">
-<%_ for (const field of fields.filter(field => !field.hidden && !field.hideListView)) { _%>
+<%_ for (const field of fields.filter(field => !field.clientHidden && !field.hideListView)) { _%>
   <%_ const { fieldSupportsSortBy } = field; _%>
   <%_ if (builtInUserManagement && field.fieldName === 'activated') { _%>
                     <th scope="col"></th>
@@ -116,7 +121,7 @@
             @for (<%- entityInstance %> of <%- entityInstancePlural %>(); track track<%- primaryKey.nameCapitalized %>(<%- entityInstance %>)) {
                 <tr data-cy="entityTable">
 <%_ const routerLink = ` [routerLink]="['/${entityPage}', ${primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ')}, 'view']"`; _%>
-<%_ for (field of fields.filter(field => !field.hidden && !field.hideListView)) { _%>
+<%_ for (field of fields.filter(field => !field.clientHidden && !field.hideListView)) { _%>
   <%_ const { fieldName, fieldType, contentTypeFieldName } = field; _%>
   <%_ if (field.fieldTypeBinary && (field.blobContentTypeImage || field.blobContentTypeAny)) { _%>
                     <td>
@@ -133,9 +138,9 @@
                     </td>
   <%_ } else if (field.collection) { _%>
                     <td>
-                    @for (<%- field.angularFieldNameSingular %> of <%- entityInstance %>.<%- fieldName %>; track $index) {
+                    @for (<%- field.propertyNameSingular %> of <%- entityInstance %>.<%- fieldName %>; track $index) {
                         <div>
-                            <span class="badge bg-info">{{ <%- field.angularFieldNameSingular %> }}</span>
+                            <span class="badge bg-info">{{ <%- field.propertyNameSingular %> }}</span>
                         </div>
                     }
                     </td>
@@ -159,27 +164,35 @@
                                 [disabled]="!currentAccount() || currentAccount()?.login === <%- entityInstance %>.login">__jhiTranslateTag__('<%- i18nKeyPrefix %>.activated')</button>
                     }
                     </td>
+  <%_ } else if (field.fieldTypeBoolean) { _%>
+                    <td>
+                    @if (<%- entityInstance %>.<%- fieldName %>) {
+                        <span>__jhiTranslateTag__('entity.boolean.true')</span>
+                    } @else if (<%- entityInstance %>.<%- fieldName %> === false) {
+                        <span>__jhiTranslateTag__('entity.boolean.false')</span>
+                    }
+                    </td>
   <%_ } else { _%>
                     <td<% if (field.id) { %>><a<%- routerLink %><% } %>>{{ <%- entityInstance %>.<%- fieldName %> }}<%- field.id ? '</a>' : '' %></td>
   <%_ } _%>
 <%_ } _%>
 <%_ for (const relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
-  <%_ const { relationshipFieldName, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
+  <%_ const { relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
   <%_ if (relationship.persistableRelationship && (!relationship.collection || paginationNo || relationship.relationshipSerializePrimaryKeyOnly)) { _%>
                     <td>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-                    @for (<%- relationshipFieldName %> of <%- entityInstance %>.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
-                        <span>{{ <%- relationshipFieldName %>.<%- otherEntityField %> }}{{ last ? '' : ', ' }}</span>
+                    @for (<%- propertyNameSingular %> of <%- entityInstance %>.<%- relationshipFieldNamePlural %>; track $index) {
+                        <span>{{ <%- propertyNameSingular %>.<%- otherEntityField %> }}{{ $last ? '' : ', ' }}</span>
                     }
       <%_ } else { _%>
                         {{ <%- entityInstance %>.<%- relationshipFieldName %>?.<%- otherEntityField %> }}
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-                    @for (<%- relationshipFieldName %> of <%- entityInstance %>.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
+                    @for (<%- propertyNameSingular %> of <%- entityInstance %>.<%- relationshipFieldNamePlural %>; track $index) {
                         <span>
-                            <a <%- relationship.otherEntityName === 'Authority' ? 'class="badge bg-info"' : 'class="form-control-static"' %> [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationshipFieldName %><%- relationship.relationshipSerializePrimaryKeyOnly ? '' : `.${relationship.otherEntity.primaryKey.name}` %>, 'view']">{{ <%- relationshipFieldName %><%- relationship.relationshipSerializePrimaryKeyOnly ? '' : `.${relationship.otherEntity.primaryKey.name}` %> }}</a>{{ last ? '' : ', ' }}
+                            <a <%- relationship.otherEntityName === 'Authority' ? 'class="badge bg-info"' : 'class="form-control-static"' %> [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- propertyNameSingular %><%- relationship.relationshipSerializePrimaryKeyOnly ? '' : `.${relationship.otherEntity.primaryKey.name}` %>, 'view']">{{ <%- propertyNameSingular %><%- relationship.relationshipSerializePrimaryKeyOnly ? '' : `.${relationship.otherEntity.primaryKey.name}` %> }}</a>{{ $last ? '' : ', ' }}
                         </span>
                     }
       <%_ } else { _%>
@@ -214,7 +227,7 @@
                             </a>
 <%_ if (!readOnly && updatableEntity) { _%>
 
-                            <a [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>, 'edit']"
+                            <a<%- writeAuthority %> [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}.${field.fieldName}`).join(', ') %>, 'edit']"
                                class="btn btn-primary btn-sm" data-cy="entityEditButton">
                                 <fa-icon icon="pencil" />
                                 <span class="d-none d-md-inline">__jhiTranslateTag__('entity.action.edit')</span>
@@ -222,7 +235,7 @@
 <%_ } _%>
 <%_ if (!readOnly) { _%>
 
-                            <button type="button" (click)="delete(<%- entityInstance %>)"
+                            <button<%- writeAuthority %> type="button" (click)="delete(<%- entityInstance %>)"
                                     class="btn btn-danger btn-sm"
   <%_ if (builtInUserManagement) { _%>
                                     [disabled]="!currentAccount() || currentAccount()?.login === <%- entityInstance %>.login"

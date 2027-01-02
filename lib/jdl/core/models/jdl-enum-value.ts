@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,6 +17,8 @@
  * limitations under the License.
  */
 
+import { quoteJDLString } from '../utils/jdl-value-writer.ts';
+
 export default class JDLEnumValue {
   name: string;
   value?: string;
@@ -32,7 +34,12 @@ export default class JDLEnumValue {
   }
 
   toString() {
-    const value = this.value ? ` (${this.value})` : '';
-    return `${this.name}${value}`;
+    // A value that is not a name, like one with spaces, is written as a string, its quotes and backslashes escaped.
+    let value = '';
+    if (this.value) {
+      value = /^[A-Za-z]\w*$/.test(this.value) ? ` (${this.value})` : ` (${quoteJDLString(this.value)})`;
+    }
+    const comment = this.comment ? `/** ${this.comment} */ ` : '';
+    return `${comment}${this.name}${value}`;
   }
 }

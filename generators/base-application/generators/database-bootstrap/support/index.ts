@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -28,6 +28,7 @@ export {
 } from './database-data.ts';
 export * from './database-type.ts';
 export * from './naming.ts';
+export * from './prepare-entity.ts';
 export * from './prepare-field.ts';
 export * from './prepare-relationship.ts';
 export * from './string.ts';

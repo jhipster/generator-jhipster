@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,17 +16,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { parseEnumValue, splitEnumValues } from '../../../lib/utils/enum-values.ts';
 import { lowerFirst } from '../../../lib/utils/string-utils.ts';
 import { formatDocAsJavaDoc } from '../../java/support/doc.ts';
 import type { Field as BaseApplicationField } from '../types.d.ts';
 
-type EnumValuesData = {
+export type EnumValuesData = {
   withoutCustomValues: boolean;
   withSomeCustomValues: boolean;
   withCustomValues: boolean;
 };
 
-type EnumNameValue = {
+export type EnumNameValue = {
   name: string;
   value: string;
   comment?: string;
@@ -34,7 +35,8 @@ type EnumNameValue = {
 
 const doesTheEnumValueHaveACustomValue = (enumValue: string) => enumValue.includes('(');
 
-const getCustomValuesState = (enumValues: string[]): EnumValuesData => {
+/** Whether the values of an enum declare a custom value (`NAME (value)`): none of them, some of them or all of them. */
+export const getCustomValuesState = (enumValues: string[]): EnumValuesData => {
   const state = {
     withoutCustomValue: 0,
     withCustomValue: 0,
@@ -53,7 +55,16 @@ const getCustomValuesState = (enumValues: string[]): EnumValuesData => {
   };
 };
 
-const getEnums = (enums: string[], customValuesState: EnumValuesData, comments?: Record<string, string>): EnumNameValue[] => {
+/**
+ * The values of an enum, with their custom value, the name when they have none, and the Javadoc of their documentation.
+ * @param enums - the values as declared, trimmed
+ * @param comments - the documentation of each value, by its name
+ */
+export const getEnumNameValues = (
+  enums: string[],
+  customValuesState: Pick<EnumValuesData, 'withoutCustomValues'>,
+  comments?: Record<string, string>,
+): EnumNameValue[] => {
   if (customValuesState.withoutCustomValues) {
     return enums.map(enumValue => ({
       name: enumValue,
@@ -70,12 +81,8 @@ const getEnums = (enums: string[], customValuesState: EnumValuesData, comments?:
       };
     }
 
-    const matched = /\s*(.+?)\s*\((.+?)\)/.exec(enumValue);
-    return {
-      name: matched![1],
-      value: matched![2],
-      comment: comments?.[matched![1]] && formatDocAsJavaDoc(comments[matched![1]], 4),
-    };
+    const { name, value = name } = parseEnumValue(enumValue);
+    return { name, value, comment: comments?.[name] && formatDocAsJavaDoc(comments[name], 4) };
   });
 };
 
@@ -84,16 +91,17 @@ const extractEnumInstance = (field: Pick<BaseApplicationField, 'fieldType'>): st
   return lowerFirst(fieldType);
 };
 
-const extractEnumEntries = (field: Pick<BaseApplicationField, 'fieldValues'>): string[] =>
-  field.fieldValues!.split(',').map((fieldValue: string) => fieldValue.trim());
+export { splitEnumValues };
+
+const extractEnumEntries = (field: Pick<BaseApplicationField, 'fieldValues'>): string[] => splitEnumValues(field.fieldValues!);
 
 /**
  * Build an enum object
  * @param {Object} field - entity field
  * @param {String} [clientRootFolder] - the client's root folder
  * @return {Object} the enum info.
+ * @deprecated use getApplicationEnumInfo with the enum of the field, `field.enum`, prepared once for the application.
  */
-
 export const getEnumInfo = (
   field: Pick<BaseApplicationField, 'enumInstance' | 'fieldType' | 'fieldValues' | 'fieldValuesJavadocs' | 'fieldTypeDocumentation'>,
   clientRootFolder?: string,
@@ -113,7 +121,7 @@ export const getEnumInfo = (
     enumInstance: field.enumInstance ?? extractEnumInstance(field),
     enums,
     ...customValuesState,
-    enumValues: getEnums(enums, customValuesState, field.fieldValuesJavadocs),
+    enumValues: getEnumNameValues(enums, customValuesState, field.fieldValuesJavadocs),
     clientRootFolder: clientRootFolder ? `${clientRootFolder}-` : '',
   };
 };

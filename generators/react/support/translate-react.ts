@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -21,8 +21,16 @@ import type { MemFsEditorFile } from 'mem-fs-editor';
 import { Minimatch } from 'minimatch';
 
 import type { GetWebappTranslationCallback } from '../../client/translation.ts';
+import {
+  type InterpolatedText,
+  type TranslationLiteral,
+  parseInterpolatedNumber,
+  translateLiteral,
+  unescapeStringLiteral,
+} from '../../languages/support/index.ts';
 
-const TRANSLATE_IMPORT_1 = /import { ?[Tt]ranslate(?:, ?[Tt]ranslate)? ?} from 'react-jhipster';?/.source; // Translate imports
+const TRANSLATE_IMPORT_1 = /import { ?[Tt]ranslate(?:, ?[Tt]ranslate)? ?} from '(?:react-jhipster|app\/shared\/language\/translate)';?/
+  .source; // Translate imports
 const TRANSLATE_IMPORT_2 = / *[Tt]ranslate,|, ?[Tt]ranslate/.source; // Translate import
 const TRANSLATE_IMPORT = [TRANSLATE_IMPORT_1, TRANSLATE_IMPORT_2].join('|');
 
@@ -30,23 +38,29 @@ const TRANSLATE_IMPORT = [TRANSLATE_IMPORT_1, TRANSLATE_IMPORT_2].join('|');
 const TRANSLATE_FUNCTION = /translate\(\s*'(?<key>[^']+)'(?:,\s*(?<interpolate>\{(?:[^}'"]|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")*\}))?\s*\)/g
   .source;
 
+// The text of a translation in a TypeScript file, like the message a reducer keeps, shown as text and not as html.
+const TRANSLATE_TEXT = /__jhiTransformTranslate__\(\s*'(?<key>[^']+)'\s*\)/g.source;
+
 const CONTENT_TYPE_ATTRIBUTE = String.raw`contentKey=(?:"(?<key>[^\"]+)"|\{[^\}]+\})\s*`;
 const INTERPOLATE_ATTRIBUTE = String.raw`interpolate=\{(?<interpolate>\{[^\}]+\})\}\s*`;
 const COMPONENT_ATTRIBUTE = String.raw`component="(?<component>[^\"]+)"\s*`;
 const TRANSLATE_TAG = String.raw`<Translate\s*(?:(?:${COMPONENT_ATTRIBUTE}|${INTERPOLATE_ATTRIBUTE}|${CONTENT_TYPE_ATTRIBUTE})+)>(?<translation>[\s\S]*?)<\/Translate>`;
 
-type Options = { keyPattern?: string; interpolatePattern?: string; wrapTranslation?: string | string[]; escapeHtml?: boolean };
+type Options = {
+  keyPattern?: string;
+  interpolatePattern?: string;
+  /** The literal the translation is written as. */
+  literal?: Extract<TranslationLiteral, '"' | 'attribute'>;
+  escapeHtml?: boolean;
+};
 
 const replaceTranslationKeysWithText = (
   getWebappTranslation: GetWebappTranslationCallback,
   body: string,
   regexp: string,
-  { keyPattern, interpolatePattern, wrapTranslation, escapeHtml }: Options = {},
+  { keyPattern, interpolatePattern, literal, escapeHtml }: Options = {},
 ) => {
   const matches = body.matchAll(new RegExp(regexp, 'g'));
-  if (typeof wrapTranslation === 'string') {
-    wrapTranslation = [wrapTranslation, wrapTranslation];
-  }
   for (const match of matches) {
     const target = match[0];
 
@@ -65,24 +79,21 @@ const replaceTranslationKeysWithText = (
       interpolate = interpolateMatch?.groups?.interpolate;
     }
 
-    let data: Record<string, unknown> | undefined;
+    let data: Record<string, InterpolatedText | number | string> | undefined;
     if (interpolate) {
       const interpolateMatches = interpolate.matchAll(/(?<field>[^{\s:,}]+)(?::\s*(?<value>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|[^,}]+))?/g);
       data = {};
       for (const interpolateMatch of interpolateMatches) {
         const field = interpolateMatch?.groups?.field;
-        let value: string | number | undefined = interpolateMatch?.groups?.value;
-        value ??= key;
-        value = value.trim();
-        if (/^\d+$/.test(value)) {
-          // convert integer
-          value = Number.parseInt(value, 10);
+        // A shorthand property interpolates the variable of its name.
+        let value: InterpolatedText | number | string = (interpolateMatch?.groups?.value ?? field!).trim();
+        const number = parseInterpolatedNumber(value);
+        if (number !== undefined) {
+          value = number;
         } else if (/^'.*'$/.test(value) || /^".*"$/.test(value)) {
-          // extract string value, the translation is written in double quotes
-          value = value.slice(1, -1).replaceAll(String.raw`\'`, "'");
-          if (wrapTranslation) {
-            value = value.replace(/(?<!\\)"/g, String.raw`\"`);
-          }
+          // The text of a string is escaped with the translation, for the literal it is written in.
+          const text = unescapeStringLiteral(value.slice(1, -1));
+          value = literal ? { text } : text;
         } else {
           // wrap expression
           value = `{${value}}`;
@@ -91,16 +102,15 @@ const replaceTranslationKeysWithText = (
       }
     }
 
-    const translation = getWebappTranslation(key, data);
-
-    let replacement = translation;
-    if (!replacement) {
-      replacement = wrapTranslation ? `${wrapTranslation[0]}${wrapTranslation[1]}` : '';
-    } else if (wrapTranslation) {
-      replacement = `${wrapTranslation[0]}${translation}${wrapTranslation[1]}`;
-    } else if (escapeHtml) {
-      // Escape specific chars
-      replacement = replacement.replace(/'/g, '&apos;').replace(/"/g, '&quot;');
+    let replacement: string;
+    if (literal) {
+      replacement = translateLiteral(getWebappTranslation, key, data, literal);
+    } else {
+      replacement = getWebappTranslation(key, data);
+      if (escapeHtml) {
+        // Escape specific chars
+        replacement = replacement.replace(/'/g, '&apos;').replace(/"/g, '&quot;');
+      }
     }
     // A function keeps the replacement patterns, like `$&`, of a translation as text.
     body = body.replace(target, () => replacement);
@@ -113,12 +123,21 @@ const replaceTranslationKeysWithText = (
  */
 export const createTranslationReplacer = (getWebappTranslation: GetWebappTranslationCallback) =>
   function replaceReactTranslations(body: string, filePath: string) {
+    if (filePath.endsWith('.ts')) {
+      // The tags of a translation are for the html it is shown as with translations enabled.
+      const getTranslationText: GetWebappTranslationCallback = (key, data) =>
+        getWebappTranslation(key, data)
+          .replaceAll(/<[^>]+>/g, '')
+          .trim();
+      body = replaceTranslationKeysWithText(getTranslationText, body, TRANSLATE_TEXT, { literal: '"' });
+    }
     if (filePath.endsWith('.tsx')) {
       body = body.replace(new RegExp(TRANSLATE_IMPORT, 'g'), '');
+      // A translation in braces is the value of a jsx attribute, the other ones are strings of TypeScript.
       body = replaceTranslationKeysWithText(getWebappTranslation, body, String.raw`\{\s*${TRANSLATE_FUNCTION}\s*\}`, {
-        wrapTranslation: '"',
+        literal: 'attribute',
       });
-      body = replaceTranslationKeysWithText(getWebappTranslation, body, TRANSLATE_FUNCTION, { wrapTranslation: '"' });
+      body = replaceTranslationKeysWithText(getWebappTranslation, body, TRANSLATE_FUNCTION, { literal: '"' });
       body = replaceTranslationKeysWithText(getWebappTranslation, body, TRANSLATE_TAG, {
         keyPattern: CONTENT_TYPE_ATTRIBUTE,
         interpolatePattern: INTERPOLATE_ATTRIBUTE,
@@ -128,7 +147,7 @@ export const createTranslationReplacer = (getWebappTranslation: GetWebappTransla
     return body;
   };
 
-const minimatch = new Minimatch('**/*.tsx');
+const minimatch = new Minimatch('**/*.{ts,tsx}', { dot: true });
 export const isTranslatedReactFile = (file: MemFsEditorFile) => minimatch.match(file.path);
 
 const translateReactFilesTransform = (getWebappTranslation: GetWebappTranslationCallback) => {

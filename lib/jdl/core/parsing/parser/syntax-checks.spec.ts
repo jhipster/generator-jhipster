@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -1327,21 +1327,6 @@ describe('jdl - JDLSyntaxValidatorVisitor', () => {
                 jdlRuntime,
               ),
             ).toThrow(/^unexpected character: ->-<-/);
-          });
-        });
-        describe('such as a capitalized letters', () => {
-          it('should report a syntax error', () => {
-            expect(() =>
-              parse(
-                `
-              application {
-                config {
-                  packageName FOO
-                }
-              }`,
-                jdlRuntime,
-              ),
-            ).toThrow(/^The packageName property name must match: /);
           });
         });
       });

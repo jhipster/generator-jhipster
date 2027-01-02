@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,10 +20,29 @@ import chalk from 'chalk';
 import { parse as parseYaml } from 'yaml';
 
 import { mutateData } from '../../../../lib/utils/object.ts';
+import { mergeBuildScriptFilters } from '../../../base-core/support/index.ts';
 import BaseSimpleApplicationGenerator from '../../../base-simple-application/index.ts';
 import type { Application as CiCdApplication } from '../../types.ts';
 
 export default class BootstrapGenerator extends BaseSimpleApplicationGenerator<CiCdApplication> {
+  constructor(...[args, options, features]: ConstructorParameters<typeof BaseSimpleApplicationGenerator<CiCdApplication>>) {
+    super(args, options, {
+      ...features,
+      buildScriptFilters: mergeBuildScriptFilters(
+        {
+          ci: {
+            files: file =>
+              /(?:^|\/)(?:Jenkinsfile|\.gitlab-ci\.yml|\.travis\.yml|azure-pipelines\.yml)$|(?:^|\/)(?:\.github\/workflows|\.circleci)\//.test(
+                file,
+              ),
+            objects: ['githubActions'],
+          },
+        },
+        features?.buildScriptFilters,
+      ),
+    });
+  }
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();

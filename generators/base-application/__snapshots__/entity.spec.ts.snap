@@ -5,6 +5,7 @@ exports[`mutation object test expects mutateEntity to match snapshot 1`] = `
   "clientRootFolder": "",
   "entityAlertName": "name",
   "entityAuthority": "ROLE_ADMIN",
+  "entityAuthorityFromDefault": false,
   "entityClass": "Name",
   "entityInstance": "name",
   "entityInstancePlural": "names",
@@ -62,6 +63,7 @@ exports[`mutation object test expects mutateField to match snapshot 1`] = `
   "fieldValidationMinbytes": false,
   "fieldValidationMinlength": false,
   "fieldValidationPattern": false,
+  "fieldValidationPatternControlCharacters": false,
   "fieldValidationRequired": false,
   "fieldValidationUnique": false,
   "path": [
@@ -70,7 +72,8 @@ exports[`mutation object test expects mutateField to match snapshot 1`] = `
   "propertyApiDescription": "documentation",
   "propertyName": "fieldName",
   "propertyNameCapitalized": "FieldName",
-  "propertyNameUpperSnakeCase": "FIELD_NAME",
+  "propertyNamePlural": "fieldNames",
+  "propertyNameSingular": "fieldName",
 }
 `;
 
@@ -79,7 +82,8 @@ exports[`mutation object test expects mutateRelationship to match snapshot 1`] =
   "collection": false,
   "propertyName": "relationshipName",
   "propertyNameCapitalized": "RelationshipName",
-  "propertyNameUpperSnakeCase": "RELATIONSHIP_NAME",
+  "propertyNamePlural": "relationshipNames",
+  "propertyNameSingular": "relationshipName",
   "relationshipFieldName": "relationshipName",
   "relationshipFieldNamePlural": "relationshipNames",
   "relationshipLeftSide": false,

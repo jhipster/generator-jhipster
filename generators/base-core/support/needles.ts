@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -18,7 +18,8 @@
  */
 import assert from 'node:assert';
 
-import { transformContents } from '@yeoman/transform';
+import type { Conflicter } from '@yeoman/conflicter';
+import { createFileTransform } from '@yeoman/conflicter/commit';
 import type { MemFsEditorFile } from 'mem-fs-editor';
 
 import { escapeRegExp, kebabCase } from '../../../lib/utils/string-utils.ts';
@@ -59,6 +60,9 @@ export type NeedleInsertion = {
    * Content to add.
    */
   contentToAdd: string | string[] | ContentToAdd[] | ((content: string, options: NeedleContentToAddCallback) => string);
+  /**
+   * Content telling that the content to add is already there, instead of the content to add itself.
+   */
   contentToCheck?: string | RegExp;
   /**
    * check existing content ignoring white spaces and new lines.
@@ -165,7 +169,8 @@ export const getNeedlesPositions = (content: string, needle = String.raw`jhipste
 };
 
 /**
- * Check if contentToCheck existing in content
+ * Check if contentToCheck existing in content.
+ * A text is matched as whole words, not as a part of another word.
  *
  * @param contentToCheck
  * @param content
@@ -175,20 +180,23 @@ export const checkContentIn = (contentToCheck: string | RegExp, content: string,
   assert(content, 'content is required');
   assert(contentToCheck, 'contentToCheck is required');
 
-  let re: RegExp;
-  if (typeof contentToCheck === 'string') {
-    const pattern =
-      ignoreWhitespaces ?
-        convertToPrettierExpressions(escapeRegExp(contentToCheck))
-      : contentToCheck
-          .split('\n')
-          .map(line => String.raw`\s*${escapeRegExp(line)}`)
-          .join('\n');
-    re = new RegExp(pattern);
-  } else {
-    re = contentToCheck;
+  if (typeof contentToCheck !== 'string') {
+    // Unlike test(), search() starts at the beginning whatever a former check with a global or sticky expression left.
+    return content.search(contentToCheck) !== -1;
   }
-  return re.test(content);
+
+  const text = ignoreWhitespaces ? contentToCheck.trim() : contentToCheck;
+  const pattern =
+    ignoreWhitespaces ?
+      convertToPrettierExpressions(escapeRegExp(text))
+    : text
+        .split('\n')
+        .map(line => String.raw`\s*${escapeRegExp(line)}`)
+        .join('\n');
+  // An end which is a word character is the end of a word: `FooModule,` is not in `BarFooModule,`.
+  const start = /^[\w$]/.test(text) ? String.raw`(?<![\w$])` : '';
+  const end = /[\w$]$/.test(text) ? String.raw`(?![\w$])` : '';
+  return new RegExp(start + pattern + end).test(content);
 };
 
 const addNeedlePrefix = (needle: string): string => (needle.includes('jhipster-needle-') ? needle : `jhipster-needle-${needle}`);
@@ -307,6 +315,8 @@ export const createNeedleCallback = <Generator extends CoreGenerator = CoreGener
       return content;
     }
     const contentHasNeedleStart = hasNeedleStart(content, addNeedlePrefix(needle));
+    // The content to add is searched only when nothing else is given to check.
+    let checked = Boolean(contentToCheck);
     if (isArrayOfContentToAdd(contentToAdd)) {
       if (!contentHasNeedleStart) {
         contentToAdd = contentToAdd.filter(
@@ -317,13 +327,14 @@ export const createNeedleCallback = <Generator extends CoreGenerator = CoreGener
         return content;
       }
       contentToAdd = contentToAdd.map(({ content }) => content);
+      checked = true;
     }
     if (typeof contentToAdd !== 'function') {
       if (typeof contentToAdd === 'string' && contentToAdd.startsWith('\n')) {
         contentToAdd = contentToAdd.slice(1);
       }
       contentToAdd = Array.isArray(contentToAdd) ? contentToAdd : [contentToAdd];
-      if (!needle || !contentHasNeedleStart) {
+      if (!checked && (!needle || !contentHasNeedleStart)) {
         contentToAdd = contentToAdd.filter(eachContent => !checkContentIn(eachContent, content, ignoreWhitespaces));
       }
       if (contentToAdd.length === 0) {
@@ -401,17 +412,25 @@ export function createBaseNeedle<Generator extends CoreGenerator = CoreGenerator
  * Transform that removes needles from file contents.
  * Files not matching the `filter` are passed through untouched.
  */
-export const createNeedleTransform = (options?: { filter?: (file: MemFsEditorFile) => boolean }) =>
-  transformContents<MemFsEditorFile>(content => {
-    if (content) {
-      let contentAsString = content.toString();
+export const createNeedleTransform = ({
+  filter,
+  fileTransformOptions,
+}: {
+  filter?: (file: MemFsEditorFile) => boolean;
+  /** The options of the conflicter for the file transforms of the commit, see `Conflicter.getTransformOptions()`. */
+  fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>;
+} = {}) =>
+  createFileTransform<MemFsEditorFile>(
+    'needles',
+    file => {
+      let contentAsString = file.contents!.toString();
       const positions = getNeedlesPositions(contentAsString);
       if (positions.length > 0) {
         for (const position of positions) {
           contentAsString = contentAsString.slice(0, position.start) + contentAsString.slice(position.end);
         }
-        return Buffer.from(contentAsString);
+        file.contents = Buffer.from(contentAsString);
       }
-    }
-    return content;
-  }, options);
+    },
+    { ...fileTransformOptions, filter },
+  );

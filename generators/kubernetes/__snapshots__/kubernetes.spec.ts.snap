@@ -93,7 +93,7 @@ This is because the rolling upgrade strategy first stops a running replica in or
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -101,9 +101,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -652,7 +652,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -660,9 +660,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -1706,7 +1706,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -1714,9 +1714,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -2559,7 +2559,7 @@ cert-manager first creates a temporary certificate. Once you see the event "The 
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -2567,9 +2567,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 > my applications don't start, because of 'Remote host terminated the handshake' or 'PKIX path building failed'
 
@@ -5385,9 +5385,9 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "Admin",
+          "firstName": "Administrator",
           "lastName": "Administrator",
-          "email": "admin@localhost",
+          "email": "jhipster@example.com",
           "credentials": [
             {
               "id": "b860462b-9b02-48ba-9523-d3a8926a917b",
@@ -5413,9 +5413,9 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "",
+          "firstName": "User",
           "lastName": "User",
-          "email": "user@localhost",
+          "email": "user@example.com",
           "credentials": [
             {
               "id": "7821832b-1e82-45a2-b8d3-f1a6ad909e64",
@@ -6230,7 +6230,7 @@ When running the \`jhipster k8s\` generator, it will prompt for a root FQDN (ful
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -6238,9 +6238,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -8993,9 +8993,9 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "Admin",
+          "firstName": "Administrator",
           "lastName": "Administrator",
-          "email": "admin@localhost",
+          "email": "jhipster@example.com",
           "credentials": [
             {
               "id": "b860462b-9b02-48ba-9523-d3a8926a917b",
@@ -9021,9 +9021,9 @@ data:
           "enabled": true,
           "totp": false,
           "emailVerified": true,
-          "firstName": "",
+          "firstName": "User",
           "lastName": "User",
-          "email": "user@localhost",
+          "email": "user@example.com",
           "credentials": [
             {
               "id": "7821832b-1e82-45a2-b8d3-f1a6ad909e64",
@@ -9791,7 +9791,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -9799,9 +9799,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -10743,7 +10743,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -10751,9 +10751,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -11900,7 +11900,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -11908,9 +11908,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -13998,7 +13998,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -14006,9 +14006,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -14898,7 +14898,7 @@ This is because the rolling upgrade strategy first stops a running replica in or
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -14906,9 +14906,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -15364,7 +15364,7 @@ This is because the rolling upgrade strategy first stops a running replica in or
 
 Generator is also packaged with [Prometheus operator by CoreOS](https://github.com/prometheus-operator/prometheus-operator).
 
-**Hint**: use must build your apps with \`prometheus\` profile active!
+**Hint**: you must build your apps with \`prometheus\` profile active!
 
 Application metrics can be explored in Prometheus through:
 
@@ -15465,7 +15465,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -15473,9 +15473,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -18879,7 +18879,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -18887,9 +18887,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -19690,7 +19690,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -19698,9 +19698,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -21789,7 +21789,7 @@ When you add an app that uses Consul, add its name to \`values\` and apply the p
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -21797,9 +21797,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -22498,7 +22498,7 @@ kubectl scale statefulset jhipster-registry --replicas 3 -n jhipsternamespace
 
 ## Troubleshooting
 
-> my app doesn't get pulled, because of 'imagePullBackof'
+> my app doesn't get pulled, because of 'ImagePullBackOff'
 
 Check the docker registry your Kubernetes cluster is accessing. If you are using a private registry, you should add it to your namespace by \`kubectl create secret docker-registry\` (check the [docs](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/) for more info)
 
@@ -22506,9 +22506,9 @@ Check the docker registry your Kubernetes cluster is accessing. If you are using
 
 This can occur if your cluster has low resource (e.g. Minikube). Increase the \`initialDelaySeconds\` value of livenessProbe of your deployments
 
-> my applications are starting very slow, despite I have a cluster with many resources
+> my applications are starting very slowly, although I have a cluster with many resources
 
-The default setting are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
+The default settings are optimized for middle-scale clusters. You are free to increase the JAVA_OPTS environment variable, and resource requests and limits to improve the performance. Be careful!
 
 ",
     "stateCleared": "modified",
@@ -22834,7 +22834,7 @@ data:
 # To scale your JHipster Registry cluster :
 #   In this file, change the value of spec.replicas and CLUSTER_SIZE to any value
 #   Apply the descriptor again : \`kubectl apply -f jhipster-registry.yml\`
-#   This will create new replicas with the correct CLUSTER_SIZE which is mandatory so that all Eureka server can connect directly to all the others.
+#   This will create new replicas with the correct CLUSTER_SIZE which is mandatory so that all Eureka servers can connect directly to all the others.
 #   Then delete the previous replica pods one by one so that they can be recreated with the correct CLUSTER_SIZE configuration.
 #   \`kubectl delete pod jhipster-registry-0\`, \`kubectl delete pod jhipster-registry-1\`
 apiVersion: v1

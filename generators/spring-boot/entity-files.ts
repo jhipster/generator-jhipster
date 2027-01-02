@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -28,6 +28,7 @@ import {
   javaTestPackageTemplatesBlock,
   javaWriteFileSection,
   moveToJavaPackageSrcDir,
+  moveToJavaPackageTestDir,
 } from '../java/support/index.ts';
 
 import { cleanupOldFiles } from './entity-cleanup.ts';
@@ -158,6 +159,19 @@ const userDtoFiles = javaWriteFileSection({
       ...javaMainPackageTemplatesBlock(),
       renameTo: (data, file) => moveToJavaPackageSrcDir(data, file).replace('/UserDTO.java', `/${data.user!.dtoClass}.java`),
       templates: ['service/dto/UserDTO.java'],
+    },
+    {
+      condition: data => data.generateBuiltInUserEntity,
+      ...javaTestPackageTemplatesBlock(),
+      renameTo: (data, file) => moveToJavaPackageTestDir(data, file).replace('/UserDTOTest.java', `/${data.user!.dtoClass}Test.java`),
+      templates: ['service/dto/UserDTOTest.java'],
+    },
+    {
+      condition: data => data.generateBuiltInUserEntity,
+      ...javaTestPackageTemplatesBlock(),
+      renameTo: (data, file) =>
+        moveToJavaPackageTestDir(data, file).replace('/AdminUserDTOTest.java', `/${data.user!.adminUserDto}Test.java`),
+      templates: ['service/dto/AdminUserDTOTest.java'],
     },
     {
       ...javaMainPackageTemplatesBlock(),

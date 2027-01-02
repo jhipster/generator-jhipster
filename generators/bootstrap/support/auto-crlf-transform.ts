@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,12 +16,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { isUtf8 } from 'node:buffer';
 import { createReadStream } from 'node:fs';
 
-import { isBinaryFile } from 'isbinaryfile';
+import type { Conflicter } from '@yeoman/conflicter';
+import { createFileTransform } from '@yeoman/conflicter/commit';
+import { isBinary } from '@yeoman/file-util';
 import type { MemFsEditorFile } from 'mem-fs-editor';
-import { isFileStateModified } from 'mem-fs-editor/state';
-import { transform } from 'p-transform';
 import { simpleGit } from 'simple-git';
 
 import { CRLF, normalizeLineEndings } from '../../../lib/utils/index.ts';
@@ -50,33 +51,44 @@ export function detectCrLf(filePath: string): Promise<boolean | undefined> {
   });
 }
 
-const autoCrlfTransform = async (_config: { baseDir?: string } = {}) => {
-  return transform(async (file: MemFsEditorFile) => {
-    if (!isFileStateModified(file)) {
-      return file;
-    }
+/**
+ * Whether the contents are UTF-8 text, the only encoding the line endings are converted in: UTF-16 and UTF-32 text
+ * holds NUL bytes, and a CR byte added before each LF byte would break its code units.
+ */
+const isUtf8Text = (contents: Buffer): boolean => isUtf8(contents) && !contents.includes(0);
 
-    // The generator that wrote the file registered the repository root as `gitRoot` metadata, trust it.
-    const { gitRoot } = file.editorMetadata ?? {};
-    const attrs = typeof gitRoot === 'string' ? await checkAttributes(gitRoot, file.path) : undefined;
+const autoCrlfTransform = ({
+  fileTransformOptions,
+}: {
+  baseDir?: string;
+  /** The options of the conflicter for the file transforms of the commit, see `Conflicter.getTransformOptions()`. */
+  fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>;
+} = {}) => {
+  return createFileTransform<MemFsEditorFile>(
+    'auto-crlf',
+    async file => {
+      // The generator that wrote the file registered the repository root as `gitRoot` metadata, trust it.
+      const { gitRoot } = file.editorMetadata ?? {};
+      const attrs = typeof gitRoot === 'string' ? await checkAttributes(gitRoot, file.path) : undefined;
 
-    // An explicit `binary` attribute wins (`set`, or `unset` for `-binary`); otherwise, and without a repository
-    // (Storage writes like `.yo-rc.json`, `--skip-git`, failed initialization), binary files are detected from
-    // their contents. Only explicit `eol` values drive the decision: `unset` (`-eol`), `unspecified`, `native`
-    // and anything unexpected are treated as unspecified, line endings are best effort and must not abort the
-    // commit. Without attributes, existing files keep the line endings found on disk and new files get CRLF.
-    const isBinary = attrs?.binary === 'set' || (attrs?.binary !== 'unset' && (await isBinaryFile(file.contents!)));
-    const useCrlf =
-      attrs ?
-        attrs.eol === 'crlf' || (!isBinary && attrs.eol !== 'lf')
-      : !isBinary && ((await detectCrLf(file.path).catch(() => undefined)) ?? true);
+      // An explicit `binary` attribute wins (`set`, or `unset` for `-binary`); otherwise, and without a repository
+      // (Storage writes like `.yo-rc.json`, `--skip-git`, failed initialization), binary files are detected by
+      // their extension, then by their contents, like the conflicter does. Only explicit `eol` values drive the decision: `unset` (`-eol`), `unspecified`, `native`
+      // and anything unexpected are treated as unspecified, line endings are best effort and must not abort the
+      // commit. Without attributes, existing files keep the line endings found on disk and new files get CRLF.
+      const binary = attrs?.binary === 'set' || (attrs?.binary !== 'unset' && isBinary(file.path, file.contents));
+      const useCrlf =
+        attrs ?
+          attrs.eol === 'crlf' || (!binary && attrs.eol !== 'lf')
+        : !binary && ((await detectCrLf(file.path).catch(() => undefined)) ?? true);
 
-    if (useCrlf) {
-      file.contents = Buffer.from(normalizeLineEndings(file.contents!.toString(), CRLF));
-    }
-
-    return file;
-  });
+      // Text of another encoding is left as written, whatever told it to be converted.
+      if (useCrlf && isUtf8Text(file.contents!)) {
+        file.contents = Buffer.from(normalizeLineEndings(file.contents!.toString(), CRLF));
+      }
+    },
+    fileTransformOptions,
+  );
 };
 
 /**

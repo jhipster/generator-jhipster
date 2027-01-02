@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -104,7 +104,7 @@ export default class CassandraGenerator extends SpringBootApplicationGenerator {
       checkEntities({ entityName, entityConfig }) {
         if (entityConfig.pagination && entityConfig.pagination !== NO_PAGINATION) {
           const errorMessage = `Pagination is not supported for entity ${entityName} when the app uses Cassandra.`;
-          if (!this.skipChecks) {
+          if (!this.skipConsistencyChecks) {
             throw new Error(errorMessage);
           }
 

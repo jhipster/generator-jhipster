@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -135,7 +135,7 @@ describe('Service Tests', () => {
         await expect(service.update({})).rejects.toMatchObject(error);
       });
 
-      it('should partial update a <%- entityAngularName %>', async () => {
+      it('should partially update a <%- entityAngularName %>', async () => {
         const patchObject = { ...sampleWithPartialData };
         const returnedFromService = { ...sampleWithFullData, ...patchObject };
         axiosStub.patch.mockResolvedValue({ data: returnedFromService });
@@ -145,7 +145,7 @@ describe('Service Tests', () => {
         expect(res).toEqual(returnedFromService);
       });
 
-      it('should not partial update a <%- entityAngularName %>', async () => {
+      it('should not partially update a <%- entityAngularName %>', async () => {
         axiosStub.patch.mockRejectedValue(error);
 
         await expect(service.partialUpdate({})).rejects.toMatchObject(error);

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -195,6 +195,23 @@ describe('resolver - blueprint aliases', () => {
         'generator-jhipster-taker': { aliasVersions: { [taken]: '2.0.0' } },
         [taken]: { blueprintVersion: '2.0.0' },
       });
+    });
+  });
+
+  describe('with a blueprint the store has already', () => {
+    it('should register the generators taken', async () => {
+      await helpers
+        .prepareTemporaryDir()
+        .withFiles({ ...takenFiles, ...takingFiles('generator-jhipster-taker') })
+        .commitFiles();
+      const resolver = new GeneratorsResolver();
+      // As the cli of a blueprint looks up its own package.
+      resolver.lookup({ packagePaths: [join(process.cwd(), 'node_modules/generator-jhipster-taker')] });
+      expect(resolver.getGeneratorMeta('jhipster-taker:info')).toBeDefined();
+      expect(resolver.getGeneratorMeta('jhipster-taker:node-server')).toBeUndefined();
+
+      expect(resolver.lookupBlueprints(['jhipster-taker'])).toEqual([]);
+      expect(getGeneratorAlias(resolver.getGeneratorMeta('jhipster-taker:node-server'))).toMatchObject({ aliasOf: taken });
     });
   });
 

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -85,8 +85,6 @@ spring:
     restart:
       enabled: true
       additional-exclude: static/**<%- devDatabaseTypeH2Any ? ',.h2.server.properties' : '' %>
-    livereload:
-      enabled: false # we use bundler for livereload
 <%_ if (devDatabaseTypeH2Any && 'dockerServices' in locals && dockerServices?.length) { _%>
   docker:
     compose:
@@ -102,6 +100,9 @@ spring:
     pool:
       metrics-enabled: true
     uri: bolt://localhost:7687
+    authentication:
+      username: neo4j
+      password: password
 <%_ } _%>
 <%_ if (serviceDiscoveryConsul) { _%>
   cloud:
@@ -185,6 +186,11 @@ spring:
   mail:
     host: localhost
     port: 25
+    properties:
+      # The creation email of a user is sent within the request of the administrator: a mail server that does not answer fails it
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 <%_ } _%>
   messages:
     cache-duration: PT1S # 1 second, see the ISO 8601 standard
@@ -200,9 +206,16 @@ spring:
     cache: false
 
 server:
+<%_ if (!serviceDiscoveryAny) { _%>
+  # Only this computer reaches the application, the environment variable SERVER_ADDRESS=0.0.0.0 opens it to the network. The container image sets the one below.
+  address: ${DEV_SERVER_ADDRESS:<%- loopbackAddress %>}
+<%_ } _%>
   port: <%- serverPort %>
-  # make sure requests the proxy uri instead of the server one
-  forward-headers-strategy: native
+  # make sure to request the proxy uri instead of the server one
+  request:
+    header:
+      forwarded:
+        strategy: web-server
 
 # ===================================================================
 # JHipster specific properties

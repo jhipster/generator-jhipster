@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ComponentRef } from '@angular/core';
+import { Component, ComponentRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 <%_ if (enableTranslation) { _%>
@@ -25,6 +25,12 @@ import { provideTranslateService } from '@ngx-translate/core';
 <%_ } _%>
 
 import ItemCount from './item-count';
+
+@Component({
+  imports: [ItemCount],
+  template: '<<%- jhiPrefixDashed %>-item-count [params]="{ page: 1, totalItems: 16, itemsPerPage: 10 }" />',
+})
+class ItemsPage {}
 
 describe('ItemCount test', () => {
   let comp: ItemCount;
@@ -44,6 +50,13 @@ describe('ItemCount test', () => {
     fixture = TestBed.createComponent(ItemCount);
     comp = fixture.componentInstance;
     compRef = fixture.componentRef;
+  });
+
+  it('should count the items of a page', async () => {
+    const page = TestBed.createComponent(ItemsPage);
+    await page.whenStable();
+
+    expect(page.nativeElement.querySelector('<%- jhiPrefixDashed %>-item-count').textContent).toContain('<%- enableTranslation ? 'global.item-count' : '16' %>');
   });
 
   describe('UI logic tests', () => {

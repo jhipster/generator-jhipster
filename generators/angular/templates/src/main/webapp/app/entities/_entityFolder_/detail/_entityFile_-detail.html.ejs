@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,6 +16,9 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+<%_ // The buttons changing the entity are for the users with one of its authorities, when it asks for some.
+    const writeAuthority = angularWriteAuthorities ? ` *${jhiPrefix}HasAnyAuthority="[${angularWriteAuthorities}]"` : '';
+_%>
 <div class="d-flex justify-content-center">
   <div class="col-8">
   @if (<%- entityInstance %>(); as <%- entityInstance %>Ref) {
@@ -29,15 +32,15 @@
       <<%- jhiPrefixDashed %>-alert />
 
       <dl class="row-md jh-entity-details">
-<%_ for (const field of fields.filter(field => !field.hidden && !(builtInUserManagement && field.fieldName === 'activated'))) { _%>
+<%_ for (const field of fields.filter(field => !field.clientHidden && !(builtInUserManagement && field.fieldName === 'activated'))) { _%>
   <%_ const { fieldName, fieldType, contentTypeFieldName } = field; _%>
         <dt><span<% if (field.documentation && enableTranslation) { %> [ngbTooltip]="'<%- i18nKeyPrefix %>.help.<%- fieldName %>' | translate"<% } else if (field.documentation) { %> ngbTooltip="<%- field.documentation %>"<% } %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</span></dt>
         <dd>
   <%_ if (field.collection) { _%>
             <ul class="list-unstyled">
-            @for (<%- field.angularFieldNameSingular %> of <%- entityInstance %>Ref.<%- fieldName %>; track $index) {
+            @for (<%- field.propertyNameSingular %> of <%- entityInstance %>Ref.<%- fieldName %>; track $index) {
                 <li>
-                    <span class="badge bg-info">{{ <%- field.angularFieldNameSingular %> }}</span>
+                    <span class="badge bg-info">{{ <%- field.propertyNameSingular %> }}</span>
                 </li>
             }
             </ul>
@@ -59,6 +62,12 @@
             {{ <%- entityInstance %>Ref.<%- contentTypeFieldName %> }}, {{ byteSize(<%- entityInstance %>Ref.<%- fieldName %>) }}
           </div>
         }
+  <%_ } else if (field.fieldTypeBoolean) { _%>
+          @if (<%- entityInstance %>Ref.<%- fieldName %>) {
+            <span>__jhiTranslateTag__('entity.boolean.true')</span>
+          } @else if (<%- entityInstance %>Ref.<%- fieldName %> === false) {
+            <span>__jhiTranslateTag__('entity.boolean.false')</span>
+          }
   <%_ } else if (field.fieldTypeDuration) { _%>
           <span>{{ <%- entityInstance %>Ref.<%- fieldName %> | duration }} ({{ <%- entityInstance %>Ref.<%- fieldName %> }})</span>
   <%_ } else if (field.fieldTypeTimed) { _%>
@@ -78,15 +87,15 @@
         </dd>
 <%_ } _%>
 <%_ for (const relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
-  <%_ const { persistableRelationship, relationshipFieldName, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
+  <%_ const { persistableRelationship, relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
 
         <dt><span>__jhiTranslateTag__('<%- relationship.propertyTranslationKey %>')</span></dt>
         <dd>
             <ul class="list-unstyled">
-            @for (<%- relationshipFieldName %> of <%- entityInstance %>Ref.<%- relationship.propertyName %>; track $index) {
+            @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationship.propertyName %>; track $index) {
                 <li>
-                    <span class="badge bg-info">{{ <%- relationshipFieldName %> }}</span>
+                    <span class="badge bg-info">{{ <%- propertyNameSingular %> }}</span>
                 </li>
             }
             </ul>
@@ -96,9 +105,9 @@
         <dd>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-        @for (<%- relationshipFieldName %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
+        @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index) {
           <span>
-            {{ <%- relationshipFieldName %>.<%- otherEntityField %> }}{{ last ? '' : ', ' }}
+            {{ <%- propertyNameSingular %>.<%- otherEntityField %> }}{{ $last ? '' : ', ' }}
           </span>
         }
       <%_ } else { _%>
@@ -106,9 +115,9 @@
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-        @for (<%- relationshipFieldName %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index; let last = $last) {
+        @for (<%- propertyNameSingular %> of <%- entityInstance %>Ref.<%- relationshipFieldNamePlural %>; track $index) {
           <span>
-            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${relationshipFieldName}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- relationshipFieldName %>.<%- otherEntityField %> }}</a>{{ last ? '' : ', ' }}
+            <a [routerLink]="['/<%- relationship.otherEntity.entityPage %>', <%- relationship.otherEntity.primaryKey.fields.map(field => `${propertyNameSingular}.${field.fieldName}`).join(', ') %>, 'view']">{{ <%- propertyNameSingular %>.<%- otherEntityField %> }}</a>{{ $last ? '' : ', ' }}
           </span>
         }
       <%_ } else { _%>
@@ -132,7 +141,7 @@
       </button>
 <%_ if (!readOnly && updatableEntity) { _%>
 
-      <button type="button"
+      <button<%- writeAuthority %> type="button"
           [routerLink]="['/<%- entityPage %>', <%- primaryKey.fields.map(field => `${entityInstance}Ref.${field.fieldName}`).join(', ') %>, 'edit']"
           class="btn btn-primary">
         <fa-icon icon="pencil" />&nbsp;<span>__jhiTranslateTag__('entity.action.edit')</span>
@@ -140,7 +149,7 @@
 
 <%_ } _%>
 <%_ if (!readOnly) { _%>
-      <button type="button"
+      <button<%- writeAuthority %> type="button"
           (click)="delete(<%- entityInstance %>Ref)"
           class="btn btn-danger"
   <%_ if (builtInUserManagement) { _%>

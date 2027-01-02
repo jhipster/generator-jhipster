@@ -1,0 +1,34 @@
+/*
+ * Entities named like what the code generated for them imports or declares: the service of an entity, the types the
+ * specs of the clients import, and the removal of the lists.
+ */
+@ChangelogDate(20230300000100)
+entity Service {
+  name String required
+  active Boolean
+}
+
+@ChangelogDate(20230300000200)
+entity Subject {
+  name String
+}
+
+@ChangelogDate(20230300000300)
+entity Mock {
+  name String
+}
+
+@ChangelogDate(20230300000400)
+entity Event {
+  name String
+  startedAt Instant
+}
+
+@ChangelogDate(20230300000500)
+entity Removal {
+  name String
+}
+
+relationship ManyToMany {
+  Subject{event(name)} to Event{subject(name)}
+}

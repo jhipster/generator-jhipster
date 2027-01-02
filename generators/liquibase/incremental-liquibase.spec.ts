@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -210,7 +210,21 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:spring-boot:liquibase',
   'liquibase',
   'jhipster:liquibase:entity-changes',
+  'jhipster:base-application:database-fake-data',
 ];
+
+/** Generates the application of a JDL, then the one of its change with changelogs of 2020-01-02. */
+const runJdlChange = async (before: string, after: string) => {
+  await helpers
+    .runJDL(before)
+    .withMockedSource({ except: exceptSourceMethods })
+    .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+  await helpers
+    .runJDLInApplication(after)
+    .withMockedSource({ except: exceptSourceMethods })
+    .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+    .withOptions({ creationTimestamp: '2020-01-02' });
+};
 
 describe('generator - app - --incremental-changelog', () => {
   describe('when creating a new application', () => {
@@ -430,6 +444,63 @@ entity Customer {
     });
   });
 
+  for (const { change, before: previous, after } of [
+    { change: 'making a field the primary key', before: 'code String', after: '@Id code String' },
+    { change: 'making the primary key a field', before: '@Id code String', after: 'code String' },
+    {
+      change: 'making another field than the one named id the primary key',
+      before: 'id UUID\n  code String',
+      after: 'id UUID\n  @Id code String',
+    },
+  ]) {
+    describe(`when ${change}`, () => {
+      before(async () => {
+        await helpers
+          .runJDL(`${jdlApplication}\nentity Customer {\n  ${previous}\n}`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+        await helpers
+          .runJDLInApplication(`${jdlApplication}\nentity Customer {\n  ${after}\n}`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+          .withOptions({ creationTimestamp: '2020-01-02' });
+      });
+
+      it('should not write an update changelog adding or dropping a column the table has', () => {
+        expect(Object.keys(runResult.getSnapshot('**/changelog/*_updated_entity_*'))).toEqual([]);
+      });
+    });
+  }
+  for (const idField of ['id UUID', '@AutoGenerate(false) id UUID']) {
+    describe(`when changing another entity than the one with the field ${idField}`, () => {
+      const entityWithId = `
+${jdlApplication}
+entity Visit {
+  ${idField}
+  note String
+}
+`;
+      before(async () => {
+        await helpers
+          .runJDL(`${entityWithId}entity Other`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+        await helpers
+          .runJDLInApplication(`${entityWithId}entity Other {\n  added String\n}`)
+          .withMockedSource({ except: exceptSourceMethods })
+          .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+          .withOptions({ creationTimestamp: '2020-01-02' });
+      });
+
+      it('should only write the update changelog of the entity changed', () => {
+        const changelogs = Object.keys(runResult.getSnapshot('**/changelog/*_updated_entity_*')).map(file => basename(file));
+        expect(changelogs).toEqual(['20200102000100_updated_entity_Other.xml', '20200102000100_updated_entity_migrate_Other.xml']);
+      });
+    });
+  }
+
   describe('when regenerating without incremental changelog the entities created incrementally', () => {
     const entities = `
 entity Customer {
@@ -558,6 +629,37 @@ relationship OneToMany {
       runResult.assertFileContent(changelog, 'column name="note"');
       runResult.assertNoFileContent(changelog, 'dropColumn');
       runResult.assertNoFileContent(changelog, 'member_as_published_invoices_id');
+    });
+  });
+
+  describe('when renaming a TextBlob field while upgrading a 9.4.0 application on PostgreSQL', () => {
+    const application = jdlApplication.replace('incrementalChangelog true', 'incrementalChangelog true\n      prodDatabaseType postgresql');
+    before(async () => {
+      await helpers
+        .runJDL(`${application}\nentity Post {\n    content TextBlob\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await helpers
+        .runJDLInApplication(`${application}\nentity Post {\n    body TextBlob\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' })
+        .doInDir(cwd => {
+          const yoRcFile = join(cwd, '.yo-rc.json');
+          const yoRc = JSON.parse(readFileSync(yoRcFile).toString());
+          writeFileSync(
+            yoRcFile,
+            JSON.stringify({ ...yoRc, 'generator-jhipster': { ...yoRc['generator-jhipster'], jhipsterVersion: '9.4.0' } }),
+          );
+        });
+    });
+
+    it('should move the large objects after the column is renamed', () => {
+      const masterXml = runResult.fs.read(`${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`);
+      const updated = masterXml.indexOf('_updated_entity_Post.xml');
+      const migrated = masterXml.indexOf('_migrated_text_blob_large_objects_Post.xml');
+      expect(updated).toBeGreaterThan(-1);
+      expect(migrated).toBeGreaterThan(updated);
     });
   });
 
@@ -889,7 +991,7 @@ entity Customer {
         'addColumn',
       );
     });
-    it('should create the entity constraint update changelog', () => {
+    it('should not create the entity constraint update changelog', () => {
       runResult.assertNoFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_Customer.xml`]);
     });
     it('should match snapshot', () => {
@@ -956,6 +1058,130 @@ entity Customer {
     });
   });
 
+  describe('when adding a required relationship', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlApplicationWithEntities)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(
+          `${jdlApplicationWithEntities}
+relationship ManyToOne {
+  One{another required} to Another,
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should write the fake data of the update', () => {
+      runResult.assertFile(`${SERVER_MAIN_RES_DIR}config/liquibase/fake-data/20200102000100_entity_one.csv`);
+    });
+  });
+
+  describe('when adding required relationships without a column in the entity', () => {
+    const constraintsFile = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_One.xml`;
+    const manyToMany = '\nrelationship ManyToMany {\n  One{another required} to Another{one}\n}';
+
+    for (const [change, from] of [
+      ['a new many-to-many', ''],
+      ['a many-to-one made many-to-many', '\nrelationship ManyToOne {\n  One{another required} to Another\n}'],
+    ]) {
+      describe(change, () => {
+        before(() => runJdlChange(`${jdlApplicationWithEntities}${from}`, `${jdlApplicationWithEntities}${manyToMany}`));
+
+        it('should add the foreign keys of the join table, without a constraint of a column', () => {
+          runResult.assertFileContent(constraintsFile, 'baseTableName="rel_one__another"');
+          runResult.assertNoFileContent(constraintsFile, 'addNotNullConstraint');
+          runResult.assertNoFileContent(constraintsFile, '-relationship-constraints"');
+        });
+      });
+    }
+
+    describe('with a required relationship having one', () => {
+      before(() =>
+        runJdlChange(
+          jdlApplicationWithEntities,
+          `${jdlApplicationWithEntities}${manyToMany}\nrelationship ManyToOne {\n  One{owner required} to Another\n}`,
+        ),
+      );
+
+      it('should add the not null constraint of its column only', () => {
+        runResult.assertFileContent(constraintsFile, 'columnName="owner_another_id"');
+        runResult.assertNoFileContent(constraintsFile, 'columnName="another_another_id"');
+      });
+    });
+  });
+
+  describe('when adding required relationships to an entity whose primary key is not named id', () => {
+    before(async () => {
+      const entities = `
+${jdlApplication}
+entity Device {
+  @Id code String
+}
+entity Category {
+  @Id slug String
+}
+entity Seat {
+  @Id row String
+  @Id place Integer
+  name String
+}`;
+      await helpers
+        .runJDL(entities)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(
+          `${entities.replace('name String', 'name String\n  note String')}
+relationship ManyToOne {
+  Device{category required} to Category
+}
+relationship OneToOne {
+  Device{spare required} to Category
+}
+`,
+        )
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({
+          creationTimestamp: '2020-01-02',
+        });
+    });
+
+    it('should match snapshot', () => {
+      expect(runResult.getSnapshot('**/changelog/20200102*')).toMatchSnapshot();
+    });
+  });
+
+  describe('when adding a field to an embedded entity', () => {
+    before(async () => {
+      await helpers
+        .runJDL(`${jdlApplication}\n@Embedded entity Address {\n  street String\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(`${jdlApplication}\n@Embedded entity Address {\n  street String\n  city String\n}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' });
+    });
+
+    it('should write the update changelog without fake data, an embedded entity has no primary key', () => {
+      const changelogs = Object.keys(runResult.getSnapshot('**/changelog/20200102*')).map(file => basename(file));
+      expect(changelogs).toEqual(['20200102000100_updated_entity_Address.xml']);
+    });
+  });
+
   describe('when adding a many-to-many relationship', () => {
     before(async () => {
       await helpers
@@ -1017,6 +1243,106 @@ entity Customer {
     });
     it('should match snapshot', () => {
       expect(runResult.getSnapshot('**/src/main/resources/config/liquibase/**')).toMatchSnapshot();
+    });
+  });
+
+  describe('when changing a many-to-many relationship', () => {
+    const manyToMany = (relationship: string) => `${jdlApplicationWithEntities}
+relationship ManyToMany {
+  ${relationship}
+}`;
+    const updateFile = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_One.xml`;
+    const updateChangelogs = () => Object.keys(runResult.getSnapshot('**/config/liquibase/changelog/20200102*.xml'));
+
+    for (const [change, from, to] of [
+      ['adding its inverse side', 'One{another} to Another', 'One{another} to Another{one}'],
+      ['removing its inverse side', 'One{another} to Another{one}', 'One{another} to Another'],
+      ['making it required', 'One{another} to Another{one}', 'One{another required} to Another{one}'],
+    ]) {
+      describe(change, () => {
+        before(() => runJdlChange(manyToMany(from), manyToMany(to)));
+
+        it('should write no changelog, its join table being the same', () => {
+          expect(updateChangelogs()).toEqual([]);
+        });
+      });
+    }
+
+    describe('at its on delete handler', () => {
+      before(() =>
+        runJdlChange(manyToMany('One{another} to Another{one}'), manyToMany('One{another} to @OnDelete("CASCADE") Another{one}')),
+      );
+
+      it('should drop the foreign keys of the join table only', () => {
+        runResult.assertFileContent(
+          updateFile,
+          'dropForeignKeyConstraint baseTableName="rel_one__another" constraintName="fk_rel_one__another__one_id"',
+        );
+        runResult.assertFileContent(
+          updateFile,
+          'dropForeignKeyConstraint baseTableName="rel_one__another" constraintName="fk_rel_one__another__another_id"',
+        );
+        runResult.assertNoFileContent(updateFile, 'dropTable');
+        runResult.assertNoFileContent(updateFile, 'createTable');
+      });
+    });
+
+    describe('at its name', () => {
+      before(() => runJdlChange(manyToMany('One{another} to Another{one}'), manyToMany('One{other} to Another{one}')));
+
+      it('should drop the former join table and create the new one', () => {
+        runResult.assertFileContent(updateFile, 'dropTable cascadeConstraints="true" tableName="rel_one__another"');
+        runResult.assertFileContent(updateFile, 'createTable tableName="rel_one__other"');
+      });
+    });
+  });
+
+  describe('when adding entities with relationships to one added after them', () => {
+    const entities = `
+entity Room
+entity Zone
+entity Equipment
+relationship ManyToOne {
+  Room to Zone
+}
+relationship ManyToMany {
+  Room{equipment} to Equipment
+}
+`;
+    const addedChangelogs = () => {
+      const masterXml = runResult.fs.read(`${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`);
+      return [...masterXml.matchAll(/\/(20200102\d+_\w+)\.xml/g)].map(([, name]) => name);
+    };
+    const expectedChangelogs = [
+      '20200102000100_added_entity_Room',
+      '20200102000200_added_entity_Zone',
+      '20200102000300_added_entity_Equipment',
+      '20200102000100_added_entity_constraints_Room',
+    ];
+
+    before(async () => {
+      await helpers
+        .runJDL(jdlApplicationWithEntities)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+
+      await helpers
+        .runJDLInApplication(`${jdlApplicationWithEntities}${entities}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-02' });
+    });
+
+    it('should include the constraints after every table they can reference', () => {
+      expect(addedChangelogs()).toEqual(expectedChangelogs);
+    });
+    it('should keep the order when changing them again', async () => {
+      await helpers
+        .runJDLInApplication(`${jdlApplicationWithEntities}${entities.replace('entity Zone', 'entity Zone {\n  name String\n}')}`)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators })
+        .withOptions({ creationTimestamp: '2020-01-03' });
+      expect(addedChangelogs()).toEqual(expectedChangelogs);
     });
   });
 
@@ -1132,7 +1458,7 @@ entity Customer {
       );
       runResult.assertNoFileContent(`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_One.xml`, 'dropColumn');
     });
-    it('should create the entity constraint update changelog', () => {
+    it('should create the first entity constraint update changelog', () => {
       runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_One.xml`]);
     });
     it('should contain onUpdate and onDelete handlers', () => {
@@ -1159,7 +1485,7 @@ entity Customer {
       );
     });
 
-    it('should create the entity constraint update changelog', () => {
+    it('should create the second entity constraint update changelog', () => {
       runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200103000100_updated_entity_constraints_One.xml`]);
     });
 
@@ -1235,7 +1561,7 @@ entity Customer {
       );
       runResult.assertNoFileContent(`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_One.xml`, 'dropColumn');
     });
-    it('should create the entity constraint update changelog', () => {
+    it('should create the first entity constraint update changelog', () => {
       runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200102000100_updated_entity_constraints_One.xml`]);
     });
     it('should contain onUpdate and onDelete handlers', () => {
@@ -1272,7 +1598,7 @@ entity Customer {
       );
     });
 
-    it('should create the entity constraint update changelog', () => {
+    it('should create the second entity constraint update changelog', () => {
       runResult.assertFile([`${SERVER_MAIN_RES_DIR}config/liquibase/changelog/20200103000100_updated_entity_constraints_One.xml`]);
     });
 

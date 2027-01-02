@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -19,8 +19,6 @@
 
 import JDLDeployment from '../../core/models/jdl-deployment.ts';
 import type { ParsedJDLDeployment } from '../../core/parsing/index.ts';
-
-export default { convertDeployments };
 
 /**
  * Converts a parsed JDL content corresponding to deployments to an array of JDLDeployment objects.

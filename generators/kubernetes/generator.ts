@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -172,7 +172,7 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
    * Returns the JDBC URL for a databaseType
    *
    * @param {string} databaseType
-   * @param {*} options: databaseName, and required infos that depends on databaseType (hostname, localDirectory, ...)
+   * @param {*} options: databaseName, and required information that depends on databaseType (hostname, localDirectory, ...)
    */
   getJDBCUrl(...args: Parameters<typeof getJdbcUrl>) {
     return getJdbcUrl(...args);
@@ -183,7 +183,7 @@ export default class KubernetesGenerator extends BaseKubernetesGenerator {
    * Returns the R2DBC URL for a databaseType
    *
    * @param {string} databaseType
-   * @param {*} options: databaseName, and required infos that depends on databaseType (hostname, localDirectory, ...)
+   * @param {*} options: databaseName, and required information that depends on databaseType (hostname, localDirectory, ...)
    */
   getR2DBCUrl(...args: Parameters<typeof getR2dbcUrl>) {
     return getR2dbcUrl(...args);

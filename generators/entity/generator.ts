@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -163,7 +163,7 @@ export default class EntityGenerator extends BaseApplicationGenerator<EntityEnti
     return this.asPostPreparingTaskGroup({
       isBuiltInEntity({ application }) {
         if (
-          (application.generateBuiltInUserEntity && this.entityData.name.toLowerCase() === 'user)') ||
+          (application.generateBuiltInUserEntity && this.entityData.name.toLowerCase() === 'user') ||
           (application.generateBuiltInAuthorityEntity && this.entityData.name.toLowerCase() === 'authority')
         ) {
           throw new Error(`Is not possible to override built in ${this.entityData.name}`);

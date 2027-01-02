@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -110,6 +110,18 @@ describe('useControlledRequest', () => {
     });
   });
 
+  it('should leave out the data of a load that ends once aborted', async () => {
+    let load: ((value: string) => void) | undefined;
+    const loader = () => new Promise<string>(resolve => (load = resolve));
+    const request = effectScope().run(() => useControlledRequest(loader, { initialData: () => '' }))!;
+
+    request.abort();
+    load!('late');
+    await flushPromises();
+
+    expect(request.data.value).toBe('');
+  });
+
   it('should abort the load when the component unmounts', () => {
     const { loader, loads } = pendingLoader();
     const scope = effectScope();
@@ -129,6 +141,16 @@ describe('useEntityLoadError', () => {
 
     expect(replace).toHaveBeenCalledWith({ name: 'NotFound' });
     expect(alertService.showHttpError).not.toHaveBeenCalled();
+  });
+
+  it('should alert that the id of the address is not one, and leave for the page not found', () => {
+    replace.mockClear();
+    const alertService = { showHttpError: vi.fn() };
+
+    useEntityLoadError(alertService as unknown as AlertService)({ response: { status: 400 } });
+
+    expect(alertService.showHttpError).toHaveBeenCalledWith({ status: 400 });
+    expect(replace).toHaveBeenCalledWith({ name: 'NotFound' });
   });
 
   it('should alert another error', () => {

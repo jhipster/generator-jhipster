@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -61,7 +61,7 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
         this.log.log(chalk.white(`Files will be generated in the folder: ${chalk.yellow(this.destinationRoot())}`));
       },
       async checkKnative() {
-        if (this.skipChecks) return;
+        if (this.skipEnvironmentChecks) return;
 
         // Asks the API discovery of the current cluster for the Knative Serving resources the manifests use, which needs no
         // permission on a namespace. The timeout keeps an unreachable cluster from blocking the generator before its prompts.
@@ -219,7 +219,7 @@ export default class KubernetesKnativeGenerator extends BaseKubernetesGenerator 
    * Returns the JDBC URL for a databaseType
    *
    * @param {string} databaseType
-   * @param {*} options: databaseName, and required infos that depends on databaseType (hostname, localDirectory, ...)
+   * @param {*} options: databaseName, and required information that depends on databaseType (hostname, localDirectory, ...)
    */
   getJDBCUrl(...args: Parameters<typeof getJdbcUrl>) {
     return getJdbcUrl(...args);

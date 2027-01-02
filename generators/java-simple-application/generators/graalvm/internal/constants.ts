@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -18,7 +18,7 @@
  */
 
 // renovate: datasource=github-releases depName=graalvm-reachability-metadata packageName=oracle/graalvm-reachability-metadata
-export const GRAALVM_REACHABILITY_METADATA = '1.0.24';
+export const GRAALVM_REACHABILITY_METADATA = '1.0.26';
 
 /**
  * Netty 4.1.x is resolved to the `5.0.0.Alpha1` metadata since graalvm-reachability-metadata 1.0.11,

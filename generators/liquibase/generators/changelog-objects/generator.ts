@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -18,11 +18,12 @@
  */
 import { isDeepStrictEqual } from 'node:util';
 
-import { upperFirst } from '../../../../lib/utils/string-utils.ts';
 import {
   CHANGELOGS_CUSTOM_OBJECT,
   changelogsCustomObject,
+  getEntityChangelogChanges,
   getEntityChangelogs,
+  getPreviousEntityOfChangelog,
   hasFormerEntityChangelogs,
   isNewEntityChangelog,
 } from '../../../base-application/generators/database-changelogs/support/index.ts';
@@ -35,7 +36,6 @@ import type {
   Application as LiquibaseApplication,
   Config as LiquibaseConfig,
   Entity as LiquibaseEntity,
-  Field as LiquibaseField,
   LiquibaseChangelogSection,
   Options as LiquibaseOptions,
   Source as LiquibaseSource,
@@ -221,8 +221,22 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
           }
         }
         // Every changelog the changelog objects record, in their order, the ones of this generation included.
-        for (const changelog of this.changelogs) {
-          const { liquibaseFiles = [] } = (this.getObjectConfig(changelog.name) ?? {}) as Pick<ChangelogObject, 'liquibaseFiles'>;
+        const recordedChangelogs = this.changelogs.map(({ name, operation }) => ({
+          operation,
+          liquibaseFiles: ((this.getObjectConfig(name) ?? {}) as Pick<ChangelogObject, 'liquibaseFiles'>).liquibaseFiles ?? [],
+        }));
+        for (const [index, { operation, liquibaseFiles }] of recordedChangelogs.entries()) {
+          if (operation === 'create' && recordedChangelogs[index - 1]?.operation !== 'create') {
+            // The tables of the entities created one after the other first: the constraints of each one can reference any of them.
+            const following = recordedChangelogs.slice(index);
+            const otherIndex = following.findIndex(changelog => changelog.operation !== 'create');
+            for (const { liquibaseFiles: createdFiles } of following.slice(0, otherIndex === -1 ? undefined : otherIndex)) {
+              const [tableFile] = createdFiles;
+              if (tableFile?.section === 'incremental') {
+                source.addLiquibaseChangelog!(tableFile);
+              }
+            }
+          }
           for (const changelogFile of liquibaseFiles) {
             source.addLiquibaseChangelog!(changelogFile);
           }
@@ -260,26 +274,17 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
    */
   #entityChangesFromObjects(entities: LiquibaseEntity[]): LiquibaseEntityChange[] {
     const entitiesByName = new Map(entities.map(entity => [entity.name, entity]));
-    // The entities this generation removes, at their previous state: the other entity of the relationships removed with them.
-    const removedEntities = new Map(
-      this.#changelogsToWrite
-        .filter(({ operation, previousEntity }) => operation === 'remove' && previousEntity)
-        .map(({ entityName, previousEntity }) => [entityName, this.#recordedEntity(entityName, previousEntity!)]),
-    );
-    const otherEntities = new Map([...removedEntities, ...entitiesByName]);
-    for (const [entityName, removedEntity] of removedEntities) {
-      this.#linkRelationships(entityName, removedEntity, otherEntities);
-    }
     const entityChanges: LiquibaseEntityChange[] = [];
     for (const changelog of this.#changelogsToWrite) {
       const { changelogDate, entityName, operation } = changelog;
-      const entity = operation === 'remove' ? removedEntities.get(entityName) : entitiesByName.get(entityName);
+      // A removed entity is written from its previous state, the one the relationships removed with it have too.
+      const entity =
+        operation === 'remove' ? getPreviousEntityOfChangelog<LiquibaseEntity>(this, changelog) : entitiesByName.get(entityName);
       if (!entity) {
         this.log.warn(`The entity ${entityName} has no state to write its changelog from: the database has to be changed by hand.`);
         continue;
       }
       const base = {
-        changedEntity: false,
         incremental: true,
         previousEntity: undefined,
         addedFields: [],
@@ -327,7 +332,7 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
           `The fields ${notMigratedFields.join(', ')} of the entity ${entityName} changed: the changelog migrates their default value only, the database has to be changed by hand.`,
         );
       }
-      entityChanges.push(this.#ofObject(changelog, this.#entityUpdate(base, changelog, otherEntities)));
+      entityChanges.push(this.#ofObject(changelog, this.#entityUpdate(base, changelog)));
     }
     return entityChanges;
   }
@@ -338,75 +343,27 @@ export default class LiquibaseChangelogObjectsGenerator extends BaseApplicationG
     return entityChange;
   }
 
-  /** An entity as a changelog object records it, to prepare like an entity file. */
-  #recordedEntity(entityName: string, recorded: Record<string, any>): LiquibaseEntity {
-    const entity = structuredClone(recorded);
-    return {
-      ...entity,
-      name: entityName,
-      fields: entity.fields ?? [],
-      relationships: entity.relationships ?? [],
-    } as unknown as LiquibaseEntity;
-  }
-
-  /**
-   * Gives the relationships of a recorded entity the handlers the entity files declare in their options, and their other
-   * entity, whose primary key their foreign key references: the entity as it is now, or at its previous state when this
-   * generation removes it.
-   */
-  #linkRelationships(entityName: string, entity: LiquibaseEntity, otherEntities: Map<string, LiquibaseEntity>): void {
-    entity.relationships = entity.relationships.map(({ onDelete, onUpdate, ...relationship }: Record<string, any>) => {
-      const otherEntity = otherEntities.get(upperFirst(relationship.otherEntityName));
-      if (!otherEntity) {
-        throw new Error(
-          `The relationship ${relationship.relationshipName} of the entity ${entityName} references the entity ${relationship.otherEntityName}, which does not exist: its changelog cannot be written.`,
-        );
-      }
-      return { ...relationship, otherEntity, options: { ...relationship.options, onDelete, onUpdate } };
-    }) as unknown as LiquibaseEntity['relationships'];
-  }
-
   /** The changes of an entity a changelog object updates, its previous state an entity to prepare like an entity file. */
-  #entityUpdate(
-    base: Omit<LiquibaseDatabaseChangelog, 'newEntity'>,
-    changelog: EntityChangelogObject,
-    otherEntities: Map<string, LiquibaseEntity>,
-  ): LiquibaseDatabaseChangelog {
-    const { entity } = base;
-    const previousEntity = this.#recordedEntity(changelog.entityName, changelog.previousEntity ?? {});
-    this.#linkRelationships(changelog.entityName, previousEntity, otherEntities);
-    const byName = <T, K extends keyof T>(items: T[], key: K, names: string[] = []) =>
-      items.filter(item => names.includes(item[key] as string));
-    const fields = entity.fields.filter(field => !field.transient);
-    const hasDefaultValue = (field?: LiquibaseField) => field?.defaultValue !== undefined || field?.defaultValueComputed !== undefined;
-    const defaultValueChanged = byName(fields, 'fieldName', changelog.changedFields).filter(field => {
-      const previous = previousEntity.fields.find(previousField => previousField.fieldName === field.fieldName);
-      return field.defaultValue !== previous?.defaultValue || field.defaultValueComputed !== previous?.defaultValueComputed;
-    });
-    const changedDefaultValueNames = defaultValueChanged.map(field => field.fieldName);
-    const recreatedNames = [...(changelog.recreatedRelationships ?? []), ...(changelog.optionsChangedRelationships ?? [])];
-    // The relationships changed in their handlers only recreate their foreign key, the previous and the current one.
-    const relationshipsToRecreateForeignKeysOnly = [
-      ...byName(entity.relationships, 'relationshipName', changelog.optionsChangedRelationships),
-      ...byName(previousEntity.relationships, 'relationshipName', changelog.optionsChangedRelationships),
-    ];
+  #entityUpdate(base: Omit<LiquibaseDatabaseChangelog, 'newEntity'>, changelog: ChangelogObject): LiquibaseDatabaseChangelog {
+    const changes = getEntityChangelogChanges<LiquibaseEntity>(this, changelog);
+    if (!changes) {
+      throw new Error(`The changelog ${changelog.name} of the entity ${changelog.entityName} has no previous state to be written from.`);
+    }
+    const { optionsChangedRelationships, addedRelationships, removedRelationships, ...fieldChanges } = changes;
+    // The relationships changed in their options only recreate their foreign key, the previous and the current one.
+    const changedRelationships = optionsChangedRelationships.map(({ relationship }) => relationship);
+    const previousRelationships = optionsChangedRelationships.map(({ previousRelationship }) => previousRelationship);
+    const inOrderOf = (relationships: LiquibaseEntity['relationships'], ...items: LiquibaseEntity['relationships'][]) => {
+      const selected = new Set(items.flat());
+      return relationships.filter(relationship => selected.has(relationship));
+    };
     return {
       ...base,
+      ...fieldChanges,
       newEntity: false,
-      changedEntity: true,
-      previousEntity,
-      addedFields: byName(fields, 'fieldName', changelog.addedFields),
-      removedFields: byName(previousEntity.fields, 'fieldName', changelog.removedFields),
-      addedRelationships: byName(entity.relationships, 'relationshipName', [...(changelog.addedRelationships ?? []), ...recreatedNames]),
-      removedRelationships: byName(previousEntity.relationships, 'relationshipName', [
-        ...(changelog.removedRelationships ?? []),
-        ...recreatedNames,
-      ]),
-      relationshipsToRecreateForeignKeysOnly,
-      removedDefaultValueFields: byName(previousEntity.fields, 'fieldName', changedDefaultValueNames).filter(field =>
-        hasDefaultValue(field),
-      ),
-      addedDefaultValueFields: defaultValueChanged.filter(field => hasDefaultValue(field)),
+      addedRelationships: inOrderOf(base.entity.relationships, addedRelationships, changedRelationships),
+      removedRelationships: inOrderOf(changes.previousEntity.relationships, removedRelationships, previousRelationships),
+      relationshipsToRecreateForeignKeysOnly: [...changedRelationships, ...previousRelationships],
     };
   }
 }

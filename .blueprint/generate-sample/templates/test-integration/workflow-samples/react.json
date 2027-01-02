@@ -35,6 +35,11 @@
       "entity": "cassandra"
     },
     {
+      "name": "react-neo4j",
+      "app-sample": "daily-react-maven-neo4j",
+      "entity": "neo4j"
+    },
+    {
       "name": "react-default-windows",
       "app-sample": "none",
       "environment": "dev",
@@ -48,8 +53,8 @@
       }
     },
     {
-      "name": "ms-react-consul-jwt-cassandra-redis",
-      "jdl-samples": "ms-react-consul-jwt-cassandra-redis",
+      "name": "ms-react-jwt-cassandra-redis",
+      "jdl-samples": "ms-react-jwt-cassandra-redis",
       "generatorOptions": {
         "workspaces": true,
         "monorepository": true

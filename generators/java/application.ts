@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -48,6 +48,14 @@ type JavaAddedPropertyProperties = {
    * Name of the Consumer (Setter) method to use to set the property.
    */
   propertyConsumerName?: string;
+  /**
+   * Name of the method that adds an item to a property that is a collection: `addJobs` for a relationship `jobs`.
+   */
+  propertyAdderName?: string;
+  /**
+   * Name of the method that removes an item from a property that is a collection: `removeJobs` for a relationship `jobs`.
+   */
+  propertyRemoverName?: string;
 };
 
 export type JavaAddedFieldProperties = JavaAddedPropertyProperties & {
@@ -90,7 +98,7 @@ export const mutateField = {
     primaryKeyTypes.includes(javaFieldType as any) ? getJavaValueGeneratorForType(javaFieldType) : undefined,
   javaValueGenerator: ({ fieldJavaValueGenerator }) => fieldJavaValueGenerator,
   fieldValidateRulesPatternJava: ({ fieldValidateRulesPattern }) =>
-    fieldValidateRulesPattern?.replace(/\\/g, '\\\\').replace(/"/g, String.raw`\"`),
+    fieldValidateRulesPattern?.replaceAll('\\', '\\\\').replaceAll('"', String.raw`\"`),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<JavaField>, JavaAddedFieldProperties>;
 
 export type JavaAddedValidatedFieldProperties = JavaAddedPropertyProperties & {
@@ -141,7 +149,8 @@ export const mutateValidatedField = {
         validators.push(`@Max(value = ${field.fieldValidateRulesMax}${isLong})`);
       }
     }
-    if (field.fieldValidationPattern) {
+    // The default pattern of an id is for the clients: the resource checks that the id is a segment of its url.
+    if (field.fieldValidationPattern && !field.fieldValidateRulesPatternDefault) {
       validators.push(`@Pattern(regexp = "${field.fieldValidateRulesPatternJava}")`);
     }
     return `${validators.join('\n    ')}\n`;
@@ -156,4 +165,6 @@ export const mutateRelationship = {
   propertyJavaBeanName: ({ propertyName }) => javaBeanCase(propertyName),
   propertyConsumerName: ({ propertyJavaBeanName }) => `set${propertyJavaBeanName}`,
   propertySupplierName: ({ propertyJavaBeanName }) => `get${propertyJavaBeanName}`,
+  propertyAdderName: ({ relationshipNameCapitalized }) => `add${relationshipNameCapitalized}`,
+  propertyRemoverName: ({ relationshipNameCapitalized }) => `remove${relationshipNameCapitalized}`,
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<JavaRelationship>, JavaAddedRelationshipProperties>;

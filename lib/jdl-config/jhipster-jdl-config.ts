@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -26,8 +26,9 @@ export const extractJdlDefinitionFromCommandConfig = (configs: JHipsterConfigs =
   Object.entries(configs)
     .filter(([_name, def]) => def.jdl)
     .map(([name, def]) => ({
-      ...(def.jdl as Omit<JHipsterOptionDefinition, 'name' | 'knownChoices'>),
+      ...(def.jdl as Omit<JHipsterOptionDefinition, 'name' | 'knownChoices' | 'valuePattern'>),
       name,
+      ...(def.pattern && { valuePattern: def.pattern }),
       knownChoices: def.choices?.map(choice => (typeof choice === 'string' ? choice : choice.value)),
     }))
     .sort((a, b) => (b.name.startsWith(a.name) ? 1 : a.name.localeCompare(b.name)));
@@ -42,6 +43,7 @@ export const buildJDLApplicationConfig = (configs: JHipsterConfigs): JDLApplicat
         {
           type: option.tokenType,
           pattern: option.tokenValuePattern,
+          ...(option.valuePattern && !option.tokenValuePattern && { valuePattern: option.valuePattern }),
           msg: `${option.name} property`,
         },
       ]),

@@ -158,7 +158,7 @@ or joined the [JHipster team](https://www.jhipster.tech/team/).
 - We recommend not committing directly to main, but always submit changes through PRs.
 - Before merging, try to get at least one review on the PR.
 - Add appropriate labels to issues and PRs that you create (if you have permission to do so).
-- Follow the project's [policies](https://www.jhipster.tech/policies/#-policies).
+- Follow the project's [policies](https://www.jhipster.tech/policies/).
 - Follow the project's [Code of Conduct](https://github.com/jhipster/generator-jhipster/blob/main/CODE_OF_CONDUCT.md)
   and be polite and helpful to users when answering questions/bug reports and when reviewing PRs.
 - We work on our free time, so we have no obligation nor commitment. Work/life balance is important, so don't
@@ -200,3 +200,7 @@ Note: The JHipster RFC process is inspired by [Rust RFCs](https://rust-lang.gith
 If you submitted a pull request that fixes a ticket with the "\$100" tag, then you are eligible for our bug bounty program! Go to our [bug bounties documentation](https://www.jhipster.tech/bug-bounties/) for more information, and claim your money.
 
 A bug bounty goes to the person who fixed the ticket, and a member of the core team confirms on the pull request that it is eligible before the expense is validated. Automated accounts are not eligible: a pull request opened by a bot, or by an agent acting on its own, never earns a bug bounty. Using an AI assistant as a tool is fine - the work is yours and you stand behind it in review.
+
+Bug bounties cannot be requested: only sponsors, project leads and the governing body create them. Please do not open a ticket, a pull request or a comment to propose a task in exchange for a bounty, or to ask whether one would be eligible. Such tickets are closed.
+
+Translations of the documentation of this repository, like `README.md` and this guide, are not accepted, with or without a bounty: it is kept in English only.

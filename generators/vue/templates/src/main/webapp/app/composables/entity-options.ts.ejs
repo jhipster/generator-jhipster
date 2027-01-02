@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,6 +16,8 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
+import { type Ref, computed, shallowRef, watch } from 'vue';
+
 import { type AxiosResponse } from 'axios';
 
 import { type RequestOptions, useControlledRequest } from './controlled-request';
@@ -27,3 +29,27 @@ export const useEntityOptions = <T>(
   retrieve: (options: RequestOptions) => Promise<AxiosResponse<T[]>>,
   onError?: (error: unknown) => void,
 ) => useControlledRequest(async (_params, { signal }) => (await retrieve({ signal })).data, { initialData: (): T[] => [], onError }).data;
+
+/**
+ * The entities free for a one-to-one relationship of the form, with the one the loaded record has: it is not free, and
+ * stays among the options when another one is chosen.
+ */
+export const useUniqueEntityOptions = <E, T>(
+  retrieve: (options: RequestOptions) => Promise<AxiosResponse<T[]>>,
+  { entity, getRelated, key }: { entity: Ref<E>; getRelated: (entity: E) => T | null | undefined; key: keyof T },
+  onError?: (error: unknown) => void,
+) => {
+  const uniqueOptions = useEntityOptions(retrieve, onError);
+  const related = shallowRef<T | null>();
+  watch(
+    entity,
+    loaded => {
+      related.value = getRelated(loaded);
+    },
+    { immediate: true },
+  );
+  return computed((): T[] => {
+    const current = related.value;
+    return current && !uniqueOptions.value.some(option => option[key] === current[key]) ? [current, ...uniqueOptions.value] : uniqueOptions.value;
+  });
+};

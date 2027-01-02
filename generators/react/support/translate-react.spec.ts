@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,7 +20,7 @@ import { beforeEach, describe, exnode, expect, it } from 'expect-node';
 
 import type { GetWebappTranslationCallback } from '../../client/translation.ts';
 
-import { createTranslationReplacer } from './translate-react.ts';
+import { createTranslationReplacer, isTranslatedReactFile } from './translate-react.ts';
 
 describe('generator - react - transform', () => {
   describe('replaceReactTranslations', () => {
@@ -36,6 +36,25 @@ describe('generator - react - transform', () => {
     });
 
     describe('with translation disabled', () => {
+      describe('.ts files', () => {
+        it('should replace the text of a translation, without its tags', () => {
+          const replace = createTranslationReplacer(key => ` <strong>${key} "saved"!</strong> Check <a href="#">it</a>. `);
+          expect(replace("state.message = __jhiTransformTranslate__('a.key');", 'reducer.ts')).toBe(
+            String.raw`state.message = "a.key \"saved\"! Check it.";`,
+          );
+        });
+
+        it('should keep the calls that translate a key', () => {
+          const body = "toast.success(translate('a.key'));";
+          expect(replaceReactTranslations(body, 'reducer.ts')).toBe(body);
+        });
+
+        it('should not replace the text of a translation of a tsx file', () => {
+          const body = "const message = __jhiTransformTranslate__('a.key');";
+          expect(replaceReactTranslations(body, 'page.tsx')).toBe(body);
+        });
+      });
+
       describe('.tsx files', () => {
         const extension = '.tsx';
 
@@ -96,7 +115,7 @@ translate('global', { min:20, max: 50, pattern: '^[a-zA-Z0-9]*$',
 `;
           expect(replaceReactTranslations(body, extension)).toMatchInlineSnapshot(`
 "
-"global-{"min":20,"max":50,"pattern":"^[a-zA-Z0-9]*$","anotherPattern":"^[a-zA-Z0-9]*$","dynamic":"{exec()}"}-translated-value-0"
+"global-{\\"min\\":20,\\"max\\":50,\\"pattern\\":\\"^[a-zA-Z0-9]*$\\",\\"anotherPattern\\":\\"^[a-zA-Z0-9]*$\\",\\"dynamic\\":\\"{exec()}\\"}-translated-value-0"
 "
 `);
         });
@@ -117,10 +136,8 @@ translate('global', { pattern: '^[a-z$&{|}~]+$' })
 
         it('should write the quotes of an interpolated string for a double quoted translation', () => {
           const body = String.raw`translate('global', { pattern: '^[a-z\'"]+$' })`;
-          const result = replaceReactTranslations(body, extension);
-          // The translation of the spec is the data as JSON.
-          expect(result).toContain(JSON.stringify(String.raw`[a-z'\"]`).slice(1, -1));
-          expect(result).not.toContain(String.raw`\'`);
+          // The translation of the spec is the data as JSON, its backslashes and quotes escaped like any text of a translation.
+          expect(replaceReactTranslations(body, extension)).toBe(String.raw`"global-{\"pattern\":\"^[a-z'\\\"]+$\"}-translated-value-0"`);
         });
 
         it('should replace wrapped translate function with interpolation - snapshot', () => {
@@ -132,8 +149,72 @@ translate('global', { pattern: '^[a-z$&{|}~]+$' })
 `;
           expect(replaceReactTranslations(body, extension)).toMatchInlineSnapshot(`
 "
-"global-{"min":20,"max":50,"pattern":"^[a-zA-Z0-9]*$","anotherPattern":"^[a-zA-Z0-9]*$","dynamic":"{exec()}"}-translated-value-0"
+"global-{&quot;min&quot;:20,&quot;max&quot;:50,&quot;pattern&quot;:&quot;^[a-zA-Z0-9]*$&quot;,&quot;anotherPattern&quot;:&quot;^[a-zA-Z0-9]*$&quot;,&quot;dynamic&quot;:&quot;{exec()}&quot;}-translated-value-0"
 "
+`);
+        });
+
+        describe('with the delimiters of a literal in the translation', () => {
+          const translations: Record<string, string> = {
+            'global.form.email.label': 'דוא"ל',
+            'global.messages.validate.email.invalid': 'כתובת הדוא"ל אינה תקינה.',
+            'global.path': String.raw`C:\temp`,
+            'entity.validation.min': 'This field should be at least {{ min }}.',
+            'entity.validation.max': 'This field cannot be more than {{ max }}.',
+            'global.item-count': 'Showing {{ first }} - {{ second }} of {{ total }} items.',
+          };
+          const replaceTranslations = (body: string) =>
+            createTranslationReplacer((key, data) =>
+              translations[key].replace(/{{\s*(\w+)\s*}}/g, (_placeholder, name: string) => String(data?.[name])),
+            )(body, extension);
+
+          it('should write the double quote of a JSX attribute as an entity', () => {
+            expect(replaceTranslations(`<TextField label={translate('global.form.email.label')} />`)).toBe(
+              '<TextField label="דוא&quot;ל" />',
+            );
+          });
+
+          it('should escape the double quote and the backslash of a string', () => {
+            expect(
+              replaceTranslations(`message: translate('global.messages.validate.email.invalid'), path: translate('global.path')`),
+            ).toBe(String.raw`message: "כתובת הדוא\"ל אינה תקינה.", path: "C:\\temp"`);
+          });
+
+          it('should interpolate decimal and negative numbers', () => {
+            expect(
+              replaceTranslations(
+                `min: translate('entity.validation.min', { min: 0.01 }), max: translate('entity.validation.max', { max: -5 })`,
+              ),
+            ).toBe('min: "This field should be at least 0.01.", max: "This field cannot be more than -5."');
+          });
+
+          it('should interpolate a shorthand property by its name', () => {
+            expect(
+              replaceTranslations(`<Translate contentKey="global.item-count" interpolate={{ first, second, total }}>Count</Translate>`),
+            ).toBe('Showing {first} - {second} of {total} items.');
+          });
+
+          it('should write an interpolated string in a JSX attribute as text, its double quote as an entity', () => {
+            expect(replaceTranslations(String.raw`<TextField label={translate('entity.validation.min', { min: 'a "b" C:\\x' })} />`)).toBe(
+              String.raw`<TextField label="This field should be at least a &quot;b&quot; C:\x." />`,
+            );
+          });
+
+          it('should escape an interpolated string for a string', () => {
+            expect(replaceTranslations(String.raw`message: translate('entity.validation.min', { min: 'it\'s "x" C:\\x' })`)).toBe(
+              String.raw`message: "This field should be at least it's \"x\" C:\\x."`,
+            );
+          });
+        });
+
+        it('should remove the imports of the translation module', () => {
+          const body = `import { Storage } from 'react-jhipster';
+import { Translate, translate } from 'app/shared/language/translate';
+import { TranslatorContext } from 'app/shared/language/translator-context';
+`;
+          expect(replaceReactTranslations(body, extension)).toBe(`import { Storage } from 'react-jhipster';
+
+import { TranslatorContext } from 'app/shared/language/translator-context';
 `);
         });
 
@@ -322,5 +403,21 @@ export default Home;
         });
       });
     });
+  });
+
+  describe('isTranslatedReactFile', () => {
+    for (const folder of ['/home/user/work/app', '/home/user/.work/app']) {
+      it(`should match the files of an application in ${folder}`, () => {
+        expect(isTranslatedReactFile({ path: `${folder}/src/main/webapp/app/app.tsx` } as any)).toBe(true);
+      });
+
+      it(`should match the TypeScript files of an application in ${folder}`, () => {
+        expect(isTranslatedReactFile({ path: `${folder}/src/main/webapp/app/app.ts` } as any)).toBe(true);
+      });
+
+      it(`should not match the other files of an application in ${folder}`, () => {
+        expect(isTranslatedReactFile({ path: `${folder}/src/main/webapp/app/app.scss` } as any)).toBe(false);
+      });
+    }
   });
 });

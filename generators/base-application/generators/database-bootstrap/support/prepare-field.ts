@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -37,7 +37,7 @@ export function prepareFieldColumnForDatabase({
   field,
   log,
 }: {
-  application: { jhiTablePrefix?: string; databaseType?: string; prodDatabaseType?: string };
+  application: { jhiTablePrefix?: string; databaseType?: string; prodDatabaseType?: string; skipCheckLengthOfIdentifier?: boolean };
   entity: DatabaseEntity;
   field: DatabaseField;
   log: { warn: (message: string) => void };
@@ -69,6 +69,7 @@ export function prepareFieldColumnForDatabase({
   if (field.unique) {
     field.uniqueConstraintName = getUXConstraintName(entity.entityTableName, field.columnName, {
       prodDatabaseType: application.prodDatabaseType,
+      skipCheckLengthOfIdentifier: application.skipCheckLengthOfIdentifier,
     }).value;
   }
 }

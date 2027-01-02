@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -32,7 +32,7 @@ export type ContentTypeField = Field & {
   /** The name of the blob field whose content type it keeps. */
   contentTypeOf: string;
   /** The clients show it with its blob, not as a field of its own. */
-  hidden: true;
+  clientHidden: true;
   /** Stored in no column, like its blob. */
   transient?: true;
   /** Only read from the API and the database, like its blob when the blob is readonly. */
@@ -70,7 +70,7 @@ export const withContentTypeFields = <F extends Field>(fields: F[]): (F | Conten
         fieldName: `${field.fieldName}ContentType`,
         fieldType: 'String',
         contentTypeOf: field.fieldName,
-        hidden: true,
+        clientHidden: true,
         ...(isTransient(field) ? { transient: true } : {}),
         // The clients have it with its blob.
         ...(isSkipClient(field) ? { skipClient: true } : {}),
@@ -84,12 +84,13 @@ export const withContentTypeFields = <F extends Field>(fields: F[]): (F | Conten
 
 /**
  * The content type field is required when its blob is, as the blob is once prepared: the required validation of a blob
- * is dropped where its type has no validation, like the ByteBuffer of Cassandra.
+ * is dropped where its type has no validation, like the ByteBuffer of Cassandra. The rules it already has are kept,
+ * like its default max length.
  */
 export const requireContentTypeFieldWithBlob = (field: Field, fields: Field[]): void => {
-  if (!isContentTypeField(field)) return;
+  if (!isContentTypeField(field) || field.fieldValidateRules?.includes('required')) return;
   const blob = fields.find(other => other.fieldName === field.contentTypeOf);
   if (blob?.fieldValidationRequired) {
-    field.fieldValidateRules = ['required'];
+    field.fieldValidateRules = ['required', ...(field.fieldValidateRules ?? [])];
   }
 };

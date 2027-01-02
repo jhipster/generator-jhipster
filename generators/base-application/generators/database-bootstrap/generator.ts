@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -25,6 +25,7 @@ import {
   databaseData,
   getDatabaseTypeData,
   hibernateSnakeCase,
+  prepareEntityForDatabase,
   prepareFieldColumnForDatabase,
   prepareFieldForDatabase,
   prepareRelationshipForDatabase,
@@ -78,10 +79,7 @@ export default class DatabaseGenerator extends BaseApplicationGenerator<
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY]() {
     return this.asPreparingEachEntityTaskGroup({
       prepareEntityForDatabase({ entity }) {
-        // The table of the entity, which every generator writing its database reads.
-        mutateDefaults(entity as DatabaseEntity, {
-          entityTableName: ({ entityNameCapitalized }) => hibernateSnakeCase(entityNameCapitalized),
-        });
+        prepareEntityForDatabase({ entity: entity as DatabaseEntity });
       },
     });
   }
@@ -103,6 +101,32 @@ export default class DatabaseGenerator extends BaseApplicationGenerator<
 
   get [BaseApplicationGenerator.PREPARING_EACH_ENTITY_RELATIONSHIP]() {
     return this.asPreparingEachEntityRelationshipTaskGroup({
+      checkIdRelationshipOwner({ application, entity, relationship }) {
+        // Only the owner side has the column the id is taken from: the entity of the other side could not be saved.
+        if (!application.databaseTypeSql || !relationship.id || relationship.ownerSide || entity.builtIn || entity.skipServer) return;
+        const { otherEntity, relationshipName, relationshipOneToOne } = relationship;
+        const ownerRelationshipName = relationship.otherEntityRelationshipName ?? entity.entityInstance;
+        throw new Error(
+          `The relationship ${relationshipName} of the entity ${entity.name} is annotated @Id, and ${otherEntity.name} is its owner side: ${entity.name} has no column to take its id from, and could not be saved. ${
+            relationshipOneToOne ?
+              `For ${otherEntity.name} to share the id of ${entity.name}, write { ${otherEntity.name}{${ownerRelationshipName}} to @Id ${entity.name} }.`
+            : `Take @Id out of the relationship.`
+          }`,
+        );
+      },
+      checkIdRelationshipType({ application, entity, relationship }) {
+        // The entity takes its whole id from the other one: only one entity can share it, so the relationship is a one-to-one.
+        if (!application.databaseTypeSql || !relationship.id || !relationship.ownerSide || entity.builtIn || entity.skipServer) return;
+        if (relationship.relationshipOneToOne || !entity.primaryKey?.derived) return;
+        const { otherEntity, relationshipName, relationshipManyToOne } = relationship;
+        throw new Error(
+          `The relationship ${relationshipName} of the entity ${entity.name} is annotated @Id, and is not a one-to-one: with the id of ${otherEntity.name}, only one ${entity.name} can exist for each ${otherEntity.name}. ${
+            relationshipManyToOne ?
+              `Take @Id out of the relationship, or declare it as a OneToOne: { ${entity.name}{${relationshipName}} to @Id ${otherEntity.name} }.`
+            : `Take @Id out of the relationship.`
+          }`,
+        );
+      },
       prepareRelationshipForDatabase({ application, entity, relationship }) {
         prepareRelationshipForDatabase({ application, entity: entity as any, relationship, log: this.log });
       },

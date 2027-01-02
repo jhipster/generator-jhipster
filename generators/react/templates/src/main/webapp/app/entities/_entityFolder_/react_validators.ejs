@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -17,9 +17,10 @@
  limitations under the License.
 -%>
 <%# Returns a string of all react validators required for the input field. -%>
-<%_ if (field.fieldValidate) { _%>
+<%_ /* Nobody can correct a field the form does not let change. */ _%>
+<%_ if (field.clientFormValidate && !field.clientFormReadOnly) { _%>
         validate={{
-  <%_ if (field.fieldValidationRequired && !field.fieldTypeBoolean) { _%>
+  <%_ if (field.clientFormRequired) { _%>
           required: { value: true, message: translate('entity.validation.required') },
   <%_ } _%>
   <%_ if (field.fieldValidationMinLength) { _%>
@@ -36,6 +37,9 @@
   <%_ } _%>
   <%_ if (field.fieldValidationPattern) { _%>
           pattern: {
+    <%_ if (field.fieldValidationPatternControlCharacters) { _%>
+            // eslint-disable-next-line no-control-regex
+    <%_ } _%>
             value: new RegExp('<%- field.fieldValidateRulesPatternReactString %>'), // NOSONAR
             message: translate('entity.validation.pattern', { pattern: '<%- field.fieldValidateRulesPatternReactString %>' }),
           },

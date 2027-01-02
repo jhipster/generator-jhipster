@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -19,7 +19,12 @@
 import { mutateDefaults } from '../../../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
-import { type EntitySample, formatEntitySample, generateEntitySamples } from '../../../base-application/support/index.ts';
+import {
+  type EntitySample,
+  formatEntitySample,
+  generateEntitySamples,
+  getEntityAuthorities,
+} from '../../../base-application/support/index.ts';
 import { mutateApplication } from '../../application.ts';
 import type { Application as E2eApplication, Entity as E2eEntity } from '../../types.ts';
 
@@ -86,6 +91,15 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
                 .map(rels => rels[0].otherEntity),
             ),
           ],
+          e2eAdminLogin: ({ e2eRequiredOtherEntities }) =>
+            // The tests create the required other entities with the same user. The user which is not the admin has only ROLE_USER.
+            [entity, ...e2eRequiredOtherEntities!].some(otherEntity => {
+              const { authorities, readAuthorities } = getEntityAuthorities(otherEntity);
+              return (
+                otherEntity.adminEntity ||
+                [authorities, readAuthorities].some(required => required.includes('ROLE_ADMIN') && !required.includes('ROLE_USER'))
+              );
+            }),
           e2eSkipCreateTest: ({ requiredRelationships, e2eRequiredOtherEntities, e2eFakeData }) =>
             // Cannot create a required relationship with itself.
             requiredRelationships!.some(rel => rel.otherEntity.builtInUser) ||
@@ -96,7 +110,7 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
             // Cannot generate the required data to test.
             !e2eFakeData,
           e2eCreateTestFields: ({ fields }) =>
-            fields.filter(field => (!field.id || !field.autoGenerate) && !field.hidden && !field.readonly),
+            fields.filter(field => (!field.id || !field.autoGenerate) && !field.clientHidden && !field.readonly),
         });
       },
     });

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -67,6 +67,7 @@ describe(`generator - ${generator}`, () => {
           dockerComposeFiles: expect.any(Object),
           dockerContainers: expect.any(Object),
           addLanguageCallbacks: expect.any(Array),
+          initialUsers: expect.any(Array),
           supportedLanguages: expect.any(Array),
           user: expect.any(Object),
           authority: expect.any(Object),

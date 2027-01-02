@@ -1,0 +1,49 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+import { useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router';
+
+import { useAppDispatch } from 'app/config/store';
+
+import { toEntityError } from './entity-requests';
+import type { EntityResource } from './entity-resource';
+import type { EntityId } from './entity.model';
+import { useRequest } from './use-request';
+
+const noEntity = {};
+
+/**
+ * The entity of an id, loaded again when the id changes: a new one without id, and an empty one until it is loaded. An entity that
+ * does not exist, and an id the server refuses to read (400), leave for the page not found.
+ */
+export const useEntity = <T extends object>({ description, getEntity }: EntityResource<T>, id: EntityId | undefined) => {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const load = useMemo(() => (id === undefined ? undefined : () => dispatch(getEntity(id)).unwrap()), [dispatch, getEntity, id]);
+  const { data, error, isLoading: isFetching } = useRequest(load);
+
+  useEffect(() => {
+    if (error && [400, 404].includes(toEntityError(error).status!)) {
+      navigate('/404', { replace: true });
+    }
+  }, [error, navigate]);
+
+  const entity = id === undefined ? description.defaultValue : data?.data;
+  return { entity: entity ?? (noEntity as T), isFetching };
+};

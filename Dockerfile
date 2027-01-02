@@ -11,7 +11,7 @@ RUN \
   echo 'jhipster:jhipster' |chpasswd && \
   mkdir /home/jhipster/app && \
   export DEBIAN_FRONTEND=noninteractive && \
-  export TZ=Europe\Paris && \
+  export TZ=Europe/Paris && \
   ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone && \
   apt-get update && \
   # install utilities

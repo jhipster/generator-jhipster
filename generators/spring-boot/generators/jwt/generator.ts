@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -72,6 +72,12 @@ export default class JwtGenerator extends SpringBootApplicationGenerator {
                 renameTo: moveToJavaPackageTestDir,
                 templates: ['security/JwtCredentialsValidatorTest.java'],
               },
+              {
+                condition: data => !data.reactive,
+                path: `${SERVER_TEST_SRC_DIR}_package_/`,
+                renameTo: moveToJavaPackageTestDir,
+                templates: ['config/SecurityJwtConfigurationTest.java'],
+              },
             ],
             entrypointFiles: [
               {
@@ -90,7 +96,11 @@ export default class JwtGenerator extends SpringBootApplicationGenerator {
                 condition: data => data.generateAuthenticationApi,
                 path: `${SERVER_TEST_SRC_DIR}_package_/`,
                 renameTo: moveToJavaPackageTestDir,
-                templates: ['web/rest/AuthenticateControllerIT.java'],
+                templates: [
+                  'web/rest/AuthenticateControllerIT.java',
+                  'web/rest/AuthenticateControllerTest.java',
+                  'web/rest/vm/LoginVMTest.java',
+                ],
               },
             ],
           },

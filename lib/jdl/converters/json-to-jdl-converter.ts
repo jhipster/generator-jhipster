@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -36,11 +36,6 @@ import { doesDirectoryExist, doesFileExist } from '../core/utils/file-utils.ts';
 import exportJDLObject from './exporters/jdl-exporter.ts';
 import { convertApplicationToJDL } from './json-to-jdl-application-converter.ts';
 import { convertEntitiesToJDL } from './json-to-jdl-entity-converter.ts';
-
-export default {
-  convertToJDL,
-  convertSingleContentToJDL,
-};
 
 /**
  * Exports to JDL every JHipster file found in the passed directory (down to one subfolder level).

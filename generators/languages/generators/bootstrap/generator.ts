@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -81,7 +81,7 @@ export default class BootstrapGenerator extends BaseApplicationGenerator<
     return this.asPreparingEachEntityTaskGroup({
       prepareEntity({ application, entity }) {
         mutateData(entity, languagesMutateEntity, {
-          i18nKeyPrefix: data => data.i18nKeyPrefix ?? `${application.frontendAppName}.${data.entityTranslationKey}`,
+          i18nKeyPrefix: data => data.i18nKeyPrefix ?? `${application.i18nKeyRoot}.${data.entityTranslationKey}`,
           i18nAlertHeaderPrefix: data =>
             (data.i18nAlertHeaderPrefix ?? data.microserviceAppName) ?
               `${data.microserviceAppName}.${data.entityTranslationKey}`

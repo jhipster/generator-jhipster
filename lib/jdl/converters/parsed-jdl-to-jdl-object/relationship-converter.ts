@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -22,8 +22,6 @@ import { asJdlRelationshipType } from '../../core/basic-types/relationship-types
 import JDLRelationship from '../../core/models/jdl-relationship.ts';
 import type { ParsedJDLAnnotation, ParsedJDLRelationship } from '../../core/parsing/index.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
-
-export default { convertRelationships };
 
 /**
  * Converts parsed relationships to JDLRelationship objects.

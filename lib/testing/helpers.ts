@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -586,7 +586,7 @@ export const getCommandHelpOutput = async (command?: string) => {
   return cmd.configureOutput({ getOutHelpWidth: () => 1000, getErrHelpWidth: () => 1000 }).helpInformation();
 };
 
-class JHipsterTest<JHipsterTestGenerator extends YeomanGenerator = BaseCoreGenerator> extends YeomanTest {
+class JHipsterTest<JHipsterTestGenerator extends BaseCoreGenerator = BaseCoreGenerator> extends YeomanTest {
   commandName?: string;
 
   override run<GeneratorType extends YeomanGenerator = JHipsterTestGenerator>(
@@ -812,17 +812,17 @@ const helpersPresets: Record<Presets | 'jhipster', MergeableHelperOptions> = {
         reproducibleTests: true,
         fakeKeytool: true,
         skipGit: true,
-        skipEslint: true,
       } as any,
     },
   },
   default: {
-    generatorOptions: { skipPrettier: true },
+    generatorOptions: { skipPrettier: true, skipEslint: true },
     environmentOptions: { dryRun: true },
   },
+  // Formats the generated files like a generation does: prettier and eslint.
   basic: {},
-  skipPrettier: { generatorOptions: { skipPrettier: true } },
-  dryRun: { environmentOptions: { dryRun: true } },
+  skipPrettier: { generatorOptions: { skipPrettier: true, skipEslint: true } },
+  dryRun: { generatorOptions: { skipEslint: true }, environmentOptions: { dryRun: true } },
 };
 
 const mergeHelperOptions = (...opts: MergeableHelperOptions[]): Required<MergeableHelperOptions> => {

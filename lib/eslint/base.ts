@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -78,7 +78,7 @@ const baseConfig: Config = {
         'newlines-between': 'always',
         pathGroups: [
           { pattern: '{expect-node,esmocha,vitest,jest}', group: 'builtin', position: 'before' },
-          { pattern: '{react,react-bootstrap,react-jhipster,react-router,vue,vue-i18n,vue-router}', group: 'builtin', position: 'after' },
+          { pattern: '{react,react-bootstrap,react-router,vue,vue-i18n,vue-router}', group: 'builtin', position: 'after' },
           { pattern: '@angular/**', group: 'builtin', position: 'after' },
           { pattern: '{app,@}/**', group: 'parent', position: 'before' },
         ],

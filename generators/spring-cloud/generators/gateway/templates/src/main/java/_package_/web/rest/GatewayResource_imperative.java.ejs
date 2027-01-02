@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.annotation.Secured;
@@ -50,11 +51,14 @@ public class GatewayResource {
 
     private final RouterFunction gatewayCompositeRouterFunction;
 
+    private final DiscoveryClient discoveryClient;
+
     @Value("${spring.application.name}")
     private String appName;
 
-    public GatewayResource(RouterFunction gatewayCompositeRouterFunction) {
+    public GatewayResource(RouterFunction gatewayCompositeRouterFunction, DiscoveryClient discoveryClient) {
         this.gatewayCompositeRouterFunction = gatewayCompositeRouterFunction;
+        this.discoveryClient = discoveryClient;
     }
 
     /**
@@ -69,8 +73,9 @@ public class GatewayResource {
         var routeVMs = new ArrayList<RouteVM>();
         routes.keySet().forEach(key -> {
             var routeVM = new RouteVM();
-            var serviceId = key.substring(0, key.indexOf("_")).toLowerCase();
-            routeVM.setServiceId(serviceId + "Service");
+            // The instances are found by the name of the service as declared, whatever its case
+            var serviceId = key.substring(0, key.lastIndexOf("_"));
+            routeVM.setServiceId(serviceId.toLowerCase() + "Service");
 
             var route = routes.get(key);
             // Format "RouterFunction routeId=gateway_route delegate=/services/gateway/** -> ProxyExchangeHandlerFunction"
@@ -78,6 +83,7 @@ public class GatewayResource {
             routeVM.setPath(predicate.substring(0, predicate.length() - 2));
             // Exclude gateway app from routes
             if (!serviceId.equalsIgnoreCase(appName)) {
+                routeVM.setServiceInstances(discoveryClient.getInstances(serviceId));
                 routeVMs.add(routeVM);
             }
         });
@@ -99,8 +105,8 @@ public class GatewayResource {
                 }
             }
         );
-        Map<String, RouterFunction> routerFunctions = routerFunctionsRef.get();
-        return routerFunctions;
+        // Without routes in the configuration there is no function with the attribute
+        return Optional.ofNullable(routerFunctionsRef.get()).orElseGet(Map::of);
     }
 
     abstract static class AbstractRouterFunctionsVisitor implements RouterFunctions.Visitor {

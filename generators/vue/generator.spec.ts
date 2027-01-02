@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -184,6 +184,7 @@ describe(`generator - ${clientFramework}`, () => {
           dockerComposeFiles: expect.any(Object),
           dockerContainers: expect.any(Object),
           entities: expect.any(Array),
+          initialUsers: expect.any(Array),
           languages: expect.any(Array),
           javaNodeBuildPaths: expect.any(Array),
           jhipsterPackageJson: expect.any(Object),
@@ -321,6 +322,54 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('entity authorities', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework, skipServer: true }, [
+          { name: 'Plain', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'Guarded',
+            annotations: { entityAuthority: 'ROLE_EDITOR', entityReadAuthority: 'ROLE_VIEWER' },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+          { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Listed', readOnly: true, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should prepare the authorities of the routes of an entity, the ones reading it with the ones writing it', () => {
+      expect(runResult.entities!.Guarded).toMatchObject({
+        entityVueAuthorities: "'ROLE_EDITOR'",
+        entityVueReadAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
+        vueWriteAuthorities: "'ROLE_EDITOR'",
+      });
+    });
+
+    it('should prepare ROLE_USER for the routes of an entity without authorities', () => {
+      expect(runResult.entities!.Plain).toMatchObject({ entityVueAuthorities: "'ROLE_USER'", entityVueReadAuthorities: "'ROLE_USER'" });
+    });
+
+    it('should prepare the reading authorities alone for the routes reading an entity declaring only them', () => {
+      expect(runResult.entities!.Viewed).toMatchObject({
+        entityVueAuthorities: "'ROLE_USER'",
+        entityVueReadAuthorities: "'ROLE_VIEWER'",
+      });
+    });
+
+    it('should prepare no authorities for the buttons changing a read-only entity', () => {
+      expect(runResult.entities!.Listed).toMatchObject({ vueWriteAuthorities: '' });
+    });
+
+    it('should prepare no authorities for the routes of an entity declaring empty ones', () => {
+      expect(runResult.entities!.Open).toMatchObject({ entityVueAuthorities: '', entityVueReadAuthorities: '' });
+    });
+  });
+
   describe('entity with a relationship to an embedded entity', () => {
     before(async () => {
       await helpers
@@ -363,6 +412,119 @@ describe(`generator - ${clientFramework}`, () => {
         `${CLIENT_MAIN_SRC_DIR}app/entities/relationship-with-embedded/relationship-with-embedded-details.vue`,
         'embeddedRelationship',
       );
+    });
+  });
+
+  describe('with a boolean whose default value a blueprint gives to the clients', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ ...commonConfig }, [
+          {
+            name: 'Order',
+            changelogDate: '20200101000000',
+            fields: [
+              {
+                fieldName: 'paid',
+                fieldType: 'Boolean',
+                fieldValidateRules: ['required'],
+                defaultValue: true,
+                fieldTsDefaultValue: 'false',
+              },
+              { fieldName: 'open', fieldType: 'Boolean', fieldValidateRules: ['required'], defaultValue: true },
+            ],
+          } as any,
+        ])
+        .withMockedSource()
+        .withSharedApplication({ getWebappTranslation: () => 'translated-value' })
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should start a new record with it', () => {
+      const { entityClientFieldDefaultValues } = runResult.entities!.Order as any;
+      expect(entityClientFieldDefaultValues).toEqual({
+        paid: 'this.paid = this.paid ?? false;',
+        open: 'this.open = this.open ?? true;',
+      });
+    });
+  });
+
+  describe('entity without rest layer', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework }, [
+          { name: 'WithRest', changelogDate: '20220129000100', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'ModelOnly',
+            changelogDate: '20220129000200',
+            // An entity option the server generator declares.
+            ...{ entityRestLayer: false },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+        ])
+        // The server bootstrap tells which entities have the client model only, like the application does.
+        .withTask('composing', async function () {
+          await this.dependsOnBootstrap('server');
+        })
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should generate the client model only', () => {
+      runResult.assertFile(`${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.model.ts`);
+      runResult.assertNoFile([
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.component.spec.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-details.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-details.component.spec.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-update.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only-update.component.spec.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.service.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/model-only/model-only.service.spec.ts`,
+      ]);
+    });
+
+    it('should generate the pages of the entity with rest layer', () => {
+      runResult.assertFile([
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.model.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/with-rest/with-rest.service.ts`,
+      ]);
+    });
+
+    it('should add only the entity with rest layer to the client', () => {
+      expect(runResult.sourceCallsArg.addEntitiesToClient).toEqual([
+        { application: 'Application[jhipster]', entities: ['Entity[UserManagement]', 'Entity[Authority]', 'Entity[WithRest]'] },
+      ]);
+    });
+  });
+
+  describe('with some entities of the application written, as jhipster entities does', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework }, [
+          { name: 'One', changelogDate: '20200101000100', fields: [] },
+          { name: 'Two', changelogDate: '20200101000200', fields: [] },
+        ])
+        .withOptions({ entities: ['Two'], skipPriorities: ['writing', 'postWriting'] })
+        .withSharedApplication({ getWebappTranslation: () => 'translations' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should write the pages of the entity', () => {
+      runResult.assertFile(`${CLIENT_MAIN_SRC_DIR}app/entities/two/two.vue`);
+    });
+
+    it('should leave the files that list every entity to their needles', () => {
+      runResult.assertNoFile([
+        `${CLIENT_MAIN_SRC_DIR}app/entities/entities.routes.ts`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/entities-menu.vue`,
+        `${CLIENT_MAIN_SRC_DIR}app/entities/entities.vue`,
+      ]);
     });
   });
 });

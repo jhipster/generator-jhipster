@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -41,7 +41,6 @@
     "react-dom": "<%- nodeDependencies['react-dom'] %>",
     "react-hook-form": "<%- nodeDependencies['react-hook-form'] %>",
     "react-infinite-scroll-component": "<%- nodeDependencies['react-infinite-scroll-component'] %>",
-    "react-jhipster": "<%- nodeDependencies['react-jhipster'] %>",
     "react-redux": "<%- nodeDependencies['react-redux'] %>",
     "react-router": "<%- nodeDependencies['react-router'] %>",
     "react-toastify": "<%- nodeDependencies['react-toastify'] %>",
@@ -86,25 +85,25 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "lint:fix": "<%- nodePackageManager %> run lint -- --fix",
+    "lint:fix": "<%- nodePackageManager %> run lint<%- nodePackageManagerArgsSeparator %> --fix",
     "cleanup": "rimraf <%- relativeDir(clientRootDir, temporaryDir) %>",
     "clean-www": "rimraf <%- relativeDir(clientRootDir, clientDistDir) %>",
-    "build": "<%- nodePackageManager %> run webapp:prod --",
-    "start": "<%- nodePackageManager %> run webapp:dev --",
+    "build": "<%- nodePackageManager %> run webapp:prod<%- nodePackageManagerArgsSeparator %>",
+    "start": "<%- nodePackageManager %> run webapp:dev<%- nodePackageManagerArgsSeparator %>",
 <%_ if (skipServer) { _%>
     "sonar": "sonar-scanner",
 <%_ } _%>
     "pretest": "<%- nodePackageManager %> run lint && <%- nodePackageManager %> run type-check",
-    "test": "<%- nodePackageManager %> run vitest-run --",
-    "test:watch": "<%- nodePackageManager %> run vitest --",
+    "test": "<%- nodePackageManager %> run vitest-run<%- nodePackageManagerArgsSeparator %>",
+    "test:watch": "<%- nodePackageManager %> run vitest<%- nodePackageManagerArgsSeparator %>",
     "type-check": "tsc --noEmit -p tsconfig.vitest.json",
     "vitest": "vitest",
     "vitest-run": "vitest run --coverage",
-    "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev --",
+    "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev<%- nodePackageManagerArgsSeparator %>",
     "webapp:build:dev": "vite build",
     "webapp:build:prod": "vite build",
     "webapp:dev": "vite",
-    "webapp:prod": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:prod --",
-    "webapp:test": "<%- nodePackageManager %> run test --"
+    "webapp:prod": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:prod<%- nodePackageManagerArgsSeparator %>",
+    "webapp:test": "<%- nodePackageManager %> run test<%- nodePackageManagerArgsSeparator %>"
   }
 }

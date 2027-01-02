@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -157,5 +157,6 @@ export default asWritingTask<ClientEntity, ClientApplication>(async function cle
       `${application.clientSrcDir}app/shared/sort/jhi-sort-indicator.vue`,
       `${application.clientSrcDir}app/entities/entities.component.ts`,
     ],
+    '10.0.0-beta.1': [`${application.clientSrcDir}app/shims-vue.d.ts`],
   });
 });

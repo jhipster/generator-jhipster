@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -18,6 +18,12 @@
  */
 
 import { before, describe, expect, fn, it } from 'expect-node';
+import { join } from 'node:path';
+
+import { createReproducibleBase64Secret, createReproducibleRandomBytes, createReproducibleSecret } from '../../lib/utils/secret.ts';
+import { CONTEXT_DATA_APPLICATION_KEY } from '../base-simple-application/support/index.ts';
+
+import type { WorkspacesApplication as KubernetesApplication } from './types.ts';
 
 import { defaultHelpers as helpers, runResult } from '#testing';
 
@@ -233,6 +239,42 @@ describe('generator - Kubernetes', () => {
     });
   });
 
+  describe('with reproducibleSecrets', () => {
+    const creationTimestamp = 1577836800000;
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspacesSamples('01-gateway')
+        .withGenerateWorkspaceApplications();
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withFiles({
+          'kubernetes/.yo-rc.json': {
+            'generator-jhipster': {
+              deploymentType: 'kubernetes',
+              appsFolders: ['01-gateway'],
+              serviceDiscoveryType: 'consul',
+              creationTimestamp,
+            },
+          },
+        })
+        .withOptions({ reproducibleSecrets: true });
+    });
+
+    it('should derive the secrets from the creation timestamp of the deployment', () => {
+      runResult.assertJsonFileContent('./kubernetes/.yo-rc.json', {
+        'generator-jhipster': {
+          creationTimestamp,
+          jwtSecretKey: createReproducibleBase64Secret(creationTimestamp, 'jwtSecretKey'),
+          dbRandomPassword: createReproducibleSecret(creationTimestamp, 'dbRandomPassword', 30),
+          // The 32 bytes Consul accepts.
+          consulGossipKey: createReproducibleRandomBytes(creationTimestamp, 'consulGossipKey')(32).toString('base64'),
+        },
+      });
+    });
+  });
+
   for (const consulGossipKey of ['', 'not-a-key', Buffer.from('too-short').toString('base64')]) {
     describe(`a gateway with the invalid consul gossip key '${consulGossipKey}'`, () => {
       const chosenApps = ['01-gateway'];
@@ -297,6 +339,51 @@ describe('generator - Kubernetes', () => {
     it('sets the r2dbc username and no jdbc datasource', () => {
       runResult.assertFileContent('./kubernetes/msreactivepsql-k8s/msreactivepsql-deployment.yml', /SPRING_R2DBC_USERNAME/);
       runResult.assertNoFileContent('./kubernetes/msreactivepsql-k8s/msreactivepsql-deployment.yml', /SPRING_DATASOURCE_/);
+    });
+  });
+
+  describe('reactive postgresql microservice with a camel case base name', () => {
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspaceApplicationAtFolder('reactive-psql', {
+          applicationType: 'microservice',
+          baseName: 'myPsqlReactive',
+          prodDatabaseType: 'postgresql',
+          reactive: true,
+          serverPort: 8081,
+        })
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES)
+        .withSpawnMock()
+        .withOptions({
+          askAnswered: true,
+        })
+        .withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps: ['reactive-psql'],
+          dockerRepositoryName: 'jhipster',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'default',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          kubernetesUseDynamicStorage: true,
+          kubernetesStorageClassName: '',
+        });
+    });
+    it('should prepare the urls of the database postgresql creates, named after the base name', () => {
+      const { kubernetesJdbcUrl, kubernetesDatasourceJdbcUrl, kubernetesR2dbcUrl } = runResult.env
+        .getContextMap(join(runResult.cwd, 'reactive-psql'))
+        .get(CONTEXT_DATA_APPLICATION_KEY) as KubernetesApplication;
+      expect({ kubernetesJdbcUrl, kubernetesDatasourceJdbcUrl, kubernetesR2dbcUrl }).toEqual({
+        kubernetesJdbcUrl: 'jdbc:postgresql://mypsqlreactive-postgresql.default.svc.cluster.local:5432/myPsqlReactive',
+        kubernetesDatasourceJdbcUrl: 'jdbc:postgresql://mypsqlreactive-postgresql.default.svc.cluster.local:5432/myPsqlReactive',
+        kubernetesR2dbcUrl: 'r2dbc:postgresql://mypsqlreactive-postgresql.default.svc.cluster.local:5432/myPsqlReactive',
+      });
     });
   });
 
@@ -640,7 +727,7 @@ describe('generator - Kubernetes', () => {
     it('create the expected keycloak files', () => {
       runResult.assertFile(expectedFiles.keycloak);
     });
-    it('create the expected cert-manager files', () => {
+    it('does not create the cert-manager files', () => {
       runResult.assertNoFile(expectedFiles.certmanager);
     });
     it('create the apply script', () => {

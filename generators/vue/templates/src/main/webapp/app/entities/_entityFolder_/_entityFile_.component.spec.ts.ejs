@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -17,8 +17,9 @@
  limitations under the License.
 -%>
 <%_ const tsKeyId = primaryKey.tsSampleValues[0]; _%>
+<%_ const usesCurrentAccount = builtInUserManagement || vueWriteAuthorities; _%>
 import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest';
-<%_ if (builtInUserManagement) { _%>
+<%_ if (usesCurrentAccount) { _%>
 import { ref } from 'vue';
 <%_ } _%>
 <%_ if (!paginationNo) { _%>
@@ -30,7 +31,7 @@ import axios from 'axios';
 import { createBootstrap } from 'bootstrap-vue-next';
 
 import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
-<%_ if (builtInUserManagement) { _%>
+<%_ if (usesCurrentAccount) { _%>
 import { currentAccountKey } from '@/config/injection-keys';
 <%_ } _%>
 <%_ if (!paginationNo) { _%>
@@ -40,7 +41,7 @@ import { bButtonStub, bModalStub, routerLinkStub, triggerAll } from '@/testing/s
 
 import { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
 import { type I<%- entityAngularName %> } from './<%- entityFileName %>.model';
-import <%- entityAngularName %> from './<%- entityFileName %>.vue';
+import <%- entityAngularName %>List from './<%- entityFileName %>.vue';
 
 const <%- entityInstance %>Sample: I<%- entityAngularName %> = { ...<%- vueTsSampleWithFullData %>, <%- primaryKey.name %>: <%- tsKeyId %> };
 <%_ const relationshipsWithValues = relationships.filter(relationship => !relationship.otherEntity.embedded); _%>
@@ -58,19 +59,25 @@ const <%- entityInstance %>SampleWithRelationships = {
 <%_ } _%>
 };
 
-type <%- entityAngularName %>ComponentType = InstanceType<typeof <%- entityAngularName %>>;
+type <%- entityAngularName %>ComponentType = InstanceType<typeof <%- entityAngularName %>List>;
 
 describe('Component Tests', () => {
   let alertService: AlertService;
 
   describe('<%- entityAngularName %> Management Component', () => {
     let <%- entityInstance %>ServiceStub: Record<string, Mock>;
+<%_ if (usesCurrentAccount) { _%>
+    const currentAccount = { username: ref('admin'), hasAnyAuthority: vi.fn<(authorities: string | string[]) => boolean>() };
+<%_ } _%>
     let mountOptions: NonNullable<MountingOptions<<%- entityAngularName %>ComponentType>['global']>;
 <%_ if (!paginationNo) { _%>
     let router: Router;
 <%_ } _%>
 
     beforeEach(async () => {
+<%_ if (usesCurrentAccount) { _%>
+      currentAccount.hasAnyAuthority.mockReturnValue(true);
+<%_ } _%>
 <%_ if (!paginationNo) { _%>
       router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] });
       await router.push('/');
@@ -114,8 +121,8 @@ describe('Component Tests', () => {
         provide: {
           [alertServiceKey as symbol]: alertService,
           [<%- entityInstance %>ServiceKey as symbol]: () => <%- entityInstance %>ServiceStub,
-<%_ if (builtInUserManagement) { _%>
-          [currentAccountKey as symbol]: { username: ref('admin') },
+<%_ if (usesCurrentAccount) { _%>
+          [currentAccountKey as symbol]: currentAccount,
 <%_ } _%>
         },
       };
@@ -127,7 +134,7 @@ describe('Component Tests', () => {
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>SampleWithRelationships] });
 
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         const comp = wrapper.vm;
         await flushPromises();
 
@@ -135,6 +142,36 @@ describe('Component Tests', () => {
         expect(<%- entityInstance %>ServiceStub.retrieve).toHaveBeenCalledOnce();
         expect(comp.<%- entityInstancePlural %>[0]).toEqual(expect.objectContaining({<%- primaryKey.name %>: <%- tsKeyId %>}));
       });
+<%_ const booleanFields = entityClientListFields.filter(field => field.fieldTypeBoolean && !(builtInUserManagement && field.fieldName === 'activated')); _%>
+<%_ if (booleanFields.length > 0) { _%>
+
+      it('Should translate a boolean', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({
+          headers: {},
+          data: [
+            { ...<%- entityInstance %>Sample, <%- booleanFields.map(field => `${field.fieldName}: true`).join(', ') %> },
+            { ...<%- entityInstance %>Sample, <%- booleanFields.map(field => `${field.fieldName}: false`).join(', ') %> },
+          ],
+        });
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        const cells = wrapper.findAll('td').map(cell => cell.text());
+        expect(cells).not.toContain('true');
+        expect(cells).not.toContain('false');
+  <%_ if (enableTranslation) { _%>
+        expect(cells).toContain('entity.boolean.true');
+        expect(cells).toContain('entity.boolean.false');
+  <%_ } else { _%>
+        expect(cells).toContain(t$('entity.boolean.true').toString());
+        expect(cells).toContain(t$('entity.boolean.false').toString());
+  <%_ } _%>
+      });
+<%_ } _%>
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 
       it('Should list an entity without files', async () => {
@@ -142,7 +179,7 @@ describe('Component Tests', () => {
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [{ <%- primaryKey.name %>: <%- tsKeyId %> }] });
 
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // THEN
@@ -156,13 +193,13 @@ describe('Component Tests', () => {
 
       it('should calculate the sort attribute for an id', async () => {
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         const comp = wrapper.vm;
         await comp.$nextTick();
 
         // THEN
         expect(<%- entityInstance %>ServiceStub.retrieve.mock.lastCall?.[0]).toMatchObject({
-          sort: ['id,asc'],
+          sort: ['<%- primaryKey.name %>,asc'],
         });
       });
 <%_ } _%>
@@ -170,7 +207,7 @@ describe('Component Tests', () => {
 
       it('should change the page from the pagination', async () => {
         // GIVEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // WHEN
@@ -187,7 +224,7 @@ describe('Component Tests', () => {
       let comp: <%- entityAngularName %>ComponentType;
 
       beforeEach(async () => {
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         comp = wrapper.vm;
         await comp.$nextTick();
         <%- entityInstance %>ServiceStub.retrieve.mockReset();
@@ -220,7 +257,7 @@ describe('Component Tests', () => {
         // GIVEN
         <%- entityInstance %>ServiceStub.search = vi.fn().mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [] });
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // WHEN
@@ -246,20 +283,38 @@ describe('Component Tests', () => {
 <%_ } _%>
 <%_ if (!paginationNo) { _%>
     describe('Sort headers', () => {
+  <%_ const sortableColumns = [
+        ...entityClientListFields.filter(field => field.fieldSupportsSortBy),
+        ...relationshipsWithValues.filter(rel => rel.persistableRelationship && !rel.collection && !rel.relationshipSerializePrimaryKeyOnly && rel.relatedField.fieldSupportsSortBy),
+      ];
+  _%>
+      it('Should offer to sort by the columns the server sorts only', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(wrapper.findAll('th button')).toHaveLength(<%- 1 + sortableColumns.length %>);
+      });
+
       it('Should sort by a column from the button of its header', async () => {
         // GIVEN
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // WHEN
+        // The first column is the one of the default sort, which the click reverses.
         await wrapper.find('th button').trigger('click');
         // The order is kept in the route, which the click navigates.
         await flushPromises();
 
         // THEN
         expect(wrapper.vm.propOrder).toBe('<%- primaryKey.name %>');
-        expect(wrapper.find('th').attributes('aria-sort')).toBe('<%- primaryKey.name === 'id' ? 'descending' : 'ascending' %>');
+        expect(wrapper.find('th').attributes('aria-sort')).toBe('descending');
       });
     });
 
@@ -282,7 +337,7 @@ describe('Component Tests', () => {
         vi.stubGlobal('atob', () => '');
         vi.spyOn(globalThis, 'open').mockReturnValue(null);
 <%_ } _%>
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // WHEN
@@ -300,6 +355,25 @@ describe('Component Tests', () => {
         expect(<%- entityInstance %>ServiceStub.delete).toHaveBeenCalledWith(<%- builtInUserManagement ? "'other'" : tsKeyId %>);
 <%_ } _%>
       });
+<%_ if (vueWriteAuthorities) { _%>
+
+      it('Should hide the buttons changing the entity from a user without its authorities', async () => {
+        // GIVEN
+        currentAccount.hasAnyAuthority.mockReturnValue(false);
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(currentAccount.hasAnyAuthority).toHaveBeenCalledWith([<%- vueWriteAuthorities %>]);
+        expect(wrapper.find('[data-cy="entityDetailsButton"]').exists()).toBe(true);
+        for (const button of ['entityCreateButton', 'entityEditButton', 'entityDeleteButton']) {
+          expect(wrapper.find(`[data-cy="${button}"]`).exists()).toBe(false);
+        }
+      });
+<%_ } _%>
     });
 
 <%_ if (builtInUserManagement) { _%>
@@ -307,7 +381,7 @@ describe('Component Tests', () => {
       it('Should update the activation of the user and reload the list', async () => {
         // GIVEN
         <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         const comp = wrapper.vm;
         await flushPromises();
 
@@ -319,6 +393,22 @@ describe('Component Tests', () => {
         expect(<%- entityInstance %>ServiceStub.update).toHaveBeenCalledWith({ ...<%- entityInstance %>Sample, activated: false });
         expect(<%- entityInstance %>ServiceStub.retrieve).toHaveBeenCalledTimes(2);
       });
+
+      it('Should show the error of an update of the activation that failed', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [<%- entityInstance %>Sample] });
+        <%- entityInstance %>ServiceStub.update.mockRejectedValueOnce({ response: { status: 500 } });
+        const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
+        await flushPromises();
+
+        // WHEN
+        await wrapper.vm.setActive(<%- entityInstance %>Sample, false);
+
+        // THEN
+        expect(showHttpError).toHaveBeenCalledWith({ status: 500 });
+        expect(<%- entityInstance %>ServiceStub.retrieve).toHaveBeenCalledOnce();
+      });
     });
 
 <%_ } _%>
@@ -329,11 +419,24 @@ describe('Component Tests', () => {
         const showHttpError = vi.spyOn(alertService, 'showHttpError').mockImplementation(() => {});
 
         // WHEN
-        shallowMount(<%- entityAngularName %>, { global: mountOptions });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
         await flushPromises();
 
         // THEN
         expect(showHttpError).toHaveBeenCalledWith({ status: 500 });
+        expect(wrapper.find('.alert-warning').exists()).toBe(false);
+      });
+
+      it('Should tell when there are no entities', async () => {
+        // GIVEN
+        <%- entityInstance %>ServiceStub.retrieve.mockResolvedValue({ headers: {}, data: [] });
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: mountOptions });
+        await flushPromises();
+
+        // THEN
+        expect(wrapper.find('.alert-warning').exists()).toBe(true);
       });
 
       it('Should use the default service', async () => {
@@ -341,7 +444,7 @@ describe('Component Tests', () => {
         const get = vi.spyOn(axios, 'get').mockResolvedValue({ headers: {}, data: [] });
 
         // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>, { global: { ...mountOptions, provide: {<%- builtInUserManagement ? " [currentAccountKey as symbol]: { username: ref('admin') } " : '' %>}, plugins: [...(mountOptions?.plugins ?? []), createBootstrap()] } });
+        const wrapper = shallowMount(<%- entityAngularName %>List, { global: { ...mountOptions, provide: {<%- usesCurrentAccount ? ' [currentAccountKey as symbol]: currentAccount ' : '' %>}, plugins: [...(mountOptions?.plugins ?? []), createBootstrap()] } });
         await flushPromises();
 
         // THEN

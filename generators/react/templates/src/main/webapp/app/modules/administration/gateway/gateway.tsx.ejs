@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -18,7 +18,7 @@
 -%>
 import { type JSX, useEffect } from 'react';
 import { Badge, Button, Table } from 'react-bootstrap';
-import { Translate, translate } from 'react-jhipster';
+import { Translate, translate } from 'app/shared/language/translate';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
@@ -70,27 +70,22 @@ export const GatewayPage = () => {
     }
   };
 
-  const instanceInfo = route => {
-    if (route) {
-      return (
-        <Table striped responsive>
-          <tbody>
-            {route.serviceInstances.map((instance) =>
-              <tr key={instance.instanceInfo + '-info'}>
-                <td><a href={instance.uri} target="_blank" rel="noopener noreferrer">{instance.uri}</a></td>
-                <td>{badgeInfo(<%- serviceDiscoveryConsul ? 'instance.healthService' : 'instance.instanceInfo' %>)}</td>
-                <td>{metadata(instance.metadata)}</td>
-              </tr>
-            )}
-          </tbody>
-        </Table>);
-    }
-  };
+  const instanceInfo = route => (
+    <Table striped responsive>
+      <tbody>
+        {route.serviceInstances.map((instance) =>
+          <tr key={instance.instanceInfo + '-info'}>
+            <td><a href={instance.uri} target="_blank" rel="noopener noreferrer">{instance.uri}</a></td>
+            <td>{badgeInfo(<%- serviceDiscoveryConsul ? 'instance.healthService' : 'instance.instanceInfo' %>)}</td>
+            <td>{metadata(instance.metadata)}</td>
+          </tr>
+        )}
+      </tbody>
+    </Table>
+  );
 
   const gatewayRoutes = () => {
-    if (!isFetching) {
-      dispatch(getGatewayRoutes());
-    }
+    dispatch(getGatewayRoutes());
   };
 
     return (

@@ -7,6 +7,7 @@
       "createOrEditLabel": "ایجاد و یا ویرایش یک کاربر"
     },
     "created": "یک کاربر جدید با شناسه {{ param }} ایجاد شد",
+    "createdWithoutEmail": "کاربر ایجاد شد، اما ایمیل ایجاد آن ارسال نشد. {{ param }}",
     "updated": "یک کاربر با شناسه {{ param }} بروز رسانی شد",
     "deleted": "یک کاربر با شناسه {{ param }} حذف شد",
     "delete": {

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -35,6 +35,7 @@ import org.springframework.dao.ConcurrencyFailureException;
 <%_ if (!databaseTypeNo) { _%>
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.transaction.TransactionException;
 <%_ } _%>
@@ -45,7 +46,11 @@ import io.r2dbc.spi.R2dbcException;
 import org.springframework.stereotype.Component;
 <%_ } _%>
 <%_ if (databaseTypeSql && !reactive) { _%>
+import jakarta.persistence.EntityNotFoundException;
+import org.hibernate.PropertyValueException;
 import org.hibernate.TransientObjectException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
+import org.hibernate.exception.DataException;
 import org.hibernate.query.sqm.UnknownPathException;
 import org.springframework.orm.ObjectRetrievalFailureException;
 <%_ } _%>
@@ -104,7 +109,7 @@ import java.util.regex.Pattern;
 
 /**
  * Controller advice to translate the server side exceptions to client-friendly JSON structures.
- * The error response follows RFC7807 - Problem Details for HTTP APIs (https://tools.ietf.org/html/rfc7807).
+ * The error response follows <a href="https://tools.ietf.org/html/rfc7807">RFC7807 - Problem Details for HTTP APIs</a>.
  */
 @ControllerAdvice
 <%_ if (databaseTypeSql && reactive) { _%>
@@ -147,6 +152,14 @@ _%>
         "\\b)|\\b[a-z_][\\w$]*+(?:\\.[a-z_][\\w$]*+)*+\\.[A-Z]"
     );
 
+<%_ if (databaseTypeSql && !reactive) { _%>
+    /** A delete statement, after the comment Hibernate can start a statement with. */
+    private static final Pattern DELETE_STATEMENT = Pattern.compile(
+        "^\\s*(?:/\\*.*?\\*/\\s*)?delete\\b",
+        Pattern.CASE_INSENSITIVE | Pattern.DOTALL
+    );
+
+<%_ } _%>
     private static final Logger LOG = LoggerFactory.getLogger(ExceptionTranslator.class);
 
     @Value("${jhipster.clientApp.name:<%- camelizedBaseName %>}")
@@ -197,6 +210,12 @@ _%>
         if (request.getResponse().isCommitted()) {
             return Mono.error(ex);
         }
+<%_ } _%>
+        if (statusCode.is5xxServerError()) {
+            // Spring does not log an exception handled here: a server error would not show in the logs above debug
+            LOG.error("Answering with the server error {}", statusCode.value(), ex);
+        }
+<%_ if (reactive) { _%>
         return Mono.just(
             new ResponseEntity<>(body, updateContentType(headers), HttpStatusCode.valueOf(((ProblemDetailWithCause) body).getStatus()))
         );
@@ -237,7 +256,25 @@ _%>
         if (
             ex instanceof ErrorResponseException exp && exp.getBody() instanceof ProblemDetailWithCause problemDetailWithCause
         ) return problemDetailWithCause;
-        return ProblemDetailWithCauseBuilder.instance().withStatus(toStatus(ex).value()).build();
+        ProblemDetailWithCause problem = ProblemDetailWithCauseBuilder.instance().withStatus(toStatus(ex).value()).build();
+        ProblemDetail source = getProblemDetail(ex);
+        if (source != null) {
+            problem.setType(source.getType());
+            problem.setDetail(source.getDetail());
+            problem.setInstance(source.getInstance());
+            Map<String, Object> properties = source.getProperties();
+            if (properties != null) properties.forEach(problem::setProperty);
+        }
+        return problem;
+    }
+
+    /**
+     * The problem detail an exception was created with, by a service for example. A ResponseStatusException has a reason
+     * instead, and the exceptions of this package have a problem of their own.
+     */
+    private @Nullable ProblemDetail getProblemDetail(Throwable err) {
+        if (!(err instanceof ErrorResponseException exp) || err instanceof ResponseStatusException) return null;
+        return exp.getBody() instanceof ProblemDetailWithCause ? null : exp.getBody();
     }
 
     protected ProblemDetailWithCause customizeProblem(ProblemDetailWithCause problem, Throwable err, <%- requestClass %> request) {
@@ -278,8 +315,26 @@ _%>
             problem.setProperty(FIELD_ERRORS_KEY, getFieldErrors(methodValidationException));
         } else if (err instanceof ConstraintViolationException constraintViolationException) {
             problem.setProperty(FIELD_ERRORS_KEY, getFieldErrors(constraintViolationException));
+<%_ if (databaseTypeSql && !reactive) { _%>
+        } else if (getNullProperty(err) instanceof PropertyValueException nullProperty) {
+            problem.setProperty(FIELD_ERRORS_KEY, List.of(getFieldError(nullProperty)));
+<%_ } _%>
         }
     }
+
+<%_ if (databaseTypeSql && !reactive) { _%>
+    /** The required property Hibernate found empty, as the field error a missing {@code @NotNull} would have given. */
+    private FieldErrorVM getFieldError(PropertyValueException nullProperty) {
+        String entityName = nullProperty.getEntityName();
+        return new FieldErrorVM(
+            objectName(entityName.substring(entityName.lastIndexOf('.') + 1)),
+            nullProperty.getPropertyName(),
+            "must not be null",
+            "NotNull"
+        );
+    }
+
+<%_ } _%>
 
     private String extractTitle(Throwable err, int statusCode) {
         return getCustomizedTitle(err) != null ? getCustomizedTitle(err) : extractTitleForResponseStatus(err, statusCode);
@@ -394,12 +449,12 @@ _%>
     }
 
     private URI getMappedType(Throwable err) {
-        if (isValidationFailure(err)) return ErrorConstants.CONSTRAINT_VIOLATION_TYPE;
+        if (isValidationFailure(err)<%- databaseTypeSql && !reactive ? ' || isNullProperty(err)' : '' %>) return ErrorConstants.CONSTRAINT_VIOLATION_TYPE;
         return ErrorConstants.DEFAULT_TYPE;
     }
 
     private String getMappedMessageKey(Throwable err) {
-        if (isValidationFailure(err)) {
+        if (isValidationFailure(err)<%- databaseTypeSql && !reactive ? ' || isNullProperty(err)' : '' %>) {
             return ErrorConstants.ERR_VALIDATION;
 <%_ if (!databaseTypeNo && !databaseTypeCassandra) { _%>
         } else if (err instanceof ConcurrencyFailureException || err.getCause() instanceof ConcurrencyFailureException) {
@@ -407,7 +462,7 @@ _%>
 <%_ } _%>
 <%_ if (!databaseTypeNo) { _%>
         } else if (isDataIntegrityViolation(err)) {
-            return ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
+            return getDataIntegrityViolationMessageKey(err);
 <%_ } _%>
         }
         return null;
@@ -415,7 +470,8 @@ _%>
 
     private String getCustomizedTitle(Throwable err) {
         if (isValidationFailure(err)) return "Method argument not valid";
-        return null;
+        ProblemDetail problemDetail = getProblemDetail(err);
+        return problemDetail == null ? null : problemDetail.getTitle();
     }
 
     private boolean isValidationFailure(Throwable err) {
@@ -434,10 +490,10 @@ _%>
         if (err instanceof NoResourceFoundException) return HttpStatus.NOT_FOUND.getReasonPhrase();
         if (currentDetail != null) return currentDetail;
 
-        // The message of such an exception is its whole body, the message key of the problem tells the error
-        if (err instanceof ErrorResponseException exp && exp.getBody() instanceof ProblemDetailWithCause) return null;
         // The message of such an exception starts with the code and the name of its status
         if (err instanceof ResponseStatusException exp) return getReasonOrStatus(exp);
+        // The message of such an exception is its whole body, the message key of the problem tells the error
+        if (err instanceof ErrorResponseException) return null;
 
         Collection<String> activeProfiles = List.of(env.getActiveProfiles());
         if (activeProfiles.contains(JHipsterConstants.SPRING_PROFILE_PRODUCTION)) {
@@ -478,7 +534,7 @@ _%>
         if (err instanceof OpenApiResourceNotFoundException) return HttpStatus.NOT_FOUND;
 <%_ if (!databaseTypeNo) { _%>
         if (isInvalidSortProperty(err)) return HttpStatus.BAD_REQUEST;
-        if (isDataIntegrityViolation(err)) return HttpStatus.BAD_REQUEST;
+        if (isDataIntegrityViolation(err)) return getDataIntegrityViolationStatus(err);
 <%_ } _%>
         return null;
     }
@@ -493,15 +549,25 @@ _%>
     }
 
     private HttpHeaders buildHeaders(Throwable err) {
-        return err instanceof BadRequestAlertException badRequestAlertException
-            ? HeaderUtil.createFailureAlert(
-                  applicationName,
-                  true,
-                  badRequestAlertException.getEntityName(),
-                  badRequestAlertException.getErrorKey(),
-                  badRequestAlertException.getMessage()
-              )
-            : null;
+        if (err instanceof BadRequestAlertException badRequestAlertException) {
+            return HeaderUtil.createFailureAlert(
+                applicationName,
+                true,
+                badRequestAlertException.getEntityName(),
+                badRequestAlertException.getErrorKey(),
+                badRequestAlertException.getMessage()
+            );
+        }
+        if (err instanceof NotFoundAlertException notFoundAlertException) {
+            return HeaderUtil.createFailureAlert(
+                applicationName,
+                true,
+                notFoundAlertException.getEntityName(),
+                notFoundAlertException.getErrorKey(),
+                notFoundAlertException.getMessage()
+            );
+        }
+        return null;
     }
 <%_ if (reactive) { _%>
     private HttpHeaders updateContentType(HttpHeaders headers) {
@@ -520,7 +586,7 @@ _%>
         return Optional.empty();
     }
 
-    private boolean isCausalChainEnabled() {
+    protected boolean isCausalChainEnabled() {
         // Customize as per the needs
         return CAUSAL_CHAIN_ENABLED;
     }
@@ -538,11 +604,14 @@ _%>
 
     private boolean isDataIntegrityViolation(Throwable err) {
   <%_ if (databaseTypeSql && !reactive) { _%>
-        // A reference to an entity without id fails before a statement is sent to the database.
-        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
-            if (cause instanceof TransientObjectException) return true;
+        // A reference to an entity without id fails before a statement is sent to the database, and one to an unknown entity
+        // may fail when it is loaded after the repository, by the mapper of a DTO for example.
+        // An exception with a status of its own keeps it, whatever its cause.
+        boolean hasStatus = err instanceof ErrorResponse || resolveResponseStatus(err) != null;
+        for (Throwable cause = hasStatus ? null : err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof TransientObjectException || cause instanceof EntityNotFoundException) return true;
         }
-        // A reference to an unknown entity may fail when the referenced entity is loaded.
+        // A reference to an unknown entity may fail when the repository loads the referenced entity.
         if (err instanceof ObjectRetrievalFailureException) return true;
   <%_ } _%>
   <%_ if (databaseTypeSql && reactive) { _%>
@@ -557,6 +626,83 @@ _%>
         return err instanceof DataIntegrityViolationException;
     }
 
+    /**
+     * The status of a data integrity violation: a conflict with the data of the database, a duplicate key or the delete of
+     * a record another one references (409), a value the database cannot hold, which a validation of the application
+     * should have refused (500), else an error in the data of the request (400).
+     */
+    private HttpStatus getDataIntegrityViolationStatus(Throwable err) {
+  <%_ if (databaseTypeSql && !reactive) { _%>
+        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
+                // The delete of an entity another one still references; any other violation is in the data of the request.
+                return (
+                        (violation.getKind() == ConstraintKind.UNIQUE) ||
+                        (violation.getKind() == ConstraintKind.FOREIGN_KEY && isDelete(violation.getSQL()))
+                    )
+                    ? HttpStatus.CONFLICT
+                    : HttpStatus.BAD_REQUEST;
+            }
+            // A data exception (class 22 of the SQL states), like a value too long: not a violation of a constraint but a
+            // validation the application misses.
+            if (cause instanceof DataException) return HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+  <%_ } _%>
+  <%_ if (databaseTypeSql && reactive) { _%>
+        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof R2dbcException r2dbcException && isDataException(r2dbcException.getSqlState())) {
+                return HttpStatus.INTERNAL_SERVER_ERROR;
+            }
+        }
+  <%_ } _%>
+        return err instanceof DuplicateKeyException ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+    }
+
+    /**
+     * The message of a data integrity violation: its own for a value another record already has and for the delete of a
+     * record another one references; the one of a data integrity violation for any other one, and when the database does
+     * not tell which constraint is violated.
+     */
+    private String getDataIntegrityViolationMessageKey(Throwable err) {
+  <%_ if (databaseTypeSql && !reactive) { _%>
+        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
+                if (violation.getKind() == ConstraintKind.UNIQUE) return ErrorConstants.ERR_DUPLICATE_VALUE;
+                if (violation.getKind() == ConstraintKind.FOREIGN_KEY && isDelete(violation.getSQL())) {
+                    return ErrorConstants.ERR_RECORD_IN_USE;
+                }
+                return ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
+            }
+        }
+  <%_ } _%>
+        return err instanceof DuplicateKeyException ? ErrorConstants.ERR_DUPLICATE_VALUE : ErrorConstants.ERR_DATA_INTEGRITY_VIOLATION;
+    }
+
+  <%_ if (databaseTypeSql && !reactive) { _%>
+    private boolean isDelete(@Nullable String sql) {
+        return sql != null && DELETE_STATEMENT.matcher(sql).find();
+    }
+
+    private boolean isNullProperty(Throwable err) {
+        return getNullProperty(err) != null;
+    }
+
+    /** A required property Hibernate found empty before sending the statement: a validation the request failed. */
+    private @Nullable PropertyValueException getNullProperty(Throwable err) {
+        for (Throwable cause = err; cause != null; cause = cause.getCause()) {
+            if (cause instanceof PropertyValueException nullProperty) return nullProperty;
+        }
+        return null;
+    }
+
+  <%_ } _%>
+  <%_ if (databaseTypeSql && reactive) { _%>
+    /** A data exception (class 22 of the SQL states), like a value too long. */
+    private boolean isDataException(@Nullable String sqlState) {
+        return sqlState != null && sqlState.startsWith("22");
+    }
+
+  <%_ } _%>
 <%_ } _%>
     /**
      * An authentication that failed for another reason than the credentials or the state of the user: the authentication

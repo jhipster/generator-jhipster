@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -107,9 +107,7 @@ class RegistrationServiceIT {
 <%_ if (searchEngineElasticsearch) { _%>
 
     /**
-     * This repository is mocked in the <%- packageName %>.repository.search test package.
-     *
-     * @see <%- packageName %>.repository.search.UserSearchRepositoryMockConfiguration
+     * This repository is spied to verify the calls to the Elasticsearch index.
      */
     @MockitoSpyBean
     private UserSearchRepository spiedUserSearchRepository;
@@ -194,7 +192,7 @@ class RegistrationServiceIT {
         assertThat(users).isEmpty();
 <%_ if (searchEngineElasticsearch) { _%>
 
-        // Verify Elasticsearch mock
+        // Verify Elasticsearch spy
         verify(spiedUserSearchRepository, times(1)).delete<%- reactive ? '' : 'FromIndex' %>(user);
 <%_ } _%>
     }
@@ -221,11 +219,11 @@ class RegistrationServiceIT {
             .collectList().block()<% } %>;
         assertThat(users).isEmpty();
         registrationService.removeNotActivatedUsers();
-        Optional<<%- user.persistClass %>> maybeDbUser = userRepository.findById(dbUser.getId())<%- reactive ? '.blockOptional()' : '' %>;
+        Optional<<%- user.persistClass %>> maybeDbUser = userRepository.findById(dbUser.getId())<%- reactorBlockOptional %>;
         assertThat(maybeDbUser).contains(dbUser);
 <%_ if (searchEngineElasticsearch) { _%>
 
-        // Verify Elasticsearch mock
+        // Verify Elasticsearch spy
         verify(spiedUserSearchRepository, never()).delete<%- reactive ? '' : 'FromIndex' %>(user);
 <%_ } _%>
     }
@@ -254,6 +252,20 @@ class RegistrationServiceIT {
 
         assertThat(registeredUser.getLogin()).isEqualTo(DEFAULT_LOGIN);
         assertThat(registeredUser.getEmail()).isEqualTo(DEFAULT_EMAIL);
+    }
+<%_ } _%>
+<%_ if (databaseTypeSql && !reactive) { _%>
+
+    @Test
+    @Transactional
+    void assertThatRegisterUserKeepsAUserWithoutEmail() {
+        <%- user.adminUserDto %> userDTO = new <%- user.adminUserDto %>();
+        userDTO.setLogin(DEFAULT_LOGIN);
+
+        <%- user.persistClass %> registeredUser = registrationService.registerUser(userDTO, RandomStringUtils.insecure().nextAlphanumeric(60));
+
+        assertThat(registeredUser.getLogin()).isEqualTo(DEFAULT_LOGIN);
+        assertThat(registeredUser.getEmail()).isNull();
     }
 <%_ } _%>
 }

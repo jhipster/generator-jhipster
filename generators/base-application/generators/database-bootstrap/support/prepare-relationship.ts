@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -41,13 +41,26 @@ export function prepareRelationshipForDatabase({
   relationship,
   log,
 }: {
-  application: { databaseTypeSql?: boolean; prodDatabaseType?: string };
+  application: {
+    databaseTypeSql?: boolean;
+    databaseTypeMongodb?: boolean;
+    databaseTypeCouchbase?: boolean;
+    prodDatabaseType?: string;
+    skipCheckLengthOfIdentifier?: boolean;
+  };
   entity: DatabaseEntity;
   relationship: DatabaseRelationship;
   log?: { warn(message: string): void };
 }) {
   mutateData(relationship, {
-    columnName: () => relationshipColumnName({ application, entity, relationship, log }),
+    columnName: ({ columnName, propertyName, relationshipFieldName, relationshipOneToMany }) => {
+      if (application.databaseTypeMongodb || application.databaseTypeCouchbase) {
+        // The field of the document. An option of the relationship sets it, like the one saved for a collection that had another
+        // plural name. MongoDB stores a one-to-many in a field with the name of the relationship.
+        return columnName ?? (application.databaseTypeMongodb && relationshipOneToMany ? relationshipFieldName : propertyName);
+      }
+      return relationshipColumnName({ application, entity, relationship, log });
+    },
     shouldWriteJoinTable: ({ ownerSide, relationshipManyToMany }) =>
       Boolean(application.databaseTypeSql && relationshipManyToMany && ownerSide),
     joinTable: ({ shouldWriteJoinTable, relationshipName }) =>
@@ -55,6 +68,7 @@ export function prepareRelationshipForDatabase({
         {
           name: getJoinTableName(entity.entityTableName, relationshipName, {
             prodDatabaseType: application.prodDatabaseType,
+            skipCheckLengthOfIdentifier: application.skipCheckLengthOfIdentifier,
           }).value,
           // Getters, read when the files are written: the column of a field is prepared by the generator of the backend, and
           // a primary key derived from a relationship takes its fields from the other entity.
@@ -70,9 +84,15 @@ export function prepareRelationshipForDatabase({
     // Set before columnRequired, which reads it.
     nullable: ({ relationshipValidate, relationshipRequired }) => !(relationshipValidate && relationshipRequired),
   });
+  const { otherEntity } = relationship as DatabaseRelationship & { otherEntity?: DatabaseEntity };
   mutateDefaults(relationship, {
+    shouldWriteJoinColumn: ({ id, ownerSide, relationshipManyToOne, relationshipOneToOne }) =>
+      Boolean(
+        application.databaseTypeSql && (relationshipManyToOne || (relationshipOneToOne && ownerSide)) && !id && !otherEntity?.embedded,
+      ),
     columnRequired: data => data.nullable === false || data.relationshipRequired,
-    columnNameTruncated: ({ columnName, relationshipName }) => columnName !== hibernateSnakeCase(relationshipName),
+    columnNameTruncated: ({ columnName, relationshipName }) =>
+      Boolean(application.databaseTypeSql && columnName !== hibernateSnakeCase(relationshipName)),
   });
 }
 
@@ -80,7 +100,7 @@ export function prepareRelationshipForDatabase({
  * The column of a relationship, its name in snake case, prefixing the columns of the primary key of the other entity. A
  * back reference named after its entity (see `addOtherRelationship`) adds a new column, cut to the limit of the database
  * with a hash the way the constraints are. A column named by the user is kept as it is, an existing application may rely
- * on the name a database cut silently, with a warning.
+ * on the name a database cut silently, with a warning. With skipCheckLengthOfIdentifier, no column is cut nor told.
  */
 function relationshipColumnName({
   application,
@@ -88,7 +108,7 @@ function relationshipColumnName({
   relationship,
   log,
 }: {
-  application: { databaseTypeSql?: boolean; prodDatabaseType?: string };
+  application: { databaseTypeSql?: boolean; prodDatabaseType?: string; skipCheckLengthOfIdentifier?: boolean };
   entity: DatabaseEntity;
   relationship: DatabaseRelationship;
   log?: { warn(message: string): void };
@@ -98,7 +118,13 @@ function relationshipColumnName({
   const { otherEntity } = relationship as DatabaseRelationship & { otherEntity?: DatabaseEntity };
   const primaryKeyColumns = otherEntity?.primaryKey?.fields?.map(field => field.columnName).filter(Boolean) as string[] | undefined;
   // Only the side owning a foreign key or a join table writes the column, and a relationship of the id uses the one of the primary key.
-  if (!columnNameMaxLength || !relationship.ownerSide || relationship.id || !primaryKeyColumns?.length) {
+  if (
+    !columnNameMaxLength ||
+    application.skipCheckLengthOfIdentifier ||
+    !relationship.ownerSide ||
+    relationship.id ||
+    !primaryKeyColumns?.length
+  ) {
     return columnName;
   }
   const longestSuffix = Math.max(...primaryKeyColumns.map(primaryKeyColumn => primaryKeyColumn.length + 1));

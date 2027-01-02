@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -45,20 +45,8 @@
         @let firstNameRef = settingsForm.firstName();
         @if (firstNameRef.invalid() && (firstNameRef.dirty() || firstNameRef.touched())) {
           <div>
-          @if (firstNameRef.getError('required')) {
-            <small class="form-text text-danger"
-            >__jhiTranslateTag__('settings.messages.validate.firstname.required')</small>
-          }
-
-          @if (firstNameRef.getError('minLength')) {
-            <small class="form-text text-danger"
-            >__jhiTranslateTag__('settings.messages.validate.firstname.minlength')</small>
-          }
-
-          @if (firstNameRef.getError('maxLength')) {
             <small class="form-text text-danger"
             >__jhiTranslateTag__('settings.messages.validate.firstname.maxlength')</small>
-          }
           </div>
         }
         </div>
@@ -77,20 +65,8 @@
         @let lastNameRef = settingsForm.lastName();
         @if (lastNameRef.invalid() && (lastNameRef.dirty() || lastNameRef.touched())) {
           <div>
-          @if (lastNameRef.getError('required')) {
-            <small class="form-text text-danger"
-            >__jhiTranslateTag__('settings.messages.validate.lastname.required')</small>
-          }
-
-          @if (lastNameRef.getError('minLength')) {
-            <small class="form-text text-danger"
-            >__jhiTranslateTag__('settings.messages.validate.lastname.minlength')</small>
-          }
-
-          @if (lastNameRef.getError('maxLength')) {
             <small class="form-text text-danger"
             >__jhiTranslateTag__('settings.messages.validate.lastname.maxlength')</small>
-          }
           </div>
         }
         </div>

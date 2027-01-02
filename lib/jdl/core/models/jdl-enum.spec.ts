@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -42,18 +42,6 @@ describe('jdl - JDLEnum', () => {
       it('should use them', () => {
         new JDLEnum({ name: 'MyEnum', values: [{ key: 'ABC' }] });
       });
-    });
-  });
-  describe('getValuesAsString', () => {
-    let result: string;
-
-    before(() => {
-      const jdlEnum = new JDLEnum({ name: 'Toto', values: [{ key: 'A', value: 'aaaa' }, { key: 'B' }] });
-      result = jdlEnum.getValuesAsString();
-    });
-
-    it('should return the values separated by a comma', () => {
-      expect(result).toBe('A (aaaa),B');
     });
   });
   describe('getValueJavadocs', () => {

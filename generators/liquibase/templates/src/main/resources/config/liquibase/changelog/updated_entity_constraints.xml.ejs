@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -44,7 +44,7 @@
   <%_ } _%>
     </changeSet>
 <%_ } _%>
-<%_ if (removedDefaultValueFields && removedDefaultValueFields.length) { _%>
+<%_ if (removedDefaultValueFields?.length) { _%>
     <!--
         Removed the default value for the fields for entity <%- entityClass %>.
     -->
@@ -56,7 +56,7 @@
   <%_ } _%>
     </changeSet>
 <%_ } _%>
-<%_ if (addedDefaultValueFields && addedDefaultValueFields.length) { _%>
+<%_ if (addedDefaultValueFields?.length) { _%>
     <!--
         Added the default value for the fields for entity <%- entityClass %>.
     -->
@@ -75,24 +75,27 @@
         Added the relationship constraints for entity <%- entityClass %>.
     -->
     <changeSet id="<%- changelogDate %>-relationship-constraints" author="jhipster">
-  <%_ for (const relationshipData of addedRelationships) { _%>
-    <%_ if (relationshipData.unique) { _%>
-      <%_ const idField = relationshipData.otherEntity.primaryKey.ownFields[0];
-          const uniqueConstraintName = relationshipData.relationshipType === 'one-to-one' ? relationshipData.liquibaseUniqueConstraintNames[idField.columnName] : null;
+  <%_ for (const relationshipData of addedRelationships.filter(relationship => relationship.shouldWriteRelationship)) { _%>
+    <%_ // The constraint of a relationship whose foreign keys only are recreated is kept. _%>
+    <%_ if (relationshipData.unique && relationshipsToAddColumns.includes(relationshipData)) { _%>
+      <%_ const idFields = relationshipData.otherEntity.primaryKey.fields;
+          const uniqueConstraintName = relationshipData.relationshipType === 'one-to-one' ? relationshipData.liquibaseUniqueConstraintNames[idFields[0].columnName] : null;
       _%>
         <addUniqueConstraint tableName="<%- entityTableName %>"
-            columnNames="<%- relationshipData.columnName %>_id"
+            columnNames="<%- idFields.map(idField => `${relationshipData.columnName}_${idField.columnName}`).join(', ') %>"
             constraintName="<%- uniqueConstraintName %>"/>
     <%_ } _%>
     <%_ if (relationshipData.columnRequired) { _%>
+      <%_ for (const idField of relationshipData.otherEntity.primaryKey.fields) { _%>
         <addNotNullConstraint tableName="<%- entityTableName %>"
-            columnName="<%- relationshipData.columnName %>_id"
-            columnDataType="<%- relationshipData.columnDataType %>"/>
+            columnName="<%- relationshipData.columnName %>_<%- idField.columnName %>"
+            columnDataType="<%- idField.columnType %>"/>
+      <%_ } _%>
     <%_ } _%>
   <%_ } _%>
     </changeSet>
 <%_ } _%>
-<%_ if (addedRelationships && addedRelationships.length) { _%>
+<%_ if (addedRelationships?.length) { _%>
 
     <!--
         Added the relationship constraints for entity <%- entityClass %>.

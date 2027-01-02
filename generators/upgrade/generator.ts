@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -21,7 +21,6 @@ import { setTimeout } from 'node:timers/promises';
 
 import chalk from 'chalk';
 import type { Store } from 'mem-fs';
-import gitignore from 'parse-gitignore';
 import semver from 'semver';
 import { ResetMode } from 'simple-git';
 
@@ -111,7 +110,7 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
           if ((this.jhipsterConfig.blueprints ?? []).length > 0) {
             const errorMessage =
               'Upgrade does not support upgrading a v7 project with blueprints. Please use the jhipster-migrate blueprint.';
-            if (this.skipChecks) {
+            if (this.skipConsistencyChecks) {
               this.log.warn(errorMessage);
             } else {
               throw new Error(errorMessage);
@@ -305,10 +304,13 @@ export default class UpgradeGenerator extends BaseGenerator<UpgradeConfig, Upgra
    * Remove every generated file not related to the generation.
    */
   async cleanUp() {
-    const gitignoreContent = this.readDestination('.gitignore', { defaults: '' });
-    const ignoredFiles = gitignoreContent ? (gitignore(gitignoreContent).patterns ?? []) : [];
+    const files = await readdir(this.destinationPath());
+    // Ask git which entries its ignore rules match, like `.idea` for the `.idea/` rule. With `--no-index`, git applies
+    // the rules alone, so an ignored folder that holds a tracked file is kept too.
+    const checkIgnore = await this.createSimpleGit({ input: () => files.join('\0') }).raw(['check-ignore', '--no-index', '--stdin', '-z']);
+    const ignoredFiles = checkIgnore.split('\0').filter(Boolean);
     const filesToKeep = new Set(['.yo-rc.json', '.jhipster', 'package.json', 'package-lock.json', 'node_modules', '.git', ...ignoredFiles]);
-    for (const file of await readdir(this.destinationPath())) {
+    for (const file of files) {
       if (!filesToKeep.has(file)) {
         await this.rmRf(file);
       }

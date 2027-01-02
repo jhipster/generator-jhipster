@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -55,12 +55,5 @@ function filterValue<const T extends Record<string, any>>(
   }
   return clone as T;
 }
-
-/**
- * Picks every field from source.
- * A field with undefined value is returned for missing fields.
- */
-export const pickFields = (source: Record<string | number, any>, fields: (string | number)[]) =>
-  Object.fromEntries(fields.map(field => [field, source[field]]));
 
 export * from './mutate-data/index.ts';

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -22,6 +22,13 @@ import { Minimatch } from 'minimatch';
 
 import type CoreGenerator from '../../base-core/index.ts';
 import type { GetWebappTranslationCallback } from '../../client/translation.ts';
+import {
+  type InterpolatedText,
+  escapeTranslationLiteral,
+  parseInterpolatedNumber,
+  translateLiteral,
+  unescapeStringLiteral,
+} from '../../languages/support/index.ts';
 
 function replaceTranslationAttributes({
   content,
@@ -36,7 +43,7 @@ function replaceTranslationAttributes({
       return '';
     }
     const translated = replaceTranslations({ content: groups.translate, type: 'vue', getWebappTranslation });
-    return `${groups.tag}="${translated}"`;
+    return `${groups.tag}="${escapeTranslationLiteral(translated, 'attribute')}"`;
   });
 }
 
@@ -139,48 +146,47 @@ export function replaceTranslations({
   return content.replaceAll(regex, (_complete, ...args) => {
     const groups: Record<string, string> = args.pop();
     const key = groups.key.slice(1, -1).replaceAll(String.raw`\'`, "'");
-    let data: Record<string, unknown> | undefined;
+    let data: Record<string, InterpolatedText | number | string> | undefined;
+    let templateLiteral = false;
     if (groups.data) {
       const interpolateMatches = groups.data.matchAll(/(?<field>[^{\s:,}]+)(?:\s*:\s*(?<value>[^,}]+))?/g);
       data = {};
-      let templateLiteral = false;
       for (const interpolateMatch of interpolateMatches) {
-        let { field, value }: { field?: string; value?: string | number } = interpolateMatch.groups ?? {};
+        let { field } = interpolateMatch.groups ?? {};
         if (/^'.*'$/.test(field) || /^".*"$/.test(field)) {
           // unwrap field
           field = field.slice(1, -1);
         }
-        value ??= field;
-        value = value.trim();
-        if (/^\d+$/.test(value)) {
-          // convert integer
-          value = Number.parseInt(value, 10);
-        } else if (/^'.*'$/.test(value) || /^".*"$/.test(value)) {
-          // extract string value
-          value = value.substring(1, value.length - 1);
+        const code = (interpolateMatch.groups?.value ?? field).trim();
+        let value: InterpolatedText | number | string;
+        const number = parseInterpolatedNumber(code);
+        if (number !== undefined) {
+          value = number;
+        } else if (/^'.*'$/.test(code) || /^".*"$/.test(code)) {
+          // The text of a string is escaped with the translation, for the literal it is written in.
+          const text = unescapeStringLiteral(code.slice(1, -1));
+          value = type === 'vue' ? text : { text };
         } else {
           // wrap expression
           if (type === 'vue') {
-            value = `{{ ${value} }}`;
+            value = `{{ ${code} }}`;
           } else {
-            value = `\${${value}}`;
+            value = `\${${code}}`;
           }
           templateLiteral = true;
         }
         data[field] = value;
       }
-      if (templateLiteral && type === 'ts') {
-        return `\`${getWebappTranslation(key, data)}\``;
-      }
     }
     if (type === 'vue') {
       return getWebappTranslation(key, data);
     }
-    return `'${getWebappTranslation(key, data)}'`;
+    // The expressions interpolated are code, written as they are.
+    return translateLiteral(getWebappTranslation, key, data, templateLiteral ? '`' : "'");
   });
 }
 
-const minimatch = new Minimatch('**/*.{vue,ts}');
+const minimatch = new Minimatch('**/*.{vue,ts}', { dot: true });
 export const isTranslatedVueFile = (file: MemFsEditorFile) => minimatch.match(file.path);
 
 function translateVueFilesTransform(

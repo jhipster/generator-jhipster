@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -60,7 +60,7 @@ function microserviceOwners(
 export const microserviceEntity: JDLSemanticRule = {
   id: 'microservice-entity',
   check: ast => {
-    const statements = getStatements<JDLStatement>(ast) ?? [];
+    const statements = getStatements(ast) ?? [];
     const jdlOwners = microserviceOwners(
       statements,
       ast.entities.map(entity => entity.name),

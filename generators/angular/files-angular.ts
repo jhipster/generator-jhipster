@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -383,6 +383,7 @@ export const files = asWriteFilesSection({
         'core/auth/account.service.ts',
         'core/auth/account.service.spec.ts',
         'core/auth/user-route-access.service.ts',
+        'core/auth/user-route-access.service.spec.ts',
       ],
     },
     {
@@ -394,6 +395,11 @@ export const files = asWriteFilesSection({
       condition: generator => generator.authenticationUsesCsrf,
       ...clientApplicationTemplatesBlock(),
       templates: ['core/auth/auth-session.service.ts'],
+    },
+    {
+      condition: generator => generator.authenticationTypeSession,
+      ...clientApplicationTemplatesBlock(),
+      templates: ['core/auth/auth-session.service.spec.ts'],
     },
     {
       condition: generator => generator.authenticationUsesCsrf && generator.websocketAny,

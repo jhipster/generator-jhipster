@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -22,6 +22,7 @@ import <%- packageName %>.security.AuthoritiesConstants;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessageType;
 <%_ if (!serverUsesCsrf) { _%>
 import org.springframework.messaging.support.ChannelInterceptor;
@@ -29,10 +30,14 @@ import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.annotation.web.socket.EnableWebSocketSecurity;
 import org.springframework.security.messaging.access.intercept.MessageMatcherDelegatingAuthorizationManager;
+import org.springframework.util.AntPathMatcher;
+import org.springframework.util.PathMatcher;
 
 @Configuration
 @EnableWebSocketSecurity
 public class WebsocketSecurityConfiguration {
+
+    private static final PathMatcher DESTINATION_MATCHER = new AntPathMatcher();
 
     @Bean
     public AuthorizationManager<Message<?>> messageAuthorizationManager() {
@@ -40,6 +45,9 @@ public class WebsocketSecurityConfiguration {
         // Define specific authorization rules
         return MessageMatcherDelegatingAuthorizationManager
             .builder()
+            // a topic is subscribed by its name
+            .matchers(WebsocketSecurityConfiguration::isSubscriptionToPattern)
+            .denyAll()
             .nullDestMatcher().authenticated()
             .simpDestMatchers("/topic/tracker").hasAuthority(AuthoritiesConstants.ADMIN)
             // matches any destination that starts with /topic/
@@ -54,6 +62,15 @@ public class WebsocketSecurityConfiguration {
             .anyMessage()
             .denyAll()
             .build();
+    }
+
+    private static boolean isSubscriptionToPattern(Message<?> message) {
+        String destination = SimpMessageHeaderAccessor.getDestination(message.getHeaders());
+        return (
+            SimpMessageHeaderAccessor.getMessageType(message.getHeaders()) == SimpMessageType.SUBSCRIBE &&
+            destination != null &&
+            DESTINATION_MATCHER.isPattern(destination)
+        );
     }
 <%_ if (!serverUsesCsrf) { _%>
 

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -21,13 +21,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { Control } from '../base/types.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { withContentTypeFields } from '../base-application/internal/content-type-fields.ts';
+import { hasLegacyBackReferenceNames, saveLegacyBackReferenceNames } from '../base-application/internal/legacy-names.ts';
 import { PRIORITY_NAMES } from '../base-application/priorities.ts';
-import {
-  hasLegacyBackReferenceNames,
-  loadEntitiesAnnotations,
-  loadEntitiesOtherSide,
-  saveLegacyBackReferenceNames,
-} from '../base-application/support/index.ts';
+import { isOwnerSideByDefault, loadEntitiesAnnotations, loadEntitiesOtherSide } from '../base-application/support/index.ts';
 import type { TaskTypes as ApplicationTaskTypes } from '../base-application/tasks.ts';
 import type { TaskParamWithApplication } from '../base-simple-application/tasks.ts';
 import { relationshipEquals, relationshipNeedsForeignKeyRecreationOnly } from '../liquibase/support/index.ts';
@@ -48,7 +44,6 @@ const { DEFAULT, WRITING_ENTITIES, POST_WRITING_ENTITIES } = PRIORITY_NAMES;
 
 const baseChangelog = (): Omit<BaseEntityChangesChangelog<any>, 'changelogDate' | 'entityName' | 'entity'> => ({
   newEntity: false,
-  changedEntity: false,
   incremental: false,
   previousEntity: undefined,
   addedFields: [],
@@ -145,6 +140,10 @@ export default abstract class BaseEntityChangesGenerator<
     for (const entity of Object.values(previousEntitiesByName)) {
       // The content type fields of the blobs, which the entity files never have, like the current entities.
       entity.fields = withContentTypeFields(entity.fields ?? []) as Entity['fields'];
+      // The side of the relationships, like the current entities: the back reference added to the other entity takes the opposite one.
+      for (const relationship of entity.relationships ?? []) {
+        relationship.ownerSide ??= isOwnerSideByDefault(relationship);
+      }
       // The back references these files had, as the bootstrap saves them for the current entities.
       if (legacyBackReferenceNames) {
         saveLegacyBackReferenceNames(entity, entity.databaseType ?? application.databaseType);
@@ -198,17 +197,23 @@ export default abstract class BaseEntityChangesGenerator<
       this._debug(`Calculating diffs for ${entityName}`);
 
       const oldFields = (oldConfig.fields || []).filter(field => !field.transient);
-      const oldFieldNames: string[] = oldFields.filter(field => !field.id).map(field => field.fieldName);
-      const newFieldNames: string[] = newFields.filter(field => !field.id).map(field => field.fieldName);
+      const oldRelationships = oldConfig.relationships || [];
+      const oldFieldNames = new Set(oldFields.map(field => field.fieldName));
+      const newFieldNames = new Set(newFields.map(field => field.fieldName));
+      // Without a declared id, the id is the field with that name, which only the prepared entities have as id.
+      const oldIdDeclared = [...oldFields, ...oldRelationships].some(({ id }) => id);
+      const isOldId = (field: BaseEntityChangesField) => (oldIdDeclared ? field.id : field.fieldName === 'id');
 
-      // Calculate new fields
-      const addedFieldNames = new Set(newFieldNames.filter(fieldName => !oldFieldNames.includes(fieldName)));
+      // Calculate new fields. A field becoming the id, or no longer the id, is neither new nor removed: its column is kept.
+      const addedFieldNames = new Set(
+        newFields.filter(field => !field.id && !oldFieldNames.has(field.fieldName)).map(field => field.fieldName),
+      );
       const addedFields = newFields.filter(field => addedFieldNames.has(field.fieldName));
       // Calculate removed fields
-      const removedFieldNames = new Set(oldFieldNames.filter(fieldName => !newFieldNames.includes(fieldName)));
+      const removedFieldNames = new Set(
+        oldFields.filter(field => !isOldId(field) && !newFieldNames.has(field.fieldName)).map(field => field.fieldName),
+      );
       const removedFields = oldFields.filter(field => removedFieldNames.has(field.fieldName));
-
-      const oldRelationships = oldConfig.relationships || [];
 
       if (previousIdSignatures[entityName] !== this.#idSignature(this.fs.readJSON(this.getEntityConfigPath(entityName)))) {
         // The changes of the primary key are not written to the incremental changelog.
@@ -274,7 +279,6 @@ export default abstract class BaseEntityChangesGenerator<
         previousEntity: oldConfig,
         entity: newConfig,
         incremental: true,
-        changedEntity: true,
         entityName,
         addedFields,
         removedFields,

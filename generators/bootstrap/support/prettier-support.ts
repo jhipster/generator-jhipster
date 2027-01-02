@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,10 +20,11 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
+import type { Conflicter } from '@yeoman/conflicter';
+import { createParallelFileTransform } from '@yeoman/conflicter/commit';
 import type { VinylMemFsEditorFile } from 'mem-fs-editor';
-import { isFileStateModified } from 'mem-fs-editor/state';
+import { isFileCommitted, isFileStateModified } from 'mem-fs-editor/state';
 import { Minimatch } from 'minimatch';
-import { passthrough } from 'p-transform';
 import { Piscina } from 'piscina';
 
 import { isDistFolder } from '../../../lib/index.ts';
@@ -32,15 +33,15 @@ import type CoreGenerator from '../../base-core/index.ts';
 import type prettierWorker from './prettier-worker.ts';
 import type { PrettierFormatTask } from './prettier-worker.ts';
 
-const prettierConfigMatch = new Minimatch('**/{.prettierrc**,.prettierignore}');
+const prettierConfigMatch = new Minimatch('**/{.prettierrc**,.prettierignore}', { dot: true });
 export const isPrettierConfigFilePath = (filePath: string) => prettierConfigMatch.match(filePath);
 
 // Config files prettier reads as data; js/ts config files would be executed.
 const prettierDataConfigMatch = new Minimatch('**/.prettierrc{,.json,.json5,.yaml,.yml,.toml}', { dot: true });
 
 /**
- * Prettier resolves its config from the disk only. The prettier config files pending in the mem-fs (not committed to
- * disk, like when exporting the application) are written to a temporary folder, at their relative paths, for prettier
+ * Prettier resolves its config from the disk only. The prettier config files of the mem-fs, pending or committed in memory (not
+ * written to disk, like when exporting the application) are written to a temporary folder, at their relative paths, for prettier
  * to resolve them from there.
  * Only data config files are written, and paths escaping the folder are skipped.
  * @returns the folder, or undefined when no prettier config file is pending.
@@ -48,7 +49,7 @@ const prettierDataConfigMatch = new Minimatch('**/.prettierrc{,.json,.json5,.yam
 const writePendingPrettierConfigs = async (sharedFs?: CoreGenerator['env']['sharedFs']): Promise<string | undefined> => {
   // mem-fs files are vinyl files, the same relative path the formatted files get.
   const pendingConfigFiles = ((sharedFs?.all() ?? []) as VinylMemFsEditorFile[])
-    .filter(file => file.contents && isFileStateModified(file))
+    .filter(file => file.contents && (isFileStateModified(file) || isFileCommitted(file)))
     .map(file => ({ relativePath: normalize(file.relative), contents: file.contents! }))
     .filter(
       ({ relativePath }) => !isAbsolute(relativePath) && !relativePath.startsWith('..') && prettierDataConfigMatch.match(relativePath),
@@ -64,7 +65,7 @@ const writePendingPrettierConfigs = async (sharedFs?: CoreGenerator['env']['shar
   return configRoot;
 };
 
-const gitConfigMatch = new Minimatch('**/{.gitignore,.gitattributes}');
+const gitConfigMatch = new Minimatch('**/{.gitignore,.gitattributes}', { dot: true });
 export const isGitConfigFilePath = (filePath: string) => gitConfigMatch.match(filePath);
 
 const useTsFile = !isDistFolder();
@@ -86,9 +87,11 @@ export const createPrettierTransform = async function (
      * (exportApplication, deferCommit), since prettier resolves its config from the disk only.
      */
     configFromMemFs?: boolean;
+    /** The options of the conflicter for the file transforms of the commit, see `Conflicter.getTransformOptions()`. */
+    fileTransformOptions?: ReturnType<Conflicter['getTransformOptions']>;
   } = {},
 ) {
-  const { ignoreErrors = false, extensions = '*', configFromMemFs = false, ...workerOptions } = options;
+  const { ignoreErrors = false, extensions = '*', configFromMemFs = false, fileTransformOptions, ...workerOptions } = options;
   // Transforms can be created before the prettier config is generated, look for pending config files when formatting.
   let configRootPromise: Promise<string | undefined> | undefined;
   const globExpression = extensions.includes(',') ? `**/*.{${extensions}}` : `**/*.${extensions}`;
@@ -96,12 +99,9 @@ export const createPrettierTransform = async function (
 
   let pool: Piscina<Parameters<typeof prettierWorker>[0], Awaited<ReturnType<typeof prettierWorker>>> | undefined;
 
-  return passthrough(
-    async (file: VinylMemFsEditorFile) => {
-      // Besides the extensions, files written with the `prettier` editor metadata are formatted too.
-      if (!(minimatch.match(file.path) || file.editorMetadata?.prettier) || !isFileStateModified(file)) {
-        return;
-      }
+  return createParallelFileTransform<VinylMemFsEditorFile>(
+    'prettier',
+    async file => {
       if (!file.contents) {
         throw new Error(`File content doesn't exist for ${file.relative}`);
       }
@@ -129,13 +129,18 @@ export const createPrettierTransform = async function (
         this?.log?.warn?.(result.errorMessage);
       }
     },
-    async () => {
-      // The config files read by this commit are forgotten: the next commit of the process may change them.
-      await pool?.run({ cleanup: true });
-      const configRoot = await configRootPromise;
-      if (configRoot) {
-        await rm(configRoot, { recursive: true, force: true });
-      }
+    {
+      ...fileTransformOptions,
+      // Besides the extensions, files written with the `prettier` editor metadata are formatted too.
+      filter: file => minimatch.match(file.path) || Boolean(file.editorMetadata?.prettier),
+      async flush() {
+        // The config files read by this commit are forgotten: the next commit of the process may change them.
+        await pool?.run({ cleanup: true });
+        const configRoot = await configRootPromise;
+        if (configRoot) {
+          await rm(configRoot, { recursive: true, force: true });
+        }
+      },
     },
   );
 };

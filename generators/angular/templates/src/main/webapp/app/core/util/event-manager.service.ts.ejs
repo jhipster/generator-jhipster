@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -52,7 +52,7 @@ export class EventManager {
 
   /**
    * Method to subscribe to an event with callback
-   * @param eventNames  Single event name or array of event names to what subscribe
+   * @param eventNames  Single event name or array of event names to subscribe to
    * @param callback    Callback to run when the event occurs
    */
   subscribe(eventNames: string | string[], callback: (event: EventWithContent<unknown>) => void): Subscription {

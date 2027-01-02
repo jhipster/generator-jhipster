@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -49,6 +49,69 @@ describe(`generator - ${generator}`, () => {
 
     it('should compose with generators - snapshot', () => {
       expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
+    });
+  });
+
+  describe('with relationships', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({ skipClient: true }, [
+          {
+            name: 'Employee',
+            relationships: ['job', 'tasks', 'classes', 'userData', 's'].map(relationshipName => ({
+              relationshipName,
+              otherEntityName: 'employee',
+              relationshipType: 'one-to-many',
+              otherEntityRelationshipName: `${relationshipName}Owner`,
+            })),
+          },
+        ]);
+    });
+
+    it('should name the methods of an item of a collection after the relationship', () => {
+      const names = result
+        .entities!.Employee.relationships!.filter(({ relationshipLeftSide }: any) => relationshipLeftSide)
+        .map(({ propertyAdderName, propertyRemoverName }: any) => [propertyAdderName, propertyRemoverName]);
+      expect(names).toEqual([
+        ['addJob', 'removeJob'],
+        ['addTasks', 'removeTasks'],
+        ['addClasses', 'removeClasses'],
+        ['addUserData', 'removeUserData'],
+        ['addS', 'removeS'],
+      ]);
+    });
+  });
+
+  describe('with a MapStruct expression', () => {
+    const runWithExpression = (fieldType: string, entity: Record<string, unknown> = { dto: 'mapstruct' }) =>
+      helpers
+        .runJHipster(generator)
+        .withMockedJHipsterGenerators()
+        .withMockedSource()
+        .withJHipsterConfig({ skipUserManagement: true }, [
+          { name: 'Foo', ...entity, fields: [{ fieldName: 'label', fieldType, options: { mapstructExpression: 'java(null)' } }] } as any,
+        ])
+        .withSkipWritingPriorities();
+
+    for (const fieldType of ['String', 'TextBlob']) {
+      it(`should make a ${fieldType} field readonly and store it in no column`, async () => {
+        await runWithExpression(fieldType);
+        const label = result.entities!.Foo.fields!.find(field => field.fieldName === 'label');
+        expect(label).toMatchObject({ readonly: true, transient: true });
+      });
+    }
+
+    it('should refuse it in an entity without MapStruct DTOs', async () => {
+      await expect(runWithExpression('String', {})).rejects.toThrow(
+        '@MapstructExpression requires an Entity with mapstruct dto [Foo.label].',
+      );
+    });
+
+    it('should refuse it in a blob of a file, whose content type it does not give', async () => {
+      await expect(runWithExpression('ImageBlob')).rejects.toThrow('@MapstructExpression does not support a blob of a file [Foo.label].');
     });
   });
 

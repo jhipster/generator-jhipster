@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,7 +17,8 @@
  * limitations under the License.
  */
 
-import { before, beforeEach, describe, expect, it } from 'expect-node';
+import { before, beforeEach, describe, exnode, expect, it } from 'expect-node';
+import { join } from 'node:path';
 
 import { createJHipsterLogger, finalizeMutations, mutateData } from '../../lib/utils/index.ts';
 
@@ -53,7 +54,7 @@ describe('generator - base-core', () => {
       });
       expect(base.jdlFiles).toBeUndefined();
     });
-    it('undefined positional arguments', async () => {
+    it('empty positional arguments', async () => {
       const base = new Dummy([], { positionalArguments: [], env: await helpers.createTestEnv() });
       base._parseJHipsterArguments({
         jdlFiles: {
@@ -71,7 +72,7 @@ describe('generator - base-core', () => {
       });
       expect(base.jdlFiles).toBeUndefined();
     });
-    it('undefined positional arguments', async () => {
+    it('undefined value in positional arguments', async () => {
       const base = new Dummy([], { positionalArguments: [undefined], env: await helpers.createTestEnv() });
       base._parseJHipsterArguments({
         jdlFiles: {
@@ -142,6 +143,206 @@ describe('generator - base-core', () => {
     });
   });
 
+  describe('writeFiles to a folder containing .ejs', () => {
+    const EjsFolderGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING]() {
+        await this.writeFiles({
+          blocks: [{ to: 'my.ejs-app', templates: ['file.txt'] }],
+          rootTemplatesPath: this.destinationPath('templates'),
+        });
+      },
+    });
+
+    before(async () => {
+      await helpers
+        .run('dummy')
+        .withGenerators([[EjsFolderGenerator, { namespace: 'dummy' }]])
+        .withFiles({ 'templates/file.txt.ejs': 'content' })
+        .commitFiles();
+    });
+
+    it('should keep .ejs of the folder in the destination', () => {
+      expect(runResult.memFs.get(runResult.generator.destinationPath('my.ejs-app/file.txt')).contents?.toString()).toBe('content');
+      expect(runResult.memFs.existsInMemory(runResult.generator.destinationPath('my-app/file.txt'))).toBe(false);
+    });
+  });
+
+  describe('rendering a build script', () => {
+    const runBuildScriptGenerator = (writing: (this: any) => any, features?: object, destinationRoot = '.') =>
+      helpers
+        .run('dummy')
+        .withGenerators([
+          [
+            class extends Base {
+              constructor(args: any, options: any) {
+                super(args, { ...options, destinationRoot: join(process.cwd(), destinationRoot) }, features);
+              }
+
+              async [Base.WRITING]() {
+                await writing.call(this);
+              }
+            },
+            { namespace: 'dummy' },
+          ],
+        ])
+        .withFiles({
+          'templates/run.sh.ejs': 'echo "<%- name %>"',
+          'templates/notes.txt.ejs': '<%- name %>',
+          'templates/list.sh.ejs': 'echo "<%- apps.map(app => app.name).join() %>"',
+        })
+        .commitFiles();
+    const written = (file: string) => runResult.memFs.get(runResult.generator.destinationPath(file)).contents?.toString();
+
+    describe('with writeFiles', () => {
+      const context = { name: 'a"; id; "', apps: [{ name: 'b$(id)' }] };
+      const writeFiles = (template: object) =>
+        async function (this: any) {
+          await this.writeFiles({ blocks: [{ templates: [template] }], context, rootTemplatesPath: this.destinationPath('templates') });
+        };
+
+      it('should remove the unsafe characters of the strings, by the destination', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'run.sh' }));
+        expect(written('run.sh')).toBe('echo "a id "');
+      });
+
+      it('should not filter a file that is not a build script', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'notes.txt' }));
+        expect(written('notes.txt')).toBe('a"; id; "');
+      });
+
+      it('should filter a file with the filter it names', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'notes.txt', buildScript: 'notes' }), {
+          buildScriptFilters: { notes: { sanitize: (value: string) => value.toUpperCase() } },
+        });
+        expect(written('notes.txt')).toBe('A"; ID; "');
+      });
+
+      it('should refuse a filter that is not registered', async () => {
+        await expect(runBuildScriptGenerator(writeFiles({ file: 'notes.txt', buildScript: 'notes' }))).rejects.toThrow(
+          'The build script filter notes of notes.txt is not registered',
+        );
+      });
+
+      it('should not filter a build script opted out', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'run.sh', buildScript: false }));
+        expect(written('run.sh')).toBe('echo "a"; id; ""');
+      });
+
+      it('should remove the objects from the data', async () => {
+        await expect(runBuildScriptGenerator(writeFiles({ file: 'list.sh' }))).rejects.toThrow('apps is not defined');
+      });
+
+      it('should keep the objects of the registered filter of the destination, filtering their strings', async () => {
+        await runBuildScriptGenerator(writeFiles({ file: 'list.sh' }), {
+          buildScriptFilters: { shell: { files: (file: string) => file.endsWith('.sh'), objects: ['apps'] } },
+        });
+        expect(written('list.sh')).toBe('echo "bid"');
+      });
+    });
+
+    describe('with a destination root other than the current folder', () => {
+      for (const [title, files] of [
+        ['templates', { templates: ['list.sh'] }],
+        ['blocks', { blocks: [{ templates: ['list.sh'] }] }],
+      ] as const) {
+        it(`should give the path from the destination root to the filters with ${title}`, async () => {
+          await runBuildScriptGenerator(
+            async function (this: any) {
+              await this.writeFiles({
+                ...files,
+                context: { apps: [{ name: 'b$(id)' }] },
+                rootTemplatesPath: join(process.cwd(), 'templates'),
+              });
+            },
+            { buildScriptFilters: { shell: { files: (file: string) => file === 'list.sh', objects: ['apps'] } } },
+            'app',
+          );
+          expect(runResult.memFs.get(join(runResult.cwd, 'app/list.sh')).contents?.toString()).toBe('echo "bid"');
+        });
+      }
+    });
+
+    describe('with writeFile', () => {
+      const writeFile = (options?: object) =>
+        function (this: any) {
+          this.writeFile(this.destinationPath('templates/run.sh.ejs'), 'run.sh', { name: 'a"; id; "' }, options);
+        };
+
+      it('should remove the unsafe characters of the strings, by the destination', async () => {
+        await runBuildScriptGenerator(writeFile());
+        expect(written('run.sh')).toBe('echo "a id "');
+      });
+
+      it('should not filter a build script opted out', async () => {
+        await runBuildScriptGenerator(writeFile({ buildScript: false }));
+        expect(written('run.sh')).toBe('echo "a"; id; ""');
+      });
+
+      describe('outside the destination root', () => {
+        const runOutside = (options?: object) =>
+          runBuildScriptGenerator(
+            function (this: any) {
+              this.writeFile(join(process.cwd(), 'templates/run.sh.ejs'), '../run.sh', { name: 'a"; id; "' }, options);
+            },
+            { buildScriptFilters: { shell: { files: (file: string) => file.endsWith('.sh'), sanitize: () => 'filtered' } } },
+            'app',
+          );
+        const writtenOutside = () => runResult.memFs.get(join(runResult.cwd, 'run.sh')).contents?.toString();
+
+        it('should filter a build script with the filters of the destination root', async () => {
+          await runOutside({ allowOutsideRoot: true });
+          expect(writtenOutside()).toBe('echo "filtered"');
+        });
+
+        it('should filter a build script with the filter it names', async () => {
+          await runOutside({ allowOutsideRoot: true, buildScript: 'shell' });
+          expect(writtenOutside()).toBe('echo "filtered"');
+        });
+
+        it('should not filter a build script opted out', async () => {
+          await runOutside({ allowOutsideRoot: true, buildScript: false });
+          expect(writtenOutside()).toBe('echo "a"; id; ""');
+        });
+
+        it('should refuse it without the option', async () => {
+          await expect(runOutside()).rejects.toThrow('outside the destination root');
+        });
+      });
+    });
+  });
+
+  describe('writeFiles time taken', () => {
+    const debug = exnode.fn();
+    const TimedGenerator = helpers.createDummyGenerator(Base, {
+      async [Base.WRITING]() {
+        Object.assign(this.log, { debug });
+        // 200 ms crossing a second.
+        const now = exnode.spyOn(performance, 'now').mockReturnValueOnce(10_900).mockReturnValueOnce(11_100);
+        try {
+          await this.writeFiles({
+            blocks: [{ templates: ['timed.txt'] }],
+            rootTemplatesPath: this.destinationPath('templates'),
+          });
+        } finally {
+          now.mockRestore();
+        }
+      },
+    });
+
+    before(async () => {
+      debug.mockReset();
+      await helpers
+        .run('dummy')
+        .withGenerators([[TimedGenerator, { namespace: 'dummy' }]])
+        .withFiles({ 'templates/timed.txt.ejs': 'content' })
+        .commitFiles();
+    });
+
+    it('should log the time taken to write the files', () => {
+      expect(debug).toHaveBeenCalledWith('Time taken to write files: 200ms');
+    });
+  });
+
   describe('globDestinationFiles', () => {
     let files: string[];
     const GlobGenerator = helpers.createDummyGenerator(Base, {
@@ -183,14 +384,50 @@ describe('generator - base-core', () => {
         .withFiles({ 'templates/this.txt.ejs': '<%- this.options.namespace %>' })
         .commitFiles();
 
+    // The EJS format renders a template with its data only.
     it('should not give the generator to the templates of a JHipster generator', async () => {
-      await expect(runWithNamespace('jhipster:dummy')).rejects.toThrow('reads this.options');
+      await expect(runWithNamespace('jhipster:dummy')).rejects.toThrow("Cannot read properties of undefined (reading 'namespace')");
     });
 
-    it('should give the generator to the templates of a blueprint', async () => {
-      await runWithNamespace('jhipster-foo:dummy');
-      expect(runResult.memFs.get(runResult.generator.destinationPath('this.txt')).contents?.toString()).toBe('jhipster-foo:dummy');
+    it('should not give the generator to the templates of a blueprint', async () => {
+      await expect(runWithNamespace('jhipster-foo:dummy')).rejects.toThrow("Cannot read properties of undefined (reading 'namespace')");
     });
+  });
+
+  describe('merging a value into a yaml file', () => {
+    const content = 'app: # the application\n  name:\n\n# The ports\nports:\n  - 8080\n';
+    const merged = 'app: # the application\n  name:\n  title: JHipster\n\n# The ports\nports:\n  - 8080\n  - 8081\n';
+    const value = { app: { title: 'JHipster' }, ports: [8081] };
+    const runMerging = (file: string, merge: (generator: Base, filePath: string) => void) =>
+      helpers
+        .run('jhipster:dummy')
+        .withGenerators([
+          [
+            helpers.createDummyGenerator(Base, {
+              [Base.WRITING]() {
+                merge(this as unknown as Base, file);
+              },
+            }),
+            { namespace: 'jhipster:dummy' },
+          ],
+        ])
+        .withOptions({ reproducibleTests: true })
+        .withFiles({ [file]: content })
+        .commitFiles();
+
+    it('should keep the rest of the file as written with mergeDestinationYaml', async () => {
+      const result = await runMerging('app.yml', (generator, file) => generator.mergeDestinationYaml(file, value));
+      expect(result.fs.read(`${result.cwd}/app.yml`)).toBe(merged);
+    });
+
+    for (const file of ['app.yml', 'app.yaml']) {
+      it(`should keep the rest of ${file} as written with the merge of the editor`, async () => {
+        const result = await runMerging(file, (generator, filePath) =>
+          (generator.fs as unknown as { merge: (path: string, merged: unknown) => void }).merge(generator.destinationPath(filePath), value),
+        );
+        expect(result.fs.read(`${result.cwd}/${file}`)).toBe(merged);
+      });
+    }
   });
 
   describe('writeFiles with override false', () => {
@@ -292,6 +529,88 @@ describe('generator - base-core', () => {
       await expect(helpers.run(app).withGenerators([[importing([':missing']), { namespace: app }]])).rejects.toThrow(
         'The generator jhipster-foo:missing imported by jhipster-foo:app is not registered',
       );
+    });
+  });
+
+  describe('values of the options of the command', () => {
+    const run = (config: Record<string, unknown>, blueprintConfig: Record<string, unknown> = {}) => {
+      class CommandGenerator extends Base {
+        constructor(args: any, options: any, features: any) {
+          super(args, options, { ...features, skipLoadCommand: false });
+          this.generatorCommand = {
+            configs: {
+              fooPort: { cli: { type: Number }, scope: 'storage' },
+              fooFlag: { cli: { type: Boolean }, scope: 'blueprint' },
+            },
+          };
+          this.blueprintStorage = this.createStorage('.yo-rc.json', 'jhipster-foo');
+        }
+
+        override get context() {
+          return {};
+        }
+
+        [Base.WRITING]() {}
+      }
+      return helpers
+        .run('jhipster-foo:app')
+        .withYoRcConfig('generator-jhipster', config)
+        .withYoRcConfig('jhipster-foo', blueprintConfig)
+        .withGenerators([[CommandGenerator, { namespace: 'jhipster-foo:app' }]]);
+    };
+
+    it('should accept the types of the options', async () => {
+      await expect(run({ fooPort: 8080 }, { fooFlag: true })).resolves.toBeDefined();
+    });
+
+    it('should refuse a stored value of another type', async () => {
+      await expect(run({ fooPort: 'x' })).rejects.toThrow('The fooPort "x" is not valid, it must be a number.');
+    });
+
+    it('should refuse a value of another type of the blueprint configuration', async () => {
+      await expect(run({}, { fooFlag: 'x' })).rejects.toThrow('The fooFlag "x" is not valid, it must be a boolean.');
+    });
+  });
+
+  describe('prompts of the command', () => {
+    it('should validate the answer of an input with the pattern of the config', async () => {
+      let questions: any[] = [];
+      const validate = () => 'own validation';
+      class PromptingGenerator extends Base {
+        constructor(args: any, options: any, features: any) {
+          super(args, options, { ...features, skipLoadCommand: false });
+          this.generatorCommand = {
+            configs: {
+              prefix: { pattern: /^[a-z]+$/, prompt: { type: 'input', message: 'prefix' }, scope: 'storage' },
+              validated: { pattern: /^[a-z]+$/, prompt: { type: 'input', message: 'validated', validate }, scope: 'storage' },
+              free: { prompt: { type: 'input', message: 'free' }, scope: 'storage' },
+            },
+          };
+        }
+
+        override get context() {
+          return {};
+        }
+
+        override shouldAskForPrompts() {
+          return true;
+        }
+
+        override async prompt(received: any): Promise<any> {
+          questions = received;
+          return {};
+        }
+
+        [Base.WRITING]() {}
+      }
+      await helpers.run('jhipster-foo:app').withGenerators([[PromptingGenerator, { namespace: 'jhipster-foo:app' }]]);
+
+      const [prefix, validated, free] = questions;
+      expect(prefix.validate('app')).toBe(true);
+      expect(prefix.validate('')).toBe(true);
+      expect(prefix.validate('a;b')).toBe('The value is not valid, it must match /^[a-z]+$/.');
+      expect(validated.validate).toBe(validate);
+      expect(free.validate).toBeUndefined();
     });
   });
 

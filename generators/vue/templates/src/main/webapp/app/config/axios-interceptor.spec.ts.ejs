@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -116,7 +116,7 @@ describe('Axios errors interceptor', () => {
     await axios('/api/test');
     expect(callback).toHaveBeenCalled();
   });
-  it('should not use callback for errors different 50x, 401, 403', async () => {
+  it('should not use callback for errors different from 50x, 401, 403', async () => {
     const callback = vi.fn();
 
     setupAxiosConfig.setupAxiosInterceptors(() => {}, callback);

@@ -1,6 +1,6 @@
 # JHipster-RFC-4: Entities as a core feature.
 
-<!-- This is a RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
+<!-- This is an RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
 
 - Feature Name: Entities as a core feature.
 - Start Date: 2021-11-20

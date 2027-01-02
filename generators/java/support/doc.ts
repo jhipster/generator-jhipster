@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,17 +20,17 @@ import { formatDocAsSingleLine } from '../../base-application/support/doc.ts';
 
 const escapeDoubleQuotes = (text: string): string => {
   if (text.includes('"')) {
-    return text.replace(/"/g, String.raw`\"`);
+    return text.replaceAll('"', String.raw`\"`);
   }
   return text;
 };
 
 /**
- * Convert passed block of string to javadoc formatted string.
+ * Convert passed block of string to a Javadoc formatted string.
  *
- * @param text text to convert to javadoc format
+ * @param text text to convert to the Javadoc format
  * @param indentSize indent size (default 0)
- * @returns javadoc formatted string
+ * @returns Javadoc formatted string
  */
 export const formatDocAsJavaDoc = (text: string, indentSize = 0): string => {
   if (indentSize < 0) {

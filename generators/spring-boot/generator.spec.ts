@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -18,6 +18,7 @@
  */
 
 import { before, describe, expect, it } from 'expect-node';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { createSecureContext } from 'node:tls';
 
@@ -77,6 +78,80 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  for (const { databaseType, jhipsterVersion, jhipsterMigrations, expected } of [
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0', expected: { jobs: 'jobses' } },
+    { databaseType: 'couchbase', jhipsterVersion: '9.5.0', expected: { jobs: 'jobses', classes: 'classeses' } },
+    { databaseType: 'sql', jhipsterVersion: '9.5.0', expected: {} },
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.1', expected: {} },
+    // Up to 9.0.0 the plural of a name already in the plural was the name itself.
+    { databaseType: 'mongodb', jhipsterVersion: '8.11.0', expected: {} },
+    { databaseType: 'mongodb', jhipsterVersion: '9.0.0-beta.3', expected: {} },
+    { databaseType: 'mongodb', jhipsterVersion: '9.0.0', expected: { jobs: 'jobses' } },
+    // Checkouts from before the change of the plural names, and with it.
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+unreleased', expected: { jobs: 'jobses' } },
+    { databaseType: 'mongodb', jhipsterVersion: '10.0.0-beta.0+unreleased', jhipsterMigrations: ['plural-names'], expected: {} },
+  ] as {
+    databaseType: 'mongodb' | 'couchbase' | 'sql';
+    jhipsterVersion: string;
+    jhipsterMigrations?: string[];
+    expected: Record<string, string>;
+  }[]) {
+    describe(`with collections of a ${databaseType} application written by ${jhipsterVersion}${jhipsterMigrations ? ` with ${jhipsterMigrations}` : ''}`, () => {
+      const relationship = { otherEntityName: 'member', otherEntityRelationshipName: 'order', relationshipSide: 'left' };
+      const jobs = { ...relationship, relationshipName: 'jobs', relationshipType: 'many-to-many' };
+      const generated = [
+        jobs,
+        { ...relationship, relationshipName: 'tag', otherEntityRelationshipName: 'taggedOrder', relationshipType: 'many-to-many' },
+        { ...relationship, relationshipName: 'classes', otherEntityRelationshipName: 'classOrder', relationshipType: 'one-to-many' },
+        { ...relationship, relationshipName: 'settings', otherEntityRelationshipName: 'settingOrder', relationshipType: 'many-to-one' },
+      ];
+      before(async () => {
+        await helpers
+          .runJHipster(generator)
+          .withJHipsterConfig({ skipUserManagement: true, skipClient: true, databaseType }, [
+            {
+              name: 'Order',
+              annotations: { changelogDate: '20200101000100' },
+              fields: [],
+              // parents is added in this run, like by a jdl import: it is not in the entity file on the disk.
+              relationships: [...generated, { ...jobs, relationshipName: 'parents', otherEntityRelationshipName: 'parentOrder' }],
+            } as any,
+            {
+              name: 'Member',
+              annotations: { changelogDate: '20200101000200' },
+              fields: [],
+              relationships: [
+                ['order', 'jobs', 'many-to-many'],
+                ['taggedOrder', 'tag', 'many-to-many'],
+                ['classOrder', 'classes', 'many-to-one'],
+                ['settingOrder', 'settings', 'one-to-many'],
+                ['parentOrder', 'parents', 'many-to-many'],
+              ].map(([relationshipName, otherEntityRelationshipName, relationshipType]) => ({
+                relationshipName,
+                otherEntityName: 'order',
+                otherEntityRelationshipName,
+                relationshipType,
+                relationshipSide: 'right',
+              })),
+            } as any,
+          ])
+          .doInDir(cwd => {
+            writeFileSync(join(cwd, '.yo-rc.json'), JSON.stringify({ 'generator-jhipster': { jhipsterVersion, jhipsterMigrations } }));
+            mkdirSync(join(cwd, '.jhipster'), { recursive: true });
+            writeFileSync(join(cwd, '.jhipster/Order.json'), JSON.stringify({ name: 'Order', relationships: generated }));
+            writeFileSync(join(cwd, '.jhipster/Member.json'), JSON.stringify({ name: 'Member', relationships: [] }));
+          })
+          .withSkipWritingPriorities();
+      });
+
+      it('should save the fields of the documents it stored with another plural name', () => {
+        const { relationships } = runResult.fs.readJSON(join(runResult.cwd, '.jhipster/Order.json')) as { relationships: any[] };
+        const saved = relationships.filter(({ options }) => options).map(({ relationshipName, options }) => [relationshipName, options]);
+        expect(saved).toEqual(Object.entries(expected).map(([name, columnName]) => [name, { columnName }]));
+      });
+    });
+  }
+
   describe('with a field and a relationship annotated @NotSortable', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
@@ -115,6 +190,101 @@ describe(`generator - ${generator}`, () => {
     it('should not sort by a composite primary key, which no entity has', () => {
       runResult.assertNoFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
     });
+  });
+
+  describe('with readonly fields', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          fields: [
+            { fieldName: 'title', fieldType: 'String' },
+            { fieldName: 'isbn', fieldType: 'String', options: { readonly: true } },
+            { fieldName: 'cover', fieldType: 'ImageBlob', options: { readonly: true } },
+            { fieldName: 'note', fieldType: 'String', options: { readonly: true, transient: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should keep the readonly fields and the content type of a readonly blob out of the writes of the REST API', () => {
+      const restAccessReadOnly = Object.fromEntries(
+        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { restAccessReadOnly?: boolean }).restAccessReadOnly]),
+      );
+      expect(restAccessReadOnly).toEqual({ id: false, title: false, isbn: true, cover: true, coverContentType: true, note: false });
+    });
+  });
+
+  describe('with blobs of a limited size', () => {
+    before(async () => {
+      const limits = {
+        fieldType: 'Blob',
+        fieldValidateRules: ['minbytes', 'maxbytes'] as ('minbytes' | 'maxbytes')[],
+        fieldValidateRulesMinbytes: 5,
+        fieldValidateRulesMaxbytes: 10,
+      };
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          fields: [
+            { fieldName: 'cover', ...limits },
+            { fieldName: 'stamp', ...limits, options: { readonly: true } },
+          ],
+        },
+      ]);
+    });
+
+    it('should expect the REST API to reject the sizes out of the limits, but for a readonly blob, which it ignores', () => {
+      const rejectedSizes = Object.fromEntries(
+        runResult
+          .entities!.Book.fields!.filter(field => ['cover', 'stamp'].includes(field.fieldName))
+          .map(field => [field.fieldName, (field as { sbTestRejectedBlobSizes?: number[] }).sbTestRejectedBlobSizes]),
+      );
+      expect(rejectedSizes).toEqual({ cover: [4, 11], stamp: [] });
+    });
+  });
+
+  describe('with a required readonly field', () => {
+    const runWithRequiredReadonly = (options: Record<string, unknown> = {}, entity: Record<string, unknown> = {}) =>
+      helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          ...entity,
+          fields: [{ fieldName: 'isbn', fieldType: 'String', fieldValidateRules: ['required'], options: { readonly: true, ...options } }],
+        },
+      ]);
+
+    it('should reject it, as the REST API does not create it', async () => {
+      await expect(runWithRequiredReadonly()).rejects.toThrow(
+        "The create can't fill the readonly field isbn of Book, so it can't be required",
+      );
+    });
+
+    it('should reject a transient one, as the form does not fill it', async () => {
+      await expect(runWithRequiredReadonly({ transient: true })).rejects.toThrow(
+        "The create can't fill the readonly field isbn of Book, so it can't be required",
+      );
+    });
+
+    it('should reject one of a MapStruct expression, which the bootstrap makes readonly', async () => {
+      await expect(
+        runWithRequiredReadonly({ readonly: undefined, mapstructExpression: 'java(null)' }, { dto: 'mapstruct', service: 'serviceClass' }),
+      ).rejects.toThrow("The create can't fill the readonly field isbn of Book, so it can't be required");
+    });
+
+    for (const [title, entity] of [
+      ['a read only entity', { readOnly: true }],
+      ['an entity without a REST layer', { entityRestLayer: false }],
+    ] as const) {
+      it(`should accept it in ${title}, which has no create`, async () => {
+        await runWithRequiredReadonly({}, entity);
+        const isbn = runResult.entities!.Book.fields!.find(field => field.fieldName === 'isbn') as { restAccessReadOnly?: boolean };
+        expect(isbn.restAccessReadOnly).toBe(true);
+      });
+    }
   });
 
   describe('with a field of a pattern of two values', () => {
@@ -165,6 +335,70 @@ describe(`generator - ${generator}`, () => {
       runResult.assertFileContent(resourceIT, 'UPDATED_AMOUNT = 0.000831D;');
       runResult.assertFileContent(resourceIT, 'DEFAULT_FEE = new BigDecimal("0.75");');
       runResult.assertFileContent(resourceIT, 'UPDATED_FEE = new BigDecimal("0.76");');
+    });
+  });
+
+  describe('with a Double of a range of thousandths of a large number', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Measure',
+          changelogDate: '20220129025419',
+          fields: [
+            {
+              fieldName: 'weight',
+              fieldType: 'Double',
+              fieldValidateRules: ['min', 'max'],
+              fieldValidateRulesMin: 1000000000000.001,
+              fieldValidateRulesMax: 1000000000000.009,
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('should test the resource with values of the range', () => {
+      const weight = runResult.entities!.Measure.fields!.find(field => field.fieldName === 'weight') as {
+        sbTestDefaultValue?: string;
+        sbTestUpdatedValue?: string;
+      };
+      const values = [weight.sbTestDefaultValue, weight.sbTestUpdatedValue];
+      for (const value of values) {
+        expect(value).toMatch(/^1000000000000\.00[1-9]D$/);
+      }
+      expect(new Set(values).size).toBe(2);
+    });
+  });
+
+  describe('with numbers of a single value', () => {
+    before(async () => {
+      const single = (fieldName: string, fieldType: string, value: number) => ({
+        fieldName,
+        fieldType,
+        fieldValidateRules: ['min', 'max'] as ('min' | 'max')[],
+        fieldValidateRulesMin: value,
+        fieldValidateRulesMax: value,
+      });
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Measure',
+          changelogDate: '20220129025419',
+          fields: [
+            single('count', 'Long', 1000000000000006),
+            single('weight', 'Double', 5000000000000.06),
+            single('ratio', 'Double', 0.07),
+          ],
+        },
+      ]);
+    });
+
+    it('should test the filters with a smaller value below the one of the field', () => {
+      const smallerValues = Object.fromEntries(
+        runResult
+          .entities!.Measure.fields!.filter(field => !field.id)
+          .map(field => [field.fieldName, (field as { sbTestSmallerValue?: string }).sbTestSmallerValue]),
+      );
+      expect(smallerValues).toEqual({ count: '1000000000000005L', weight: '5000000000000.05D', ratio: '0.06D' });
     });
   });
 
@@ -474,6 +708,7 @@ describe(`generator - ${generator}`, () => {
         springBootDependencies: expect.any(Object),
         dockerComposeFiles: expect.any(Object),
         addLanguageCallbacks: expect.any(Array),
+        initialUsers: expect.any(Array),
         supportedLanguages: expect.any(Array),
       });
     });
@@ -521,6 +756,7 @@ describe(`generator - ${generator}`, () => {
         springBootDependencies: expect.any(Object),
         dockerComposeFiles: expect.any(Object),
         addLanguageCallbacks: expect.any(Array),
+        initialUsers: expect.any(Array),
         supportedLanguages: expect.any(Array),
       });
     });
@@ -570,6 +806,60 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with String ids of several validations', () => {
+    const idOf = (name: string, field: Record<string, any>) => ({
+      name,
+      changelogDate: '20160926101210',
+      fields: [{ fieldName: 'code', fieldType: 'String', options: { id: true }, ...field }],
+    });
+    const testIdOf = (name: string) => {
+      const [{ sbTestIdGenerator, sbTestIdValues }] = (runResult.entities![name] as SpringBootEntity).primaryKey!.fields;
+      return { sbTestIdGenerator, values: sbTestIdValues?.map(value => JSON.parse(value) as string) };
+    };
+
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        idOf('Free', { fieldValidateRules: ['required'] }),
+        idOf('Wide', { fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: '36' }),
+        idOf('ShortId', {
+          fieldValidateRules: ['minlength', 'maxlength'],
+          fieldValidateRulesMinlength: '2',
+          fieldValidateRulesMaxlength: '3',
+        }),
+        idOf('LongId', {
+          fieldValidateRules: ['minlength', 'maxlength'],
+          fieldValidateRulesMinlength: '40',
+          fieldValidateRulesMaxlength: '60',
+        }),
+        idOf('Dotted', { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: String.raw`^[A-Z]{2}\.[0-9]{3}$` }),
+        idOf('Spaced', { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[A-Z]{2} [0-9]{3}$' }),
+        idOf('Plate', { fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^[A-Z]{3}[0-9]{4}$' }),
+      ]);
+    });
+
+    it('should give a UUID to the ones accepting it', () => {
+      for (const name of ['Free', 'Wide']) {
+        expect(testIdOf(name)).toEqual({ sbTestIdGenerator: 'UUID.randomUUID().toString()', values: undefined });
+      }
+    });
+
+    it('should give the other ones different values their validations accept', () => {
+      for (const [name, accepted] of [
+        ['ShortId', /^[\w-]{2,3}$/],
+        ['LongId', /^[\w-]{40,60}$/],
+        ['Dotted', /^[A-Z]{2}\.[0-9]{3}$/],
+        ['Spaced', /^[A-Z]{2} [0-9]{3}$/],
+        ['Plate', /^[A-Z]{3}[0-9]{4}$/],
+      ] as const) {
+        const { sbTestIdGenerator, values = [] } = testIdOf(name);
+        expect(sbTestIdGenerator).toBe('nextCode()');
+        expect(values.length).toBeGreaterThan(5);
+        expect(new Set(values).size).toBe(values.length);
+        expect(values.filter(value => !accepted.test(value))).toEqual([]);
+      }
+    });
+  });
+
   describe('with relationships to an entity with a derived primary key', () => {
     before(async () => {
       await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
@@ -599,6 +889,42 @@ describe(`generator - ${generator}`, () => {
       const mapper = runResult.fs.read(`${runResult.cwd}/${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/service/mapper/PostMapper.java`);
       expect(mapper.match(/ProfileDTO toDtoProfileId\(/g)).toHaveLength(1);
       expect(mapper.match(/Set<ProfileDTO> toDtoProfileIdSet\(/g)).toHaveLength(1);
+    });
+  });
+
+  describe('with a required primary key copied by other entities', () => {
+    before(async () => {
+      const copyOf = (otherEntityName: string) => [
+        { relationshipName: 'source', otherEntityName, relationshipType: 'one-to-one', options: { id: true } },
+      ];
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Vehicle',
+          changelogDate: '20160926101217',
+          fields: [
+            {
+              fieldName: 'plate',
+              fieldType: 'String',
+              options: { id: true },
+              fieldValidateRules: ['required', 'maxlength'],
+              fieldValidateRulesMaxlength: '40',
+            },
+          ],
+        },
+        { name: 'VehicleDetail', changelogDate: '20160926101218', relationships: copyOf('Vehicle') },
+        { name: 'VehicleNote', changelogDate: '20160926101219', relationships: copyOf('VehicleDetail') },
+      ] as any);
+    });
+
+    const validatorsOf = (name: string) =>
+      (runResult.entities![name] as SpringBootEntity).fields
+        .filter(field => field.id)
+        .map(field => field.javaFieldValidatorsPartial!.trim().split(/\n\s*/));
+
+    it('should require it only where the caller gives it', () => {
+      expect(validatorsOf('Vehicle')).toEqual([['@NotNull', '@Size(max = 40)']]);
+      expect(validatorsOf('VehicleDetail')).toEqual([['@Size(max = 40)']]);
+      expect(validatorsOf('VehicleNote')).toEqual([['@Size(max = 40)']]);
     });
   });
 
@@ -857,6 +1183,99 @@ describe(`generator - ${generator}`, () => {
 
     it('should sort by the columns of the composite primary key', () => {
       runResult.assertFileContent(`${SERVER_MAIN_SRC_DIR}com/mycompany/myapp/web/rest/SortValidator.java`, 'EmbeddedId');
+    });
+  });
+
+  describe('with relationships to entities some of their readers cannot read', () => {
+    type Options = { entityAuthority?: string; entityReadAuthority?: string; dto?: string };
+    const generate = async (
+      { dto, ...annotations }: Options,
+      { relationshipType = 'many-to-one', otherEntityField = 'name' }: { relationshipType?: string; otherEntityField?: string } = {},
+    ) => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ skipClient: true }, [
+        {
+          name: 'Visit',
+          changelogDate: '20160926101210',
+          annotations,
+          dto,
+          fields: [{ fieldName: 'note', fieldType: 'String' }],
+          relationships: [
+            {
+              relationshipName: 'patient',
+              otherEntityName: 'Patient',
+              otherEntityField,
+              relationshipType,
+              otherEntityRelationshipName: 'visit',
+              relationshipSide: 'left',
+            },
+          ],
+        },
+        {
+          name: 'Patient',
+          changelogDate: '20160926101211',
+          annotations: { entityAuthority: 'ROLE_ADMIN' },
+          dto,
+          fields: [
+            { fieldName: 'name', fieldType: 'String' },
+            { fieldName: 'history', fieldType: 'String' },
+          ],
+        },
+      ] as any);
+      const warnings: string[] = (runResult.env.adapter.log as any).warn.mock.calls
+        .map(({ arguments: [message] }: { arguments: [string] }) => message)
+        .filter((message: string) => message.includes('@EntityReadAuthority'));
+      const visit = runResult.entities?.Visit as SpringBootEntity;
+      const patient = visit.relationships.find(({ relationshipName }) => relationshipName === 'patient');
+      return { warnings, returnedProperties: patient?.relatedEntityJsonProperties };
+    };
+    const readByUsers = { entityAuthority: 'ROLE_ADMIN', entityReadAuthority: 'ROLE_USER' };
+
+    it('should only return what the relationship shows to the reading authorities the entity declares', async () => {
+      expect(await generate(readByUsers)).toEqual({
+        returnedProperties: ['id', 'name'],
+        warnings: [
+          'Entity Visit returns only the id and the name of its patient relationship to ROLE_USER, who cannot read the entity Patient. To let them read it, add them to the @EntityReadAuthority of Patient; not to return it, restrict who reads Visit or remove the relationship.',
+        ],
+      });
+    });
+
+    it('should only return the id of a relationship showing no other field', async () => {
+      expect(await generate(readByUsers, { otherEntityField: 'id' })).toEqual({
+        returnedProperties: ['id'],
+        warnings: [expect.stringContaining('returns only the id of its patient relationship')],
+      });
+    });
+
+    it('should do it for a many-to-many relationship', async () => {
+      expect(await generate(readByUsers, { relationshipType: 'many-to-many' })).toEqual({
+        returnedProperties: ['id', 'name'],
+        warnings: [expect.stringContaining('returns only the id and the name of its patient relationship')],
+      });
+    });
+
+    it('should not warn of a collection the other entity saves', async () => {
+      expect(await generate(readByUsers, { relationshipType: 'one-to-many' })).toEqual({
+        returnedProperties: ['id', 'name'],
+        warnings: [],
+      });
+    });
+
+    it('should only warn when the entity declares no reading authority', async () => {
+      expect(await generate({})).toEqual({
+        returnedProperties: undefined,
+        warnings: [expect.stringContaining('returns all of its patient relationship to ROLE_USER')],
+      });
+    });
+
+    it('should tell what a dto returns', async () => {
+      expect(await generate({ dto: 'mapstruct' })).toEqual({
+        returnedProperties: undefined,
+        warnings: [expect.stringContaining('returns only the id and the name of its patient relationship to ROLE_USER')],
+      });
+    });
+
+    it('should not change the relationships every reader can read', async () => {
+      expect(await generate({ entityAuthority: 'ROLE_ADMIN' })).toEqual({ returnedProperties: undefined, warnings: [] });
     });
   });
 

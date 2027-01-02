@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -18,6 +18,8 @@
  */
 import path from 'node:path';
 
+import { matchesPattern } from '../../../lib/command/validate-configs.ts';
+import { PROJECT_NAME_PATTERN } from '../../../lib/constants/jdl.ts';
 import { camelCase } from '../../../lib/utils/string-utils.ts';
 
 const defaultName = 'jhipster';
@@ -36,7 +38,7 @@ export const validateJavaApplicationName = (name: string) => {
 };
 
 export const validateNpmProjectName = (name: string) => {
-  if (!/^([\w-.]*)$/.test(name)) {
+  if (!matchesPattern(PROJECT_NAME_PATTERN, name)) {
     return 'Your base name cannot contain special characters or a blank space';
   }
   return true;

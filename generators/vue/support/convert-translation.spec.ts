@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -18,7 +18,7 @@
  */
 import { describe, expect, it } from 'expect-node';
 
-import { convertVueTranslations } from './convert-translation.ts';
+import convertTranslationsSupport, { convertVueTranslations } from './convert-translation.ts';
 
 describe('generator - vue - convertVueTranslations', () => {
   it('should convert the interpolations and escape the special characters', () => {
@@ -32,4 +32,18 @@ describe('generator - vue - convertVueTranslations', () => {
 
     expect(convertVueTranslations(converted)).toBe(converted);
   });
+});
+
+describe('generator - vue - convertTranslationsSupport', () => {
+  const { isTranslationFile } = convertTranslationsSupport({ clientI18nDir: 'src/main/webapp/i18n/' });
+
+  for (const folder of ['/home/user/work/app', '/home/user/.work/app']) {
+    it(`should match the translation files of an application in ${folder}`, () => {
+      expect(isTranslationFile({ path: `${folder}/src/main/webapp/i18n/en/home.json` })).toBe(true);
+    });
+
+    it(`should not match the other files of an application in ${folder}`, () => {
+      expect(isTranslationFile({ path: `${folder}/src/main/webapp/app/home.json` })).toBe(false);
+    });
+  }
 });

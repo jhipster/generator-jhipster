@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -28,7 +28,7 @@ spec:
   template:
     metadata:
       annotations:
-        # this prevents from scale to zero
+        # this prevents scaling to zero
         autoscaling.knative.dev/min-scale: "1"
       labels:
         app: <%- app.baseName.toLowerCase() %>
@@ -109,6 +109,15 @@ spec:
 <%_ if (app.databaseTypeMongodb) { _%>
         - name: SPRING_MONGODB_URI
           value: "mongodb://<%- Array.from({ length: app.dbPeerCount }, (_, i) => `${app.baseName.toLowerCase()}-${app.databaseType}-${i}.${app.baseName.toLowerCase()}-${app.databaseType}.${kubernetesNamespace}:27017`).join(',') %>/<%- app.baseName %>"
+<%_ } _%>
+<%_ if (app.databaseTypeNeo4j) { _%>
+        - name: SPRING_NEO4J_URI
+          value: bolt://<%- app.baseName.toLowerCase() %>-neo4j.<%- kubernetesNamespace %>.svc.cluster.local:7687
+        - name: SPRING_NEO4J_AUTHENTICATION_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: <%- app.baseName.toLowerCase() %>-neo4j
+              key: neo4j-password
 <%_ } _%>
 <%_ if (app.databaseTypeCouchbase) { _%>
         - name: SPRING_COUCHBASE_CONNECTION_STRING

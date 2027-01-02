@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 import type { ReactNode } from 'react';
-import { Translate } from 'react-jhipster';
+import { Translate } from 'app/shared/language/translate';
 import { Navigate, PathRouteProps, useLocation } from 'react-router';
 
 import { useAppSelector } from 'app/config/store';
@@ -67,13 +67,10 @@ const PrivateRoute = ({ children, hasAnyAuthorities = [], ...rest }: IOwnProps) 
 };
 
 export const hasAnyAuthority = (authorities: string[] | null | undefined, hasAnyAuthorities: string[]) => {
-  if (authorities && authorities.length !== 0) {
-    if (hasAnyAuthorities.length === 0) {
-      return true;
-    }
-    return hasAnyAuthorities.some(auth => authorities.includes(auth));
+  if (hasAnyAuthorities.length === 0) {
+    return true;
   }
-  return false;
+  return hasAnyAuthorities.some(auth => authorities?.includes(auth));
 };
 
 /**

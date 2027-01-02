@@ -199,6 +199,238 @@ public class Note implements Serializable {
 }
 `;
 
+exports[`generator - sql gateway-jwt-mariadb-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(true)-enableSwaggerCodegen(true)-spring-websocket-skipUserManagement(false)-eureka-enableHibernateCache(false)-mariadb-memcached should match generated files snapshot 1`] = `
+{
+  ".yo-rc.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/DatabaseConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/JacksonHibernateConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/domain/Authority.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/repository/AuthorityRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/timezone/HibernateTimeZoneIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AssertUtils.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityAsserts.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapper.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapperRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testdev.yml": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testprod.yml": {
+    "stateCleared": "modified",
+  },
+}
+`;
+
+exports[`generator - sql gateway-jwt-mariadb-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(true)-enableSwaggerCodegen(true)-spring-websocket-skipUserManagement(false)-eureka-enableHibernateCache(false)-mariadb-memcached should match source calls snapshot 1`] = `
+{
+  "addIntegrationTestAnnotation": [
+    {
+      "annotation": "SpringBootTest",
+      "parameters": [Function],
+    },
+  ],
+  "addJavaDefinitions": [
+    [
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "commons-beanutils",
+            "exclusions": [
+              {
+                "artifactId": "commons-logging",
+                "groupId": "commons-logging",
+              },
+            ],
+            "groupId": "commons-beanutils",
+            "version": "'COMMONS-BEANUTILS-VERSION'",
+          },
+          {
+            "artifactId": "jakarta.persistence-api",
+            "groupId": "jakarta.persistence",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "r2dbc-mariadb",
+              "groupId": "org.mariadb",
+              "inProfile": undefined,
+            },
+          ],
+        },
+      },
+      {
+        "condition": true,
+        "dependencies": [
+          {
+            "artifactId": "jackson-datatype-hibernate7",
+            "groupId": "tools.jackson.datatype",
+          },
+          {
+            "artifactId": "hibernate-core",
+            "groupId": "org.hibernate.orm",
+          },
+          {
+            "artifactId": "hibernate-validator",
+            "groupId": "org.hibernate.validator",
+          },
+          {
+            "artifactId": "spring-security-data",
+            "groupId": "org.springframework.security",
+          },
+          {
+            "artifactId": "hibernate-processor",
+            "groupId": "org.hibernate.orm",
+            "scope": "annotationProcessor",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "hibernate-processor",
+              "groupId": "org.hibernate.orm",
+              "inProfile": "IDE",
+            },
+          ],
+        },
+      },
+      {
+        "dependencies": [
+          {
+            "artifactId": "HikariCP",
+            "groupId": "com.zaxxer",
+          },
+          {
+            "artifactId": "jaxb-runtime",
+            "groupId": "org.glassfish.jaxb",
+            "scope": "annotationProcessor",
+          },
+          {
+            "artifactId": "testcontainers-jdbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers-junit-jupiter",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "mariadb-java-client",
+              "groupId": "org.mariadb.jdbc",
+              "inProfile": undefined,
+            },
+            {
+              "artifactId": "testcontainers-mariadb",
+              "groupId": "org.testcontainers",
+              "inProfile": undefined,
+              "scope": "test",
+            },
+          ],
+        },
+      },
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "testcontainers-r2dbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+      },
+      {
+        "condition": false,
+        "mavenDefinition": undefined,
+      },
+      {
+        "condition": false,
+        "mavenDefinition": undefined,
+      },
+    ],
+  ],
+  "addSpringBootModule": [
+    "spring-boot-h2console",
+    "spring-boot-starter-data-jpa",
+    "spring-boot-testcontainers",
+  ],
+  "addTestLog": [
+    {
+      "level": "ERROR",
+      "name": "org.hibernate.orm.incubating",
+    },
+  ],
+  "editJavaFile": [
+    [
+      "src/test/java/tech/jhipster/IntegrationTest.java",
+      {
+        "annotations": [
+          {
+            "annotation": "SpringBootTest",
+            "package": "org.springframework.boot.test.context",
+            "parameters": [Function],
+          },
+        ],
+        "imports": [
+          "tech.jhipster.config.DatabaseTestcontainer",
+        ],
+      },
+    ],
+  ],
+  "ignoreSonarRule": [
+    {
+      "comment": "Rule java:S7027 is ignored for entities",
+      "resourceKey": "src/main/java/tech/jhipster/domain/**/*",
+      "ruleId": "S7027-domain",
+      "ruleKey": "javaarchitecture:S7027",
+    },
+    {
+      "comment": "Rule java:S3437 is ignored",
+      "resourceKey": "src/main/java/tech/jhipster/**/*",
+      "ruleId": "S3437",
+      "ruleKey": "squid:S3437",
+    },
+  ],
+}
+`;
+
 exports[`generator - sql gateway-jwt-mariadb-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix-Entity-Rest-skipCommitHook(false)-cucumber-enableSwaggerCodegen(false)-skipUserManagement(true)-consul-enableHibernateCache(true)-h2Memory should match generated files snapshot 1`] = `
 {
   ".yo-rc.json": {
@@ -208,6 +440,9 @@ exports[`generator - sql gateway-jwt-mariadb-reactive(true)-gradle-enableTransla
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -512,6 +747,238 @@ exports[`generator - sql gateway-jwt-mariadb-reactive(true)-gradle-enableTransla
 }
 `;
 
+exports[`generator - sql gateway-jwt-mssql-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(true)-gatling-enableSwaggerCodegen(true)-spring-websocket-skipUserManagement(false)-consul-enableHibernateCache(false)-mssql-infinispan should match generated files snapshot 1`] = `
+{
+  ".yo-rc.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/DatabaseConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/JacksonHibernateConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/domain/Authority.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/repository/AuthorityRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/timezone/HibernateTimeZoneIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AssertUtils.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityAsserts.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapper.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapperRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testdev.yml": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testprod.yml": {
+    "stateCleared": "modified",
+  },
+}
+`;
+
+exports[`generator - sql gateway-jwt-mssql-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(true)-gatling-enableSwaggerCodegen(true)-spring-websocket-skipUserManagement(false)-consul-enableHibernateCache(false)-mssql-infinispan should match source calls snapshot 1`] = `
+{
+  "addIntegrationTestAnnotation": [
+    {
+      "annotation": "SpringBootTest",
+      "parameters": [Function],
+    },
+  ],
+  "addJavaDefinitions": [
+    [
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "commons-beanutils",
+            "exclusions": [
+              {
+                "artifactId": "commons-logging",
+                "groupId": "commons-logging",
+              },
+            ],
+            "groupId": "commons-beanutils",
+            "version": "'COMMONS-BEANUTILS-VERSION'",
+          },
+          {
+            "artifactId": "jakarta.persistence-api",
+            "groupId": "jakarta.persistence",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "r2dbc-mssql",
+              "groupId": "io.r2dbc",
+              "inProfile": undefined,
+            },
+          ],
+        },
+      },
+      {
+        "condition": true,
+        "dependencies": [
+          {
+            "artifactId": "jackson-datatype-hibernate7",
+            "groupId": "tools.jackson.datatype",
+          },
+          {
+            "artifactId": "hibernate-core",
+            "groupId": "org.hibernate.orm",
+          },
+          {
+            "artifactId": "hibernate-validator",
+            "groupId": "org.hibernate.validator",
+          },
+          {
+            "artifactId": "spring-security-data",
+            "groupId": "org.springframework.security",
+          },
+          {
+            "artifactId": "hibernate-processor",
+            "groupId": "org.hibernate.orm",
+            "scope": "annotationProcessor",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "hibernate-processor",
+              "groupId": "org.hibernate.orm",
+              "inProfile": "IDE",
+            },
+          ],
+        },
+      },
+      {
+        "dependencies": [
+          {
+            "artifactId": "HikariCP",
+            "groupId": "com.zaxxer",
+          },
+          {
+            "artifactId": "jaxb-runtime",
+            "groupId": "org.glassfish.jaxb",
+            "scope": "annotationProcessor",
+          },
+          {
+            "artifactId": "testcontainers-jdbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers-junit-jupiter",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "mssql-jdbc",
+              "groupId": "com.microsoft.sqlserver",
+              "inProfile": undefined,
+            },
+            {
+              "artifactId": "testcontainers-mssqlserver",
+              "groupId": "org.testcontainers",
+              "inProfile": undefined,
+              "scope": "test",
+            },
+          ],
+        },
+      },
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "testcontainers-r2dbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+      },
+      {
+        "condition": false,
+        "mavenDefinition": undefined,
+      },
+      {
+        "condition": false,
+        "mavenDefinition": undefined,
+      },
+    ],
+  ],
+  "addSpringBootModule": [
+    "spring-boot-h2console",
+    "spring-boot-starter-data-jpa",
+    "spring-boot-testcontainers",
+  ],
+  "addTestLog": [
+    {
+      "level": "ERROR",
+      "name": "org.hibernate.orm.incubating",
+    },
+  ],
+  "editJavaFile": [
+    [
+      "src/test/java/tech/jhipster/IntegrationTest.java",
+      {
+        "annotations": [
+          {
+            "annotation": "SpringBootTest",
+            "package": "org.springframework.boot.test.context",
+            "parameters": [Function],
+          },
+        ],
+        "imports": [
+          "tech.jhipster.config.DatabaseTestcontainer",
+        ],
+      },
+    ],
+  ],
+  "ignoreSonarRule": [
+    {
+      "comment": "Rule java:S7027 is ignored for entities",
+      "resourceKey": "src/main/java/tech/jhipster/domain/**/*",
+      "ruleId": "S7027-domain",
+      "ruleKey": "javaarchitecture:S7027",
+    },
+    {
+      "comment": "Rule java:S3437 is ignored",
+      "resourceKey": "src/main/java/tech/jhipster/**/*",
+      "ruleId": "S3437",
+      "ruleKey": "squid:S3437",
+    },
+  ],
+}
+`;
+
 exports[`generator - sql gateway-jwt-mssql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix-Entity-Rest-skipCommitHook(false)-gatling-enableSwaggerCodegen(false)-skipUserManagement(true)-serviceDiscoveryType(no)-enableHibernateCache(true)-h2Memory should match generated files snapshot 1`] = `
 {
   ".yo-rc.json": {
@@ -521,6 +988,9 @@ exports[`generator - sql gateway-jwt-mssql-reactive(true)-gradle-enableTranslati
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -1050,6 +1520,9 @@ exports[`generator - sql gateway-jwt-mysql-reactive(true)-gradle-enableTranslati
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -1570,6 +2043,9 @@ exports[`generator - sql gateway-jwt-oracle-reactive(true)-gradle-enableTranslat
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/EmbeddedSQL.java": {
     "stateCleared": "modified",
   },
@@ -2060,6 +2536,9 @@ exports[`generator - sql gateway-jwt-postgresql-reactive(true)-gradle-enableTran
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -2083,6 +2562,12 @@ exports[`generator - sql gateway-jwt-postgresql-reactive(true)-gradle-enableTran
 
 exports[`generator - sql gateway-jwt-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix-Entity-Rest-skipCommitHook(false)-cucumber-enableSwaggerCodegen(true)-skipUserManagement(true)-serviceDiscoveryType(no)-enableHibernateCache(true)-h2Memory should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -2353,6 +2838,9 @@ exports[`generator - sql gateway-oauth2-mariadb-reactive(false)-maven-enableTran
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
@@ -2640,6 +3128,9 @@ exports[`generator - sql gateway-oauth2-mariadb-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -2973,6 +3464,9 @@ exports[`generator - sql gateway-oauth2-mssql-reactive(false)-maven-enableTransl
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -3258,6 +3752,9 @@ exports[`generator - sql gateway-oauth2-mssql-reactive(true)-gradle-enableTransl
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -3550,6 +4047,293 @@ exports[`generator - sql gateway-oauth2-mssql-reactive(true)-gradle-enableTransl
 }
 `;
 
+exports[`generator - sql gateway-oauth2-mysql-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(false)-gatling-enableSwaggerCodegen(true)-spring-websocket-consul-enableHibernateCache(false)-h2Memory-hazelcast should match generated files snapshot 1`] = `
+{
+  ".yo-rc.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/DatabaseConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/JacksonHibernateConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/domain/Authority.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/repository/AuthorityRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/EmbeddedSQL.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SqlTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SqlTestContainersSpringContextCustomizerFactory.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/timezone/HibernateTimeZoneIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AssertUtils.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityAsserts.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapper.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapperRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/conf/mysql/my.cnf": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testdev.yml": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testprod.yml": {
+    "stateCleared": "modified",
+  },
+}
+`;
+
+exports[`generator - sql gateway-oauth2-mysql-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(false)-gatling-enableSwaggerCodegen(true)-spring-websocket-consul-enableHibernateCache(false)-h2Memory-hazelcast should match source calls snapshot 1`] = `
+{
+  "addIntegrationTestAnnotation": [
+    {
+      "annotation": "SpringBootTest",
+      "parameters": [Function],
+    },
+  ],
+  "addJavaDefinitions": [
+    [
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "commons-beanutils",
+            "exclusions": [
+              {
+                "artifactId": "commons-logging",
+                "groupId": "commons-logging",
+              },
+            ],
+            "groupId": "commons-beanutils",
+            "version": "'COMMONS-BEANUTILS-VERSION'",
+          },
+          {
+            "artifactId": "jakarta.persistence-api",
+            "groupId": "jakarta.persistence",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "r2dbc-mysql",
+              "groupId": "io.asyncer",
+              "inProfile": "prod",
+            },
+          ],
+        },
+      },
+      {
+        "condition": true,
+        "dependencies": [
+          {
+            "artifactId": "jackson-datatype-hibernate7",
+            "groupId": "tools.jackson.datatype",
+          },
+          {
+            "artifactId": "hibernate-core",
+            "groupId": "org.hibernate.orm",
+          },
+          {
+            "artifactId": "hibernate-validator",
+            "groupId": "org.hibernate.validator",
+          },
+          {
+            "artifactId": "spring-security-data",
+            "groupId": "org.springframework.security",
+          },
+          {
+            "artifactId": "hibernate-processor",
+            "groupId": "org.hibernate.orm",
+            "scope": "annotationProcessor",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "hibernate-processor",
+              "groupId": "org.hibernate.orm",
+              "inProfile": "IDE",
+            },
+          ],
+        },
+      },
+      {
+        "dependencies": [
+          {
+            "artifactId": "HikariCP",
+            "groupId": "com.zaxxer",
+          },
+          {
+            "artifactId": "jaxb-runtime",
+            "groupId": "org.glassfish.jaxb",
+            "scope": "annotationProcessor",
+          },
+          {
+            "artifactId": "testcontainers-jdbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers-junit-jupiter",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "mysql-connector-j",
+              "groupId": "com.mysql",
+              "inProfile": "prod",
+            },
+            {
+              "artifactId": "testcontainers-mysql",
+              "groupId": "org.testcontainers",
+              "inProfile": "prod",
+              "scope": "test",
+            },
+            {
+              "artifactId": "testcontainers-mysql",
+              "groupId": "org.testcontainers",
+              "inProfile": "dev",
+              "scope": "provided",
+            },
+          ],
+        },
+      },
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "testcontainers-r2dbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+      },
+      {
+        "condition": true,
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "h2",
+              "groupId": "com.h2database",
+              "inProfile": "dev",
+            },
+          ],
+          "plugins": [
+            {
+              "additionalContent": "
+<configuration>
+  <testExcludes>
+    <testExclude>tech/jhipster/config/DatabaseTestcontainer.java</testExclude>
+  </testExcludes>
+</configuration>
+",
+              "artifactId": "maven-compiler-plugin",
+              "groupId": "org.apache.maven.plugins",
+              "inProfile": "dev",
+            },
+          ],
+        },
+      },
+      {
+        "condition": false,
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "r2dbc-h2",
+              "groupId": "io.r2dbc",
+              "inProfile": "dev",
+            },
+          ],
+        },
+      },
+    ],
+  ],
+  "addSpringBootModule": [
+    "spring-boot-h2console",
+    "spring-boot-starter-data-jpa",
+  ],
+  "addTestLog": [
+    {
+      "level": "ERROR",
+      "name": "org.hibernate.orm.incubating",
+    },
+  ],
+  "addTestSpringFactory": [
+    {
+      "key": "org.springframework.test.context.ContextCustomizerFactory",
+      "value": "tech.jhipster.config.SqlTestContainersSpringContextCustomizerFactory",
+    },
+  ],
+  "editJavaFile": [
+    [
+      "src/test/java/tech/jhipster/IntegrationTest.java",
+      {
+        "annotations": [
+          {
+            "annotation": "EmbeddedSQL",
+            "package": "tech.jhipster.config",
+          },
+        ],
+      },
+    ],
+  ],
+  "ignoreSonarRule": [
+    {
+      "comment": "Rule java:S7027 is ignored for entities",
+      "resourceKey": "src/main/java/tech/jhipster/domain/**/*",
+      "ruleId": "S7027-domain",
+      "ruleKey": "javaarchitecture:S7027",
+    },
+    {
+      "comment": "Rule java:S3437 is ignored",
+      "resourceKey": "src/main/java/tech/jhipster/**/*",
+      "ruleId": "S3437",
+      "ruleKey": "squid:S3437",
+    },
+  ],
+}
+`;
+
 exports[`generator - sql gateway-oauth2-mysql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix-Entity-Rest-skipCommitHook(true)-gatling-enableSwaggerCodegen(false)-serviceDiscoveryType(no)-enableHibernateCache(true)-h2Disk should match generated files snapshot 1`] = `
 {
   ".yo-rc.json": {
@@ -3574,6 +4358,9 @@ exports[`generator - sql gateway-oauth2-mysql-reactive(true)-gradle-enableTransl
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -3863,6 +4650,266 @@ exports[`generator - sql gateway-oauth2-mysql-reactive(true)-gradle-enableTransl
 }
 `;
 
+exports[`generator - sql gateway-oauth2-oracle-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(false)-cucumber-enableSwaggerCodegen(true)-spring-websocket-serviceDiscoveryType(no)-enableHibernateCache(false)-h2Memory-redis should match generated files snapshot 1`] = `
+{
+  ".yo-rc.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/DatabaseConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/JacksonHibernateConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/domain/Authority.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/repository/AuthorityRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/EmbeddedSQL.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SqlTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SqlTestContainersSpringContextCustomizerFactory.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/timezone/HibernateTimeZoneIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AssertUtils.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityAsserts.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapper.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapperRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testdev.yml": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testprod.yml": {
+    "stateCleared": "modified",
+  },
+}
+`;
+
+exports[`generator - sql gateway-oauth2-oracle-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(false)-cucumber-enableSwaggerCodegen(true)-spring-websocket-serviceDiscoveryType(no)-enableHibernateCache(false)-h2Memory-redis should match source calls snapshot 1`] = `
+{
+  "addIntegrationTestAnnotation": [
+    {
+      "annotation": "SpringBootTest",
+      "parameters": [Function],
+    },
+  ],
+  "addJavaDefinitions": [
+    [
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "commons-beanutils",
+            "exclusions": [
+              {
+                "artifactId": "commons-logging",
+                "groupId": "commons-logging",
+              },
+            ],
+            "groupId": "commons-beanutils",
+            "version": "'COMMONS-BEANUTILS-VERSION'",
+          },
+          {
+            "artifactId": "jakarta.persistence-api",
+            "groupId": "jakarta.persistence",
+          },
+        ],
+        "mavenDefinition": {},
+      },
+      {
+        "condition": true,
+        "dependencies": [
+          {
+            "artifactId": "jackson-datatype-hibernate7",
+            "groupId": "tools.jackson.datatype",
+          },
+          {
+            "artifactId": "hibernate-core",
+            "groupId": "org.hibernate.orm",
+          },
+          {
+            "artifactId": "hibernate-validator",
+            "groupId": "org.hibernate.validator",
+          },
+          {
+            "artifactId": "spring-security-data",
+            "groupId": "org.springframework.security",
+          },
+          {
+            "artifactId": "hibernate-processor",
+            "groupId": "org.hibernate.orm",
+            "scope": "annotationProcessor",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "hibernate-processor",
+              "groupId": "org.hibernate.orm",
+              "inProfile": "IDE",
+            },
+          ],
+        },
+      },
+      {
+        "dependencies": [
+          {
+            "artifactId": "HikariCP",
+            "groupId": "com.zaxxer",
+          },
+          {
+            "artifactId": "jaxb-runtime",
+            "groupId": "org.glassfish.jaxb",
+            "scope": "annotationProcessor",
+          },
+          {
+            "artifactId": "testcontainers-jdbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers-junit-jupiter",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "ojdbc17",
+              "groupId": "com.oracle.database.jdbc",
+              "inProfile": "prod",
+            },
+            {
+              "artifactId": "testcontainers-oracle-xe",
+              "groupId": "org.testcontainers",
+              "inProfile": "prod",
+              "scope": "test",
+            },
+            {
+              "artifactId": "testcontainers-oracle-xe",
+              "groupId": "org.testcontainers",
+              "inProfile": "dev",
+              "scope": "provided",
+            },
+          ],
+        },
+      },
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "testcontainers-r2dbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+      },
+      {
+        "condition": true,
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "h2",
+              "groupId": "com.h2database",
+              "inProfile": "dev",
+            },
+          ],
+          "plugins": [],
+        },
+      },
+      {
+        "condition": false,
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "r2dbc-h2",
+              "groupId": "io.r2dbc",
+              "inProfile": "dev",
+            },
+          ],
+        },
+      },
+    ],
+  ],
+  "addSpringBootModule": [
+    "spring-boot-h2console",
+    "spring-boot-starter-data-jpa",
+  ],
+  "addTestLog": [
+    {
+      "level": "ERROR",
+      "name": "org.hibernate.orm.incubating",
+    },
+  ],
+  "addTestSpringFactory": [
+    {
+      "key": "org.springframework.test.context.ContextCustomizerFactory",
+      "value": "tech.jhipster.config.SqlTestContainersSpringContextCustomizerFactory",
+    },
+  ],
+  "editJavaFile": [
+    [
+      "src/test/java/tech/jhipster/IntegrationTest.java",
+      {
+        "annotations": [
+          {
+            "annotation": "EmbeddedSQL",
+            "package": "tech.jhipster.config",
+          },
+        ],
+      },
+    ],
+  ],
+  "ignoreSonarRule": [
+    {
+      "comment": "Rule java:S7027 is ignored for entities",
+      "resourceKey": "src/main/java/tech/jhipster/domain/**/*",
+      "ruleId": "S7027-domain",
+      "ruleKey": "javaarchitecture:S7027",
+    },
+    {
+      "comment": "Rule java:S3437 is ignored",
+      "resourceKey": "src/main/java/tech/jhipster/**/*",
+      "ruleId": "S3437",
+      "ruleKey": "squid:S3437",
+    },
+  ],
+}
+`;
+
 exports[`generator - sql gateway-oauth2-oracle-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix-Entity-Rest-skipCommitHook(true)-enableSwaggerCodegen(false)-eureka-enableHibernateCache(true)-h2Disk should match generated files snapshot 1`] = `
 {
   ".yo-rc.json": {
@@ -3887,6 +4934,9 @@ exports[`generator - sql gateway-oauth2-oracle-reactive(true)-gradle-enableTrans
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/EmbeddedSQL.java": {
@@ -4145,6 +5195,290 @@ exports[`generator - sql gateway-oauth2-oracle-reactive(true)-gradle-enableTrans
 }
 `;
 
+exports[`generator - sql gateway-oauth2-postgresql-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(false)-enableSwaggerCodegen(true)-spring-websocket-eureka-enableHibernateCache(false)-h2Memory-caffeine should match generated files snapshot 1`] = `
+{
+  ".yo-rc.json": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/DatabaseConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/config/JacksonHibernateConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/domain/Authority.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/java/tech/jhipster/repository/AuthorityRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/EmbeddedSQL.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SqlTestContainer.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/SqlTestContainersSpringContextCustomizerFactory.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/timezone/HibernateTimeZoneIT.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AssertUtils.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityAsserts.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTest.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/domain/AuthorityTestSamples.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapper.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/repository/timezone/DateTimeWrapperRepository.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testdev.yml": {
+    "stateCleared": "modified",
+  },
+  "src/test/resources/config/application-testprod.yml": {
+    "stateCleared": "modified",
+  },
+}
+`;
+
+exports[`generator - sql gateway-oauth2-postgresql-reactive(false)-maven-enableTranslation(false)-tech.jhipster-jhi--DTO-skipCommitHook(false)-enableSwaggerCodegen(true)-spring-websocket-eureka-enableHibernateCache(false)-h2Memory-caffeine should match source calls snapshot 1`] = `
+{
+  "addIntegrationTestAnnotation": [
+    {
+      "annotation": "SpringBootTest",
+      "parameters": [Function],
+    },
+  ],
+  "addJavaDefinitions": [
+    [
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "commons-beanutils",
+            "exclusions": [
+              {
+                "artifactId": "commons-logging",
+                "groupId": "commons-logging",
+              },
+            ],
+            "groupId": "commons-beanutils",
+            "version": "'COMMONS-BEANUTILS-VERSION'",
+          },
+          {
+            "artifactId": "jakarta.persistence-api",
+            "groupId": "jakarta.persistence",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "r2dbc-postgresql",
+              "groupId": "org.postgresql",
+              "inProfile": "prod",
+            },
+          ],
+        },
+      },
+      {
+        "condition": true,
+        "dependencies": [
+          {
+            "artifactId": "jackson-datatype-hibernate7",
+            "groupId": "tools.jackson.datatype",
+          },
+          {
+            "artifactId": "hibernate-core",
+            "groupId": "org.hibernate.orm",
+          },
+          {
+            "artifactId": "hibernate-validator",
+            "groupId": "org.hibernate.validator",
+          },
+          {
+            "artifactId": "spring-security-data",
+            "groupId": "org.springframework.security",
+          },
+          {
+            "artifactId": "hibernate-processor",
+            "groupId": "org.hibernate.orm",
+            "scope": "annotationProcessor",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "hibernate-processor",
+              "groupId": "org.hibernate.orm",
+              "inProfile": "IDE",
+            },
+          ],
+        },
+      },
+      {
+        "dependencies": [
+          {
+            "artifactId": "HikariCP",
+            "groupId": "com.zaxxer",
+          },
+          {
+            "artifactId": "jaxb-runtime",
+            "groupId": "org.glassfish.jaxb",
+            "scope": "annotationProcessor",
+          },
+          {
+            "artifactId": "testcontainers-jdbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers-junit-jupiter",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+          {
+            "artifactId": "testcontainers",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "postgresql",
+              "groupId": "org.postgresql",
+              "inProfile": "prod",
+            },
+            {
+              "artifactId": "testcontainers-postgresql",
+              "groupId": "org.testcontainers",
+              "inProfile": "prod",
+              "scope": "test",
+            },
+            {
+              "artifactId": "testcontainers-postgresql",
+              "groupId": "org.testcontainers",
+              "inProfile": "dev",
+              "scope": "provided",
+            },
+          ],
+        },
+      },
+      {
+        "condition": false,
+        "dependencies": [
+          {
+            "artifactId": "testcontainers-r2dbc",
+            "groupId": "org.testcontainers",
+            "scope": "test",
+          },
+        ],
+      },
+      {
+        "condition": true,
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "h2",
+              "groupId": "com.h2database",
+              "inProfile": "dev",
+            },
+          ],
+          "plugins": [
+            {
+              "additionalContent": "
+<configuration>
+  <testExcludes>
+    <testExclude>tech/jhipster/config/DatabaseTestcontainer.java</testExclude>
+  </testExcludes>
+</configuration>
+",
+              "artifactId": "maven-compiler-plugin",
+              "groupId": "org.apache.maven.plugins",
+              "inProfile": "dev",
+            },
+          ],
+        },
+      },
+      {
+        "condition": false,
+        "mavenDefinition": {
+          "dependencies": [
+            {
+              "artifactId": "r2dbc-h2",
+              "groupId": "io.r2dbc",
+              "inProfile": "dev",
+            },
+          ],
+        },
+      },
+    ],
+  ],
+  "addSpringBootModule": [
+    "spring-boot-h2console",
+    "spring-boot-starter-data-jpa",
+  ],
+  "addTestLog": [
+    {
+      "level": "ERROR",
+      "name": "org.hibernate.orm.incubating",
+    },
+  ],
+  "addTestSpringFactory": [
+    {
+      "key": "org.springframework.test.context.ContextCustomizerFactory",
+      "value": "tech.jhipster.config.SqlTestContainersSpringContextCustomizerFactory",
+    },
+  ],
+  "editJavaFile": [
+    [
+      "src/test/java/tech/jhipster/IntegrationTest.java",
+      {
+        "annotations": [
+          {
+            "annotation": "EmbeddedSQL",
+            "package": "tech.jhipster.config",
+          },
+        ],
+      },
+    ],
+  ],
+  "ignoreSonarRule": [
+    {
+      "comment": "Rule java:S7027 is ignored for entities",
+      "resourceKey": "src/main/java/tech/jhipster/domain/**/*",
+      "ruleId": "S7027-domain",
+      "ruleKey": "javaarchitecture:S7027",
+    },
+    {
+      "comment": "Rule java:S3437 is ignored",
+      "resourceKey": "src/main/java/tech/jhipster/**/*",
+      "ruleId": "S3437",
+      "ruleKey": "squid:S3437",
+    },
+  ],
+}
+`;
+
 exports[`generator - sql gateway-oauth2-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix-Entity-Rest-skipCommitHook(true)-cucumber-enableSwaggerCodegen(false)-consul-enableHibernateCache(true)-h2Disk should match generated files snapshot 1`] = `
 {
   ".yo-rc.json": {
@@ -4169,6 +5503,9 @@ exports[`generator - sql gateway-oauth2-postgresql-reactive(true)-gradle-enableT
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -4203,6 +5540,12 @@ exports[`generator - sql gateway-oauth2-postgresql-reactive(true)-gradle-enableT
 
 exports[`generator - sql gateway-oauth2-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix-Entity-Rest-skipCommitHook(true)-cucumber-enableSwaggerCodegen(false)-consul-enableHibernateCache(true)-h2Disk should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -4942,6 +6285,9 @@ exports[`generator - sql microservice-jwt-mysql-reactive(false)-maven-enableTran
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -5434,6 +6780,9 @@ exports[`generator - sql microservice-jwt-oracle-reactive(false)-maven-enableTra
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/EmbeddedSQL.java": {
     "stateCleared": "modified",
   },
@@ -5891,6 +7240,9 @@ exports[`generator - sql microservice-jwt-postgresql-reactive(false)-maven-enabl
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -6165,6 +7517,12 @@ exports[`generator - sql microservice-jwt-postgresql-reactive(true)-gradle-enabl
 
 exports[`generator - sql microservice-jwt-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--DTO-skipCommitHook(false)-gatling-enableSwaggerCodegen(true)-skipUserManagement(true)-eureka-enableHibernateCache(true)-postgresql should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -6589,6 +7947,9 @@ exports[`generator - sql microservice-oauth2-mariadb-reactive(true)-gradle-enabl
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -7121,6 +8482,9 @@ exports[`generator - sql microservice-oauth2-mssql-reactive(true)-gradle-enableT
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -7413,6 +8777,9 @@ exports[`generator - sql microservice-oauth2-mysql-reactive(true)-gradle-enableT
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -7702,6 +9069,9 @@ exports[`generator - sql microservice-oauth2-oracle-reactive(true)-gradle-enable
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/EmbeddedSQL.java": {
     "stateCleared": "modified",
   },
@@ -7960,6 +9330,9 @@ exports[`generator - sql microservice-oauth2-postgresql-reactive(true)-gradle-en
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -7983,6 +9356,12 @@ exports[`generator - sql microservice-oauth2-postgresql-reactive(true)-gradle-en
 
 exports[`generator - sql microservice-oauth2-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--DTO-skipCommitHook(true)-gatling-enableSwaggerCodegen(false)-serviceDiscoveryType(no)-enableHibernateCache(true)-h2Memory should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -8253,6 +9632,9 @@ exports[`generator - sql monolith-jwt-mariadb-reactive(false)-maven-enableTransl
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
@@ -8783,6 +10165,9 @@ exports[`generator - sql monolith-jwt-mssql-reactive(false)-maven-enableTranslat
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -9288,6 +10673,9 @@ exports[`generator - sql monolith-jwt-mysql-reactive(false)-maven-enableTranslat
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
@@ -9797,6 +11185,9 @@ exports[`generator - sql monolith-jwt-oracle-reactive(false)-maven-enableTransla
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/EmbeddedSQL.java": {
     "stateCleared": "modified",
   },
@@ -10269,6 +11660,9 @@ exports[`generator - sql monolith-jwt-postgresql-reactive(false)-maven-enableTra
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -10552,6 +11946,12 @@ exports[`generator - sql monolith-jwt-postgresql-reactive(true)-gradle-enableTra
 
 exports[`generator - sql monolith-jwt-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--Rest-skipCommitHook(true)-enableSwaggerCodegen(false)-skipUserManagement(true)-consul-enableHibernateCache(true)-postgresql should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -10976,6 +12376,9 @@ exports[`generator - sql monolith-oauth2-mariadb-reactive(true)-gradle-enableTra
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -11508,6 +12911,9 @@ exports[`generator - sql monolith-oauth2-mssql-reactive(true)-gradle-enableTrans
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -12020,6 +13426,9 @@ exports[`generator - sql monolith-oauth2-mysql-reactive(true)-gradle-enableTrans
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -12525,6 +13934,9 @@ exports[`generator - sql monolith-oauth2-oracle-reactive(true)-gradle-enableTran
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/EmbeddedSQL.java": {
     "stateCleared": "modified",
   },
@@ -13000,6 +14412,9 @@ exports[`generator - sql monolith-oauth2-postgresql-reactive(true)-gradle-enable
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -13023,6 +14438,12 @@ exports[`generator - sql monolith-oauth2-postgresql-reactive(true)-gradle-enable
 
 exports[`generator - sql monolith-oauth2-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--Rest-skipCommitHook(true)-cucumber-enableSwaggerCodegen(true)-eureka-enableHibernateCache(true)-h2Memory should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {
@@ -13295,6 +14716,9 @@ exports[`generator - sql monolith-session-mariadb-reactive(false)-maven-enableTr
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -13565,6 +14989,9 @@ exports[`generator - sql monolith-session-mariadb-reactive(true)-gradle-enableTr
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -13889,6 +15316,9 @@ exports[`generator - sql monolith-session-mssql-reactive(false)-maven-enableTran
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -14159,6 +15589,9 @@ exports[`generator - sql monolith-session-mssql-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -14462,6 +15895,9 @@ exports[`generator - sql monolith-session-mysql-reactive(false)-maven-enableTran
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -14735,6 +16171,9 @@ exports[`generator - sql monolith-session-mysql-reactive(true)-gradle-enableTran
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
@@ -15035,6 +16474,9 @@ exports[`generator - sql monolith-session-oracle-reactive(false)-maven-enableTra
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/tech/jhipster/config/EmbeddedSQL.java": {
     "stateCleared": "modified",
   },
@@ -15281,6 +16723,9 @@ exports[`generator - sql monolith-session-oracle-reactive(true)-gradle-enableTra
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/config/EmbeddedSQL.java": {
@@ -15548,6 +16993,9 @@ exports[`generator - sql monolith-session-postgresql-reactive(false)-maven-enabl
     "stateCleared": "modified",
   },
   "src/main/resources/.h2.server.properties": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/tech/jhipster/config/DatabaseConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/tech/jhipster/config/DatabaseTestcontainer.java": {
@@ -15822,6 +17270,9 @@ exports[`generator - sql monolith-session-postgresql-reactive(true)-gradle-enabl
   "src/main/resources/.h2.server.properties": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/config/DatabaseConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
   "src/test/java/com/mycompany/config/DatabaseTestcontainer.java": {
     "stateCleared": "modified",
   },
@@ -15845,6 +17296,12 @@ exports[`generator - sql monolith-session-postgresql-reactive(true)-gradle-enabl
 
 exports[`generator - sql monolith-session-postgresql-reactive(true)-gradle-enableTranslation(true)-com.mycompany-fix--Rest-skipCommitHook(false)-enableSwaggerCodegen(true)-skipUserManagement(true)-consul-enableHibernateCache(true)-h2Disk should match source calls snapshot 1`] = `
 {
+  "addAllowBlockingCallsInside": [
+    {
+      "classPath": "io.r2dbc.postgresql.authentication.SASLAuthenticationHandler",
+      "method": "handleAuthenticationSASL",
+    },
+  ],
   "addJavaDefinition": [
     [
       {

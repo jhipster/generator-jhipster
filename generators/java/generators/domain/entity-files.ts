@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -53,6 +53,11 @@ export const enumFiles = asWriteEntityFilesSection({
     javaMainPackageTemplatesBlock({
       renameTo: (data, filepath) => filepath.replace('_enumName_', data.enumName),
       templates: ['_entityPackage_/domain/enumeration/_enumName_.java'],
+    }),
+    javaTestPackageTemplatesBlock({
+      condition: (ctx: any) => ctx.enumValues.some((enumValue: { name: string; value: string }) => enumValue.name !== enumValue.value),
+      renameTo: (data, filepath) => filepath.replace('_enumName_', data.enumName),
+      templates: ['_entityPackage_/domain/enumeration/_enumName_Test.java'],
     }),
   ],
 });

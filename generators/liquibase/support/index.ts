@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { default as liquibaseComment } from './formatting.ts';
+export { default as liquibaseComment, formatAsSqlLiteral } from './formatting.ts';
 export { default as postPrepareEntity } from './post-prepare-entity.ts';
 export { default as prepareField } from './prepare-field.ts';
 export * from './relationship.ts';

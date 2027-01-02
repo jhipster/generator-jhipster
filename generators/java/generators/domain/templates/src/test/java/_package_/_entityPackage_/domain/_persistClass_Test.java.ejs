@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -32,6 +32,15 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import <%- packageName %>.test.util.TestUtil;
+<%_ const restrictedRelationships = relationships.filter(relationship => relationship.relatedEntityJsonProperties && relationship.otherEntity.entityDomainLayer); _%>
+<%_ if (restrictedRelationships.length > 0) { _%>
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.introspect.DefaultAccessorNamingStrategy;
+import tools.jackson.databind.json.JsonMapper;
+  <%_ if (graalvmSupport) { _%>
+import tools.jackson.databind.ser.std.SimpleFilterProvider;
+  <%_ } _%>
+<%_ } _%>
 
 class <%- persistClass %>Test {
 
@@ -62,15 +71,19 @@ class <%- persistClass %>Test {
         assertThat(<%- persistInstance %>).hasSameHashCodeAs(<%- persistInstance %>1);
     }
 <%_ } _%>
-<%_ for (const relationship of relationships.filter(rel => rel.otherEntity.entityDomainLayer && (!embedded || rel.otherEntity.embedded && rel.ownerSide))) { _%>
+<%_ for (const relationship of relationships.filter(rel => (rel.otherEntity.entityDomainLayer || rel.otherEntity.builtInUser) && (!embedded || rel.otherEntity.embedded && rel.ownerSide))) { _%>
 
     @Test
     void <%- relationship.relationshipName %>Test() {
         <%- persistClass %> <%- persistInstance %> = get<%- persistClass %>RandomSampleGenerator();
-        <%- relationship.otherEntity.persistClass %> <%- relationship.otherEntity.persistInstance %>Back = get<%- relationship.otherEntity.persistClass %>RandomSampleGenerator();
+        <%- relationship.otherEntity.persistClass %> <%- relationship.otherEntity.persistInstance %>Back = <%- relationship.otherEntity.entityDomainLayer ? `get${relationship.otherEntity.persistClass}RandomSampleGenerator` : `new ${relationship.otherEntity.persistClass}` %>();
   <%_ if (relationship.collection) { _%>
 
-        <%- persistInstance %>.add<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.persistInstance %>Back);
+    <%_ if (fluentMethods) { _%>
+        <%- persistInstance %>.<%- relationship.propertyAdderName %>(<%- relationship.otherEntity.persistInstance %>Back);
+    <%_ } else { _%>
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(new HashSet<>(Set.of(<%- relationship.otherEntity.persistInstance %>Back)));
+    <%_ } _%>
         assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).containsOnly(<%- relationship.otherEntity.persistInstance %>Back);
   <%_ } else { _%>
 
@@ -84,7 +97,11 @@ class <%- persistClass %>Test {
   <%_ } _%>
   <%_ if (relationship.collection) { _%>
 
-        <%- persistInstance %>.remove<%- relationship.relationshipNameCapitalized %>(<%- relationship.otherEntity.persistInstance %>Back);
+    <%_ if (fluentMethods) { _%>
+        <%- persistInstance %>.<%- relationship.propertyRemoverName %>(<%- relationship.otherEntity.persistInstance %>Back);
+    <%_ } else { _%>
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(new HashSet<>());
+    <%_ } _%>
         assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).doesNotContain(<%- relationship.otherEntity.persistInstance %>Back);
   <%_ } else { _%>
 
@@ -121,7 +138,27 @@ class <%- persistClass %>Test {
     <%_ } else if (relationship.otherRelationship && relationship.relationshipUpdateBackReference && !relationship.otherEntity.embedded) { _%>
         assertThat(<%- relationship.otherEntity.persistInstance %>Back.<%- relationship.otherRelationship.propertySupplierName %>()).isNull();
     <%_ } _%>
+
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(null);
+        assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).isNull();
+
+        <%- persistInstance %>.<%- relationship.propertyConsumerName %>(new HashSet<>());
+        assertThat(<%- persistInstance %>.<%- relationship.propertySupplierName %>()).isEmpty();
   <%_ } _%>
+    }
+<%_ } _%>
+<%_ for (const relationship of restrictedRelationships) { _%>
+
+    @Test
+    void <%- relationship.relationshipName %>OnlyReturnsSomeProperties() {
+        // Some readers of the entity cannot read the related one
+        <%- persistClass %> <%- persistInstance %> = new <%- persistClass %>();
+        <%- persistInstance %>.<%- fluentMethods ? relationship.propertyName : relationship.propertyConsumerName %>(<%- relationship.collection ? `new HashSet<>(Set.of(get${relationship.otherEntity.persistClass}Sample1()))` : `get${relationship.otherEntity.persistClass}Sample1()` %>);
+
+        // The accessors of a field like kValue, getkValue(), are only read with this, as the application does
+        var accessorNaming = new DefaultAccessorNamingStrategy.Provider().withFirstCharAcceptance(true, false);
+        JsonNode json = JsonMapper.builder().accessorNaming(accessorNaming)<%- graalvmSupport ? '.filterProvider(new SimpleFilterProvider().setFailOnUnknownId(false))' : '' %>.build().valueToTree(<%- persistInstance %>).get("<%- relationship.propertyName %>")<%- relationship.collection ? '.get(0)' : '' %>;
+        assertThat(json.propertyNames()).containsExactlyInAnyOrder(<%- relationship.relatedEntityJsonProperties.map(property => `"${property}"`).join(', ') %>);
     }
 <%_ } _%>
 }

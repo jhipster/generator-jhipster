@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -19,7 +19,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
-import { shallowMount } from '@vue/test-utils';
+import { flushPromises, shallowMount } from '@vue/test-utils';
 import axios from 'axios';
 
 import { currentAccountKey } from '@/config/injection-keys';
@@ -88,5 +88,25 @@ describe('Sessions Component', () => {
     expect(sessions.success).toBeNull();
     expect(sessions.error).toEqual('ERROR');
     expect(axiosStub.get).not.toHaveBeenCalled();
+  });
+
+  it('should list the sessions and invalidate the one chosen', async () => {
+    axiosStub.get.mockResolvedValue({
+      data: [{ series: 'a-series', ipAddress: '127.0.0.1', userAgent: 'agent', tokenDate: '2020-01-01' }],
+    });
+    axiosStub.delete.mockResolvedValue(undefined);
+    const wrapper = shallowMount(Sessions, {
+      global: {
+        provide: {
+          [currentAccountKey as symbol]: { authenticated: ref(true), username: ref('username') },
+        },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    await wrapper.find('tbody button').trigger('click');
+
+    expect(axiosStub.delete).toHaveBeenCalledWith('api/account/sessions/a-series');
   });
 });

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -25,7 +25,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
-import { sampleWithFullData, sampleWithNewData, sampleWithPartialData, sampleWithRequiredData } from '../<%- entityFileName %>.test-samples';
+import { sampleWithFullData, <%- readOnly ? '' : 'sampleWithNewData, ' %>sampleWithPartialData, sampleWithRequiredData } from '../<%- entityFileName %>.test-samples';
 
 import { <%- entityAngularName %>Service, <%- entityAngularNamePlural %>Service } from './<%- entityFileName %>.service';
 
@@ -49,6 +49,20 @@ describe('<%- entityAngularName %> Service', () => {
         httpMock = TestBed.inject(HttpTestingController);
     });
 
+<%_ if (searchEngineAny) { _%>
+    it('should query the search only with a term', () => {
+        const listService = TestBed.inject(<%- entityAngularNamePlural %>Service);
+
+        listService.<%- entityInstancePlural %>Params.set({ query: 'term' });
+        TestBed.tick();
+        expect(httpMock.expectOne({ method: 'GET' }).request.url).toMatch(/\/_search$/);
+
+        listService.<%- entityInstancePlural %>Params.set({ query: '' });
+        TestBed.tick();
+        expect(httpMock.expectOne({ method: 'GET' }).request.url).not.toMatch(/\/_search$/);
+    });
+
+<%_ } _%>
     describe('Service methods', () => {
         it('should find an element', () => {
             const returnedFromService = { ...requireRestSample };
@@ -70,11 +84,11 @@ describe('<%- entityAngularName %> Service', () => {
 
 <%_ if (!readOnly) { _%>
         it('should create a <%- entityAngularName %>', () => {
-            const <%- entityInstance %> = { ...sampleWithNewData };
+            const entity = { ...sampleWithNewData };
             const returnedFromService = { ...requireRestSample };
             const expected = { ...sampleWithRequiredData };
 
-            service.create(<%- entityInstance %>).subscribe(resp => expectedResult = resp);
+            service.create(entity).subscribe(resp => expectedResult = resp);
 
             const req = httpMock.expectOne({ method: 'POST' });
             req.flush(returnedFromService);
@@ -84,11 +98,11 @@ describe('<%- entityAngularName %> Service', () => {
 <%_ if (!readOnly && updatableEntity) { _%>
 
         it('should update a <%- entityAngularName %>', () => {
-            const <%- entityInstance %> = { ...sampleWithRequiredData };
+            const entity = { ...sampleWithRequiredData };
             const returnedFromService = { ...requireRestSample };
             const expected = { ...sampleWithRequiredData };
 
-            service.update(<%- entityInstance %>).subscribe(resp => expectedResult = resp);
+            service.update(entity).subscribe(resp => expectedResult = resp);
 
             const req = httpMock.expectOne({ method: 'PUT' });
             req.flush(returnedFromService);
@@ -135,52 +149,52 @@ describe('<%- entityAngularName %> Service', () => {
 
         describe('add<%- entityAngularName %>ToCollectionIfMissing', () => {
             it('should add a <%- entityAngularName %> to an empty array', () => {
-                const <%- entityInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], <%- entityInstance %>);
-                expect(expectedResult).toEqual([<%- entityInstance %>]);
+                const entity = sampleWithRequiredData;
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], entity);
+                expect(expectedResult).toEqual([entity]);
             });
 
             it('should not add a <%- entityAngularName %> to an array that contains it', () => {
-                const <%- entityInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                const <%- entityInstance %>Collection: I<%- entityAngularName %>[] = [{
-                    ...<%- entityInstance %>,
+                const entity = sampleWithRequiredData;
+                const entityCollection: I<%- entityAngularName %>[] = [{
+                    ...entity,
                 }, sampleWithPartialData];
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- entityInstance %>Collection, <%- entityInstance %>);
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(entityCollection, entity);
                 expect(expectedResult).toHaveLength(2);
             });
 
             it("should add a <%- entityAngularName %> to an array that doesn't contain it", () => {
-                const <%- entityInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                const <%- entityInstance %>Collection: I<%- entityAngularName %>[] = [sampleWithPartialData];
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- entityInstance %>Collection, <%- entityInstance %>);
+                const entity = sampleWithRequiredData;
+                const entityCollection: I<%- entityAngularName %>[] = [sampleWithPartialData];
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(entityCollection, entity);
                 expect(expectedResult).toHaveLength(2);
-                expect(expectedResult).toContain(<%- entityInstance %>);
+                expect(expectedResult).toContain(entity);
             });
 
             it('should add only unique <%- entityAngularName %> to an array', () => {
-                const <%- entityInstance %>Array: I<%- entityAngularName %>[] = [sampleWithRequiredData, sampleWithPartialData, sampleWithFullData];
-                const <%- entityInstance %>Collection: I<%- entityAngularName %>[] = [sampleWithRequiredData];
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- entityInstance %>Collection, ...<%- entityInstance %>Array);
+                const entityArray: I<%- entityAngularName %>[] = [sampleWithRequiredData, sampleWithPartialData, sampleWithFullData];
+                const entityCollection: I<%- entityAngularName %>[] = [sampleWithRequiredData];
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(entityCollection, ...entityArray);
                 expect(expectedResult).toHaveLength(3);
             });
 
             it('should accept varargs', () => {
-                const <%- entityInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                const <%- entityInstance %>2: I<%- entityAngularName %> = sampleWithPartialData;
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], <%- entityInstance %>, <%- entityInstance %>2);
-                expect(expectedResult).toEqual([<%- entityInstance %>, <%- entityInstance %>2]);
+                const entity = sampleWithRequiredData;
+                const entity2 = sampleWithPartialData;
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], entity, entity2);
+                expect(expectedResult).toEqual([entity, entity2]);
             });
 
             it('should accept null and undefined values', () => {
-                const <%- entityInstance %>: I<%- entityAngularName %> = sampleWithRequiredData;
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], null, <%- entityInstance %>, undefined);
-                expect(expectedResult).toEqual([<%- entityInstance %>]);
+                const entity = sampleWithRequiredData;
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing([], null, entity, undefined);
+                expect(expectedResult).toEqual([entity]);
             });
 
             it('should return initial array if no <%- entityAngularName %> is added', () => {
-                const <%- entityInstance %>Collection: I<%- entityAngularName %>[] = [sampleWithRequiredData];
-                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(<%- entityInstance %>Collection, undefined, null);
-                expect(expectedResult).toEqual(<%- entityInstance %>Collection);
+                const entityCollection: I<%- entityAngularName %>[] = [sampleWithRequiredData];
+                expectedResult = service.add<%- entityAngularName %>ToCollectionIfMissing(entityCollection, undefined, null);
+                expect(expectedResult).toEqual(entityCollection);
             });
         });
 

@@ -31,7 +31,15 @@ export type Config = JavaConfig & ExportStoragePropertiesFromCommand<typeof Comm
 
 export type Options = JavaOptions & ExportGeneratorOptionsFromCommand<typeof Command>;
 
-export type Field = JavaField & CommonField;
+export type Field = JavaField &
+  CommonField & {
+    /**
+     * The REST API reads the field, but writes it neither at create nor at update: the other code of the application sets it.
+     * The readonly fields that are not ids, generated or transient, with the content type of a readonly blob, but in a built-in
+     * entity. Prepared at the post preparing priority of each entity.
+     */
+    restAccessReadOnly?: boolean;
+  };
 
 export interface Relationship extends JavaRelationship, LanguagesRelationship, CommonRelationship {
   relationshipApiDescription?: string;

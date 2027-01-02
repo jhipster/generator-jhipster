@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -93,5 +93,8 @@ import vitest from '@vitest/eslint-plugin';
   {
     files: ['<%- relativeDir(clientRootDir, clientSrcDir) %>**/*.spec.ts'],
     extends: [vitest.configs.recommended],
+    rules: {
+      'vue/one-component-per-file': 'off',
+    },
   },
 <&_ } -&>

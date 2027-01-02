@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -93,7 +93,7 @@ const applyDelayedMutations = (
         onDroppedMutation?.({ key, waitingFor: waitingFor?.[key], value: (context as any)[key] });
         delete waitingFor?.[key];
       } else {
-        let result = undefined;
+        let result;
         for (const fn of value) {
           result = handleMutateDataCallback(fn, context, { finalizing, key });
           if (

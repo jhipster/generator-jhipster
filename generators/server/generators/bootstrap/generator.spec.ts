@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -130,6 +130,44 @@ describe(`generator - ${generator}`, () => {
 }
 `);
       });
+    });
+  });
+
+  describe('with readonly fields and a backend of a blueprint', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ backendType: 'nodejs' } as any, [
+          {
+            name: 'Book',
+            changelogDate: '20220129025420',
+            fields: [
+              { fieldName: 'title', fieldType: 'String' },
+              // The backend of the blueprint tells if a required one is accepted.
+              { fieldName: 'isbn', fieldType: 'String', fieldValidateRules: ['required'], options: { readonly: true } },
+              { fieldName: 'cover', fieldType: 'ImageBlob', options: { readonly: true } },
+              { fieldName: 'note', fieldType: 'String', options: { readonly: true, transient: true } },
+            ],
+          },
+        ])
+        .withMockedJHipsterGenerators();
+    });
+
+    it('should tell the ones the REST API does not write', () => {
+      const fields = runResult.entities!.Book.fields as { fieldName: string; restAccessReadOnly?: boolean }[];
+      expect(Object.fromEntries(fields.map(field => [field.fieldName, field.restAccessReadOnly]))).toEqual({
+        id: false,
+        title: false,
+        isbn: true,
+        cover: true,
+        coverContentType: true,
+        note: false,
+      });
+    });
+
+    it('should not tell the ones of the built-in entities', () => {
+      const fields = runResult.entities!.User.fields as { restAccessReadOnly?: boolean }[];
+      expect(fields.some(field => field.restAccessReadOnly)).toBe(false);
     });
   });
 

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,13 +17,11 @@
  * limitations under the License.
  */
 
-import { lowerFirst } from '../../../utils/string-utils.ts';
 import { JDLEntity } from '../../core/models/index.ts';
 import type JDLField from '../../core/models/jdl-field.ts';
 import type { ParsedJDLEntity } from '../../core/parsing/index.ts';
+import { entityAnnotationsToOptions } from '../../core/utils/annotation-utils.ts';
 import { formatComment } from '../../core/utils/format-utils.ts';
-
-export default { convertEntities };
 
 /**
  * Converts parsed entities to JDLEntity Objects.
@@ -43,12 +41,7 @@ export function convertEntities(
       name: parsedEntity.name,
       tableName: parsedEntity.tableName,
       comment: formatComment(parsedEntity.documentation),
-      annotations: Object.fromEntries(
-        parsedEntity.annotations?.map(annotation => [
-          lowerFirst(annotation.optionName),
-          annotation.type === 'UNARY' ? true : annotation.optionValue,
-        ]) ?? [],
-      ),
+      annotations: entityAnnotationsToOptions(parsedEntity),
     });
     const jdlFields = jdlFieldGetterFunction(parsedEntity);
     jdlEntity.addFields(jdlFields);

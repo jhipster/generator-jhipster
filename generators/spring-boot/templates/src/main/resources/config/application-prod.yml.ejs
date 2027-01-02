@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -82,13 +82,14 @@ spring:
   devtools:
     restart:
       enabled: false
-    livereload:
-      enabled: false
 <%_ if (databaseTypeNeo4j) { _%>
   neo4j:
     pool:
       metrics-enabled: true
     uri: bolt://localhost:7687
+    authentication:
+      username: neo4j
+      password: password
 <%_ } _%>
 <%_ if (serviceDiscoveryEureka) { _%>
   cloud:
@@ -125,6 +126,10 @@ spring:
         prepStmtCacheSize: 250
         prepStmtCacheSqlLimit: 2048
         useServerPrepStmts: true
+  <%_ } else if (prodDatabaseTypePostgresql) { _%>
+      data-source-properties:
+        # The detail of an error has the refused value, like a repeated email: it is kept out of the log
+        logServerErrorDetail: false
   <%_ } _%>
 <%_ } _%>
 <%_ if (databaseTypeCassandra) { _%>
@@ -154,6 +159,11 @@ spring:
   mail:
     host: localhost
     port: 25
+    properties:
+      # The creation email of a user is sent within the request of the administrator: a mail server that does not answer fails it
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 <%_ } _%>
 <%_ if (databaseTypeMongodb) { _%>
   mongodb:
@@ -170,8 +180,8 @@ spring:
 # To enable TLS in production, generate a certificate using:
 # keytool -genkey -alias <%- baseName.toLowerCase() %> -storetype PKCS12 -keyalg RSA -keysize 2048 -keystore keystore.p12 -validity 3650
 #
-# You can also use Let's Encrypt:
-# See details in topic "Create a Java Keystore (.JKS) from Let's Encrypt Certificates" on https://maximilian-boehm.com/en-gb/blog
+# You can also use Let's Encrypt, its PEM certificates are directly supported by Spring Boot:
+# See https://docs.spring.io/spring-boot/how-to/webserver.html#howto.webserver.configure-ssl.pem-files
 #
 # Then, modify the server.ssl properties so your "server" configuration looks like:
 #
@@ -182,7 +192,7 @@ spring:
 #     key-store-password: password
 #     key-store-type: PKCS12
 #     key-alias: selfsigned
-#     # The ciphers suite enforce the security by deactivating some old and deprecated SSL cipher, this list was tested against SSL Labs (https://www.ssllabs.com/ssltest/)
+#     # The cipher suite enforces the security by deactivating some old and deprecated SSL ciphers, this list was tested against SSL Labs (https://www.ssllabs.com/ssltest/)
 #     ciphers: TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 ,TLS_DHE_RSA_WITH_AES_128_GCM_SHA256 ,TLS_DHE_RSA_WITH_AES_256_GCM_SHA384 ,TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256,TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384,TLS_DHE_RSA_WITH_AES_128_CBC_SHA256,TLS_DHE_RSA_WITH_AES_128_CBC_SHA,TLS_DHE_RSA_WITH_AES_256_CBC_SHA256,TLS_DHE_RSA_WITH_AES_256_CBC_SHA,TLS_RSA_WITH_AES_128_GCM_SHA256,TLS_RSA_WITH_AES_256_GCM_SHA384,TLS_RSA_WITH_AES_128_CBC_SHA256,TLS_RSA_WITH_AES_256_CBC_SHA256,TLS_RSA_WITH_AES_128_CBC_SHA,TLS_RSA_WITH_AES_256_CBC_SHA,TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA,TLS_RSA_WITH_CAMELLIA_256_CBC_SHA,TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA,TLS_RSA_WITH_CAMELLIA_128_CBC_SHA
 # ===================================================================
 server:

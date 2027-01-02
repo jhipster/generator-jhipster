@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -67,7 +67,6 @@ export default class AlertService {
     this.toast.create({
       modelValue: 5000,
       position: 'top-end',
-      title: 'Info',
       variant: 'info',
       solid: true,
       body: toastMessage,
@@ -76,17 +75,11 @@ export default class AlertService {
   }
 
   showSuccess(toastMessage: string) {
-    this.showInfo(toastMessage, {
-      title: 'Success',
-      variant: 'success',
-    });
+    this.showInfo(toastMessage, { variant: 'success' });
   }
 
   showError(toastMessage: string) {
-    this.showInfo(toastMessage, {
-      title: 'Error',
-      variant: 'danger',
-    });
+    this.showInfo(toastMessage, { variant: 'danger' });
   }
 
   /**

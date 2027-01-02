@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -21,6 +21,9 @@ import { describe, expect, it } from 'vitest';
 import { shallowMount } from '@vue/test-utils';
 
 import { type MetricDetails } from '@/shared/jhipster/metrics.model';
+<%_ if (enableTranslation) { _%>
+import { translateLabel } from '@/testing/stubs';
+<%_ } _%>
 
 import MetricsModal from './metrics-modal.vue';
 
@@ -49,7 +52,9 @@ describe('MetricsModal', () => {
     expect(wrapper.findAll('h6')).toHaveLength(1);
 
     await filters[0].trigger('click');
-    await wrapper.find('input').setValue('SECOND');
+    // The filter is the input its label names, the label on a line of its own below the badges.
+    expect(wrapper.find('label').classes()).toContain('d-block');
+    await wrapper.find(`#${wrapper.find('label').attributes('for')}`).setValue('SECOND');
     expect(wrapper.text()).toContain('second');
     expect(wrapper.text()).not.toContain('first');
   });
@@ -72,4 +77,15 @@ describe('MetricsModal', () => {
     expect(wrapper.text()).toContain('Column');
     expect(wrapper.text()).toContain('a cell');
   });
+<%_ if (enableTranslation) { _%>
+
+  it('should translate the labels that have a translation', () => {
+    translateLabel();
+    const wrapper = shallowMount(MetricsModal, {
+      props: { details: { ...details, columns: [{ text: 'Column', translationKey: 'label' }] } },
+    });
+
+    expect(wrapper.text()).toContain('Translated label');
+  });
+<%_ } _%>
 });

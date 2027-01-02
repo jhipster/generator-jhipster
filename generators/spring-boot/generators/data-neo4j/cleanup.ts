@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,7 +20,7 @@ import { asWritingTask } from '../../../base-application/support/task-type-infer
 import type { Application as JavaApplication, Entity as JavaEntity } from '../../../java/types.d.ts';
 
 /**
- * Removes server files that where generated in previous JHipster versions and therefore
+ * Removes server files that were generated in previous JHipster versions and therefore
  * need to be removed.
  */
 export default asWritingTask<JavaEntity, JavaApplication>(function cleanupTask({ application, control }) {

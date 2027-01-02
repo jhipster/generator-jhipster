@@ -10,6 +10,8 @@
     },
     "concurrencyFailure": "Another user modified this data at the same time as you. Your changes were rejected.",
     "dataIntegrityViolation": "I dati sono in conflitto con dati esistenti o non sono validi. Le modifiche sono state rifiutate.",
+    "duplicateValue": "Esiste già un record con questo valore. Le modifiche sono state rifiutate.",
+    "recordInUse": "Questo record è usato da altri record e non può essere eliminato.",
     "validation": "Validation error on the server."
   }
 }

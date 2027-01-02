@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -23,27 +23,49 @@
 
             <div>
                 <<%- jhiPrefixDashed %>-alert-error [formFields]="serverErrorFields" />
-<%_ for (const field of fields.filter(field => !field.hidden && !(builtInUserManagement && field.readonly))) { _%>
+<%_ for (const field of fields.filter(field => !field.clientHidden && !(builtInUserManagement && field.readonly))) { _%>
   <%_ const { fieldName, fieldNameHumanized, fieldType, fieldTypeBlobContent, contentTypeFieldName } = field; _%>
+  <%_ // A field the form does not let change is never invalid.
+      const showsValidation = field.clientFormValidate && !field.clientFormReadOnly && !(field.id && field.autoGenerate);
+      // A boolean of a checkbox always has a value.
+      const shownWithValue = field.autoGenerate && (!field.fieldTypeBoolean || field.clientFormOptionalBoolean);
+  _%>
 
-            <% if (field.autoGenerate) { %>@if (editForm.<%- field.fieldName %>().value() !== <%- field.fieldTypeNumeric || field.fieldTypeBoolean ? 'null' : "''" %>) {<% } %>
-                <% if (field.fieldTypeBinary && !field.blobContentTypeText || field.fieldValidate) { %>@let <%- fieldName %>Ref = editForm.<%- fieldName %>();<% } %>
+            <% if (shownWithValue) { %>@if (editForm.<%- field.fieldName %>().value() !== <%- field.fieldTypeNumeric || field.fieldTypeBoolean ? 'null' : "''" %>) {<% } %>
+                <% if (field.fieldTypeBinary && !field.blobContentTypeText || showsValidation) { %>@let <%- fieldName %>Ref = editForm.<%- fieldName %>();<% } %>
   <%_ const documentationTooltip = enableTranslation ? ` [ngbTooltip]="'${i18nKeyPrefix}.help.${fieldName}' | translate"` : ` ngbTooltip="${field.documentation}"`; _%>
   <%_ const labelTooltip = field.documentation ? documentationTooltip : ''; _%>
-                <div class="mb-3<%- field.fieldTypeBoolean ? ' form-check' : '' %>">
-  <%_ if (field.fieldTypeBoolean) { _%>
+                <div class="mb-3<%- field.fieldTypeBoolean && !field.clientFormOptionalBoolean ? ' form-check' : '' %>">
+  <%_ if (field.clientFormOptionalBoolean) { _%>
+                    <fieldset>
+                        <legend class="form-label fs-6"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</legend>
+    <%_ for (const option of ['null', 'false', 'true']) { _%>
+                        <div class="form-check form-check-inline">
+                            <input type="radio" class="form-check-input" name="<%- fieldName %>" id="field_<%- fieldName %>_<%- option %>" data-cy="<%- fieldName %>-<%- option %>"<%- field.clientFormReadOnly ? ` ${field.clientFormReadOnly}` : '' %>
+                                   [checked]="editForm.<%- fieldName %>().value() === <%- option %>"
+                                   [class.is-invalid]="(editForm.<%- fieldName %>().touched() || editForm.<%- fieldName %>().dirty()) && editForm.<%- fieldName %>().invalid()"
+      <%_ if (!field.clientFormReadOnly) { _%>
+                                   (change)="editForm.<%- fieldName %>().value.set(<%- option %>); editForm.<%- fieldName %>().markAsDirty()"
+                                   (blur)="editForm.<%- fieldName %>().markAsTouched()"
+      <%_ } _%>
+                            />
+                            <label class="form-check-label" for="field_<%- fieldName %>_<%- option %>">__jhiTranslateTag__('entity.boolean.<%- option %>')</label>
+                        </div>
+    <%_ } _%>
+                    </fieldset>
+  <%_ } else if (field.fieldTypeBoolean) { _%>
                     <input type="<%- field.htmlInputType %>" class="form-check-input" id="field_<%- fieldName %>"
                            data-cy="<%- fieldName %>" [formField]="editForm.<%- fieldName %>"/>
                     <label class="form-check-label" for="field_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>
   <%_ } else { _%>
-                    <label class="form-label" for="field_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>
+                    <label class="form-label" for="<%- field.fieldTypeBinary && !field.blobContentTypeText ? 'file' : 'field' %>_<%- fieldName %>"<%- labelTooltip %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</label>
     <%_ if (field.clientConstantsAsValues) { _%>
                     <select class="form-select" [formField]="editForm.<%- fieldName %>" id="field_<%- fieldName %>" data-cy="<%- fieldName %>"<%- field.collection ? ` multiple [${jhiPrefix}SelectOptions]="${fieldName}Values"` : '' %>>
       <%_ if (!field.collection) { _%>
                         <option value=""></option>
       <%_ } _%>
-                    @for (<%- field.angularFieldNameSingular %> of <%- fieldName %>Values; track $index) {
-                        <option [value]="<%- field.collection ? '$index' : field.angularFieldNameSingular %>">{{ <%- field.angularFieldNameSingular %><%- field.angularFieldClientConstant.angularConstantLabelPipe ? ` | ${field.angularFieldClientConstant.angularConstantLabelPipe.name}` : '' %> }}</option>
+                    @for (<%- field.propertyNameSingular %> of <%- fieldName %>Values; track $index) {
+                        <option [value]="<%- field.collection ? '$index' : field.propertyNameSingular %>">{{ <%- field.propertyNameSingular %><%- field.angularFieldClientConstant.angularConstantLabelPipe ? ` | ${field.angularFieldClientConstant.angularConstantLabelPipe.name}` : '' %> }}</option>
                     }
                     </select>
     <%_ } else if (field.fieldIsEnum) { _%>
@@ -56,7 +78,7 @@
                     </select>
     <%_ } else { _%>
       <%_ if (field.fieldTypeBinary && !field.blobContentTypeText) { _%>
-        <%_ const markAsDirty = field.fieldValidate ? `; ${fieldName}Ref.markAsDirty()` : ''; _%>
+        <%_ const markAsDirty = field.clientFormValidate ? `; ${fieldName}Ref.markAsDirty()` : ''; _%>
                     <div>
         <%_ if (field.blobContentTypeImage) { _%>
                     @if (<%- fieldName %>Ref.value()) {
@@ -69,23 +91,30 @@
                             <a class="pull-start" (click)="openFile(<%- fieldName %>Ref.value(), editForm.<%- contentTypeFieldName %>().value())">__jhiTranslateTag__('entity.action.open')</a><br>
         <%_ } _%>
                             <span class="pull-start">{{ editForm.<%- contentTypeFieldName %>().value() }}, {{ byteSize(<%- fieldName %>Ref.value()) }}</span>
-        <%_ if (field.blobContentTypeImage) { _%>
+        <%_ if (field.clientFormReadOnly) { _%>
+        <%_ } else if (field.blobContentTypeImage) { _%>
                             <button type="button" (click)="clearInputImage('<%- fieldName %>', '<%- contentTypeFieldName %>', 'file_<%- fieldName %>')" class="btn btn-secondary btn-xs pull-end">
         <%_ } else { _%>
                             <button type="button" (click)="editForm.<%- fieldName %>().value.set(''); editForm.<%- contentTypeFieldName %>().value.set('')"
                                     class="btn btn-secondary btn-xs pull-end">
         <%_ } _%>
+        <%_ if (!field.clientFormReadOnly) { _%>
                                   <fa-icon icon="xmark" />
                             </button>
+        <%_ } _%>
                         </div>
                     }
-                        <input type="file" id="file_<%- fieldName %>" data-cy="<%- fieldName %>" (change)="setFileData($event, '<%- fieldName %>', <% if (fieldTypeBlobContent === 'image') { %>true)<%- markAsDirty %>" accept="image/*"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addimage"<% } %><% } else { %>false)<%- markAsDirty %>"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addblob"<% } %><% } %> aria-label="<%- fieldNameHumanized %>"/>
+        <%_ if (!field.clientFormReadOnly) { _%>
+                        <input type="file" id="file_<%- fieldName %>" data-cy="<%- fieldName %>" (change)="setFileData($event, '<%- fieldName %>', <% if (fieldTypeBlobContent === 'image') { %>true)<%- markAsDirty %>" accept="image/*"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addimage"<% } %><% } else { %>false)<%- markAsDirty %>"<% if (enableTranslation) { %> <%- jhiPrefix %>Translate="entity.action.addblob"<% } %><% } %>/>
+        <%_ } _%>
                     </div>
       <%_ } _%>
       <%_ if (field.fieldTypeLocalDate) { _%>
                     <div class="input-group">
                         <input id="field_<%- fieldName %>" data-cy="<%- fieldName %>" type="text" class="form-control" ngbDatepicker #<%- fieldName %>Dp="ngbDatepicker" [formField]="editForm.<%- fieldName %>"/>
+        <%_ if (!field.clientFormReadOnly) { _%>
                         <button type="button" class="btn btn-secondary" (click)="<%- fieldName %>Dp.toggle()"><fa-icon icon="calendar-days" /></button>
+        <%_ } _%>
                     </div>
       <%_ } else if (field.fieldTypeTimed) { _%>
                     <div class="d-flex">
@@ -106,10 +135,10 @@
   <%_ if (field.angularShowsServerError) { _%>
                 <<%- jhiPrefixDashed %>-server-error [field]="editForm.<%- fieldName %>" />
   <%_ } _%>
-  <%_ if (field.fieldValidate) { _%>
+  <%_ if (showsValidation) { _%>
                 @if (<%- fieldName %>Ref.invalid() && (<%- fieldName %>Ref.dirty() || <%- fieldName %>Ref.touched())) {
                     <div>
-    <%_ if (field.fieldValidationRequired) { _%>
+    <%_ if (field.fieldValidationRequired || field.clientFormRequired) { _%>
                     @if (<%- fieldName %>Ref.getError('required')) {
                         <small class="form-text text-danger">__jhiTranslateTag__('entity.validation.required')</small>
                     }
@@ -124,7 +153,7 @@
                         <small class="form-text text-danger">__jhiTranslateValidationTag__('entity.validation.maxlength', { "max": <%- field.fieldValidateRulesMaxlength %> })</small>
                     }
     <%_ } _%>
-    <%_ if (field.fieldTypeBinary && !field.blobContentTypeText && field.fieldValidationMinBytes) { _%>
+    <%_ if (field.fieldTypeBinary && !field.blobContentTypeText && field.fieldValidationMinBytes && field.fieldValidateRulesMinbytes > 1) { _%>
                     @if (<%- fieldName %>Ref.getError('minBytes')) {
                         <small class="form-text text-danger">__jhiTranslateValidationTag__('entity.validation.minbytes', { "min": <%- field.fieldValidateRulesMinbytes %> })</small>
                     }
@@ -170,10 +199,10 @@
                 }
   <%_ } _%>
                 </div>
-            <%- field.autoGenerate ? '}' : '' %>
+            <%- shownWithValue ? '}' : '' %>
 <%_ } _%>
 <%_ for (const relationship of relationships.filter(rel => rel.otherEntity.primaryKey)) { _%>
-  <%_ const { otherEntity, relationshipName, propertyName, otherEntityField, relationshipRequired, otherEntityName, relationshipFieldName, relationshipFieldNamePlural } = relationship; _%>
+  <%_ const { otherEntity, relationshipName, propertyName, otherEntityField, relationshipRequired, otherEntityName, relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural } = relationship; _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
 
                 <div class="mb-3">
@@ -182,8 +211,8 @@
     <%_ if (!relationship.collection) { _%>
                         <option value=""></option>
     <%_ } _%>
-                    @for (<%- relationshipFieldName %> of <%- propertyName %>(); track $index) {
-                        <option [value]="$index">{{ <%- relationshipFieldName %> }}</option>
+                    @for (<%- propertyNameSingular %> of <%- propertyName %>(); track $index) {
+                        <option [value]="$index">{{ <%- propertyNameSingular %> }}</option>
                     }
                     </select>
                 </div>
@@ -191,7 +220,7 @@
 
                 <div class="mb-3">
                     <label class="form-label" for="field_<%- relationshipName %>">__jhiTranslateTag__('<%- relationship.propertyTranslationKey %>')</label>
-                    <select class="form-select" id="field_<%- relationshipName %>" data-cy="<%- propertyName %>" [formField]="editForm.<%- propertyName %>" [<%- jhiPrefix %>SelectOptions]="<% if (!relationship.otherRelationship || relationship.relationshipManyToOne) { %><%- otherEntity.entityInstancePlural %>Shared<% } else { %><%- relationshipFieldNamePlural %><% } %>Collection()" [compareWith]="compare<%- otherEntity.entityAngularName %>">
+                    <select class="form-select" id="field_<%- relationshipName %>" data-cy="<%- propertyName %>" [formField]="editForm.<%- propertyName %>" [<%- jhiPrefix %>SelectOptions]="<% if (relationship.clientUniqueOptionsFilter) { %><%- relationshipFieldNamePlural %><% } else { %><%- otherEntity.entityInstancePlural %>Shared<% } %>Collection()" [compareWith]="compare<%- otherEntity.entityAngularName %>">
     <%_ if (!relationshipRequired) { _%>
                         <option value=""></option>
     <%_ } else if (relationship.otherRelationship) { _%>
@@ -203,7 +232,7 @@
                         <option value=""></option>
                     }
     <%_ } _%>
-                    @for (<%- otherEntityName %>Option of <% if (!relationship.otherRelationship || relationship.relationshipManyToOne) { %><%- otherEntity.entityInstancePlural %>Shared<% } else { %><%- relationshipFieldNamePlural %><% } %>Collection(); track $index) {
+                    @for (<%- otherEntityName %>Option of <% if (relationship.clientUniqueOptionsFilter) { %><%- relationshipFieldNamePlural %><% } else { %><%- otherEntity.entityInstancePlural %>Shared<% } %>Collection(); track $index) {
                         <option [value]="$index">{{ <%- otherEntityName %>Option.<%- otherEntityField %> }}</option>
                     }
                     </select>

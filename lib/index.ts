@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -19,7 +19,7 @@
 
 import { basename, dirname, join } from 'node:path';
 
-import packageJson from '../package.json' with { type: 'json' };
+export { default as packageJson } from '../package.json' with { type: 'json' };
 
 export const isDistFolder = () => basename(dirname(import.meta.dirname)) === 'dist';
 
@@ -33,5 +33,3 @@ export const getSourceRoot = (relativePath?: string) => {
   const sourceRoot = dirname(import.meta.dirname);
   return relativePath ? join(sourceRoot, relativePath) : sourceRoot;
 };
-
-export { packageJson };

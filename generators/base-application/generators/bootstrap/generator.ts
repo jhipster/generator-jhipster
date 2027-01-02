@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import { existsSync, readFileSync } from 'node:fs';
 
 import { passthrough } from '@yeoman/transform';
 import chalk from 'chalk';
@@ -31,9 +30,11 @@ import type { Application as SpringDataRelationalApplication } from '../../../sp
 import type { Application as SpringBootApplication } from '../../../spring-boot/types.ts';
 import { mutateApplication } from '../../application.ts';
 import { mutateRelationship, mutateRelationshipWithEntity } from '../../entity.ts';
+import { mutateEnum } from '../../enums.ts';
 import BaseApplicationGenerator from '../../index.ts';
+import { aliasHiddenField, renameHiddenFields } from '../../internal/client-hidden.ts';
 import { requireContentTypeFieldWithBlob, withContentTypeFields } from '../../internal/content-type-fields.ts';
-import { convertFieldBlobType, getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
+import { getBlobContentType, isFieldBinaryType, isFieldBlobType } from '../../internal/types/field-types.ts';
 import {
   createAuthorityEntity,
   createUserEntity,
@@ -41,11 +42,13 @@ import {
   getChangelogDateForBuiltInEntities,
 } from '../../internal/utils.ts';
 import {
+  ENUMS_CUSTOM_OBJECT,
   addEntitiesOtherRelationships,
   addFakerToEntity,
+  checkFieldValidations,
   derivedPrimaryKeyProperties,
   hasCyclicRequiredRelationship,
-  hasLegacyBackReferenceNames,
+  isOwnerSideByDefault,
   isRequiredRelationship,
   loadEntitiesAnnotations,
   loadEntitiesOtherSide,
@@ -55,7 +58,6 @@ import {
   prepareEntityPrimaryKeyForTemplates,
   preparePostEntityCommonDerivedProperties,
   prepareRelationship,
-  saveLegacyBackReferenceNames,
   stringifyApplicationData,
 } from '../../support/index.ts';
 import type { EntityToLoad } from '../../tasks.ts';
@@ -75,6 +77,11 @@ function addBuiltInEntityToLoad(entitiesToLoad: EntityToLoad<any>[], entity: any
 }
 
 export default class BootstrapBaseApplicationGenerator extends BaseApplicationGenerator<BaseApplicationEntity, BaseApplicationApplication> {
+  /** The fields the project declares in UserManagement with the former `hidden`. */
+  #renamedUserManagementFields: { fieldName?: string }[] = [];
+
+  declare readonly customObjectNames: readonly ['enums'];
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       await this.composeWithBlueprints();
@@ -146,56 +153,17 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
 
   get configuringEachEntity() {
     return this.asConfiguringEachEntityTaskGroup({
-      configureEntity({ application, control, entityName, entityStorage, entityConfig }) {
+      configureEntity({ application, entityName, entityStorage, entityConfig }) {
         entityStorage.defaults({ fields: [], relationships: [], annotations: {} });
 
-        // Saved once: saving writes the file, which gives the storage a new store, the fields left would be converted in the old one.
-        const blobFields = entityConfig.fields!.filter(field => field.fieldType === 'byte[]');
-        if (blobFields.length > 0) {
-          blobFields.forEach(field => convertFieldBlobType(field));
-          entityStorage.save();
-        }
-
-        if (entityConfig.changelogDate) {
-          entityConfig.annotations!.changelogDate = entityConfig.changelogDate;
-          delete entityConfig.changelogDate;
-        }
-        // Older versions stored the creation of an entity in incremental mode as a flag.
-        if (control.isJhipsterVersionLessThan('9.5.1') && 'incrementalChangelog' in entityConfig) {
-          const { incrementalChangelog } = entityConfig as { incrementalChangelog?: boolean };
-          delete (entityConfig as { incrementalChangelog?: boolean }).incrementalChangelog;
-          const { changelogDate, ...otherAnnotations } = entityConfig.annotations!;
-          if (incrementalChangelog && changelogDate && !otherAnnotations.incrementalChangelogDate) {
-            entityConfig.annotations = { ...otherAnnotations, incrementalChangelogDate: changelogDate };
-          }
-        }
-        // Older versions named the back reference of a relationship without a name after the entity, kept for the existing fields and columns.
-        if (hasLegacyBackReferenceNames(control)) {
-          // The relationships of the entity file on the disk, the ones the older version generated: a jdl imported in this run
-          // writes its relationships in memory only.
-          const entityConfigPath = this.getEntityConfigPath(entityName);
-          const generatedRelationships: { relationshipName: string; otherEntityName: string }[] =
-            existsSync(entityConfigPath) ? (JSON.parse(readFileSync(entityConfigPath, 'utf-8')).relationships ?? []) : [];
-          if (
-            saveLegacyBackReferenceNames(
-              { name: entityName, relationships: entityConfig.relationships },
-              (entityConfig as { databaseType?: string }).databaseType ?? application.databaseType,
-              relationship =>
-                generatedRelationships.some(
-                  generated =>
-                    generated.relationshipName === relationship.relationshipName &&
-                    generated.otherEntityName === relationship.otherEntityName,
-                ),
-            )
-          ) {
-            entityStorage.save();
-          }
-        }
         const annotations = entityConfig.annotations!;
-        if (annotations.changelogDate && annotations.incrementalChangelogDate) {
+        // An entity file of an older version the migration generator did not migrate, read by another generator: its date is
+        // read when the entity is loaded, and the file is left as it is.
+        const { changelogDate: legacyChangelogDate } = entityConfig as { changelogDate?: string };
+        if ((annotations.changelogDate || legacyChangelogDate) && annotations.incrementalChangelogDate) {
           throw new Error(`Entity ${entityName} cannot have both changelogDate and incrementalChangelogDate.`);
         }
-        if (!annotations.changelogDate && !annotations.incrementalChangelogDate) {
+        if (!annotations.changelogDate && !annotations.incrementalChangelogDate && !legacyChangelogDate) {
           if (
             (entityName === 'UserManagement' && application.generateUserManagement) ||
             (entityName === 'User' && application.generateBuiltInUserEntity) ||
@@ -272,6 +240,8 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
       loadUserManagement({ application, entitiesToLoad }) {
         if (application.generateBuiltInUserEntity && application.generateUserManagement) {
           const customUserManagementData: any = this.getEntityConfig('UserManagement')?.getAll() ?? {};
+          // Before they are merged with the fields of the generator, which have the new name.
+          this.#renamedUserManagementFields = renameHiddenFields(customUserManagementData);
           application.userManagement = addBuiltInEntityToLoad(
             entitiesToLoad,
             createUserManagementEntity.call(
@@ -319,20 +289,30 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
 
         const entities = entitiesToLoad.map(({ entityBootstrap }) => entityBootstrap);
         loadEntitiesAnnotations(entities);
+        const renamedFields = this.#renamedUserManagementFields.map(({ fieldName }) => `UserManagement.${fieldName}`);
+        for (const entity of entities) {
+          const fields = renameHiddenFields(entity);
+          // The other fields of a built-in entity are declared by a generator, not by the project.
+          if (!entity.builtIn) {
+            renamedFields.push(...fields.map(({ fieldName }) => `${entity.name}.${fieldName}`));
+          }
+        }
+        if (renamedFields.length > 0) {
+          this.log.warn(
+            `The field annotation @Hidden is renamed to @ClientHidden, rename it in: ${renamedFields.join(', ')}. It leaves the field out of the screens only, the API still gives its value.`,
+          );
+        }
         this.validateResult(loadEntitiesOtherSide(entities, { application }));
+        const { skipClient, clientFramework } = this.jhipsterConfigWithDefaults as { skipClient?: boolean; clientFramework?: string };
+        this.validateResult(
+          checkFieldValidations(entities, {
+            patternCompiledByClient: !skipClient && clientFramework !== 'no',
+            clientUnescapesBackslashes: clientFramework === 'angular' || clientFramework === 'vue',
+          }),
+          { throwOnError: !this.skipConsistencyChecks },
+        );
 
         for (const entity of entities) {
-          if (!entity.builtIn) {
-            const invalidRelationship = entity.relationships.find(
-              ({ otherEntity }) => !otherEntity.builtIn && entity.microserviceName !== otherEntity.microserviceName,
-            );
-            if (invalidRelationship) {
-              throw new Error(
-                `Microservice entities cannot have relationships with entities from other microservice: '${entity.name}.${invalidRelationship.relationshipName}'`,
-              );
-            }
-          }
-
           for (const field of entity.fields) {
             if (isFieldBinaryType(field)) {
               if (isFieldBlobType(field)) {
@@ -348,11 +328,11 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           }
           // A new array: the fields of the entity file are left as they are.
           entity.fields = withContentTypeFields(entity.fields) as typeof entity.fields;
+          // Before the blueprints prepare the entities.
+          entity.fields.forEach(aliasHiddenField);
           for (const relationship of entity.relationships) {
             // ownerSide backward compatibility
-            relationship.ownerSide ??=
-              relationship.relationshipType === 'many-to-one' ||
-              (relationship.relationshipType !== 'one-to-many' && relationship.relationshipSide === 'left');
+            relationship.ownerSide ??= isOwnerSideByDefault(relationship);
           }
         }
       },
@@ -379,6 +359,20 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
 
   get preparingEachEntity() {
     return this.asPreparingEachEntityTaskGroup({
+      checkMicroserviceRelationships({ entity }) {
+        // Checked once the entities are loaded: the common bootstrap gives the microserviceName of the application to
+        // the entities of a microservice that have none in postLoadingEntities, after the tasks of this generator.
+        if (!entity.builtIn) {
+          const invalidRelationship = entity.relationships.find(
+            ({ otherEntity }) => !otherEntity.builtIn && entity.microserviceName !== otherEntity.microserviceName,
+          );
+          if (invalidRelationship) {
+            throw new Error(
+              `Microservice entities cannot have relationships with entities from other microservice: '${entity.name}.${invalidRelationship.relationshipName}'`,
+            );
+          }
+        }
+      },
       async preparingEachEntity({ application, entity }) {
         await addFakerToEntity(entity, application.nativeLanguage);
         prepareEntityForTemplates(entity, this);
@@ -401,6 +395,18 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
           prepareEntityPrimaryKeyForTemplates.call(this, { entity, application });
         }
       },
+      // After the primary key, whose field may be the label.
+      prepareDefaultLabel({ entity }) {
+        const { defaultLabel: label } = entity;
+        if (label === undefined) return;
+        // The JDL writes the first letter of a field in lower case, not the one of an annotation.
+        const field = [label, lowerFirst(label)].map(name => entity.fields.find(({ fieldName }) => fieldName === name)).find(Boolean);
+        if (!field && !entity.primaryKey?.derived) {
+          throw new Error(`The @DefaultLabel of the entity ${entity.name} is not one of its fields: ${label}`);
+        }
+        // The fields of a primary key taken from another entity are not known yet: the relationships look for them.
+        entity.defaultLabel = field?.fieldName ?? lowerFirst(label);
+      },
     });
   }
 
@@ -413,6 +419,7 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
       prepareFieldsForTemplates({ entity, field }) {
         requireContentTypeFieldWithBlob(field, entity.fields);
         prepareCommonFieldForTemplates(entity, field, this);
+        aliasHiddenField(field);
       },
     });
   }
@@ -454,6 +461,14 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
         }
         // derivedPrimary uses '@MapsId', which requires for each relationship id field to have corresponding field in the model
         const { derivedFields } = primaryKey;
+        const repeatedField = entity.fields.find(field => derivedFields!.some(({ fieldName }) => fieldName === field.fieldName));
+        if (repeatedField) {
+          const { fieldName } = repeatedField;
+          const { relationshipName, otherEntity } = primaryKey.relationships[0];
+          throw new Error(
+            `The entity ${entity.name} has two ids named ${fieldName}: its field ${fieldName}, and the one of ${otherEntity.name}, which the @Id relationship ${relationshipName} gives it. Take the field ${fieldName} out of ${entity.name} to share the id of ${otherEntity.name}, or take @Id out of the relationship ${relationshipName} for ${entity.name} to have an id of its own.`,
+          );
+        }
         entity.fields.unshift(...derivedFields!);
       },
       prepareEntityDerivedProperties({ entity }) {
@@ -547,5 +562,19 @@ export default class BootstrapBaseApplicationGenerator extends BaseApplicationGe
     this.log.log(
       chalk.green(' _______________________________________________________________________________________________________________\n'),
     );
+  }
+
+  get preparingEnums() {
+    return this.asCustomObjectTaskGroup(ENUMS_CUSTOM_OBJECT, {
+      prepareEnums({ enums }) {
+        for (const applicationEnum of enums) {
+          mutateData(applicationEnum, mutateEnum);
+        }
+      },
+    });
+  }
+
+  get [BaseApplicationGenerator.objectPriority(ENUMS_CUSTOM_OBJECT, 'preparing')]() {
+    return this.preparingEnums;
   }
 }

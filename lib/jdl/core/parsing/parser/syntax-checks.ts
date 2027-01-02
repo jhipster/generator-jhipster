@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -18,7 +18,8 @@
  */
 import { type CstElement, type CstNode, type ICstVisitor, type IToken, type TokenType, tokenMatcher as matchesToken } from 'chevrotain';
 
-import type { JDLOptionsDefinition, JDLValidatorOptionType } from '../types/parsing.ts';
+import { parseStringLiteral } from '../ast/builder-visitor.ts';
+import type { JDLOptionsDefinition, JDLValidatorOption, JDLValidatorOptionType } from '../types/parsing.ts';
 import type { JDLRuntime } from '../types/runtime.ts';
 
 const CONSTANT_PATTERN = /^[A-Z_]+$/;
@@ -77,6 +78,21 @@ export default function performAdditionalSyntaxChecks(cst: CstNode, runtime: JDL
           message: `The ${errorMessagePrefix} name must match: ${trimAnchors(expectedPattern.toString())}, got ${token.image}.`,
           token,
         });
+      }
+    }
+
+    /** Checks the format of the values, a string by its text: each one of a list, and a qualified name whole. */
+    checkValuePattern(value: CstElement, { type, valuePattern, msg }: JDLValidatorOption) {
+      const tokens = 'image' in value ? [value] : ([...(value.children.NAME ?? []), ...(value.children.STRING ?? [])] as IToken[]);
+      const values = tokens.map(({ image, tokenType }) => (tokenType === this.tokens.STRING ? parseStringLiteral(image) : image));
+      for (const [index, text] of (type === 'qualifiedName' ? [values.join('.')] : values).entries()) {
+        // An empty text is a value not set. `search` keeps no state in a pattern with the flags `g` or `y`.
+        if (text !== '' && text.search(valuePattern!) === -1) {
+          this.errors.push({
+            message: `The ${msg} name must match: ${trimAnchors(valuePattern!.toString())}, got ${text}.`,
+            token: tokens[index],
+          });
+        }
       }
     }
 
@@ -191,7 +207,10 @@ export default function performAdditionalSyntaxChecks(cst: CstNode, runtime: JDL
         return;
       }
 
-      if (this.checkExpectedValueType(validation.type, value) && validation.pattern && 'children' in value && value.children) {
+      if (!this.checkExpectedValueType(validation.type, value)) return;
+      if (validation.valuePattern) {
+        this.checkValuePattern(value, validation);
+      } else if (validation.pattern && 'children' in value && value.children) {
         if (value.children.NAME) {
           value.children.NAME.forEach(nameTok => this.checkNameSyntax(nameTok as IToken, validation.pattern!, validation.msg!));
         }
@@ -208,13 +227,11 @@ export default function performAdditionalSyntaxChecks(cst: CstNode, runtime: JDL
         return;
       }
 
-      if (
-        this.checkExpectedValueType(validation.type, value) &&
-        'pattern' in validation &&
-        validation.pattern &&
-        'children' in value &&
-        value.children?.NAME
-      ) {
+      if (!this.checkExpectedValueType(validation.type, value)) {
+        if ('image' in value && value.image && validation.pattern) this.checkNameSyntax(value, validation.pattern, validation.msg!);
+      } else if (validation.valuePattern) {
+        this.checkValuePattern(value, validation);
+      } else if ('pattern' in validation && validation.pattern && 'children' in value && value.children?.NAME) {
         value.children.NAME.forEach(nameTok => this.checkNameSyntax(nameTok as IToken, validation.pattern!, validation.msg!));
       } else if ('image' in value && value.image && 'pattern' in validation && validation.pattern) {
         this.checkNameSyntax(value, validation.pattern, validation.msg!);

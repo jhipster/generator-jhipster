@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -71,7 +71,7 @@ describe('jdl - JDLRelationship', () => {
         expect(relationship.type).toBe(relationshipTypes.ONE_TO_ONE);
       });
     });
-    describe('when passing an unidirectional one-to-many relationship', () => {
+    describe('when passing a unidirectional one-to-many relationship', () => {
       describe('and disabling the conversion to a bidirectional relationship', () => {
         let relationship: JDLRelationship;
 
@@ -89,7 +89,7 @@ describe('jdl - JDLRelationship', () => {
         });
       });
     });
-    describe('when passing an unidirectional many-to-one relationship', () => {
+    describe('when passing a unidirectional many-to-one relationship', () => {
       describe('and disabling the conversion to a bidirectional relationship', () => {
         let relationship: JDLRelationship;
 
@@ -107,7 +107,7 @@ describe('jdl - JDLRelationship', () => {
         });
       });
     });
-    describe('when passing an unidirectional one-to-one relationship', () => {
+    describe('when passing a unidirectional one-to-one relationship', () => {
       describe('and disabling the conversion to a bidirectional relationship', () => {
         let relationship: JDLRelationship;
 
@@ -125,7 +125,7 @@ describe('jdl - JDLRelationship', () => {
         });
       });
     });
-    describe('when passing an unidirectional many-to-many relationship', () => {
+    describe('when passing a unidirectional many-to-many relationship', () => {
       describe('and disabling the conversion to a bidirectional relationship', () => {
         let relationship: JDLRelationship;
 
@@ -402,7 +402,7 @@ describe('jdl - JDLRelationship', () => {
         it('should add them', () => {
           expect(relationship.toString()).toBe(
             `relationship ${relationship.type} {
-  @Id ${relationship.from}{${relationship.injectedFieldInFrom}} to @Id @IdGenerator(sequence) ${relationship.to}{${relationship.injectedFieldInTo}} with ${BUILT_IN_ENTITY}
+  @Id ${relationship.from}{${relationship.injectedFieldInFrom}} to @Id @IdGenerator("sequence") ${relationship.to}{${relationship.injectedFieldInTo}} with ${BUILT_IN_ENTITY}
 }`,
           );
         });

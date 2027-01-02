@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,12 +20,11 @@
 import type { Config } from 'eslint/config';
 
 import base from './base.ts';
-import plugin from './plugin.ts';
 import recommended from './recommended.ts';
 
 const configs: { recommended: Config; base: Config } = { recommended, base };
 
-export { plugin };
 export { jsRules } from './base.ts';
+export { default as plugin } from './plugin.ts';
 
 export default configs;

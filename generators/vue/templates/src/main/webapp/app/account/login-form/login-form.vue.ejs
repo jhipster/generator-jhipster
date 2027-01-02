@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -148,7 +148,7 @@ const doLogin = async () => {
       storeAuthenticationToken(bearerToken.slice(7), rememberMe.value);
     }
 <%_ } else { _%>
-  const data = `username=${encodeURIComponent(login.value ?? '')}&password=${encodeURIComponent(password.value ?? '')}<%- authenticationUsesRememberMe ? '&remember-me=${rememberMe.value}' : '' %>&submit=Login`;
+  const data = `username=${encodeURIComponent(login.value)}&password=${encodeURIComponent(password.value)}<%- authenticationUsesRememberMe ? '&remember-me=${rememberMe.value}' : '' %>&submit=Login`;
   try {
     await axios.post('api/authentication', data, {
       headers: {

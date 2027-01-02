@@ -1,5 +1,5 @@
 #
-# Copyright 2013-2026 the original author or authors from the JHipster project.
+# Copyright 2013-2027 the original author or authors from the JHipster project.
 #
 # This file is part of the JHipster project, see https://www.jhipster.tech/
 # for more information.
@@ -266,7 +266,7 @@ runs:
     - name: 'Find existing PR comment with SonarQube results'
       if: github.event_name == 'pull_request' && inputs.comment-token && steps.sonar_metrics.outcome == 'success'
       id: find_comment
-      uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
+      uses: peter-evans/find-comment@7bb51b3866e660a7eb06e08a0cf7d91463c82b67 # v4.0.1
       with:
         issue-number: ${{ github.event.pull_request.number }}
         body-includes: '## :bar_chart: SonarQube Analysis for ${{ inputs.sonar-project-key }}'
@@ -275,7 +275,7 @@ runs:
     # Create or update PR comment with SonarQube results
     - name: 'Post SonarQube results as PR comment'
       if: github.event_name == 'pull_request' && inputs.comment-token && steps.sonar_metrics.outcome == 'success'
-      uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
+      uses: peter-evans/create-or-update-comment@ee1792e7f5fa94c6de14b15cce9615664734c35d # v5.0.1
       with:
         issue-number: ${{ github.event.pull_request.number }}
         body: ${{ env.COMMENT_BODY }}

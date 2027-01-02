@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -225,6 +225,12 @@ export default class CypressGenerator extends BaseApplicationGenerator<CypressEn
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
+      sonar({ application, source }) {
+        // The folder of Cypress is under the sources of the client: without it among the tests, Sonar takes it as code without coverage.
+        (source as ClientSource).addSonarProperties?.([
+          { key: 'sonar.test.inclusions', value: `${application.cypressDir}**/*.*`, valueSep: ', ' },
+        ]);
+      },
       packageJson({ application }) {
         const clientPackageJson = this.createStorage(this.destinationPath(application.clientRootDir, 'package.json'));
         clientPackageJson.merge({

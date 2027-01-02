@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -51,6 +51,18 @@ describe('application mutation test', () => {
       mutateData(data, { javaFieldValidatorsPartial: entityData.mutateValidatedField.javaFieldValidatorsPartial });
       return data.javaFieldValidatorsPartial.trim();
     };
+
+    it('writes a declared pattern', () => {
+      expect(validatorsOf({ fieldValidationPattern: true, fieldValidateRulesPatternJava: '^[A-Z]{2}$' })).toBe(
+        '@Pattern(regexp = "^[A-Z]{2}$")',
+      );
+    });
+
+    it('does not write the default pattern of an id, which the resource checks', () => {
+      const pattern = { fieldValidationPattern: true, fieldValidateRulesPatternJava: '^[^/]+$', fieldValidateRulesPatternDefault: true };
+      expect(validatorsOf(pattern)).toBe('');
+      expect(validatorsOf({ ...pattern, fieldValidationMaxLength: true, fieldValidateRulesMaxlength: 10 })).toBe('@Size(max = 10)');
+    });
 
     it('requires a required blob', () => {
       expect(validatorsOf({ fieldTypeBytes: true, fieldValidationRequired: true })).toBe('@NotNull');

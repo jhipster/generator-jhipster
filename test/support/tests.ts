@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -198,9 +198,6 @@ export const testBlueprintSupport = (
     sbsBlueprintOnly?: boolean;
   } = {},
 ) => {
-  if (typeof options === 'boolean') {
-    options = { skipSbsBlueprint: options };
-  }
   const { skipSbsBlueprint = false, entity = false, bootstrapGenerator = false, sbsBlueprintOnly = false } = options;
 
   const generatorPath = getGenerator(generatorName);

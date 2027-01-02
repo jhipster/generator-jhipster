@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -168,12 +168,29 @@ describe('Alert Error Component', () => {
     });
 
     it('should display an alert for an error without body', () => {
-      const response = new HttpErrorResponse({ url: 'http://localhost:8080/api/foos', status: 500, statusText: 'Server Error', error: null });
+      const response = new HttpErrorResponse({
+        url: 'http://localhost:8080/api/foos',
+        status: 500,
+        statusText: 'Server Error',
+        error: null,
+      });
       eventManager.broadcast({ name: '<%- frontendAppName %>.httpError', content: response });
       expect(comp.alerts()).toHaveLength(1);
       expect(comp.alerts()[0].message).toBe(response.message);
     });
 <%_ if (enableTranslation) { _%>
+
+    it('should name the entity of the message of a problem', () => {
+      const response = new HttpErrorResponse({
+        url: 'http://localhost:8080/api/foos',
+        status: 400,
+        error: { type: PROBLEM_WITH_MESSAGE_TYPE, message: 'error.idexists', params: 'foo' },
+      });
+      eventManager.broadcast({ name: '<%- frontendAppName %>.httpError', content: response });
+
+      expect(comp.alerts()[0].translationKey).toBe('error.idexists');
+      expect(comp.alerts()[0].translationParams).toEqual({ entityName: 'translation-not-found[global.menu.entities.foo]' });
+    });
 
     it('should name the field of a user by the key of the user management', () => {
       const translateService = TestBed.inject(TranslateService);

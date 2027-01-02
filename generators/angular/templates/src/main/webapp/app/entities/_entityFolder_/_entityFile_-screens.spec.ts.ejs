@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -25,12 +25,15 @@
     }
     const primaryKeyName = primaryKey.name;
     const [firstKey, secondKey] = primaryKey.tsSampleProperties;
-    const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.hidden);
-    const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
-    // The properties of the update form whose messages of validation the screen shows.
+    const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.clientHidden);
+    // The user management shows its own texts for activated.
+    const listBooleanFields = booleanFields.filter(field => !field.hideListView && !(builtInUserManagement && field.fieldName === 'activated'));
+    const falseBooleans = booleanFields.map(field => `${field.fieldName}: false`).join(', ');
+    const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.clientHidden);
+    // The properties of the update form whose messages of validation the screen shows: a readonly field is never touched nor changed.
     const validatedProperties = [
-      ...fields.filter(field => field.fieldValidate && !field.hidden && !(builtInUserManagement && field.readonly) && !(field.id && field.autoGenerate)).map(field => field.fieldName),
-      ...relationships.filter(relationship => relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
+      ...fields.filter(field => field.clientFormValidate && !field.clientHidden && !field.readonly && !field.clientFormReadOnly && !(field.id && field.autoGenerate)).map(field => field.fieldName),
+      ...relationships.filter(relationship => relationship.otherEntity.primaryKey && relationship.relationshipValidate && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
 _%>
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -39,9 +42,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 <%_ if (!readOnly) { _%>
 import { submit } from '@angular/forms/signals';
 <%_ } _%>
-<%_ if (paginationInfiniteScroll) { _%>
 import { By } from '@angular/platform-browser';
-<%_ } _%>
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
@@ -61,7 +62,7 @@ import relativeTime from 'dayjs/esm/plugin/relativeTime';
 <%_ } _%>
 import { of } from 'rxjs';
 
-<%_ if (builtInUserManagement) { _%>
+<%_ if (builtInUserManagement || angularWriteAuthorities) { _%>
 import { Account } from 'app/core/auth/account.model';
 import { AccountService } from 'app/core/auth/account.service';
 
@@ -70,9 +71,13 @@ import { AccountService } from 'app/core/auth/account.service';
 import { <%- entityAngularName %>DeleteDialog } from './delete/<%- entityFileName %>-delete-dialog';
 <%_ } _%>
 import { <%- entityAngularName %>Detail } from './detail/<%- entityFileName %>-detail';
+import <%- entityInstance %>Route from './<%- entityFileName %>.routes';
 import { sampleWithFullData } from './<%- entityFileName %>.test-samples';
-import { <%- entityAngularName %> } from './list/<%- entityFileName %>';
+import { <%- entityAngularName %> as <%- entityAngularName %>List } from './list/<%- entityFileName %>';
 <%_ if (!readOnly) { _%>
+  <%_ if (validatedProperties.length > 0) { _%>
+import { <%- entityAngularName %>FormService } from './update/<%- entityFileName %>-form.service';
+  <%_ } _%>
 import { <%- entityAngularName %>Update } from './update/<%- entityFileName %>-update';
 <%_ } _%>
 
@@ -90,7 +95,7 @@ const sample: any = {
 <%_ } _%>
 <%_ for (const rel of screenRelationships) { _%>
   <%_ if (rel.relationshipSerializePrimaryKeyOnly) { _%>
-  <%- rel.propertyName %>: <%- rel.collection ? `[related.${rel.otherEntity.primaryKey.name}]` : `related.${rel.otherEntity.primaryKey.name}` %>,
+  <%- rel.propertyName %>: <%- rel.collection ? `[related.${rel.otherEntity.primaryKey.name}, related.${rel.otherEntity.primaryKey.name}]` : `related.${rel.otherEntity.primaryKey.name}` %>,
   <%_ } else { _%>
   <%- rel.propertyName %>: <%- rel.collection ? '[related, related]' : 'related' %>,
   <%_ } _%>
@@ -158,9 +163,15 @@ describe('<%- entityAngularName %> screens', () => {
     vi.restoreAllMocks();
   });
 
+  it('should route to the screens', async () => {
+    const screens = await Promise.all(<%- entityInstance %>Route.map(route => route.loadComponent!() as Promise<unknown>));
+
+    expect(screens).toEqual([<%- entityAngularName %>List, <%- entityAngularName %>Detail<% if (!readOnly) { %>, <%- entityAngularName %>Update<% } %><% if (!readOnly && updatableEntity) { %>, <%- entityAngularName %>Update<% } %>]);
+  });
+
   describe('list', () => {
-    const render = async (entities: unknown[]): Promise<ComponentFixture<<%- entityAngularName %>>> => {
-      const fixture = TestBed.createComponent(<%- entityAngularName %>);
+    const render = async (entities: unknown[]): Promise<ComponentFixture<<%- entityAngularName %>List>> => {
+      const fixture = TestBed.createComponent(<%- entityAngularName %>List);
       flushAll(entities);
       await fixture.whenStable();
       return fixture;
@@ -172,23 +183,62 @@ describe('<%- entityAngularName %> screens', () => {
       expect(fixture.nativeElement.querySelectorAll('tbody tr')).toHaveLength(2);
     });
 
+<%_ if (listBooleanFields.length > 0) { _%>
+    it('should translate a boolean', async () => {
+      const fixture = await render([sample, { ...sample, ...sampleWithoutData, <%- falseBooleans %> }]);
+
+      const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody td'), cell => cell.textContent.trim());
+      expect(cells).not.toContain('true');
+      expect(cells).not.toContain('false');
+  <%_ if (enableTranslation) { _%>
+      expect(cells).toContainEqual(expect.stringContaining('entity.boolean.true'));
+      expect(cells).toContainEqual(expect.stringContaining('entity.boolean.false'));
+  <%_ } else { _%>
+      expect(cells).toContain(__jhiTransformTranslateStringify__('entity.boolean.true'));
+      expect(cells).toContain(__jhiTransformTranslateStringify__('entity.boolean.false'));
+  <%_ } _%>
+    });
+
+<%_ } _%>
     it('should tell when there are no entities', async () => {
       const fixture = await render([]);
 
       expect(fixture.nativeElement.querySelector('#no-result')).not.toBeNull();
     });
 
+    it('should not tell there are no entities while the list loads, nor when it is refused', async () => {
+      const fixture = TestBed.createComponent(<%- entityAngularName %>List);
+      TestBed.tick();
+      expect(fixture.nativeElement.querySelector('h2')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('#no-result')).toBeNull();
+
+      httpMock.match(() => true).forEach(request => request.flush('error', { status: 500, statusText: 'Server Error' }));
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.isLoading()).toBe(false);
+      expect(fixture.nativeElement.querySelector('#no-result')).toBeNull();
+    });
+
 <%_ if (searchEngineAny) { _%>
-  <%_ const notSortableField = fields.find(field => !field.transient && field.fieldTypeString && !field.id); _%>
-  <%_ if (notSortableField) { _%>
+  <%_ const notSortableFieldName = fields.find(field => !field.clientHidden && !field.fieldTypeBoolean && !field.fieldTypeNumeric && !field.fieldTypeTemporal)?.fieldName; _%>
+  <%_ if (notSortableFieldName) { _%>
     it('should drop a sort that a search does not accept', async () => {
-      Object.assign(TestBed.inject(ActivatedRoute), { queryParamMap: of(convertToParamMap({ search: 'term', sort: '<%- notSortableField.fieldName %>,asc' })) });
+      Object.assign(TestBed.inject(ActivatedRoute), { queryParamMap: of(convertToParamMap({ search: 'term', sort: '<%- notSortableFieldName %>,asc' })) });
+      const fixture = await render([sample]);
+      expect(fixture.componentInstance.sortState()).toEqual({});
+
+      fixture.componentInstance.sortState.set({ predicate: '<%- notSortableFieldName %>', order: 'asc' });
+      const navigate = vi.spyOn(fixture.componentInstance, 'navigateToWithComponentValues');
+      fixture.componentInstance.search('term');
+
+      expect(navigate).toHaveBeenCalledWith(fixture.componentInstance.getDefaultSortState());
+    });
+
+    it('should keep a sort that a search accepts', async () => {
+      Object.assign(TestBed.inject(ActivatedRoute), { queryParamMap: of(convertToParamMap({ search: 'term', sort: 'sortable,asc' })) });
       const fixture = await render([sample]);
 
-      fixture.componentInstance.sortState.set({ predicate: '<%- notSortableField.fieldName %>', order: 'asc' });
-      await clickAll(fixture, 'form button');
-
-      expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
+      expect(fixture.componentInstance.sortState()).toEqual({ predicate: 'sortable', order: 'asc' });
     });
 
   <%_ } _%>
@@ -206,6 +256,16 @@ describe('<%- entityAngularName %> screens', () => {
     });
 
 <%_ } _%>
+    it('should navigate to the sort chosen', async () => {
+      const fixture = await render([sample]);
+      const navigate = vi.spyOn(fixture.componentInstance, 'navigateToWithComponentValues');
+
+      fixture.debugElement.query(By.css('thead tr')).triggerEventHandler('sortStateChange', { predicate: 'other', order: 'desc' });
+
+      expect(fixture.componentInstance.sortState()).toEqual({ predicate: 'other', order: 'desc' });
+      expect(navigate).toHaveBeenCalledWith({ predicate: 'other', order: 'desc' });
+    });
+
     it('should use the default sort without a sort in the location', async () => {
       Object.assign(TestBed.inject(ActivatedRoute), { queryParamMap: of(convertToParamMap({})) });
       const fixture = await render([sample, sampleWithoutData]);
@@ -232,8 +292,8 @@ describe('<%- entityAngularName %> screens', () => {
 
 <%_ } _%>
     it('should accept the actions of the rows', async () => {
-<%_ if (builtInUserManagement) { _%>
-      TestBed.inject(AccountService).authenticate({ login: 'other' } as Account);
+<%_ if (builtInUserManagement || angularWriteAuthorities) { _%>
+      TestBed.inject(AccountService).authenticate({ login: 'other', authorities: [<%- angularWriteAuthorities %>] } as Account);
 <%_ } _%>
       const fixture = await render([sample<%- builtInUserManagement ? ', { ...sample, activated: false }' : '' %>]);
 
@@ -241,6 +301,23 @@ describe('<%- entityAngularName %> screens', () => {
 
       expect(fixture.nativeElement.querySelector('h2')).not.toBeNull();
     });
+<%_ if (angularWriteAuthorities) { _%>
+
+    it('should show the buttons changing the entity to the users with its authorities only', async () => {
+      const fixture = await render([sample]);
+      const buttons = (): number =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll('[data-cy="entityCreateButton"], [data-cy="entityEditButton"], [data-cy="entityDeleteButton"]').length;
+
+      TestBed.inject(AccountService).authenticate({ authorities: [] as string[] } as Account);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-cy="entityDetailsButton"]')).not.toBeNull();
+      expect(buttons()).toBe(0);
+
+      TestBed.inject(AccountService).authenticate({ authorities: [<%- angularWriteAuthorities %>] } as Account);
+      await fixture.whenStable();
+      expect(buttons()).toBe(<%- updatableEntity ? 3 : 2 %>);
+    });
+<%_ } _%>
   });
 
   describe('detail', () => {
@@ -263,6 +340,21 @@ describe('<%- entityAngularName %> screens', () => {
       expect(fixture.nativeElement.querySelector('dd')).not.toBeNull();
     });
 
+<%_ if (booleanFields.length > 0 && !builtInUserManagement) { _%>
+    it('should show a false boolean', async () => {
+      const fixture = await render({ ...sample, <%- falseBooleans %> });
+
+  <%_ if (enableTranslation) { _%>
+      expect(fixture.nativeElement.textContent).toContain('entity.boolean.false');
+      expect(fixture.nativeElement.textContent).not.toContain('entity.boolean.true');
+  <%_ } else { _%>
+      const values = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('dd'), value => value.textContent.trim());
+      expect(values).toContain(__jhiTransformTranslateStringify__('entity.boolean.false'));
+      expect(values).not.toContain(__jhiTransformTranslateStringify__('entity.boolean.true'));
+  <%_ } _%>
+    });
+
+<%_ } _%>
     it('should show nothing without an entity', async () => {
       const fixture = await render(null);
 
@@ -270,8 +362,8 @@ describe('<%- entityAngularName %> screens', () => {
     });
 
     it('should accept the actions', async () => {
-<%_ if (builtInUserManagement) { _%>
-      TestBed.inject(AccountService).authenticate({ login: 'other' } as Account);
+<%_ if (builtInUserManagement || angularWriteAuthorities) { _%>
+      TestBed.inject(AccountService).authenticate({ login: 'other', authorities: [<%- angularWriteAuthorities %>] } as Account);
 <%_ } _%>
       const fixture = await render(sample);
 
@@ -279,6 +371,21 @@ describe('<%- entityAngularName %> screens', () => {
 
       expect(fixture.nativeElement.querySelector('dd')).not.toBeNull();
     });
+<%_ if (angularWriteAuthorities) { _%>
+
+    it('should show the buttons changing the entity to the users with its authorities only', async () => {
+      const fixture = await render(sample);
+
+      TestBed.inject(AccountService).authenticate({ authorities: [] as string[] } as Account);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-cy="entityDetailsBackButton"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.btn-primary, [data-cy="entityDeleteButton"]')).toBeNull();
+
+      TestBed.inject(AccountService).authenticate({ authorities: [<%- angularWriteAuthorities %>] } as Account);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('[data-cy="entityDeleteButton"]')).not.toBeNull();
+    });
+<%_ } _%>
   });
 <%_ if (!readOnly) { _%>
 
@@ -321,6 +428,51 @@ describe('<%- entityAngularName %> screens', () => {
 
       expect(fixture.nativeElement.querySelector('#save-entity')).not.toBeNull();
     });
+  <%_ const radioBooleans = readOnly ? [] : booleanFields.filter(field => field.clientFormOptionalBoolean && !field.readonly); _%>
+  <%_ if (radioBooleans.length > 0) { _%>
+
+    it('should set a boolean from its radio buttons, not informed included', async () => {
+      const fixture = await render();
+      const { editForm } = fixture.componentInstance;
+      const radio = (name: string): HTMLInputElement =>
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`[data-cy="${name}"]`)!;
+    <%_ for (const field of radioBooleans) { _%>
+      expect(radio('<%- field.fieldName %>-true').checked).toBe(true);
+    <%_ } _%>
+
+    <%_ for (const field of radioBooleans) { _%>
+      radio('<%- field.fieldName %>-false').click();
+      expect(editForm.<%- field.fieldName %>().value()).toBe(false);
+      expect(editForm.<%- field.fieldName %>().dirty()).toBe(true);
+      radio('<%- field.fieldName %>-null').click();
+      expect(editForm.<%- field.fieldName %>().value()).toBeNull();
+      radio('<%- field.fieldName %>-true').click();
+      expect(editForm.<%- field.fieldName %>().value()).toBe(true);
+    <%_ } _%>
+    });
+
+    it.each(['null', 'false', 'true'])('should touch a boolean from its radio button of %s', async option => {
+      const fixture = await render();
+      const { editForm } = fixture.componentInstance;
+    <%_ for (const field of radioBooleans) { _%>
+
+      expect(editForm.<%- field.fieldName %>().touched()).toBe(false);
+      fixture.nativeElement.querySelector(`[data-cy="<%- field.fieldName %>-${option}"]`).dispatchEvent(new Event('blur'));
+      expect(editForm.<%- field.fieldName %>().touched()).toBe(true);
+    <%_ } _%>
+    });
+  <%_ } _%>
+  <%_ const readOnlyRadioBooleans = readOnly || builtInUserManagement ? [] : booleanFields.filter(field => field.clientFormOptionalBoolean && field.clientFormReadOnly); _%>
+  <%_ if (readOnlyRadioBooleans.length > 0) { _%>
+
+    it('should disable the radio buttons of a readonly boolean', async () => {
+      const fixture = await render();
+
+    <%_ for (const field of readOnlyRadioBooleans) { _%>
+      expect(fixture.nativeElement.querySelectorAll('[name="<%- field.fieldName %>"]:disabled')).toHaveLength(3);
+    <%_ } _%>
+    });
+  <%_ } _%>
 
   <%_ if (validatedProperties.length > 0) { _%>
     it('should show the messages of the validations once the fields are touched', async () => {
@@ -351,6 +503,23 @@ describe('<%- entityAngularName %> screens', () => {
       // Touched, not changed, with an error no message reads: the messages of the validators of the fields only.
       editForm().reset();
       await showErrors(['other']);
+
+      const messages = (): NodeListOf<HTMLElement> =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('small.text-danger:not([hidden])');
+      const shownErrors = (): string[] =>
+        fields
+          .map(field => field().errors())
+          .flatMap(errors => [...new Set(errors.map(error => error.kind))])
+          // No message tells an error of the date picker itself.
+          .filter(kind => !['other', 'ngbDate'].includes(kind));
+      expect(messages()).toHaveLength(shownErrors().length);
+
+      // The values of an entity leave no field without what it requires.
+      fixture.componentInstance.<%- entityInstance %>Model.set(TestBed.inject(<%- entityAngularName %>FormService).create<%- entityAngularName %>FormModel(sample));
+      await showErrors(['other']);
+
+      expect(shownErrors()).not.toContain('required');
+      expect(messages()).toHaveLength(shownErrors().length);
     });
 
   <%_ } _%>
@@ -390,7 +559,9 @@ describe('<%- entityAngularName %> screens', () => {
       const fixture = await render();
 
       await clickAll(fixture, 'a:not([href]), button[type="button"]');
-      fixture.nativeElement.querySelectorAll('input[type="file"]').forEach((input: HTMLElement) => input.dispatchEvent(new Event('change')));
+      fixture.nativeElement
+        .querySelectorAll('input[type="file"]')
+        .forEach((input: HTMLElement) => input.dispatchEvent(new Event('change')));
 
       expect(fixture.nativeElement.querySelector('#save-entity')).not.toBeNull();
     });

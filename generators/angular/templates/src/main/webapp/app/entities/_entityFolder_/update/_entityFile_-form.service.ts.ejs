@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -17,7 +17,7 @@
  limitations under the License.
 -%>
 <%_ const formDefaultProperties = [
-      ...fields.filter(field => field.fieldTypeBoolean || field.id || field.collection || field.fieldTsDefaultValue !== undefined).map(field => field.fieldName),
+      ...fields.filter(field => field.fieldTypeBoolean || field.id || field.collection || field.clientInitialValue).map(field => field.fieldName),
       ...relationships.filter(relationship => relationship.collection && relationship.persistableRelationship).map(relationship => relationship.propertyName),
     ];
     const containDefaultProperties = formDefaultProperties.length > 0;
@@ -38,7 +38,8 @@
     const formRelationships = relationships.filter(relationship => relationship.persistableRelationship);
     const editableId = !primaryKey.autoGenerate && !builtInUserManagement;
     const signalFormsImports = ['FieldTree', 'FormOptions', 'form'];
-    if (fields.some(field => field.id && field.autoGenerate) || fields.some(field => field.readonly)) signalFormsImports.push('readonly');
+    if (fields.some(field => field.id && field.autoGenerate) || fields.some(field => field.clientFormReadOnly === 'readonly')) signalFormsImports.push('readonly');
+    if (fields.some(field => field.clientFormReadOnly === 'disabled')) signalFormsImports.push('disabled');
     if (editableId) signalFormsImports.push('readonly');
     if (fields.some(field => field.fieldValidationEmail)) signalFormsImports.push('email');
     if (fields.some(field => field.fieldValidationMax)) signalFormsImports.push('max');
@@ -46,9 +47,9 @@
     if (fields.some(field => field.fieldValidationMin)) signalFormsImports.push('min');
     if (fields.some(field => field.fieldValidationMinLength)) signalFormsImports.push('minLength');
     if (fields.some(field => field.fieldValidationPattern)) signalFormsImports.push('pattern');
-    if (fields.some(field => (field.fieldValidationRequired && !field.fieldTypeBoolean) || (field.id && !field.autoGenerate)) || formRelationships.some(relationship => !relationship.collection && relationship.relationshipRequired)) signalFormsImports.push('required');
-    // The blobs of a file with a size to validate, the one of its bytes.
-    const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
+    if (fields.some(field => field.clientFormRequired) || formRelationships.some(relationship => !relationship.collection && relationship.relationshipRequired)) signalFormsImports.push('required');
+    // The blobs of a file with a size to validate, the one of its bytes: a file has one at least.
+    const sizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && ((field.fieldValidationMinBytes && field.fieldValidateRulesMinbytes > 1) || field.fieldValidationMaxBytes));
     if (sizedFileFields.length > 0) signalFormsImports.push('validate');
     if (formRelationships.some(relationship => relationship.collection && relationship.relationshipRequired)) signalFormsImports.push('requiredError', 'validate');
     const anchoredPattern = pattern => `${pattern.startsWith('^') ? '' : '^'}${pattern}${pattern.endsWith('$') ? '' : '$'}`;
@@ -98,7 +99,7 @@ export type <%- entityAngularName %>FormModel = {
   <%_ if (kind === 'id') { _%>
   <%- fieldName %>: I<%- entityAngularName %>['<%- fieldName %>'] | New<%- entityAngularName %>['<%- fieldName %>'];
   <%_ } else if (kind === 'boolean') { _%>
-  <%- fieldName %>: boolean;
+  <%- fieldName %>: boolean<%- field.clientFormOptionalBoolean ? ' | null' : '' %>;
   <%_ } else if (kind === 'timed' || kind === 'text') { _%>
   <%- fieldName %>: string;
   <%_ } else if (kind === 'date') { _%>
@@ -125,11 +126,11 @@ export class <%- entityAngularName %>FormService {
   create<%- entityAngularName %>FormModel(<%- entityInstance %>?: <%- entityAngularName %>FormInput): <%- entityAngularName %>FormModel {
     const value: Partial<I<%- entityAngularName %>> | Partial<New<%- entityAngularName %>> = <% if (containDefaultProperties) { %>{ ...this.getFormDefaults(), ...<%- entityInstance %> }<% } else { %><%- entityInstance %> ?? {}<% } %>;
     return {
-<%_ for (const { fieldName, kind } of formFields) { _%>
+<%_ for (const { field, fieldName, kind } of formFields) { _%>
   <%_ if (kind === 'id') { _%>
       <%- fieldName %>: value.<%- fieldName %> ?? null,
   <%_ } else if (kind === 'boolean') { _%>
-      <%- fieldName %>: value.<%- fieldName %> ?? false,
+      <%- fieldName %>: value.<%- fieldName %> ?? <%- field.clientFormOptionalBoolean ? 'null' : 'false' %>,
   <%_ } else if (kind === 'timed') { _%>
       <%- fieldName %>: value.<%- fieldName %> ? dayjs(value.<%- fieldName %>).format(DATE_TIME_FORMAT) : '',
   <%_ } else if (kind === 'date') { _%>
@@ -161,10 +162,10 @@ export class <%- entityAngularName %>FormService {
         readonly(path.<%- fieldName %>);
   <%_ } else if (field.id && editableId) { _%>
         readonly(path.<%- fieldName %>, { when: () => editing() });
-  <%_ } else if (field.readonly) { _%>
-        readonly(path.<%- fieldName %>);
+  <%_ } else if (field.clientFormReadOnly) { _%>
+        <%- field.clientFormReadOnly %>(path.<%- fieldName %>);
   <%_ } _%>
-  <%_ if ((field.fieldValidationRequired && !field.fieldTypeBoolean) || (field.id && !field.autoGenerate)) { _%>
+  <%_ if (field.clientFormRequired) { _%>
         required(path.<%- fieldName %>);
   <%_ } _%>
   <%_ if (field.fieldValidationEmail) { _%>
@@ -176,7 +177,7 @@ export class <%- entityAngularName %>FormService {
   <%_ if (field.fieldValidationMaxLength) { _%>
         maxLength(path.<%- fieldName %>, <%- field.fieldValidateRulesMaxlength %>);
   <%_ } _%>
-  <%_ if (sizedFileFields.includes(field) && field.fieldValidationMinBytes) { _%>
+  <%_ if (sizedFileFields.includes(field) && field.fieldValidationMinBytes && field.fieldValidateRulesMinbytes > 1) { _%>
         validate(path.<%- fieldName %>, ({ value }) => (value() && byteLength(value()) < <%- field.fieldValidateRulesMinbytes %> ? { kind: 'minBytes' } : undefined));
   <%_ } _%>
   <%_ if (sizedFileFields.includes(field) && field.fieldValidationMaxBytes) { _%>
@@ -189,6 +190,9 @@ export class <%- entityAngularName %>FormService {
         max(path.<%- fieldName %>, <%- field.fieldValidateRulesMax %>);
   <%_ } _%>
   <%_ if (field.fieldValidationPattern) { _%>
+    <%_ if (field.fieldValidationPatternControlCharacters) { _%>
+        // eslint-disable-next-line no-control-regex
+    <%_ } _%>
         pattern(path.<%- fieldName %>, new RegExp('<%- anchoredPattern(field.fieldValidateRulesPatternAngular) %>')); // NOSONAR
   <%_ } _%>
 <%_ } _%>
@@ -237,13 +241,13 @@ export class <%- entityAngularName %>FormService {
     return {
   <%_ for (field of fields) { _%>
     <%_ const { fieldName, fieldTypeBoolean } = field; _%>
-    <%_ if (field.fieldTsDefaultValue) { _%>
-      <%- fieldName %>: <%- field.fieldTsDefaultValue %>,
+    <%_ if (field.clientInitialValue) { _%>
+      <%- fieldName %>: <%- field.clientInitialValue %>,
     <%_ } else { _%>
       <%_ if (field.id) { _%>
       <%- fieldName %>: null,
       <%_ } else if (fieldTypeBoolean) { _%>
-      <%- fieldName %>: false,
+      <%- fieldName %>: <%- field.clientFormOptionalBoolean ? 'null' : 'false' %>,
       <%_ } else if (field.collection) { _%>
       <%- fieldName %>: [],
       <%_ } _%>

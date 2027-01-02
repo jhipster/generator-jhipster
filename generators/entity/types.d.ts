@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -19,11 +19,10 @@
 import type { CommandTypeMap } from '../../lib/command/types.ts';
 import type { ApplicationAll, EntityAll } from '../../lib/types/application-all.ts';
 import type { ConfigAll, OptionsAll } from '../../lib/types/command-all.ts';
-import type { Source as BaseApplicationSource } from '../base-application/types.ts';
 
 import type command from './command.ts';
 
-export type { Features } from '../base-application/types.ts';
+export type { Features, Source } from '../base-application/types.ts';
 export type { FieldAll as Field, RelationshipAll as Relationship } from '../../lib/types/application-all.ts';
 
 type Command = CommandTypeMap<typeof command>;
@@ -31,8 +30,6 @@ type Command = CommandTypeMap<typeof command>;
 export type Config = Command['Config'] & ConfigAll;
 
 export type Options = Command['Options'] & OptionsAll;
-
-export { BaseApplicationSource as Source };
 
 export interface Entity extends EntityAll {
   microserviceName: string;

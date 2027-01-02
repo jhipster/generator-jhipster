@@ -7,6 +7,7 @@
       "createOrEditLabel": "Lisa või muuda kasutaja"
     },
     "created": "Loodi uus kasutaja identifikaatoriga {{ param }}",
+    "createdWithoutEmail": "Kasutaja on loodud, kuid loomise e-kirja ei saadetud. {{ param }}",
     "updated": "Identifikaatoriga {{ param }} kasutaja on muudetud",
     "deleted": "Identifikaatoriga {{ param }} kasutaja on kustutatud",
     "delete": {

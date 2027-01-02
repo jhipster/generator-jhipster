@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,10 +17,12 @@
  * limitations under the License.
  */
 import assert from 'node:assert';
-import { existsSync, rmSync, statSync } from 'node:fs';
-import { basename, extname, isAbsolute, join, join as joinPath, relative, resolve } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
+import { basename, extname, isAbsolute, join, join as joinPath, relative, resolve, sep } from 'node:path';
 import { relative as posixRelative } from 'node:path/posix';
 
+import { setConflicterStatus } from '@yeoman/conflicter';
+import { createEjsFormat } from '@yeoman/ejs-format';
 import { requireNamespace } from '@yeoman/namespace';
 import chalk from 'chalk';
 import latestVersion from 'latest-version';
@@ -51,6 +53,7 @@ import {
   getCommandDefaultMutations,
   getCommandDerivedPropertyMutations,
 } from '../../lib/command/mutations.ts';
+import { matchesPattern, validateConfigs } from '../../lib/command/validate-configs.ts';
 import { packageJson } from '../../lib/index.ts';
 import { requireGeneratorCommand } from '../../lib/resolver/generator-command.ts';
 import { resolveGeneratorNamespace } from '../../lib/resolver/namespace.ts';
@@ -85,7 +88,19 @@ import type {
   WriteContext,
   WriteFileOptions,
 } from './api.ts';
-import { convertWriteFileSectionsToBlocks, loadConfig, mergeYamlContent, optionsForAnotherProject } from './internal/index.ts';
+import {
+  type BuildScriptFilters,
+  createBuildScriptData,
+  findBuildScriptFilter,
+  registerBuildScriptFilters,
+} from './internal/build-script-data.ts';
+import {
+  convertWriteFileSectionsToBlocks,
+  loadConfig,
+  mergeYamlContent,
+  optionsForAnotherProject,
+  yamlMergeFormat,
+} from './internal/index.ts';
 import { createJHipster7Context } from './internal/jhipster7-context.ts';
 import {
   CUSTOM_PRIORITIES,
@@ -99,7 +114,13 @@ import {
   customObjectPriorityName,
   writingObjectsPriorities,
 } from './priorities.ts';
-import { CONTEXT_DATA_GIT_ROOT_KEY, type NeedleInsertion, createNeedleCallback, joinCallbacks } from './support/index.ts';
+import {
+  CONTEXT_DATA_BUILD_SCRIPT_FILTERS_KEY,
+  CONTEXT_DATA_GIT_ROOT_KEY,
+  type NeedleInsertion,
+  createNeedleCallback,
+  joinCallbacks,
+} from './support/index.ts';
 import type { Config as CoreConfig, Features as CoreFeatures, GenericTask, Options as CoreOptions, TaskGroup } from './types.ts';
 
 const {
@@ -131,6 +152,15 @@ const relativeDir = (from: string, to: string) => {
  * The utilities given to the templates in their data.
  */
 const templateUtilities = { relativeDir };
+
+/**
+ * The format editor of the generators: their EJS templates rendered by `@yeoman/ejs-format`, with their data only, and a
+ * value merged into a yaml file keeping the rest of it as written.
+ */
+const formatEditor = {
+  renderEditors: { '*.ejs': createEjsFormat() },
+  mergeEditors: { '*.yml': yamlMergeFormat, '*.yaml': yamlMergeFormat },
+};
 
 /**
  * This is the base class for a generator for every generator.
@@ -182,7 +212,10 @@ export default class CoreGenerator<
   static readonly END = asPriority(END);
 
   useVersionPlaceholders?: boolean;
+  /** Skips every check: the ones of the environment and the ones of consistency. */
   skipChecks?: boolean;
+  #skipEnvironmentChecks?: boolean;
+  #skipConsistencyChecks?: boolean;
   ignoreNeedlesError?: boolean;
   experimental?: boolean;
   debugEnabled?: boolean;
@@ -221,6 +254,8 @@ export default class CoreGenerator<
       allowTemplatesOutsideRoot: true,
       // The config of a package installed under an alias, like a blueprint published under a scope, is the one of its alias.
       rootGeneratorNameFromNamespace: true,
+      // The EJS templates are rendered by the EJS format: a template reads only its data, the generator is not its context.
+      formatEditor,
       ...features,
       // Registered by yeoman-generator, after the queues they reference: the ones of a class before the ones of its
       // subclasses, which come in the features, so a subclass priority added before the same queue runs after them, and
@@ -236,12 +271,6 @@ export default class CoreGenerator<
         ),
     });
 
-    if (this.options.namespace?.startsWith('jhipster:') && this.features.templateContext === undefined) {
-      // The templates of JHipster read only their data, the generator is not their context: reading it throws in the
-      // tests. Blueprints keep the generator as the context of their templates.
-      const { reproducibleTests } = this.options as { reproducibleTests?: boolean };
-      this.setFeatures({ templateContext: reproducibleTests ? 'throw' : 'none' } as Features);
-    }
     if (this.options.namespace?.startsWith('jhipster:')) {
       // The JHipster generators import the lodash functions they use: reading this._ throws.
       this.setFeatures({ disableLodashProperty: true } as Features);
@@ -267,7 +296,10 @@ export default class CoreGenerator<
       return;
     }
 
-    const { blueprintSupport = false, queueCommandTasks = true } = this.features;
+    const { blueprintSupport = false, queueCommandTasks = true, buildScriptFilters } = this.features;
+    if (buildScriptFilters) {
+      registerBuildScriptFilters(this.#buildScriptFilters, buildScriptFilters);
+    }
 
     // Add base template folder.
     this.jhipsterTemplatesFolders = [this.templatePath()];
@@ -287,6 +319,10 @@ export default class CoreGenerator<
     return this.getContextData('jhipster:mutationsToFinalize', {
       factory: () => new Map<string, Set<object> | null>(),
     });
+  }
+
+  get #buildScriptFilters(): BuildScriptFilters {
+    return this.getContextData(CONTEXT_DATA_BUILD_SCRIPT_FILTERS_KEY, { factory: (): BuildScriptFilters => new Map() });
   }
 
   get #commandsToLoad(): Set<string> {
@@ -338,16 +374,34 @@ export default class CoreGenerator<
     return taskGroup;
   }
 
+  /** Whether to skip the checks of the environment, like the required tools, the versions and the blueprints installed. */
+  get skipEnvironmentChecks(): boolean | undefined {
+    return this.skipChecks || this.#skipEnvironmentChecks;
+  }
+
+  set skipEnvironmentChecks(skipEnvironmentChecks: boolean | undefined) {
+    this.#skipEnvironmentChecks = skipEnvironmentChecks;
+  }
+
+  /** Whether to skip the checks of consistency of what is asked, like the options, the config and the entities. */
+  get skipConsistencyChecks(): boolean | undefined {
+    return this.skipChecks || this.#skipConsistencyChecks;
+  }
+
+  set skipConsistencyChecks(skipConsistencyChecks: boolean | undefined) {
+    this.#skipConsistencyChecks = skipConsistencyChecks;
+  }
+
   /**
-   * Warn or throws check failure based on current skipChecks option.
+   * Warn or throws check failure based on current skipConsistencyChecks option.
    * @param message
    */
   handleCheckFailure(message: string) {
-    if (this.skipChecks) {
+    if (this.skipConsistencyChecks) {
       this.log.warn(message);
     } else {
       throw new Error(`${message}
-You can ignore this error by passing '--skip-checks' to jhipster command.`);
+You can ignore this error by passing '--skip-consistency-checks' to jhipster command.`);
     }
   }
 
@@ -541,7 +595,10 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
 
         directCommandsMergedConfigs = mergeCommandsConfigs(directCommands.map(({ command }) => command));
 
+        // The options of JHipster are checked when loaded, the ones a generator adds to its own command are known here only.
+        this.validateStoredConfigs(directCommandsMergedConfigs);
         if (this.blueprintStorage) {
+          validateConfigs(directCommandsMergedConfigs, 'blueprint', this.blueprintStorage.getAll());
           mutateData(this.context, getCommandBlueprintLoadingMutations(this as unknown as BaseGenerator, directCommandsMergedConfigs));
         }
       },
@@ -591,6 +648,21 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
         }
       },
     });
+  }
+
+  /**
+   * The options stored in the configuration of JHipster the blueprints in use define, none without support of blueprints.
+   */
+  protected getBlueprintsStorageConfigs(): JHipsterConfigs {
+    return {};
+  }
+
+  /**
+   * Checks the values of the configuration of JHipster with the options given. An option a blueprint defines too is checked by the
+   * definition of the blueprint, which takes precedence in the command line.
+   */
+  protected validateStoredConfigs(configs: JHipsterConfigs): void {
+    validateConfigs({ ...configs, ...this.getBlueprintsStorageConfigs() }, 'storage', this.config.getAll());
   }
 
   /**
@@ -676,7 +748,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
 
   #parseJHipsterCommand(commandDef: JHipsterCommandDefinition) {
     // @ts-expect-error removed property.
-    if (!this.skipChecks && commandDef.options) {
+    if (!this.skipConsistencyChecks && commandDef.options) {
       throw new Error('Options are not supported anymore in JHipster commands, please use configs instead');
     }
     if (commandDef.arguments) {
@@ -806,6 +878,13 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
       .filter(([_name, def]) => def?.prompt)
       .map(([name, def]) => {
         let promptSpec = typeof def.prompt === 'function' ? def.prompt(this, def) : { ...def.prompt };
+        const { pattern } = def;
+        if (pattern && promptSpec.type === 'input' && !promptSpec.validate) {
+          promptSpec = {
+            ...promptSpec,
+            validate: (input: string) => matchesPattern(pattern, input) || `The value is not valid, it must match ${pattern}.`,
+          };
+        }
         let storage: any;
         switch (def.scope) {
           case 'storage':
@@ -969,40 +1048,54 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
   }
 
   /**
-   * Remove File
+   * Removes a legacy file of the project.
+   * The file is deleted in the mem-fs with the conflicter status forced: the commit removes it from the disk without
+   * asking, while a dry run, an exported application and a deferred commit keep it.
    */
   removeFile(...path: string[]): string {
     const destinationFile = this.destinationPath(...path);
-    const relativePath = relative(this.env.logCwd, destinationFile);
-    // Delete from memory fs to keep updated.
-    this.fs.delete(destinationFile);
-    try {
-      if (destinationFile && statSync(destinationFile).isFile()) {
-        this.log.info(`Removing legacy file ${relativePath}`);
-        rmSync(destinationFile, { force: true });
-      }
-    } catch {
-      this.log.info(`Could not remove legacy file ${relativePath}`);
-    }
+    this.removeLegacyFiles([destinationFile]);
     return destinationFile;
   }
 
   /**
-   * Remove Folder
-   * @param path
+   * Removes a legacy folder of the project.
+   * Its files, dotfiles included, are removed like {@link removeFile} does, and the commit removes the folders they
+   * leave empty.
    */
   removeFolder(...path: string[]): void {
-    const destinationFolder = this.destinationPath(...path);
-    const relativePath = relative(this.env.logCwd, destinationFolder);
-    // Delete from memory fs to keep updated.
-    this.fs.delete(`${destinationFolder}/**`);
-    try {
-      if (statSync(destinationFolder).isDirectory()) {
-        this.log.info(`Removing legacy folder ${relativePath}`);
-        rmSync(destinationFolder, { recursive: true });
+    // Without a trailing separator, to match the paths of its files.
+    const destinationFolder = resolve(this.destinationPath(...path));
+    if (statSync(destinationFolder, { throwIfNoEntry: false })?.isDirectory()) {
+      this.log.info(`Removing legacy folder ${relative(this.env.logCwd, destinationFolder)}`);
+    }
+    // Links are neither followed nor removed: the files of a linked folder are not part of the folder.
+    this.fs.delete(`${destinationFolder}/**`, { globOptions: { dot: true, followSymbolicLinks: false } });
+    const folderPrefix = `${destinationFolder}${sep}`;
+    for (const file of this.fs.store.all()) {
+      if (file.path.startsWith(folderPrefix) && isFileStateDeleted(file)) {
+        setConflicterStatus(file, 'force');
+        file.editorMetadata = { ...file.editorMetadata, legacyFolder: destinationFolder } satisfies EditorMetadata;
       }
-    } catch {
-      this.log.log(`Could not remove folder ${destinationFolder}`);
+    }
+  }
+
+  /**
+   * Deletes legacy files in the mem-fs, see {@link removeFile}.
+   * @param filePaths absolute paths of the files
+   */
+  protected removeLegacyFiles(filePaths: string[]): void {
+    this.fs.delete(filePaths);
+    for (const filePath of filePaths) {
+      if (statSync(filePath, { throwIfNoEntry: false })?.isFile()) {
+        this.log.info(`Removing legacy file ${relative(this.env.logCwd, filePath)}`);
+      }
+      if (this.fs.store.existsInMemory(filePath)) {
+        const file = this.fs.store.get(filePath);
+        if (isFileStateDeleted(file)) {
+          setConflicterStatus(file, 'force');
+        }
+      }
     }
   }
 
@@ -1022,21 +1115,22 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
    * @param source
    * @param destination - destination
    * @param data - template data
-   * @param copyOptions
+   * @param copyOptions - the options of the copy, and `buildScript`, the name of the build script filter of the data (by
+   *   default the one of the destination), or `false` to render the file with the data as it is
    */
   writeFile(
     source: string,
     destination: string,
     data?: Parameters<CoreGenerator['renderTemplate']>[2],
-    copyOptions: Parameters<CoreGenerator['renderTemplate']>[3] = {},
+    { buildScript, ...copyOptions }: Parameters<CoreGenerator['renderTemplate']>[3] & { buildScript?: string | false } = {},
   ) {
-    // Convert to any because ejs types doesn't support string[] https://github.com/DefinitelyTyped/DefinitelyTyped/pull/63315
-
-    const root: any = this.jhipsterTemplatesFolders ?? this.templatePath();
+    const root = this.jhipsterTemplatesFolders ?? this.templatePath();
     // Without data, the generator is the data of the template.
     const templateData = data === undefined ? (this as any) : { ...templateUtilities, ...(data as object) };
     try {
-      return this.renderTemplate(source, destination, templateData, {
+      // Without data the generator is the data: it is not filtered, a template of a build script takes its data.
+      const renderData = data === undefined ? templateData : this.filterBuildScriptData(destination, templateData, buildScript);
+      return this.renderTemplate(source, destination, renderData, {
         noGlob: true,
         ...copyOptions,
         transformOptions: { root, ...copyOptions.transformOptions },
@@ -1044,6 +1138,27 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
     } catch (error) {
       throw new Error(`Error writing file ${source} to ${destination}: ${error}`, { cause: error });
     }
+  }
+
+  /**
+   * The data to render a template with: the data of a build script is filtered, so a value of the configuration cannot close
+   * a literal of the build script and append code to it.
+   * The filter is the one `buildScript` names, else the one registered for the destination, like the one of a `pom.xml`;
+   * `false` renders the file with the data as it is.
+   * The filters, named or not, are the ones of the destination root, a workspace has other ones for each of its applications,
+   * and get the path of the file relative to it: a file outside of it is filtered too.
+   */
+  private filterBuildScriptData<DataType extends object>(destinationFile: string, data: DataType, buildScript?: string | false): DataType {
+    if (buildScript === false) {
+      return data;
+    }
+    const file = relative(this.destinationRoot(), resolve(this.destinationRoot(), destinationFile));
+    const filter = findBuildScriptFilter(this.#buildScriptFilters, file, buildScript);
+    if (!filter) {
+      return data;
+    }
+    // The tests take the versions as quoted placeholders.
+    return createBuildScriptData(data, { filter, allowValue: this.useVersionPlaceholders ? /^'[A-Z0-9-]+-VERSION'$/ : undefined });
   }
 
   /**
@@ -1059,7 +1174,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
     // The templates get the utilities they call in their data.
     let templateData: DataType = { ...templateUtilities, ...(options.context as object | undefined) } as DataType;
     const { rootTemplatesPath, customizeTemplatePath = file => file, transform: methodTransform = [] } = options;
-    const startTime = new Date().getMilliseconds();
+    const startTime = performance.now();
     const { customizeTemplatePaths: contextCustomizeTemplatePaths = [] } = templateData as WriteContext;
 
     const { jhipster7Migration } = this.features;
@@ -1092,10 +1207,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
       );
     }
 
-    const normalizeEjs = (file: string) => file.replace('.ejs', '');
-    const { reproducibleTests } = this.options as { reproducibleTests?: boolean };
-    const { templateContext } = this.features;
-    const jhipsterGenerator = this.options.namespace?.startsWith('jhipster:');
+    const normalizeEjs = (file: string) => file.replace(/\.ejs$/, '');
     const resolveCallback = <ReturnType extends boolean | string | undefined>(
       maybeCallback: ReturnType | ((data: any) => ReturnType),
     ): ReturnType => {
@@ -1114,6 +1226,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
       transform?: any[];
       binary?: boolean;
       metadata?: EditorMetadata;
+      buildScript?: string | false;
     };
 
     const renderTemplate = ({
@@ -1125,6 +1238,7 @@ You can ignore this error by passing '--skip-checks' to jhipster command.`);
       transform,
       binary,
       metadata,
+      buildScript,
     }: RenderTemplateParam): undefined | string => {
       if (condition !== undefined && !resolveCallback(condition)) {
         return undefined;
@@ -1163,10 +1277,8 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
           }
         }
         sourceFileFrom = existingTemplates.shift()!;
-      } else if (typeof rootTemplatesAbsolutePath === 'string') {
-        sourceFileFrom = this.templatePath(rootTemplatesAbsolutePath, sourceFile);
       } else {
-        sourceFileFrom = this.templatePath(sourceFile);
+        sourceFileFrom = this.templatePath(rootTemplatesAbsolutePath, sourceFile);
       }
 
       const file = customizeTemplatePath.call(this, { sourceFile, resolvedSourceFile: sourceFileFrom, destinationFile: targetFile });
@@ -1218,13 +1330,10 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
             ...options?.renderOptions,
             // Set root for ejs to lookup for partials.
             root: templatesRoots,
-            // The ejs cache keeps the context of the generator that compiled a template, and it brings no gain to a
-            // generation. The tests render the same templates many times: it is enabled for the templates of JHipster
-            // generators rendered without a context.
-            cache: Boolean(reproducibleTests && jhipsterGenerator) && (templateContext === 'none' || templateContext === 'throw'),
           };
           const copyOptions = { noGlob: true, transformOptions, metadata };
-          this.renderTemplate(appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom, targetFile, templateData as any, copyOptions);
+          const renderData = this.filterBuildScriptData(targetFile, templateData as any, buildScript);
+          this.renderTemplate(appendEjs ? `${sourceFileFrom}.ejs` : sourceFileFrom, targetFile, renderData, copyOptions);
         }
       } catch (error) {
         throw new Error(`Error rendering template ${sourceFileFrom} to ${targetFile}: ${error}`, { cause: error });
@@ -1248,6 +1357,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
             condition: blockConditionCallback,
             transform: blockTransform = [],
             renameTo: blockRenameTo,
+            buildScript: blockBuildScript,
           } = block;
 
           // Temporary variable added to identify section/block
@@ -1288,10 +1398,19 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
               } else {
                 destinationFile = this.destinationPath(blockTo, fileSpec);
               }
-              return { sourceFile, destinationFile, noEjs, transform: derivedTransform };
+              return { sourceFile, destinationFile, noEjs, transform: derivedTransform, buildScript: blockBuildScript };
             }
 
-            const { condition, options, file, renameTo, transform: fileTransform = [], binary, metadata } = fileSpec;
+            const {
+              condition,
+              options,
+              file,
+              renameTo,
+              transform: fileTransform = [],
+              binary,
+              metadata,
+              buildScript = blockBuildScript,
+            } = fileSpec;
             let { sourceFile, destinationFile } = fileSpec;
 
             if (typeof fileTransform === 'boolean') {
@@ -1331,6 +1450,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
               transform: derivedTransform,
               noEjs,
               binary,
+              buildScript,
               // Flagged when written from its template too: the file is the generator's until it exists.
               metadata: writeOnce ? { ...metadata, writeOnce: true } : metadata,
             };
@@ -1347,7 +1467,7 @@ templates: ${JSON.stringify(existingTemplates, null, 2)}`;
     }
 
     const files = parsedTemplates.map(template => renderTemplate(template)).filter(Boolean) as string[];
-    this.log.debug(`Time taken to write files: ${new Date().getMilliseconds() - startTime}ms`);
+    this.log.debug(`Time taken to write files: ${Math.round(performance.now() - startTime)}ms`);
     return files.filter(Boolean);
   }
 

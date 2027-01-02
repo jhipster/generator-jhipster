@@ -7,6 +7,7 @@
       "createOrEditLabel": "사용자 생성 또는 수정"
     },
     "created": "A new user is created with identifier {{ param }}",
+    "createdWithoutEmail": "사용자가 생성되었지만 생성 이메일을 보내지 못했습니다. {{ param }}",
     "updated": "A user is updated with identifier {{ param }}",
     "deleted": "A user is deleted with identifier {{ param }}",
     "delete": {

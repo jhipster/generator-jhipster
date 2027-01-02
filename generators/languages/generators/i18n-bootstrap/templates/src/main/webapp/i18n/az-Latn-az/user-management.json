@@ -7,6 +7,7 @@
       "createOrEditLabel": "İstifadəçi yarat və ya düzəliş et"
     },
     "created": "{{ param }} ID ilə yeni bir istifadəçi əlavə edildi.",
+    "createdWithoutEmail": "İstifadəçi yaradıldı, lakin yaradılma e-poçtu göndərilmədi. {{ param }}",
     "updated": "{{ param }} nolu istifadəçi yeniləndi",
     "deleted": "{{ param }} nolu istifadəçi silindi",
     "delete": {

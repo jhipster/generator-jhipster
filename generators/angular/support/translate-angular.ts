@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -29,8 +29,15 @@ import {
   createJhiTransformTranslateStringifyReplacer,
   createJhiTranslateReplacer,
   escapeHtmlTranslationValue,
+  escapeTranslationLiteral,
   escapeTsTranslationValue,
 } from '../../languages/support/index.ts';
+
+/** The value as JSON for an expression of a template: the characters of html and of the expressions in a text are written by their code. */
+const stringifyForTemplate = (value: unknown): string =>
+  JSON.stringify(value).replaceAll(/"(?:[^"\\]|\\.)*"/g, text =>
+    text.replaceAll(/[&<>{}]/g, character => `\\u${character.codePointAt(0)!.toString(16).padStart(4, '0')}`),
+  );
 
 const PLACEHOLDER_REGEX = /(?:placeholder|title)=['|"](\{\{\s?['|"]([a-zA-Z0-9.\-_]+)['|"]\s?\|\s?translate\s?\}\})['|"]/.source;
 
@@ -87,7 +94,8 @@ function replaceJSTranslation(getWebappTranslation: GetWebappTranslationCallback
     content,
     String.raw`${jsKey}\s?:\s?['|"]([a-zA-Z0-9.\-_]+\.[a-zA-Z0-9.\-_]+)['|"]`,
     {
-      escape: (translation, match) => translation.replaceAll(match[0].slice(-1), `\\${match[0].slice(-1)}`),
+      // The translation is written between the quotes of the key.
+      escape: (translation, match) => escapeTranslationLiteral(translation, match[0].endsWith('"') ? '"' : "'"),
     },
   );
 }
@@ -205,7 +213,7 @@ const tagEnumTranslation = (
     throw new Error(`Value is required for TagEnum ${key}.`);
   }
   const { value, fallback } = parsedInterpolate;
-  const translatedValue = `{{ ${JSON.stringify(getWebappTranslation(key))}[${value}]${fallback ? ` || ${fallback}` : ''} }}`;
+  const translatedValue = `{{ ${stringifyForTemplate(getWebappTranslation(key))}[${value}]${fallback ? ` || ${fallback}` : ''} }}`;
   if (enableTranslation) {
     return ` [${jhiPrefix}Translate]="'${key}.' + (${parsedInterpolate?.value})"${prefix}${translatedValue}${suffix}`;
   }
@@ -264,7 +272,7 @@ const pipeEnumTranslation = (
     return `${prefix}{{ '${key}.' + ${value} | translate }}${suffix}`;
   }
 
-  const translatedValue = `{{ ${JSON.stringify(getWebappTranslation(key))}[${value}]${fallback ? ` ?? ${fallback}` : ''} }}`;
+  const translatedValue = `{{ ${stringifyForTemplate(getWebappTranslation(key))}[${value}]${fallback ? ` ?? ${fallback}` : ''} }}`;
   return `${prefix}${translatedValue}${suffix}`;
 };
 
@@ -328,7 +336,7 @@ export const createTranslationReplacer = (getWebappTranslation: GetWebappTransla
   };
 };
 
-const minimatch = new Minimatch('**/*{.html,.ts}');
+const minimatch = new Minimatch('**/*{.html,.ts}', { dot: true });
 export const isTranslatedAngularFile = (file: MemFsEditorFile) => minimatch.match(file.path);
 
 export const translateAngularFilesTransform = (getWebappTranslation: GetWebappTranslationCallback, opts: ReplacerOptions | boolean) => {

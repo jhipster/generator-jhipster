@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -19,6 +19,7 @@
 import type { ApplicationAll } from '../../lib/types/application-all.ts';
 import type { Config as BaseConfig, Features as BaseFeatures, Options as BaseOptions } from '../base/types.d.ts';
 import type { OptionWithDerivedProperties } from '../base-application/internal/types/application-options.ts';
+import type { KeycloakRealm } from '../docker/support/keycloak-realm.ts';
 
 export type { Source } from '../base/types.ts';
 
@@ -87,6 +88,7 @@ export type Deployment = DeploymentConfig & {
   keycloakRealmRootPort?: number;
   keycloakRealmRedirectUris?: string[];
   keycloakRealmWebOrigins?: string[];
+  keycloakRealmUsers?: KeycloakRealm['keycloakRealmUsers'];
   /** The realm written in the ConfigMap of a kubernetes deployment. */
   keycloakRealmConfigMap?: boolean;
   usesOauth2?: boolean;

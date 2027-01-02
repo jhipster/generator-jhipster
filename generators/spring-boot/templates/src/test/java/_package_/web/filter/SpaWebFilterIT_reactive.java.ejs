@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import <%- packageName %>.IntegrationTest;
 import <%- packageName %>.security.AuthoritiesConstants;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
@@ -133,6 +134,20 @@ class SpaWebFilterIT {
             .contentType("text/html;charset=UTF-8")
             .expectBody(String.class)
             .isEqualTo(SpaWebFilterTestController.INDEX_HTML_TEST_CONTENT);
+    }
+
+    @Test
+    void forwardMappingStartingWithTheNameOfAServerPath() {
+        for (String path : List.of("/api-key", "/api-key/1/view", "/management-report")) {
+            webTestClient
+                .get()
+                .uri(path)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody(String.class)
+                .isEqualTo(SpaWebFilterTestController.INDEX_HTML_TEST_CONTENT);
+        }
     }
 
     @Test

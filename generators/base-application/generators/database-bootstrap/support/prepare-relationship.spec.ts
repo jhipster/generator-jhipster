@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -38,6 +38,31 @@ const prepareManyToMany = ({ databaseTypeSql = true, ownerSide = true } = {}) =>
 };
 
 describe('generator - base-application:database-bootstrap - prepare-relationship', () => {
+  describe('the field of a document', () => {
+    const columnNameOf = (application: object, relationship: object) => {
+      const data = { relationshipName: 'tag', relationshipFieldName: 'tag', propertyName: 'tags', ...relationship } as any;
+      prepareRelationshipForDatabase({ application, entity: { entityTableName: 'book' } as DatabaseEntity, relationship: data });
+      return data.columnName;
+    };
+
+    it('should have the name of the property', () => {
+      expect(columnNameOf({ databaseTypeMongodb: true }, { relationshipManyToMany: true })).toBe('tags');
+      expect(columnNameOf({ databaseTypeCouchbase: true }, { relationshipOneToMany: true })).toBe('tags');
+    });
+
+    it('should have the name of the relationship for a one-to-many of MongoDB', () => {
+      expect(columnNameOf({ databaseTypeMongodb: true }, { relationshipOneToMany: true })).toBe('tag');
+    });
+
+    it('should keep the one the relationship gives', () => {
+      expect(columnNameOf({ databaseTypeMongodb: true }, { columnName: 'tagses' })).toBe('tagses');
+    });
+
+    it('should not name the column of a relational database, named after the relationship', () => {
+      expect(columnNameOf({ databaseTypeSql: true }, { relationshipName: 'authorTags', propertyName: 'authorTagses' })).toBe('author_tags');
+    });
+  });
+
   describe('a many-to-many owner side of a relational database', () => {
     const { joinTable } = prepareManyToMany();
 
@@ -71,12 +96,45 @@ describe('generator - base-application:database-bootstrap - prepare-relationship
     });
   });
 
+  describe('the join column', () => {
+    const hasJoinColumn = (relationship: object, application: object = { databaseTypeSql: true }) => {
+      const data = {
+        relationshipName: 'tag',
+        propertyName: 'tag',
+        otherEntity: { primaryKey: primaryKeyOf('id') },
+        ...relationship,
+      } as any;
+      prepareRelationshipForDatabase({ application, entity: { entityTableName: 'book' } as DatabaseEntity, relationship: data });
+      return data.shouldWriteJoinColumn;
+    };
+
+    it('should be written for a many-to-one and the owner side of a one-to-one', () => {
+      expect(hasJoinColumn({ relationshipManyToOne: true, ownerSide: true })).toBe(true);
+      expect(hasJoinColumn({ relationshipOneToOne: true, ownerSide: true })).toBe(true);
+      expect(hasJoinColumn({ relationshipOneToOne: true, ownerSide: false })).toBe(false);
+    });
+
+    it('should not be written for a collection, a part of the primary key, an embedded entity nor another database', () => {
+      const manyToOne = { relationshipManyToOne: true, ownerSide: true };
+      expect(hasJoinColumn({ relationshipOneToMany: true })).toBe(false);
+      expect(hasJoinColumn({ relationshipManyToMany: true, ownerSide: true })).toBe(false);
+      expect(hasJoinColumn({ ...manyToOne, id: true })).toBe(false);
+      expect(hasJoinColumn({ ...manyToOne, otherEntity: { embedded: true } })).toBe(false);
+      expect(hasJoinColumn(manyToOne, { databaseTypeMongodb: true })).toBe(false);
+    });
+
+    it('should keep the value the relationship gives', () => {
+      expect(hasJoinColumn({ relationshipManyToOne: true, ownerSide: true, shouldWriteJoinColumn: false })).toBe(false);
+    });
+  });
+
   describe('the column of a many-to-one', () => {
     const prepareManyToOne = ({
       prodDatabaseType = 'mysql',
       relationshipName = 'authorizationRequestDocumentAsSupportingAttachmentFilesHistory',
       otherEntityRelationshipName = 'supportingAttachmentFilesHistory',
       backReferenceNameDerived = true,
+      skipCheckLengthOfIdentifier = undefined as boolean | undefined,
     } = {}) => {
       const warnings: string[] = [];
       const entity = { name: 'Attachment', entityTableName: 'attachment', primaryKey: primaryKeyOf('id') } as unknown as DatabaseEntity;
@@ -90,7 +148,7 @@ describe('generator - base-application:database-bootstrap - prepare-relationship
         otherEntity: { entityTableName: 'authorization_request_document', primaryKey: primaryKeyOf('id') },
       } as unknown as DatabaseRelationship;
       prepareRelationshipForDatabase({
-        application: { databaseTypeSql: true, prodDatabaseType },
+        application: { databaseTypeSql: true, prodDatabaseType, skipCheckLengthOfIdentifier },
         entity,
         relationship,
         log: { warn: message => warnings.push(message) },
@@ -133,6 +191,19 @@ describe('generator - base-application:database-bootstrap - prepare-relationship
       expect(warnings).toEqual([
         'The column name "authorization_request_document_as_supporting_attachment_files_history_id" of Attachment.authorizationRequestDocumentAsSupportingAttachmentFilesHistory is too long for MySQL (which has a 64 character limit). Use a shorter relationship name.',
       ]);
+    });
+
+    it('should keep the column of a derived back reference whole, without a warning, with skipCheckLengthOfIdentifier', () => {
+      const { relationship, warnings } = prepareManyToOne({ skipCheckLengthOfIdentifier: true });
+      expect(relationship.columnName).toBe('authorization_request_document_as_supporting_attachment_files_history');
+      expect(relationship.columnNameTruncated).toBe(false);
+      expect(warnings).toEqual([]);
+    });
+
+    it('should keep the column of a relationship named by the user without a warning, with skipCheckLengthOfIdentifier', () => {
+      const { relationship, warnings } = prepareManyToOne({ backReferenceNameDerived: false, skipCheckLengthOfIdentifier: true });
+      expect(relationship.columnName).toBe('authorization_request_document_as_supporting_attachment_files_history');
+      expect(warnings).toEqual([]);
     });
 
     it('should keep a column within the limit', () => {

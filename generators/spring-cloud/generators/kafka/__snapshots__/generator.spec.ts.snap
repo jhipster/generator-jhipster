@@ -64,6 +64,9 @@ exports[`generator - spring-cloud:kafka with defaults options should call source
       "name": "org.apache.kafka",
     },
   ],
+  "addSpringBootModule": [
+    "spring-boot-testcontainers",
+  ],
   "addTestLog": [
     {
       "level": "WARN",

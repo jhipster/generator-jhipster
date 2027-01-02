@@ -1,6 +1,6 @@
 # JHipster-RFC-6: jhipster generator file structure
 
-<!-- This is a RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
+<!-- This is an RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
 
 - Feature Name:jhipster_generator_file_structure
 - Start Date: 2025-07-26
@@ -38,7 +38,7 @@ This RFC description will be split into multiple parts:
 
 ### Blueprint/Generators convention Overview
 
-[blueprint-generators-convention-overview]: #blueprint-generators-convention-overview
+[blueprint-generators-convention-overview]: #blueprintgenerators-convention-overview
 
 The JHipster generator will be organized into several types of generators, each serving a specific purpose. The main types of generators are:
 
@@ -49,7 +49,7 @@ The JHipster generator will be organized into several types of generators, each 
   - Contexts and object injection in functions (application, entities, etc.)
   <!-- prettier-ignore -->
   - Facade of useful methods and functions (writing, prompting, etc.)
-- **Feature Generators**: These generators add specific features or functionalities of jhipster (cucumber, kubernetes, ...). They can be used to extend the capabilities of the base generator by extending its core functionality.
+- **Feature Generators**: These generators add specific features or functionalities of jhipster (cucumber, Kubernetes, ...). They can be used to extend the capabilities of the base generator by extending its core functionality.
 - **Bootstrap Generators**: These generators are used to bootstrap the Features generators by executing common tasks that are common to many of them.
 
 ## Reference-level explanation

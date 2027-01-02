@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -17,7 +17,8 @@
  limitations under the License.
 -%>
 <%_ if (enableTranslation) { _%>
-import { TranslatorContext, translate } from 'react-jhipster';
+import { translate } from 'app/shared/language/translate';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
 
 import { AxiosError, isAxiosError } from 'axios';
@@ -92,8 +93,8 @@ export default () => next => action => {
    *
    * The notification middleware serves to add success and error notifications
    */
-  if (isFulfilledAction(action) && payload?.headers) {
-    const { alertMessage<%- enableTranslation ? ', alertKey, param' : '' %> } = getMessageFromHeaders(payload.headers);
+  if (isFulfilledAction(action) && (payload?.notice ?? payload?.headers)) {
+    const { alertMessage<%- enableTranslation ? ', alertKey, param' : '' %> } = payload.notice ?? getMessageFromHeaders(payload.headers);
 <%_ if (enableTranslation) { _%>
     if (alertKey) {
       toast.success(translate(alertKey, { param }));

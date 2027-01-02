@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -35,6 +35,7 @@
     "@angular/localize": "<%- nodeDependencies['@angular/common'] %>",
     "@angular/platform-browser": "<%- nodeDependencies['@angular/common'] %>",
     "@angular/router": "<%- nodeDependencies['@angular/common'] %>",
+    "@angular/service-worker": "<%- nodeDependencies['@angular/common'] %>",
     "@fortawesome/angular-fontawesome": "<%- nodeDependencies['@fortawesome/angular-fontawesome'] %>",
     "@fortawesome/free-solid-svg-icons": "<%- nodeDependencies['@fortawesome/free-solid-svg-icons'] %>",
     "@ng-bootstrap/ng-bootstrap": "<%- nodeDependencies['@ng-bootstrap/ng-bootstrap'] %>",
@@ -59,7 +60,6 @@
     "@angular/build": "<%- nodeDependencies['@angular/cli'] %>",
     "@angular/cli": "<%- nodeDependencies['@angular/cli'] %>",
     "@angular/compiler-cli": "<%- nodeDependencies['@angular/common'] %>",
-    "@angular/service-worker": "<%- nodeDependencies['@angular/common'] %>",
     "@eslint/js": null,
     "@stylistic/eslint-plugin": "<%- nodeDependencies['@stylistic/eslint-plugin'] %>",
     "@types/node": "<%- nodeDependencies['@types/node'] %>",
@@ -87,7 +87,7 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "lint:fix": "<%- nodePackageManager %> run lint -- --fix",
+    "lint:fix": "<%- nodePackageManager %> run lint<%- nodePackageManagerArgsSeparator %> --fix",
     "cleanup": "rimraf <%- relativeDir(clientRootDir, temporaryDir) %>",
     "clean-www": "rimraf <%- relativeDir(clientRootDir, clientDistDir) %>",
     "start": "ng serve<%- microfrontend ? '' : ' --hmr' %>",
@@ -95,11 +95,11 @@
 <%_ if (skipServer) { _%>
     "sonar": "sonar-scanner",
 <%_ } _%>
-    "serve": "<%- nodePackageManager %> run start --",
-    "build": "<%- nodePackageManager %> run webapp:prod --",
+    "serve": "<%- nodePackageManager %> run start<%- nodePackageManagerArgsSeparator %>",
+    "build": "<%- nodePackageManager %> run webapp:prod<%- nodePackageManagerArgsSeparator %>",
     "pretest": "<%- nodePackageManager %> run lint",
     "test": "ng test --coverage",
-    "test:watch": "<%- nodePackageManager %> run test -- --watch",
+    "test:watch": "<%- nodePackageManager %> run test<%- nodePackageManagerArgsSeparator %> --watch",
     "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev",
     "webapp:build:dev": "ng build --configuration development",
     "webapp:build:prod": "ng build --configuration production",
@@ -107,6 +107,6 @@
     "webapp:dev-verbose": "ng serve --verbose",
     "webapp:dev-ssl": "ng serve --ssl",
     "webapp:prod": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:prod",
-    "webapp:test": "<%- nodePackageManager %> run test --"
+    "webapp:test": "<%- nodePackageManager %> run test<%- nodePackageManagerArgsSeparator %>"
   }
 }

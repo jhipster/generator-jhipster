@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,16 +16,18 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { type ChangeEvent, type ComponentProps, type ElementType, type FocusEvent, type ReactNode, useEffect } from 'react';
+import { type BaseSyntheticEvent, type ChangeEvent, type ComponentProps, type ElementType, type FocusEvent, type ReactNode, useEffect, useRef } from 'react';
 import { Button, Col, Form, FormControl, type FormControlProps, Row } from 'react-bootstrap';
 import {
   type DefaultValues,
   type FieldError,
+  type FieldErrors,
   type FieldValues,
   FormProvider,
   type RegisterOptions,
   type SubmitHandler,
   type ValidationMode,
+  get,
   useForm,
   useFormContext,
   useWatch,
@@ -40,9 +42,15 @@ export type ValidatedFormProps = Omit<ComponentProps<typeof Form>, 'onSubmit'> &
   mode?: keyof ValidationMode;
 };
 
+/** Focuses the first field refused, in the order the form shows them: the ones of a relationship and of a file included. */
+const focusFirstError = (errors: FieldErrors, event?: BaseSyntheticEvent) => {
+  const elements = Array.from((event!.target as HTMLFormElement).elements) as HTMLInputElement[];
+  elements.find(({ name }) => get(errors, name))?.focus();
+};
+
 /** A react-bootstrap form whose ValidatedField and ValidatedBlobField, at any depth, are the fields of a react-hook-form form. */
 export const ValidatedForm = ({ defaultValues, children, onSubmit, mode = 'onTouched', ...attributes }: ValidatedFormProps) => {
-  const methods = useForm({ mode, defaultValues });
+  const methods = useForm({ mode, defaultValues, shouldFocusError: false });
   const { handleSubmit, reset } = methods;
 
   useEffect(() => {
@@ -52,10 +60,22 @@ export const ValidatedForm = ({ defaultValues, children, onSubmit, mode = 'onTou
   // The fields read the state of the form from its context, which renders them again when the state they read changes.
   return (
     <FormProvider {...methods}>
-      <Form onSubmit={handleSubmit(onSubmit)} {...attributes}>
+      {/* The rules of the fields are the only check: the one of the browser would stop at the first field it refuses. */}
+      <Form noValidate onSubmit={handleSubmit(onSubmit, focusFirstError)} {...attributes}>
         {children}
       </Form>
     </FormProvider>
+  );
+};
+
+/** A select that keeps showing the value of the form when its options come after it. */
+const FormSelect = ({ name, multiple, children, ...props }: any) => {
+  const { control } = useFormContext();
+  const value = useWatch({ control, name });
+  return (
+    <Form.Select {...props} name={name} multiple={multiple} value={value ?? (multiple ? [] : '')}>
+      {children}
+    </Form.Select>
   );
 };
 
@@ -71,6 +91,11 @@ export type ValidatedFieldProps = Omit<FormControlProps, 'value'> & {
   value?: any;
   children?: ReactNode;
 };
+
+const errorId = (id: string) => `${id}-error`;
+
+/** Ties an input to the message of its error, which a screen reader tells with the field. */
+const errorAttributes = (id: string, error?: FieldError) => (error ? { 'aria-invalid': true, 'aria-describedby': errorId(id) } : {});
 
 /** A react-bootstrap form group with the label, the input and the error of a field of a ValidatedForm, a checkbox before its label. */
 export const ValidatedField = ({
@@ -90,12 +115,25 @@ export const ValidatedField = ({
   const { register, getFieldState, formState } = useFormContext();
   const { isTouched, error: formError } = getFieldState(name, formState);
   const error = givenError ?? formError;
-  const registered = register(name, validate);
+  const input = useRef<HTMLInputElement | null>(null);
+  const registered = register(name, {
+    ...validate,
+    validate: {
+      ...(typeof validate?.validate === 'function' ? { validate: validate.validate } : validate?.validate),
+      // A value typed in part, like a date without its year, is read as an empty one: only the browser knows of it.
+      badInput: () => !input.current?.validity?.badInput || input.current.validationMessage,
+    },
+  } as RegisterOptions);
   const check = type === 'checkbox';
   const inputProps = {
+    ...errorAttributes(id, error),
     ...attributes,
     id,
     ...registered,
+    ref(element: HTMLInputElement | null) {
+      registered.ref(element);
+      input.current = element;
+    },
     isValid: isTouched && !error,
     isInvalid: !!error,
     onChange(event: ChangeEvent<any>) {
@@ -108,13 +146,13 @@ export const ValidatedField = ({
     },
   };
 
-  let input: ReactNode;
+  let control: ReactNode;
   if (type === 'select') {
-    input = <Form.Select {...(inputProps as any)}>{children}</Form.Select>;
+    control = <FormSelect {...inputProps}>{children}</FormSelect>;
   } else if (check) {
-    input = <Form.Check.Input type="checkbox" {...(inputProps as any)} />;
+    control = <Form.Check.Input type="checkbox" {...(inputProps as any)} />;
   } else {
-    input = (
+    control = (
       <FormControl type={type} as={inputTag} {...inputProps}>
         {children}
       </FormControl>
@@ -123,14 +161,90 @@ export const ValidatedField = ({
 
   return (
     <Form.Group className={['mb-3', className, check && 'form-check'].filter(Boolean).join(' ')}>
-      {check && input}
+      {check && control}
       {label ? (
         <Form.Label id={`${name}Label`} htmlFor={id} className={check ? 'form-check-label' : undefined}>
           {label}
         </Form.Label>
       ) : null}
-      {!check && input}
-      {error && <Form.Control.Feedback type="invalid">{error.message}</Form.Control.Feedback>}
+      {!check && control}
+      {error && (
+        <Form.Control.Feedback id={errorId(id)} type="invalid">
+          {error.message}
+        </Form.Control.Feedback>
+      )}
+    </Form.Group>
+  );
+};
+
+export type ValidatedBooleanFieldProps = {
+  name: string;
+  id?: string;
+  label?: ReactNode;
+  /** The labels of the options: not informed, no and yes. */
+  optionLabels: [ReactNode, ReactNode, ReactNode];
+  /** The error told instead of the one of the form, like the one of the server. */
+  error?: FieldError;
+  disabled?: boolean;
+  /** Called when an option is chosen. */
+  onChange?: () => void;
+  'data-cy'?: string;
+};
+
+const booleanOptions = [null, false, true] as const;
+
+/**
+ * A react-bootstrap form group with three inline radio buttons for a Boolean field of a ValidatedForm that is not
+ * required: not informed, which holds null, no and yes.
+ */
+export const ValidatedBooleanField = ({
+  name,
+  id = name,
+  label,
+  optionLabels,
+  error: givenError,
+  disabled,
+  onChange,
+  'data-cy': dataCy,
+}: ValidatedBooleanFieldProps) => {
+  const { register, setValue, getFieldState, formState, control } = useFormContext();
+  const value = (useWatch({ control, name }) as boolean | null | undefined) ?? null;
+  const { error: formError } = getFieldState(name, formState);
+  const error = givenError ?? formError;
+
+  // Registered at each render, like the input of a ValidatedField: the reset of the form drops the fields registered before it.
+  register(name);
+
+  return (
+    <Form.Group as="fieldset" className="mb-3" aria-describedby={error && errorId(id)}>
+      {label ? (
+        <legend id={`${name}Label`} className="form-label fs-6">
+          {label}
+        </legend>
+      ) : null}
+      {booleanOptions.map((option, index) => (
+        <Form.Check
+          key={String(option)}
+          inline
+          type="radio"
+          id={`${id}-${String(option)}`}
+          name={name}
+          data-cy={dataCy ? `${dataCy}-${String(option)}` : undefined}
+          label={optionLabels[index]}
+          checked={value === option}
+          disabled={disabled}
+          isInvalid={!!error}
+          onChange={() => {
+            setValue(name, option, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
+            onChange?.();
+          }}
+        />
+      ))}
+      {error && (
+        <Form.Control.Feedback id={errorId(id)} type="invalid" className="d-block">
+          {error.message}
+        </Form.Control.Feedback>
+      )}
     </Form.Group>
   );
 };
@@ -178,7 +292,7 @@ export const ValidatedBlobField = ({
 
   const setBlob = (data: string | undefined, dataContentType: string | undefined) => {
     setValue(contentTypeName, dataContentType, { shouldValidate: true, shouldDirty: true });
-    setValue(name, data, { shouldValidate: true, shouldDirty: true });
+    setValue(name, data, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
     onChange?.();
   };
 
@@ -213,15 +327,18 @@ export const ValidatedBlobField = ({
                 {contentType}, {byteSize(blob)}
               </span>
             </Col>
-            <Col md="1">
-              <Button variant="danger" size="sm" onClick={() => setBlob(undefined, undefined)}>
-                <strong>&nbsp;x&nbsp;</strong>
-              </Button>
-            </Col>
+            {attributes.disabled ? null : (
+              <Col md="1">
+                <Button variant="danger" size="sm" onClick={() => setBlob(undefined, undefined)}>
+                  <strong>&nbsp;x&nbsp;</strong>
+                </Button>
+              </Col>
+            )}
           </Row>
         </div>
       ) : null}
       <FormControl
+        {...errorAttributes(id, error)}
         {...attributes}
         type="file"
         id={id}
@@ -230,7 +347,11 @@ export const ValidatedBlobField = ({
         isInvalid={!!error}
         onChange={onFileChange}
       />
-      {error && <Form.Control.Feedback type="invalid">{error.message}</Form.Control.Feedback>}
+      {error && (
+        <Form.Control.Feedback id={errorId(id)} type="invalid">
+          {error.message}
+        </Form.Control.Feedback>
+      )}
     </Form.Group>
   );
 };

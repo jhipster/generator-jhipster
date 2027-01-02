@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -267,6 +267,15 @@ describe('jdl - JDLBinaryOption', () => {
         value: binaryOptions.Values.pagination.PAGINATION,
       });
       expect(option.toString()).toBe(`paginate * with ${binaryOptions.Values.pagination.PAGINATION}`);
+    });
+
+    it('should quote a value that is not a name', () => {
+      option = new JDLBinaryOption({
+        name: binaryOptions.Options.CLIENT_ROOT_FOLDER,
+        value: String.raw`../sh"ared\x`,
+        entityNames: ['A'],
+      });
+      expect(option.toString()).toBe(String.raw`clientRootFolder A with "../sh\"ared\\x"`);
     });
   });
 });

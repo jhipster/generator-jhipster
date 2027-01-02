@@ -124,6 +124,8 @@ export default defineConfig(
     },
     rules: {
       'import-x/extensions': ['error', 'ignorePackages', { checkTypeImports: true, fix: true }],
+      'import-x/newline-after-import': 'error',
+      'import-x/first': 'error',
       'import-x/namespace': 'off',
       'import-x/no-named-as-default-member': 'off',
     },
@@ -136,6 +138,7 @@ export default defineConfig(
       'no-multi-str': 'error',
       'no-console': 'error',
       'no-template-curly-in-string': 'error',
+      'no-undef-init': 'error',
       'no-useless-concat': 'error',
       'no-nested-ternary': 'error',
       'no-restricted-syntax': [

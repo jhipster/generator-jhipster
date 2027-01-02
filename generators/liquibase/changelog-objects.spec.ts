@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -41,10 +41,12 @@ const exceptMockedGenerators: (keyof GeneratorsByNamespace)[] = [
   'jhipster:liquibase:changelog-objects',
   'jhipster:liquibase:entity-changes',
   'jhipster:base-application:database-changelogs',
+  'jhipster:base-application:database-fake-data',
 ];
 
 const changelogDir = `${SERVER_MAIN_RES_DIR}config/liquibase/changelog`;
 const fakeDataDir = `${SERVER_MAIN_RES_DIR}config/liquibase/fake-data`;
+
 const masterXml = `${SERVER_MAIN_RES_DIR}config/liquibase/master.xml`;
 
 const jdlApplication = (config = '') => `
@@ -170,7 +172,7 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
       runResult.assertNoFileContent(`${changelogDir}/20200102000100_updated_entity_Customer.xml`, 'dropColumn');
     });
     it('should not write the changelog creating the entity again', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/20200101000100_added_entity_Customer.xml`)).toEqual({});
+      expect(runResult.getStateSnapshot()[`${changelogDir}/20200101000100_added_entity_Customer.xml`]).toBeUndefined();
     });
     it('should write the fake data of the field in its own file', () => {
       runResult.assertFile(`${fakeDataDir}/20200102000100_entity_customer.csv`);
@@ -178,7 +180,24 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
         `${changelogDir}/20200102000100_updated_entity_migrate_Customer.xml`,
         'file="../fake-data/20200102000100_entity_customer.csv"',
       );
-      expect(runResult.getSnapshot(`**/${fakeDataDir}/customer.csv`)).toEqual({});
+      expect(runResult.getStateSnapshot()[`${fakeDataDir}/customer.csv`]).toBeUndefined();
+    });
+  });
+
+  describe('when changing an entity with a changelog date far in the future', () => {
+    const jdlFutureCustomer = (jdl: string) => jdl.replace('entity Customer', '@ChangelogDate("29991231235959")\nentity Customer');
+
+    before(async () => {
+      await helpers
+        .runJDL(jdlFutureCustomer(jdlCustomer))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlFutureCustomer(jdlCustomerWithField));
+    });
+
+    it('should record the changelog of the field right after it', () => {
+      const update = changelogObjects().find(({ operation }) => operation === 'update');
+      expect(update).toMatchObject({ entityName: 'Customer', addedFields: ['foo'], changelogDate: '30000101000059' });
     });
   });
 
@@ -225,6 +244,45 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
   });
 
+  describe('when changing the fields and adding relationships to an entity at the same time', () => {
+    before(async () => {
+      await helpers
+        .runJDL(jdlCustomerAndOrder)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(`
+${jdlCustomerAndOrder.replace('code String', 'number String')}
+relationship ManyToOne {
+  CustomerOrder{customer required} to Customer
+}
+relationship ManyToMany {
+  CustomerOrder{follower} to Customer
+}`);
+    });
+
+    it('should write the changes of the fields and of the relationships', () => {
+      const [updateFile] = masterChangelogs().filter(name => name.endsWith('_updated_entity_CustomerOrder'));
+      for (const change of [
+        '<column name="number" type="varchar(255)"/>',
+        '<column name="code"/>',
+        '<column name="customer_id" type="bigint"/>',
+        '<createTable tableName="rel_customer_order__follower">',
+      ]) {
+        runResult.assertFileContent(`${changelogDir}/${updateFile}.xml`, change);
+      }
+    });
+    it('should load the fake data of the fields and of the relationships', () => {
+      const [migrateFile] = masterChangelogs().filter(name => name.endsWith('_updated_entity_migrate_CustomerOrder'));
+      const [changelogDate] = migrateFile.split('_');
+      const [header] = runResult.fs.read(`${fakeDataDir}/${changelogDate}_entity_customer_order.csv`).split('\n');
+      expect(header).toBe('id;number;customer_id');
+    });
+    it('should include each changelog once', () => {
+      const changelogs = masterChangelogs();
+      expect(changelogs).toEqual([...new Set(changelogs)]);
+      expect(changelogs.filter(name => name.includes('_updated_entity_'))).toHaveLength(3);
+    });
+  });
   describe('when removing a relationship', () => {
     before(async () => {
       await helpers
@@ -235,7 +293,9 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should write the changelog dropping its foreign key and its column', () => {
-      const changelog = Object.keys(runResult.getSnapshot(`**/${changelogDir}/*_updated_entity_CustomerOrder.xml`))[0];
+      const changelog = Object.keys(runResult.getStateSnapshot()).find(
+        file => file.startsWith(`${changelogDir}/`) && file.endsWith('_updated_entity_CustomerOrder.xml'),
+      )!;
       runResult.assertFileContent(changelog, 'dropForeignKeyConstraint baseTableName="customer_order"');
       runResult.assertFileContent(changelog, 'dropColumn tableName="customer_order"');
       runResult.assertFileContent(changelog, 'column name="customer_id"');
@@ -261,6 +321,73 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
     it('should write the changelog adding its foreign key with its handlers', () => {
       runResult.assertFileContent(`${changelogDir}/20200102000100_updated_entity_constraints_CustomerOrder.xml`, 'onDelete="CASCADE"');
+    });
+  });
+
+  describe('when changing the on delete handler of a one-to-one relationship', () => {
+    const constraintsFile = `${changelogDir}/20200102000100_updated_entity_constraints_Customer.xml`;
+
+    before(async () => {
+      const oneToOne = (relationship: string) => `${jdlCustomerAndOrder}\nrelationship OneToOne {\n  ${relationship}\n}`;
+      await helpers
+        .runJDL(oneToOne('Customer{order required} to CustomerOrder'))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(oneToOne('Customer{order required} to @OnDelete("CASCADE") CustomerOrder'));
+    });
+
+    it('should create its foreign key again and keep its unique constraint', () => {
+      runResult.assertFileContent(constraintsFile, 'onDelete="CASCADE"');
+      runResult.assertNoFileContent(constraintsFile, 'addUniqueConstraint');
+    });
+  });
+
+  describe('when changing a many-to-many relationship', () => {
+    const updateFile = `${changelogDir}/20200102000100_updated_entity_Customer.xml`;
+    const runChange = async (before: string, after: string) => {
+      const manyToMany = (relationship: string) => `${jdlCustomerAndOrder}\nrelationship ManyToMany {\n  ${relationship}\n}`;
+      await helpers
+        .runJDL(manyToMany(before))
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(manyToMany(after));
+    };
+
+    for (const [change, from, to] of [
+      ['adding its inverse side', 'Customer{order} to CustomerOrder', 'Customer{order} to CustomerOrder{customer}'],
+      ['removing its inverse side', 'Customer{order} to CustomerOrder{customer}', 'Customer{order} to CustomerOrder'],
+      ['making it required', 'Customer{order} to CustomerOrder{customer}', 'Customer{order required} to CustomerOrder{customer}'],
+    ]) {
+      describe(change, () => {
+        before(() => runChange(from, to));
+
+        it('should write no changelog, its join table being the same', () => {
+          expect(Object.keys(runResult.getSnapshot(`**/${changelogDir}/20200102*.xml`))).toEqual([]);
+        });
+      });
+    }
+
+    describe('at its on delete handler', () => {
+      before(() =>
+        runChange('Customer{order} to CustomerOrder{customer}', 'Customer{order} to @OnDelete("CASCADE") CustomerOrder{customer}'),
+      );
+
+      it('should drop the foreign keys of the join table only', () => {
+        const dropForeignKey = 'dropForeignKeyConstraint baseTableName="rel_customer__order" constraintName=';
+        runResult.assertFileContent(updateFile, `${dropForeignKey}"fk_rel_customer__order__customer_id"`);
+        runResult.assertFileContent(updateFile, `${dropForeignKey}"fk_rel_customer__order__order_id"`);
+        runResult.assertNoFileContent(updateFile, 'dropTable');
+        runResult.assertNoFileContent(updateFile, 'createTable');
+      });
+    });
+
+    describe('at its name', () => {
+      before(() => runChange('Customer{order} to CustomerOrder{customer}', 'Customer{purchase} to CustomerOrder{customer}'));
+
+      it('should drop the former join table and create the new one', () => {
+        runResult.assertFileContent(updateFile, 'dropTable cascadeConstraints="true" tableName="rel_customer__order"');
+        runResult.assertFileContent(updateFile, 'createTable tableName="rel_customer__purchase"');
+      });
     });
   });
 
@@ -375,7 +502,10 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should write the changelog dropping its join table, then its table', () => {
-      const changelog = Object.values(runResult.getSnapshot(`**/${changelogDir}/*_removed_entity_Customer.xml`))[0].contents!;
+      const changelogFile = Object.keys(runResult.getStateSnapshot()).find(
+        file => file.startsWith(`${changelogDir}/`) && file.endsWith('_removed_entity_Customer.xml'),
+      )!;
+      const changelog = runResult.getSnapshot()[changelogFile].contents!;
       const joinTable = changelog.indexOf('<dropTable tableName="rel_customer__order"/>');
       expect(joinTable).toBeGreaterThan(-1);
       expect(changelog.indexOf('<dropTable tableName="customer"/>')).toBeGreaterThan(joinTable);
@@ -393,7 +523,9 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should not write the changelog dropping its table again', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/*_removed_entity_*`)).toEqual({});
+      expect(
+        Object.keys(runResult.getStateSnapshot()).filter(file => file.startsWith(`${changelogDir}/`) && file.includes('_removed_entity_')),
+      ).toEqual([]);
     });
     it('should keep the changelogs of the entity in master.xml', () => {
       runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200101000100_added_entity_Customer.xml');
@@ -420,6 +552,41 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
   });
 
+  describe('when adding a relationship to an entity created again at the same time', () => {
+    // Declared before the entity created again, as the entities are listed.
+    const jdlAccount = `
+${jdlApplication()}
+entity Account {
+  code String
+}`;
+    const jdlAccountAndCustomer = `
+${jdlAccount}
+entity Customer {
+  original String
+}`;
+
+    before(async () => {
+      await helpers
+        .runJDL(jdlAccountAndCustomer)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runRemovingCustomer(jdlAccount);
+      await runInApplication(`
+${jdlAccountAndCustomer}
+relationship ManyToOne {
+  Account to Customer
+}`).withOptions({ creationTimestamp: '2020-01-03' });
+    });
+
+    it('should create the entity before the changelogs referencing it', () => {
+      expect(masterChangelogs().filter(name => name.startsWith('20200103'))).toEqual([
+        '20200103000100_added_entity_Customer',
+        '20200103000200_updated_entity_Account',
+        '20200103000200_updated_entity_migrate_Account',
+        '20200103000200_updated_entity_constraints_Account',
+      ]);
+    });
+  });
   describe('when regenerating without changes', () => {
     const addedEntity = `${changelogDir}/20200101000100_added_entity_Customer.xml`;
     before(async () => {
@@ -460,6 +627,45 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
   });
 
+  describe('when creating again two entities, the first one with a relationship to the second one', () => {
+    const jdlOther = `
+${jdlApplication()}
+entity Account`;
+    const jdlCreatedAgain = `
+${jdlOther}
+entity CustomerOrder
+entity Customer
+relationship ManyToOne {
+  CustomerOrder to Customer
+}`;
+    const expectedChangelogs = [
+      '20200103000100_added_entity_CustomerOrder',
+      '20200103000200_added_entity_Customer',
+      '20200103000100_added_entity_constraints_CustomerOrder',
+    ];
+    const lastChangelogs = () => masterChangelogs().slice(-expectedChangelogs.length);
+
+    before(async () => {
+      await helpers
+        .runJDL(jdlCreatedAgain)
+        .withMockedSource({ except: exceptSourceMethods })
+        .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+      await runInApplication(jdlOther).doInDir(folder => {
+        for (const entityName of ['Customer', 'CustomerOrder']) {
+          rmSync(join(folder, `.jhipster/${entityName}.json`));
+        }
+      });
+      await runInApplication(jdlCreatedAgain).withOptions({ creationTimestamp: '2020-01-03' });
+    });
+
+    it('should include the constraints after both tables', () => {
+      expect(lastChangelogs()).toEqual(expectedChangelogs);
+    });
+    it('should keep the order when regenerating', async () => {
+      await runInApplication(jdlCreatedAgain).withOptions({ creationTimestamp: '2020-01-04' });
+      expect(lastChangelogs()).toEqual(expectedChangelogs);
+    });
+  });
   describe('when regenerating without the changelog of an update', () => {
     before(async () => {
       await helpers
@@ -520,7 +726,9 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should not write the changelog of the field again', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/*_updated_entity_*`)).toEqual({});
+      expect(
+        Object.keys(runResult.getStateSnapshot()).filter(file => file.startsWith(`${changelogDir}/`) && file.includes('_updated_entity_')),
+      ).toEqual([]);
     });
     it('should add every changelog its objects record to master.xml', () => {
       runResult.assertFileContent(masterXml, 'config/liquibase/changelog/20200101000100_added_entity_Customer.xml');
@@ -619,7 +827,9 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
       runResult.assertFileContent(`${changelogDir}/20200103000100_updated_entity_Customer.xml`, 'column name="foo" type="varchar(255)"');
     });
     it('should not write the changelog creating the entity again', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/*_added_entity_*`)).toEqual({});
+      expect(
+        Object.keys(runResult.getStateSnapshot()).filter(file => file.startsWith(`${changelogDir}/`) && file.includes('_added_entity_')),
+      ).toEqual([]);
     });
   });
 
@@ -640,7 +850,9 @@ describe('generator - liquibase - changelogs from the changelog objects', () => 
     });
 
     it('should write no changelog', () => {
-      expect(runResult.getSnapshot(`**/${changelogDir}/*_entity_*`)).toEqual({});
+      expect(
+        Object.keys(runResult.getStateSnapshot()).filter(file => file.startsWith(`${changelogDir}/`) && file.includes('_entity_')),
+      ).toEqual([]);
     });
     it('should record the files of the creation, then the ones of the former update, in the changelog creating the entity', () => {
       expect(changelogObjects()).toMatchObject([

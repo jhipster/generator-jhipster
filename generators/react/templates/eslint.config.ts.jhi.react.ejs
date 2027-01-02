@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -85,6 +85,15 @@ import vitest from '@vitest/eslint-plugin';
       'object-shorthand': ['error', 'always', { avoidExplicitReturnArrows: true }],
       'default-case': 'error',
       complexity: ['warn', 40],
+    },
+  },
+  {
+    // The screens of the entities and their hooks: a missing dependency shows the data of another entity.
+    files: ['<%- relativeDir(clientRootDir, clientSrcDir) %>app/{entities,shared/entity}/**/*.{ts,tsx}'],
+    rules: {
+      '@eslint-react/exhaustive-deps': 'error',
+      '@eslint-react/rules-of-hooks': 'error',
+      '@eslint-react/set-state-in-effect': 'error',
     },
   },
   {

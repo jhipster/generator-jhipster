@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -39,7 +39,7 @@ describe('authExpiredInterceptor', () => {
         provideHttpClient(withInterceptors([authExpiredInterceptor])),
         provideHttpClientTesting(),
         { provide: AccountService, useValue: { isAuthenticated } },
-        { provide: LoginService, useValue: { logout: vi.fn()<%- authenticationTypeSession ? ', logoutUrl: () => \'api/logout\'' : '' %> } },
+        { provide: LoginService, useValue: { logout: vi.fn()<%- authenticationTypeSession ? ', logoutUrl: () => \'api/logout\', logoutInClient: vi.fn()' : '' %> } },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -67,6 +67,25 @@ describe('authExpiredInterceptor', () => {
     expect(navigate).toHaveBeenCalledWith(['/login'], { state: { sessionExpired: false } });
   });
 
+  it('should leave the account that is not authenticated where it is', () => {
+    http.get('api/account').subscribe({ error: () => undefined });
+    httpMock.expectOne('api/account').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(TestBed.inject(LoginService).logout).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+<%_ if (authenticationTypeSession) { _%>
+  it('should sign out in the client when the server refuses the logout', () => {
+    http.post('api/logout', {}).subscribe({ error: () => undefined });
+    httpMock.expectOne('api/logout').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(TestBed.inject(LoginService).logoutInClient).toHaveBeenCalled();
+    expect(TestBed.inject(LoginService).logout).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+<%_ } _%>
   it('should keep the expired session of a first 401 for the 401s of the requests in parallel', async () => {
     // The first 401 signs the user out before the others come back.
     isAuthenticated.mockReturnValueOnce(true).mockReturnValue(false);

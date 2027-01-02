@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -20,10 +20,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import axios from 'axios';
+import { createBootstrap } from 'bootstrap-vue-next';
 
 import { configurationEndpoints, toConfiguration } from '@/shared/jhipster/configuration';
 import { type ConfigurationSection } from '@/shared/jhipster/configuration.model';
+<%_ if (enableTranslation) { _%>
+import { translateLabel } from '@/testing/stubs';
+<%_ } _%>
 import JhiSortHeader from '@/components/jhi-sort-header.vue';
+import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
 
 import Configuration from './configuration.vue';
 
@@ -50,6 +55,8 @@ const axiosStub = {
   get: vi.spyOn(axios, 'get'),
 };
 
+const alertService = { showHttpError: vi.fn() };
+
 describe('Configuration Component', () => {
   let configuration: ConfigurationComponentType;
 
@@ -58,8 +65,10 @@ describe('Configuration Component', () => {
     axiosStub.get.mockImplementation(respond);
     const wrapper = shallowMount(Configuration, {
       global: {
+        provide: { [alertServiceKey as symbol]: alertService },
         stubs: {
-          'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true,
+          'jhi-sort-header': JhiSortHeader,
+          'font-awesome-icon': true,
         },
       },
     });
@@ -81,6 +90,21 @@ describe('Configuration Component', () => {
       for (const endpoint of configurationEndpoints) {
         expect(axiosStub.get).toHaveBeenCalledWith(endpoint);
       }
+    });
+
+    it('should keep the configuration when it fails to load', async () => {
+      // GIVEN
+      await flushPromises();
+      alertService.showHttpError.mockClear();
+      axiosStub.get.mockRejectedValue(Object.assign(new Error('failed'), { response: { status: 500 } }));
+
+      // WHEN
+      configuration.init();
+      await flushPromises();
+
+      // THEN
+      expect(configuration.allSections).toEqual(sections);
+      expect(alertService.showHttpError).toHaveBeenCalledWith({ status: 500 });
     });
   });
 
@@ -105,14 +129,20 @@ describe('Configuration view', () => {
     vi.mocked(toConfiguration).mockReturnValue(sections);
     vi.spyOn(axios, 'get').mockImplementation(respond);
     const [{ key }] = sections[0].rows;
-    const wrapper = shallowMount(Configuration, { global: { stubs: { 'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true } } });
+    const wrapper = shallowMount(Configuration, {
+      global: {
+        provide: { [alertServiceKey as symbol]: alertService },
+        stubs: { 'jhi-sort-header': JhiSortHeader, 'font-awesome-icon': true },
+      },
+    });
     await flushPromises();
 
     // WHEN
     for (const element of wrapper.findAll('th button')) {
       await element.trigger('click');
     }
-    await wrapper.find('input').setValue(key);
+    // The filter is the input its label names.
+    await wrapper.find(`#${wrapper.find('label').attributes('for')}`).setValue(key);
 
     // THEN
     expect(toConfiguration).toHaveBeenCalledWith(configurationEndpoints);
@@ -120,4 +150,34 @@ describe('Configuration view', () => {
     expect(wrapper.vm.sections[0].rows).toEqual([expect.objectContaining({ key })]);
     expect(wrapper.text()).toContain(key);
   });
+
+  it('should alert by the service of the application by default', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValue(new Error('failed'));
+    const showHttpError = vi.spyOn(AlertService.prototype, 'showHttpError').mockImplementation(() => {});
+
+    shallowMount(Configuration, {
+      global: { plugins: [createBootstrap()], stubs: { 'jhi-sort-header': true, 'font-awesome-icon': true } },
+    });
+    await flushPromises();
+
+    expect(showHttpError).toHaveBeenCalledOnce();
+    showHttpError.mockRestore();
+  });
+<%_ if (enableTranslation) { _%>
+
+  it('should translate the labels that have a translation', async () => {
+    translateLabel();
+    vi.mocked(toConfiguration).mockReturnValue([{ ...sections[0], label: { text: 'Label', translationKey: 'label' } }]);
+    vi.spyOn(axios, 'get').mockImplementation(respond);
+    const wrapper = shallowMount(Configuration, {
+      global: {
+        provide: { [alertServiceKey as symbol]: alertService },
+        stubs: { 'jhi-sort-header': true, 'font-awesome-icon': true },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.find('h3').text()).toBe('Translated label');
+  });
+<%_ } _%>
 });

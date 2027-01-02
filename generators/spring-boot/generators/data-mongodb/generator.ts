@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -98,10 +98,10 @@ export default class MongoDBGenerator extends SpringBootApplicationGenerator {
           { scope: 'test', groupId: 'org.testcontainers', artifactId: 'testcontainers-mongodb' },
         ]);
         if (reactive) {
-          // Mongock requires non reactive starter workaround https://github.com/mongock/mongock/issues/613.
+          // Mongock requires non reactive starter workaround https://github.com/flamingock/mongock/issues/107.
           source.addSpringBootModule?.('spring-boot-starter-data-mongodb');
           source.addJavaDependencies?.([
-            // Mongock requires non reactive driver workaround https://github.com/mongock/mongock/issues/613.
+            // Mongock requires non reactive driver workaround https://github.com/flamingock/mongock/issues/107.
             // switch to mongodb-reactive-driver
             { groupId: 'io.mongock', artifactId: 'mongodb-springdata-v4-driver' },
           ]);

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -161,6 +161,11 @@ spec:
 <%_ if (app.databaseTypeNeo4j) { _%>
         - name: SPRING_NEO4J_URI
           value: bolt://<%- app.baseName.toLowerCase() %>-neo4j.<%- kubernetesNamespace %>.svc.cluster.local:7687
+        - name: SPRING_NEO4J_AUTHENTICATION_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: <%- app.baseName.toLowerCase() %>-neo4j
+              key: neo4j-password
 <%_ } _%>
 <%_ if (app.databaseTypeCouchbase) { _%>
         - name: SPRING_COUCHBASE_CONNECTION_STRING
@@ -234,13 +239,11 @@ spec:
 <%_ } _%>
         - name: SERVER_SHUTDOWN
           value: graceful
-<%_ if (useKeycloak) { _%>
-  <%_ if (ingressTypeGke) { _%>
+<%_ if (useKeycloak && ingressTypeGke) { _%>
         # Custom trustStore required when using Let's Encrypt staging
         volumeMounts:
           - name: java-truststore
             mountPath: /etc/pki/java
-  <%_ } _%>
 <%_ } _%>
         resources:
           requests:
@@ -264,8 +267,7 @@ spec:
             path: /management/health/liveness
             port: http
           initialDelaySeconds: 120
-<%_ if (useKeycloak) { _%>
-  <%_ if (ingressTypeGke) { _%>
+<%_ if (useKeycloak && ingressTypeGke) { _%>
       volumes:
       # When using Let's Encrypt staging certificates, for a successful start, add CAs to java truststore
       - name: java-truststore
@@ -274,5 +276,4 @@ spec:
           items:
           - key: truststore.jks
             path: cacerts
-  <%_ } _%>
 <%_ } _%>

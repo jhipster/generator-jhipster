@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -66,7 +66,7 @@ export class AccountService {
     if (!Array.isArray(authorities)) {
       authorities = [authorities];
     }
-    return userIdentity.authorities.some((authority: string) => authorities.includes(authority));
+    return userIdentity.authorities.some(authority => authorities.includes(authority));
   }
 
   identity(force?: boolean): Observable<Account | null> {
@@ -81,9 +81,9 @@ export class AccountService {
           this.authenticate(account);
 <%_ if (enableTranslation) { _%>
 
-          // After retrieve the account info, the language will be changed to
+          // After retrieving the account info, the language will be changed to
           // the user's preferred language configured in the account setting
-          // unless user have chosen another language in the current session
+          // unless the user has chosen another language in the current session
           if (account.langKey && !this.stateStorageService.getLocale()) {
             this.translateService.use(account.langKey);
           }

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,7 +16,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import assert from 'node:assert';
 
 import uniqBy from 'lodash-es/uniqBy.js';
 
@@ -28,10 +27,20 @@ import databaseData from '../../../base-application/generators/database-bootstra
 import { getJdbcUrl, getR2dbcUrl } from '../../../base-application/generators/database-bootstrap/support/index.ts';
 import { isContentTypeField } from '../../../base-application/internal/content-type-fields.ts';
 import { getFieldFakeDataDomain } from '../../../base-application/internal/fake-data.ts';
-import { generateEntitySamples } from '../../../base-application/support/index.ts';
+import {
+  ID_PATH_SEGMENT_PATTERN,
+  generateEntitySamples,
+  getEntityAuthorities,
+  getReadersWithoutRelatedEntity,
+} from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
 import { javaValue } from '../../../java/support/index.ts';
-import { compositeIdFieldTypes, getJavaValueGeneratorForType, getSpecificationBuildForType } from '../../../server/support/index.ts';
+import {
+  checkRequiredReadOnlyFields,
+  compositeIdFieldTypes,
+  getJavaValueGeneratorForType,
+  getSpecificationBuildForType,
+} from '../../../server/support/index.ts';
 import {
   mutateApplicationLoading,
   mutateApplicationPreparing,
@@ -40,8 +49,15 @@ import {
 } from '../../application.ts';
 import command from '../../command.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
+import { prepareSpringBootInitialUsers } from '../../internal/initial-users.ts';
 
 const { BYTES: TYPE_BYTES, BYTE_BUFFER: TYPE_BYTE_BUFFER } = fieldTypes.RelationalOnlyDBTypes;
+
+/** The length of a UUID written as a text, the value the tests give to a String id. */
+const UUID_LENGTH = 36;
+
+/** The ids that are a segment of the url of their entity. */
+const ID_PATH_SEGMENT = new RegExp(ID_PATH_SEGMENT_PATTERN);
 
 export default class BootstrapGenerator extends SpringBootApplicationGenerator {
   async beforeQueue() {
@@ -100,6 +116,9 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get postPreparing() {
     return this.asPostPreparingTaskGroup({
+      prepareInitialUsers({ application }) {
+        prepareSpringBootInitialUsers(application);
+      },
       dockerEnvironment({ application }) {
         const { baseName, dockerApplicationEnvironment } = application;
 
@@ -141,7 +160,8 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         if (application.generateInMemoryUserCredentials) {
           mutateData(dockerApplicationEnvironment, {
             SPRING_SECURITY_USER_NAME: application.defaultAdminUsername,
-            SPRING_SECURITY_USER_PASSWORD: application.defaultAdminPassword,
+            // Docker compose interpolates a single dollar.
+            SPRING_SECURITY_USER_PASSWORD: application.defaultAdminPassword.replaceAll('$', '$$$$'),
             SPRING_SECURITY_USER_ROLES: application.defaultAdminRoles.join(','),
           });
         }
@@ -187,7 +207,7 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
               SPRING_COUCHBASE_PASSWORD: 'password',
               SPRING_COUCHBASE_CONNECTION_STRING: `${hostPrefix}couchbase`,
               JHIPSTER_DATABASE_COUCHBASE_BUCKET_NAME: application.baseName,
-              JHIPSTER_SLEEP: '20', // Let database to start
+              JHIPSTER_SLEEP: '20', // Let the database start
             });
           } else if (application.databaseTypeNeo4j) {
             mutateData(environment, {
@@ -223,14 +243,16 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
         const hasAnyAuthority = (authorities: string[]): string | undefined =>
           authorities.length > 0 ? `hasAnyAuthority(${authorities.map(auth => `'${auth}'`).join(',')})` : undefined;
+        const { authorities, readAuthorities } = getEntityAuthorities(entity);
         mutateDefaults(entity, getEntityDerivedPropertyMutations(command.entity), {
           entityPersistenceLayer: true,
           entityRestLayer: true,
-          entitySpringPreAuthorize: hasAnyAuthority(entity.entityAuthority?.split(',') ?? []),
-          entitySpringReadPreAuthorize: hasAnyAuthority([
-            ...(entity.entityAuthority?.split(',') ?? []),
-            ...(entity.entityReadAuthority?.split(',') ?? []),
-          ]),
+          entitySpringPreAuthorize: hasAnyAuthority(authorities),
+          entitySpringReadPreAuthorize: hasAnyAuthority(readAuthorities),
+          entitySpringMockUserAuthorities: () => {
+            const userAuthorities = [...new Set([...authorities, ...readAuthorities])];
+            return userAuthorities.length > 0 ? userAuthorities.map(authority => `"${authority}"`).join(', ') : undefined;
+          },
           serviceClass: ({ service }) => service === 'serviceClass',
           serviceImpl: ({ service }) => service === 'serviceImpl',
           serviceNo: ({ service }) => service === 'no',
@@ -250,17 +272,6 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get preparingEachEntityField() {
     return this.asPreparingEachEntityFieldTaskGroup({
-      prepareField({ entity, field }) {
-        if (field.mapstructExpression) {
-          assert.equal(
-            entity.dto,
-            'mapstruct',
-            `@MapstructExpression requires an Entity with mapstruct dto [${entity.name}.${field.fieldName}].`,
-          );
-          // Disable update form.
-          field.readonly = true;
-        }
-      },
       prepareFilters({ field }) {
         mutateDefaults(field, {
           fieldJavaBuildSpecification: getSpecificationBuildForType(field.fieldType as FieldType),
@@ -306,6 +317,21 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get preparingEachEntityRelationship() {
     return this.asPreparingEachEntityRelationshipTaskGroup({
+      prepareRelatedEntityReaders({ entity, relationship }) {
+        const { otherEntity } = relationship;
+        if (otherEntity.builtInUser || otherEntity.builtInAuthority || otherEntity.embedded) return;
+        const readersWithoutRelatedEntity = getReadersWithoutRelatedEntity(entity, otherEntity);
+        if (!readersWithoutRelatedEntity) return;
+        mutateDefaults(relationship, {
+          readersWithoutRelatedEntity,
+          // An entity declaring who only reads it is made to be read by them: they get what the relationship shows.
+          relatedEntityRestricted: entity.entityReadAuthority !== undefined,
+        });
+        if (relationship.relatedEntityRestricted) {
+          // The relationships of the related entity are left out with its other properties.
+          relationship.ignoreOtherSideProperty = false;
+        }
+      },
       prepareEntity({ relationship }) {
         const { primaryKey } = relationship.otherEntity;
         if (!primaryKey) return;
@@ -313,7 +339,6 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         const otherEntityPkField = primaryKey.fields[0];
         mutateDefaults(relationship, mutateFilterableRelationship, {
           propertyJavaFilterType: otherEntityPkField.propertyJavaFilterType,
-          propertyJavaFilteredType: otherEntityPkField.propertyJavaFilteredType,
         });
       },
     });
@@ -325,6 +350,16 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
+      checkRequiredReadOnlyFields({ entity }) {
+        checkRequiredReadOnlyFields(entity);
+      },
+      prepareRelatedEntityJsonProperties({ entity }) {
+        for (const relationship of entity.relationships.filter(({ relatedEntityRestricted }) => relatedEntityRestricted)) {
+          const { otherEntity, otherEntityField } = relationship;
+          const idName = otherEntity.primaryKey!.name;
+          mutateDefaults(relationship, { relatedEntityJsonProperties: () => [...new Set([idName, otherEntityField ?? idName])] });
+        }
+      },
       prepareEntity({ entity }) {
         const { primaryKey } = entity;
         // The Spring Boot generator rejects a composite key with a part of another type, which has no value generator.
@@ -340,6 +375,30 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
                 `new ${primaryKey.type}(${primaryKey.fields.map(field => field.fieldJavaValueGenerator).join(', ')})`
               : getJavaValueGeneratorForType(primaryKey.type),
           });
+        }
+      },
+      prepareTestIds({ entity }) {
+        for (const field of entity.primaryKey?.fields ?? []) {
+          const { fieldValidateRulesMinlength = 0, fieldValidateRulesMaxlength = Infinity } = field;
+          // Only a declared pattern is validated, the default one of a String id is for the fake data.
+          const acceptsUuid =
+            entity.builtIn ||
+            !field.fieldTypeString ||
+            ((!field.fieldValidateRules?.includes('pattern') || field.fieldValidateRulesPatternDefault) &&
+              fieldValidateRulesMinlength <= UUID_LENGTH &&
+              fieldValidateRulesMaxlength >= UUID_LENGTH);
+          if (!acceptsUuid) {
+            const [samples] = generateEntitySamples(entity, { seed: 'resource-it-id', batches: [{ fields: [field], count: 30 }] });
+            // The id is a segment of the url of the entity.
+            const values = samples.map(sample => String(sample[field.fieldName])).filter(value => ID_PATH_SEGMENT.test(value));
+            if (values.length > 0) {
+              mutateDefaults(field, {
+                sbTestIdGenerator: `next${field.fieldNameCapitalized}()`,
+                sbTestIdValues: values.map(value => javaValue(field, value)!),
+              });
+            }
+          }
+          mutateDefaults(field, { sbTestIdGenerator: field.fieldJavaValueGenerator });
         }
       },
       prepareTestValues({ entity }) {
@@ -375,12 +434,12 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
         const sampleFields = entity.fields
           .filter(field => !field.id && !isContentTypeField(field) && sampleGroup(field) !== -1)
           .toSorted((a, b) => sampleGroup(a) - sampleGroup(b));
-        // A date is written as its ISO 8601 text, a BigDecimal with the two decimals of its column, a Float or a Double without
-        // the error of the binary floating point.
+        // A date is written as its ISO 8601 text, a BigDecimal with the two decimals of its column, a Float or a Double as it is
+        // drawn: rounding it may take it out of the range of the field.
         const testValue = (field: TestField, value: unknown): TestValue | undefined => {
           if (value instanceof Date) return value.toISOString();
           if (typeof value !== 'number' || Number.isInteger(value)) return value as TestValue | undefined;
-          return Number(field.fieldTypeBigDecimal ? value.toFixed(2) : value.toPrecision(15));
+          return field.fieldTypeBigDecimal ? Number(value.toFixed(2)) : value;
         };
         // The values of a field do not repeat, but for a field with fewer values than the test needs, like an enum of a
         // single value, whose samples repeat.
@@ -409,7 +468,9 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
             if (distinctValues.length < values.length) {
               const step = field.fieldTypeInteger || field.fieldTypeLong ? 1 : 0.01;
               [sample, updated = sample] = distinctValues;
-              smaller = testValue(field, sample - step);
+              // Without the error of the binary floating point, its decimals rounded: rounding the digits of a large number may
+              // take it above the sample.
+              smaller = testValue(field, Number((sample - step).toFixed(10)));
             }
           }
           mutateDefaults(field, {
@@ -431,10 +492,23 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           mutateDefaults(field, {
             sbTestDefaultValue: sample,
             sbTestUpdatedValue: updated,
-            // The byte arrays are validated by their size, a ByteBuffer is not.
+            // The byte arrays are validated by their size, a ByteBuffer is not, nor a readonly field, whose value the REST API ignores.
             sbTestRejectedBlobSizes:
-              field.fieldTypeBytes ? [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])] : [],
+              field.fieldTypeBytes && !field.restAccessReadOnly ?
+                [...(minBytes > 0 ? [minBytes - 1] : []), ...(Number.isFinite(maxBytes) ? [maxBytes + 1] : [])]
+              : [],
           });
+        }
+
+        // A text one character over its max length, which its validation rejects. Not a readonly field, whose value the REST API ignores.
+        for (const field of entity.fields.filter(
+          field => field.fieldTypeString && field.fieldValidationMaxLength && !field.restAccessReadOnly,
+        )) {
+          const rejectedLength = Number(field.fieldValidateRulesMaxlength) + 1;
+          // A longer text may not reach the validation: a reactive application reads a body of 256 KB at most by default.
+          if (rejectedLength <= 65536) {
+            mutateDefaults(field, { sbTestRejectedLength: rejectedLength });
+          }
         }
 
         // The blobs give no value as a sample: the fake data of a blob is a file.

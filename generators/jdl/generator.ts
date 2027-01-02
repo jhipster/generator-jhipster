@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -131,7 +131,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
         this.existingProject = this.jhipsterConfig.baseName !== undefined && this.config.existed;
       },
       checkOptions() {
-        if (!this.skipChecks && !this.inline && !this.jdlFiles?.length) {
+        if (!this.skipConsistencyChecks && !this.inline && !this.jdlFiles?.length) {
           throw new Error('At least one jdl file is required.');
         }
       },
@@ -334,13 +334,15 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
   }
 
   async runNonInteractive(applications: ApplicationWithEntitiesAndPath[], options: any) {
-    // The archive is written once, by the workspace root, children defer their commit and hand the files over.
-    const deferCommit = Boolean((this.options as BootstrapOptions).exportApplication) && applications.length > 1;
+    // An archive is written once, by the workspace root, and a dry run writes nothing: the children, each one with a mem-fs of
+    // its own, defer their commit and hand the files over, else the root would prepare applications without a configuration.
+    const { exportApplication, dryRun } = this.options as BootstrapOptions & { dryRun?: boolean };
+    const deferCommit = Boolean(exportApplication || dryRun) && applications.length > 1;
     await Promise.all(
       applications.map(async application => {
         const rootCwd = this.destinationPath();
         const cwd = application.folder ? this.destinationPath(application.folder) : rootCwd;
-        const adapter = this.env.adapter.newAdapter();
+        const adapter = this.env.adapter.newAdapter?.() ?? this.env.adapter;
         const envOptions: any = { cwd, logCwd: rootCwd, sharedFs: application.sharedFs, adapter };
         // Each application uses the blueprints its jdl declares, stored in its own .yo-rc.json, not the ones of the cli.
         const generatorOptions: any = { ...optionsForAnotherProject(this.options), ...options, skipPriorities: ['prompting'] };
@@ -360,7 +362,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
 
         if (deferCommit && application.sharedFs) {
           // Every environment commits its own mem-fs: the files must be moved to this environment's mem-fs before it
-          // commits, otherwise they are never exported.
+          // prepares the applications and commits, otherwise they are neither read nor exported.
           this.adoptPendingFiles(application.sharedFs);
         }
       }),
@@ -369,7 +371,7 @@ export default class JdlGenerator extends BaseCoreGenerator<JdlConfig, JdlOption
 
   /**
    * Moves the files a child environment left pending to this environment's mem-fs, so that they are committed
-   * (exported) with the rest of the workspace.
+   * (exported, or shown by a dry run) with the rest of the workspace.
    */
   private adoptPendingFiles(childFs: MemFs<MemFsEditorFile>) {
     childFs.each(file => {

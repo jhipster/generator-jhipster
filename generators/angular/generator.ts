@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,12 +20,13 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 import { isFileStateModified } from 'mem-fs-editor/state';
-import pluralize from 'pluralize';
 
 import { clientFrameworkTypes } from '../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
+import { getEntityAuthorities } from '../base-application/support/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
+import { mutateField as mutateClientField } from '../client/entity.ts';
 import { generateEntityClientEnumImports as getClientEnumImportsFormat } from '../client/support/index.ts';
 import { defaultLanguage } from '../languages/support/index.ts';
 
@@ -279,12 +280,11 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       prepareEntity({ entity }) {
         const asAuthorities = (authorities: string[]): string | undefined =>
           authorities.length > 0 ? authorities.map(auth => `'${auth}'`).join(', ') : undefined;
+        const { authorities, readAuthorities } = getEntityAuthorities(entity);
         mutateData(entity, {
-          entityAngularAuthorities: asAuthorities(entity.entityAuthority?.split(',') ?? []),
-          entityAngularReadAuthorities: asAuthorities([
-            ...(entity.entityAuthority?.split(',') ?? []),
-            ...(entity.entityReadAuthority?.split(',') ?? []),
-          ]),
+          entityAngularAuthorities: asAuthorities(authorities),
+          entityAngularReadAuthorities: asAuthorities(readAuthorities),
+          angularWriteAuthorities: entity.readOnly ? undefined : asAuthorities(authorities),
         });
       },
     });
@@ -305,31 +305,16 @@ export default class AngularGenerator extends AngularApplicationGenerator {
           field.angularFieldClientConstant = angularFieldClientConstant;
           field.tsType = angularFieldClientConstant.angularConstantTsType;
         }
+        if (field.fieldTsDefaultValue !== undefined) {
+          // A blueprint may give the value here too, after the client prepared the one of the field.
+          field.clientDefaultValue = mutateClientField.clientDefaultValue(field);
+          field.clientInitialValue = mutateClientField.clientInitialValue(field);
+        }
         mutateData(field, {
-          angularFieldNameSingular: ({ fieldName }) => pluralize.singular(fieldName),
-          fieldTsDefaultValue: ({ fieldTsDefaultValue, defaultValue, fieldTypeCharSequence, fieldTypeTemporal, fieldIsEnum }) => {
-            let returnValue: string | undefined;
-            if (fieldTsDefaultValue !== undefined || defaultValue !== undefined) {
-              let fieldDefaultValue;
-              if (fieldTsDefaultValue === undefined) {
-                fieldDefaultValue = defaultValue;
-              } else {
-                fieldDefaultValue = fieldTsDefaultValue;
-              }
-
-              fieldDefaultValue = String(fieldDefaultValue).replace(/'/g, String.raw`\'`);
-
-              // The dates of the entity are the strings of the REST API.
-              if (fieldTypeCharSequence || fieldIsEnum || fieldTypeTemporal) {
-                returnValue = `'${fieldDefaultValue}'`;
-              } else {
-                returnValue = fieldDefaultValue;
-              }
-            }
-            return returnValue;
-          },
+          angularFieldNameSingular: ({ propertyNameSingular }) => propertyNameSingular,
+          fieldTsDefaultValue: ({ clientDefaultValue }) => clientDefaultValue,
           fieldValidateRulesPatternAngular: ({ fieldValidateRulesPattern }) =>
-            fieldValidateRulesPattern?.replace(/\\\\/g, '\\').replace(/\\/g, '\\\\').replace(/'/g, "\\'"),
+            fieldValidateRulesPattern?.replaceAll('\\\\', '\\').replaceAll('\\', '\\\\').replaceAll("'", "\\'"),
         });
       },
     });
@@ -375,10 +360,10 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       prepareTranslationPipeUsage({ application: { enableTranslation }, entity }) {
         mutateData(entity as AngularEntity & { searchEngineAny?: boolean }, {
           angularEntityDetailsRequiresTranslationPipe: ({ fields }) =>
-            enableTranslation && fields.some(field => !field.hidden && Boolean(field.documentation)),
+            enableTranslation && fields.some(field => !field.clientHidden && Boolean(field.documentation)),
           angularEntityUpdateRequiresTranslationPipe: ({ angularEntityDetailsRequiresTranslationPipe, fields }) =>
             Boolean(angularEntityDetailsRequiresTranslationPipe) ||
-            (enableTranslation && fields.some(field => !field.hidden && field.fieldIsEnum && !field.clientConstantsAsValues)),
+            (enableTranslation && fields.some(field => !field.clientHidden && field.fieldIsEnum && !field.clientConstantsAsValues)),
           angularEntityListRequiresTranslationPipe: ({ searchEngineAny, relationships }) =>
             enableTranslation &&
             (searchEngineAny ||
@@ -401,13 +386,15 @@ export default class AngularGenerator extends AngularApplicationGenerator {
               id,
               clientConstantsAsValues,
               fieldTypeBoolean,
+              clientFormOptionalBoolean,
               fieldTypeString,
               blobContentTypeText,
             }) =>
               !fieldValidationRequired &&
               !id &&
               !clientConstantsAsValues &&
-              Boolean(fieldTypeBoolean || fieldTypeString || blobContentTypeText),
+              // The radio buttons of an optional Boolean give its null themselves.
+              Boolean((fieldTypeBoolean && !clientFormOptionalBoolean) || fieldTypeString || blobContentTypeText),
           });
         }
         mutateData(entity, {
@@ -418,7 +405,7 @@ export default class AngularGenerator extends AngularApplicationGenerator {
       prepareServerErrors({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            angularShowsServerError: ({ hidden, readonly, id, autoGenerate }) => !hidden && !readonly && !(id && autoGenerate),
+            angularShowsServerError: ({ clientHidden, readonly, id, autoGenerate }) => !clientHidden && !readonly && !(id && autoGenerate),
           });
         }
         for (const relationship of entity.relationships) {

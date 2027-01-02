@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,10 +16,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { ConflicterFile } from '@yeoman/conflicter';
-import { transformFileField } from '@yeoman/transform';
+import { forceFileTransform } from '@yeoman/conflicter';
 
-const createForceWriteConfigFilesTransform = () =>
-  transformFileField<'conflicter', ConflicterFile>('conflicter', 'force', { pattern: '**/.jhipster/*.json' });
+/** Force the pending config files of the entities, like the conflicter forces the yeoman files. */
+const createForceWriteConfigFilesTransform = () => forceFileTransform('**/.jhipster/*.json');
 
 export default createForceWriteConfigFilesTransform;

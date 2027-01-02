@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,6 +20,6 @@
 /**
  * Normalize path separators to forward slashes (replaces backslashes).
  */
-export const normalizePath = (path: string): string => path.replace(/\\/g, '/');
+export const normalizePath = (path: string): string => path.replaceAll('\\', '/');
 
 export const normalizePathEnd = (directory: string): string => (!directory || directory.endsWith('/') ? directory : `${directory}/`);

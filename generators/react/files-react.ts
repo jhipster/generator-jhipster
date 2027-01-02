@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -123,7 +123,7 @@ export const files = asWriteFilesSection({
     {
       condition: generator => generator.enableTranslation,
       ...clientApplicationTemplatesBlock(),
-      templates: ['shared/reducers/locale.ts'],
+      templates: ['shared/reducers/locale.ts', 'shared/language/translate.tsx'],
     },
     {
       condition: generator => generator.generateBuiltInUserEntity,
@@ -224,8 +224,24 @@ export const files = asWriteFilesSection({
         'shared/DurationFormat.tsx',
         'shared/form/validated-form.tsx',
         'shared/form/validators.ts',
+        'shared/language/translator-context.ts',
         'shared/pagination/item-count.tsx',
         'shared/pagination/pagination.tsx',
+        // entities
+        'shared/entity/entity-remove-dialog.tsx',
+        'shared/entity/entity-requests.ts',
+        'shared/entity/entity-resource.ts',
+        'shared/entity/entity.model.ts',
+        'shared/entity/index.ts',
+        'shared/entity/list-search.tsx',
+        'shared/entity/sort-header.tsx',
+        'shared/entity/use-entity.ts',
+        'shared/entity/use-entity-list.ts',
+        'shared/entity/use-entity-options.ts',
+        'shared/entity/use-entity-remove.ts',
+        'shared/entity/use-entity-save.ts',
+        'shared/entity/use-request.ts',
+        'shared/entity/use-submit.ts',
         // model
         'shared/model/user.model.ts',
       ],
@@ -282,6 +298,16 @@ export const files = asWriteFilesSection({
       templates: ['config/store.spec.ts'],
     },
     {
+      condition: generator => generator.microfrontend,
+      ...clientApplicationTemplatesBlock(),
+      templates: ['shared/layout/menus/entities.spec.tsx'],
+    },
+    {
+      condition: generator => generator.authenticationTypeSession && generator.generateUserManagement,
+      ...clientApplicationTemplatesBlock(),
+      templates: ['modules/account/sessions/sessions.reducer.spec.ts'],
+    },
+    {
       ...clientApplicationTemplatesBlock(),
       templates: [
         'config/axios-interceptor.spec.ts',
@@ -298,11 +324,16 @@ export const files = asWriteFilesSection({
         'shared/pagination/pagination.spec.tsx',
         'shared/reducers/application-profile.spec.ts',
         'shared/reducers/authentication.spec.ts',
+        'shared/entity/entity-requests.spec.ts',
+        'shared/entity/entity-hooks.spec.tsx',
         'shared/util/entity-utils.spec.ts',
         'shared/auth/private-route.spec.tsx',
         'shared/error/error-boundary.spec.tsx',
         'shared/error/error-boundary-routes.spec.tsx',
         'shared/layout/header/header.spec.tsx',
+        'shared/layout/header/header-components.spec.tsx',
+        'shared/layout/password/password-strength-bar.spec.tsx',
+        'shared/language/translator-context.spec.ts',
         'shared/layout/menus/account.spec.tsx',
         'shared/layout/page-title.spec.tsx',
         'modules/administration/administration.reducer.spec.ts',
@@ -341,7 +372,7 @@ export const files = asWriteFilesSection({
       condition: generator => generator.generateUserRegistration,
       ...clientApplicationTemplatesBlock(),
       templates: [
-        // 'spec/app/modules/account/register/register.spec.tsx',
+        'modules/account/register/register.spec.tsx',
         'modules/account/register/register.reducer.spec.ts',
         'modules/account/activate/activate.reducer.spec.ts',
       ],
@@ -349,12 +380,7 @@ export const files = asWriteFilesSection({
     {
       condition: generator => generator.enableTranslation,
       ...clientApplicationTemplatesBlock(),
-      templates: ['shared/reducers/locale.spec.ts'],
-    },
-    {
-      condition: generator => generator.generateBuiltInUserEntity,
-      ...clientApplicationTemplatesBlock(),
-      templates: ['shared/reducers/user-management.spec.ts'],
+      templates: ['shared/reducers/locale.spec.ts', 'shared/language/translate.spec.tsx'],
     },
   ],
 });

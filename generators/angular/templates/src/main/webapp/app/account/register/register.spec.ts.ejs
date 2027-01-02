@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -81,6 +81,26 @@ describe('Register', () => {
 
     expect(comp.registerForm.confirmPassword().getError('dontMatch')).toBeUndefined();
   });
+
+  it('should reject a password longer than <%- userPasswordMaxBytes %> UTF-8 bytes', inject([RegisterService], async (service: RegisterService) => {
+    vi.spyOn(service, 'save');
+    // An é takes two UTF-8 bytes: within the characters a password accepts, but over the bytes BCrypt accepts.
+    const password = '\u00e9'.repeat(<%- Math.floor(userPasswordMaxBytes / 2) + 1 %>);
+    comp.registerModel.update(model => ({
+      ...model,
+      ...{
+        login: 'user',
+        email: 'user@example.com',
+        password,
+        confirmPassword: password,
+      },
+    }));
+
+    await submit(comp.registerForm);
+
+    expect(comp.registerForm.password().getError('maxLengthBytes')).toBeDefined();
+    expect(service.save).not.toHaveBeenCalled();
+  }));
 
   it('should update success to true after creating an account', inject(
     [RegisterService<%- enableTranslation ? ', TranslateService' : '' %>],

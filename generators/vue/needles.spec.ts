@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -73,8 +73,9 @@ describe('needle API Vue: JHipster client generator with blueprint', () => {
       `${CLIENT_MAIN_SRC_DIR}app/entities/entities.routes.ts`,
       `
 const entityName = () => import('@/entities/entityFolderName/entityFileName.vue');
-const entityNameDetails = () => import('@/entities/entityFolderName/entityFileName-details.vue');
 const entityNameUpdate = () => import('@/entities/entityFolderName/entityFileName-update.vue');
+const entityNameDetails = () => import('@/entities/entityFolderName/entityFileName-details.vue');
+
 `,
     );
   });
@@ -84,27 +85,27 @@ const entityNameUpdate = () => import('@/entities/entityFolderName/entityFileNam
       `${CLIENT_MAIN_SRC_DIR}app/entities/entities.routes.ts`,
       `
     {
-      path: 'routerName',
+      path: 'entityFileName',
       name: 'entityName',
       component: entityName,
       meta: { authorities: ['ROLE_USER'] },
     },
     {
-      path: 'routerName/:entityInstanceId/view',
-      name: 'entityNameView',
-      component: entityNameDetails,
-      meta: { authorities: ['ROLE_USER'] },
-    },
-    {
-      path: 'routerName/new',
+      path: 'entityFileName/new',
       name: 'entityNameCreate',
       component: entityNameUpdate,
       meta: { authorities: ['ROLE_USER'] },
     },
     {
-      path: 'routerName/:entityInstanceId/edit',
+      path: 'entityFileName/:entityInstanceId/edit',
       name: 'entityNameEdit',
       component: entityNameUpdate,
+      meta: { authorities: ['ROLE_USER'] },
+    },
+    {
+      path: 'entityFileName/:entityInstanceId/view',
+      name: 'entityNameView',
+      component: entityNameDetails,
       meta: { authorities: ['ROLE_USER'] },
     },
 `,

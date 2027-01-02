@@ -87,7 +87,8 @@ MAX_PRICE = 999.99
 ```
 
 A constant holds an integer or a decimal and can be used as the value of a numeric validation: `minlength(DEFAULT_MIN_LENGTH)`.
-Constants cannot be used anywhere else.
+Constants cannot be used anywhere else. A validation that uses a constant declared nowhere in the JDL is an error; the
+declaration may come before or after the use.
 
 ## Applications
 
@@ -517,5 +518,6 @@ deployment {
 ```
 
 `deployment { key value ... }` with one entry per line and an optional comma after each. Several deployments may be
-declared. As with the application config, an unknown key, a value of the wrong kind, or a value the key does not allow is an
+declared, each of a different `deploymentType`: a second deployment of the same type is an error. As with the application
+config, an unknown key, a value of the wrong kind, or a value the key does not allow is an
 error.

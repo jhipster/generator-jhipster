@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -62,11 +62,6 @@
           @if (loginRef.getError('required')) {
             <small class="form-text text-danger"
             >__jhiTranslateTag__('register.messages.validate.login.required')</small>
-          }
-
-          @if (loginRef.getError('minLength')) {
-            <small class="form-text text-danger"
-            >__jhiTranslateTag__('register.messages.validate.login.minlength')</small>
           }
 
           @if (loginRef.getError('maxLength')) {
@@ -141,12 +136,17 @@
 
           @if (passwordRef.getError('minLength')) {
             <small class="form-text text-danger"
-            >__jhiTranslateTag__('global.messages.validate.newpassword.minlength')</small>
+            >__jhiTranslateValidationTag__('global.messages.validate.newpassword.minlength', { "min": <%- userPasswordMinLength %> })</small>
           }
 
           @if (passwordRef.getError('maxLength')) {
             <small class="form-text text-danger"
-            >__jhiTranslateTag__('global.messages.validate.newpassword.maxlength')</small>
+            >__jhiTranslateValidationTag__('global.messages.validate.newpassword.maxlength', { "max": <%- userPasswordMaxLength %> })</small>
+          }
+
+          @if (!passwordRef.getError('maxLength') && passwordRef.getError('maxLengthBytes')) {
+            <small class="form-text text-danger"
+            >__jhiTranslateValidationTag__('entity.validation.maxbytes', { "max": <%- userPasswordMaxBytes %> })</small>
           }
           </div>
         }
@@ -176,12 +176,17 @@
 
           @if (confirmPasswordRef.getError('minLength')) {
             <small class="form-text text-danger"
-            >__jhiTranslateTag__('global.messages.validate.confirmpassword.minlength')</small>
+            >__jhiTranslateValidationTag__('global.messages.validate.confirmpassword.minlength', { "min": <%- userPasswordMinLength %> })</small>
           }
 
           @if (confirmPasswordRef.getError('maxLength')) {
             <small class="form-text text-danger"
-            >__jhiTranslateTag__('global.messages.validate.confirmpassword.maxlength')</small>
+            >__jhiTranslateValidationTag__('global.messages.validate.confirmpassword.maxlength', { "max": <%- userPasswordMaxLength %> })</small>
+          }
+
+          @if (!confirmPasswordRef.getError('maxLength') && confirmPasswordRef.getError('maxLengthBytes')) {
+            <small class="form-text text-danger"
+            >__jhiTranslateValidationTag__('entity.validation.maxbytes', { "max": <%- userPasswordMaxBytes %> })</small>
           }
 
           @if (confirmPasswordRef.getError('dontMatch')) {

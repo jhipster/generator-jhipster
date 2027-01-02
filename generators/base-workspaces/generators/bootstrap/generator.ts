@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -21,6 +21,7 @@ import defaults from 'lodash-es/defaults.js';
 import { removeFieldsWithNullishValues } from '../../../../lib/utils/object.ts';
 import { normalizePathEnd } from '../../../../lib/utils/path.ts';
 import { CONTEXT_DATA_EXISTING_PROJECT } from '../../../base/support/constants.ts';
+import { createReproducibleTimestamp } from '../../../base-application/support/faker.ts';
 import BaseWorkspacesGenerator from '../../index.ts';
 
 export default class BootstrapWorkspacesGenerator extends BaseWorkspacesGenerator {
@@ -40,6 +41,12 @@ export default class BootstrapWorkspacesGenerator extends BaseWorkspacesGenerato
         if (this.jhipsterConfig.directoryPath) {
           this.jhipsterConfig.directoryPath = normalizePathEnd(this.jhipsterConfigWithDefaults.directoryPath);
         }
+      },
+      async configureCreationTimestamp() {
+        // A deployment has no other use for it: the secrets are derived from its own, so they don't change with its applications.
+        if (!this.options.reproducibleSecrets || this.jhipsterConfig.creationTimestamp) return;
+        this.jhipsterConfig.creationTimestamp =
+          this.options.reproducible ? await createReproducibleTimestamp(this.jhipsterConfig.deploymentType ?? 'deployment') : Date.now();
       },
     });
   }

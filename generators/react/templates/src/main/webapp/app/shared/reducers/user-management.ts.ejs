@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,49 +16,8 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import axios from 'axios';
+import { createEntityResource } from 'app/shared/entity/entity-resource';
+import { type IUser } from 'app/shared/model/user.model';
 
-import { IUser } from 'app/shared/model/user.model';
-import { IQueryParams } from 'app/shared/reducers/reducer.utils';
-
-const initialState = {
-  errorMessage: null as string | null,
-  users: [] as readonly IUser[],
-};
-
-const apiUrl = 'api/users';
-
-// Async Actions
-
-export const getUsers = createAsyncThunk('userManagement/fetch_users', async ({ page, size, sort }: IQueryParams) => {
-  const requestUrl = `${apiUrl}${sort ? `?page=${page}&size=${size}&sort=${sort}` : ''}`;
-  return axios.get<IUser[]>(requestUrl);
-});
-
-export type UserManagementState = Readonly<typeof initialState>;
-
-export const UserManagementSlice = createSlice({
-  name: 'userManagement',
-  initialState,
-  reducers: {
-    reset() {
-      return initialState;
-    },
-  },
-  extraReducers(builder) {
-    builder
-      .addCase(getUsers.pending, state => state)
-      .addCase(getUsers.rejected, (state, action) => {
-        state.errorMessage = action.error.message ?? null;
-      })
-      .addCase(getUsers.fulfilled, (state, action) => {
-        state.users = action.payload.data;
-      });
-  },
-});
-
-export const { reset } = UserManagementSlice.actions;
-
-// Reducer
-export default UserManagementSlice.reducer;
+/** The users a form chooses a relationship from. */
+export const usersResource = createEntityResource<IUser>({ name: 'users', apiUrl: 'api/users', idField: 'id', pagination: 'pagination' });

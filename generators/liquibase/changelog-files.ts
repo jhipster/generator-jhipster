@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -119,6 +119,21 @@ export const updateMigrateFiles = asWriteFilesSection<any>({
   ],
 });
 
+export const migratedTextBlobLargeObjectsFiles = asWriteFilesSection<any>({
+  dbChangelog: [
+    {
+      path: SERVER_MAIN_RES_DIR,
+      templates: [
+        {
+          file: 'config/liquibase/changelog/migrated_text_blob_large_objects.xml',
+          renameTo: generator =>
+            `config/liquibase/changelog/${generator.changelogDate}_migrated_text_blob_large_objects_${generator.entity.entityClass}.xml`,
+        },
+      ],
+    },
+  ],
+});
+
 export const fakeFiles = asWriteFilesSection<any>({
   fakeData: [
     {
@@ -152,6 +167,23 @@ export const fakeFiles = asWriteFilesSection<any>({
       condition: generator => generator.entity.anyFieldHasTextContentType,
       path: SERVER_MAIN_RES_DIR,
       templates: [{ override, file: 'config/liquibase/fake-data/blob/hipster.txt' }],
+    },
+  ],
+});
+
+/** The rows of the join table of a relationship. */
+export const fakeJoinTableFiles = asWriteFilesSection<any>({
+  fakeData: [
+    {
+      path: SERVER_MAIN_RES_DIR,
+      templates: [
+        {
+          override,
+          file: 'config/liquibase/fake-data/join_table.csv',
+          renameTo: ({ incrementalChangelog, databaseChangelog, relationship }) =>
+            `config/liquibase/fake-data/${incrementalChangelog ? `${databaseChangelog.changelogDate}_` : ''}${relationship.joinTable.name}.csv`,
+        },
+      ],
     },
   ],
 });

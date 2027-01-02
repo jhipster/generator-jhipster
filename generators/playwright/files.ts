@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -101,6 +101,16 @@ export const playwrightEntityFiles = asWriteFilesSection({
       path: PLAYWRIGHT_TEMPLATE_SOURCE_DIR,
       renameTo: ctx => `${ctx.playwrightDir}e2e/entity/${ctx.entityFileName}.pw.ts`,
       templates: ['e2e/entity/_entity_.pw.ts'],
+    },
+  ],
+});
+
+export const playwrightEntityHelperFiles = asWriteFilesSection({
+  testsPlaywright: [
+    {
+      path: PLAYWRIGHT_TEMPLATE_SOURCE_DIR,
+      renameTo: ctx => `${ctx.playwrightDir}support/entities/${ctx.entityFileName}.ts`,
+      templates: ['support/entities/_entity_.ts'],
     },
   ],
 });

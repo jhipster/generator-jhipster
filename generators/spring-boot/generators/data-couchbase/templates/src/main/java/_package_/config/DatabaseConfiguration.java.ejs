@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -192,7 +192,7 @@ public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
 
     /**
      * Couchmove cannot read the changelog from Spring Boot's nested executable jar format
-     * (https://github.com/tchlyah/couchmove/issues/48), so extract it to a temporary directory
+     * (https://github.com/tayebchlyah/couchmove/issues/48), so extract it to a temporary directory
      * and pass a plain filesystem path, which couchmove reads directly.
      * Migration checksums are computed from file names and contents only, so they are not
      * affected by the changelog location.

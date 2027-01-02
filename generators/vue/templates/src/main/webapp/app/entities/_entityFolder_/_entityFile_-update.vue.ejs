@@ -1,5 +1,6 @@
 <%_ // A primary key the user gives, like the name of an authority, is a field of the form, read only once created.
     const userProvidedPrimaryKey = !builtInUserManagement && entityClientFormFields.some(field => field.id);
+    const editableImage = entityClientFormFields.some(field => field.blobContentTypeImage && !field.clientFormReadOnly);
 _%>
 <template>
   <div class="d-flex justify-content-center">
@@ -17,18 +18,36 @@ _%>
 <%_ for (field of entityClientFormFields) { _%>
   <%_ const { fieldName, fieldType, fieldTypeBlobContent, contentTypeFieldName } = field;
       const fieldInputClass = field.fieldTypeBoolean ? 'form-check-input' : 'form-control';
+      const readOnlyAttribute = field.clientFormReadOnly ? ` ${field.clientFormReadOnly}` : '';
       const translationKey = `${i18nKeyPrefix}.${fieldName}`;
+      const checkbox = field.fieldTypeBoolean && !field.clientFormOptionalBoolean;
+      const model = `v$.${fieldName}.$model`;
+      // A disabled control shows its value and takes none: nobody leaves nor changes it.
+      const disabled = field.clientFormReadOnly === 'disabled';
+      const disabledBinding = checkbox ? ':checked' : ':value';
+      const blurListener = disabled ? '' : ` @blur="v$.${fieldName}.$touch()"`;
   _%>
-          <div class="mb-3<%- field.fieldTypeBoolean ? ' form-check' : '' %>">
+          <div class="mb-3<%- checkbox ? ' form-check' : '' %>">
   <%_ if (!field.fieldTypeBoolean) { _%>
             <label class="form-label" for="<%- entityFileName %>-<%- fieldName %>">{{ t$('<%- translationKey %>') }}</label>
   <%_ } _%>
   <%_ if (field.clientConstantsAsValues) { _%>
-            <select class="form-select" name="<%- fieldName %>" v-model="v$.<%- fieldName %>.$model" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- field.collection ? ` multiple v-if="${entityInstance}.${fieldName} !== undefined"` : '' %>>
+            <select class="form-select" name="<%- fieldName %>" v-model="v$.<%- fieldName %>.$model" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- readOnlyAttribute %><%- field.collection ? ` multiple v-if="${entityInstance}.${fieldName} !== undefined"` : '' %>>
               <option v-for="value of <%- fieldName %>Values" :key="value" :value="value">{{ value }}</option>
             </select>
+  <%_ } else if (field.clientFormOptionalBoolean) { _%>
+            <fieldset>
+              <legend class="form-label fs-6">{{ t$('<%- translationKey %>') }}</legend>
+    <%_ for (const option of ['null', 'false', 'true']) { _%>
+              <div class="form-check form-check-inline">
+                <input type="radio" class="form-check-input" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>-<%- option %>" data-cy="<%- fieldName %>-<%- option %>"<%- readOnlyAttribute %>
+                  :value="<%- option %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" <%- disabled ? `:checked="${model} === ${option}"` : `v-model="${model}"` %><%- blurListener %> />
+                <label class="form-check-label" for="<%- entityFileName %>-<%- fieldName %>-<%- option %>">{{ t$('entity.boolean.<%- option %>') }}</label>
+              </div>
+    <%_ } _%>
+            </fieldset>
   <%_ } else if (field.fieldIsEnum) { _%>
-            <select class="form-select" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()" v-model="v$.<%- fieldName %>.$model" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>" <%- field.fieldValidate === true && field.fieldValidateRules.includes('required') ? ' required' : '' %>>
+            <select class="form-select" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }"<%- blurListener %> <%- disabled ? ':value' : 'v-model' %>="<%- model %>" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> <%- field.fieldValidate === true && field.fieldValidateRules.includes('required') ? ' required' : '' %>>
     <%_ const enumPrefix = `${frontendAppName}.${fieldType}`; _%>
               <option v-for="<%- field.enumInstance %> in <%- field.enumInstance %>Values" :key="<%- field.enumInstance %>" :value="<%- field.enumInstance %>" :label="t$('<%- enumPrefix %>.'+<%- field.enumInstance %>)">{{ <%- field.enumInstance %> }}</option>
 
@@ -46,65 +65,56 @@ _%>
       <%_ } else { _%>
                 <span class="pull-start">{{<%- entityInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityInstance %>.<%- fieldName %>)}}</span>
       <%_ } _%>
-      <%_ if (field.blobContentTypeImage) { _%>
+      <%_ if (field.clientFormReadOnly) { _%>
+      <%_ } else if (field.blobContentTypeImage) { _%>
                 <button type="button" @click="clearInputImage('<%- fieldName %>', '<%- contentTypeFieldName %>', 'file_<%- fieldName %>'); v$.<%- fieldName %>.$touch()" class="btn btn-secondary btn-xs pull-end">
       <%_ } else { _%>
                 <button type="button" @click="<%- entityInstance %>.<%- fieldName %>=undefined;<%- entityInstance %>.<%- contentTypeFieldName %>=undefined; v$.<%- fieldName %>.$touch()"
                     class="btn btn-secondary btn-xs pull-end">
       <%_ } _%>
+      <%_ if (!field.clientFormReadOnly) { _%>
                   <font-awesome-icon icon="xmark"></font-awesome-icon>
                 </button>
+      <%_ } _%>
               </div>
+      <%_ if (!field.clientFormReadOnly) { _%>
               <label for="file_<%- fieldName %>" class="btn btn-primary pull-end">{{ <%- fieldTypeBlobContent === 'image' ? 't$(\'entity.action.addimage\')' : 't$(\'entity.action.addblob\')' %> }}</label>
-              <input type="file" ref="file_<%- fieldName %>" id="file_<%- fieldName %>" style="display: none;" data-cy="<%- fieldName %>" @change="dataUtils.setFileData($event, <%- entityInstance %>, '<%- fieldName %>', <%- fieldTypeBlobContent === 'image' ? 'true' : 'false' %>); v$.<%- fieldName %>.$touch()"<%- fieldTypeBlobContent === 'image' ? ' accept="image/*"' : '' %>/>
+              <input type="file" ref="file_<%- fieldName %>" id="file_<%- fieldName %>" style="display: none;" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> @change="dataUtils.setFileData($event, <%- entityInstance %>, '<%- fieldName %>', <%- fieldTypeBlobContent === 'image' ? 'true' : 'false' %>); v$.<%- fieldName %>.$touch()"<%- fieldTypeBlobContent === 'image' ? ' accept="image/*"' : '' %>/>
+      <%_ } _%>
             </div>
     <%_ } _%>
     <%_ if (field.fieldTypeLocalDate) { _%>
-            <b-input-group class="mb-3">
-              <b-input-group-prepend>
-                <b-form-datepicker
-                  aria-controls="<%- entityFileName %>-<%- fieldName %>"
-                  v-model="v$.<%- fieldName %>.$model"
-                  name="<%- fieldName %>"
-                  class="<%- fieldInputClass %>"
-                  :locale="currentLanguage"
-                  button-only
-                  today-button
-                  reset-button
-                  close-button
-                >
-                </b-form-datepicker>
-              </b-input-group-prepend>
-              <b-form-input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>" type="text" class="<%- fieldInputClass %>" name="<%- fieldName %>"  :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
-              v-model="v$.<%- fieldName %>.$model" <%- field.fieldValidate && field.fieldValidationRequired ? ' required' : '' %> />
-            </b-input-group>
+            <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> type="date" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
+              <%- field.fieldValidate && field.fieldValidationRequired ? ' required' : '' %>
+              :value="v$.<%- fieldName %>.$model ?? ''"
+              <%- field.clientFormReadOnly ? '' : `@input="${model} = ($event.target as HTMLInputElement).value || null"` %>/>
     <%_ } else if (field.fieldTypeInstant) { _%>
             <div class="d-flex">
-              <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>" type="datetime-local" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
+              <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> type="datetime-local" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
               <%- field.fieldValidate && field.fieldValidationRequired ? ' required' : '' %>
               :value="dateFormat.convertDateTimeFromServer(v$.<%- fieldName %>.$model)"
-              @change="dateFormat.updateInstantField('<%- fieldName %>', $event)"/>
+              <%- field.clientFormReadOnly ? '' : `@change="dateFormat.updateInstantField('${fieldName}', $event)"` %>/>
             </div>
     <%_ } else if (field.fieldTypeZonedDateTime) { _%>
             <div class="d-flex">
-              <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>" type="datetime-local" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
+              <input id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- readOnlyAttribute %> type="datetime-local" class="<%- fieldInputClass %>" name="<%- fieldName %>" :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()"
               <%- field.fieldValidate && field.fieldValidationRequired ? ' required' : '' %>
               :value="dateFormat.convertDateTimeFromServer(v$.<%- fieldName %>.$model)"
-              @change="dateFormat.updateZonedDateTimeField('<%- fieldName %>', $event)"/>
+              <%- field.clientFormReadOnly ? '' : `@change="dateFormat.updateZonedDateTimeField('${fieldName}', $event)"` %>/>
             </div>
     <%_ } else if (field.blobContentTypeText) { _%>
-            <textarea class="<%- fieldInputClass %>" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"
+            <textarea class="<%- fieldInputClass %>" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>" data-cy="<%- fieldName %>"<%- readOnlyAttribute %>
               :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()" v-model="v$.<%- fieldName %>.$model" <%- field.fieldValidate && field.fieldValidateRules.includes('required') ? ' required' : '' %>></textarea>
     <%_ } else { _%>
-            <input type="<%- field.htmlInputType %>" class="<%- fieldInputClass %>" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>"<%- field.htmlInputType === 'hidden' ? '' : ` data-cy="${fieldName}"` %>
-              :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }" @blur="v$.<%- fieldName %>.$touch()" v-model<%- field.htmlInputType === 'number' ? '.number' : '' %>="v$.<%- fieldName %>.$model" <%- field.fieldValidate && field.fieldValidateRules.includes('required') ? ' required' : '' %><%- (field.id && userProvidedPrimaryKey) ? ' :readonly="isUpdate"' : '' %>/>
+            <input type="<%- field.htmlInputType %>" class="<%- fieldInputClass %>" name="<%- fieldName %>" id="<%- entityFileName %>-<%- fieldName %>"<%- field.htmlInputType === 'hidden' ? '' : ` data-cy="${fieldName}"` %><%- readOnlyAttribute %>
+              :class="{ 'is-valid': v$.<%- fieldName %>.$dirty && !v$.<%- fieldName %>.$invalid, 'is-invalid': v$.<%- fieldName %>.$dirty && v$.<%- fieldName %>.$invalid, 'is-touched': v$.<%- fieldName %>.$dirty }"<%- blurListener %> <%- disabled ? disabledBinding : `v-model${field.htmlInputType === 'number' ? '.number' : ''}` %>="<%- model %>" <%- field.fieldValidate && field.fieldValidateRules.includes('required') ? ' required' : '' %><%- (field.id && userProvidedPrimaryKey) ? ' :readonly="isUpdate"' : '' %>/>
       <%_ if (field.fieldTypeBinary) { _%>
             <input type="hidden" class="<%- fieldInputClass %>" name="<%- contentTypeFieldName %>" id="<%- entityFileName %>-<%- contentTypeFieldName %>"
               v-model="<%- entityInstance %>.<%- contentTypeFieldName %>" />
       <%_ } _%>
     <%_ } _%>
   <%_ } _%>
-  <%_ if (field.fieldTypeBoolean) { _%>
+  <%_ if (checkbox) { _%>
             <label class="form-check-label" for="<%- entityFileName %>-<%- fieldName %>">{{ t$('<%- translationKey %>') }}</label>
   <%_ } _%>
             <div v-if="v$.<%- fieldName %>.$anyDirty && v$.<%- fieldName %>.$invalid">
@@ -136,7 +146,7 @@ _%>
     <%_ } else { _%>
               <option :value="null"></option>
     <%_ } _%>
-              <option :value="<%- entityInstance %>.<%- relationshipFieldName %> && <%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %> === <%- entityInstance %>.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %> ? <%- entityInstance %>.<%- relationshipFieldName %> : <%- otherEntityName %>Option" v-for="<%- otherEntityName %>Option in <%- relationship.otherEntity.entityInstancePlural %>" :key="<%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %>">{{<%- otherEntityName %>Option.<%- otherEntityField %>}}</option>
+              <option :value="<%- entityInstance %>.<%- relationshipFieldName %> && <%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %> === <%- entityInstance %>.<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %> ? <%- entityInstance %>.<%- relationshipFieldName %> : <%- otherEntityName %>Option" v-for="<%- otherEntityName %>Option in <%- relationship.clientUniqueOptionsFilter ? `${relationshipFieldName}UniqueOptions` : relationship.otherEntity.entityInstancePlural %>" :key="<%- otherEntityName %>Option.<%- relationship.otherEntity.primaryKey.name %>">{{<%- otherEntityName %>Option.<%- otherEntityField %>}}</option>
             </select>
           </div>
   <%_ } _%>
@@ -167,11 +177,16 @@ _%>
       .values(relationshipsByOtherEntity)
       .map(relationships => relationships.filter(rel => vueFormRelationships.includes(rel)))
       .filter(relationships => relationships.length > 0);
+    const uniqueOptionsRelationships = vueFormRelationships.filter(rel => rel.clientUniqueOptionsFilter);
+    // The entities whose list is asked once, for every relationship that chooses from all of them.
+    const sharedOptionsRelationships = allRelationshipsThatNeedSelectOptions
+      .map(relationships => relationships.filter(rel => !rel.clientUniqueOptionsFilter))
+      .filter(relationships => relationships.length > 0);
     const relationshipsContainManyToOne = relationships.some(rel => !rel.otherEntity.embedded && rel.collection && rel.persistableRelationship);
     const clientConstantFields = entityClientFormFields.filter(field => field.clientConstantsAsValues);
     const usesGetSelected = relationships.some(rel => !rel.otherEntity.embedded && rel.collection && rel.persistableRelationship && !rel.relationshipSerializePrimaryKeyOnly);
 _%>
-import { <%- [...anyFieldIsLocalDate || userProvidedPrimaryKey ? ['computed'] : [], 'inject', 'ref', 'watch'].join(', ') %> } from 'vue';
+import { <%- [...userProvidedPrimaryKey ? ['computed'] : [], 'inject', 'ref', 'watch'].join(', ') %> } from 'vue';
 <%_ if (enableTranslation) { _%>
 import { useI18n } from 'vue-i18n';
 <%_ } _%>
@@ -181,12 +196,13 @@ import { useRoute, useRouter } from 'vue-router';
 import { type AxiosError } from 'axios';
 
 <%_ } _%>
-import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
-<%_ const composables = ['useControlledRequest', ...vueFormTimeFields ? ['useDateFormat'] : [], ...allRelationshipsThatNeedSelectOptions.length > 0 ? ['useEntityOptions'] : [], 'useEntityLoadError', 'useEntitySave', 'useEntityValidation']; _%>
-import { <%- composables.join(', ') %> } from '@/composables';
-<%_ if (anyFieldIsLocalDate) { _%>
-import { currentLanguageKey } from '@/config/injection-keys';
+<%_ if (fields.some(field => !field.id && field.fieldTypeLocalDate && field.clientDefaultValueNow)) { _%>
+import dayjs from 'dayjs';
+
 <%_ } _%>
+import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
+<%_ const composables = ['useControlledRequest', ...vueFormTimeFields ? ['useDateFormat'] : [], ...sharedOptionsRelationships.length > 0 ? ['useEntityOptions'] : [], ...uniqueOptionsRelationships.length > 0 ? ['useUniqueEntityOptions'] : [], 'useEntityLoadError', 'useEntitySave', 'useEntityValidation']; _%>
+import { <%- composables.join(', ') %> } from '@/composables';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import useDataUtils from '@/composables/data-utils';
 <%_ } _%>
@@ -200,6 +216,9 @@ import <%- relationship.otherEntity.entityAngularName %>Service, { <%- relations
 <%_ } _%>
 import { type I<%- entityAngularName %>, <%- entityAngularName %> } from './<%- entityFileName %>.model';
 import <%- entityAngularName %>Service, { <%- entityInstance %>ServiceKey } from './<%- entityFileName %>.service';
+<%_ if (builtInUserManagement) { _%>
+import { type HeaderMessage } from '@/shared/jhipster/headers';
+<%_ } _%>
 <%_ for (const constantImport of new Set(clientConstantFields.map(field => field.vueFieldClientConstant.vueConstantImport))) { _%>
 <%- constantImport %>
 <%_ } _%>
@@ -226,6 +245,9 @@ const new<%- entityAngularName %> = (): I<%- entityAngularName %> => {
 <%_ for (const field of vueEditableCollectionFields) { _%>
   entity.<%- field.propertyName %> = [];
 <%_ } _%>
+<%_ for (const field of fields.filter(field => !field.id && !field.fieldTypeBoolean && field.clientInitialValue)) { _%>
+  entity.<%- field.fieldName %> = <%- field.clientInitialValue %>;
+<%_ } _%>
   return entity;
 };
 <%_ for (const [relationship] of allRelationshipsThatNeedSelectOptions) { _%>
@@ -237,8 +259,10 @@ const <%- relationship.otherEntity.entityInstancePlural %> = useEntityOptions(op
 
 const <%- relationship.otherEntity.entityInstance %>Service = inject(<%- relationship.otherEntity.entityInstance %>ServiceKey, () => new <%- relationship.otherEntity.entityAngularName %>Service());
     <%_ } _%>
+    <%_ if (sharedOptionsRelationships.some(([{ otherEntity }]) => otherEntity === relationship.otherEntity)) { _%>
 
 const <%- relationship.otherEntity.entityInstancePlural %> = useEntityOptions(options => <%- relationship.otherEntity.entityInstance %>Service().retrieve(options), showLoadError);
+    <%_ } _%>
   <%_ } _%>
 <%_ } _%>
 <%_ for (const enumField of enumTypeFields) { _%>
@@ -246,9 +270,6 @@ const <%- enumField.enumInstance %>Values = ref<string[]>(Object.keys(<%- enumFi
 <%_ } _%>
 <%_ for (const field of clientConstantFields) { _%>
 const <%- field.fieldName %>Values: string[] = <%- field.vueFieldClientConstant.vueConstantValues %>;
-<%_ } _%>
-<%_ if (anyFieldIsLocalDate) { _%>
-const currentLanguage = inject(currentLanguageKey, () => computed(() => globalThis.navigator.language ?? '<%- nativeLanguage %>'), true);
 <%_ } _%>
 
 const route = useRoute();
@@ -262,7 +283,7 @@ const previousState = () => router.go(-1);
 
 const { data: <%- entityInstance %>, isLoading } = useControlledRequest(
 <%_ if (vueEditableCollections.length > 0) { _%>
-  // The server gives null for a collection without values, the select of the collection edits an array.
+  // The server gives null for a collection without values, the select field of the collection edits an array.
   async (id, { signal }) => {
     const entity = await <%- entityInstance %>Service().find(id, { signal });
     return {
@@ -282,6 +303,14 @@ const { data: <%- entityInstance %>, isLoading } = useControlledRequest(
     onError: useEntityLoadError(alertService),
   },
 );
+<%_ for (const { relationshipFieldName, otherEntity, clientUniqueOptionsFilter } of uniqueOptionsRelationships) { _%>
+// The entities another record already has are left out: the server refuses them.
+const <%- relationshipFieldName %>UniqueOptions = useUniqueEntityOptions(
+  options => <%- otherEntity.entityInstance %>Service().retrieve({ ...options, '<%- clientUniqueOptionsFilter.name %>': '<%- clientUniqueOptionsFilter.value %>' }),
+  { entity: <%- entityInstance %>, getRelated: ({ <%- relationshipFieldName %> }) => <%- relationshipFieldName %>, key: '<%- otherEntity.primaryKey.name %>' },
+  showLoadError,
+);
+<%_ } _%>
 <%_ if (vueFormTimeFields) { _%>
 const dateFormat = useDateFormat({ entityRef: <%- entityInstance %> });
 <%_ } _%>
@@ -313,17 +342,39 @@ watch(
   },
 );
 
+<%_ if (builtInUserManagement) { _%>
+// The alert of the server for the created user, which tells when its creation email was not sent.
+let createdAlert: HeaderMessage = {};
+<%_ } _%>
 const { isSaving, save: saveEntity } = useEntitySave({
   alertService,
   isUpdate: () => <% if (userProvidedPrimaryKey) { %>isUpdate.value<% } else { %>Boolean(<%- entityInstance %>.value.<%- builtInUserManagement ? 'id' : primaryKey.name %>)<% } %>,
+<%_ if (builtInUserManagement) { _%>
+  create: () =>
+    <%- entityInstance %>Service().create(<%- entityInstance %>.value, alert => {
+      createdAlert = alert;
+    }),
+<%_ } else { _%>
   create: () => <%- entityInstance %>Service().create(<%- entityInstance %>.value),
+<%_ } _%>
   update: () => <%- entityInstance %>Service().update(<%- entityInstance %>.value),
   getId: saved => saved.<%- primaryKey.name %>,
 <%_ if (enableTranslation) { _%>
+  <%_ if (builtInUserManagement) { _%>
+  createdMessage: id =>
+    createdAlert.alertKey ?
+      t$(createdAlert.alertKey, { param: createdAlert.param }).toString()
+    : t$('<%- i18nAlertHeaderPrefix %>.created', { param: id }).toString(),
+  <%_ } else { _%>
   createdMessage: id => t$('<%- i18nAlertHeaderPrefix %>.created', { param: id }).toString(),
+  <%_ } _%>
   updatedMessage: id => t$('<%- i18nAlertHeaderPrefix %>.updated', { param: id }).toString(),
 <%_ } else { _%>
+  <%_ if (builtInUserManagement) { _%>
+  createdMessage: id => createdAlert.alertMessage ?? `A <%- entityAngularName %> is created with identifier ${id}`,
+  <%_ } else { _%>
   createdMessage: id => `A <%- entityAngularName %> is created with identifier ${id}`,
+  <%_ } _%>
   updatedMessage: id => `A <%- entityAngularName %> is updated with identifier ${id}`,
 <%_ } _%>
   onSaved: () => previousState(),
@@ -340,12 +391,14 @@ const save = async () => {
     return;
   }
   await saveEntity();
+<%_ if (vueServerErrorProperties.length > 0) { _%>
   if (Object.keys(serverErrors.value).length > 0) {
     // The fields the server refused are marked with its messages.
     v$.value.$touch();
   }
+<%_ } _%>
 };
-<%_ if (anyFieldIsBlobDerived && anyFieldHasImageContentType) { _%>
+<%_ if (editableImage) { _%>
 
 const clearInputImage = (field: string, fieldContentType: string, idInput: string) => {
   (<%- entityInstance %>.value as Record<string, unknown>)[field] = null;
@@ -372,13 +425,10 @@ defineExpose({
   save,
   previousState,
   v$,
-<%_ if (anyFieldIsLocalDate) { _%>
-  currentLanguage,
-<%_ } _%>
 <%_ if (vueFormTimeFields) { _%>
   dateFormat,
 <%_ } _%>
-<%_ if (anyFieldIsBlobDerived && anyFieldHasImageContentType) { _%>
+<%_ if (editableImage) { _%>
   clearInputImage,
 <%_ } _%>
 });

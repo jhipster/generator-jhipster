@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -55,8 +55,6 @@ const expectedEntity = (entity: any) => ({
   resetFakerSeed: expect.any(Function),
 
   otherEntities: expect.any(Array),
-  reactiveEagerRelations: expect.any(Array),
-  reactiveRegularEagerRelations: expect.any(Array),
 
   restProperties: expect.any(Array),
   restDomainFields: expect.any(Array),
@@ -70,8 +68,6 @@ const expectedEntity = (entity: any) => ({
   ...(entity?.fieldsByName ? { fieldsByName: expect.any(Object) } : {}),
   relationships: expect.any(Array),
   primaryKey: expectedPrimaryKey(entity.primaryKey),
-  reactiveOtherEntities: expect.any(Set),
-  reactiveUniqueEntityTypes: expect.any(Set),
 });
 
 describe(`generator - ${generator}`, () => {
@@ -100,6 +96,30 @@ describe(`generator - ${generator}`, () => {
 
     it('should not compose the server bootstrap', () => {
       runResult.assertGeneratorNotComposed('jhipster:server:bootstrap');
+    });
+  });
+
+  describe('with the fields of a mapstruct expression, which the backend makes readonly', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Book',
+          changelogDate: '20220129025420',
+          dto: 'mapstruct',
+          fields: [
+            { fieldName: 'title', fieldType: 'String' },
+            { fieldName: 'label', fieldType: 'String', options: { mapstructExpression: 'java(s.getTitle())' } },
+            { fieldName: 'shown', fieldType: 'Boolean', options: { mapstructExpression: 'java(true)' } },
+          ],
+        },
+      ]);
+    });
+
+    it('should keep the update form from changing them', () => {
+      const formReadOnly = Object.fromEntries(
+        runResult.entities!.Book.fields!.map(field => [field.fieldName, (field as { clientFormReadOnly?: string }).clientFormReadOnly]),
+      );
+      expect(formReadOnly).toEqual({ id: undefined, title: undefined, label: 'readonly', shown: 'disabled' });
     });
   });
 
@@ -183,9 +203,8 @@ describe(`generator - ${generator}`, () => {
 {
   ".jhipster/EntityA.json": {
     "contents": "{
-  "annotations": {
-    "changelogDate": "20220129025419"
-  },
+  "annotations": {},
+  "changelogDate": "20220129025419",
   "dto": "mapstruct",
   "fields": [
     {
@@ -212,9 +231,8 @@ describe(`generator - ${generator}`, () => {
   },
   ".jhipster/User.json": {
     "contents": "{
-  "annotations": {
-    "changelogDate": "20220129025420"
-  },
+  "annotations": {},
+  "changelogDate": "20220129025420",
   "fields": [
     {
       "fieldName": "id",
@@ -280,9 +298,9 @@ describe(`generator - ${generator}`, () => {
   ".jhipster/EntityA.json": {
     "contents": "{
   "annotations": {
-    "angularJSSuffix": "js-suffix",
-    "changelogDate": "20220129025419"
+    "angularJSSuffix": "js-suffix"
   },
+  "changelogDate": "20220129025419",
   "fields": [
     {
       "fieldName": "id",
@@ -309,67 +327,6 @@ describe(`generator - ${generator}`, () => {
         const entity = runResult.entities!.EntityA;
         expect(entity).toMatchSnapshot(expectedEntity(entity));
       });
-    });
-  });
-
-  describe('with an entity that has a readonly field that is required', () => {
-    const readonlyRequiredEntity = () => ({
-      name: 'EntityA',
-      changelogDate: '20220129025419',
-      fields: [
-        {
-          fieldName: 'id',
-          fieldType: UUID,
-        },
-        {
-          fieldName: 'name',
-          fieldType: 'String',
-          options: {
-            readonly: true,
-          },
-          fieldValidateRules: ['required'],
-        } as any,
-      ],
-    });
-
-    it('should reject the entity of a JPA application', async () => {
-      const run = helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({}, [readonlyRequiredEntity()])
-        .withSkipWritingPriorities()
-        .withMockedJHipsterGenerators()
-        .withOptions({ skipChecks: false });
-      await expect(run).rejects.toThrow(/A readonly field can't be required/);
-    });
-
-    it('should accept the entity of a MongoDB application', async () => {
-      const run = helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ databaseType: 'mongodb' }, [readonlyRequiredEntity()])
-        .withSkipWritingPriorities()
-        .withMockedJHipsterGenerators()
-        .withOptions({ skipChecks: false });
-      await expect(run).resolves.toBeDefined();
-    });
-
-    it('should accept the entity of a reactive application', async () => {
-      const run = helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ reactive: true }, [readonlyRequiredEntity()])
-        .withSkipWritingPriorities()
-        .withMockedJHipsterGenerators()
-        .withOptions({ skipChecks: false });
-      await expect(run).resolves.toBeDefined();
-    });
-
-    it('should accept the entity of an application without a server', async () => {
-      const run = helpers
-        .runJHipster(generator)
-        .withJHipsterConfig({ skipServer: true }, [readonlyRequiredEntity()])
-        .withSkipWritingPriorities()
-        .withMockedJHipsterGenerators()
-        .withOptions({ skipChecks: false });
-      await expect(run).resolves.toBeDefined();
     });
   });
 

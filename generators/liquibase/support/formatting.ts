@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -21,17 +21,26 @@ import { formatDocAsSingleLine } from '../../base-application/support/doc.ts';
 const htmlEncode = (text: string) => {
   let htmLifiedText = text;
   // escape & to &amp;
-  htmLifiedText = htmLifiedText.replace(/&/g, '&amp;');
+  htmLifiedText = htmLifiedText.replaceAll('&', '&amp;');
   // escape " to &quot;
-  htmLifiedText = htmLifiedText.replace(/"/g, '&quot;');
+  htmLifiedText = htmLifiedText.replaceAll('"', '&quot;');
   // escape ' to &apos;
-  htmLifiedText = htmLifiedText.replace(/'/g, '&apos;');
+  htmLifiedText = htmLifiedText.replaceAll("'", '&apos;');
   // escape < to &lt;
-  htmLifiedText = htmLifiedText.replace(/</g, '&lt;');
+  htmLifiedText = htmLifiedText.replaceAll('<', '&lt;');
   // escape > to &gt;
-  htmLifiedText = htmLifiedText.replace(/>/g, '&gt;');
+  htmLifiedText = htmLifiedText.replaceAll('>', '&gt;');
   return htmLifiedText;
 };
+
+/**
+ * A value as a literal of a SQL statement a changelog has, a text with its quotes doubled and its XML characters encoded.
+ *
+ * @example
+ * formatAsSqlLiteral("a'b"); // 'a&apos;&apos;b', which Liquibase reads as 'a''b'
+ */
+export const formatAsSqlLiteral = (value: unknown): string =>
+  typeof value === 'number' ? `${value}` : `'${htmlEncode(String(value).replaceAll("'", "''"))}'`;
 
 /**
  * Format As Liquibase Remarks

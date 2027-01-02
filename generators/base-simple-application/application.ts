@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -63,6 +63,9 @@ export type BaseSimpleApplicationPreparingAddedApplicationProperties = {
   backendTypeJavaAny: boolean;
   backendTypeSpringBoot: boolean;
   temporaryDir: string;
+
+  /** The build requires full test coverage of the technologies that do not officially support it yet too, the others always require it. */
+  fullCoverage: boolean;
 };
 
 export type BaseSimpleApplicationAddedApplicationProperties = BaseSimpleApplicationLoadingAddedApplicationProperties &
@@ -109,11 +112,14 @@ export const mutateApplicationPreparing = {
   commandName: undefined,
 
   backendType: finalizeDefault(() => 'Java'),
-  backendTypeSpringBoot: ({ backendType }) => backendType === 'Java',
+  // The server generator composes Spring Boot for these backend types, whatever their letter case.
+  backendTypeSpringBoot: ({ backendType }) => ['spring-boot', 'java'].includes(backendType.toLowerCase()),
   backendTypeJavaAny: finalizeDefault(
     ({ backendTypeSpringBoot }: BaseSimpleApplicationPreparingAddedApplicationProperties) => backendTypeSpringBoot,
   ),
   temporaryDir: finalizeDefault(() => 'temp/'),
+
+  fullCoverage: false,
 } as const satisfies MutateDataPropertiesWithRequiredProperties<
   MutateDataParam<ProjectNameAddedApplicationProperties & BaseSimpleApplicationAddedApplicationProperties>,
   BaseSimpleApplicationPreparingAddedApplicationProperties

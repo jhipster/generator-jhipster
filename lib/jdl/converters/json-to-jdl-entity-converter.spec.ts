@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -117,6 +117,53 @@ describe('jdl - JSONToJDLEntityConverter', () => {
           expect(languageEnum.values.get('FRENCH')?.value).toBe('french');
           expect(languageEnum.values.has('ENGLISH')).toBe(true);
           expect(languageEnum.values.has('SPANISH')).toBe(true);
+        });
+        it('should parse enum value documentation', () => {
+          const fieldValuesJavadocs = {
+            AVAILABLE: 'Can ship now',
+            BACKORDER: 'Waiting for stock',
+            DISCONTINUED: 'No longer sold',
+          };
+          const entities = new Map<string, any>([
+            [
+              'Product',
+              {
+                name: 'Product',
+                fields: [
+                  {
+                    fieldName: 'availability',
+                    fieldType: 'Availability',
+                    fieldValues: 'AVAILABLE,BACKORDER,DISCONTINUED',
+                    fieldTypeDocumentation: 'Availability of a product',
+                    fieldValuesJavadocs,
+                  },
+                ],
+                relationships: [],
+              },
+            ],
+          ]);
+          const result = convertEntitiesToJDL(entities);
+          expect(result.getEnum('Availability')?.getValueJavadocs()).toEqual(fieldValuesJavadocs);
+
+          const runtime = getDefaultRuntime();
+          const { files } = astToFiles(performJDLPostParsingTasks(parse(result.toString(), runtime, { onWarning: () => {} })), runtime);
+          expect(files['.jhipster/Product.json'].fields[0].fieldValuesJavadocs).toEqual(fieldValuesJavadocs);
+        });
+        it('should keep the commas and the parentheses of an enum value, back and forth', () => {
+          const fieldValues = 'PAID (Paid, done),LATE (Late (30 days), due),OPEN';
+          const entities = new Map<string, any>([
+            ['Bill', { name: 'Bill', fields: [{ fieldName: 'status', fieldType: 'Status', fieldValues }], relationships: [] }],
+          ]);
+          const result = convertEntitiesToJDL(entities);
+          expect([...result.getEnum('Status')!.values.values()].map(({ name, value }) => [name, value])).toEqual([
+            ['PAID', 'Paid, done'],
+            ['LATE', 'Late (30 days), due'],
+            ['OPEN', undefined],
+          ]);
+
+          const runtime = getDefaultRuntime();
+          const { files } = astToFiles(performJDLPostParsingTasks(parse(result.toString(), runtime, { onWarning: () => {} })), runtime);
+          expect(files['.jhipster/Bill.json'].fields[0].fieldValues).toEqual(fieldValues);
         });
         it('should parse options', () => {
           expect(

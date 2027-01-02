@@ -291,6 +291,9 @@ exports[`generator - spring-boot:cache hazelcast-gradle should match files snaps
   "src/main/java/com/mycompany/myapp/config/CacheKeyGeneratorConfiguration.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/CacheConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
 }
 `;
 
@@ -377,6 +380,9 @@ exports[`generator - spring-boot:cache hazelcast-maven should match files snapsh
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/config/CacheKeyGeneratorConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/CacheConfigurationTest.java": {
     "stateCleared": "modified",
   },
 }
@@ -639,6 +645,9 @@ exports[`generator - spring-boot:cache memcached-gradle should match files snaps
   "src/main/java/com/mycompany/myapp/config/CacheKeyGeneratorConfiguration.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/CacheConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
 }
 `;
 
@@ -712,6 +721,9 @@ exports[`generator - spring-boot:cache memcached-maven should match files snapsh
   "src/main/java/com/mycompany/myapp/config/CacheKeyGeneratorConfiguration.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/CacheConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
 }
 `;
 
@@ -783,6 +795,9 @@ exports[`generator - spring-boot:cache redis-gradle should match files snapshot 
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/config/CacheKeyGeneratorConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/CacheConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/RedisTestContainer.java": {
@@ -875,6 +890,9 @@ exports[`generator - spring-boot:cache redis-maven should match files snapshot 1
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/config/CacheKeyGeneratorConfiguration.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/CacheConfigurationTest.java": {
     "stateCleared": "modified",
   },
   "src/test/java/com/mycompany/myapp/config/RedisTestContainer.java": {

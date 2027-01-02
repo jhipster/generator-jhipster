@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -119,6 +119,7 @@ describe(`generator - ${clientFramework}`, () => {
           dockerComposeFiles: expect.any(Object),
           dockerContainers: expect.any(Object),
           entities: expect.any(Array),
+          initialUsers: expect.any(Array),
           languages: expect.any(Array),
           javaNodeBuildPaths: expect.any(Array),
           jhipsterPackageJson: expect.any(Object),
@@ -229,6 +230,57 @@ describe(`generator - ${clientFramework}`, () => {
     });
   });
 
+  describe('entity authorities', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework, skipServer: true }, [
+          { name: 'Plain', fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          {
+            name: 'Guarded',
+            annotations: { entityAuthority: 'ROLE_EDITOR', entityReadAuthority: 'ROLE_VIEWER' },
+            fields: [{ fieldName: 'name', fieldType: 'String' }],
+          },
+          { name: 'Open', annotations: { entityAuthority: '' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Listed', readOnly: true, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+          { name: 'Viewed', annotations: { entityReadAuthority: 'ROLE_VIEWER' }, fields: [{ fieldName: 'name', fieldType: 'String' }] },
+        ])
+        .withSharedApplication({ getWebappTranslation: () => 'translated-value' })
+        .withMockedSource()
+        .withMockedGenerators(['jhipster:common', 'jhipster:client:i18n']);
+    });
+
+    it('should prepare the authorities of the routes of an entity, the ones reading it with the ones writing it', () => {
+      expect(runResult.entities!.Guarded).toMatchObject({
+        entityAngularAuthorities: "'ROLE_EDITOR'",
+        entityAngularReadAuthorities: "'ROLE_EDITOR', 'ROLE_VIEWER'",
+        angularWriteAuthorities: "'ROLE_EDITOR'",
+      });
+    });
+
+    it('should prepare ROLE_USER for the routes of an entity without authorities', () => {
+      expect(runResult.entities!.Plain).toMatchObject({
+        entityAngularAuthorities: "'ROLE_USER'",
+        entityAngularReadAuthorities: "'ROLE_USER'",
+      });
+    });
+
+    it('should prepare the reading authorities alone for the routes reading an entity declaring only them', () => {
+      expect(runResult.entities!.Viewed).toMatchObject({
+        entityAngularAuthorities: "'ROLE_USER'",
+        entityAngularReadAuthorities: "'ROLE_VIEWER'",
+      });
+    });
+
+    it('should prepare no authorities for the buttons changing a read-only entity', () => {
+      expect(runResult.entities!.Listed).toMatchObject({ angularWriteAuthorities: undefined });
+    });
+
+    it('should prepare no authorities for the routes of an entity declaring empty ones', () => {
+      expect(runResult.entities!.Open).toMatchObject({ entityAngularAuthorities: undefined, entityAngularReadAuthorities: undefined });
+    });
+  });
+
   describe('service worker', () => {
     before(async () => {
       await helpers
@@ -284,6 +336,39 @@ describe(`generator - ${clientFramework}`, () => {
         `${CLIENT_MAIN_SRC_DIR}content/scss/vendor.scss`,
         /\$web-font-path: false;\n@import 'bootswatch\/dist\/flatly\/bootswatch';/,
       );
+    });
+  });
+
+  describe('the default value a blueprint gives while the fields are prepared', () => {
+    // The task of the generator, which a blueprint decorating the priority runs after its own ones.
+    const prepareField = (field: Record<string, unknown>) => {
+      const getTasks = Object.getOwnPropertyDescriptor(Generator.prototype, 'preparingEachEntityField')!.get!;
+      getTasks.call({ asPreparingEachEntityFieldTaskGroup: (tasks: unknown) => tasks }).prepareField({ field });
+      const { clientDefaultValue, clientInitialValue, fieldTsDefaultValue } = field;
+      return { clientDefaultValue, clientInitialValue, fieldTsDefaultValue };
+    };
+
+    it('should be the one of the clients', () => {
+      const value = "'NEW'";
+      const field = {
+        fieldType: 'String',
+        defaultValue: 'OLD',
+        clientDefaultValue: "'OLD'",
+        clientInitialValue: "'OLD'",
+        fieldTsDefaultValue: 'NEW',
+      };
+      expect(prepareField(field)).toEqual({ clientDefaultValue: value, clientInitialValue: value, fieldTsDefaultValue: value });
+    });
+
+    it('should be the one the client prepared without it', () => {
+      const clientDefaultValue = "'OLD'";
+      expect(
+        prepareField({ fieldType: 'String', defaultValue: 'OLD', clientDefaultValue, clientInitialValue: clientDefaultValue }),
+      ).toEqual({
+        clientDefaultValue,
+        clientInitialValue: clientDefaultValue,
+        fieldTsDefaultValue: clientDefaultValue,
+      });
     });
   });
 

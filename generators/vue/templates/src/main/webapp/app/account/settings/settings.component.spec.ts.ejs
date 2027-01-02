@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -25,7 +25,7 @@ import axios from 'axios';
 import { currentAccountKey } from '@/config/injection-keys';
 import { type IUser } from '@/entities/user/user.model';
 import { EMAIL_ALREADY_USED_TYPE } from '@/shared/jhipster/error.constants';
-import { formValues, setAllValues } from '@/testing/stubs';
+import { formValues, setAllValues, triggerAll } from '@/testing/stubs';
 
 import Settings from './settings.vue';
 
@@ -36,6 +36,13 @@ const axiosStub = {
   post: vi.spyOn(axios, 'post'),
 };
 
+<%_ if (enableTranslation) { _%>
+// Two languages show the choice of the language.
+vi.mock('@/config/languages', () => ({
+  default: () => ({ en: { name: 'English' }, fr: { name: 'Français' } }),
+}));
+
+<%_ } _%>
 describe('Settings Component', () => {
   let settings: SettingsComponentType;
   let wrapper: VueWrapper<SettingsComponentType>;
@@ -147,4 +154,32 @@ describe('Settings Component', () => {
     expect(axiosStub.post).toHaveBeenCalledWith('api/account', expect.objectContaining({ firstName: 'jhi@pster.net', email: 'jhi@pster.net' }));
     expect(settings.success).toBe('OK');
   });
+
+  it('should mark the fields once they are left', async () => {
+    await triggerAll(wrapper, 'input', 'blur');
+
+    expect(wrapper.findAll('input.is-touched')).toHaveLength(wrapper.findAll('input').length);
+  });
+
+  it('should not save an invalid account', async () => {
+    currentAccount.value = { ...account, email: 'invalid' };
+    await settings.$nextTick();
+
+    await wrapper.find('form').trigger('submit');
+
+    expect(axiosStub.post).not.toHaveBeenCalled();
+    expect(wrapper.findAll('.text-danger')).not.toHaveLength(0);
+  });
+<%_ if (enableTranslation) { _%>
+
+  it('should save the language chosen', async () => {
+    axiosStub.post.mockResolvedValue({});
+
+    await wrapper.find('#langKey').setValue('fr');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(axiosStub.post).toHaveBeenCalledWith('api/account', expect.objectContaining({ langKey: 'fr' }));
+  });
+<%_ } _%>
 });

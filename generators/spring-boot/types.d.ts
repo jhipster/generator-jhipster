@@ -1,6 +1,6 @@
 import type { CommandTypeMap, ExportEntityDerivedPropertiesFromCommand } from '../../lib/command/types.ts';
 import type { OptionWithDerivedProperties } from '../base-application/internal/types/application-options.ts';
-import type { Entity as BaseApplicationEntity, RelationshipWithEntity } from '../base-application/types.ts';
+import type { Entity as BaseApplicationEntity } from '../base-application/types.ts';
 import type { Config as CommonConfig } from '../common/types.d.ts';
 import type { JavaAnnotation } from '../java/support/add-java-annotation.ts';
 import type {
@@ -55,6 +55,11 @@ export type SpringEntity = {
   entityRestLayer?: boolean;
   entitySpringPreAuthorize?: string;
   entitySpringReadPreAuthorize?: string;
+  /**
+   * The authorities of the user of the tests of the REST resource, the ones writing the entity with the ones reading it, as
+   * a list of string literals, unset when they ask for none.
+   */
+  entitySpringMockUserAuthorities?: string;
   entityR2dbcRepository?: boolean;
 
   serviceClass: boolean;
@@ -66,7 +71,6 @@ export type SpringEntity = {
 
 type SpringBootProperty = {
   propertyJavaFilterType?: string;
-  propertyJavaFilteredType?: string;
   /** Rejects a sort by the property in the REST resources (the `@NotSortable` annotation of the JDL). */
   notSortable?: boolean;
 };
@@ -81,6 +85,10 @@ export type Field = ServerField &
 
     requiresPersistableImplementation?: boolean;
     fieldNameAsDatabaseColumn?: string;
+    /** An expression giving another value of an id at each call in the resource integration test, written as Java code. */
+    sbTestIdGenerator?: string;
+    /** The values the generator of an id gives, written as Java code: the ones its validations accept, unset when they accept a UUID. */
+    sbTestIdValues?: string[];
     /** The default value of the field in the resource integration test, written as Java code. */
     sbTestDefaultValue?: string;
     /** The updated value of the field in the resource integration test, written as Java code. */
@@ -89,6 +97,8 @@ export type Field = ServerField &
     sbTestSmallerValue?: string;
     /** The sizes in bytes of a blob of a file the server rejects, one under its minbytes and one over its maxbytes, in the resource integration test. */
     sbTestRejectedBlobSizes?: number[];
+    /** The length of a text the server rejects, one over its max length, in the resource integration test: none over 65536 characters. */
+    sbTestRejectedLength?: number;
   };
 
 export interface Relationship extends ServerRelationship, SpringBootAddedPropertyProperties, SpringBootProperty, JavaRelationship {
@@ -97,6 +107,10 @@ export interface Relationship extends ServerRelationship, SpringBootAddedPropert
    * Defaults to the java property name; set it to keep an existing mapping when the property is renamed.
    */
   elasticsearchFieldName?: string;
+  /** Who reads the entity but cannot read the related one, to tell it: undefined when every reader reads both. */
+  readersWithoutRelatedEntity?: string;
+  /** The entity declares its reading authorities and some of them cannot read the related entity: it only returns some of its properties. */
+  relatedEntityRestricted?: boolean;
   /** The relationship name in upper snake case, naming the Neo4j relationship type. */
   relationshipNameUpperSnakeCase?: string;
 }
@@ -108,12 +122,6 @@ export interface Entity<F extends Field = Field, R extends Relationship = Relati
 
   isUsingMapsId?: boolean;
   mapsIdAssoc?: R;
-  /** @deprecated the reactive repositories load the relationships according to `relationshipEagerLoad`, see `eagerRelations` */
-  reactiveEagerRelations: RelationshipWithEntity<R, this>[];
-  /** @deprecated derived from the deprecated `reactiveEagerRelations` */
-  reactiveOtherEntities: Set<this>;
-  /** @deprecated derived from the deprecated `reactiveEagerRelations` */
-  reactiveUniqueEntityTypes: Set<string>;
 
   requiresPersistableImplementation?: boolean;
   /** The REST integration test is referenced from another package, so it must be public. */
@@ -231,6 +239,8 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
 
     /** Whether an entity whose server is generated has a composite primary key, which the sort validator takes as a column. */
     sortsCompositePrimaryKeys?: boolean;
+    /** Some relationship only has some properties of its related entity in the JSON, the others are not sorted by either. */
+    sortsRestrictedRelatedEntities?: boolean;
 
     hibernateNamingPhysicalStrategy?: string;
     hibernateNamingImplicitStrategy?: string;

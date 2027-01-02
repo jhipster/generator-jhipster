@@ -1,6 +1,6 @@
 # JHipster-RFC-0: My awesome feature
 
-<!-- This is a RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
+<!-- This is an RFC template based on the Rust RFC process but simplified: https://github.com/rust-lang/rfcs/ -->
 
 - Feature Name: (fill me in with a unique ident, `my_awesome_feature`)
 - Start Date: (fill me in with today's date, YYYY-MM-DD)

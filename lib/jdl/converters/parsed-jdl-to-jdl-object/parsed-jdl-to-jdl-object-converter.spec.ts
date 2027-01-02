@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -603,6 +603,16 @@ JDLDeployment {
             expect(clientRootFolderOption.value).toBe('test-root');
           });
         });
+        describe('written in quotes', () => {
+          it('should take the value without its quotes, and quote it again in the jdl', () => {
+            const parse = (jdl: string) =>
+              parseFromConfigurationObject({ parsedContent: parseFromContent(jdl), applicationType: APPLICATION_TYPE_MONOLITH });
+            const jdlObject = parse('entity A\nclientRootFolder A with "../shared"');
+            expect((jdlObject.getOptionsForName(binaryOptions.Options.CLIENT_ROOT_FOLDER)[0] as JDLBinaryOption).value).toBe('../shared');
+            const reparsed = parse(jdlObject.toString());
+            expect((reparsed.getOptionsForName(binaryOptions.Options.CLIENT_ROOT_FOLDER)[0] as JDLBinaryOption).value).toBe('../shared');
+          });
+        });
       });
       describe('when parsing a JDL inside a microservice app', () => {
         describe('without the microservice option in the JDL', () => {
@@ -947,6 +957,36 @@ skipClient D
             expect(optionsForFirstApplication.size()).toBe(3);
             expect(optionsForSecondApplication.size()).toBe(1);
           });
+        });
+      });
+    });
+    describe('when parsing an annotation repeated on an entity', () => {
+      it('should refuse it with different values', () => {
+        expect(() =>
+          parseFromConfigurationObject({
+            parsedContent: parseFromContent('@Dto(mapstruct)\n@Dto(no)\nentity A'),
+          }),
+        ).toThrow('The annotation @Dto of entity A is repeated with different values, it accepts only one.');
+      });
+      it('should accept it with the same value', () => {
+        const jdlObject = parseFromConfigurationObject({
+          parsedContent: parseFromContent('@Foo("a")\n@Foo("a")\n@Bar\nentity A'),
+        });
+        expect(jdlObject.entities.A.annotations).toEqual({ foo: 'a', bar: true });
+      });
+    });
+    describe('when writing back an application with blueprint configs', () => {
+      it('should write jdl that parses to the same configs', () => {
+        const jdl = `application {
+  config { baseName app blueprints [foo, bar] }
+  config(foo) { text "a \\"b\\" c" name some.value count 2 negative -5 digits "8" enabled true items [x, y] }
+  config(bar) { other "1.0" code 007 big 12345678901234567890 }
+}`;
+        const parse = (content: string) => parseFromConfigurationObject({ parsedContent: parseFromContent(content) });
+        const reparsed = parseFromContent(parse(jdl).toString());
+        expect(reparsed.applications[0].namespaceConfigs).toEqual({
+          foo: { text: 'a "b" c', name: 'some.value', count: 2, negative: -5, digits: '8', enabled: true, items: ['x', 'y'] },
+          bar: { other: '1.0', code: '007', big: '12345678901234567890' },
         });
       });
     });

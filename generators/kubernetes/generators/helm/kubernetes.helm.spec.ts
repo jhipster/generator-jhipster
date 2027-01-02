@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -426,6 +426,41 @@ describe('generator - Kubernetes Helm', () => {
     });
     it('should match deployment snapshot', () => {
       expect(runResult.getSnapshot('**/msmssqldb-deployment.yml')).toMatchSnapshot();
+    });
+  });
+
+  describe('neo4j microservice', () => {
+    before(async () => {
+      await helpers
+        .generateDeploymentWorkspaces({ serviceDiscoveryType: 'consul' })
+        .withWorkspaceApplicationAtFolder('neo4j', {
+          applicationType: 'microservice',
+          baseName: 'msneo4j',
+          databaseType: 'neo4j',
+          serverPort: 8081,
+        })
+        .withGenerateWorkspaceApplications();
+
+      await helpers
+        .runJHipsterDeployment(GENERATOR_KUBERNETES_HELM)
+        .withOptions({
+          askAnswered: true,
+        })
+        .withAnswers({
+          deploymentApplicationType: 'microservice',
+          directoryPath: '../',
+          chosenApps: ['neo4j'],
+          dockerRepositoryName: 'jhipster',
+          dockerPushCommand: 'docker push',
+          kubernetesNamespace: 'default',
+          jhipsterConsole: false,
+          kubernetesServiceType: 'LoadBalancer',
+          clusteredDbApps: [],
+          istio: false,
+        });
+    });
+    it('deploys neo4j with the application, as no chart is required for it', () => {
+      runResult.assertFile('./helm/msneo4j-helm/templates/msneo4j-neo4j.yml');
     });
   });
 

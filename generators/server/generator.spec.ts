@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -175,6 +175,29 @@ describe(`generator - ${generator}`, () => {
     it('should disable its filtering', () => {
       runResult.assertNoFile('src/main/java/com/mycompany/myapp/service/FooQueryService.java');
       runResult.assertJsonFileContent('.jhipster/Foo.json', { jpaMetamodelFiltering: false });
+    });
+  });
+
+  describe('without a database', () => {
+    const runWithEntity = (pagination?: 'pagination') =>
+      helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ skipClient: true, databaseType: 'no' }, [
+          { name: 'Foo', changelogDate: '20160926101210', pagination, fields: [] },
+        ])
+        .withOptions({ skipChecks: false, skipEnvironmentChecks: true })
+        .withSkipWritingPriorities()
+        .withMockedJHipsterGenerators();
+
+    it('should reject an entity with pagination', async () => {
+      await expect(runWithEntity('pagination')).rejects.toThrow(
+        "Pagination is not supported for entity Foo when the app doesn't use a database.",
+      );
+    });
+
+    it('should accept an entity without pagination', async () => {
+      await runWithEntity();
+      runResult.assertJsonFileContent('.jhipster/Foo.json', { name: 'Foo' });
     });
   });
 });

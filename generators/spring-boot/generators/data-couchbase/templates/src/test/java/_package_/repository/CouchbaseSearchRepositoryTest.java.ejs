@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -40,6 +40,8 @@ class CouchbaseSearchRepositoryTest {
         return Stream.of(
             Arguments.of("id:A", SearchQuery.docId("A")),
             Arguments.of("id:A id:B", SearchQuery.docId("A", "B")),
+            Arguments.of("id:1 id:12", SearchQuery.docId("1", "12")),
+            Arguments.of("id:1 xid:12 foo", SearchQuery.conjuncts(SearchQuery.queryString("xid:12 foo"), SearchQuery.docId("1"))),
             Arguments.of("hello id:A", SearchQuery.conjuncts(SearchQuery.queryString("hello"), SearchQuery.docId("A"))),
             Arguments.of(
                 "hello id:A kitty id:B",

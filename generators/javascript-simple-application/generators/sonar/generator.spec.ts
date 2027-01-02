@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -41,7 +41,7 @@ describe(`generator - ${generator}`, () => {
 
     it('should add the scanner to package.json', () => {
       result.assertJsonFileContent('package.json', {
-        scripts: { 'sonar:scanner': 'sonar-scanner' },
+        scripts: { 'sonar:scanner': 'sonar-scanner-npm' },
         devDependencies: { 'sonarqube-scanner': 'SONARQUBE_SCANNER_VERSION' },
       });
     });

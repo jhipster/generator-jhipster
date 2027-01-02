@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -26,12 +26,4 @@ export const createDayjsUpdateLanguagesEditFileCallback = (languagesDefinition: 
       dayjsLocale => `import 'dayjs/${commonjs ? '' : 'esm/'}locale/${dayjsLocale}';`,
     ),
     needle: 'jhipster-needle-i18n-language-dayjs-imports',
-  });
-
-export const createWebpackUpdateLanguagesNeedleCallback = (allLanguages: readonly Language[], i18nRelativeDir: string) =>
-  createNeedleCallback({
-    contentToAdd: allLanguages.map(
-      language => `{ pattern: './${i18nRelativeDir}${language.languageTag}/*.json', fileName: './i18n/${language.languageTag}.json' },`,
-    ),
-    needle: 'jhipster-needle-i18n-language-webpack',
   });

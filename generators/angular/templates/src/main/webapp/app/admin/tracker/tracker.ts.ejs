@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -44,8 +44,6 @@ export default class Tracker implements OnInit, OnDestroy {
   private readonly trackerService = inject(TrackerService);
 
   showActivity(activity: TrackerActivity): void {
-    let existingActivity = false;
-
     this.activities.update(activities => {
       activities = [...activities];
       const sessionIndex = activities.findIndex(a => a.sessionId === activity.sessionId);

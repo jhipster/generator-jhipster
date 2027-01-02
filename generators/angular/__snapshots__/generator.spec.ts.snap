@@ -209,6 +209,7 @@ export class UserManagementDeleteDialog {
       </button>
 
       <button
+        *jhiHasAnyAuthority="['ROLE_ADMIN']"
         type="button"
         [routerLink]="['/admin/user-management', userManagementRef.login, 'edit']"
         class="btn btn-primary"
@@ -217,6 +218,7 @@ export class UserManagementDeleteDialog {
       </button>
 
       <button
+        *jhiHasAnyAuthority="['ROLE_ADMIN']"
         type="button"
         (click)="delete(userManagementRef)"
         class="btn btn-danger"
@@ -346,6 +348,7 @@ import { filter, tap } from "rxjs";
 import { ITEM_DELETED_EVENT } from "app/config";
 import { AccountService } from "app/core/auth";
 import { Alert, AlertError } from "app/shared/alert";
+import { HasAnyAuthorityDirective } from "app/shared/auth";
 import {
   DurationPipe,
   FormatMediumDatePipe,
@@ -359,6 +362,7 @@ import { UserManagementDeleteDialog } from "../delete/user-management-delete-dia
   templateUrl: "./user-management-detail.html",
   imports: [
     FontAwesomeModule,
+    HasAnyAuthorityDirective,
     Alert,
     AlertError,
     RouterLink,
@@ -411,6 +415,7 @@ export class UserManagementDetail {
       </button>
 
       <button
+        *jhiHasAnyAuthority="['ROLE_ADMIN']"
         id="jh-create-entity"
         data-cy="entityCreateButton"
         class="btn btn-primary"
@@ -426,11 +431,11 @@ export class UserManagementDetail {
 
   <jhi-alert />
 
-  @if (userManagements().length === 0) {
+  @if (userManagements().length === 0) { @if (isLoaded()) {
   <div class="alert alert-warning" id="no-result">
     <span>No user found</span>
   </div>
-  } @else {
+  } } @else {
   <div class="table-responsive table-entities" id="entities">
     <table class="table table-striped" aria-describedby="page-heading">
       <thead>
@@ -511,14 +516,13 @@ export class UserManagementDetail {
           <td>{{ userManagement.lastModifiedBy }}</td>
           <td>{{ userManagement.lastModifiedDate | formatMediumDatetime }}</td>
           <td>
-            @for (authority of userManagement.authorities; track $index; let
-            last = $last) {
+            @for (authority of userManagement.authorities; track $index) {
             <span>
               <a
                 class="badge bg-info"
                 [routerLink]="['/admin/authority', authority, 'view']"
                 >{{ authority }}</a
-              >{{ last ? '' : ', ' }}
+              >{{ $last ? '' : ', ' }}
             </span>
             }
           </td>
@@ -534,6 +538,7 @@ export class UserManagementDetail {
               </a>
 
               <a
+                *jhiHasAnyAuthority="['ROLE_ADMIN']"
                 [routerLink]="['/admin/user-management', userManagement.login, 'edit']"
                 class="btn btn-primary btn-sm"
                 data-cy="entityEditButton"
@@ -543,6 +548,7 @@ export class UserManagementDetail {
               </a>
 
               <button
+                *jhiHasAnyAuthority="['ROLE_ADMIN']"
                 type="button"
                 (click)="delete(userManagement)"
                 class="btn btn-danger btn-sm"
@@ -618,12 +624,12 @@ import { Subject, of } from "rxjs";
 import { sampleWithRequiredData } from "../user-management.test-samples";
 import { UserManagementService } from "../service/user-management.service";
 
-import { UserManagement } from "./user-management";
+import { UserManagement as UserManagementList } from "./user-management";
 
 describe("UserManagement Management Component", () => {
   let httpMock: HttpTestingController;
-  let comp: UserManagement;
-  let fixture: ComponentFixture<UserManagement>;
+  let comp: UserManagementList;
+  let fixture: ComponentFixture<UserManagementList>;
   let service: UserManagementService;
   let routerNavigateSpy: MockInstance;
 
@@ -658,7 +664,7 @@ describe("UserManagement Management Component", () => {
       ],
     });
 
-    fixture = TestBed.createComponent(UserManagement);
+    fixture = TestBed.createComponent(UserManagementList);
     comp = fixture.componentInstance;
     service = TestBed.inject(UserManagementService);
     routerNavigateSpy = vi.spyOn(comp.router, "navigate");
@@ -701,6 +707,24 @@ describe("UserManagement Management Component", () => {
     );
   });
 
+  it("should load the pages of the size of the route, and keep it in the route", () => {
+    // WHEN
+    TestBed.tick();
+    const req = httpMock.expectOne({ method: "GET" });
+    req.flush([{ login: "Ozella.Kertzmann" }]);
+    comp.navigateToPage(2);
+
+    // THEN
+    expect(req.request.params.get("size")).toBe("1");
+    expect(comp.itemsPerPage()).toBe(1);
+    expect(routerNavigateSpy).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        queryParams: expect.objectContaining({ page: 2, size: 1 }),
+      }),
+    );
+  });
+
   it("should cancel previous requests when loading a new page", async () => {
     // WHEN
     TestBed.tick();
@@ -724,6 +748,22 @@ describe("UserManagement Management Component", () => {
     expect(comp.userManagements()[0]).toEqual(
       expect.objectContaining({ login: "Ozella.Kertzmann" }),
     );
+  });
+
+  it("should read the total of items from the response", async () => {
+    // GIVEN
+    expect(comp.totalItems()).toBe(0);
+
+    // WHEN
+    TestBed.tick();
+    const req = httpMock.expectOne({ method: "GET" });
+    req.flush([{ login: "Ozella.Kertzmann" }], {
+      headers: { "X-Total-Count": "41" },
+    });
+    await vi.runAllTimersAsync();
+
+    // THEN
+    expect(comp.totalItems()).toBe(41);
   });
 
   it("should not fail on resource error state", async () => {
@@ -863,8 +903,7 @@ describe("UserManagement Management Component", () => {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/entities/admin/user-management/list/user-management.ts": {
-    "contents": "import { HttpHeaders } from "@angular/common/http";
-import {
+    "contents": "import {
   Component,
   WritableSignal,
   computed,
@@ -898,12 +937,17 @@ import {
 } from "app/config";
 import { AccountService } from "app/core/auth";
 import { Alert, AlertError } from "app/shared/alert";
+import { HasAnyAuthorityDirective } from "app/shared/auth";
 import {
   DurationPipe,
   FormatMediumDatePipe,
   FormatMediumDatetimePipe,
 } from "app/shared/date";
-import { parsePageParam } from "app/shared/jhipster/pagination";
+import {
+  SIZE_PARAM,
+  parsePageParam,
+  parseSizeParam,
+} from "app/shared/jhipster/pagination";
 import { ItemCount } from "app/shared/pagination";
 import {
   SortByDirective,
@@ -922,6 +966,7 @@ import { UserManagementService } from "../service/user-management.service";
   imports: [
     RouterLink,
     FontAwesomeModule,
+    HasAnyAuthorityDirective,
     AlertError,
     Alert,
     SortDirective,
@@ -941,7 +986,13 @@ export class UserManagement {
   sortState = sortStateSignal({});
 
   readonly itemsPerPage = signal(ITEMS_PER_PAGE);
-  readonly totalItems = signal(0);
+  readonly totalItems = computed(() =>
+    Number(
+      this.userManagementService.userManagementsResource
+        .headers()
+        ?.get(TOTAL_COUNT_RESPONSE_HEADER) ?? 0,
+    ),
+  );
   readonly page = signal(1);
 
   readonly router = inject(Router);
@@ -950,6 +1001,11 @@ export class UserManagement {
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly isLoading =
     this.userManagementService.userManagementsResource.isLoading;
+  /** The server gave the list, and did not refuse it: without entities, there are none. */
+  // eslint-disable-next-line @typescript-eslint/member-ordering
+  readonly isLoaded = computed(() =>
+    this.userManagementService.userManagementsResource.hasValue(),
+  );
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly activatedRouteState = toSignal(
     combineLatest([
@@ -967,13 +1023,6 @@ export class UserManagement {
   private readonly modalService = inject(NgbModal);
 
   constructor() {
-    effect(() => {
-      const headers =
-        this.userManagementService.userManagementsResource.headers();
-      if (headers) {
-        this.fillComponentAttributesFromResponseHeader(headers);
-      }
-    });
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {
@@ -1026,6 +1075,7 @@ export class UserManagement {
 
   private fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
     this.page.set(parsePageParam(params.get(PAGE_HEADER)));
+    this.itemsPerPage.set(parseSizeParam(params.get(SIZE_PARAM)));
     this.sortState.set(
       this.sortService.parseSortParam(
         params.get(SORT) ?? data[DEFAULT_SORT_DATA],
@@ -1037,12 +1087,6 @@ export class UserManagement {
     data: IUserManagement[],
   ): IUserManagement[] {
     return data;
-  }
-
-  private fillComponentAttributesFromResponseHeader(
-    headers: HttpHeaders,
-  ): void {
-    this.totalItems.set(Number(headers.get(TOTAL_COUNT_RESPONSE_HEADER)));
   }
 
   private queryBackend(): void {
@@ -1298,13 +1342,11 @@ describe("UserManagement Service", () => {
     });
 
     it("should create a UserManagement", () => {
-      const userManagement = { ...sampleWithNewData };
+      const entity = { ...sampleWithNewData };
       const returnedFromService = { ...requireRestSample };
       const expected = { ...sampleWithRequiredData };
 
-      service
-        .create(userManagement)
-        .subscribe((resp) => (expectedResult = resp));
+      service.create(entity).subscribe((resp) => (expectedResult = resp));
 
       const req = httpMock.expectOne({ method: "POST" });
       req.flush(returnedFromService);
@@ -1312,13 +1354,11 @@ describe("UserManagement Service", () => {
     });
 
     it("should update a UserManagement", () => {
-      const userManagement = { ...sampleWithRequiredData };
+      const entity = { ...sampleWithRequiredData };
       const returnedFromService = { ...requireRestSample };
       const expected = { ...sampleWithRequiredData };
 
-      service
-        .update(userManagement)
-        .subscribe((resp) => (expectedResult = resp));
+      service.update(entity).subscribe((resp) => (expectedResult = resp));
 
       const req = httpMock.expectOne({ method: "PUT" });
       req.flush(returnedFromService);
@@ -1346,90 +1386,84 @@ describe("UserManagement Service", () => {
 
     describe("addUserManagementToCollectionIfMissing", () => {
       it("should add a UserManagement to an empty array", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
+        const entity = sampleWithRequiredData;
         expectedResult = service.addUserManagementToCollectionIfMissing(
           [],
-          userManagement,
+          entity,
         );
-        expect(expectedResult).toEqual([userManagement]);
+        expect(expectedResult).toEqual([entity]);
       });
 
       it("should not add a UserManagement to an array that contains it", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
-        const userManagementCollection: IUserManagement[] = [
+        const entity = sampleWithRequiredData;
+        const entityCollection: IUserManagement[] = [
           {
-            ...userManagement,
+            ...entity,
           },
           sampleWithPartialData,
         ];
         expectedResult = service.addUserManagementToCollectionIfMissing(
-          userManagementCollection,
-          userManagement,
+          entityCollection,
+          entity,
         );
         expect(expectedResult).toHaveLength(2);
       });
 
       it("should add a UserManagement to an array that doesn't contain it", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
-        const userManagementCollection: IUserManagement[] = [
-          sampleWithPartialData,
-        ];
+        const entity = sampleWithRequiredData;
+        const entityCollection: IUserManagement[] = [sampleWithPartialData];
         expectedResult = service.addUserManagementToCollectionIfMissing(
-          userManagementCollection,
-          userManagement,
+          entityCollection,
+          entity,
         );
         expect(expectedResult).toHaveLength(2);
-        expect(expectedResult).toContain(userManagement);
+        expect(expectedResult).toContain(entity);
       });
 
       it("should add only unique UserManagement to an array", () => {
-        const userManagementArray: IUserManagement[] = [
+        const entityArray: IUserManagement[] = [
           sampleWithRequiredData,
           sampleWithPartialData,
           sampleWithFullData,
         ];
-        const userManagementCollection: IUserManagement[] = [
-          sampleWithRequiredData,
-        ];
+        const entityCollection: IUserManagement[] = [sampleWithRequiredData];
         expectedResult = service.addUserManagementToCollectionIfMissing(
-          userManagementCollection,
-          ...userManagementArray,
+          entityCollection,
+          ...entityArray,
         );
         expect(expectedResult).toHaveLength(3);
       });
 
       it("should accept varargs", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
-        const userManagement2: IUserManagement = sampleWithPartialData;
+        const entity = sampleWithRequiredData;
+        const entity2 = sampleWithPartialData;
         expectedResult = service.addUserManagementToCollectionIfMissing(
           [],
-          userManagement,
-          userManagement2,
+          entity,
+          entity2,
         );
-        expect(expectedResult).toEqual([userManagement, userManagement2]);
+        expect(expectedResult).toEqual([entity, entity2]);
       });
 
       it("should accept null and undefined values", () => {
-        const userManagement: IUserManagement = sampleWithRequiredData;
+        const entity = sampleWithRequiredData;
         expectedResult = service.addUserManagementToCollectionIfMissing(
           [],
           null,
-          userManagement,
+          entity,
           undefined,
         );
-        expect(expectedResult).toEqual([userManagement]);
+        expect(expectedResult).toEqual([entity]);
       });
 
       it("should return initial array if no UserManagement is added", () => {
-        const userManagementCollection: IUserManagement[] = [
-          sampleWithRequiredData,
-        ];
+        const entityCollection: IUserManagement[] = [sampleWithRequiredData];
         expectedResult = service.addUserManagementToCollectionIfMissing(
-          userManagementCollection,
+          entityCollection,
           undefined,
           null,
         );
-        expect(expectedResult).toEqual(userManagementCollection);
+        expect(expectedResult).toEqual(entityCollection);
       });
     });
 
@@ -1678,6 +1712,12 @@ describe("UserManagement Form Service", () => {
         expect(model.lastModifiedDate).toBe("");
       });
 
+      it("should start a new entity with the default values", () => {
+        const model = service.createUserManagementFormModel();
+
+        expect(model.activated).toBe(true);
+      });
+
       it("passing IUserManagement without dates nor relationships should create a model with empty values", () => {
         const model = service.createUserManagementFormModel({
           ...sampleWithRequiredData,
@@ -1689,6 +1729,15 @@ describe("UserManagement Form Service", () => {
         expect(model.createdDate).toBe("");
         expect(model.lastModifiedDate).toBe("");
         expect(model.authorities).toEqual([]);
+      });
+
+      it("should leave empty what an edited entity does not have, whatever the default of a new one", () => {
+        const model = service.createUserManagementFormModel({
+          ...sampleWithRequiredData,
+          activated: null,
+        });
+
+        expect(model.activated).toBe(false);
       });
     });
 
@@ -1723,31 +1772,45 @@ describe("UserManagement Form Service", () => {
         ).toEqual([]);
         expect(form().valid()).toBe(true);
       });
+
+      it("should keep the readonly fields from being changed", () => {
+        const form = TestBed.runInInjectionContext(() =>
+          service.createUserManagementForm(
+            signal(service.createUserManagementFormModel()),
+          ),
+        );
+
+        expect(form.id().readonly()).toBe(true);
+        expect(form.createdBy().readonly()).toBe(true);
+        expect(form.createdDate().readonly()).toBe(true);
+        expect(form.lastModifiedBy().readonly()).toBe(true);
+        expect(form.lastModifiedDate().readonly()).toBe(true);
+      });
     });
 
     describe("getUserManagement", () => {
       it("should return NewUserManagement for default UserManagement initial value", () => {
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(sampleWithNewData),
         );
 
-        expect(userManagement).toMatchObject(sampleWithNewData);
+        expect(result).toMatchObject(sampleWithNewData);
       });
 
       it("should return NewUserManagement for empty UserManagement initial value", () => {
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(),
         );
 
-        expect(userManagement).toMatchObject({});
+        expect(result).toMatchObject({});
       });
 
       it("should return IUserManagement", () => {
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(sampleWithRequiredData),
         );
 
-        expect(userManagement).toMatchObject(sampleWithRequiredData);
+        expect(result).toMatchObject(sampleWithRequiredData);
       });
 
       it("should keep the empty values of the edited entity", () => {
@@ -1761,17 +1824,17 @@ describe("UserManagement Form Service", () => {
           lastModifiedBy: "",
         };
 
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(entity),
           entity,
         );
 
-        expect(userManagement.firstName).toBe("");
-        expect(userManagement.lastName).toBe("");
-        expect(userManagement.activated).toBeNull();
-        expect(userManagement.imageUrl).toBe("");
-        expect(userManagement.createdBy).toBe("");
-        expect(userManagement.lastModifiedBy).toBe("");
+        expect(result.firstName).toBe("");
+        expect(result.lastName).toBe("");
+        expect(result.activated).toBeNull();
+        expect(result.imageUrl).toBe("");
+        expect(result.createdBy).toBe("");
+        expect(result.lastModifiedBy).toBe("");
       });
 
       it("should return the empty values of an entity without them", () => {
@@ -1785,17 +1848,17 @@ describe("UserManagement Form Service", () => {
           lastModifiedBy: null,
         };
 
-        const userManagement = service.getUserManagement(
+        const result = service.getUserManagement(
           service.createUserManagementFormModel(entity),
           entity,
         );
 
-        expect(userManagement.firstName).toBeNull();
-        expect(userManagement.lastName).toBeNull();
-        expect(userManagement.activated).toBe(false);
-        expect(userManagement.imageUrl).toBeNull();
-        expect(userManagement.createdBy).toBeNull();
-        expect(userManagement.lastModifiedBy).toBeNull();
+        expect(result.firstName).toBeNull();
+        expect(result.lastName).toBeNull();
+        expect(result.activated).toBe(false);
+        expect(result.imageUrl).toBeNull();
+        expect(result.createdBy).toBeNull();
+        expect(result.lastModifiedBy).toBeNull();
       });
     });
   });
@@ -2087,8 +2150,6 @@ export class UserManagementFormService {
           }
         </div>
 
-        @if (editForm.activated().value() !== null) {
-
         <div class="mb-3 form-check">
           <input
             type="checkbox"
@@ -2102,7 +2163,6 @@ export class UserManagementFormService {
           >
           <jhi-server-error [field]="editForm.activated" />
         </div>
-        }
 
         <div class="mb-3">
           <label class="form-label" for="field_authority">Profiles</label>
@@ -2566,6 +2626,7 @@ import {
 } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { submit } from "@angular/forms/signals";
+import { By } from "@angular/platform-browser";
 import {
   ActivatedRoute,
   convertToParamMap,
@@ -2582,16 +2643,18 @@ import { AccountService } from "app/core/auth/account.service";
 
 import { UserManagementDeleteDialog } from "./delete/user-management-delete-dialog";
 import { UserManagementDetail } from "./detail/user-management-detail";
+import userManagementRoute from "./user-management.routes";
 import { sampleWithFullData } from "./user-management.test-samples";
-import { UserManagement } from "./list/user-management";
+import { UserManagement as UserManagementList } from "./list/user-management";
+import { UserManagementFormService } from "./update/user-management-form.service";
 import { UserManagementUpdate } from "./update/user-management-update";
 
-const related = { name: "572a7ecc-bf76-43f4-8026-46b42fba586d" };
+const related = { name: "cg6ngwrsyME8" };
 const sample: any = {
   ...sampleWithFullData,
   login: "Ozella.Kertzmann",
   activated: true,
-  authorities: [related.name],
+  authorities: [related.name, related.name],
 };
 const sampleWithoutData = { login: "Anya.Schiller33" };
 
@@ -2667,11 +2730,26 @@ describe("UserManagement screens", () => {
     vi.restoreAllMocks();
   });
 
+  it("should route to the screens", async () => {
+    const screens = await Promise.all(
+      userManagementRoute.map(
+        (route) => route.loadComponent!() as Promise<unknown>,
+      ),
+    );
+
+    expect(screens).toEqual([
+      UserManagementList,
+      UserManagementDetail,
+      UserManagementUpdate,
+      UserManagementUpdate,
+    ]);
+  });
+
   describe("list", () => {
     const render = async (
       entities: unknown[],
-    ): Promise<ComponentFixture<UserManagement>> => {
-      const fixture = TestBed.createComponent(UserManagement);
+    ): Promise<ComponentFixture<UserManagementList>> => {
+      const fixture = TestBed.createComponent(UserManagementList);
       flushAll(entities);
       await fixture.whenStable();
       return fixture;
@@ -2689,6 +2767,47 @@ describe("UserManagement screens", () => {
       const fixture = await render([]);
 
       expect(fixture.nativeElement.querySelector("#no-result")).not.toBeNull();
+    });
+
+    it("should not tell there are no entities while the list loads, nor when it is refused", async () => {
+      const fixture = TestBed.createComponent(UserManagementList);
+      TestBed.tick();
+      expect(fixture.nativeElement.querySelector("h2")).not.toBeNull();
+      expect(fixture.nativeElement.querySelector("#no-result")).toBeNull();
+
+      httpMock
+        .match(() => true)
+        .forEach((request) =>
+          request.flush("error", { status: 500, statusText: "Server Error" }),
+        );
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.isLoading()).toBe(false);
+      expect(fixture.nativeElement.querySelector("#no-result")).toBeNull();
+    });
+
+    it("should navigate to the sort chosen", async () => {
+      const fixture = await render([sample]);
+      const navigate = vi.spyOn(
+        fixture.componentInstance,
+        "navigateToWithComponentValues",
+      );
+
+      fixture.debugElement
+        .query(By.css("thead tr"))
+        .triggerEventHandler("sortStateChange", {
+          predicate: "other",
+          order: "desc",
+        });
+
+      expect(fixture.componentInstance.sortState()).toEqual({
+        predicate: "other",
+        order: "desc",
+      });
+      expect(navigate).toHaveBeenCalledWith({
+        predicate: "other",
+        order: "desc",
+      });
     });
 
     it("should use the default sort without a sort in the location", async () => {
@@ -2717,6 +2836,7 @@ describe("UserManagement screens", () => {
     it("should accept the actions of the rows", async () => {
       TestBed.inject(AccountService).authenticate({
         login: "other",
+        authorities: ["ROLE_ADMIN"],
       } as Account);
       const fixture = await render([sample, { ...sample, activated: false }]);
 
@@ -2726,6 +2846,29 @@ describe("UserManagement screens", () => {
       );
 
       expect(fixture.nativeElement.querySelector("h2")).not.toBeNull();
+    });
+
+    it("should show the buttons changing the entity to the users with its authorities only", async () => {
+      const fixture = await render([sample]);
+      const buttons = (): number =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll(
+          '[data-cy="entityCreateButton"], [data-cy="entityEditButton"], [data-cy="entityDeleteButton"]',
+        ).length;
+
+      TestBed.inject(AccountService).authenticate({
+        authorities: [] as string[],
+      } as Account);
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector('[data-cy="entityDetailsButton"]'),
+      ).not.toBeNull();
+      expect(buttons()).toBe(0);
+
+      TestBed.inject(AccountService).authenticate({
+        authorities: ["ROLE_ADMIN"],
+      } as Account);
+      await fixture.whenStable();
+      expect(buttons()).toBe(3);
     });
   });
 
@@ -2764,12 +2907,40 @@ describe("UserManagement screens", () => {
     it("should accept the actions", async () => {
       TestBed.inject(AccountService).authenticate({
         login: "other",
+        authorities: ["ROLE_ADMIN"],
       } as Account);
       const fixture = await render(sample);
 
       await clickAll(fixture, "a:not([href]), button");
 
       expect(fixture.nativeElement.querySelector("dd")).not.toBeNull();
+    });
+
+    it("should show the buttons changing the entity to the users with its authorities only", async () => {
+      const fixture = await render(sample);
+
+      TestBed.inject(AccountService).authenticate({
+        authorities: [] as string[],
+      } as Account);
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector(
+          '[data-cy="entityDetailsBackButton"]',
+        ),
+      ).not.toBeNull();
+      expect(
+        fixture.nativeElement.querySelector(
+          '.btn-primary, [data-cy="entityDeleteButton"]',
+        ),
+      ).toBeNull();
+
+      TestBed.inject(AccountService).authenticate({
+        authorities: ["ROLE_ADMIN"],
+      } as Account);
+      await fixture.whenStable();
+      expect(
+        fixture.nativeElement.querySelector('[data-cy="entityDeleteButton"]'),
+      ).not.toBeNull();
     });
   });
 
@@ -2874,6 +3045,29 @@ describe("UserManagement screens", () => {
       // Touched, not changed, with an error no message reads: the messages of the validators of the fields only.
       editForm().reset();
       await showErrors(["other"]);
+
+      const messages = (): NodeListOf<HTMLElement> =>
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+          "small.text-danger:not([hidden])",
+        );
+      const shownErrors = (): string[] =>
+        fields
+          .map((field) => field().errors())
+          .flatMap((errors) => [...new Set(errors.map((error) => error.kind))])
+          // No message tells an error of the date picker itself.
+          .filter((kind) => !["other", "ngbDate"].includes(kind));
+      expect(messages()).toHaveLength(shownErrors().length);
+
+      // The values of an entity leave no field without what it requires.
+      fixture.componentInstance.userManagementModel.set(
+        TestBed.inject(UserManagementFormService).createUserManagementFormModel(
+          sample,
+        ),
+      );
+      await showErrors(["other"]);
+
+      expect(shownErrors()).not.toContain("required");
+      expect(messages()).toHaveLength(shownErrors().length);
     });
 
     it("should save the form", async () => {
@@ -3244,7 +3438,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -3262,6 +3456,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "filterEntitiesForClient": [Function],
   "filterEntityPropertiesForClient": [Function],
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "gatewayServicesApiAvailable": true,
   "generateAuthenticationApi": true,
@@ -3290,7 +3485,9 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",
@@ -3340,6 +3537,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "liquibaseChangelogsAny": true,
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -3368,6 +3566,7 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -3423,8 +3622,6 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -3432,6 +3629,9 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "spring-websocket",
@@ -3578,6 +3778,9 @@ exports[`generator - angular gateway-jwt-skipUserManagement(true)-withAdminUi(fa
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/user-route-access.service.ts": {
@@ -4462,7 +4665,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -4480,6 +4683,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "filterEntitiesForClient": [Function],
   "filterEntityPropertiesForClient": [Function],
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "gatewayServicesApiAvailable": true,
   "generateAuthenticationApi": true,
@@ -4508,7 +4712,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",
@@ -4548,6 +4754,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "liquibaseChangelogsAny": true,
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -4576,6 +4783,7 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -4631,8 +4839,6 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": true,
   "temporaryDir": "temp/",
@@ -4640,6 +4846,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": Any<Object>,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "spring-websocket",
@@ -4873,6 +5082,9 @@ exports[`generator - angular gateway-oauth2-withAdminUi(true)-skipJhipsterDepend
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/user-route-access.service.ts": {
@@ -5899,7 +6111,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -5917,6 +6129,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "filterEntitiesForClient": [Function],
   "filterEntityPropertiesForClient": [Function],
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": 8080,
   "gatewayServicesApiAvailable": false,
   "generateAuthenticationApi": false,
@@ -5945,7 +6158,9 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",
@@ -5995,6 +6210,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "liquibaseChangelogsAny": true,
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -6032,6 +6248,7 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -6087,8 +6304,6 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "skipServer": undefined,
   "skipUserManagement": false,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -6096,6 +6311,9 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "clientRoot/src/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "no",
@@ -6221,6 +6439,9 @@ exports[`generator - angular microservice-jwt-skipUserManagement(false)-withAdmi
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "clientRoot/src/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "clientRoot/src/app/core/auth/user-route-access.service.ts": {
@@ -7102,7 +7323,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -7120,6 +7341,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "filterEntitiesForClient": [Function],
   "filterEntityPropertiesForClient": [Function],
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": 8080,
   "gatewayServicesApiAvailable": false,
   "generateAuthenticationApi": false,
@@ -7148,7 +7370,9 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",
@@ -7188,6 +7412,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "liquibaseChangelogsAny": true,
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -7225,6 +7450,7 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -7280,8 +7506,6 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -7289,6 +7513,9 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "no",
@@ -7498,6 +7725,9 @@ exports[`generator - angular microservice-oauth2-withAdminUi(true)-skipJhipsterD
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {
@@ -8443,7 +8673,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -8461,6 +8691,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "filterEntitiesForClient": [Function],
   "filterEntityPropertiesForClient": [Function],
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "gatewayServicesApiAvailable": false,
   "generateAuthenticationApi": true,
@@ -8489,7 +8720,9 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",
@@ -8529,6 +8762,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "liquibaseChangelogsAny": true,
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -8557,6 +8791,7 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -8612,8 +8847,6 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "skipServer": undefined,
   "skipUserManagement": false,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -8622,6 +8855,9 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": Any<Object>,
   "userManagement": Any<Object>,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "spring-websocket",
@@ -8963,6 +9199,9 @@ exports[`generator - angular monolith-jwt-skipUserManagement(false)-withAdminUi(
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {
@@ -10064,7 +10303,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -10082,6 +10321,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "filterEntitiesForClient": [Function],
   "filterEntityPropertiesForClient": [Function],
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "gatewayServicesApiAvailable": false,
   "generateAuthenticationApi": true,
@@ -10110,7 +10350,9 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",
@@ -10160,6 +10402,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "liquibaseChangelogsAny": true,
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -10188,6 +10431,7 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -10243,8 +10487,6 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -10252,6 +10494,9 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "no",
@@ -10380,6 +10625,9 @@ exports[`generator - angular monolith-oauth2-withAdminUi(false)-skipJhipsterDepe
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {
@@ -11234,7 +11482,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "dockerDeploymentEnvironment": {},
   "dockerDeploymentServicePrefix": "jhipster-",
   "dockerServices": [],
-  "dockerServicesDir": "src/main/docker/",
+  "dockerServicesDir": "docker/",
   "documentationArchiveUrl": "https://www.jhipster.tech/documentation-archive/vJHIPSTER_VERSION",
   "dtoSuffix": "DTO",
   "e2eTls": undefined,
@@ -11252,6 +11500,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "filterEntitiesForClient": [Function],
   "filterEntityPropertiesForClient": [Function],
   "frontendAppName": "jhipsterApp",
+  "fullCoverage": false,
   "gatewayServerPort": undefined,
   "gatewayServicesApiAvailable": false,
   "generateAuthenticationApi": true,
@@ -11280,7 +11529,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "hipsterTwitterLink": "https://twitter.com/jhipster",
   "hipsterTwitterUsername": "@jhipster",
   "humanizedBaseName": "JHipster",
+  "i18nKeyRoot": "jhipsterApp",
   "incrementalChangelog": undefined,
+  "initialUsers": Any<Array>,
   "javaNodeBuildPaths": Any<Array>,
   "jhiPrefix": "jhi",
   "jhiPrefixCapitalized": "Jhi",
@@ -11330,6 +11581,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "liquibaseChangelogsAny": true,
   "liquibaseChangelogsEntities": true,
   "liquibaseChangelogsObjects": false,
+  "localhostUserEmails": undefined,
   "loginRegex": "^(?>[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\\\.[a-zA-Z0-9-]+)*)|(?>[_.@A-Za-z0-9-]+)$",
   "loopbackAddress": "127.0.0.1",
   "lowercaseBaseName": "jhipster",
@@ -11358,6 +11610,7 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "nodeDependencies": Any<Object>,
   "nodePackageManager": "npm",
   "nodePackageManagerAny": true,
+  "nodePackageManagerArgsSeparator": " --",
   "nodePackageManagerCommand": "npm",
   "nodePackageManagerNpm": true,
   "nodePackageManagerPnpm": false,
@@ -11413,8 +11666,6 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "skipServer": undefined,
   "skipUserManagement": true,
   "skipUserRegistration": undefined,
-  "srcMain": "src/main/",
-  "srcTest": "src/test/",
   "supportedLanguages": Any<Array>,
   "syncUserWithIdp": false,
   "temporaryDir": "temp/",
@@ -11422,6 +11673,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "typescriptEslint": true,
   "upperFirstCamelCaseBaseName": "Jhipster",
   "user": undefined,
+  "userPasswordMaxBytes": 72,
+  "userPasswordMaxLength": 50,
+  "userPasswordMinLength": 4,
   "webappEnumerationsDir": "src/main/webapp/app/entities/enumerations/",
   "webappLoginRegExp": "^[a-zA-Z0-9!$&*+=?^_\`{|}~.-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*$|^[_.@A-Za-z0-9-]+$",
   "websocket": "spring-websocket",
@@ -11537,6 +11791,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
   "src/main/webapp/app/core/auth/account.service.ts": {
     "stateCleared": "modified",
   },
+  "src/main/webapp/app/core/auth/auth-session.service.spec.ts": {
+    "stateCleared": "modified",
+  },
   "src/main/webapp/app/core/auth/auth-session.service.ts": {
     "stateCleared": "modified",
   },
@@ -11553,6 +11810,9 @@ exports[`generator - angular monolith-session-skipUserManagement(true)-withAdmin
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/state-storage.service.ts": {
+    "stateCleared": "modified",
+  },
+  "src/main/webapp/app/core/auth/user-route-access.service.spec.ts": {
     "stateCleared": "modified",
   },
   "src/main/webapp/app/core/auth/user-route-access.service.ts": {

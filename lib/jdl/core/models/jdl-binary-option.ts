@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -47,7 +47,9 @@ export default class JDLBinaryOption extends AbstractJDLOption {
     if (this.name === BinaryOptions.Options.PAGINATION) {
       optionName = 'paginate';
     }
-    const firstPart = `${optionName} ${entityNames} with ${this.value}`;
+    // A value that is not a name, like a path, is written in quotes.
+    const value = /^[A-Za-z][A-Za-z0-9-_]*$/.test(this.value) ? this.value : `"${this.value.replace(/["\\]/g, String.raw`\$&`)}"`;
+    const firstPart = `${optionName} ${entityNames} with ${value}`;
     if (this.excludedNames.size === 0) {
       return firstPart;
     }

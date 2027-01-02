@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -33,16 +33,6 @@ import { findEntityInEntities } from './entity.ts';
 const { NO: NO_DATABASE, SQL, NEO4J } = databaseTypes;
 
 /**
- * The version from which a back reference without a name is named after its relationship, see `backReferenceName`.
- * A build of main records `9.5.1-snapshot`, which sorts below `9.5.1`, so its applications are not taken for older ones.
- */
-export const DERIVED_BACK_REFERENCE_NAME_VERSION = '9.5.1-snapshot';
-
-/** Whether the application on the disk names the back references after the entity: written by a version older than 9.5.1. */
-export const hasLegacyBackReferenceNames = (control: { isJhipsterVersionLessThan(version: string): boolean }): boolean =>
-  control.isJhipsterVersionLessThan(DERIVED_BACK_REFERENCE_NAME_VERSION);
-
-/**
  * Whether a relationship without `otherEntityRelationshipName` gets a back reference on the other entity: a many-to-many,
  * a one-to-one of a SQL entity (for its filters), and a one-to-many of an entity with a database that has it.
  */
@@ -51,41 +41,12 @@ export const relationshipAddsBackReference = (relationshipType: string, database
   (relationshipType === 'one-to-one' && databaseType === SQL) ||
   (relationshipType === 'one-to-many' && databaseType !== NEO4J && databaseType !== NO_DATABASE);
 
-/**
- * Up to 9.4.0 the back reference of a relationship without `otherEntityRelationshipName` was named after the entity, `order`
- * for `Order{publisher} to Member`. Saves that name as the `backReferenceName` option of each such relationship of an
- * application written by such a version, so its fields and columns keep their names; the relationships added later get the
- * derived name. Two of them to the same entity stopped the generation, so they keep no name. Only the relationships
- * `generated` tells are saved, the ones the older version generated, not the ones added since. Returns whether it saved any.
- */
-export const saveLegacyBackReferenceNames = (
-  entity: { name: string; databaseType?: string; relationships?: BaseApplicationRelationship[] },
-  databaseType = entity.databaseType,
-  generated: (relationship: BaseApplicationRelationship) => boolean = () => true,
-): boolean => {
-  const legacyName = lowerFirst(entity.name);
-  const relationships = (entity.relationships ?? []).filter(
-    relationship =>
-      generated(relationship) &&
-      !relationship.otherEntityRelationshipName &&
-      relationship.options?.backReferenceName === undefined &&
-      // A built-in entity gets no back reference.
-      !(relationship as { relationshipWithBuiltInEntity?: boolean }).relationshipWithBuiltInEntity &&
-      relationshipAddsBackReference(relationship.relationshipType, databaseType),
-  );
-  const toSave = relationships.filter(
-    relationship =>
-      relationships.filter(other => other.otherEntityName === relationship.otherEntityName).length === 1 &&
-      // The name is already saved for another relationship to that entity.
-      !entity.relationships!.some(
-        other => other.otherEntityName === relationship.otherEntityName && other.options?.backReferenceName === legacyName,
-      ),
-  );
-  for (const relationship of toSave) {
-    relationship.options = { ...relationship.options, backReferenceName: legacyName };
-  }
-  return toSave.length > 0;
-};
+/** Whether a relationship an entity file declares without `ownerSide` is the owner side, from its type and its side. */
+export const isOwnerSideByDefault = ({
+  relationshipType,
+  relationshipSide,
+}: Pick<BaseApplicationRelationship, 'relationshipType' | 'relationshipSide'>): boolean =>
+  relationshipType === 'many-to-one' || (relationshipType !== 'one-to-many' && relationshipSide === 'left');
 
 export const otherRelationshipType = (relationshipType: string): string => relationshipType.split('-').reverse().join('-');
 

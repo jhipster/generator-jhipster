@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -19,7 +19,7 @@
 <%_ if (applicationTypeMicroservice && enableTranslation) { _%>
 import { useEffect } from 'react';
 <%_ } _%>
-import { Translate } from 'react-jhipster';<%- hasNonBuiltInEntity ? '' : ' // eslint-disable-line' %>
+import { Translate } from 'app/shared/language/translate';<%- hasNonBuiltInEntity ? '' : ' // eslint-disable-line' %>
 
 <%_ if (applicationTypeMicroservice && enableTranslation) { _%>
 import { useAppDispatch, useAppSelector } from 'app/config/store';
@@ -39,7 +39,7 @@ const EntitiesMenu = () => {
   useEffect(() => {
     // Register the microfrontend translations into the host for the current locale.
     dispatch(addTranslationSourcePrefix('<%- lowercaseBaseName.replaceAll('-', '_') %>/'));
-  }, [currentLocale]);
+  }, [currentLocale, dispatch]);
 
 <%_ } _%>
   return (

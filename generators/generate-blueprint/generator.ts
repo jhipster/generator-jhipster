@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -19,10 +19,10 @@
 
 import { mutateData } from '../../lib/utils/object.ts';
 import { camelCase, snakeCase, upperFirst } from '../../lib/utils/string-utils.ts';
-import { PRIORITY_NAMES_LIST as BASE_PRIORITY_NAMES_LIST } from '../base-core/priorities.ts';
 import BaseSimpleApplicationGenerator from '../base-simple-application/index.ts';
 
 import {
+  BLUEPRINT_PRIORITY_NAMES_LIST,
   LOCAL_BLUEPRINT_OPTION,
   PRIORITIES,
   WRITTEN,
@@ -93,7 +93,7 @@ export default class extends GenerateBlueprintBaseGenerator {
         for (const subGenerator of subGenerators) {
           const subGeneratorStorage = this.getSubGeneratorStorage(subGenerator);
           if (allPriorities) {
-            subGeneratorStorage.defaults({ [PRIORITIES]: BASE_PRIORITY_NAMES_LIST });
+            subGeneratorStorage.defaults({ [PRIORITIES]: BLUEPRINT_PRIORITY_NAMES_LIST });
           }
           await this.prompt(subGeneratorPrompts({ subGenerator, localBlueprint, additionalSubGenerator: false }), subGeneratorStorage);
         }
@@ -108,7 +108,7 @@ export default class extends GenerateBlueprintBaseGenerator {
           .filter(Boolean)) {
           const subGeneratorStorage = this.getSubGeneratorStorage(subGenerator);
           if (allPriorities) {
-            subGeneratorStorage.defaults({ [PRIORITIES]: BASE_PRIORITY_NAMES_LIST });
+            subGeneratorStorage.defaults({ [PRIORITIES]: BLUEPRINT_PRIORITY_NAMES_LIST });
           }
           await this.prompt(subGeneratorPrompts({ subGenerator, localBlueprint, additionalSubGenerator: true }), subGeneratorStorage);
         }

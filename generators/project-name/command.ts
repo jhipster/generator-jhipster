@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
-import { ALPHANUMERIC_UNDERSCORE_PATTERN } from '../../lib/constants/jdl.ts';
+import { PROJECT_NAME_PATTERN } from '../../lib/constants/jdl.ts';
 
 import { BASE_NAME_DESCRIPTION } from './constants.ts';
 
@@ -37,13 +37,13 @@ const command = {
     },
     baseName: {
       description: BASE_NAME_DESCRIPTION,
+      pattern: PROJECT_NAME_PATTERN,
       cli: {
         type: String,
       },
       jdl: {
         type: 'string',
         tokenType: 'NAME',
-        tokenValuePattern: ALPHANUMERIC_UNDERSCORE_PATTERN,
       },
       prompt: gen => ({
         type: 'input',

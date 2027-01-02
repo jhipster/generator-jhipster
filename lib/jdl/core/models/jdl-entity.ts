@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,7 +17,8 @@
  * limitations under the License.
  */
 
-import { upperFirst } from '../../../utils/string-utils.ts';
+import { ENTITY_ANNOTATIONS_WITH_MULTIPLE_VALUES } from '../utils/annotation-utils.ts';
+import { formatJDLAnnotations } from '../utils/jdl-value-writer.ts';
 import { merge } from '../utils/object-utils.ts';
 
 import type JDLField from './jdl-field.ts';
@@ -72,14 +73,11 @@ export default class JDLEntity {
         .join('')} */\n`;
     }
     Object.entries(this.annotations).forEach(([key, value]) => {
-      key = upperFirst(key);
-      if (value === true) {
-        stringifiedEntity += `@${key}\n`;
-      } else if (typeof value === 'string') {
-        // Escaped as the parser unescapes it, so that the value comes back as it is.
-        stringifiedEntity += `@${key}("${value.replace(/["\\]/g, String.raw`\$&`)}")\n`;
-      } else {
-        stringifiedEntity += `@${key}(${value})\n`;
+      if (Array.isArray(value) && !ENTITY_ANNOTATIONS_WITH_MULTIPLE_VALUES.has(key)) {
+        throw new Error(`The annotation ${key} of entity ${this.name} has a list of values, it accepts only one.`);
+      }
+      for (const annotation of formatJDLAnnotations(key, value)) {
+        stringifiedEntity += `${annotation}\n`;
       }
     });
     stringifiedEntity += `entity ${this.name}`;

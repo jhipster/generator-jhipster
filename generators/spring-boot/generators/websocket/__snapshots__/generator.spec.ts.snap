@@ -11,6 +11,9 @@ exports[`generator - spring-boot:websocket with default config should match file
   "src/main/java/com/mycompany/myapp/config/WebsocketSecurityConfiguration.java": {
     "stateCleared": "modified",
   },
+  "src/test/java/com/mycompany/myapp/config/WebsocketSecurityConfigurationTest.java": {
+    "stateCleared": "modified",
+  },
 }
 `;
 
@@ -29,6 +32,9 @@ exports[`generator - spring-boot:websocket with spring-websocket should match fi
     "stateCleared": "modified",
   },
   "src/main/java/com/mycompany/myapp/web/websocket/dto/ActivityDTO.java": {
+    "stateCleared": "modified",
+  },
+  "src/test/java/com/mycompany/myapp/config/WebsocketSecurityConfigurationTest.java": {
     "stateCleared": "modified",
   },
 }

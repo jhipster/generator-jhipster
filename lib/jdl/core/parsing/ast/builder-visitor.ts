@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -77,7 +77,7 @@ type ApplicationStatementContext = Partial<
  * The value of a STRING token: its quotes dropped, `\"` a quote and `\\` a backslash, as in JSON, JS and Java. A
  * backslash before any other character stays, like the `\d` of a regex in a `@FakerTemplate`.
  */
-const parseStringLiteral = (image: string): string => image.slice(1, -1).replace(/\\(["\\])/g, '$1');
+export const parseStringLiteral = (image: string): string => image.slice(1, -1).replace(/\\(["\\])/g, '$1');
 
 const deduplicate = <T>(array: T[]): T[] => [...new Set(array)];
 
@@ -136,7 +136,7 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
       return setStatements(groupStatements(statements, binaryOptionName), statements);
     }
 
-    /** The statement a node holds, located where it is written; none for a javadoc that documents nothing. */
+    /** The statement a node holds, located where it is written; none for a Javadoc that documents nothing. */
     statement(context: StatementContext): JDLStatement | undefined {
       const { location } = this;
       if (context.constantDeclaration) {
@@ -414,7 +414,7 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         prop.value = context.enumPropValue[0].image;
       }
       if (context.enumPropValueWithQuotes) {
-        prop.value = context.enumPropValueWithQuotes[0].image.replace(/"/g, '');
+        prop.value = parseStringLiteral(context.enumPropValueWithQuotes[0].image);
       }
       return setLocation(setKind(prop, 'EnumValue'), this.location);
     }
@@ -525,7 +525,10 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         return this.visit(context.quotedList);
       }
       if (context.INTEGER) {
-        return context.INTEGER[0].image;
+        // An integer is a number when it reads back the same: `007` and a number too big for an integer keep their text.
+        const [{ image }] = context.INTEGER;
+        const integer = Number.parseInt(image, 10);
+        return Number.isSafeInteger(integer) && String(integer) === image ? integer : image;
       }
       if (context.STRING) {
         return parseStringLiteral(context.STRING[0].image);
@@ -534,7 +537,6 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         return context.BOOLEAN[0].image === 'true';
       }
 
-      /* istanbul ignore next */
       throw new Error('No valid config value was found, expected a qualified name, a list, an integer, a string or a boolean.');
     }
 
@@ -549,9 +551,14 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
 
     applicationConfigDeclaration(context: Record<'NAME', IToken[]> & Record<'configValue', CstNode[]>) {
       const key = context.NAME[0].image;
-      const value = this.visit(context.configValue);
+      const optionType = runtime.applicationDefinition.optionTypes[key];
+      let value = this.visit(context.configValue);
+      // An integer option takes a number, as it does from the command line.
+      if (optionType?.type === 'integer' && context.configValue[0].children.INTEGER) {
+        value = Number.parseInt(value, 10);
+      }
 
-      warnIfDeprecated(key, runtime.applicationDefinition.optionTypes[key], 'application', this.location);
+      warnIfDeprecated(key, optionType, 'application', this.location);
 
       return { key, value, location: this.location };
     }
@@ -576,7 +583,6 @@ export const buildJDLAstBuilderVisitor = (runtime: JDLRuntime, onWarning: (messa
         return context.BOOLEAN[0].image === 'true';
       }
 
-      /* istanbul ignore next */
       throw new Error('No valid config value was found, expected a qualified name, a list, an integer, a string or a boolean.');
     }
 
@@ -629,11 +635,11 @@ function getOptionFromContext(
   visitor: ICstVisitor<any, any>,
 ) {
   const { entityList, excluded } = getEntityListFromContext(context, visitor);
-  const value = context.method?.[0] ?? context.methodPath?.[0];
+  const value = context.method?.[0].image ?? (context.methodPath ? parseStringLiteral(context.methodPath[0].image) : undefined);
   return setKeyLocations(
     {
       optionName: context.option[0].image,
-      ...(value ? { optionValue: value.image } : {}),
+      ...(value === undefined ? {} : { optionValue: value }),
       list: entityList,
       excluded,
     },

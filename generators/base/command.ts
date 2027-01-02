@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -33,7 +33,21 @@ const command = {
       scope: 'generator',
     },
     skipChecks: {
-      description: 'Check the status of the required tools',
+      description: 'Skip every check, the ones of the environment and the ones of consistency',
+      cli: {
+        type: Boolean,
+      },
+      scope: 'generator',
+    },
+    skipEnvironmentChecks: {
+      description: 'Skip the checks of the environment, like the required tools and the blueprints installed',
+      cli: {
+        type: Boolean,
+      },
+      scope: 'generator',
+    },
+    skipConsistencyChecks: {
+      description: 'Skip the checks of consistency of the options, the config and the entities',
       cli: {
         type: Boolean,
       },
@@ -96,7 +110,8 @@ const command = {
       scope: 'none',
     },
     reproducibleSecrets: {
-      description: 'Derive the generated secrets (jwtSecretKey, rememberMeKey, development KeyStore) from the creation timestamp',
+      description:
+        'Derive the generated secrets (jwtSecretKey, rememberMeKey, development KeyStore, the ones of a deployment) from the creation timestamp',
       cli: {
         type: Boolean,
       },

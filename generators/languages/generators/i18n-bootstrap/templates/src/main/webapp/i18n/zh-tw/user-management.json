@@ -7,6 +7,7 @@
       "createOrEditLabel": "建立或編輯使用者"
     },
     "created": "新使用者 {{ param }} 建立成功",
+    "createdWithoutEmail": "使用者已建立，但未寄送其建立郵件。{{ param }}",
     "updated": "使用者 {{ param }} 更新成功",
     "deleted": "使用者 {{ param }} 刪除成功",
     "delete": {

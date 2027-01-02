@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -43,7 +43,7 @@ export default class SpringCacheGenerator extends SpringBootApplicationGenerator
           this.log.verboseInfo(`Disabling hibernate cache for ${reactive ? 'reactive application' : 'non-SQL databases'}`);
           this.jhipsterConfig.enableHibernateCache = undefined;
         }
-        if (!this.skipChecks && reactive && cacheProvider !== 'no') {
+        if (!this.skipConsistencyChecks && reactive && cacheProvider !== 'no') {
           throw new Error(`Cache provider '${cacheProvider}' is not supported in reactive applications`);
         }
         if (cacheProvider === 'no') {
@@ -137,6 +137,16 @@ export default class SpringCacheGenerator extends SpringBootApplicationGenerator
                 path: `${SERVER_MAIN_SRC_DIR}_package_/`,
                 renameTo: moveToJavaPackageSrcDir,
                 templates: [`config/CacheConfiguration_${application.cacheProvider}.java`],
+              },
+              {
+                condition: () =>
+                  application.cacheProviderHazelcast ||
+                  application.cacheProviderMemcached ||
+                  application.cacheProviderRedis ||
+                  (application.cacheProviderInfinispan && application.serviceDiscoveryAny),
+                path: `${SERVER_TEST_SRC_DIR}_package_/`,
+                renameTo: moveToJavaPackageTestDir,
+                templates: [`config/CacheConfigurationTest_${application.cacheProvider}.java`],
               },
               {
                 condition: () => application.cacheProviderRedis,

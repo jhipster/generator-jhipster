@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,9 +20,10 @@
 import { mutateData, mutateDefaults, stringHashCode } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/index.ts';
 import { createFaker } from '../base-application/support/index.ts';
+import type { Source as ClientSource } from '../client/types.ts';
 import type { Source as JavaSource } from '../java/types.d.ts';
 
-import { playwrightEntityFiles, playwrightFiles } from './files.ts';
+import { playwrightEntityFiles, playwrightEntityHelperFiles, playwrightFiles } from './files.ts';
 import type {
   Application as PlaywrightApplication,
   Config as PlaywrightConfig,
@@ -158,12 +159,32 @@ export default class PlaywrightGenerator extends BaseApplicationGenerator<Playwr
       async writePlaywrightEntityFiles({ application, entities }) {
         // The fields the clients skip are left out, like the client entity files.
         const clientEntities = application.filterEntitiesAndPropertiesForClient?.(entities) ?? entities;
-        for (const entity of clientEntities.filter(
+        const testedEntities = clientEntities.filter(
           entity => entity.generateEntityPlaywright && !entity.embedded && !entity.builtInUser && !entity.entityClientModelOnly,
-        )) {
+        );
+        for (const entity of testedEntities) {
           const context = { ...application, ...entity };
           await this.writeFiles({
             sections: playwrightEntityFiles,
+            context,
+          });
+        }
+        // The helpers reaching the instances of each entity the tests use: the tested entity and its other entities.
+        // The tested entities come first, so their copies, with the fields the clients skip left out, are kept.
+        const usedEntities = [
+          ...testedEntities,
+          ...testedEntities.flatMap(entity => (entity.e2eOtherEntities ?? []).filter(otherEntity => !otherEntity.embedded)),
+        ];
+        const helperEntities = new Map<string, (typeof usedEntities)[number]>();
+        for (const entity of usedEntities) {
+          if (!helperEntities.has(entity.name)) {
+            helperEntities.set(entity.name, entity);
+          }
+        }
+        for (const entity of helperEntities.values()) {
+          const context = { ...application, ...entity };
+          await this.writeFiles({
+            sections: playwrightEntityHelperFiles,
             context,
           });
         }
@@ -177,6 +198,12 @@ export default class PlaywrightGenerator extends BaseApplicationGenerator<Playwr
 
   get postWriting() {
     return this.asPostWritingTaskGroup({
+      sonar({ application, source }) {
+        // The folder of Playwright is under the sources of the client: without it among the tests, Sonar takes it as code without coverage.
+        (source as ClientSource).addSonarProperties?.([
+          { key: 'sonar.test.inclusions', value: `${application.playwrightDir}**/*.*`, valueSep: ', ' },
+        ]);
+      },
       packageJson({ application }) {
         const clientPackageJson = this.createStorage(this.destinationPath(application.clientRootDir, 'package.json'));
         clientPackageJson.merge({

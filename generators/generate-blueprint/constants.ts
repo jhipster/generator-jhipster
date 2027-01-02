@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -23,7 +23,11 @@ import { PRIORITY_NAMES_LIST } from '../base-application/priorities.ts';
 
 import { lookupGeneratorsNamespaces } from './internal/lookup-namespaces.ts';
 
-const prioritiesForSub = (_subGen: string) => PRIORITY_NAMES_LIST;
+/**
+ * Priorities that a generated generator can implement, the ones with an `as<Priority>TaskGroup` helper and a priority
+ * constant in the base application generator: `loadingTranslations` has neither.
+ */
+export const BLUEPRINT_PRIORITY_NAMES_LIST = PRIORITY_NAMES_LIST.filter(priority => priority !== 'loadingTranslations');
 
 export const GENERATE_SNAPSHOTS = 'generateSnapshots';
 export const LINK_JHIPSTER_DEPENDENCY = 'linkJhipsterDependency';
@@ -58,10 +62,10 @@ export const defaultSubGeneratorConfig = () => ({
   [PRIORITIES]: [],
 });
 
-const allSubGeneratorConfig = (subGenerator: string) => ({
+const allSubGeneratorConfig = () => ({
   [SBS]: true,
   [COMMAND]: false,
-  [PRIORITIES]: prioritiesForSub(subGenerator),
+  [PRIORITIES]: BLUEPRINT_PRIORITY_NAMES_LIST,
 });
 
 export const allGeneratorsConfig = () => ({
@@ -69,7 +73,7 @@ export const allGeneratorsConfig = () => ({
   [ADDITIONAL_SUB_GENERATORS]: '',
   [DYNAMIC]: false,
   [JS]: true,
-  generators: Object.fromEntries(lookupGeneratorsNamespaces().map(subGenerator => [subGenerator, allSubGeneratorConfig(subGenerator)])),
+  generators: Object.fromEntries(lookupGeneratorsNamespaces().map(subGenerator => [subGenerator, allSubGeneratorConfig()])),
 });
 
 export const prompts = () => {
@@ -141,9 +145,9 @@ export const subGeneratorPrompts = ({
       type: 'checkbox',
       name: PRIORITIES,
       message: `What task do you want to implement at ${chalk.yellow(subGenerator)} generator?`,
-      choices: prioritiesForSub(subGenerator),
+      choices: BLUEPRINT_PRIORITY_NAMES_LIST,
       pageSize: 30,
-      default: (answers: any) => (answers.sbs || additionalSubGenerator ? [] : prioritiesForSub(subGenerator)),
+      default: (answers: any) => (answers.sbs || additionalSubGenerator ? [] : BLUEPRINT_PRIORITY_NAMES_LIST),
       loop: false,
     },
   ] as const;

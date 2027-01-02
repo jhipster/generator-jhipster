@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -28,15 +28,24 @@ import type { MutateDataParam, MutateDataPropertiesWithRequiredProperties } from
 import { camelCase, kebabCase, lowerFirst, pluralize, snakeCase, startCase, upperFirst } from '../../lib/utils/string-utils.ts';
 import { formatDocAsApiDescription } from '../java/support/doc.ts';
 
+import type { Enum } from './enums.ts';
 import { restNumberLimit, ruleNumber } from './internal/number-limits.ts';
+import { itemNameOf, pluralOf } from './internal/property-names.ts';
 import { isFieldEnumType } from './internal/types/field-types.ts';
 import type { FakerWithRandexp } from './support/faker.ts';
 
 type Property = {
+  /** The name given to a field or to a relationship with one entity, and the plural name of a relationship with a collection. */
   propertyName: string;
+  /**
+   * Names a variable with an item of the property, like the one of a loop or the one added to a collection: `tag` for `tags`.
+   * It is not a property of the generated code: a reserved word has an underscore at the end, `class_` for `classes`.
+   */
+  propertyNameSingular: string;
+  /** The plural of the name, always different from its singular: `jobs` for `job` and for `jobs`, `newses` for `news`. */
+  propertyNamePlural: string;
 
   propertyNameCapitalized?: string;
-  propertyNameUpperSnakeCase?: string;
   propertyApiDescription?: string;
 
   skipClient?: boolean;
@@ -45,7 +54,6 @@ type Property = {
 
 const mutateProperty = {
   propertyNameCapitalized: ({ propertyName }) => upperFirst(propertyName),
-  propertyNameUpperSnakeCase: ({ propertyName }) => snakeCase(propertyName).toUpperCase(),
 } as const satisfies MutateDataParam<Property>;
 
 type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType', FieldType> &
@@ -59,10 +67,13 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
 
     fieldApiDescription: string | undefined;
 
+    /** The enum of the field, prepared once for the fields using it. */
+    enum?: Enum;
     enumFileName?: string;
     enumValues?: { name: string; value: string }[];
 
     // Validation
+    /** The backend validates the value: not by `unique`, a constraint of the database, nor by the default pattern of an id. */
     fieldValidate?: boolean;
     unique?: boolean;
     maxlength?: number;
@@ -77,6 +88,10 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     uniqueValue?: any[];
 
     generateFakeDataFromPattern?: () => string | undefined;
+    /** The pattern was not declared: it is the default one of an id the caller gives, which the clients validate. */
+    fieldValidateRulesPatternDefault?: boolean;
+    /** The pattern has a control character, which the `no-control-regex` rule of eslint refuses in a regular expression. */
+    fieldValidationPatternControlCharacters?: boolean;
 
     generateFakeData?: (type?: 'csv' | 'cypress' | 'json-serializable' | 'ts', options?: FakeDataOptions) => any;
 
@@ -84,6 +99,8 @@ type BaseApplicationAddedFieldProperties = DerivedBooleanPropertiesOf<'fieldType
     id?: boolean;
     autoGenerate?: boolean;
     readonly?: boolean;
+    /** The max length of the field is the default one: the field declares none. */
+    defaultMaxlength?: boolean;
     /** The field holds a list of values (rendered as a multiple select / badges on clients). */
     collection?: boolean;
     /** Enum-like field whose values come from client constants instead of a generated enum and its translations. */
@@ -152,6 +169,8 @@ export type FakeDataOptions = {
 /** The range of the fake data of a number field without a min nor a max. */
 const FAKE_DATA_MIN = 0;
 const FAKE_DATA_MAX = 32767;
+/** The escape of a control character in a pattern, `\x00` to `\x1F` or `\u0000` to `\u001F`, as the `no-control-regex` rule of eslint reads it. */
+const CONTROL_CHARACTER_ESCAPE = /\\(?:x[01][\da-f]|u00[01][\da-f]|u\{0*1?[\da-f]\})/i;
 
 export const mutateField = {
   __override__: false,
@@ -178,6 +197,8 @@ export const mutateField = {
 
   path: ({ fieldName }) => [fieldName],
   propertyName: ({ fieldName }) => fieldName,
+  propertyNameSingular: ({ fieldName }) => itemNameOf(fieldName),
+  propertyNamePlural: ({ fieldName }) => pluralOf(fieldName),
   ...mutateProperty,
   fieldApiDescription: ({ documentation }) => (documentation ? formatDocAsApiDescription(documentation) : undefined),
   propertyApiDescription: ({ fieldApiDescription }) => fieldApiDescription,
@@ -195,11 +216,14 @@ export const mutateField = {
   fieldValidationMinLength: ({ fieldValidationMinlength }) => fieldValidationMinlength,
   fieldValidationMinBytes: ({ fieldValidationMinbytes }) => fieldValidationMinbytes,
   fieldValidationMaxBytes: ({ fieldValidationMaxbytes }) => fieldValidationMaxbytes,
+  fieldValidationPatternControlCharacters: ({ fieldValidationPattern, fieldValidateRulesPattern }) =>
+    fieldValidationPattern &&
+    fieldValidateRulesPattern !== undefined &&
+    (CONTROL_CHARACTER_ESCAPE.test(fieldValidateRulesPattern) || [...fieldValidateRulesPattern].some(char => char.codePointAt(0)! < 0x20)),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, BaseApplicationAddedFieldProperties>;
 
 export type DerivedField<E extends Entity = Entity, F extends Field = Entity['fields'][number]> = F & {
   derived: true;
-  originalField: F;
   derivedEntity: E;
 };
 
@@ -255,13 +279,14 @@ export const mutateRelationship = {
   collection: ({ relationshipType }) => relationshipType === 'one-to-many' || relationshipType === 'many-to-many',
 
   relationshipFieldName: ({ relationshipName }) => lowerFirst(relationshipName),
-  relationshipFieldNamePlural: ({ relationshipFieldName }) => pluralize(relationshipFieldName, { force: true }),
-  relationshipNamePlural: ({ relationshipName }) => pluralize(relationshipName, { force: true }),
+  propertyNameSingular: ({ relationshipFieldName }) => itemNameOf(relationshipFieldName),
+  propertyNamePlural: ({ relationshipFieldName }) => pluralOf(relationshipFieldName),
+  relationshipFieldNamePlural: ({ propertyNamePlural }) => propertyNamePlural,
+  relationshipNamePlural: ({ relationshipName }) => pluralOf(relationshipName),
   relationshipNameCapitalized: ({ relationshipName }) => upperFirst(relationshipName),
   relationshipNameHumanized: ({ relationshipName }) => startCase(relationshipName),
 
-  propertyName: ({ collection, relationshipFieldName, relationshipFieldNamePlural }) =>
-    collection ? relationshipFieldNamePlural : relationshipFieldName,
+  propertyName: ({ collection, relationshipFieldName, propertyNamePlural }) => (collection ? propertyNamePlural : relationshipFieldName),
 
   ...mutateProperty,
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Relationship>, BaseApplicationAddedRelationshipProperties>;
@@ -277,7 +302,6 @@ export type RelationshipWithEntity<R, E extends BaseEntity, F extends BaseField 
 
   derivedPrimaryKey?: {
     derivedFields: (F & {
-      originalField: F;
       derived: boolean;
     })[];
   };
@@ -285,7 +309,7 @@ export type RelationshipWithEntity<R, E extends BaseEntity, F extends BaseField 
 
 export const mutateRelationshipWithEntity = {
   __override__: false,
-  otherEntityField: data => data.otherEntity?.primaryKey?.name,
+  otherEntityField: data => data.otherEntity?.defaultLabel ?? data.otherEntity?.primaryKey?.name,
   // let ownerSide true when type is 'many-to-one' for convenience.
   // means that this side should control the reference.
   ownerSide: data => data.otherEntity.embedded || data.relationshipManyToOne || (data.relationshipLeftSide && !data.relationshipOneToMany),
@@ -313,7 +337,6 @@ export type PrimaryKey<F extends Field = Field> = {
    * Name of the Supplier (Getter) method to use to initialize the property.
    */
   propertySupplierName?: string;
-  hibernateSnakeCaseName: string;
   fields: F[];
   relationships: RelationshipWithEntity<Relationship, Entity, F>[];
 
@@ -346,7 +369,6 @@ export type PrimaryKey<F extends Field = Field> = {
   jsonType?: JsonType;
 } & Partial<JsonTypeProperties> & {
     derivedFields?: (F & {
-      originalField: F;
       derived: boolean;
     })[];
     ownFields?: F[];
@@ -364,11 +386,25 @@ type BaseApplicationAddedEntityProperties = {
    * `<frontendAppName>.<entityAlertName>.created`: the same for every backend.
    */
   entityAlertName: string;
+  /**
+   * The authorities writing the entity, separated by commas: ROLE_USER when it declares none (ROLE_ADMIN for an entity of
+   * the administration), none when it declares an empty one, an authenticated user being enough.
+   */
   entityAuthority?: string;
+  /**
+   * The entity declares no writing authority, `entityAuthority` being ROLE_USER, its default: ROLE_USER does not read an
+   * entity that declares the authorities reading it. Not for an entity of the administration, whose ROLE_ADMIN default
+   * reads it.
+   */
+  entityAuthorityFromDefault?: boolean;
+  /** The authorities reading the entity besides the writing ones, separated by commas: none when it declares an empty one. */
   entityReadAuthority?: string;
+  /**
+   * The field the relationships with the entity show when they tell none, by the annotation `@DefaultLabel(name)`. They show its id
+   * without one.
+   */
+  defaultLabel?: string;
 
-  /** @experimental */
-  auditableEntity?: boolean;
   builtIn?: boolean;
   /** The server properties of the entity are fixed by its templates: the fields and relationships added to it are ignored at the backend. */
   fixedServerProperties?: boolean;
@@ -464,7 +500,8 @@ export const mutateEntity = {
   entityNamePluralizedAndSpinalCased: ({ name }) => kebabCase(pluralize(name, { force: false })),
   entityInstance: ({ name }) => lowerFirst(name),
   entityInstancePlural: ({ entityNamePlural }) => lowerFirst(entityNamePlural),
-  entityAuthority: ({ adminEntity }) => (adminEntity ? 'ROLE_ADMIN' : undefined),
+  entityAuthorityFromDefault: ({ entityAuthority, adminEntity }) => entityAuthority === undefined && !adminEntity,
+  entityAuthority: ({ adminEntity }) => (adminEntity ? 'ROLE_ADMIN' : 'ROLE_USER'),
   entityAlertName: ({ clientRootFolder, skipUiGrouping, entityClass, entityInstance }) =>
     clientRootFolder && !skipUiGrouping ? camelCase(`${clientRootFolder}${entityClass}`) : entityInstance,
 

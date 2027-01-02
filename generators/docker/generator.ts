@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,8 +16,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-import intersection from 'lodash-es/intersection.js';
 
 import { mutateDefaults, stringHashCode } from '../../lib/utils/index.ts';
 import { createFaker } from '../base-application/support/index.ts';
@@ -70,7 +68,7 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
 
           const faker = await createFaker();
           faker.seed(stringHashCode(application.baseName));
-          application.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
+          application.keycloakSecrets = Array.from({ length: 6 }, () => faker.string.uuid());
           Object.assign(application, getApplicationKeycloakRealm(application));
         }
         if (application.searchEngineElasticsearch) {
@@ -238,17 +236,15 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
           source.addDockerExtendedServiceToApplicationAndServices!({ serviceName });
         }
 
-        for (const serviceName of intersection(['postgresql', 'mysql', 'mariadb', 'mssql'], application.dockerServices)) {
+        const isDockerService = (service: string) => application.dockerServices.includes(service);
+        for (const serviceName of ['postgresql', 'mysql', 'mariadb', 'mssql'].filter(isDockerService)) {
           // Blank profile services starts if no profile is passed.
           const profiles = application.prodDatabaseType === application.devDatabaseType ? undefined : ['', 'prod'];
           source.addDockerExtendedServiceToApplication!({ serviceName });
           source.addDockerExtendedServiceToServices!({ serviceName, additionalConfig: { profiles } });
         }
 
-        for (const serviceName of intersection(
-          ['couchbase', 'mongodb', 'neo4j', 'elasticsearch', 'keycloak'],
-          application.dockerServices,
-        )) {
+        for (const serviceName of ['couchbase', 'mongodb', 'neo4j', 'elasticsearch', 'keycloak'].filter(isDockerService)) {
           source.addDockerExtendedServiceToApplicationAndServices!({ serviceName });
         }
 
@@ -310,7 +306,7 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
   get end() {
     return this.asEndTaskGroup({
       dockerComposeUp({ control }) {
-        if (!this.skipChecks && !control.environmentHasDockerCompose) {
+        if (!this.skipEnvironmentChecks && !control.environmentHasDockerCompose) {
           this.log('');
           this.log.warn(
             'Docker Compose V2 is not installed on your computer. Some features may not work as expected. Read https://docs.docker.com/compose/install/',
@@ -337,7 +333,7 @@ export default class DockerGenerator extends BaseApplicationGenerator<Applicatio
    * Returns the R2DBC URL for a databaseType
    *
    * @param {string} databaseType
-   * @param {*} options: databaseName, and required infos that depends on databaseType (hostname, localDirectory, ...)
+   * @param {*} options: databaseName, and required information that depends on databaseType (hostname, localDirectory, ...)
    */
   getR2DBCUrl(...args: Parameters<typeof getR2dbcUrl>) {
     return getR2dbcUrl(...args);

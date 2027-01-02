@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -218,7 +218,7 @@ describe(`generator - ${databaseType}`, () => {
         runResult.assertNoFile(`${liquibaseDataDir}user_authority.csv`);
         runResult.assertFileContent(
           `${liquibaseDataDir}user.csv`,
-          "1;admin;$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC;Administrator;Administrator;admin@localhost;true;en;{'ROLE_USER','ROLE_ADMIN'}",
+          "1;admin;$2a$10$gSAhZrxMllrbgj/kkK9UceBPpChGWJA7SYIb1Mqo.n5aNLq1/oRrC;Administrator;Administrator;jhipster@example.com;true;en;{'ROLE_USER','ROLE_ADMIN'}",
         );
         runResult.assertFileContent(`${javaPackageDir}repository/UserRepository.java`, 'user_by_activation_key');
       });
@@ -295,10 +295,7 @@ describe(`generator - ${databaseType}`, () => {
     const { authenticationType } = sampleConfig;
 
     describe(name, () => {
-      if (
-        sampleConfig.websocket &&
-        (sampleConfig.reactive || sampleConfig.applicationType === 'microservice' || sampleConfig.applicationType === 'gateway')
-      ) {
+      if (sampleConfig.websocket && (sampleConfig.reactive || sampleConfig.applicationType === 'microservice')) {
         it('should throw an error', async () => {
           await expect(helpers.runJHipster('server').withJHipsterConfig(sampleConfig)).rejects.toThrow();
         });

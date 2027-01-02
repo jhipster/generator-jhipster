@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -25,32 +25,41 @@
     const testEntityPrimaryKey1 = tsPrimaryKeySamples[1];
     // A new entity leaves empty a field the form requires.
     const newEntityFormInvalid = !primaryKey.autoGenerate
-      || fields.some(field => field.fieldValidationRequired && !field.id && !field.fieldTypeBoolean && !field.fieldTypeTimed && field.fieldTsDefaultValue === undefined)
+      || fields.some(field => field.fieldValidationRequired && !field.id && !field.fieldTypeBoolean && !field.fieldTypeTimed && !field.clientInitialValue)
       || relationships.some(relationship => relationship.persistableRelationship && relationship.relationshipRequired);
-    // The sample of the required data of the entity fills a valid form, but for a required relationship.
-    const requiredDataFormValid = !relationships.some(relationship => relationship.persistableRelationship && relationship.relationshipRequired);
+    // The relationships the form requires, which the sample of the required data does not have.
+    const requiredRelationships = relationships.filter(relationship => relationship.persistableRelationship && relationship.relationshipRequired);
     // The required blobs of a file with a size to validate, which the sample may not have.
     // A property the server refuses, a relationship when the entity has no field to edit.
-    const refusedProperty = fields.find(field => !field.id && !field.hidden && !field.readonly && !field.transient && !field.autoGenerate)?.fieldName
+    const refusedProperty = fields.find(field => !field.id && !field.clientHidden && !field.readonly && !field.transient && !field.autoGenerate)?.fieldName
       ?? relationships.find(rel => rel.otherEntity.primaryKey && rel.persistableRelationship)?.propertyName;
     // A property of the form that shows no error of the server, a read-only field or an auto-generated id, which a server error must not mark.
-    const unshownProperty = fields.find(field => !field.hidden && (field.readonly || (field.id && field.autoGenerate)))?.fieldName;
+    const unshownProperty = fields.find(field => !field.clientHidden && (field.readonly || (field.id && field.autoGenerate)))?.fieldName;
     const requiredSizedFileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && field.fieldValidationRequired && (field.fieldValidationMinBytes || field.fieldValidationMaxBytes));
+    // The blobs the form lets fill, a file input or a textarea for a text. A read-only file has no input, an auto-generated field shows once it has a value.
+    const shownBlobFields = fields.filter(field => field.fieldTypeBinary && !field.clientHidden && !field.autoGenerate && !(builtInUserManagement && field.readonly) && (field.blobContentTypeText || !field.clientFormReadOnly));
 _%>
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-<%_ if (newEntityFormInvalid || requiredDataFormValid) { _%>
 import { submit } from '@angular/forms/signals';
-<%_ } _%>
 import { ActivatedRoute } from '@angular/router';
 
+<%_ if (shownBlobFields.length > 0) { _%>
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
+<%_ } _%>
 <%_ if (enableTranslation) { _%>
 import { provideTranslateService } from '@ngx-translate/core';
 <%_ } _%>
-import { Subject, from, of } from 'rxjs';
+import { Subject, from, of<%- anyFieldHasFileBasedContentType ? ', throwError' : '' %> } from 'rxjs';
 
+<%_ if (shownBlobFields.length > 0) { _%>
+import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
+<%_ } _%>
+<%_ if (anyFieldHasFileBasedContentType) { _%>
+import { DataUtils, EventManager, EventWithContent, FileLoadError } from 'app/core/util';
+<%_ } _%>
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions.filter(relationships => relationships[0].otherEntity.entityAngularName !== entityAngularName)) { _%>
   <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
 import { I<%- otherEntity.entityAngularName %> } from 'app/entities/<%- otherEntity.entityFolderName %>/<%- otherEntity.entityFileName %>.model';
@@ -58,9 +67,7 @@ import { <%- otherEntity.entityAngularName %>Service } from 'app/entities/<%- ot
 <%_ } _%>
 import { I<%- entityAngularName %> } from '../<%- entityFileName %>.model';
 import { <%- entityAngularName %>Service } from '../service/<%- entityFileName %>.service';
-<%_ if (requiredDataFormValid) { _%>
 import { sampleWithRequiredData } from '../<%- entityFileName %>.test-samples';
-<%_ } _%>
 
 import { <%- entityAngularName %>FormService } from './<%- entityFileName %>-form.service';
 import { <%- entityAngularName %>Update } from './<%- entityFileName %>-update';
@@ -106,7 +113,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 
     describe('ngOnInit', () => {
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
-  <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.relationshipOneToOne && rel.otherRelationship); _%>
+  <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.clientUniqueOptionsFilter); _%>
   <%_ const relationshipsWithCustomSharedOptions = relationshipsByEntityNeedingOptions.filter(rel => !relationshipsWithCustomUniqueOptions.includes(rel)); _%>
   <%_ if (relationshipsWithCustomSharedOptions.length > 0) { _%>
     <%_ const { otherEntity } = relationshipsByEntityNeedingOptions[0]; _%>
@@ -179,7 +186,7 @@ describe('<%- entityAngularName %> Management Update Component', () => {
             comp.ngOnInit();
 
 <%_ for (const relationshipsByEntityNeedingOptions of allRelationshipsByEntityNeedingOptions) { _%>
-  <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.relationshipOneToOne && rel.otherRelationship); _%>
+  <%_ const relationshipsWithCustomUniqueOptions = relationshipsByEntityNeedingOptions.filter(rel => rel.clientUniqueOptionsFilter); _%>
   <%_ for (const relationship of relationshipsByEntityNeedingOptions) { _%>
     <%_ const { otherEntity } = relationship; _%>
             expect(comp.<% if (relationshipsWithCustomUniqueOptions.includes(relationship)) { %><%- relationship.relationshipFieldNamePlural %><% } else { %><%- otherEntity.entityInstancePlural %>Shared<% } %>Collection()).toContainEqual(<%- relationship.relationshipName %>);
@@ -189,6 +196,25 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         });
     });
 
+<%_ if (shownBlobFields.length > 0) { _%>
+    describe('blob fields', () => {
+        it.each([<%- shownBlobFields.map(field => `'${field.fieldName}'`).join(', ') %>])('should name the control of %s with its label', fieldName => {
+            // GIVEN
+            TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+            activatedRoute.data = of({ <%- entityInstance %>: null });
+
+            // WHEN
+            TestBed.tick();
+
+            // THEN
+            const control = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-cy="${fieldName}"]`)!;
+            expect(control.labels).toHaveLength(1);
+            // An aria-label would hide the translated label from the screen readers.
+            expect(control.hasAttribute('aria-label')).toBe(false);
+        });
+    });
+
+<%_ } _%>
     describe('save', () => {
 <%_ if (newEntityFormInvalid) { _%>
         it('should mark the fields of an invalid form instead of saving it', async () => {
@@ -206,22 +232,24 @@ describe('<%- entityAngularName %> Management Update Component', () => {
         });
 
 <%_ } _%>
-<%_ if (requiredDataFormValid) { _%>
         it('should save a valid submitted form', async () => {
             // GIVEN
             vi.spyOn(comp, 'save').mockResolvedValue(undefined);
-  <%_ if (requiredSizedFileFields.length > 0) { _%>
+<%_ if (requiredSizedFileFields.length > 0 || requiredRelationships.length > 0) { _%>
             activatedRoute.data = of({
                 <%- entityInstance %>: {
                     ...sampleWithRequiredData,
-    <%_ for (const field of requiredSizedFileFields) { _%>
+  <%_ for (const field of requiredSizedFileFields) { _%>
                     <%- field.fieldName %>: btoa('x'.repeat(<%- field.fieldValidationMinBytes ? Math.max(1, Math.trunc(field.fieldValidateRulesMinbytes)) : 1 %>)),
-    <%_ } _%>
+  <%_ } _%>
+  <%_ for (const { propertyName, collection, otherEntity } of requiredRelationships) { _%>
+                    <%- propertyName %>: <%- collection ? `[${otherEntity.tsPrimaryKeySamples[0]}]` : otherEntity.tsPrimaryKeySamples[0] %>,
+  <%_ } _%>
                 },
             });
-  <%_ } else { _%>
+<%_ } else { _%>
             activatedRoute.data = of({ <%- entityInstance %>: sampleWithRequiredData });
-  <%_ } _%>
+<%_ } _%>
             comp.ngOnInit();
 
             // WHEN
@@ -231,7 +259,6 @@ describe('<%- entityAngularName %> Management Update Component', () => {
             expect(comp.save).toHaveBeenCalled();
         });
 
-<%_ } _%>
 <%_ if (updatableEntity) { _%>
         it('should call update service on save for existing entity', () => {
             // GIVEN
@@ -334,9 +361,28 @@ describe('<%- entityAngularName %> Management Update Component', () => {
             expect(<%- entityInstance %>Service.update).toHaveBeenCalled();
             expect(comp.previousState).not.toHaveBeenCalled();
         });
+<%_ } else { _%>
+
+        it('should not go back on error', async () => {
+            // GIVEN
+            const saveSubject = new Subject<I<%- entityAngularName %>>();
+            vi.spyOn(<%- entityInstance %>Service, 'create').mockReturnValue(saveSubject);
+            vi.spyOn(comp, 'previousState');
+            activatedRoute.data = of({ <%- entityInstance %>: null });
+            comp.ngOnInit();
+
+            // WHEN
+            const result = comp.save();
+            saveSubject.error(new HttpErrorResponse({ status: 500, error: null }));
+
+            // THEN
+            expect(await result).toBeUndefined();
+            expect(<%- entityInstance %>Service.create).toHaveBeenCalled();
+            expect(comp.previousState).not.toHaveBeenCalled();
+        });
 <%_ } _%>
 
-<%_ const editedBooleans = updatableEntity ? fields.filter(field => field.fieldTypeBoolean && field.angularFormKeepsEmptyValue && !field.hidden && !(builtInUserManagement && field.readonly)) : []; _%>
+<%_ const editedBooleans = updatableEntity ? fields.filter(field => field.fieldTypeBoolean && (field.angularFormKeepsEmptyValue || field.clientFormOptionalBoolean) && !field.clientHidden && !(builtInUserManagement && field.readonly)) : []; _%>
 <%_ if (editedBooleans.length > 0) { _%>
 
         it('should keep a boolean without value that nobody changed', () => {
@@ -406,6 +452,51 @@ describe('<%- entityAngularName %> Management Update Component', () => {
 <%_ } _%>
     });
 
+<%_ if (anyFieldHasFileBasedContentType) { _%>
+  <%_ const fileField = fields.find(field => field.fieldTypeBinary && !field.blobContentTypeText); _%>
+
+    describe('files', () => {
+        it('should keep the file chosen', () => {
+            vi.spyOn(TestBed.inject(DataUtils), 'loadFile').mockReturnValue(of({ data: 'ZmlsZQ==', contentType: 'image/png' }));
+
+            comp.setFileData(new Event('change'), '<%- fileField.fieldName %>', true);
+
+            expect(comp.<%- entityInstance %>Model().<%- fileField.fieldName %>).toBe('ZmlsZQ==');
+            expect(comp.<%- entityInstance %>Model().<%- fileField.contentTypeFieldName %>).toBe('image/png');
+        });
+
+        it('should tell a file that does not load', () => {
+            const error: FileLoadError = { message: 'File was expected to be an image', key: 'not.image' };
+            vi.spyOn(TestBed.inject(DataUtils), 'loadFile').mockReturnValue(throwError(() => error));
+            const broadcast = vi.spyOn(TestBed.inject(EventManager), 'broadcast');
+
+            comp.setFileData(new Event('change'), '<%- fileField.fieldName %>', true);
+
+            expect(broadcast).toHaveBeenCalledWith(
+                new EventWithContent('<%- frontendAppName %>.error', <%- enableTranslation ? '{ ...error, key: \'error.file.not.image\' }' : '{ message: error.message }' %>),
+            );
+        });
+
+        it('should open a file', () => {
+            const openFile = vi.spyOn(TestBed.inject(DataUtils), 'openFile').mockImplementation(() => undefined);
+
+            comp.openFile('ZmlsZQ==', 'image/png', 'image');
+
+            expect(openFile).toHaveBeenCalledWith('ZmlsZQ==', 'image/png', 'image');
+        });
+  <%_ const imageField = fields.find(field => field.blobContentTypeImage); _%>
+  <%_ if (imageField) { _%>
+
+        it('should clear an image whose input is not shown', () => {
+            comp.<%- entityInstance %>Model.update(model => ({ ...model, <%- imageField.fieldName %>: 'ZmlsZQ==', <%- imageField.contentTypeFieldName %>: 'image/png' }));
+
+            comp.clearInputImage('<%- imageField.fieldName %>', '<%- imageField.contentTypeFieldName %>', 'file_not_shown');
+
+            expect(comp.<%- entityInstance %>Model()).toMatchObject({ <%- imageField.fieldName %>: '', <%- imageField.contentTypeFieldName %>: '' });
+        });
+  <%_ } _%>
+    });
+<%_ } _%>
 <%_ const trackedRelationships = Object.values(relationshipsByOtherEntity).filter(arr => arr.some(rel => rel.persistableRelationship && !rel.otherEntity.embedded)); _%>
 <%_ if (trackedRelationships.length > 0) { _%>
 

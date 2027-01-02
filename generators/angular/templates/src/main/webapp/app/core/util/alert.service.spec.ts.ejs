@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -153,6 +153,10 @@ describe('Alert Service Test', () => {
         id: 1,
       }),
     );
+  });
+
+  it('should produce an alert without a message', () => {
+    expect(service.addAlert({ type: 'info' }).message).toBe('');
   });
 
   it('should close an alert correctly', () => {

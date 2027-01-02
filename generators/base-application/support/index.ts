@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,6 +17,7 @@
  * limitations under the License.
  */
 
+export * from './application-enums.ts';
 export * from './constants.ts';
 export * from './debug.ts';
 export * from './doc.ts';
@@ -32,6 +33,7 @@ export {
 } from './entity-samples.ts';
 export * from './faker.ts';
 export * from './field-utils.ts';
+export * from './field-validations.ts';
 export { default as prepareEntity } from './prepare-entity.ts';
 export * from './prepare-entity.ts';
 export * from './prepare-field.ts';

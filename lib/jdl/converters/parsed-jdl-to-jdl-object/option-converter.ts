@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -26,7 +26,6 @@ import JDLUnaryOption from '../../core/models/jdl-unary-option.ts';
 import type { ParsedJDLOption, ParsedJDLOptionConfig, ParsedJDLUseOption } from '../../core/parsing/index.ts';
 
 const { getOptionNameForValue } = binaryOptions;
-export default { convertOptions };
 
 /**
  * Convert unary and binary options to JDLUnary & JDLBinary option classes.

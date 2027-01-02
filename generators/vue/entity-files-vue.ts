@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -26,7 +26,7 @@ export const entityFiles = asWriteFilesSection({
       templates: ['entities/_entityFolder_/_entityFile_.model.ts'],
     }),
     {
-      condition: generator => !generator.embedded,
+      condition: generator => !generator.embedded && !generator.entityClientModelOnly,
       ...clientApplicationTemplatesBlock(),
       templates: [
         'entities/_entityFolder_/_entityFile_-details.vue',
@@ -38,7 +38,7 @@ export const entityFiles = asWriteFilesSection({
       ],
     },
     {
-      condition: generator => !generator.readOnly && !generator.embedded,
+      condition: generator => !generator.readOnly && !generator.embedded && !generator.entityClientModelOnly,
       ...clientApplicationTemplatesBlock(),
       templates: ['entities/_entityFolder_/_entityFile_-update.vue', 'entities/_entityFolder_/_entityFile_-update.component.spec.ts'],
     },
@@ -67,7 +67,7 @@ export const postWriteEntityFiles = asPostWritingEntitiesTask<ClientEntity, Clie
   source.addEntitiesToClient({
     application,
     entities: (application.filterEntitiesForClient ?? (entities => entities))(entities).filter(
-      entity => !entity.builtInUser && !entity.embedded,
+      entity => !entity.builtInUser && !entity.embedded && !entity.entityClientModelOnly,
     ),
   });
 });

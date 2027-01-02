@@ -1,0 +1,56 @@
+/*
+ * Join table with an entity that has a unique field, already related by a required relationship
+ */
+@ChangelogDate(20240301000000)
+entity JoinedUnique {
+  name String required unique
+}
+
+@ChangelogDate(20240301000001)
+entity JoinTableRequired {
+  name String
+}
+
+@ChangelogDate(20240301000002)
+entity JoinTableWithRequired {
+  name String
+}
+
+relationship ManyToMany {
+  JoinTableRequired{joined(name) required} to JoinedUnique
+  JoinTableWithRequired{joined(name)} to JoinedUnique{owner}
+}
+
+relationship ManyToOne {
+  JoinTableWithRequired{main(name) required} to JoinedUnique
+}
+
+/*
+ * Join table and optional relationship of an entity that takes its id from another one
+ */
+@ChangelogDate(20240301000100)
+entity JoinTableKeySource {
+  name String
+}
+
+@ChangelogDate(20240301000101)
+entity JoinTableDerivedKey {
+  name String
+}
+
+@ChangelogDate(20240301000102)
+entity JoinedByDerivedKey {
+  name String
+}
+
+relationship OneToOne {
+  JoinTableDerivedKey{source} to @Id JoinTableKeySource
+}
+
+relationship ManyToOne {
+  JoinTableDerivedKey{main(name)} to JoinedByDerivedKey
+}
+
+relationship ManyToMany {
+  JoinTableDerivedKey{joined(name)} to JoinedByDerivedKey{owner}
+}

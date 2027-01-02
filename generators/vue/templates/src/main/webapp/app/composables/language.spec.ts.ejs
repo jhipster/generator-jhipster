@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,9 +16,13 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest';
+<%_ const otherMicrofrontends = microfrontend ? microfrontends.filter(remote => !remote.self) : []; _%>
+import { type Mock, beforeEach, describe, expect, it, <%- otherMicrofrontends.length > 0 ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 import { defineComponent, inject, nextTick, ref } from 'vue';
 
+<%_ if (otherMicrofrontends.length > 0) { _%>
+import { loadRemote } from '@module-federation/<%- clientBundlerVite ? '' : 'enhanced/' %>runtime';
+<%_ } _%>
 import { createTestingPinia } from '@pinia/testing';
 import { flushPromises, mount } from '@vue/test-utils';
 
@@ -26,7 +30,7 @@ import { changeLanguageKey, currentLanguageKey } from '@/config/injection-keys';
 import { type AccountStore, useStore } from '@/stores';
 
 import { useLanguage } from './language';
-<%_ if (microfrontend && microfrontends.some(remote => !remote.self)) { _%>
+<%_ if (microfrontend) { _%>
 
 vi.mock('@module-federation/<%- clientBundlerVite ? '' : 'enhanced/' %>runtime', () => ({
   loadRemote: vi.fn().mockResolvedValue({ default: { remote: {} } }),
@@ -38,7 +42,7 @@ describe('language', () => {
   let loadTranslations: Mock<(language: string) => Promise<Record<string, any>>>;
   let provided: { currentLanguage?: unknown; changeLanguage?: (language?: string | null) => Promise<void> };
 
-  const mountLanguage = (locale = 'xx') => {
+  const mountLanguage = (locale = 'xx', options: { loadTranslations?: typeof loadTranslations } = { loadTranslations }) => {
     const composer = { locale: ref(locale), setLocaleMessage: vi.fn(), mergeLocaleMessage: vi.fn() };
     const Child = defineComponent({
       setup() {
@@ -50,7 +54,7 @@ describe('language', () => {
       defineComponent({
         components: { Child },
         setup() {
-          useLanguage({ composer: composer as any, store, loadTranslations });
+          useLanguage({ composer: composer as any, store, ...options });
         },
         template: '<Child />',
       }),
@@ -62,6 +66,9 @@ describe('language', () => {
     localStorage.clear();
     createTestingPinia({ stubActions: false });
     store = useStore();
+<%_ if (otherMicrofrontends.length > 0) { _%>
+    vi.mocked(loadRemote).mockResolvedValue({ default: { remote: {} } });
+<%_ } _%>
     loadTranslations = vi.fn<(language: string) => Promise<Record<string, any>>>().mockResolvedValue({ global: {} });
   });
 
@@ -76,6 +83,18 @@ describe('language', () => {
     expect(document.querySelector('html')?.getAttribute('lang')).toBe('<%- nativeLanguage %>');
     expect(provided.currentLanguage).toBe(composer.locale);
   });
+
+  it.each([<%- languages.map(language => `'${language}'`).join(', ') %>])('should load the translations of the application in %s by default', async language => {
+    localStorage.setItem('currentLanguage', language);
+    const composer = mountLanguage('xx', {});
+
+    // The file of the translations is transformed at its first import, slow in a busy machine.
+    await vi.waitFor(
+      () =>
+        expect(composer.setLocaleMessage).toHaveBeenCalledWith(language, expect.objectContaining({ <%- exposeMicrofrontend ? 'remote' : 'global' %>: expect.anything() })),
+      { timeout: 20_000 },
+    );
+  }, 30_000);
 
   it('should not load the language the application already has', async () => {
     mountLanguage('<%- nativeLanguage %>');
@@ -120,7 +139,7 @@ describe('language', () => {
     expect(loadTranslations).toHaveBeenCalledWith('zz');
   });
 
-<%_ if (microfrontend && microfrontends.some(remote => !remote.self)) { _%>
+<%_ if (otherMicrofrontends.length > 0) { _%>
   it('should load the translations of the microfrontends once authenticated', async () => {
     const composer = mountLanguage();
     await flushPromises();
@@ -130,6 +149,28 @@ describe('language', () => {
     await flushPromises();
 
     expect(composer.mergeLocaleMessage).toHaveBeenCalledWith('<%- nativeLanguage %>', { remote: {} });
+  });
+
+  it('should keep the translations of the application over the ones of the microfrontends', async () => {
+    loadTranslations.mockResolvedValue({ global: { title: 'Application', items: ['application'] } });
+    vi.mocked(loadRemote).mockResolvedValue({ default: { global: { title: 'Remote', items: ['remote'], added: 'Added' } } });
+    const composer = mountLanguage();
+    store.setAuthentication({ login: 'user' } as any);
+    await flushPromises();
+
+    expect(composer.mergeLocaleMessage.mock.calls).toEqual([<%- otherMicrofrontends.map(() => `['${nativeLanguage}', { global: { added: 'Added' } }]`).join(', ') %>]);
+  });
+
+  it('should tell the microfrontends whose translations do not load', async () => {
+    vi.mocked(loadRemote).mockRejectedValue(new Error('not reachable'));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    onTestFinished(() => log.mockRestore());
+    const composer = mountLanguage();
+    store.setAuthentication({ login: 'user' } as any);
+    await flushPromises();
+
+    expect(composer.mergeLocaleMessage).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual([<%- otherMicrofrontends.map(() => "[expect.stringContaining('not reachable')]").join(', ') %>]);
   });
 
 <%_ } _%>

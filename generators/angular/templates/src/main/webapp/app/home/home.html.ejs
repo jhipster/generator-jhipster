@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -34,7 +34,7 @@
       } @else {
         <div class="alert alert-warning">
           <span>__jhiTranslateTag__('global.messages.info.authenticated.prefix')</span>
-          <a class="alert-link" (click)="login()">__jhiTranslateTag__('global.messages.info.authenticated.link')</a><span>__jhiTranslateTag__('global.messages.info.authenticated.suffix')</span>
+          <a class="alert-link" <%- authenticationTypeOauth2 ? '(click)="login()"' : 'routerLink="/login"' %>>__jhiTranslateTag__('global.messages.info.authenticated.link')</a><span>__jhiTranslateTag__('global.messages.info.authenticated.suffix')</span>
         </div>
 <%_ if (generateUserRegistration) { _%>
 

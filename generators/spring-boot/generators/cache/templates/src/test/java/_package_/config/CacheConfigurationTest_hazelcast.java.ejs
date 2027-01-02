@@ -1,0 +1,171 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+<%_ if (serviceDiscoveryAny) { _%>
+import static org.mockito.Mockito.when;
+<%_ } _%>
+
+import com.hazelcast.config.Config;
+import com.hazelcast.config.JoinConfig;
+import com.hazelcast.core.Hazelcast;
+import com.hazelcast.core.HazelcastInstance;
+<%_ if (serviceDiscoveryAny) { _%>
+import java.util.List;
+<%_ } _%>
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
+<%_ if (serviceDiscoveryAny) { _%>
+import org.springframework.boot.web.server.autoconfigure.ServerProperties;
+import org.springframework.cloud.client.DefaultServiceInstance;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.cloud.client.serviceregistry.Registration;
+<%_ } _%>
+import org.springframework.mock.env.MockEnvironment;
+import tech.jhipster.config.JHipsterConstants;
+import tech.jhipster.config.JHipsterProperties;
+
+/**
+ * Unit tests for the {@link CacheConfiguration} class.
+ */
+class CacheConfigurationTest {
+<%_ if (!serviceDiscoveryAny) { _%>
+
+    private static final String LOCAL_ADDRESS = "hazelcast.local.localAddress";
+
+    private final String localAddress = System.getProperty(LOCAL_ADDRESS);
+<%_ } _%>
+
+    private final MockEnvironment env = new MockEnvironment();
+
+    private final HazelcastInstance instance = mock(HazelcastInstance.class);
+
+    private MockedStatic<Hazelcast> hazelcast;
+
+    private CacheConfiguration cacheConfiguration;
+
+    @BeforeEach
+    void setup() {
+        hazelcast = mockStatic(Hazelcast.class);
+        hazelcast.when(() -> Hazelcast.newHazelcastInstance(any(Config.class))).thenReturn(instance);
+<%_ if (serviceDiscoveryAny) { _%>
+        var serverProperties = new ServerProperties();
+        serverProperties.setPort(8080);
+        var discoveryClient = mock(DiscoveryClient.class);
+        when(discoveryClient.getInstances("service")).thenReturn(List.of(new DefaultServiceInstance("1", "service", "host", 8081, false)));
+        cacheConfiguration = new CacheConfiguration(env, serverProperties, discoveryClient);
+<%_ } else { _%>
+        cacheConfiguration = new CacheConfiguration(env);
+<%_ } _%>
+    }
+
+    @AfterEach
+    void cleanup() {
+        hazelcast.close();
+<%_ if (!serviceDiscoveryAny) { _%>
+        if (localAddress == null) {
+            System.clearProperty(LOCAL_ADDRESS);
+        } else {
+            System.setProperty(LOCAL_ADDRESS, localAddress);
+        }
+<%_ } _%>
+    }
+
+    @Test
+    void reusesTheInstanceAlreadyStarted() {
+        hazelcast.when(() -> Hazelcast.getHazelcastInstanceByName("<%- baseName %>")).thenReturn(instance);
+
+        assertThat(cacheConfiguration.hazelcastInstance(new JHipsterProperties())).isSameAs(instance);
+
+        hazelcast.verify(() -> Hazelcast.newHazelcastInstance(any(Config.class)), never());
+    }
+
+    @Test
+    void stopsTheInstances() {
+        cacheConfiguration.destroy();
+
+        hazelcast.verify(Hazelcast::shutdownAll);
+    }
+<%_ if (serviceDiscoveryAny) { _%>
+
+    @Test
+    void joinsNoMemberWithoutADiscoveryService() {
+        var join = joinOfTheInstance();
+
+        assertThat(join.getMulticastConfig().isEnabled()).isFalse();
+        assertThat(join.getTcpIpConfig().isEnabled()).isFalse();
+    }
+
+    @Test
+    void joinsTheLocalMembersInDevelopment() {
+        env.setActiveProfiles(JHipsterConstants.SPRING_PROFILE_DEVELOPMENT);
+        register();
+
+        var join = joinOfTheInstance();
+
+        assertThat(join.getTcpIpConfig().isEnabled()).isTrue();
+        assertThat(join.getTcpIpConfig().getMembers()).containsExactly("<%- loopbackAddress %>:13782");
+    }
+
+    @Test
+    void joinsTheMembersOfTheHostsInProduction() {
+        register();
+
+        var join = joinOfTheInstance();
+
+        assertThat(join.getTcpIpConfig().isEnabled()).isTrue();
+        assertThat(join.getTcpIpConfig().getMembers()).containsExactly("host:5701");
+    }
+
+    private void register() {
+        var registration = mock(Registration.class);
+        when(registration.getServiceId()).thenReturn("service");
+        cacheConfiguration.setRegistration(registration);
+    }
+<%_ } else { _%>
+
+    @Test
+    void joinsNoMemberInDevelopment() {
+        env.setActiveProfiles(JHipsterConstants.SPRING_PROFILE_DEVELOPMENT);
+
+        assertThat(joinOfTheInstance().getMulticastConfig().isEnabled()).isFalse();
+        assertThat(System.getProperty(LOCAL_ADDRESS)).isEqualTo("<%- loopbackAddress %>");
+    }
+
+    @Test
+    void keepsTheDefaultsOfHazelcastInProduction() {
+        assertThat(joinOfTheInstance().getMulticastConfig().isEnabled()).isEqualTo(new JoinConfig().getMulticastConfig().isEnabled());
+    }
+<%_ } _%>
+
+    private JoinConfig joinOfTheInstance() {
+        var config = ArgumentCaptor.forClass(Config.class);
+        assertThat(cacheConfiguration.hazelcastInstance(new JHipsterProperties())).isSameAs(instance);
+        hazelcast.verify(() -> Hazelcast.newHazelcastInstance(config.capture()));
+        return config.getValue().getNetworkConfig().getJoin();
+    }
+}

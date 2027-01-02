@@ -7,6 +7,7 @@
       "createOrEditLabel": "Crear o editar un usuari"
     },
     "created": "Un nou usuari ha estat creat amb l'identificador {{ param }}",
+    "createdWithoutEmail": "L'usuari s'ha creat, però no s'ha enviat el seu correu de creació. {{ param }}",
     "updated": "Un usuari ha estat actualitzat amb l'identificador {{ param }}",
     "deleted": "Un usuari ha estat borrat amb l'identificador {{ param }}",
     "delete": {

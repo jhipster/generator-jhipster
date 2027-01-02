@@ -1,0 +1,78 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+package <%- packageName %>.web.rest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.web.servlet.function.RequestPredicates.path;
+import static org.springframework.web.servlet.function.RouterFunctions.route;
+
+import <%- packageName %>.web.rest.vm.RouteVM;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.springframework.cloud.client.ServiceInstance;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.servlet.function.RouterFunction;
+import org.springframework.web.servlet.function.ServerResponse;
+
+/**
+ * Unit tests for the {@link GatewayResource} class.
+ */
+class GatewayResourceTest {
+
+    @Test
+    void givesTheRoutesOfTheOtherServices() {
+        RouterFunction<ServerResponse> unknown = request -> Optional.empty();
+        var otherRoutes = route()
+            .GET("/route", request -> ServerResponse.ok().build())
+            .nest(path("/nested"), nested -> nested.GET("/route", request -> ServerResponse.ok().build()))
+            .resources("/resources/**", new ClassPathResource("static/"))
+            .add(unknown)
+            .build()
+            .withAttribute("other", "attribute");
+        var gatewayRoutes = otherRoutes.withAttribute(
+            "gatewayRouterFunctions",
+            Map.of("customerOrders_route", routeOf("customerOrders"), "gateway_route", routeOf("gateway"))
+        );
+        var instance = mock(ServiceInstance.class);
+        var discoveryClient = mock(DiscoveryClient.class);
+        when(discoveryClient.getInstances("customerOrders")).thenReturn(List.of(instance));
+        var gatewayResource = new GatewayResource(otherRoutes.and(gatewayRoutes), discoveryClient);
+        ReflectionTestUtils.setField(gatewayResource, "appName", "gateway");
+
+        var routes = gatewayResource.activeRoutes().getBody();
+
+        assertThat(routes).extracting(RouteVM::getServiceId).containsExactly("customerordersService");
+        assertThat(routes).extracting(RouteVM::getPath).containsExactly("/services/customerOrders/");
+        assertThat(routes).flatExtracting(RouteVM::getServiceInstances).containsExactly(instance);
+    }
+
+    private static RouterFunction<?> routeOf(String service) {
+        var routerFunction = mock(RouterFunction.class);
+        when(routerFunction.toString()).thenReturn(
+            "RouterFunction routeId=%1$s_route delegate=/services/%1$s/** -> ProxyExchangeHandlerFunction".formatted(service)
+        );
+        return routerFunction;
+    }
+}

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -23,7 +23,7 @@ import chalk from 'chalk';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 
 import { monitoringTypes, serviceDiscoveryTypes } from '../../lib/jhipster/index.ts';
-import { createBase64Secret, stringHashCode } from '../../lib/utils/index.ts';
+import { createBase64Secret, createReproducibleBase64Secret, stringHashCode } from '../../lib/utils/index.ts';
 import { normalizePath as normalize } from '../../lib/utils/path.ts';
 import { createFaker } from '../base-application/support/index.ts';
 import BaseWorkspacesGenerator, { type Deployment as BaseDeployment, type WorkspacesApplication } from '../base-workspaces/index.ts';
@@ -36,7 +36,7 @@ import {
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../base-workspaces/internal/index.ts';
 import { askForDirectoryPath } from '../base-workspaces/prompts.ts';
 import type { Features as BaseWorkspacesFeatures, Options as BaseWorkspacesOptions } from '../base-workspaces/types.ts';
-import { createDockerDeploymentServices, getDeploymentKeycloakRealm } from '../docker/support/index.ts';
+import { createDockerDeploymentServices, getDeploymentInitialUsers, getDeploymentKeycloakRealm } from '../docker/support/index.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { writeFiles } from './files.ts';
@@ -67,7 +67,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
         this.log.log(chalk.white(`Files will be generated in folder: ${chalk.yellow(this.destinationRoot())}`));
       },
       checkDockerCompose({ control }) {
-        if (this.skipChecks) return;
+        if (this.skipEnvironmentChecks) return;
 
         if (!control.environmentHasDockerCompose) {
           throw new Error(`Docker Compose V2 is not installed on your computer.
@@ -125,7 +125,11 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
             `Applications generated with skipServer have no docker image to compose: ${clientOnlyApplications.map(app => app.appFolder).join(', ')}`,
           );
         }
-        this.jhipsterConfig.jwtSecretKey ??= createBase64Secret(this.options.reproducibleTests);
+        const { creationTimestamp } = this.jhipsterConfig;
+        this.jhipsterConfig.jwtSecretKey ??=
+          this.options.reproducibleSecrets && creationTimestamp ?
+            createReproducibleBase64Secret(creationTimestamp, 'jwtSecretKey')
+          : createBase64Secret(this.options.reproducibleTests);
         if (applications.some(app => app.serviceDiscoveryTypeEureka)) {
           this.jhipsterConfig.adminPassword ??= 'admin';
         }
@@ -199,7 +203,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
           if (appConfig.applicationTypeGateway || appConfig.applicationTypeMonolith) {
             if (deployment.keycloakSecrets === undefined && appConfig.authenticationTypeOauth2) {
               faker.seed(stringHashCode(appConfig.baseName));
-              deployment.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
+              deployment.keycloakSecrets = Array.from({ length: 6 }, () => faker.string.uuid());
             }
             keycloakWebAppRedirectUris.push(`http://localhost:${appConfig.composePort}/*`, `https://localhost:${appConfig.composePort}/*`);
             if (appConfig.devServerPort !== undefined) {
@@ -302,6 +306,7 @@ export default class DockerComposeGenerator extends BaseWorkspacesGenerator {
             entryPort: deployment.entryPort!,
             keycloakWebAppRedirectUris,
             keycloakAppSchemes: deployment.keycloakAppSchemes,
+            initialUsers: getDeploymentInitialUsers(deployment.appConfigs!),
           }),
         );
       },

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,9 +16,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import assert from 'node:assert';
 
 import { mutateData, overrideMutateDataProperty } from '../../../../lib/utils/index.ts';
-import { pluralize, upperFirst } from '../../../../lib/utils/string-utils.ts';
+import { upperFirst } from '../../../../lib/utils/string-utils.ts';
 import { mutateApplicationPreparing, mutateField, mutateRelationship } from '../../application.ts';
 import { JavaApplicationGenerator } from '../../generator.ts';
 import { prepareEntity } from '../../support/index.ts';
@@ -99,7 +100,21 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
 
   get preparingEachEntityField() {
     return this.asPreparingEachEntityFieldTaskGroup({
-      prepareEntity({ field }) {
+      prepareEntity({ entity, field }) {
+        if (field.mapstructExpression) {
+          assert.equal(
+            entity.dto,
+            'mapstruct',
+            `@MapstructExpression requires an Entity with mapstruct dto [${entity.name}.${field.fieldName}].`,
+          );
+          // A blob of a file has a content type no expression gives: a TextBlob is a String.
+          assert.ok(
+            !field.fieldTypeBlobContent || field.fieldTypeBlobContent === 'text',
+            `@MapstructExpression does not support a blob of a file [${entity.name}.${field.fieldName}].`,
+          );
+          // Disable update form.
+          field.readonly = true;
+        }
         mutateData(field, mutateField);
       },
     });
@@ -113,10 +128,7 @@ export default class JavaBootstrapGenerator extends JavaApplicationGenerator {
     return this.asPreparingEachEntityRelationshipTaskGroup({
       prepareRelationship({ application, relationship }) {
         mutateData(relationship, mutateRelationship, {
-          relationshipNameCapitalizedPlural: ({ relationshipNameCapitalized, relationshipName }) =>
-            relationshipName.length > 1 ?
-              pluralize(relationshipNameCapitalized, { force: true })
-            : upperFirst(pluralize(relationshipName, { force: true })),
+          relationshipNameCapitalizedPlural: ({ relationshipNamePlural }) => upperFirst(relationshipNamePlural),
           relationshipUpdateBackReference: ({ ownerSide, relationshipRightSide, otherEntity }) =>
             !otherEntity.embedded && (application.databaseTypeNeo4j ? relationshipRightSide : !ownerSide),
         });

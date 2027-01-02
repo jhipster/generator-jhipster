@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -24,11 +24,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import <%- packageName %>.domain.NotSortable;
 import <%- packageName %>.web.rest.errors.BadRequestAlertException;
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+import com.fasterxml.jackson.annotation.JsonIncludeProperties;
+<%_ } _%>
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+<%_ } _%>
 import org.springframework.data.domain.Sort;
 <%_ if (databaseTypeMongodb) { _%>
 import org.springframework.data.mongodb.core.mapping.DBRef;
@@ -85,6 +93,11 @@ class SortValidatorTest {
 
         @NotSortable
         Related hidden;
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+
+        @JsonIncludeProperties({ "id" })
+        Related restricted;
+<%_ } _%>
 
         Set<Related> others;
 <%_ if (databaseTypeMongodb) { _%>
@@ -94,6 +107,60 @@ class SortValidatorTest {
 <%_ } _%>
 
         UUID reference;
+    }
+
+    static class Columns {
+
+        int primitive;
+        Thread.State enumeration;
+        Integer number;
+        Boolean flag;
+        Character character;
+        String text;
+        Related[] pictures;
+        Map<String, String> values;
+        Comparable<String> comparable;
+    }
+
+    static class WithSpringDataId {
+
+        @org.springframework.data.annotation.Id
+        UUID reference;
+    }
+
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+    static class CompositeId {
+
+        Long orderId;
+
+        String name;
+    }
+
+    static class BaseWithCompositeId {
+
+        @jakarta.persistence.EmbeddedId
+        CompositeId id;
+    }
+
+    static class WithCompositeId extends BaseWithCompositeId {
+
+        String name;
+    }
+
+<%_ } _%>
+    class Inner {
+
+        Related related;
+
+        Object outer() {
+            return SortValidatorTest.this;
+        }
+    }
+
+    /** A DTO, whose id has no annotation. */
+    static class UserData {
+
+        UUID id;
     }
 
     static class WithUuidId {
@@ -116,8 +183,26 @@ class SortValidatorTest {
     }
 
     @Test
+    void acceptsEveryTypeOfColumn() {
+        assertThat(
+            SortValidator.isSortable(Columns.class, Sort.by("primitive", "enumeration", "number", "flag", "character", "text"))
+        ).isTrue();
+    }
+
+    @Test
+    void rejectsAPathThatDoesNotStartWithARelationship() {
+        for (String property : new String[] { "text.length", "pictures.length", "values.size", "comparable.name" }) {
+            assertThat(SortValidator.isSortable(Columns.class, Sort.by(property)))
+                .as(property)
+                .isFalse();
+        }
+    }
+
+    @Test
     void acceptsAUuidIdOnly() {
         assertThat(SortValidator.isSortable(WithUuidId.class, Sort.by("id", "name"))).isTrue();
+        assertThat(SortValidator.isSortable(WithSpringDataId.class, Sort.by("reference"))).isTrue();
+        assertThat(SortValidator.isSortable(UserData.class, Sort.by("id"))).isTrue();
         assertThat(SortValidator.isSortable(Sample.class, Sort.by("reference"))).isFalse();
     }
 
@@ -141,6 +226,14 @@ class SortValidatorTest {
         assertThat(SortValidator.isSortable(Sample.class, Sort.by("hidden.name"))).isFalse();
     }
 
+<%_ if (locals.sortsRestrictedRelatedEntities) { _%>
+    @Test
+    void acceptsOnlyTheReturnedFieldsOfARestrictedRelationship() {
+        assertThat(SortValidator.isSortable(Sample.class, Sort.by("restricted.id"))).isTrue();
+        assertThat(SortValidator.isSortable(Sample.class, Sort.by("restricted.name"))).isFalse();
+    }
+
+<%_ } _%>
     @Test
     void rejectsWhatIsNotAColumn() {
         for (String property : new String[] { "doesNotExist", "CONSTANT", "computed", <%- (databaseTypeSql && !reactive) ? '"notPersisted", ' : '' %>"notStored", "picture", "related", "others", "others.name" }) {
@@ -170,5 +263,36 @@ class SortValidatorTest {
                 assertThat(exception.getErrorKey()).isEqualTo("notsortable");
                 assertThat(exception.getBody().getTitle()).isEqualTo("A sample cannot be sorted by secret");
             });
+    }
+
+<%_ if (locals.sortsCompositePrimaryKeys) { _%>
+    @Test
+    void sortsByThePathsOfTheEmbeddedId() {
+        Sort sort = Sort.by("orderId", "name", "doesNotExist");
+
+        // A field of the entity comes before the one of its id
+        Sort expected = Sort.by("id.orderId", "name", "doesNotExist");
+        assertThat(SortValidator.withEmbeddedIdPaths(WithCompositeId.class, PageRequest.of(1, 5, sort))).isEqualTo(
+            PageRequest.of(1, 5, expected)
+        );
+        assertThat(SortValidator.withEmbeddedIdPaths(WithCompositeId.class, Pageable.unpaged(sort))).isEqualTo(Pageable.unpaged(expected));
+    }
+
+    @Test
+    void keepsThePageableWithoutAnEmbeddedIdOrASort() {
+        Pageable sorted = PageRequest.of(1, 5, Sort.by("name"));
+        Pageable unsorted = PageRequest.of(1, 5);
+
+        assertThat(SortValidator.withEmbeddedIdPaths(Sample.class, sorted)).isSameAs(sorted);
+        assertThat(SortValidator.withEmbeddedIdPaths(Object.class, sorted)).isSameAs(sorted);
+        assertThat(SortValidator.withEmbeddedIdPaths(java.io.Serializable.class, sorted)).isSameAs(sorted);
+        assertThat(SortValidator.withEmbeddedIdPaths(WithCompositeId.class, unsorted)).isSameAs(unsorted);
+    }
+
+<%_ } _%>
+    @Test
+    void rejectsAFieldOfTheCompiler() {
+        assertThat(SortValidator.isSortable(Inner.class, Sort.by("related.name"))).isTrue();
+        assertThat(SortValidator.isSortable(Inner.class, Sort.by("this$0"))).isFalse();
     }
 }

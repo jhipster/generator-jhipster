@@ -170,7 +170,9 @@ relationship ManyToMany {
   JobHistory{department} to Department{history},
   JobHistory{job} to Job{history},
   JobHistory{emp(firstName)} to Employee{history},
-  Job{chore(title)} to Task{linkedJob(title)}
+  Job{chore(title)} to Task{linkedJob(title)},
+  Department{region(name) required} to Region,
+  Task{country(name) required} to Country{task(title)}
 }
 
 dto * with mapstruct

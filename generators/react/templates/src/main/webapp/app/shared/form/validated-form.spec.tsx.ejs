@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -17,11 +17,18 @@
  limitations under the License.
 -%>
 import type { ComponentProps } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { ValidatedBlobField, ValidatedField, ValidatedForm } from './validated-form';
+import { openFile } from 'app/shared/jhipster/data-utils';
+
+import { ValidatedBlobField, ValidatedBooleanField, ValidatedField, ValidatedForm } from './validated-form';
+
+vi.mock('app/shared/jhipster/data-utils', async importOriginal => ({
+  ...(await importOriginal<typeof import('app/shared/jhipster/data-utils')>()),
+  openFile: vi.fn(),
+}));
 
 const required = { required: { value: true, message: 'This field is required.' } };
 
@@ -68,6 +75,56 @@ describe('ValidatedForm', () => {
     await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('John'));
   });
 
+  it('should show the values of its selects once their options come', async () => {
+    const onSubmit = vi.fn();
+    const defaultValues = { role: 2, groups: ['1', '3'] };
+    const form = (options: number[]) => (
+      <ValidatedForm defaultValues={defaultValues} onSubmit={onSubmit}>
+        {['role', 'groups'].map(name => (
+          <ValidatedField key={name} name={name} label={name} type="select" multiple={name === 'groups'} required>
+            <option value="" />
+            {options.map(option => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </ValidatedField>
+        ))}
+        <button type="submit">Save</button>
+      </ValidatedForm>
+    );
+    const { rerender } = render(form([]));
+    rerender(form([1, 2, 3]));
+
+    const selected = (label: string) => Array.from(screen.getByLabelText<HTMLSelectElement>(label).selectedOptions, ({ value }) => value);
+    expect(selected('role')).toEqual(['2']);
+    expect(selected('groups')).toEqual(['1', '3']);
+
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toEqual(defaultValues);
+  });
+
+  it('should select no option of a select without a value', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => consoleError.mockRestore());
+    render(
+      <ValidatedForm onSubmit={vi.fn()}>
+        {['role', 'groups'].map(name => (
+          <ValidatedField key={name} name={name} label={name} type="select" multiple={name === 'groups'}>
+            <option value="1">1</option>
+            <option value="" />
+          </ValidatedField>
+        ))}
+      </ValidatedForm>,
+    );
+
+    expect(screen.getByLabelText<HTMLSelectElement>('role').value).toBe('');
+    expect(screen.getByLabelText<HTMLSelectElement>('groups').selectedOptions).toHaveLength(0);
+    // React tells a value that is not a list for a select of several options.
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   it('should tell the error of a field touched, and that it is valid once fixed', async () => {
     const onSubmit = vi.fn();
     render(
@@ -86,6 +143,71 @@ describe('ValidatedForm', () => {
     await waitFor(() => expect(input.className).toContain('is-valid'));
     expect(screen.queryByText('This field is required.')).toBeNull();
 
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+  });
+
+  it('should refuse an empty form by its rules only, and focus the first field refused', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <ValidatedForm onSubmit={onSubmit}>
+        <ValidatedField name="note" label="Note" />
+        <ValidatedBlobField name="document" label="Document" validate={required} />
+        <ValidatedField name="name" label="Name" validate={required} />
+        <ValidatedField name="role" label="Role" type="select" required validate={required}>
+          <option value="" />
+        </ValidatedField>
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+
+    fireEvent.click(screen.getByText('Save'));
+
+    await waitFor(() => expect(screen.getAllByText('This field is required.')).toHaveLength(3));
+    expect(document.activeElement).toBe(screen.getByLabelText('Document'));
+    for (const label of ['Document', 'Name', 'Role']) {
+      const input = screen.getByLabelText(label);
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(document.getElementById(input.getAttribute('aria-describedby')!)!.textContent).toBe('This field is required.');
+    }
+    expect(screen.getByLabelText('Note').getAttribute('aria-describedby')).toBeNull();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('should refuse a value typed in part, which is read as an empty one', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <ValidatedForm onSubmit={onSubmit}>
+        <ValidatedField name="birth" label="Birth" type="date" />
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+    const input = screen.getByLabelText('Birth');
+    Object.defineProperty(input, 'validity', { value: { badInput: true } });
+    Object.defineProperty(input, 'validationMessage', { value: 'Please enter a valid value.' });
+
+    fireEvent.click(screen.getByText('Save'));
+
+    expect(await screen.findByText('Please enter a valid value.')).toBeTruthy();
+    expect(document.activeElement).toBe(input);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('should refuse the value a rule given as a function refuses', async () => {
+    const onSubmit = vi.fn();
+    render(
+      <ValidatedForm onSubmit={onSubmit}>
+        <ValidatedField name="name" label="Name" validate={{ validate: value => value === 'John' || 'Only John.' }} />
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+
+    fireEvent.click(screen.getByText('Save'));
+    expect(await screen.findByText('Only John.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'John' } });
+    await waitFor(() => expect(screen.queryByText('Only John.')).toBeNull());
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   });
@@ -111,6 +233,102 @@ describe('ValidatedForm', () => {
     const group = container.querySelector('.form-check')!;
     expect(group.firstElementChild!.className).toContain('form-check-input');
     expect(group.lastElementChild!.className).toContain('form-check-label');
+  });
+
+  it('should tell the change and the blur of a field to its handlers, a field without label having none', () => {
+    const onChange = vi.fn();
+    const onBlur = vi.fn();
+    const { container } = render(
+      <ValidatedForm onSubmit={vi.fn()}>
+        <ValidatedField name="name" className="wide" data-testid="name" onChange={onChange} onBlur={onBlur} />
+      </ValidatedForm>,
+    );
+    const input = screen.getByTestId('name');
+
+    fireEvent.change(input, { target: { value: 'John' } });
+    fireEvent.blur(input);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('label')).toBeNull();
+    expect(container.querySelector('.mb-3')!.className).toBe('mb-3 wide');
+  });
+});
+
+describe('ValidatedBooleanField', () => {
+  const renderBoolean = (defaultValues: Record<string, unknown>) => {
+    const onSubmit = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <ValidatedForm defaultValues={defaultValues} onSubmit={onSubmit}>
+        <ValidatedBooleanField
+          name="active"
+          label="Active"
+          optionLabels={['Not informed', 'No', 'Yes']}
+          data-cy="active"
+          onChange={onChange}
+        />
+        <button type="submit">Save</button>
+      </ValidatedForm>,
+    );
+    return { onSubmit, onChange };
+  };
+
+  const submittedValues = async (onSubmit: ReturnType<typeof vi.fn>) => {
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    return onSubmit.mock.calls[0][0];
+  };
+
+  const checked = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).checked;
+
+  it('should show not informed without a value', () => {
+    renderBoolean({});
+
+    expect([checked('Not informed'), checked('No'), checked('Yes')]).toEqual([true, false, false]);
+  });
+
+  it('should submit the null of the default values', async () => {
+    const { onSubmit } = renderBoolean({ active: null });
+
+    expect(checked('Not informed')).toBe(true);
+    expect(await submittedValues(onSubmit)).toEqual({ active: null });
+  });
+
+  it('should show the value of the default values', () => {
+    renderBoolean({ active: false });
+
+    expect([checked('Not informed'), checked('No'), checked('Yes')]).toEqual([false, true, false]);
+  });
+
+  it('should submit the option chosen, going back to not informed', async () => {
+    const { onSubmit, onChange } = renderBoolean({ active: true });
+
+    fireEvent.click(screen.getByLabelText('No'));
+    expect(checked('No')).toBe(true);
+    fireEvent.click(screen.getByLabelText('Not informed'));
+    expect(checked('Not informed')).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(await submittedValues(onSubmit)).toEqual({ active: null });
+  });
+
+  it('should give each option the data-cy of the field and its value', () => {
+    renderBoolean({});
+
+    expect(screen.getByLabelText('Not informed').dataset.cy).toBe('active-null');
+    expect(screen.getByLabelText('No').dataset.cy).toBe('active-false');
+    expect(screen.getByLabelText('Yes').dataset.cy).toBe('active-true');
+  });
+
+  it('should tell the error given', () => {
+    render(
+      <ValidatedForm onSubmit={vi.fn()}>
+        <ValidatedBooleanField name="active" optionLabels={['Not informed', 'No', 'Yes']} error={{ type: 'server', message: 'Refused.' }} />
+      </ValidatedForm>,
+    );
+
+    expect(screen.getByText('Refused.')).toBeTruthy();
+    expect(screen.getByLabelText('Yes').className).toContain('is-invalid');
   });
 });
 
@@ -141,6 +359,40 @@ describe('ValidatedBlobField', () => {
     fireEvent.click(screen.getByText('x', { exact: false, selector: 'strong' }));
     await waitFor(() => expect(screen.queryByText('Open the document')).toBeNull());
     expect(await submittedValues(onSubmit)).toEqual({ document: undefined, documentContentType: undefined });
+  });
+
+  it('should not offer to clear the blob of a disabled field', () => {
+    renderBlob({ disabled: true }, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
+
+    expect(screen.getByText('text/plain, 5 bytes')).toBeTruthy();
+    expect(screen.queryByText('x', { exact: false, selector: 'strong' })).toBeNull();
+    expect((screen.getByLabelText('Document') as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('should clear the blob when no file is chosen', async () => {
+    const { onSubmit } = renderBlob({}, { document: 'aGVsbG8=', documentContentType: 'text/plain' });
+
+    fireEvent.change(screen.getByLabelText('Document'), { target: { files: [] } });
+
+    await waitFor(() => expect(screen.queryByText('Open the document')).toBeNull());
+    expect(await submittedValues(onSubmit)).toEqual({ document: '', documentContentType: '' });
+  });
+
+  it('should open the blob as a file, the one of an image field as an image', () => {
+    const { unmount } = renderBlob(
+      { label: undefined, openActionLabel: undefined },
+      { document: 'aGVsbG8=', documentContentType: 'text/plain' },
+    );
+
+    expect(screen.queryByText('Document')).toBeNull();
+    fireEvent.click(screen.getByText('Open'));
+    expect(openFile).toHaveBeenLastCalledWith('aGVsbG8=', 'text/plain', 'any');
+    unmount();
+
+    const { container } = renderBlob({ isImage: true }, { document: 'cG5n', documentContentType: 'image/png' });
+
+    fireEvent.click(container.querySelector('img')!);
+    expect(openFile).toHaveBeenLastCalledWith('cG5n', 'image/png', 'image');
   });
 
   it('should keep the blob when its input loses the focus', async () => {

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -19,7 +19,7 @@
 import { HttpParams } from '@angular/common/http';
 
 export const createRequestOption = (req?: object): HttpParams => {
-  let options: HttpParams = new HttpParams();
+  let options = new HttpParams();
 
   if (req) {
     for (const [key, val] of Object.entries(req)) {

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -43,9 +43,6 @@ import authentication from './authentication';
 <%_ if (enableTranslation) { _%>
 import locale from './locale';
 <%_ } _%>
-<%_ if (generateBuiltInUserEntity) { _%>
-import users from './user-management';
-<%_ } _%>
 /* jhipster-needle-add-reducer-import - JHipster will add reducer here */
 
 const rootReducer: ReducersMapObject = {
@@ -55,9 +52,6 @@ const rootReducer: ReducersMapObject = {
 <%_ } _%>
   applicationProfile,
   administration,
-<%_ if (generateBuiltInUserEntity) { _%>
-  users,
-<%_ } _%>
 <%_ if (generateUserManagement) { _%>
   <%_ if (generateUserRegistration) { _%>
   register,

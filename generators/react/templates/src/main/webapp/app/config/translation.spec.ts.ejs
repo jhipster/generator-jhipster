@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,12 +16,12 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, <%- enableI18nRTL ? 'onTestFinished, ' : '' %>vi } from 'vitest';
 
 import { setLocale } from 'app/shared/reducers/locale';
 import { clearStoredLocale, storeLocale } from 'app/shared/util/locale-storage';
 
-import { locales, registerLocale } from './translation';
+import { <%- enableI18nRTL ? 'languages, ' : '' %>locales, registerLocale<%- enableI18nRTL ? ', setTextDirection' : '' %> } from './translation';
 
 vi.mock('app/shared/reducers/locale', () => ({ setLocale: vi.fn((locale: string) => ({ type: 'locale/setLocale', payload: locale })) }));
 
@@ -67,3 +67,21 @@ describe('registerLocale', () => {
     expect(await initialLanguage({ browser: 'zz' })).toBe('<%- nativeLanguage %>');
   });
 });
+<%_ if (enableI18nRTL) { _%>
+
+describe('setTextDirection', () => {
+  it('should write in the direction of the language', () => {
+    const { dir } = document.documentElement;
+    onTestFinished(() => {
+      document.documentElement.dir = dir;
+    });
+    const rtlLanguage = Object.keys(languages).find(language => languages[language].rtl)!;
+
+    setTextDirection(rtlLanguage);
+    expect(document.documentElement.dir).toBe('rtl');
+
+    setTextDirection('<%- nativeLanguage %>');
+    expect(document.documentElement.dir).toBe(languages['<%- nativeLanguage %>'].rtl ? 'rtl' : 'ltr');
+  });
+});
+<%_ } _%>

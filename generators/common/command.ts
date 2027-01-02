@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -33,6 +33,11 @@ const command = {
       },
       choices: ['prod', 'dev'],
       default: 'prod',
+      scope: 'storage',
+    },
+    localhostUserEmails: {
+      description: 'Keep the emails at localhost of the default initial users, the ones of the applications of older versions',
+      internal: { type: Boolean },
       scope: 'storage',
     },
     skipClient: {

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -56,10 +56,10 @@ export default mergeConfig(
         // The helpers of the tests.
         exclude: ['**/app/testing/**'],
         thresholds: {
-          statements: 95,
-          branches: 95,
-          functions: 95,
-          lines: 95,
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
         },
         reportsDirectory: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, temporaryDir) %>test-results/lcov-report', import.meta.url)),
       },

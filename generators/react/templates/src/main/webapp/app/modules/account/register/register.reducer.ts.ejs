@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -29,13 +29,11 @@ const initialState = {
   successMessage: null as string | null,
 };
 
-export type RegisterState = Readonly<typeof initialState>;
-
 // Actions
 
 export const handleRegister = createAsyncThunk(
   'register/create_account',
-  async (data: { login: string; email: string; password: string; langKey?: string }) => axios.post<any>('api/register', data),
+  async (data: { login: string; email: string; password: string; langKey?: string }) => axios.post<void>('api/register', data),
   { serializeError: serializeAxiosError },
 );
 
@@ -63,7 +61,7 @@ export const RegisterSlice = createSlice({
 <%_ if (enableTranslation) { _%>
         successMessage: 'register.messages.success',
 <%_ } else { _%>
-        successMessage: 'Registration saved! Please check your email for confirmation.',
+        successMessage: __jhiTransformTranslate__('register.messages.success'),
 <%_ } _%>
       }));
   },

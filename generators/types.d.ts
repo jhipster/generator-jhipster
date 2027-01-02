@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/consistent-type-imports */
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -54,6 +54,8 @@ type GeneratorsByNamespace = {
   'jhipster:base-application:bootstrap': import('./base-application/generators/bootstrap/generator.ts').default;
   'jhipster:base-application:database-bootstrap': import('./base-application/generators/database-bootstrap/generator.ts').default;
   'jhipster:base-application:database-changelogs': import('./base-application/generators/database-changelogs/generator.ts').default;
+  'jhipster:base-application:database-fake-data': import('./base-application/generators/database-fake-data/generator.ts').default;
+  'jhipster:base-application:migration': import('./base-application/generators/migration/generator.ts').default;
   'jhipster:base-simple-application:bootstrap': import('./base-simple-application/generators/bootstrap/generator.ts').default;
   'jhipster:base-simple-application:sonar': import('./base-simple-application/generators/sonar/generator.ts').default;
   'jhipster:base-workspaces:bootstrap': import('./base-workspaces/generators/bootstrap/generator.ts').default;

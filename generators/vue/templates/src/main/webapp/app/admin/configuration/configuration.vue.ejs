@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -21,7 +21,8 @@
     <h2 id="configuration-page-heading" data-cy="configurationPageHeading">{{ t$('configuration.title') }}</h2>
 
     <div>
-      <span>{{ t$('configuration.filter') }}</span> <input type="text" v-model="filtered" class="form-control" />
+      <label for="configuration-filter">{{ t$('configuration.filter') }}</label>
+      <input id="configuration-filter" type="text" v-model="filtered" class="form-control" />
       <div v-for="(section, i) in sections" :key="section.label.text">
         <h3 :id="'configuration-section-' + i">{{ labelText(section.label) }}</h3>
         <table class="table table-striped table-bordered table-responsive d-table" :aria-describedby="'configuration-section-' + i">
@@ -62,7 +63,9 @@ import { computed, inject, onMounted, ref } from 'vue';
 <%_ if (enableTranslation) { _%>
 import { useI18n } from 'vue-i18n';
 <%_ } _%>
+import { type AxiosError } from 'axios';
 
+import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
 import { orderAndFilterBy } from '@/utils';
 import { type ConfigurationSection } from '@/shared/jhipster/configuration.model';
 import { type Label } from '@/shared/jhipster/label';
@@ -75,6 +78,7 @@ defineOptions({ name: '<%- jhiPrefixCapitalized %>Configuration' });
 const { t: t$, te } = useI18n();
 <%_ } _%>
 const configurationService = inject(configurationServiceKey, () => new ConfigurationService(), true);
+const alertService = inject(alertServiceKey, () => useAlertService(), true);
 
 <%_ if (enableTranslation) { _%>
 const labelText = ({ text, translationKey }: Label): string => (translationKey && te(translationKey) ? t$(translationKey) : text);
@@ -95,9 +99,14 @@ const sections = computed(() =>
 );
 
 const init = (): void => {
-  configurationService.loadConfiguration().then(res => {
-    allSections.value = res;
-  });
+  configurationService
+    .loadConfiguration()
+    .then(res => {
+      allSections.value = res;
+    })
+    .catch((error: AxiosError) => {
+      alertService.showHttpError(error.response);
+    });
 };
 
 const changeOrder = (prop: string): void => {

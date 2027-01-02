@@ -84,6 +84,17 @@ public class JwtAuthenticationTestUtils {
         return encoder.encode(JwtEncoderParameters.from(jwsHeader, claims)).getTokenValue();
     }
 
+    public static String createTokenNotYetValid(String jwtKey) {
+        JwtEncoder encoder = jwtEncoder(jwtKey);
+
+        var start = Instant.now().plusSeconds(600);
+
+        JwtClaimsSet claims = JwtClaimsSet.builder().notBefore(start).expiresAt(start.plusSeconds(60)).subject("anonymous").build();
+
+        JwsHeader jwsHeader = JwsHeader.with(JWT_ALGORITHM).build();
+        return encoder.encode(JwtEncoderParameters.from(jwsHeader, claims)).getTokenValue();
+    }
+
     public static String createInvalidToken(String jwtKey) {
         return createValidToken(jwtKey).substring(1);
     }

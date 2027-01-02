@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -27,7 +27,7 @@ import { lookupGenerators, lookupGeneratorsWithNamespace } from '../../lib/utils
 import { detectGeneratorType, getExportedTypesForBaseType } from './internal/detect-generator-type.ts';
 
 const licenseHeader = `/**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -54,7 +54,7 @@ export default class UpdateGeneratorsGenerator extends BaseCoreGenerator {
   get [BaseCoreGenerator.WRITING]() {
     return this.asAnyTaskGroup({
       async writeFiles() {
-        const generators = await lookupGenerators({ firstLevelOnly: true, absolute: true });
+        const generators = lookupGenerators({ firstLevelOnly: true, absolute: true });
         for (const generator of generators) {
           const generatorModule = await import(generator);
           const parentGenerator = await detectGeneratorType(generatorModule);

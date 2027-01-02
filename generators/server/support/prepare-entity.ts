@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 
-import { databaseTypes, searchEngineTypes } from '../../../lib/jhipster/index.ts';
 import { mutateData } from '../../../lib/utils/object.ts';
 import type { DatabaseField, DatabaseRelationship } from '../../base-application/generators/database-bootstrap/types.d.ts';
 import type { RelationshipWithEntity } from '../../base-application/types.ts';
@@ -26,16 +25,6 @@ import type {
   Field as SpringBootField,
   Relationship as SpringBootRelationship,
 } from '../../spring-boot/types.d.ts';
-
-const { NO: NO_SEARCH_ENGINE, ELASTICSEARCH } = searchEngineTypes;
-const { COUCHBASE } = databaseTypes;
-
-export function loadRequiredConfigDerivedProperties(entity: any) {
-  entity.searchEngineCouchbase = entity.searchEngine === COUCHBASE;
-  entity.searchEngineElasticsearch = entity.searchEngine === ELASTICSEARCH;
-  entity.searchEngineAny = entity.searchEngine && entity.searchEngine !== NO_SEARCH_ENGINE;
-  entity.searchEngineNo = !entity.searchEngineAny;
-}
 
 export function preparePostEntityServerDerivedProperties(
   entity: SpringBootEntity<SpringBootField, RelationshipWithEntity<SpringBootRelationship, SpringBootEntity>>,
@@ -60,10 +49,6 @@ export function preparePostEntityServerDerivedProperties(
     entity.isUsingMapsId = false;
     entity.mapsIdAssoc = undefined;
   }
-  // Deprecated: kept for blueprints, not used by the generator anymore.
-  entity.reactiveOtherEntities = new Set(entity.reactiveEagerRelations.map(rel => rel.otherEntity));
-  entity.reactiveUniqueEntityTypes = new Set(entity.reactiveEagerRelations.map(rel => rel.otherEntity.entityNameCapitalized));
-  entity.reactiveUniqueEntityTypes.add(entity.entityClass);
   if (databaseType === 'sql') {
     for (const relationship of entity.relationships) {
       if (!relationship.otherEntity.embedded) {

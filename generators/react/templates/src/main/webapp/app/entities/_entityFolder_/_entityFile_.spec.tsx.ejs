@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -25,32 +25,60 @@
     }
     const primaryKeyName = primaryKey.name;
     const [firstKey, secondKey] = primaryKey.tsSampleValues;
-    const numericFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeNumeric && field.fieldValidate && !field.id && !field.hidden && !field.readonly);
-    const optionalNumberFields = readOnly ? [] : fields.filter(field => field.fieldTypeNumeric && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly);
+    // The numbers the form validates, the id the user gives too.
+    const numericFormFields = readOnly ? [] : entityClientFormFields.filter(field => field.fieldTypeNumeric && field.clientFormValidate && !field.clientFormReadOnly);
+    const optionalNumberFields = readOnly ? [] : fields.filter(field => field.fieldTypeNumeric && !field.fieldValidationRequired && !field.id && !field.clientHidden && !field.readonly);
     const emptyNumbers = optionalNumberFields.map(field => `${field.fieldName}: ''`).join(', ');
     const nullNumbers = optionalNumberFields.map(field => `${field.fieldName}: null`).join(', ');
-    const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.transient && !field.hidden);
-    const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.transient && !field.hidden);
+    const booleanFields = fields.filter(field => field.fieldTypeBoolean && !field.clientHidden);
+    // The Booleans the form doesn't require, whose radio buttons hold null when not informed.
+    const optionalBooleanFields = booleanFields.filter(field => field.clientFormOptionalBoolean);
+    const listBooleanFields = entityClientListFields.filter(field => booleanFields.includes(field) && !(builtInUserManagement && field.fieldName === 'activated'));
+    const optionalFormBooleans = readOnly ? [] : optionalBooleanFields.filter(field => !field.readonly && !field.autoGenerate);
+    const nullBooleans = optionalBooleanFields.map(field => `${field.fieldName}: null`).join(', ');
+    const fileFields = fields.filter(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.clientHidden);
     const requiredCollections = readOnly ? [] : screenRelationships.filter(rel => rel.collection && rel.relationshipRequired);
     const validatedForm = numericFormFields.length > 0 || builtInUserManagement || requiredCollections.length > 0;
-    const formInputFields = readOnly ? [] : fields.filter(field => !field.id && !field.hidden && !field.readonly && !field.transient && !field.autoGenerate && (!field.fieldTypeBinary || field.blobContentTypeText) && !field.fieldTypeBoolean && !field.fieldIsEnum);
+    const formInputFields = readOnly ? [] : fields.filter(field => !field.id && !field.clientHidden && !field.readonly && !field.autoGenerate && (!field.fieldTypeBinary || field.blobContentTypeText) && !field.fieldTypeBoolean && !field.fieldIsEnum);
     // The optional fields whose empty text is not one of their values.
     const blankFields = formInputFields.filter(field => !field.fieldValidationRequired && !field.fieldTypeString && !field.fieldTypeNumeric && !field.fieldTypeTimed);
     // The fields nobody fills in a new form: an optional enum, a date and time.
-    const untouchedEnums = readOnly ? [] : fields.filter(field => field.fieldIsEnum && !field.clientConstantsAsValues && field.defaultValue === undefined && !field.fieldValidationRequired && !field.id && !field.hidden && !field.readonly && !field.transient);
-    const timedFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeTimed && !field.id && !field.hidden && !field.readonly && !field.transient);
+    const optionalEnums = readOnly ? [] : fields.filter(field => field.fieldIsEnum && !field.clientConstantsAsValues && !field.fieldValidationRequired && !field.id && !field.clientHidden && !field.readonly);
+    const untouchedEnums = optionalEnums.filter(field => field.clientDefaultValue === undefined && !field.clientDefaultValueNow);
+    const timedFormFields = readOnly ? [] : fields.filter(field => field.fieldTypeTimed && !field.id && !field.clientHidden && !field.readonly);
+    const untouchedTimedFields = timedFormFields.filter(field => field.clientDefaultValue === undefined && !field.clientDefaultValueNow);
+    // The fields a new form starts with their default value. The input of a time leaves out the seconds.
+    const defaultValueFields = readOnly ? [] : fields.filter(field => field.clientDefaultValue !== undefined && !field.fieldTypeLocalTime && !field.id && !field.clientHidden && !field.readonly && !field.autoGenerate && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
+    const defaultMomentFields = readOnly ? [] : fields.filter(field => field.clientDefaultValueNow && !field.id && !field.clientHidden && !field.readonly && !field.autoGenerate);
+    const localDateFields = formInputFields.filter(field => field.fieldTypeLocalDate);
     const optionalTimedFields = timedFormFields.filter(field => !field.fieldValidationRequired);
+    // The optional fields with a choice of constants, one of them the choice of a new form.
+    const constantFields = entityClientFormFields.filter(field => field.clientConstantsAsValues && !field.collection && !field.clientFormRequired && !field.clientFormReadOnly);
+    // The readonly fields whose empty text is not one of their values: a new form has nothing to show in them.
+    const blankReadOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly && !field.id && !field.collection && field.clientDefaultValue === undefined && !field.clientDefaultValueNow && !field.fieldTypeString && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
+    const readOnlyNumberFields = entityClientFormFields.filter(field => field.fieldTypeNumeric && field.clientFormReadOnly);
+    // The values of the inputs of a form are texts: the numbers, and the dates and times, are converted to be sent.
+    const convertedFields = entityClientFormFields.filter(field => (field.fieldTypeNumeric || field.fieldTypeTimed) && !field.id && !field.clientFormReadOnly);
     // The relationships of the form, that the server refuses by the name of their property.
     const formRelationships = readOnly ? [] : persistableRelationships.filter(rel => !rel.otherEntity.embedded);
+    // The relationships whose related entity is chosen from a page of options.
+    const optionRelationships = readOnly ? [] : formRelationships.filter(rel => !rel.collection && !rel.relationshipSerializePrimaryKeyOnly);
+    const uniqueOptionsRelationships = optionRelationships.filter(rel => rel.clientUniqueOptionsFilter);
     const numericIdCollections = requiredCollections.filter(rel => !rel.relationshipSerializePrimaryKeyOnly && rel.otherEntity.primaryKey?.typeNumeric);
-    const refusedField = formInputFields[0];
-    const translatorContext = validatedForm || (enableTranslation && refusedField);
+    // An id the user gives is a field of the form too.
+    const newFormFields = readOnly ? [] : fields.filter(field => !field.autoGenerate && !field.clientHidden && !field.readonly);
+    const refusedField = formInputFields[0] ?? newFormFields.find(field => field.id) ?? newFormFields.find(field => field.fieldIsEnum);
+    const translatorContext = validatedForm || (enableTranslation && (refusedField || booleanFields.length > 0));
+    const validationMessages = validatedForm || (enableTranslation && (refusedField?.clientFormRequired || booleanFields.length > 0));
 _%>
-import { afterEach, <%- validatedForm ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, <%- validationMessages ? 'beforeAll, ' : '' %>beforeEach, describe, expect, it, vi } from 'vitest';
 <%_ if (translatorContext) { _%>
-import { TranslatorContext<%- enableTranslation && refusedField?.fieldValidationRequired ? ', translate' : '' %> } from 'react-jhipster';
+  <%_ if (enableTranslation && refusedField?.clientFormRequired) { _%>
+import { translate } from 'app/shared/language/translate';
+  <%_ } _%>
+import { TranslatorContext } from 'app/shared/language/translator-context';
 <%_ } _%>
-import { Route, Routes } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
 
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import axios from 'axios';
@@ -58,6 +86,7 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 <%_ } _%>
 
+import { entityUrl } from 'app/shared/jhipster/entity-url';
 import { <%- readOnly ? '' : 'fillForm, ' %>renderWithStore } from 'app/shared/util/test-utils';
 
 import <%- entityReactName %>Routes from './index';
@@ -69,6 +98,10 @@ const related = { <%- [...relatedValues].map(([key, value]) => `${key}: ${value}
 <%_ } _%>
 const sample: any = {
   ...<%- tsSampleWithFullData %>,
+<%_ if (tsSampleWithTransientData) { _%>
+  // The fields the server does not store.
+  ...<%- tsSampleWithTransientData %>,
+<%_ } _%>
   <%- primaryKeyName %>: <%- firstKey %>,
 <%_ for (const field of booleanFields) { _%>
   <%- field.fieldName %>: true,
@@ -97,16 +130,19 @@ const sampleWithoutContentType = {
 };
 <%_ } _%>
 
-const renderPage = (path = '') =>
+// A user with the authorities of every route of the entity, unless other ones are given: an entity without authorities only
+// asks for an authenticated user.
+const renderPage = (path = '', authorities = [<%- entityReactRoutesAuthorities ?? "'ROLE_USER'" %>], linkPath = '') =>
   renderWithStore(
-    <Routes>
-      <Route path={`${page}/*`} element={<<%- entityReactName %>Routes />} />
-      <Route path="/404" element={<div data-cy="notFound" />} />
-    </Routes>,
+    <>
+      <Link id="page-link" to={`${page}${linkPath}`} />
+      <Routes>
+        <Route path={`${page}/*`} element={<<%- entityReactName %>Routes />} />
+        <Route path="/404" element={<div data-cy="notFound" />} />
+      </Routes>
+    </>,
     `${page}${path}`,
-<%_ if (builtInUserManagement) { _%>
-    { authentication: { account: { login: 'current' } } },
-<%_ } _%>
+    { authentication: { isAuthenticated: true, sessionHasBeenFetched: true, account: { <%- builtInUserManagement ? "login: 'current', " : '' %>authorities } } },
   );
 
 const heading = () => document.querySelector('#<%- entityFileName %>-heading');
@@ -188,11 +224,66 @@ describe('<%- entityReactName %> screens', () => {
 <%_ } _%>
   });
 
-<%_ if (validatedForm) { _%>
+<%_ if (validationMessages) { _%>
   beforeAll(() => {
     // The message of a validation is the one that tells it failed.
     TranslatorContext.registerTranslations('en', {});
     TranslatorContext.setLocale('en');
+  });
+
+<%_ } _%>
+  describe('authorities', () => {
+<%_ if (entityReactReadAuthorities) { _%>
+    it('should refuse the list to a user without the authorities of the entity', () => {
+      const { container } = renderPage('', []);
+
+      expect(container.querySelector('.insufficient-authority')).not.toBeNull();
+      expect(heading()).toBeNull();
+    });
+<%_ } else { _%>
+    it('should show the list to an authenticated user without authorities', () => {
+      const { container } = renderPage('', []);
+
+      expect(container.querySelector('.insufficient-authority')).toBeNull();
+    });
+<%_ } _%>
+<%_ if (!readOnly) { _%>
+
+  <%_ if (entityReactAuthorities) { _%>
+    it('should refuse the form to a user without the authorities changing the entity', () => {
+      const { container } = renderPage('/new', []);
+
+      expect(container.querySelector('.insufficient-authority')).not.toBeNull();
+      expect(document.querySelector('#save-entity')).toBeNull();
+    });
+  <%_ } else { _%>
+    it('should show the form to an authenticated user without authorities', () => {
+      const { container } = renderPage('/new', []);
+
+      expect(container.querySelector('.insufficient-authority')).toBeNull();
+    });
+  <%_ } _%>
+<%_ } _%>
+  });
+
+<%_ // An authority reading the entity without changing it: the other users do not reach its pages.
+    const readerAuthority = (entityReactReadAuthorities ?? "'ROLE_READER'").split(', ').find(authority => !entityReactAuthorities?.split(', ').includes(authority));
+_%>
+<%_ if (!readOnly && entityReactAuthorities && readerAuthority) { _%>
+  describe('buttons of a user reading the entity', () => {
+    it('should hide the ones changing it from the list', async () => {
+      const { container } = renderPage('', [<%- readerAuthority %>]);
+
+      await waitFor(() => expect(container.querySelector('[data-cy="entityDetailsButton"]')).not.toBeNull());
+      expect(container.querySelector('[data-cy="entityCreateButton"], [data-cy="entityEditButton"], [data-cy="entityDeleteButton"]')).toBeNull();
+    });
+
+    it('should hide the ones changing it from the details', async () => {
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}`, [<%- readerAuthority %>]);
+
+      await waitFor(() => expect(container.querySelector('[data-cy="entityDetailsBackButton"]')).not.toBeNull());
+      expect(container.querySelector('.btn-primary, [data-cy="entityDeleteButton"]')).toBeNull();
+    });
   });
 
 <%_ } _%>
@@ -202,12 +293,65 @@ describe('<%- entityReactName %> screens', () => {
 
       await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
     });
+<%_ if (optionalBooleanFields.length > 0) { _%>
+
+    it('should show a boolean not informed blank', async () => {
+      entities = [{ ...sampleWithoutData, <%- nullBooleans %> }];
+      const { container } = renderPage();
+
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(1));
+      const cells = Array.from(container.querySelectorAll('tbody td'), td => td.textContent);
+      expect(cells).not.toContain('false');
+  <%_ if (enableTranslation) { _%>
+      expect(cells).not.toContainEqual(expect.stringContaining('entity.boolean'));
+  <%_ } else { _%>
+      expect(cells).not.toContain(translate('entity.boolean.true'));
+      expect(cells).not.toContain(translate('entity.boolean.false'));
+  <%_ } _%>
+    });
+<%_ } _%>
+
+    it('should offer to sort by the columns the server sorts only', async () => {
+      const { container } = renderPage();
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
+
+      expect(container.querySelectorAll('th.hand')).toHaveLength(<%- 1 + entityClientListFields.filter(field => field.fieldSupportsSortBy).length %>);
+    });
+<%_ if (listBooleanFields.length > 0) { _%>
+
+    it('should translate a boolean', async () => {
+      entities = [sample, { ...sample, <%- primaryKeyName %>: <%- secondKey %>, <%- listBooleanFields.map(field => `${field.fieldName}: false`).join(', ') %> }];
+      const { container } = renderPage();
+
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
+      const cells = Array.from(container.querySelectorAll('tbody td'), td => td.textContent);
+      expect(cells).not.toContain('true');
+      expect(cells).not.toContain('false');
+  <%_ if (enableTranslation) { _%>
+      expect(cells).toContainEqual(expect.stringContaining('entity.boolean.true'));
+      expect(cells).toContainEqual(expect.stringContaining('entity.boolean.false'));
+  <%_ } _%>
+    });
+<%_ } _%>
 
     it('should tell when there are no entities', async () => {
       entities = [];
       const { container } = renderPage();
 
       await waitFor(() => expect(container.querySelector('.alert-warning')).not.toBeNull());
+    });
+
+    it('should not tell there are no entities when the list is not loaded', async () => {
+      vi.mocked(axios.get).mockRejectedValue(
+        Object.assign(new Error('refused'), { isAxiosError: true, response: { status: 500, data: {} } }),
+      );
+      const { container } = renderPage();
+      const refresh = container.querySelector<HTMLButtonElement>('button.btn-info')!;
+      expect(refresh.disabled).toBe(true);
+      expect(container.querySelector('.alert-warning')).toBeNull();
+
+      await waitFor(() => expect(refresh.disabled).toBe(false));
+      expect(container.querySelector('.alert-warning')).toBeNull();
     });
 
     it('should sort by each column in both directions', async () => {
@@ -234,7 +378,7 @@ describe('<%- entityReactName %> screens', () => {
       expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('sort='));
     }, 30_000);
 
-<%_ if (entityClientListFields.length > 0) { _%>
+<%_ if (entityClientListFields.some(field => field.fieldSupportsSortBy)) { _%>
     it('should sort a new column ascending first, then the other way', async () => {
       const { container } = renderPage();
       await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
@@ -329,6 +473,14 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('page=1')));
     });
 
+    it('should load pages of the default size, whatever the size of the location', async () => {
+      observeIntersection();
+      const { container } = renderPage('?size=5');
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).not.toHaveLength(0));
+
+      expect(vi.mocked(axios.get).mock.calls.map(([url]) => url.includes('size=20'))).not.toContain(false);
+    });
+
     it('should not load more entities without scrolling', async () => {
       const intersect = observeIntersection();
       const { container } = renderPage();
@@ -367,6 +519,40 @@ describe('<%- entityReactName %> screens', () => {
       expect(listUrls()).toEqual([expect.stringContaining('page=0')]);
     });
 
+    it('should load more entities once a sort replaced a page being loaded', async () => {
+      const { container } = renderPage();
+      const intersect = observeIntersection();
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
+      vi.spyOn(globalThis, 'scrollY', 'get').mockReturnValue(10);
+      vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
+        url.includes('page=1') ? new Promise(() => undefined) : getEntities(url, config),
+      );
+      intersect();
+      await waitFor(() => expect(listUrls().at(-1)).toContain('page=1'));
+
+      fireEvent.click(container.querySelector('th.hand')!);
+      await waitFor(() => expect(listUrls().at(-1)).toContain('page=0'));
+      await waitFor(() => expect(container.querySelector('.loader')).toBeNull());
+      vi.mocked(axios.get).mockClear();
+      intersect();
+
+      await waitFor(() => expect(listUrls()).toEqual([expect.stringContaining('page=1')]));
+    });
+
+  <%_ if (searchEngineAny) { _%>
+    it('should load the first page once when the search is cleared after scrolling', async () => {
+      const { container } = renderPage();
+      await scrollToSecondPage(container);
+
+      fireEvent.click(container.querySelector('button[type="reset"]')!);
+
+      await waitFor(() => expect(listUrls()).not.toHaveLength(0));
+      await waitFor(() => expect(container.querySelector('th.hand')).not.toBeNull());
+      expect(listUrls()).toEqual([expect.stringContaining('page=0')]);
+    });
+
+  <%_ } _%>
     it('should refresh the list once, by its first page', async () => {
       const { container } = renderPage();
       await scrollToSecondPage(container);
@@ -400,6 +586,26 @@ describe('<%- entityReactName %> screens', () => {
   <%_ } _%>
 <%_ } _%>
 <%_ if (paginationPagination) { _%>
+
+    it('should load the pages of the size of the location, and keep it when the page changes', async () => {
+      const { container } = renderPage('?size=5');
+      await waitFor(() => expect(container.querySelector('.pagination')).not.toBeNull());
+      expect(axios.get).toHaveBeenLastCalledWith(expect.stringContaining('size=5'));
+      // 40 items in pages of 5.
+      expect(screen.getByText('8')).not.toBeNull();
+
+      fireEvent.click(screen.getByText('2'));
+
+      await waitFor(() => expect(vi.mocked(axios.get).mock.calls.at(-1)![0]).toContain('page=1'));
+      expect(vi.mocked(axios.get).mock.calls.at(-1)![0]).toContain('size=5');
+    });
+
+    it('should load pages of the default size without a size in the location', async () => {
+      const { container } = renderPage('?page=1&sort=id,asc');
+
+      await waitFor(() => expect(container.querySelectorAll('tbody tr')).toHaveLength(2));
+      expect(vi.mocked(axios.get).mock.calls.every(([url]) => url.includes('size=20'))).toBe(true);
+    });
 
     it('should change the page', async () => {
       const { container } = renderPage();
@@ -458,9 +664,29 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(container.querySelector('dd')?.textContent).toContain(`${sampleWithoutData.<%- primaryKeyName %>}`));
     });
 
-    it('should leave for the page not found when the entity does not exist', async () => {
-      vi.mocked(axios.get).mockRejectedValue(Object.assign(new Error('Not Found'), { isAxiosError: true, response: { status: 404, data: {} } }));
-      renderPage(`/${sample.<%- primaryKeyName %>}`);
+<%_ if (optionalBooleanFields.length > 0) { _%>
+    it('should show a boolean not informed blank', async () => {
+      vi.mocked(axios.get).mockResolvedValue({ data: { ...sampleWithoutData, <%- nullBooleans %> } });
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}`);
+
+      await waitFor(() => expect(container.querySelector('dd')?.textContent).toContain(`${sampleWithoutData.<%- primaryKeyName %>}`));
+      const values = Array.from(container.querySelectorAll('dd'), dd => dd.textContent.trim());
+      expect(values).not.toContain('false');
+  <%_ if (enableTranslation) { _%>
+      expect(values).not.toContainEqual(expect.stringContaining('entity.boolean'));
+  <%_ } else { _%>
+      expect(values).not.toContain(translate('entity.boolean.true'));
+      expect(values).not.toContain(translate('entity.boolean.false'));
+  <%_ } _%>
+    });
+
+<%_ } _%>
+    it.each([
+      ['the entity does not exist', 404, String(sample.<%- primaryKeyName %>)],
+      ['the server refuses the id of the address', 400, 'abc'],
+    ])('should leave for the page not found when %s', async (_reason, status, id) => {
+      vi.mocked(axios.get).mockRejectedValue(Object.assign(new Error('refused'), { isAxiosError: true, response: { status, data: {} } }));
+      renderPage(`/${id}`);
 
       await waitFor(() => expect(document.querySelector('[data-cy="notFound"]')).not.toBeNull());
     });
@@ -471,7 +697,7 @@ describe('<%- entityReactName %> screens', () => {
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}`);
 
       await waitFor(() => expect(container.querySelector('dd span')).not.toBeNull());
-      expect(container.querySelector('dd a:not([href])')).toBeNull();
+      expect(container.querySelector('dd div a:not([href])')).toBeNull();
     });
 <%_ } _%>
 <%_ if (anyFieldHasFileBasedContentType) { _%>
@@ -487,27 +713,64 @@ describe('<%- entityReactName %> screens', () => {
       expect(open).toHaveBeenCalled();
     });
 <%_ } _%>
-<%_ if (builtInUserManagement) { _%>
+<%_ if (booleanFields.length > 0) { _%>
 
-    it('should show an activated user', async () => {
-      vi.mocked(axios.get).mockResolvedValue({ data: { ...sample, activated: true } });
+    it.each([true, false])('should translate a boolean that is %s', async value => {
+      vi.mocked(axios.get).mockResolvedValue({ data: { ...sample, <%- booleanFields.map(field => `${field.fieldName}: value`).join(', ') %> } });
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}`);
 
-      await waitFor(() => expect(container.querySelector('dl')?.textContent).toContain('true'));
+  <%_ if (enableTranslation) { _%>
+      await waitFor(() => expect(container.querySelector('dl')?.textContent).toContain(`entity.boolean.${value}`));
+  <%_ } else { _%>
+      await waitFor(() => expect(container.querySelector('dl')?.textContent).toContain(value ? translate('entity.boolean.true') : translate('entity.boolean.false')));
+  <%_ } _%>
+    });
+<%_ } _%>
+  });
+
+  describe('address of another entity', () => {
+    beforeEach(() => {
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
+        url === entityUrl(apiUrl, sampleWithoutData.<%- primaryKeyName %>) ? Promise.resolve({ data: sampleWithoutData }) : getEntities(url, config),
+      );
+    });
+
+    it('should show the other entity', async () => {
+      const { container } = renderPage(entityUrl('', sample.<%- primaryKeyName %>), undefined, entityUrl('', sampleWithoutData.<%- primaryKeyName %>));
+      await waitFor(() => expect(container.querySelector('dd')?.textContent).toContain(`${sample.<%- primaryKeyName %>}`));
+
+      fireEvent.click(container.querySelector('#page-link')!);
+
+      await waitFor(() => expect(container.querySelector('dd')?.textContent).toContain(`${sampleWithoutData.<%- primaryKeyName %>}`));
+    });
+<%_ if (!readOnly) { _%>
+
+    it('should edit the other entity', async () => {
+      const { container } = renderPage(`${entityUrl('', sample.<%- primaryKeyName %>)}/edit`, undefined, `${entityUrl('', sampleWithoutData.<%- primaryKeyName %>)}/edit`);
+      const getKey = () => container.querySelector<HTMLInputElement>('[name="<%- primaryKeyName %>"]')?.value;
+      await waitFor(() => expect(getKey()).toBe(`${sample.<%- primaryKeyName %>}`));
+
+      fireEvent.click(container.querySelector('#page-link')!);
+
+      await waitFor(() => expect(getKey()).toBe(`${sampleWithoutData.<%- primaryKeyName %>}`));
     });
 <%_ } _%>
   });
 <%_ if (!readOnly) { _%>
 
   describe('update', () => {
-    it('should leave for the page not found when the entity to update does not exist', async () => {
+    it.each([
+      ['the entity to update does not exist', 404, String(sample.<%- primaryKeyName %>)],
+      ['the server refuses the id of the address of the form', 400, 'abc'],
+    ])('should leave for the page not found when %s', async (_reason, status, id) => {
       const getEntities = vi.mocked(axios.get).getMockImplementation()!;
       vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
-        url === `${apiUrl}/${sample.<%- primaryKeyName %>}`
-          ? Promise.reject(Object.assign(new Error('Not Found'), { isAxiosError: true, response: { status: 404, data: {} } }))
+        url === `${apiUrl}/${id}`
+          ? Promise.reject(Object.assign(new Error('refused'), { isAxiosError: true, response: { status, data: {} } }))
           : getEntities(url, config),
       );
-      renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      renderPage(`/${id}/edit`);
 
       await waitFor(() => expect(document.querySelector('[data-cy="notFound"]')).not.toBeNull());
     });
@@ -522,6 +785,74 @@ describe('<%- entityReactName %> screens', () => {
       await waitFor(() => expect(axios.put).toHaveBeenCalledWith(`${apiUrl}/${sample.<%- primaryKeyName %>}`, expect.anything()));
       await waitFor(() => expect(heading()).not.toBeNull());
     });
+  <%_ for (const { propertyName, otherEntity, clientUniqueOptionsFilter } of uniqueOptionsRelationships) { _%>
+
+    it('should choose <%- propertyName %> from the entities no other record has', async () => {
+      renderPage('/new');
+      await waitForForm();
+
+      expect(axios.get).toHaveBeenCalledWith('<%- otherEntity.entityApi %>api/<%- otherEntity.entityApiUrl %>?<%- clientUniqueOptionsFilter.name %>=<%- clientUniqueOptionsFilter.value %>');
+    });
+  <%_ } _%>
+  <%_ if (uniqueOptionsRelationships.length > 0) { _%>
+
+    it('should show the form when the entities no other record has do not load', async () => {
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
+        url.includes('.specified=false') || url.includes('?filter=') ? Promise.reject(new Error('unavailable')) : getEntities(url, config),
+      );
+      const { container } = renderPage('/new');
+      await waitFor(() => expect(container.querySelector('#save-entity')).not.toBeNull());
+
+    <%_ for (const rel of uniqueOptionsRelationships) { _%>
+      expect(container.querySelector<HTMLSelectElement>('[name="<%- rel.relationshipFieldName %>"]')?.options.length).toBeLessThan(2);
+    <%_ } _%>
+    });
+  <%_ } _%>
+  <%_ if (optionRelationships.length > 0) { _%>
+
+    it('should keep the related entities that are not among the options', async () => {
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      vi.mocked(axios.get).mockImplementation(async (url: string, config?: object) => {
+        const response: any = await getEntities(url, config);
+        return url === entityUrl(apiUrl, sample.<%- primaryKeyName %>) ? response : { ...response, data: [] };
+      });
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+
+    <%_ for (const rel of optionRelationships) { _%>
+      await waitFor(() =>
+        expect(container.querySelector<HTMLSelectElement>('[name="<%- rel.relationshipFieldName %>"]')?.value).toBe(String(related.<%- rel.otherEntity.primaryKey.name %>)),
+      );
+    <%_ } _%>
+    <%_ if (localDateFields.length > 0) { _%>
+      // The server gives the dates as text, the sample as objects a date field doesn't show.
+      await fillForm(container, { <%- localDateFields.map(field => `${field.fieldName}: sample.${field.fieldName}`).join(', ') %> });
+    <%_ } _%>
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() => expect(axios.put).toHaveBeenCalled());
+      const body = vi.mocked(axios.put).mock.calls[0][1] as any;
+    <%_ for (const rel of optionRelationships) { _%>
+      expect(body.<%- rel.propertyName %>.<%- rel.otherEntity.primaryKey.name %>).toBe(related.<%- rel.otherEntity.primaryKey.name %>);
+    <%_ } _%>
+    });
+  <%_ } _%>
+  <%_ const readOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly); _%>
+  <%_ if (readOnlyFields.length > 0) { _%>
+
+    it('should keep the readonly fields from being changed', async () => {
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+
+    <%_ for (const field of readOnlyFields) { _%>
+      <%_ if (field.clientFormOptionalBoolean) { _%>
+      expect(container.querySelectorAll('[name="<%- field.fieldName %>"]:disabled')).toHaveLength(3);
+      <%_ } else { _%>
+      expect(container.querySelector('[data-cy="<%- field.fieldName %>"]')?.hasAttribute('<%- field.clientFormReadOnly %>')).toBe(true);
+      <%_ } _%>
+    <%_ } _%>
+    });
+  <%_ } _%>
   <%_ if (paginationInfiniteScroll) { _%>
 
     it('should load the list once, by its first page, after an update', async () => {
@@ -538,6 +869,72 @@ describe('<%- entityReactName %> screens', () => {
     });
   <%_ } _%>
 
+  <%_ if (optionalFormBooleans.length > 0) { _%>
+    it('should keep a boolean not informed when saving again', async () => {
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
+        url === `${apiUrl}/${sample.<%- primaryKeyName %>}`
+          ? Promise.resolve({ data: { ...sample, <%- optionalFormBooleans.map(field => `${field.fieldName}: null`).join(', ') %> }, headers: {} })
+          : getEntities(url, config),
+      );
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+    <%_ for (const field of optionalFormBooleans) { _%>
+      await waitFor(() => expect(container.querySelector<HTMLInputElement>('[data-cy="<%- field.fieldName %>-null"]')?.checked).toBe(true));
+    <%_ } _%>
+
+      await fillForm(container, formValues);
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() =>
+        expect(axios.put).toHaveBeenCalledWith(
+          `${apiUrl}/${sample.<%- primaryKeyName %>}`,
+          expect.objectContaining({ <%- optionalFormBooleans.map(field => `${field.fieldName}: null`).join(', ') %> }),
+        ),
+      );
+    });
+
+    it('should save the option chosen for a boolean', async () => {
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+    <%_ for (const field of optionalFormBooleans) { _%>
+      await waitFor(() => expect(container.querySelector<HTMLInputElement>('[data-cy="<%- field.fieldName %>-true"]')?.checked).toBe(true));
+    <%_ } _%>
+
+      await fillForm(container, formValues);
+    <%_ for (const field of optionalFormBooleans) { _%>
+      fireEvent.click(container.querySelector('[data-cy="<%- field.fieldName %>-false"]')!);
+    <%_ } _%>
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() =>
+        expect(axios.put).toHaveBeenCalledWith(
+          `${apiUrl}/${sample.<%- primaryKeyName %>}`,
+          expect.objectContaining({ <%- optionalFormBooleans.map(field => `${field.fieldName}: false`).join(', ') %> }),
+        ),
+      );
+    });
+
+  <%_ } _%>
+  <%_ const newOptionalBooleans = optionalFormBooleans.filter(field => field.clientFormOptionalBooleanDefault === 'null'); _%>
+  <%_ if (newOptionalBooleans.length > 0) { _%>
+    it('should create an entity with its booleans not informed', async () => {
+      const { container } = renderPage('/new');
+      await waitForForm();
+    <%_ for (const field of newOptionalBooleans) { _%>
+      expect(container.querySelector<HTMLInputElement>('[data-cy="<%- field.fieldName %>-null"]')?.checked).toBe(true);
+    <%_ } _%>
+
+      await fillForm(container, formValues);
+    <%_ for (const rel of requiredCollections) { _%>
+      selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
+    <%_ } _%>
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() => expect(axios.post).toHaveBeenCalledWith(apiUrl, expect.objectContaining({ <%- newOptionalBooleans.map(field => `${field.fieldName}: null`).join(', ') %> })));
+    });
+
+  <%_ } _%>
   <%_ if (optionalNumberFields.length > 0) { _%>
     it('should clear an optional number left empty when updating', async () => {
       const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
@@ -669,13 +1066,37 @@ describe('<%- entityReactName %> screens', () => {
     });
 
   <%_ } _%>
-  <%_ if (untouchedEnums.length > 0 || timedFormFields.length > 0) { _%>
+  <%_ if (untouchedEnums.length > 0 || untouchedTimedFields.length > 0) { _%>
     it('should not fill the fields of a new form that nobody filled', async () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-    <%_ for (const field of [...untouchedEnums, ...timedFormFields]) { _%>
+    <%_ for (const field of [...untouchedEnums, ...untouchedTimedFields]) { _%>
       expect(container.querySelector<HTMLInputElement>('[name="<%- field.fieldName %>"]')!.value).toBe('');
+    <%_ } _%>
+    });
+
+  <%_ } _%>
+  <%_ if (defaultMomentFields.length > 0) { _%>
+    it('should start a new form with the moment of the default values computed as now', async () => {
+      const { container } = renderPage('/new');
+      await waitForForm();
+
+    <%_ for (const field of defaultMomentFields) { _%>
+      expect(container.querySelector<HTMLInputElement>('[name="<%- field.fieldName %>"]')!.value).not.toBe('');
+    <%_ } _%>
+    });
+
+  <%_ } _%>
+  <%_ if (defaultValueFields.length > 0) { _%>
+    it('should start a new form with the default values', async () => {
+      const { container } = renderPage('/new');
+      await waitForForm();
+
+    <%_ for (const field of defaultValueFields) { _%>
+      <%_ const defaultInputText = field.fieldTypeNumeric ? `String(${field.clientDefaultValue})` : field.clientDefaultValue; _%>
+      <%_ const defaultInputValue = field.fieldTypeTimed ? `dayjs(${defaultInputText}).format('YYYY-MM-DDTHH:mm')` : defaultInputText; _%>
+      expect(container.querySelector<HTMLInputElement>('[name="<%- field.fieldName %>"]')!.value).toBe(<%- defaultInputValue %>);
     <%_ } _%>
     });
 
@@ -698,12 +1119,17 @@ describe('<%- entityReactName %> screens', () => {
     <%_ } _%>
     });
 
+  <%_ } _%>
+  <%_ if (optionalEnums.length > 0) { _%>
     it('should not send a value for an enum nobody chose', async () => {
       const { container } = renderPage('/new');
       await waitForForm();
 
-      const untouched = [<%- untouchedEnums.map(field => `'${field.fieldName}'`).join(', ') %>];
+      const untouched = [<%- optionalEnums.map(field => `'${field.fieldName}'`).join(', ') %>];
       await fillForm(container, Object.fromEntries(Object.entries(formValues).filter(([name]) => !untouched.includes(name))));
+      for (const name of untouched) {
+        fireEvent.change(container.querySelector(`[name="${name}"]`)!, { target: { value: '' } });
+      }
     <%_ for (const rel of requiredCollections) { _%>
       selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
     <%_ } _%>
@@ -711,7 +1137,7 @@ describe('<%- entityReactName %> screens', () => {
 
       await waitFor(() => expect(axios.post).toHaveBeenCalled());
       const body = JSON.parse(JSON.stringify(vi.mocked(axios.post).mock.calls[0][1]));
-    <%_ for (const field of untouchedEnums) { _%>
+    <%_ for (const field of optionalEnums) { _%>
       expect(body).not.toHaveProperty('<%- field.fieldName %>');
     <%_ } _%>
     });
@@ -798,7 +1224,7 @@ describe('<%- entityReactName %> screens', () => {
 
       fireEvent.change(container.querySelector('[name="<%- refusedField.fieldName %>"]')!, { target: { value: '' } });
 
-    <%_ if (refusedField.fieldValidationRequired) { _%>
+    <%_ if (refusedField.clientFormRequired) { _%>
       // The rules of the field show again, in the native language without translations.
       await waitFor(() => expect(refusedMessage(container)).toBe(translate('entity.validation.required')));
     <%_ } else { _%>
@@ -840,6 +1266,69 @@ describe('<%- entityReactName %> screens', () => {
     <%_ for (const rel of formRelationships) { _%>
       expect(container.querySelector('[name="<%- rel.collection ? rel.relationshipFieldNamePlural : rel.relationshipFieldName %>"].is-invalid')).not.toBeNull();
     <%_ } _%>
+
+      // The error of the server is forgotten once the relationship changes.
+      const select = container.querySelector('select.is-invalid')!;
+      fireEvent.change(select);
+      await waitFor(() => expect(select.classList.contains('is-invalid')).toBe(false));
+      expect(container.querySelectorAll('.is-invalid')).toHaveLength(<%- formRelationships.length - 1 %>);
+    });
+
+  <%_ } _%>
+  <%_ if (blankReadOnlyFields.length > 0) { _%>
+    it('should not send a value for a readonly field of a new form', async () => {
+      const { container } = renderPage('/new');
+      await waitForForm();
+
+      const readOnlyFields = [<%- blankReadOnlyFields.map(field => `'${field.fieldName}'`).join(', ') %>];
+      await fillForm(container, Object.fromEntries(Object.entries(formValues).filter(([name]) => !readOnlyFields.includes(name))));
+    <%_ for (const rel of requiredCollections) { _%>
+      selectAllOptions(container, '<%- rel.relationshipFieldNamePlural %>');
+    <%_ } _%>
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() => expect(axios.post).toHaveBeenCalled());
+      const body = JSON.parse(JSON.stringify(vi.mocked(axios.post).mock.calls[0][1]));
+    <%_ for (const field of blankReadOnlyFields) { _%>
+      expect(body).not.toHaveProperty('<%- field.fieldName %>');
+    <%_ } _%>
+    });
+
+  <%_ } _%>
+  <%_ if (readOnlyNumberFields.length > 0) { _%>
+    it('should send the numbers of the readonly fields as numbers after leaving them', async () => {
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+      await fillForm(container, formValues);
+
+      for (const name of [<%- readOnlyNumberFields.map(field => `'${field.fieldName}'`).join(', ') %>]) {
+        fireEvent.blur(container.querySelector(`[name="${name}"]`)!);
+      }
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() => expect(axios.put).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ <%- readOnlyNumberFields.map(field => `${field.fieldName}: sample.${field.fieldName}`).join(', ') %> })));
+    });
+
+  <%_ } _%>
+  <%_ if (constantFields.length > 0) { _%>
+    it('should not send a value for a choice the entity does not have', async () => {
+      const getEntities = vi.mocked(axios.get).getMockImplementation()!;
+      vi.mocked(axios.get).mockImplementation((url: string, config?: object) =>
+        url === `${apiUrl}/${sample.<%- primaryKeyName %>}` ? Promise.resolve({ data: { ...sample, <%- constantFields.map(field => `${field.fieldName}: ''`).join(', ') %> }, headers: {} }) : getEntities(url, config),
+      );
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+      await waitFor(() => expect(container.querySelector<HTMLInputElement>('[name="<%- primaryKeyName %>"]')?.value).toBe(`${sample.<%- primaryKeyName %>}`));
+
+      const untouched = [<%- constantFields.map(field => `'${field.fieldName}'`).join(', ') %>];
+      await fillForm(container, Object.fromEntries(Object.entries(formValues).filter(([name]) => !untouched.includes(name))));
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() => expect(axios.put).toHaveBeenCalled());
+      const body = JSON.parse(JSON.stringify(vi.mocked(axios.put).mock.calls[0][1]));
+    <%_ for (const field of constantFields) { _%>
+      expect(body).not.toHaveProperty('<%- field.fieldName %>');
+    <%_ } _%>
     });
 
   <%_ } _%>
@@ -853,7 +1342,11 @@ describe('<%- entityReactName %> screens', () => {
   <%_ } _%>
       fireEvent.click(container.querySelector('#save-entity')!);
 
+  <%_ if (convertedFields.length > 0) { _%>
+      await waitFor(() => expect(axios.post).toHaveBeenCalledWith(apiUrl, expect.objectContaining({ <%- convertedFields.map(field => `${field.fieldName}: sample.${field.fieldName}${field.fieldTypeTimed ? '.toJSON()' : ''}`).join(', ') %> })));
+  <%_ } else { _%>
       await waitFor(() => expect(axios.post).toHaveBeenCalledWith(apiUrl, expect.anything()));
+  <%_ } _%>
       await waitFor(() => expect(heading()).not.toBeNull());
     });
   <%_ if (paginationInfiniteScroll) { _%>

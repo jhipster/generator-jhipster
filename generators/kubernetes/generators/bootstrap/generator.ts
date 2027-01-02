@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -23,11 +23,18 @@ import chalk from 'chalk';
 import defaults from 'lodash-es/defaults.js';
 
 import { mutateDefaults, stringHashCode } from '../../../../lib/utils/index.ts';
-import { convertSecretToBase64, createBase64Secret } from '../../../../lib/utils/secret.ts';
+import {
+  convertSecretToBase64,
+  createBase64Secret,
+  createReproducibleBase64Secret,
+  createReproducibleRandomBytes,
+  createReproducibleSecret,
+} from '../../../../lib/utils/secret.ts';
 import { createFaker } from '../../../base-application/support/index.ts';
+import { mergeBuildScriptFilters, sanitizeShellValue } from '../../../base-core/support/index.ts';
 import BaseWorkspacesGenerator from '../../../base-workspaces/index.ts';
 import { loadDockerDependenciesTask, loadDockerElasticsearchVersion } from '../../../base-workspaces/internal/docker-dependencies.ts';
-import { getDeploymentKeycloakRealm } from '../../../docker/support/index.ts';
+import { getDeploymentInitialUsers, getDeploymentKeycloakRealm } from '../../../docker/support/index.ts';
 import { getJdbcUrl, getR2dbcUrl } from '../../../spring-boot/generators/data-relational/support/index.ts';
 import { BaseKubernetesGenerator } from '../../generator.ts';
 import { spawnCheckCommand } from '../../kubernetes-base.ts';
@@ -44,6 +51,18 @@ const validateConsulGossipKey = (key: string) => {
 };
 
 export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerator {
+  constructor(...[args, options, features]: ConstructorParameters<typeof BaseKubernetesGenerator>) {
+    super(args, options, {
+      ...features,
+      buildScriptFilters: mergeBuildScriptFilters(
+        {
+          shell: { files: file => file.endsWith('.sh'), sanitize: sanitizeShellValue, dataObjects: ['appConfigs'] },
+        },
+        features?.buildScriptFilters,
+      ),
+    });
+  }
+
   async beforeQueue() {
     if (!this.fromBlueprint) {
       this.jhipsterConfig.deploymentType ??= 'kubernetes';
@@ -58,7 +77,7 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
   get initializing() {
     return this.asInitializingTaskGroup({
       async checkKubernetes() {
-        if (this.skipChecks) return;
+        if (this.skipEnvironmentChecks) return;
 
         // `--client` reports the kubectl version without contacting the current context's cluster.
         const { exitCode } = await spawnCheckCommand.call(this, 'kubectl version --client');
@@ -91,12 +110,22 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
   get configuringWorkspaces() {
     return this.asConfiguringWorkspacesTaskGroup({
       generateSecrets() {
-        this.jhipsterConfig.jwtSecretKey ??= createBase64Secret(this.options.reproducibleTests);
-        this.jhipsterConfig.dbRandomPassword ??= this.options.reproducibleTests ? 'SECRET-PASSWORD' : randomBytes(30).toString('hex');
+        const { reproducibleSecrets, reproducibleTests } = this.options;
+        // The secrets derived from the creation timestamp are the same at each generation of the deployment.
+        const seed = reproducibleSecrets ? this.jhipsterConfig.creationTimestamp : undefined;
+        if (seed) {
+          this.jhipsterConfig.jwtSecretKey ??= createReproducibleBase64Secret(seed, 'jwtSecretKey');
+          this.jhipsterConfig.dbRandomPassword ??= createReproducibleSecret(seed, 'dbRandomPassword', 30);
+        }
+        this.jhipsterConfig.jwtSecretKey ??= createBase64Secret(reproducibleTests);
+        this.jhipsterConfig.dbRandomPassword ??= reproducibleTests ? 'SECRET-PASSWORD' : randomBytes(30).toString('hex');
         // Only the Consul servers use it, a deployment switched to Consul later gets one then
         if (this.jhipsterConfigWithDefaults.serviceDiscoveryType === 'consul') {
+          if (seed) {
+            this.jhipsterConfig.consulGossipKey ??= createReproducibleRandomBytes(seed, 'consulGossipKey')(32).toString('base64');
+          }
           this.jhipsterConfig.consulGossipKey ??= (
-            this.options.reproducibleTests ?
+            reproducibleTests ?
               Buffer.from('SECRET-GOSSIP-KEY'.padEnd(32, '-'))
             : randomBytes(32)).toString('base64');
           validateConsulGossipKey(this.jhipsterConfig.consulGossipKey);
@@ -132,8 +161,6 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
         if (!deployment.deploymentApplicationType && deployment.gatewayNb + deployment.microserviceNb > 0) {
           deployment.deploymentApplicationType = 'microservice';
         }
-
-        deployment.portsToBind = deployment.monolithicNb + deployment.gatewayNb;
       },
     });
   }
@@ -170,13 +197,11 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
           ) {
             const { prodDatabaseType } = appConfig;
             const hostname = `${appConfig.baseName.toLowerCase()}-${prodDatabaseType}.${deployment.kubernetesNamespace}.svc.cluster.local`;
-            const databaseName = appConfig.baseName.toLowerCase();
+            // PostgreSQL creates the database named after its user, the base name, as in the docker compose files of the application.
+            const databaseName = appConfig.prodDatabaseTypePostgresql ? appConfig.baseName : appConfig.baseName.toLowerCase();
             mutateDefaults(appConfig, {
               kubernetesJdbcUrl: () => getJdbcUrl(prodDatabaseType, { hostname, databaseName }),
-              kubernetesDatasourceJdbcUrl: ({ kubernetesJdbcUrl }) =>
-                appConfig.prodDatabaseTypePostgresql ?
-                  getJdbcUrl(prodDatabaseType, { hostname, databaseName: appConfig.baseName })
-                : kubernetesJdbcUrl,
+              kubernetesDatasourceJdbcUrl: ({ kubernetesJdbcUrl }) => kubernetesJdbcUrl,
               kubernetesR2dbcUrl: () => getR2dbcUrl(prodDatabaseType, { hostname, databaseName }),
             });
           }
@@ -185,7 +210,7 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
             deployment.entryPort = appConfig.composePort!;
             if (deployment.keycloakSecrets === undefined && appConfig.authenticationTypeOauth2) {
               faker.seed(stringHashCode(appConfig.baseName));
-              deployment.keycloakSecrets = Array.from(new Array(6), () => faker.string.uuid());
+              deployment.keycloakSecrets = Array.from({ length: 6 }, () => faker.string.uuid());
             }
             const host =
               deployment.ingressDomain ?
@@ -215,6 +240,7 @@ export default class KubernetesBootstrapGenerator extends BaseKubernetesGenerato
             entryPort: deployment.entryPort,
             keycloakWebAppRedirectUris,
             keycloakAppSchemes: deployment.keycloakAppSchemes,
+            initialUsers: getDeploymentInitialUsers(deployment.appConfigs!),
           }),
           { keycloakRealmConfigMap: true },
         );

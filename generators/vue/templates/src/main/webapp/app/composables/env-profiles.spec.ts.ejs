@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -65,6 +65,25 @@ describe('env profiles', () => {
     expect(axiosStub.get).toHaveBeenCalledExactlyOnceWith('management/info');
     expect(injected.activeProfiles.value).toEqual(['dev', 'test']);
     expect(injected.ribbonOnProfiles.value).toBe('dev');
+  });
+
+  it.each([undefined, {}])('should provide no env profile when the server answers %j', async data => {
+    axiosStub.get.mockResolvedValue({ data });
+
+    mountWithEnvProfiles();
+    await flushPromises();
+
+    expect(injected.activeProfiles.value).toEqual([]);
+  });
+
+  it('should provide the env profiles of a server without a ribbon', async () => {
+    axiosStub.get.mockResolvedValue({ data: { activeProfiles: ['prod'] } });
+
+    mountWithEnvProfiles();
+    await flushPromises();
+
+    expect(injected.activeProfiles.value).toEqual(['prod']);
+    expect(injected.ribbonOnProfiles.value).toBe('');
   });
 
   it('should provide no env profile when the server does not tell them', async () => {

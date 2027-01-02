@@ -1,12 +1,17 @@
 package <%- entityAbsolutePackage %>.<%- jpaMetamodelFiltering && reactive ? 'domain' : 'service' %>.criteria;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import java.util.Objects;
 import org.assertj.core.api.Condition;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class <%- entityClass %>CriteriaTest {
 
@@ -72,6 +77,66 @@ class <%- entityClass %>CriteriaTest {
         var <%- persistInstance %>Criteria = new <%- entityClass %>Criteria();
 
         assertThat(<%- persistInstance %>Criteria).hasToString("<%- entityClass %>Criteria{}");
+    }
+
+    @Test
+    void toStringGivesTheFilters() {
+        var <%- persistInstance %>Criteria = new <%- entityClass %>Criteria();
+        setAllFilters(<%- persistInstance %>Criteria);
+
+        assertThat(<%- persistInstance %>Criteria.toString()).contains(<%- [...entityJavaFilterableProperties.map(({ propertyJavaFilterName }) => propertyJavaFilterName), 'distinct'].map(name => `"${name}="`).join(', ') %>);
+    }
+
+    @ParameterizedTest
+    @MethodSource("filters")
+    void <%- persistInstance %>CriteriaFluentMethodsKeepTheExistingFilters(Function<<%- entityClass %>Criteria, Object> fluentMethod, Function<<%- entityClass %>Criteria, Object> getter) {
+        var <%- persistInstance %>Criteria = new <%- entityClass %>Criteria();
+        var filter = fluentMethod.apply(<%- persistInstance %>Criteria);
+
+        assertThat(fluentMethod.apply(<%- persistInstance %>Criteria)).isSameAs(filter);
+        assertThat(getter.apply(<%- persistInstance %>Criteria)).isSameAs(filter);
+    }
+
+    @Test
+    void <%- persistInstance %>CriteriaFluentMethodKeepsTheExistingDistinct() {
+        var <%- persistInstance %>Criteria = new <%- entityClass %>Criteria();
+        <%- persistInstance %>Criteria.setDistinct(false);
+
+        assertThat(<%- persistInstance %>Criteria.distinct()).isFalse();
+    }
+
+    @Test
+    void <%- persistInstance %>CriteriaEqualsVerifier() {
+        var <%- persistInstance %>Criteria = new <%- entityClass %>Criteria();
+
+        Object sameCriteria = <%- persistInstance %>Criteria;
+        assertThat(<%- persistInstance %>Criteria).isEqualTo(sameCriteria).isNotEqualTo(null).isNotEqualTo(new Object());
+    }
+
+    @ParameterizedTest
+    @MethodSource("filters")
+    void <%- persistInstance %>CriteriaDiffersByEachFilter(Function<<%- entityClass %>Criteria, Object> fluentMethod) {
+        var <%- persistInstance %>Criteria = new <%- entityClass %>Criteria();
+        fluentMethod.apply(<%- persistInstance %>Criteria);
+
+        assertThat(<%- persistInstance %>Criteria).isNotEqualTo(new <%- entityClass %>Criteria());
+    }
+
+    private static Stream<Arguments> filters() {
+        return Stream.of(
+<%_ for (const { propertyJavaFilterName, propertyFilterSupplierName } of entityJavaFilterableProperties) { _%>
+            filter("<%- propertyJavaFilterName %>", <%- entityClass %>Criteria::<%- propertyJavaFilterName %>, <%- entityClass %>Criteria::<%- propertyFilterSupplierName %>),
+<%_ } _%>
+            filter("distinct", <%- entityClass %>Criteria::distinct, <%- entityClass %>Criteria::getDistinct)
+        );
+    }
+
+    private static Arguments filter(
+        String name,
+        Function<<%- entityClass %>Criteria, Object> fluentMethod,
+        Function<<%- entityClass %>Criteria, Object> getter
+    ) {
+        return argumentSet(name, fluentMethod, getter);
     }
 
     private static void setAllFilters(<%- entityClass %>Criteria <%- persistInstance %>Criteria) {

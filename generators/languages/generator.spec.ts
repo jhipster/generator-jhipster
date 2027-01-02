@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,8 +16,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { before, describe, it } from 'expect-node';
-import { basename } from 'node:path';
+import { before, describe, expect, it } from 'expect-node';
+import { basename, join } from 'node:path';
 
 import Generator from './index.ts';
 
@@ -57,6 +57,31 @@ describe(`generator - ${generator}`, () => {
       });
     });
   });
+  describe('adding a language to a server with the languages command', () => {
+    before(async () => {
+      await helpers
+        .runJHipster('spring-boot')
+        .withJHipsterConfig({ skipClient: true, enableTranslation: true, nativeLanguage: 'en', languages: ['en', 'fr'] });
+      await runResult
+        .create(`jhipster:${generator}`)
+        .withArguments(['vi'])
+        .withOptions({ commandName: 'languages', force: true, skipInstall: true, skipPrettier: true, skipEslint: true } as any)
+        .run();
+    });
+
+    it('should write every message of the server in the new language and in English', () => {
+      const readKeys = (file: string) =>
+        runResult.fs
+          .read(join(runResult.cwd, 'src/main/resources/i18n', file))
+          .split('\n')
+          .filter(line => /^[a-z]/.test(line))
+          .map(line => line.split('=')[0]);
+      const keys = readKeys('messages_fr.properties');
+      expect(keys).toEqual(expect.arrayContaining(['error.mail.authunsupported', 'error.mail.sendfailed']));
+      expect(readKeys('messages_vi.properties')).toEqual(keys);
+      expect(readKeys('messages.properties')).toEqual(keys);
+    });
+  });
   for (const clientFramework of ['angular', 'react', 'vue'] as const) {
     describe(`with skipClient and ${clientFramework}`, () => {
       describe('composing', () => {
@@ -73,7 +98,7 @@ describe(`generator - ${generator}`, () => {
       });
       before(() => helpers.runJHipster('app').withJHipsterConfig({ skipClient: true, clientFramework, enableTranslation: true }));
       it('should not update the languages of the client', () => {
-        runResult.assertNoFile('src/main/webapp/i18n/en/global.json');
+        runResult.assertNoFile('src/main/webapp/i18n/en/_global.json');
         runResult.assertNoFile('src/main/webapp/app/shared/language/find-language-from-key.pipe.ts');
       });
     });

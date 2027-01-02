@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -24,6 +24,7 @@ import { isFileStateModified } from 'mem-fs-editor/state';
 import { clientFrameworkTypes, fieldTypes } from '../../lib/jhipster/index.ts';
 import { mutateData, mutateDefaults } from '../../lib/utils/index.ts';
 import BaseApplicationGenerator from '../base-application/generator.ts';
+import { getEntityAuthorities } from '../base-application/support/index.ts';
 import type { Field } from '../base-application/types.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
 import {
@@ -36,7 +37,7 @@ import type { Field as ClientField } from '../client/types.ts';
 
 import cleanupOldFilesTask from './cleanup.ts';
 import { cleanupEntitiesFiles, postWriteEntityFiles, writeEntityFiles } from './entity-files-vue.ts';
-import { writeEntitiesFiles, writeFiles } from './files-vue.ts';
+import { writeFiles } from './files-vue.ts';
 import {
   addAdminRoute,
   addIconImport,
@@ -86,9 +87,10 @@ export class VueApplicationGenerator extends BaseApplicationGenerator<
 
 /** The rules of the field for useEntityValidation, as a TypeScript object literal. */
 const validationRules = (field: VueField, login: boolean): string => {
-  if (!field.fieldValidate) return '{}';
+  // Nobody can correct a field the form does not let change.
+  if (!field.clientFormValidate || field.clientFormReadOnly) return '{}';
   const rules = [
-    field.fieldValidationRequired && 'required: true',
+    (field.fieldValidationRequired || field.clientFormRequired) && 'required: true',
     field.fieldValidationEmail && 'email: true',
     field.fieldValidationMinLength && `minLength: ${field.fieldValidateRulesMinlength}`,
     field.fieldValidationMaxLength && `maxLength: ${field.fieldValidateRulesMaxlength}`,
@@ -96,7 +98,8 @@ const validationRules = (field: VueField, login: boolean): string => {
     field.fieldValidationMin && `min: ${field.fieldValidateRulesMin}`,
     field.fieldValidationMax && `max: ${field.fieldValidateRulesMax}`,
     field.fieldValidationPattern &&
-      `pattern: { regex: new RegExp('${field.fieldValidateRulesPatternVue}'), name: '${field.fieldNameHumanized}'${login ? ', login: true' : ''} }`,
+      // The comment disabling no-control-regex takes a line of its own, before the regular expression.
+      `pattern: { ${field.fieldValidationPatternControlCharacters ? '\n// eslint-disable-next-line no-control-regex\n' : ''}regex: new RegExp('${field.fieldValidateRulesPatternVue}'), name: '${field.fieldNameHumanized}'${login ? ', login: true' : ''} }`,
   ].filter(Boolean);
   return rules.length > 0 ? `{ ${rules.join(', ')} }` : '{}';
 };
@@ -265,17 +268,21 @@ export default class VueGenerator extends VueApplicationGenerator {
             // The pages of an entity of the administration are among the administration ones.
             const adminPage = Boolean(entity.adminEntity && !application.applicationTypeMicroservice);
 
+            // The path of the route is relative to the one of the entities, the base name of a microservice included.
+            const entityPath = adminPage ? entityPage : entityFileName;
+
             this.editFile(
               `${application.clientSrcDir}/app/entities/entities.routes.ts`,
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-to-router-import',
-                contentToAdd: `const ${entityAngularName} = () => import('@/entities/${entityFolderName}/${entityFileName}.vue');
-const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}/${entityFileName}-details.vue');${
+                contentToAdd: `const ${entityAngularName} = () => import('@/entities/${entityFolderName}/${entityFileName}.vue');${
                   readOnly ? '' : (
                     `
 const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/${entityFileName}-update.vue');`
                   )
-                }`,
+                }
+const ${entityAngularName}Details = () => import('@/entities/${entityFolderName}/${entityFileName}-details.vue');
+`,
                 contentToCheck: `import('@/entities/${entityFolderName}/${entityFileName}.vue');`,
               }),
             );
@@ -285,34 +292,34 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-to-router',
                 contentToAdd: `{
-  path: '${entityPage}',
+  path: '${entityPath}',
   name: '${entityAngularName}',
   component: ${entityAngularName},
-  meta: { authorities: [${entityVueReadAuthorities}] }
-},
-{
-  path: '${entityPage}/:${entityInstance}Id/view',
-  name: '${entityAngularName}View',
-  component: ${entityAngularName}Details,
-  meta: { authorities: [${entityVueReadAuthorities}] }
+  meta: { authorities: [${entityVueReadAuthorities}] },
 },${
                   readOnly ? '' : (
                     `
 {
-  path: '${entityPage}/new',
+  path: '${entityPath}/new',
   name: '${entityAngularName}Create',
   component: ${entityAngularName}Update,
-  meta: { authorities: [${entityVueAuthorities}] }
+  meta: { authorities: [${entityVueAuthorities}] },
 },
 {
-  path: '${entityPage}/:${entityInstance}Id/edit',
+  path: '${entityPath}/:${entityInstance}Id/edit',
   name: '${entityAngularName}Edit',
   component: ${entityAngularName}Update,
-  meta: { authorities: [${entityVueAuthorities}] }
+  meta: { authorities: [${entityVueAuthorities}] },
 },`
                   )
-                }`,
-                contentToCheck: `path: '${adminPage ? entityPage : entityFileName}'`,
+                }
+{
+  path: '${entityPath}/:${entityInstance}Id/view',
+  name: '${entityAngularName}View',
+  component: ${entityAngularName}Details,
+  meta: { authorities: [${entityVueReadAuthorities}] },
+},`,
+                contentToCheck: `path: '${entityPath}'`,
               }),
             );
 
@@ -320,7 +327,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
               `${application.clientSrcDir}/app/entities/entities.vue`,
               createNeedleCallback({
                 needle: 'jhipster-needle-add-entity-service-to-entities-component-import',
-                contentToAdd: "import { provide } from 'vue';",
+                contentToAdd: "import { provide } from 'vue';\n",
                 contentToCheck: /import \{[^}]*\bprovide\b[^}]*\} from 'vue'/,
               }),
               createNeedleCallback({
@@ -385,7 +392,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
         mutateData(field, {
           // Single-quoted string literal content of a RegExp.
           fieldValidateRulesPatternVue: ({ fieldValidateRulesPattern }) =>
-            fieldValidateRulesPattern?.replace(/\\\\/g, '\\').replace(/\\/g, '\\\\').replace(/'/g, "\\'"),
+            fieldValidateRulesPattern?.replaceAll('\\\\', '\\').replaceAll('\\', '\\\\').replaceAll("'", "\\'"),
         });
       },
     });
@@ -406,7 +413,7 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
       prepareFieldValidation({ entity }) {
         for (const field of entity.fields) {
           mutateDefaults(field, {
-            vueInvalidValue: () => (field.fieldValidate ? invalidValue(field) : undefined),
+            vueInvalidValue: () => (field.clientFormValidate && !field.clientFormReadOnly ? invalidValue(field) : undefined),
             vueValidationRules: () => validationRules(field, Boolean(entity.builtInUserManagement && field.fieldName === 'login')),
           });
         }
@@ -420,13 +427,13 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
         const formRelationships = entity.relationships.filter(
           relationship => relationship.persistableRelationship && !relationship.otherEntity.embedded,
         );
-        // The authorities of the routes, like Angular: ROLE_USER when the entity declares none.
-        const asAuthorities = (authorities: string[]): string =>
-          (authorities.length > 0 ? authorities : ['ROLE_USER']).map(authority => `'${authority}'`).join(', ');
+        // The authorities of the routes, empty when they ask for none: the guard then asks for an authenticated user.
+        const asAuthorities = (authorities: string[]): string => authorities.map(authority => `'${authority}'`).join(', ');
+        const { authorities, readAuthorities } = getEntityAuthorities(entity);
         mutateDefaults(entity, {
-          entityVueAuthorities: () => asAuthorities(entity.entityAuthority?.split(',') ?? []),
-          entityVueReadAuthorities: () =>
-            asAuthorities([...(entity.entityAuthority?.split(',') ?? []), ...(entity.entityReadAuthority?.split(',') ?? [])]),
+          entityVueAuthorities: () => asAuthorities(authorities),
+          entityVueReadAuthorities: () => asAuthorities(readAuthorities),
+          vueWriteAuthorities: ({ readOnly, entityVueAuthorities }) => (readOnly ? '' : entityVueAuthorities),
           entityClientFields: () =>
             this.generateEntityClientFields(
               entity.primaryKey,
@@ -595,7 +602,6 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   get writingEntities() {
     return this.asWritingEntitiesTaskGroup({
       cleanupEntitiesFiles,
-      writeEntitiesFiles,
       writeEntityFiles,
     });
   }
@@ -607,14 +613,14 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   get postWriting() {
     return this.asPostWritingTaskGroup({
       addPackageJsonScripts({ application, source }) {
-        const { clientBundlerRsbuild, clientBundlerVite, nodePackageManager } = application;
+        const { clientBundlerRsbuild, clientBundlerVite, nodePackageManager, nodePackageManagerArgsSeparator } = application;
         if (clientBundlerVite) {
           source.mergeClientPackageJson!({
             scripts: {
               'webapp:build:dev': `${nodePackageManager} run vite-build`,
               'webapp:build:prod': `${nodePackageManager} run vite-build`,
-              'webapp:dev': `${nodePackageManager} run vite-serve`,
-              'webapp:serve': `${nodePackageManager} run vite-serve`,
+              'webapp:dev': `${nodePackageManager} run vite-serve${nodePackageManagerArgsSeparator}`,
+              'webapp:serve': `${nodePackageManager} run vite-serve${nodePackageManagerArgsSeparator}`,
               'vite-serve': 'vite',
               'vite-build': 'vite build',
             },
@@ -630,8 +636,8 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
             scripts: {
               start: 'rsbuild dev',
               build: 'rsbuild build',
-              'webapp:build:dev': `${nodePackageManager} run build -- --mode=development`,
-              'webapp:build:prod': `${nodePackageManager} run build -- --mode=production`,
+              'webapp:build:dev': `${nodePackageManager} run build${nodePackageManagerArgsSeparator} --mode=development`,
+              'webapp:build:prod': `${nodePackageManager} run build${nodePackageManagerArgsSeparator} --mode=production`,
               'webapp:dev': `${nodePackageManager} run start`,
               'webapp:serve': `${nodePackageManager} start`,
             },
@@ -727,10 +733,11 @@ const ${entityAngularName}Update = () => import('@/entities/${entityFolderName}/
   generateEntityClientFieldDefaultValues(fields: ClientField[]): Record<string, string> {
     const defaultVariablesValues: Record<string, string> = {};
     fields.forEach(field => {
-      const { fieldType, fieldName, defaultValue } = field as ClientField & { defaultValue?: unknown };
+      const { fieldType, fieldName, clientDefaultValue, clientFormOptionalBooleanDefault } = field;
       if (fieldType === TYPE_BOOLEAN) {
-        // The default value of the field, like the activated of a new user, false otherwise.
-        defaultVariablesValues[fieldName] = `this.${fieldName} = this.${fieldName} ?? ${String(defaultValue) === 'true'};`;
+        // The default value of the field, like the activated of a new user, else false; a Boolean the form doesn't require starts not informed (null).
+        const value = clientFormOptionalBooleanDefault ?? String(clientDefaultValue === 'true');
+        defaultVariablesValues[fieldName] = `this.${fieldName} = this.${fieldName} ?? ${value};`;
       }
     });
     return defaultVariablesValues;

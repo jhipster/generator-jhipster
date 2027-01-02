@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -21,6 +21,7 @@ import { isFileStateModified } from 'mem-fs-editor/state';
 
 import { clientFrameworkTypes, fieldTypes } from '../../lib/jhipster/index.ts';
 import { mutateDefaults } from '../../lib/utils/index.ts';
+import { getEntityAuthorities } from '../base-application/support/index.ts';
 import { createNeedleCallback } from '../base-core/support/index.ts';
 import { ClientApplicationGenerator } from '../client/generator.ts';
 import {
@@ -297,6 +298,15 @@ ${comment}
           application.applicationTypeMonolith || isAdminEntity(application, entity) ?
             entity.entityInstance
           : `${application.lowercaseBaseName}.${entity.entityInstance}`;
+        // The authorities of the routes, unset when they ask for none.
+        const asAuthorities = (authorities: string[]): string | undefined =>
+          authorities.length > 0 ? authorities.map(authority => `'${authority}'`).join(', ') : undefined;
+        const { authorities, readAuthorities } = getEntityAuthorities(entity);
+        mutateDefaults(entity, {
+          entityReactAuthorities: () => asAuthorities(authorities),
+          entityReactReadAuthorities: () => asAuthorities(readAuthorities),
+          entityReactRoutesAuthorities: () => asAuthorities([...new Set([...authorities, ...readAuthorities])]),
+        });
       },
     });
   }
@@ -319,7 +329,7 @@ ${comment}
         if (fieldValidateRulesPattern !== undefined) {
           // Single-quoted string literal content, given to `new RegExp` by the form, as Angular and Vue do: a regex literal
           // would expose every useless escape of the pattern to the lint (`no-useless-escape`).
-          field.fieldValidateRulesPatternReactString ??= fieldValidateRulesPattern.replace(/\\/g, '\\\\').replace(/'/g, String.raw`\'`);
+          field.fieldValidateRulesPatternReactString ??= fieldValidateRulesPattern.replaceAll('\\', '\\\\').replaceAll("'", String.raw`\'`);
         }
       },
     });
@@ -406,6 +416,7 @@ ${comment}
             [application.microfrontend, 'webpack/webpack.microfrontend.js'],
           ],
           '9.5.1': [`${application.clientSrcDir}app/modules/login/login-modal.tsx`],
+          '10.0.0-beta.1': [`${application.clientSrcDir}app/shared/reducers/user-management.spec.ts`],
         });
       },
       cleanupOldFilesTask,
@@ -516,7 +527,8 @@ ${comment}
     const defaultVariablesValues: Record<string, string> = {};
     fields.forEach(field => {
       const { fieldType, fieldName } = field;
-      if (fieldType === TYPE_BOOLEAN) {
+      // A Boolean the form doesn't require starts not informed.
+      if (fieldType === TYPE_BOOLEAN && !field.clientFormOptionalBoolean) {
         defaultVariablesValues[fieldName] = `${fieldName}: false,`;
       }
     });

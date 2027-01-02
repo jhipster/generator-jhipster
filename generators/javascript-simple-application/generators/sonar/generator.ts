@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -39,8 +39,8 @@ export default class SonarGenerator extends JavascriptSimpleApplicationGenerator
       addScanner({ application }) {
         this.packageJson.merge({
           scripts: {
-            // Reads the sonar-project.properties of the root.
-            'sonar:scanner': 'sonar-scanner',
+            // The command of sonarqube-scanner, which reads the sonar-project.properties of the root.
+            'sonar:scanner': 'sonar-scanner-npm',
           },
           devDependencies: {
             'sonarqube-scanner': application.nodeDependencies['sonarqube-scanner'],

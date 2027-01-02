@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,6 +20,9 @@
 import { before, describe, expect, it } from 'expect-node';
 import { basename, resolve } from 'node:path';
 
+import type { Field as JavaField } from '../../types.d.ts';
+
+import { enumFiles } from './entity-files.ts';
 import Generator from './index.ts';
 
 import { shouldSupportFeatures, testBlueprintSupport } from '#test-support';
@@ -82,6 +85,40 @@ describe(`generator - ${generator}`, () => {
       expect(generator.generateEntities).toBe(true);
       expect(generator.generateEnums).toBe(true);
       expect(generator.useJakartaValidation).toBe(true);
+    });
+  });
+
+  describe('with classes named like the constraints', () => {
+    const getValidators = (entityName: string, fieldName: string) =>
+      (result.entities![entityName].fields as JavaField[]).find(field => field.fieldName === fieldName)!.javaFieldValidatorsPartial!.trim();
+
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Product',
+          fields: [
+            { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['required', 'maxlength'], fieldValidateRulesMaxlength: 10 },
+            { fieldName: 'size', fieldType: 'Size', fieldValues: 'S,M' },
+          ],
+        },
+        {
+          name: 'Pattern',
+          fields: [
+            { fieldName: 'name', fieldType: 'String', fieldValidateRules: ['maxlength'], fieldValidateRulesMaxlength: 10 },
+            { fieldName: 'code', fieldType: 'String', fieldValidateRules: ['pattern'], fieldValidateRulesPattern: '^a+$' },
+          ],
+        },
+      ] as any);
+    });
+
+    it('should write the constraints an enum of the entity hides with their package', () => {
+      expect(getValidators('Product', 'name')).toContain('@jakarta.validation.constraints.Size(max = 10)');
+      expect(getValidators('Product', 'name')).toMatch(/^@NotNull/);
+      expect(getValidators('Pattern', 'name')).toContain('@Size(max = 10)');
+    });
+
+    it('should write the constraints an entity hides with their package', () => {
+      expect(getValidators('Pattern', 'code')).toContain('@jakarta.validation.constraints.Pattern(regexp = "^a+$")');
     });
   });
 
@@ -191,6 +228,57 @@ describe(`generator - ${generator}`, () => {
 
     it('should not contain jakarta', () => {
       result.assertNoFile('src/main/java/com/mycompany/myapp/domain/Foo.java');
+    });
+  });
+
+  describe('with an enum of entities of several packages', () => {
+    const writtenEnums: string[] = [];
+
+    before(async () => {
+      const myEnum = { fieldName: 'myEnum', fieldType: 'MyEnum', fieldValues: 'FRENCH,ENGLISH' };
+      await helpers
+        .runJHipster<Generator>(generator)
+        .withJHipsterConfig({}, [
+          { name: 'Foo', fields: [myEnum] },
+          { name: 'Bar', fields: [{ ...myEnum, fieldName: 'otherEnum' }] },
+          { name: 'Baz', entityPackage: 'other', fields: [myEnum] },
+          { name: 'Qux', skipServer: true, entityPackage: 'skipped', fields: [myEnum] },
+        ])
+        .onGenerator(generator => {
+          const writeFiles = generator.writeFiles.bind(generator);
+          generator.writeFiles = (options: any) => {
+            if (options.sections === enumFiles) {
+              writtenEnums.push(options.context.entityAbsolutePackage);
+            }
+            return writeFiles(options);
+          };
+        });
+    });
+
+    it('should write the enum once in the package of each entity using it on the server', () => {
+      expect(writtenEnums).toEqual(['com.mycompany.myapp', 'com.mycompany.myapp.other']);
+      expect(Object.keys(result.getStateSnapshot('**/enumeration/**')).sort()).toEqual([
+        'src/main/java/com/mycompany/myapp/domain/enumeration/MyEnum.java',
+        'src/main/java/com/mycompany/myapp/other/domain/enumeration/MyEnum.java',
+      ]);
+    });
+  });
+
+  describe('with the entities option', () => {
+    before(async () => {
+      await helpers
+        .runJHipster<Generator>(generator)
+        .withJHipsterConfig({}, [
+          { name: 'Foo', fields: [{ fieldName: 'size', fieldType: 'Size', fieldValues: 'S,M' }] },
+          { name: 'Bar', fields: [{ fieldName: 'color', fieldType: 'Color', fieldValues: 'RED,BLUE' }] },
+        ])
+        .withOptions({ entities: ['Bar'] });
+    });
+
+    it('should write the enums of the entities of the option', () => {
+      expect(Object.keys(result.getStateSnapshot('**/enumeration/**'))).toEqual([
+        'src/main/java/com/mycompany/myapp/domain/enumeration/Color.java',
+      ]);
     });
   });
 

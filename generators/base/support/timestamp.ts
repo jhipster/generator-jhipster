@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -16,43 +16,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export function formatDateForChangelog(now: Date): string {
-  const nowUTC = new Date(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-    now.getUTCHours(),
-    now.getUTCMinutes(),
-    now.getUTCSeconds(),
-  );
-  const year = `${nowUTC.getFullYear()}`;
-
-  let month = `${nowUTC.getMonth() + 1}`;
-  if (month.length === 1) {
-    month = `0${month}`;
-  }
-
-  let day = `${nowUTC.getDate()}`;
-  if (day.length === 1) {
-    day = `0${day}`;
-  }
-
-  let hour = `${nowUTC.getHours()}`;
-  if (hour.length === 1) {
-    hour = `0${hour}`;
-  }
-
-  let minute = `${nowUTC.getMinutes()}`;
-  if (minute.length === 1) {
-    minute = `0${minute}`;
-  }
-
-  let second = `${nowUTC.getSeconds()}`;
-  if (second.length === 1) {
-    second = `0${second}`;
-  }
-
-  return `${year}${month}${day}${hour}${minute}${second}`;
+/** The date in UTC, as `yyyyMMddHHmmss`. */
+export function formatDateForChangelog(date: Date): string {
+  return date.toISOString().replaceAll(/\D/g, '').slice(0, 14);
 }
 
 export function parseChangelog(changelogDate: string): Date {

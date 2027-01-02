@@ -1,4 +1,5 @@
 import type {
+  AllUnionFields,
   IsNever,
   PascalCase,
   Replace,
@@ -16,7 +17,7 @@ import type GeneratorsByNamespace from '../../generators/types.ts';
 import type { JHipsterNamedChoice } from '../core/types.ts';
 import type { JHipsterOptionDefinition } from '../jdl/core/parsing/index.ts';
 
-import type { MergeUnion } from './support/merge-union.ts';
+type MergeUnion<Union> = IsNever<Union> extends false ? AllUnionFields<Union> : Record<string, never>;
 
 /** Strips `[]` and `.` from a choice string so it can be used as a `Capitalize`-compatible key fragment. */
 type NormalizeChoiceKey<Input extends string> = Replace<Replace<Input, '[]', ''>, '.', ''>;
@@ -78,26 +79,6 @@ type DerivedPropertiesWithChoice<P extends string, V extends string, C extends s
   } & Record<P, V> &
     Record<`${P}Any`, V extends 'no' ? false : true>
 >;
-
-/**
- * Expands a tuple of choice strings into a discriminated union of `DerivedPropertiesWithChoice` objects,
- * one member per choice value. Useful for exhaustive type narrowing on a derived-property object.
- * @example
- * ```ts
- * type U = InferredDerivedPropertiesUnion<['angular', 'no'], 'clientFramework'>;
- * // equals:
- * type ExplodedConfigChoices =
- *   | { clientFrameworkAngular: true; clientFrameworkNo: false; clientFramework: 'angular'; clientFrameworkAny: true; }
- *   | { clientFrameworkAngular: false; clientFrameworkNo: true; clientFramework: 'no'; clientFrameworkAny: true; }
- * ```
- */
-export type InferredDerivedPropertiesUnion<Choices extends [...string[]], Property extends string> = ValueOf<{
-  [Index in Exclude<keyof Choices, keyof any[]>]: Choices[Index] extends infer Choice ?
-    Choice extends string ?
-      DerivedPropertiesWithChoice<Property, Choice, Choices[number]>
-    : never
-  : never;
-}>;
 
 /** Union of all valid scopes for a command configuration entry. */
 type CommandConfigScope = 'storage' | 'blueprint' | 'generator' | 'context' | 'none';
@@ -173,11 +154,17 @@ export type CliSpec = Omit<SetOptional<CliOptionSpec, 'name'>, 'storage'> & {
 export type ConfigSpec<ConfigContext> = {
   readonly description?: string;
   readonly choices?: JHipsterChoices;
+  /**
+   * The format of the value, checked when the stored configuration is loaded, in a jdl and, for an input prompt without a `validate`,
+   * when answered.
+   * It has to match the whole value, so use `^` and `$`; every value of a list is checked. An empty value is a value not set.
+   */
+  readonly pattern?: RegExp;
   readonly cli?: CliSpec;
   readonly argument?: JHipsterArgumentConfig;
   readonly internal?: { alias?: string; type: CommandConfigType };
   readonly prompt?: PromptSpec | ((gen: ConfigContext, config: ConfigSpec<ConfigContext>) => PromptSpec);
-  readonly jdl?: Omit<JHipsterOptionDefinition, 'name' | 'knownChoices'>;
+  readonly jdl?: Omit<JHipsterOptionDefinition, 'name' | 'knownChoices' | 'valuePattern'>;
   /**
    * The callback receives the generator as input for 'generator' scope.
    * The callback receives jhipsterConfigWithDefaults as input for 'storage' (default) scope.

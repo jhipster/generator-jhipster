@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 export const SERVICE_HEALTHY = 'service_healthy';
-export const SERVICE_COMPLETED_SUCCESSFULLY = 'service_completed_successfully';
 
 /**
  * The folder, in the generators of JHipster, of the templates of the docker compose files of the applications: their

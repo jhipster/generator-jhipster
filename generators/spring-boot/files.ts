@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -38,7 +38,12 @@ const imperativeConfigFiles = asWriteFilesSection<SpringBootApplication>({
     {
       path: `${SERVER_TEST_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageTestDir,
-      templates: ['config/CRLFLogConverterTest.java', 'config/WebConfigurerTest.java', 'config/WebConfigurerTestController.java'],
+      templates: [
+        'ApplicationWebXmlTest.java',
+        'config/CRLFLogConverterTest.java',
+        'config/WebConfigurerTest.java',
+        'config/WebConfigurerTestController.java',
+      ],
     },
   ],
 });
@@ -82,6 +87,16 @@ const accountFiles = asWriteFilesSection<SpringBootApplication>({
       templates: ['web/rest/vm/ManagedUserVM.java'],
     },
     {
+      condition: data => data.generateUserManagement,
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: moveToJavaPackageTestDir,
+      templates: [
+        'security/UserNotActivatedExceptionTest.java',
+        'service/dto/PasswordChangeDTOTest.java',
+        'web/rest/vm/ManagedUserVMTest.java',
+      ],
+    },
+    {
       condition: data => data.generateUserRegistration,
       path: `${SERVER_MAIN_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageSrcDir,
@@ -118,6 +133,7 @@ const userManagementFiles = asWriteFilesSection<SpringBootApplication>({
         'service/MailService.java',
         'service/dto/PasswordChangeDTO.java',
         'service/EmailAlreadyUsedException.java',
+        'service/MailNotSentException.java',
         'service/InvalidPasswordException.java',
         'service/UsernameAlreadyUsedException.java',
         'web/rest/vm/KeyAndPasswordVM.java',
@@ -230,6 +246,13 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
       templates: ['security/SpringSecurityAuditorAware.java'],
     },
     {
+      condition: generator =>
+        !generator.reactive && (generator.databaseTypeSql || generator.databaseTypeMongodb || generator.databaseTypeCouchbase),
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: moveToJavaPackageTestDir,
+      templates: ['security/SpringSecurityAuditorAwareTest.java'],
+    },
+    {
       path: `${SERVER_MAIN_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageSrcDir,
       templates: ['security/SecurityUtils.java', 'security/AuthoritiesConstants.java'],
@@ -245,6 +268,18 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
       templates: [data => `config/SecurityConfiguration_${data.imperativeOrReactive}.java`],
     },
     {
+      condition: data => data.authenticationTypeJwt && !data.reactive,
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: moveToJavaPackageTestDir,
+      templates: ['config/SecurityConfigurationTest.java'],
+    },
+    {
+      condition: data => data.devDatabaseTypeH2Any && !data.reactive,
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: moveToJavaPackageTestDir,
+      templates: ['security/DevelopmentSecurityIT.java'],
+    },
+    {
       condition: generator => generator.generateUserManagement && generator.authenticationTypeSession && !generator.reactive,
       path: `${SERVER_MAIN_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageSrcDir,
@@ -254,7 +289,11 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
       condition: generator => generator.generateUserManagement && generator.authenticationTypeSession && !generator.reactive,
       path: `${SERVER_TEST_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageTestDir,
-      templates: ['domain/PersistentTokenTest.java', 'security/OpenSessionsTest.java'],
+      templates: [
+        'domain/PersistentTokenTest.java',
+        'security/OpenSessionsTest.java',
+        'security/PersistentTokenRememberMeServicesTest.java',
+      ],
     },
     {
       condition: generator =>
@@ -300,12 +339,26 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
       templates: ['Application.java'],
     },
     {
+      condition: data => !data.serviceDiscoveryAny,
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: moveToJavaPackageTestDir,
+      templates: ['config/DevelopmentServerAddressTest.java'],
+    },
+    {
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: (data, filename) => moveToJavaPackageTestDir(data, filename.replace('ApplicationTest.java', `${data.mainClass}Test.java`)),
+      templates: ['ApplicationTest.java'],
+    },
+    {
       path: `${SERVER_TEST_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageTestDir,
       templates: [
         'TechnicalStructureTest.java',
         'aop/logging/LoggingAspectTest.java',
+        'config/AsyncConfigurationTest.java',
         'config/AsyncSyncConfiguration.java',
+        'config/LoggingAspectConfigurationTest.java',
+        'config/LoggingConfigurationTest.java',
         'IntegrationTest.java',
         'config/SpringBootTestClassOrderer.java',
       ],
@@ -320,6 +373,7 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
         'config/AsyncConfiguration.java',
         'config/CRLFLogConverter.java',
         'config/DateTimeFormatConfiguration.java',
+        'config/JacksonConfiguration.java',
         'config/LoggingConfiguration.java',
         'config/ApplicationProperties.java',
         'config/LoggingAspectConfiguration.java',
@@ -340,16 +394,22 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
       templates: ['domain/AbstractAuditingEntity.java'],
     },
     {
+      condition: ctx => ctx.generateSpringAuditor,
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: moveToJavaPackageTestDir,
+      templates: ['domain/AbstractAuditingEntityTest.java'],
+    },
+    {
       condition: ctx => !ctx.databaseTypeNo && !ctx.databaseTypeCassandra,
       path: `${SERVER_MAIN_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageSrcDir,
-      templates: ['domain/NotSortable.java', 'web/rest/SortValidator.java'],
+      templates: ['domain/NotSortable.java', 'web/rest/PageUriBuilder.java', 'web/rest/SortValidator.java'],
     },
     {
       condition: ctx => !ctx.databaseTypeNo && !ctx.databaseTypeCassandra,
       path: `${SERVER_TEST_SRC_DIR}_package_/`,
       renameTo: moveToJavaPackageTestDir,
-      templates: ['web/rest/SortValidatorTest.java'],
+      templates: ['web/rest/PageUriBuilderTest.java', 'web/rest/SortValidatorTest.java'],
     },
   ],
   serverJavaWebError: [
@@ -361,7 +421,13 @@ export const baseServerFiles = asWriteFilesSection<SpringBootApplication>({
         'web/rest/errors/ErrorConstants.java',
         'web/rest/errors/ExceptionTranslator.java',
         'web/rest/errors/FieldErrorVM.java',
+        'web/rest/errors/NotFoundAlertException.java',
       ],
+    },
+    {
+      path: `${SERVER_TEST_SRC_DIR}_package_/`,
+      renameTo: moveToJavaPackageTestDir,
+      templates: ['web/rest/errors/BadRequestAlertExceptionTest.java', 'web/rest/errors/NotFoundAlertExceptionTest.java'],
     },
   ],
   serverJavaWeb: [

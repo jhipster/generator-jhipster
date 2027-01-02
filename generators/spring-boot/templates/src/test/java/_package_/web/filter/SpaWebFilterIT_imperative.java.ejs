@@ -2,7 +2,12 @@ package <%- packageName %>.web.filter;
 
 import <%- packageName %>.IntegrationTest;
 import <%- packageName %>.security.AuthoritiesConstants;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -83,6 +88,13 @@ class SpaWebFilterIT {
     }
 
     @Test
+    void forwardMappingStartingWithTheNameOfAServerPath() throws Exception {
+        for (String path : List.of("/api-key", "/api-key/1/view", "/management-report")) {
+            mockMvc.perform(get(path)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
+        }
+    }
+
+    @Test
     void forwardUnmappedSecondLevelMapping() throws Exception {
         mockMvc.perform(get("/first-level/second-level")).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
     }
@@ -115,5 +127,17 @@ class SpaWebFilterIT {
     @Test
     void getUnmappedThirdLevelFile() throws Exception {
         mockMvc.perform(get("/foo/another/bar.js")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void doesNotForwardAPathThatIsNotOfTheServer() throws Exception {
+        var request = new MockHttpServletRequest("OPTIONS", "*");
+        var response = new MockHttpServletResponse();
+        var filterChain = new MockFilterChain();
+
+        new SpaWebFilter().doFilter(request, response, filterChain);
+
+        assertThat(response.getForwardedUrl()).isNull();
+        assertThat(filterChain.getRequest()).isSameAs(request);
     }
 }

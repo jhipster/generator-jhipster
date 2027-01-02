@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -79,7 +79,7 @@ describe(`generator - ${generator}`, () => {
       });
 
       it('should check the welcome of the other language', () => {
-        runResult.assertFileContent(translationsSpec, 'i18n/pt-br/home.json');
+        runResult.assertFileContent(translationsSpec, 'i18n/pt-br/_home.json');
         runResult.assertFileContent(translationsSpec, '[data-cy="language-pt-br"]');
       });
     });
@@ -129,6 +129,100 @@ describe(`generator - ${generator}`, () => {
       it('should not write the spec', () => {
         runResult.assertNoFile(translationsSpec);
       });
+    });
+  });
+
+  describe('entity helpers', () => {
+    const helpersDir = 'src/test/javascript/playwright/support/entities/';
+
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({ clientFramework: VUE, testFrameworks: [PLAYWRIGHT] }, [
+        { name: 'Country', changelogDate: '20220129025419' },
+        { name: 'Tag', changelogDate: '20220129025420', skipClient: true },
+        {
+          name: 'City',
+          changelogDate: '20220129025421',
+          relationships: [
+            {
+              relationshipName: 'country',
+              otherEntityName: 'Country',
+              relationshipType: 'many-to-one',
+              relationshipValidateRules: 'required',
+            },
+            { relationshipName: 'tag', otherEntityName: 'Tag', relationshipType: 'many-to-one' },
+          ],
+        },
+      ]);
+    });
+
+    it('should write the helpers of each tested entity', () => {
+      runResult.assertFile([`${helpersDir}country.ts`, `${helpersDir}city.ts`]);
+    });
+
+    it('should write the helpers of an other entity without tests', () => {
+      runResult.assertNoFile('src/test/javascript/playwright/e2e/entity/tag.pw.ts');
+      runResult.assertFile(`${helpersDir}tag.ts`);
+    });
+  });
+
+  describe('entity helpers of a tested entity that is an other entity of another', () => {
+    const helperFieldNames: Record<string, string[]> = {};
+    const skippedField = { fieldName: 'secret', fieldType: 'String', skipClient: true };
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework: VUE, testFrameworks: [PLAYWRIGHT] }, [
+          {
+            name: 'Alpha',
+            changelogDate: '20220129025419',
+            relationships: [{ relationshipName: 'beta', otherEntityName: 'Beta', relationshipType: 'many-to-one' }],
+          },
+          {
+            name: 'Beta',
+            changelogDate: '20220129025420',
+            fields: [{ fieldName: 'name', fieldType: 'String' }, skippedField],
+          },
+        ])
+        .onGenerator(generator => {
+          const playwright = generator as unknown as {
+            writeFiles: (options: { context?: { entityFileName?: string; fields?: { fieldName: string }[] } }) => Promise<unknown>;
+          };
+          const writeFiles = playwright.writeFiles.bind(playwright);
+          playwright.writeFiles = async options => {
+            const { context } = options;
+            if (context?.entityFileName && context.fields) {
+              helperFieldNames[context.entityFileName] = context.fields.map(field => field.fieldName);
+            }
+            return writeFiles(options);
+          };
+        });
+    });
+
+    it('should write the helpers from the entity without the fields the clients skip', () => {
+      runResult.assertFile('src/test/javascript/playwright/support/entities/beta.ts');
+      expect(helperFieldNames.beta).toContain('name');
+      expect(helperFieldNames.beta).not.toContain('secret');
+    });
+  });
+
+  describe('entity helpers with an embedded other entity', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework: VUE, testFrameworks: [PLAYWRIGHT], databaseType: 'mongodb' }, [
+          { name: 'Address', changelogDate: '20220129025419', embedded: true },
+          {
+            name: 'Customer',
+            changelogDate: '20220129025420',
+            relationships: [{ relationshipName: 'address', otherEntityName: 'Address', relationshipType: 'one-to-one' }],
+          },
+        ]);
+    });
+
+    it('should write the helpers of the tested entity only', () => {
+      runResult.assertFile('src/test/javascript/playwright/support/entities/customer.ts');
+      runResult.assertNoFile('src/test/javascript/playwright/support/entities/address.ts');
     });
   });
 

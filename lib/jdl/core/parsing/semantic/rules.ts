@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -262,6 +262,21 @@ export const decimalValidationValue: JDLSemanticRule = {
     ),
 };
 
+export const undeclaredConstant: JDLSemanticRule = {
+  id: 'undeclared-constant',
+  check: ast =>
+    ast.entities.flatMap(entity =>
+      (entity.body ?? []).flatMap(field =>
+        field.validations
+          .filter(validation => validation.constant && !Object.hasOwn(ast.constants, validation.value as string))
+          .map(validation => ({
+            message: `The constant ${validation.value} in the ${validation.key} validation of the field ${field.name} in the entity ${entity.name} is not declared.`,
+            location: validation.location,
+          })),
+      ),
+    ),
+};
+
 export const requiredReflexiveRelationship: JDLSemanticRule = {
   id: 'required-reflexive-relationship',
   check: ast =>
@@ -422,6 +437,20 @@ export const duplicatedApplication: JDLSemanticRule = {
   },
 };
 
+/** A deployment is converted to the folder named after its type: a second deployment of that type would replace the first. */
+export const duplicatedDeployment: JDLSemanticRule = {
+  id: 'duplicated-deployment',
+  check: ast => {
+    const seen = new Set<string>();
+    return ast.deployments
+      .filter(({ deploymentType }) => deploymentType !== undefined && (seen.has(deploymentType) || !seen.add(deploymentType)))
+      .map(deployment => ({
+        message: `The ${deployment.deploymentType} deployment is declared more than once.`,
+        location: deployment.location,
+      }));
+  },
+};
+
 export const duplicatedConfigKey: JDLSemanticRule = {
   id: 'duplicated-config-key',
   check: ast => [
@@ -523,11 +552,13 @@ export const semanticRules: JDLSemanticRule[] = [
   duplicatedEnum,
   duplicatedField,
   duplicatedApplication,
+  duplicatedDeployment,
   duplicatedApplicationStatement,
   duplicatedConfigKey,
   fieldType,
   validationForFieldType,
   decimalValidationValue,
+  undeclaredConstant,
   requiredReflexiveRelationship,
   oneToOneDirection,
   optionValue,

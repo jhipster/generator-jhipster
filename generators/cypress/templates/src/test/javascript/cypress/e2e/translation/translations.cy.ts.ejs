@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -24,7 +24,7 @@ import { <%- remotes.length > 0 ? 'entityItemSelector, ' : '' %><%- otherLanguag
 describe('translations', () => {
 <%_ if (otherLanguage) { _%>
   it('should translate the welcome of the home page', () => {
-    cy.readFile('<%- relativeDir(clientRootDir, clientI18nDir) %><%- otherLanguage %>/home.json').then(({ home }) => {
+    cy.readFile('<%- relativeDir(clientRootDir, clientI18nDir) %><%- otherLanguage %>/_home.json').then(({ home }) => {
       cy.visit('/');
       cy.get(navbarSelector).find(languageMenuSelector).click();
       cy.get('[data-cy="language-<%- otherLanguage %>"]').click();

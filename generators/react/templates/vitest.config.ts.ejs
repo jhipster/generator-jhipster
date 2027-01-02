@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -21,7 +21,7 @@ import { relative, resolve } from 'node:path';
 <%_ } _%>
 import { fileURLToPath } from 'node:url'
 
-import { defineConfig, mergeConfig } from 'vitest/config';
+import { coverageConfigDefaults, defineConfig, mergeConfig } from 'vitest/config';
 
 import viteConfig from './vite.config.ts'
 
@@ -46,6 +46,8 @@ export default mergeConfig(
       },
       coverage: {
         provider: 'v8',
+        // The helpers of the tests are not code of the application.
+        exclude: [...coverageConfigDefaults.exclude, '**/*test-utils.{ts,tsx}'],
         // lcov writes the lcov.info that Sonar reads, with its HTML report.
 <%_ if (clientRootDir) { _%>
         reporter: ['text', ['lcov', { projectRoot: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, '') %>', import.meta.url)) }]],
@@ -53,10 +55,10 @@ export default mergeConfig(
         reporter: ['text', 'lcov'],
 <%_ } _%>
         thresholds: {
-          statements: 95,
-          branches: 95,
-          functions: 95,
-          lines: 95,
+          statements: 100,
+          branches: 100,
+          functions: 100,
+          lines: 100,
         },
         reportsDirectory: fileURLToPath(new URL('./<%- relativeDir(clientRootDir, temporaryDir) %>test-results/lcov-report', import.meta.url)),
       },

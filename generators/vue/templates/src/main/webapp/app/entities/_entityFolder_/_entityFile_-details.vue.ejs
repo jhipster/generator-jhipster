@@ -5,7 +5,7 @@
         <h2 class="jh-entity-heading" data-cy="<%- entityInstance %>DetailsHeading"><span>{{ t$('<%- i18nKeyPrefix %>.detail.title') }}</span></h2>
         <hr />
         <dl class="row-md jh-entity-details">
-<%_ for (field of fields.filter(field => !field.hidden)) { _%>
+<%_ for (field of fields.filter(field => !field.clientHidden)) { _%>
   <%_ const { fieldName, fieldType, contentTypeFieldName } = field; _%>
           <dt>
             <span>{{ t$('<%- field.propertyTranslationKey %>') }}</span>
@@ -27,6 +27,9 @@
               <a @click="dataUtils.openFile(<%- entityInstance %>.<%- contentTypeFieldName %>, <%- entityInstance %>.<%- fieldName %>)">{{ t$('entity.action.open') }}</a>
               {{<%- entityInstance %>.<%- contentTypeFieldName %>}}, {{dataUtils.byteSize(<%- entityInstance %>.<%- fieldName %>)}}
             </div>
+  <%_ } else if (field.fieldTypeBoolean) { _%>
+            <span v-if="<%- entityInstance %>.<%- fieldName %>">{{ t$('entity.boolean.true') }}</span>
+            <span v-else-if="<%- entityInstance %>.<%- fieldName %> === false">{{ t$('entity.boolean.false') }}</span>
   <%_ } else if (field.fieldTypeDuration) { _%>
             <span>{{dateFormat.formatDuration(<%- entityInstance %>.<%- fieldName %>)}} ({{<%- entityInstance %>.<%- fieldName %>}})</span>
   <%_ } else if (field.fieldTypeTimed) { _%>
@@ -37,15 +40,15 @@
           </dd>
 <%_ } _%>
 <%_ for (relationship of relationships.filter(rel => !rel.otherEntity.embedded)) { _%>
-  <%_ const { relationshipFieldName, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
+  <%_ const { relationshipFieldName, propertyNameSingular, relationshipFieldNamePlural, otherEntityField } = relationship; _%>
   <%_ if (relationship.relationshipSerializePrimaryKeyOnly) { _%>
           <dt>
             <span>{{ t$('<%- relationship.propertyTranslationKey %>') }}</span>
           </dt>
           <dd>
             <ul class="list-unstyled">
-              <li v-for="<%- relationshipFieldName %> in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- relationshipFieldName %>">
-                <span class="badge bg-info">{{ <%- relationshipFieldName %> }}</span>
+              <li v-for="<%- propertyNameSingular %> in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>">
+                <span class="badge bg-info">{{ <%- propertyNameSingular %> }}</span>
               </li>
             </ul>
           </dd>
@@ -56,16 +59,16 @@
           <dd>
     <%_ if (relationship.otherEntityUser) { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- relationshipFieldName %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
-              {{<%- relationshipFieldName %>.<%- otherEntityField %>}}
+            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
+              {{<%- propertyNameSingular %>.<%- otherEntityField %>}}
             </span>
       <%_ } else { _%>
             {{<%- `${entityInstance}.${relationshipFieldName}` %> ? <%- `${entityInstance}.${relationshipFieldName}.${otherEntityField}` %> : ''}}
       <%_ } _%>
     <%_ } else { _%>
       <%_ if (relationship.collection) { _%>
-            <span v-for="(<%- relationshipFieldName %>, i) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>">{{i > 0 ? ', ' : ''}}
-              <router-link :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- relationshipFieldName %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${relationshipFieldName}.${otherEntityField}` %>}}</router-link>
+            <span v-for="(<%- propertyNameSingular %>, itemIndex) in <%- entityInstance %>.<%- relationshipFieldNamePlural %>" :key="<%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>">{{itemIndex > 0 ? ', ' : ''}}
+              <router-link :to="{name: '<%- relationship.otherEntity.entityAngularName %>View', params: {<%- relationship.otherEntity.entityInstance %>Id: <%- propertyNameSingular %>.<%- relationship.otherEntity.primaryKey.name %>}}">{{<%- `${propertyNameSingular}.${otherEntityField}` %>}}</router-link>
             </span>
       <%_ } else { _%>
             <div v-if="<%- `${entityInstance}.${relationshipFieldName}` %>">
@@ -84,12 +87,12 @@
           <font-awesome-icon icon="arrow-left"></font-awesome-icon>&nbsp;<span>{{ t$('entity.action.back') }}</span>
         </button>
 <%_ if (!readOnly) { _%>
-        <router-link v-if="<%- entityInstance %>.<%- primaryKey.name %>" :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
+        <router-link v-if="<%- vueWriteAuthorities ? `${entityInstance}CanWrite() && ` : '' %><%- entityInstance %>.<%- primaryKey.name %>" :to="{name: '<%- entityAngularName %>Edit', params: {<%- entityInstance %>Id: <%- entityInstance %>.<%- primaryKey.name %>}}" custom v-slot="{ navigate }">
           <button @click="navigate" class="btn btn-primary">
             <font-awesome-icon icon="pencil"></font-awesome-icon>&nbsp;<span>{{ t$('entity.action.edit') }}</span>
           </button>
         </router-link>
-        <b-button v-if="<%- entityInstance %>.<%- primaryKey.name %>" @click="prepareRemove(<%- entityInstance %>)" variant="danger"<% if (builtInUserManagement) { %> :disabled="username === <%- entityInstance %>.login"<% } %> data-cy="entityDeleteButton">
+        <b-button v-if="<%- vueWriteAuthorities ? `${entityInstance}CanWrite() && ` : '' %><%- entityInstance %>.<%- primaryKey.name %>" @click="prepareRemove(<%- entityInstance %>)" variant="danger"<% if (builtInUserManagement) { %> :disabled="username === <%- entityInstance %>.login"<% } %> data-cy="entityDeleteButton">
           <font-awesome-icon icon="trash"></font-awesome-icon>&nbsp;<span>{{ t$('entity.action.delete') }}</span>
         </b-button>
 <%_ } _%>
@@ -124,7 +127,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import { alertServiceKey, useAlertService } from '@/shared/alert/alert.service';
-<%_ const composables = [...anyFieldIsDuration || anyFieldIsTimeDerived ? ['useDateFormat'] : [], ...readOnly ? [] : ['useEntityRemove'], 'useControlledRequest', 'useEntityLoadError', ...builtInUserManagement ? ['useCurrentAccount'] : []]; _%>
+<%_ const composables = [...anyFieldIsDuration || anyFieldIsTimeDerived ? ['useDateFormat'] : [], ...readOnly ? [] : ['useEntityRemove'], 'useControlledRequest', 'useEntityLoadError', ...builtInUserManagement || vueWriteAuthorities ? ['useCurrentAccount'] : []]; _%>
 import { <%- composables.join(', ') %> } from '@/composables';
 <%_ if (anyFieldHasFileBasedContentType) { _%>
 import useDataUtils from '@/composables/data-utils';
@@ -143,8 +146,12 @@ const dateFormat = useDateFormat();
 <%_ } _%>
 const <%- entityInstance %>Service = inject(<%- entityInstance %>ServiceKey, () => new <%- entityAngularName %>Service());
 const alertService = inject(alertServiceKey, () => useAlertService(), true);
-<%_ if (builtInUserManagement) { _%>
-const { username } = useCurrentAccount();
+<%_ if (builtInUserManagement || vueWriteAuthorities) { _%>
+const { <%- [builtInUserManagement && 'username', vueWriteAuthorities && `hasAnyAuthority: ${entityInstance}HasAnyAuthority`].filter(Boolean).join(', ') %> } = useCurrentAccount();
+<%_ } _%>
+<%_ if (vueWriteAuthorities) { _%>
+// The server refuses the changes of the other users.
+const <%- entityInstance %>CanWrite = () => <%- entityInstance %>HasAnyAuthority([<%- vueWriteAuthorities %>]);
 <%_ } _%>
 
 <% if (anyFieldHasFileBasedContentType) { %>

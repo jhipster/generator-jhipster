@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -35,6 +35,8 @@ export interface I<%- entityAngularName %> {
     <%- variablesWithType %>;
 <%_ } _%>
 }
+<%_ // The class starts a new record of the update form. _%>
+<%_ if (!readOnly && !embedded && !locals.entityClientModelOnly) { _%>
 
 export class <%- entityAngularName %> implements I<%- entityAngularName %> {
     constructor(<% for (const variablesWithType of variablesWithTypes) { %>
@@ -43,3 +45,4 @@ export class <%- entityAngularName %> implements I<%- entityAngularName %> {
         <%- defaultVariablesValue %><% } %>
     }
 }
+<%_ } _%>

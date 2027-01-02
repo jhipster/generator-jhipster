@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -21,7 +21,7 @@
       .values(relationshipsByOtherEntity)
       .map(relationships => relationships.filter(rel => rel.persistableRelationship && !rel.otherEntity.embedded))
       .filter(relationships => relationships.length > 0);
-    const invalidValueFields = fields.filter(field => field.vueInvalidValue && (!field.id || builtInUserManagement || !field.autoGenerate) && !field.hidden && !(builtInUserManagement && field.readonly));
+    const invalidValueFields = fields.filter(field => field.vueInvalidValue && (!field.id || builtInUserManagement || !field.autoGenerate) && !field.clientHidden && !(builtInUserManagement && field.readonly));
 _%>
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
@@ -43,7 +43,7 @@ import { <%- relationship.otherEntity.entityInstance %>ServiceKey } from '@/enti
 <%_ } _%>
 import AlertService, { alertServiceKey } from '@/shared/alert/alert.service';
 import { CONSTRAINT_VIOLATION_TYPE } from '@/shared/jhipster/error.constants';
-import { contentStub, modelInputStub, triggerAll } from '@/testing/stubs';
+import { triggerAll } from '@/testing/stubs';
 <%_ if (vueFormTimeFields) { _%>
 import { DATE_TIME_LONG_FORMAT } from '@/composables/date-format';
 <%_ } _%>
@@ -115,10 +115,6 @@ describe('Component Tests', () => {
       mountOptions = {
         stubs: {
           'font-awesome-icon': true,
-          'b-input-group': contentStub,
-          'b-input-group-prepend': contentStub,
-          'b-form-datepicker': modelInputStub,
-          'b-form-input': modelInputStub,
         },
         provide: {
           [alertServiceKey as symbol]: alertService,
@@ -188,7 +184,7 @@ describe('Component Tests', () => {
 
       it('Should call update service on save for existing entity', async () => {
         // GIVEN
-<%_ if (!builtInUserManagement && fields.some(field => field.id && !field.autoGenerate && !field.hidden)) { _%>
+<%_ if (!builtInUserManagement && fields.some(field => field.id && !field.autoGenerate && !field.clientHidden)) { _%>
         // The primary key is given by the user: the route tells an existing entity.
         <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>Sample);
         route = {
@@ -308,11 +304,70 @@ _%>
         await flushPromises();
 
         // THEN
-        expect(<%- entityInstance %>ServiceStub.create).toHaveBeenCalledWith(entity);
+        expect(<%- entityInstance %>ServiceStub.create).toHaveBeenCalledWith(entity<%- builtInUserManagement ? ', expect.any(Function)' : '' %>);
         expect(comp.isSaving).toEqual(false);
       });
+<%_ if (builtInUserManagement) { _%>
+
+      it('Should show the alert of the server for the created user', async () => {
+        // GIVEN
+        const entity = { login: 'jhi' };
+        // The server tells that the creation email was not sent.
+        <%- entityInstance %>ServiceStub.create.mockImplementation(async (_user, onAlert) => {
+  <%_ if (enableTranslation) { _%>
+          onAlert({ alertKey: 'userManagement.createdWithoutEmail', param: 'The email could not be sent.' });
+  <%_ } else { _%>
+          onAlert({ alertMessage: 'The user is created, but its creation email was not sent.' });
+  <%_ } _%>
+          return entity;
+        });
+        const showSuccess = vi.spyOn(alertService, 'showSuccess').mockImplementation(() => {});
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        comp.<%- entityInstance %> = entity;
+        vi.spyOn(comp.v$, '$invalid', 'get').mockReturnValue(false);
+
+        // WHEN
+        comp.save();
+        await flushPromises();
+
+        // THEN
+  <%_ if (enableTranslation) { _%>
+        expect(showSuccess).toHaveBeenCalledWith('userManagement.createdWithoutEmail');
+  <%_ } else { _%>
+        expect(showSuccess).toHaveBeenCalledWith('The user is created, but its creation email was not sent.');
+  <%_ } _%>
+      });
+<%_ } _%>
     });
 
+<%_ const uniqueOptionsRelationships = allRelationshipsThatNeedSelectOptions.flat().filter(relationship => relationship.clientUniqueOptionsFilter); _%>
+<%_ if (uniqueOptionsRelationships.length > 0) { _%>
+    describe('options', () => {
+  <%_ for (const { relationshipFieldName, relationshipRequired, otherEntity, clientUniqueOptionsFilter } of uniqueOptionsRelationships) { _%>
+      it('Should choose <%- relationshipFieldName %> from the entities no other record has and the one of the record', async () => {
+        // GIVEN
+        const retrieve = vi.fn().mockResolvedValue({ data: [{ <%- otherEntity.primaryKey.name %>: <%- otherEntity.primaryKey.tsSampleValues[1] %> }] });
+        const provide = {
+          ...mountOptions.provide,
+          [<%- otherEntity.entityInstance %>ServiceKey as symbol]: () => ({ retrieve }),
+          [<%- entityInstance %>ServiceKey as symbol]: () => ({ ...<%- entityInstance %>ServiceStub<%- otherEntity.entityInstance === entityInstance ? ', retrieve' : '' %> }),
+        };
+        <%- entityInstance %>ServiceStub.find.mockResolvedValue(<%- entityInstance %>SampleWithRelationships);
+        route = { params: { <%- entityInstance %>Id: '123' } };
+
+        // WHEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: { ...mountOptions, provide } });
+        await flushPromises();
+
+        // THEN
+        expect(retrieve).toHaveBeenCalledWith(expect.objectContaining({ '<%- clientUniqueOptionsFilter.name %>': '<%- clientUniqueOptionsFilter.value %>' }));
+        expect(wrapper.findAll('[data-cy="<%- relationshipFieldName %>"] option')).toHaveLength(<%- relationshipRequired ? 2 : 3 %>);
+      });
+  <%_ } _%>
+    });
+
+<%_ } _%>
     describe('Before route enter', () => {
       it('Should retrieve data', async () => {
         // GIVEN
@@ -393,8 +448,9 @@ _%>
       });
     });
 
-<%_ if (anyFieldIsBlobDerived && anyFieldHasImageContentType) { _%>
-  <%_ const { fieldName, contentTypeFieldName } = fields.find(field => field.blobContentTypeImage); _%>
+<%_ const editableImage = entityClientFormFields.find(field => field.blobContentTypeImage && !field.clientFormReadOnly); _%>
+<%_ if (editableImage) { _%>
+  <%_ const { fieldName, contentTypeFieldName } = editableImage; _%>
     describe('clearInputImage', () => {
       it('Should clear the image and its content type', async () => {
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -433,7 +489,25 @@ _%>
     });
 
     describe('Form', () => {
-<%_ if (fields.some(field => !field.hidden && !field.id)) { _%>
+<%_ const editableDateField = fields.find(field => field.fieldTypeLocalDate && !field.clientHidden && !field.id && !field.clientFormReadOnly); _%>
+<%_ if (editableDateField) { _%>
+      it('Should take a date, and none once it is cleared', async () => {
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        for (const [value, taken] of [
+          ['2020-02-03', '2020-02-03'],
+          ['', null],
+        ] as const) {
+          for (const input of wrapper.findAll('input[type="date"]:not([readonly])')) {
+            await input.setValue(value);
+          }
+          expect(comp.<%- entityInstance %>.<%- editableDateField.fieldName %>).toBe(taken);
+        }
+      });
+
+<%_ } _%>
+<%_ if (fields.some(field => !field.clientHidden && !field.id)) { _%>
       it('Should mark the fields only once they are touched', async () => {
         // GIVEN
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -450,7 +524,71 @@ _%>
       });
 
 <%_ } _%>
-<%_ const blurredField = fields.find(field => !field.hidden && !field.id && !field.readonly && !field.fieldTypeLocalDate && !field.fieldTypeBinary); _%>
+<%_ const defaultValueFields = fields.filter(field => !field.id && field.clientInitialValue); _%>
+<%_ if (defaultValueFields.length > 0) { _%>
+      it('Should start a new entity with the default values', () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+
+        // THEN
+  <%_ for (const field of defaultValueFields) { _%>
+        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).<%- field.clientDefaultValueNow ? 'toBeTruthy()' : `toBe(${field.clientDefaultValue})` %>;
+  <%_ } _%>
+      });
+
+<%_ } _%>
+<%_ const optionalBooleans = fields.filter(field => field.clientFormOptionalBoolean && !field.clientHidden && !field.readonly && !field.autoGenerate && !field.transient); _%>
+<%_ const newOptionalBooleans = optionalBooleans.filter(field => field.clientFormOptionalBooleanDefault === 'null'); _%>
+<%_ if (newOptionalBooleans.length > 0) { _%>
+      it('Should start the booleans of a new entity not informed', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        await comp.$nextTick();
+
+        // THEN
+  <%_ for (const field of newOptionalBooleans) { _%>
+        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).toBeNull();
+        expect((wrapper.find('[data-cy="<%- field.fieldName %>-null"]').element as HTMLInputElement).checked).toBe(true);
+  <%_ } _%>
+      });
+
+<%_ } _%>
+<%_ if (optionalBooleans.length > 0) { _%>
+      it('Should show the boolean of the entity, and take the option chosen, not informed included', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        comp = wrapper.vm;
+        comp.<%- entityInstance %> = { ...<%- entityInstance %>Sample, <%- optionalBooleans.map(field => `${field.fieldName}: true`).join(', ') %> };
+        await comp.$nextTick();
+  <%_ for (const field of optionalBooleans) { _%>
+        expect((wrapper.find('[data-cy="<%- field.fieldName %>-true"]').element as HTMLInputElement).checked).toBe(true);
+  <%_ } _%>
+
+        // WHEN
+  <%_ for (const field of optionalBooleans) { _%>
+        await wrapper.find('[data-cy="<%- field.fieldName %>-false"]').setValue();
+  <%_ } _%>
+
+        // THEN
+  <%_ for (const field of optionalBooleans) { _%>
+        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).toBe(false);
+  <%_ } _%>
+
+        // WHEN
+  <%_ for (const field of optionalBooleans) { _%>
+        await wrapper.find('[data-cy="<%- field.fieldName %>-null"]').setValue();
+  <%_ } _%>
+
+        // THEN
+  <%_ for (const field of optionalBooleans) { _%>
+        expect(comp.<%- entityInstance %>.<%- field.fieldName %>).toBeNull();
+  <%_ } _%>
+      });
+
+<%_ } _%>
+<%_ const blurredField = fields.find(field => !field.clientHidden && !field.id && !field.readonly && !field.fieldTypeBinary && !field.clientFormOptionalBoolean); _%>
 <%_ if (blurredField) { _%>
       it('Should mark a field once it is left', async () => {
         // GIVEN
@@ -468,7 +606,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ const blobField = fields.find(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.hidden); _%>
+<%_ const blobField = fields.find(field => field.fieldTypeBinary && !field.blobContentTypeText && !field.clientHidden && !field.clientFormReadOnly); _%>
 <%_ if (blobField) { _%>
       it('Should mark a blob once its file changes', async () => {
         // GIVEN
@@ -482,6 +620,28 @@ _%>
 
         // THEN
         expect(comp.v$.<%- blobField.fieldName %>.$dirty).toBe(true);
+      });
+
+<%_ } _%>
+<%_ const readOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly); _%>
+<%_ if (readOnlyFields.length > 0) { _%>
+      it('Should keep the readonly fields from being changed', async () => {
+        // GIVEN
+        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
+        await wrapper.vm.$nextTick();
+
+        // THEN
+  <%_ for (const field of readOnlyFields) { _%>
+    <%_ if (field.fieldTypeBinary && !field.blobContentTypeText) { _%>
+        expect(wrapper.find('#file_<%- field.fieldName %>').exists()).toBe(false);
+    <%_ } else if (field.clientFormOptionalBoolean) { _%>
+        expect(wrapper.findAll('[name="<%- field.fieldName %>"]:disabled')).toHaveLength(3);
+    <%_ } else { _%>
+        expect(wrapper.find('[data-cy="<%- field.fieldName %>"]').attributes('<%- field.clientFormReadOnly %>')).toBeDefined();
+    <%_ } _%>
+  <%_ } _%>
+        // Nobody can correct them: a new entity is saved without them.
+        expect([<%- readOnlyFields.map(field => `'${field.fieldName}'`).join(', ') %>].filter(property => wrapper.vm.v$[property].$invalid)).toEqual([]);
       });
 
 <%_ } _%>
@@ -503,7 +663,7 @@ _%>
       });
 
 <%_ } _%>
-<%_ if (fields.some(field => !field.id && field.fieldValidationRequired) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
+<%_ if (fields.some(field => !field.id && field.fieldValidationRequired && !field.clientInitialValue && !field.clientFormReadOnly) || allRelationshipsThatNeedSelectOptions.flat().some(relationship => relationship.relationshipValidate && relationship.relationshipRequired)) { _%>
       it('Should show the validation errors', async () => {
         // GIVEN
         const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
@@ -755,6 +915,9 @@ _%>
         expect(comp.isSaving).toBe(false);
       });
 
+<%_ // The entities are asked once for the relationships choosing from all of them, and once for each one choosing from the free ones.
+    const optionsRequests = new Set(allRelationshipsThatNeedSelectOptions.flat().map(rel => rel.clientUniqueOptionsFilter ? rel : rel.otherEntity));
+_%>
 <%_ if (allRelationshipsThatNeedSelectOptions.length > 0) { _%>
       it('Should show the error of a failed load of the relationships', async () => {
         // GIVEN
@@ -781,7 +944,7 @@ _%>
         await flushPromises();
 
         // THEN
-        expect(showHttpError).toHaveBeenCalledTimes(<%- allRelationshipsThatNeedSelectOptions.length %>);
+        expect(showHttpError).toHaveBeenCalledTimes(<%- optionsRequests.size %>);
         expect(showHttpError).toHaveBeenCalledWith({ status: 500 });
       });
 
@@ -797,25 +960,8 @@ _%>
         // THEN
         expect(wrapper.vm.<%- entityInstance %>Service()).toBeInstanceOf(<%- entityAngularName %>Service);
         expect(wrapper.vm.alertService).toBeInstanceOf(AlertService);
-<%_ if (anyFieldIsLocalDate) { _%>
-        expect(wrapper.vm.currentLanguage).toBe(navigator.language);
-<%_ } _%>
         get.mockRestore();
       });
-<%_ if (anyFieldIsLocalDate) { _%>
-
-      it('Should default to the native language', () => {
-        // GIVEN
-        const language = vi.spyOn(navigator, 'language', 'get').mockReturnValue(undefined as unknown as string);
-
-        // WHEN
-        const wrapper = shallowMount(<%- entityAngularName %>Update, { global: mountOptions });
-
-        // THEN
-        expect(wrapper.vm.currentLanguage).toBe('<%- nativeLanguage %>');
-        language.mockRestore();
-      });
-<%_ } _%>
     });
   });
 });

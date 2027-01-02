@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -55,6 +55,10 @@ export function preparePostEntityClientDerivedProperties(entity: ClientEntity) {
     clientFields.filter(field => !field.transient),
   );
   entity.tsSampleWithFullData = stringifyTsEntity(fullSample, options);
+
+  const transientFields = clientFields.filter(field => field.transient);
+  const [transientSample] = generateTsSamples(6, transientFields);
+  entity.tsSampleWithTransientData = transientFields.length > 0 ? stringifyTsEntity(transientSample, options) : undefined;
 
   if (entity.primaryKey) {
     const [newSample] = generateTsSamples(

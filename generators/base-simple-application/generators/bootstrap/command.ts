@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -20,6 +20,13 @@ import type { JHipsterCommandDefinition } from '../../../../lib/command/types.ts
 
 const command = {
   configs: {
+    fullCoverage: {
+      description: 'Require full test coverage also for the technologies that do not officially support it yet',
+      cli: {
+        type: Boolean,
+      },
+      scope: 'storage',
+    },
     skipJhipsterDependencies: {
       description: "Don't write jhipster dependencies to package.json.",
       cli: {

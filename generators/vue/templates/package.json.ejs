@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -22,9 +22,6 @@
   "description": "<%- projectDescription %>",
   "private": true,
   "license": "UNLICENSED",
-  "cacheDirectories": [
-    "node_modules"
-  ],
   "type": "module",
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "<%- nodeDependencies['@fortawesome/fontawesome-svg-core'] %>",
@@ -58,7 +55,10 @@
     "deepmerge": null,
 <%_ } _%>
 <%_ if (enableI18nRTL) { _%>
+    "autoprefixer": "<%- nodeDependencies.autoprefixer %>",
+    "postcss-import": "<%- nodeDependencies['postcss-import'] %>",
     "postcss-rtlcss": "<%- nodeDependencies['postcss-rtlcss'] %>",
+    "postcss-url": "<%- nodeDependencies['postcss-url'] %>",
 <%_ } _%>
     "@eslint/js": null,
     "@pinia/testing": "<%- nodeDependencies['@pinia/testing'] %>",
@@ -75,10 +75,7 @@
     "@vue/test-utils": "<%- nodeDependencies['@vue/test-utils'] %>",
     "@vue/tsconfig": null,
     "axios-mock-adapter": "<%- nodeDependencies['axios-mock-adapter'] %>",
-    "autoprefixer": "<%- nodeDependencies.autoprefixer %>",
     "happy-dom": "<%- nodeDependencies['happy-dom'] %>",
-    "postcss-import": "<%- nodeDependencies['postcss-import'] %>",
-    "postcss-url": "<%- nodeDependencies['postcss-url'] %>",
     "rimraf": "<%- nodeDependencies.rimraf %>",
     "sass": "<%- nodeDependencies.sass %>",
     "swagger-ui-dist": "<%- nodeDependencies['swagger-ui-dist'] %>",
@@ -93,11 +90,6 @@
     "vitest-sonar-reporter": "<%- nodeDependencies['vitest-sonar-reporter'] %>",
     "vue-tsc": "<%- nodeDependencies['vue-tsc'] %>"
   },
-  "overrides": {
-    "eslint-plugin-vue": {
-      "@stylistic/eslint-plugin": "$@stylistic/eslint-plugin"
-    }
-  },
   "engines": {
     "node": ">=<%- nodeVersion %>"
   },
@@ -105,26 +97,21 @@
     "default_environment": "prod"
   },
   "scripts": {
-    "build": "<%- nodePackageManager %> run webapp:prod --",
+    "build": "<%- nodePackageManager %> run webapp:prod<%- nodePackageManagerArgsSeparator %>",
     "cleanup": "rimraf <%- relativeDir(clientRootDir, temporaryDir) %>",
     "clean-www": "rimraf <%- relativeDir(clientRootDir, clientDistDir) %>",
     "lint": "eslint .",
-    "lint:fix": "<%- nodePackageManager %> run lint -- --fix",
-    "serve": "<%- nodePackageManager %> run start --",
-    "start": "<%- nodePackageManager %> run webapp:dev --",
+    "lint:fix": "<%- nodePackageManager %> run lint<%- nodePackageManagerArgsSeparator %> --fix",
+    "serve": "<%- nodePackageManager %> run start<%- nodePackageManagerArgsSeparator %>",
+    "start": "<%- nodePackageManager %> run webapp:dev<%- nodePackageManagerArgsSeparator %>",
     "pretest": "<%- nodePackageManager %> run lint && <%- nodePackageManager %> run type-check",
-    "test": "<%- nodePackageManager %> run vitest-run --",
+    "test": "<%- nodePackageManager %> run vitest-run<%- nodePackageManagerArgsSeparator %>",
     "test:watch": "<%- nodePackageManager %> run vitest",
     "type-check": "vue-tsc --noEmit -p tsconfig.vitest.json",
     "vitest-run": "vitest --run --coverage",
     "vitest": "vitest",
-    "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev --",
-    "webapp:prod": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:prod --",
-    "webapp:test": "<%- nodePackageManager %> run test --"
-  },
-  "browserslist": [
-    "> 1%",
-    "last 2 versions",
-    "not ie <= 8"
-  ]
+    "webapp:build": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:dev<%- nodePackageManagerArgsSeparator %>",
+    "webapp:prod": "<%- nodePackageManager %> run clean-www && <%- nodePackageManager %> run webapp:build:prod<%- nodePackageManagerArgsSeparator %>",
+    "webapp:test": "<%- nodePackageManager %> run test<%- nodePackageManagerArgsSeparator %>"
+  }
 }

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -21,8 +21,11 @@ import { before, describe, expect, it } from 'expect-node';
 
 import { type ImportState, createImporterFromContent } from '../jdl/jdl-importer.ts';
 import { getDefaultJDLApplicationConfig } from '../jdl-config/jhipster-jdl-config.ts';
+import { getJHipsterStore } from '../resolver/lookups.ts';
 
-import { lookupCommandsConfigs } from './lookup-commands-configs.ts';
+import { lookupBlueprintsConfigs, lookupCommandsConfigs } from './lookup-commands-configs.ts';
+import { resolveCommand } from './resolve-command.ts';
+import type { JHipsterCommandDefinition } from './types.ts';
 
 // Only the application definitions: the round-trip below goes through `application { config { … } }`, where the
 // deployment options - declared by the generators `deployment` imports - are not valid.
@@ -194,4 +197,74 @@ describe('jdl options', () => {
       }
     });
   }
+});
+
+describe('lookupBlueprintsConfigs', () => {
+  const option = (type: any, scope = 'storage') => ({ cli: { type }, scope });
+  const lookup = (commands: Record<string, any>) => {
+    const metas = Object.fromEntries(
+      Object.entries(commands as Record<string, JHipsterCommandDefinition>).map(([namespace, command]) => [
+        namespace,
+        { namespace, resolved: `/${namespace.replace(':', '/')}/index.js`, requireSibling: () => ({ default: command }) },
+      ]),
+    ) as any;
+    return { getGeneratorsMeta: () => metas, getGeneratorMeta: (namespace: string) => metas[namespace] };
+  };
+  const cliConfigs = (env: ReturnType<typeof lookup>, blueprintNamespaces: string[]) =>
+    resolveCommand(
+      { command: 'app' },
+      { blueprintNamespaces, getGeneratorMeta: namespace => env.getGeneratorMeta(namespace) ?? getJHipsterStore().getMeta(namespace) },
+    )!.configs;
+
+  it('should take the definition of an imported command, as the command line', () => {
+    const env = lookup({
+      'jhipster-foo:alpha': { configs: { fooPort: option(Number) } },
+      'jhipster-foo:server': { configs: { fooPort: option(Array) }, import: [':alpha'] },
+    });
+    expect(lookupBlueprintsConfigs(env, ['jhipster-foo']).fooPort).toBe(cliConfigs(env, ['jhipster-foo']).fooPort);
+  });
+
+  it('should take the definition of the command line for an option of several blueprints', () => {
+    const env = lookup({
+      'jhipster-foo:server': { configs: { fooPort: option(Number) } },
+      'jhipster-bar:server': { configs: { fooPort: option(Array) } },
+    });
+    for (const namespaces of [
+      ['jhipster-foo', 'jhipster-bar'],
+      ['jhipster-bar', 'jhipster-foo'],
+    ]) {
+      const { fooPort } = lookupBlueprintsConfigs(env, namespaces);
+      expect(fooPort).toBe(cliConfigs(env, namespaces).fooPort);
+      expect(fooPort).toBe(env.getGeneratorMeta(`${namespaces[1]}:server`).requireSibling().default.configs.fooPort);
+    }
+  });
+
+  it('should have the options of the commands the app command does not import', () => {
+    const env = lookup({ 'jhipster-foo:other': { configs: { otherPort: option(Number), context: option(Number, 'context') } } });
+    expect(Object.keys(lookupBlueprintsConfigs(env, ['jhipster-foo'], { filter: ({ scope }) => scope === 'storage' }))).toEqual([
+      'otherPort',
+    ]);
+  });
+
+  it('should take the last blueprint for an option of commands the app command does not import', () => {
+    const foo = option(Number);
+    const bar = option(Array);
+    const env = lookup({ 'jhipster-foo:other': { configs: { otherPort: foo } }, 'jhipster-bar:other': { configs: { otherPort: bar } } });
+    expect(lookupBlueprintsConfigs(env, ['jhipster-foo', 'jhipster-bar']).otherPort).toBe(bar);
+    expect(lookupBlueprintsConfigs(env, ['jhipster-bar', 'jhipster-foo']).otherPort).toBe(foo);
+  });
+
+  it('should take the last definition the filter accepts', () => {
+    const stored = option(Array);
+    const env = lookup({
+      'jhipster-foo:server': { configs: { fooPort: stored } },
+      'jhipster-bar:server': { configs: { fooPort: option(Number, 'blueprint') } },
+    });
+    const filter = ({ scope }: { scope: string }) => scope === 'storage';
+    expect(lookupBlueprintsConfigs(env, ['jhipster-foo', 'jhipster-bar'], { filter }).fooPort).toBe(stored);
+  });
+
+  it('should have none without blueprints', () => {
+    expect(lookupBlueprintsConfigs(lookup({ 'jhipster-foo:app': { configs: { fooPort: option(Number) } } }), [])).toEqual({});
+  });
 });

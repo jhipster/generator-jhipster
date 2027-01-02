@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -30,7 +30,7 @@ import type {
 } from '../../../common/types.ts';
 
 const {
-  Validations: { MAX, MIN, MAXLENGTH, MINLENGTH, MAXBYTES, MINBYTES, PATTERN, REQUIRED, UNIQUE },
+  Validations: { MAX, MIN, MAXLENGTH, MINLENGTH, MAXBYTES, MINBYTES, PATTERN, UNIQUE },
   SUPPORTED_VALIDATION_RULES,
 } = validations;
 
@@ -47,10 +47,7 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
     }
 
     const { applicationType } = this.jhipsterConfig;
-    if (!isOfficialApplicationType(applicationType)) {
-      this.log.debug(`${applicationType} is not an official application type, its blueprint bootstraps the application.`);
-      this.cancelCancellableTasks();
-    } else {
+    if (isOfficialApplicationType(applicationType)) {
       await this.dependsOnBootstrap('javascript-simple-application');
       await this.dependsOnBootstrap('common');
       // Without the client or the server, their generators are not composed. An option of the first run is not stored
@@ -64,6 +61,9 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
       if (!skipServer) {
         await this.dependsOnBootstrap('server');
       }
+    } else {
+      this.log.debug(`${applicationType} is not an official application type, its blueprint bootstraps the application.`);
+      this.cancelCancellableTasks();
     }
   }
 
@@ -86,8 +86,7 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
       configureFields({ application, entityName, entityConfig }) {
         entityConfig.name ??= entityName;
 
-        // A JPA readonly field is stored at neither insert nor update, so its column cannot keep a required or unique
-        // constraint.
+        // A JPA readonly field is stored at neither insert nor update: a unique column would only ever hold null.
         const jpaDatabase = !application.skipServer && application.databaseType === SQL && !application.reactive;
 
         entityConfig.fields!.forEach((field: CommonField) => {
@@ -96,14 +95,8 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
           assert(fieldName, `fieldName is missing in .jhipster/${entityName}.json for field ${stringifyApplicationData(field)}`);
           assert(fieldType, `fieldType is missing in .jhipster/${entityName}.json for field ${stringifyApplicationData(field)}`);
 
-          const readonlyField = isReadonlyField(field);
-          if (readonlyField && jpaDatabase) {
-            if (fieldValidateRules?.includes(REQUIRED)) {
-              throw new Error(`A readonly field can't be required in .jhipster/${entityName}.json for field ${fieldName}`);
-            }
-            if (fieldValidateRules?.includes(UNIQUE)) {
-              throw new Error(`A readonly field can't be unique in .jhipster/${entityName}.json for field ${fieldName}`);
-            }
+          if (isReadonlyField(field) && jpaDatabase && fieldValidateRules?.includes(UNIQUE)) {
+            throw new Error(`A readonly field can't be unique in .jhipster/${entityName}.json for field ${fieldName}`);
           }
 
           if (fieldValidateRules !== undefined) {

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -23,7 +23,7 @@ import type { createModuleFederationConfig } from '@module-federation/sdk';
 import packageJson from './package.json' with { type: 'json' };
 
 // Microfrontend API, should match across gateway and microservices.
-const apiVersion = '0.0.1';
+const apiVersion = '0.0.2';
 
 const sharedDefaults = { singleton: true, strictVersion: true, requiredVersion: apiVersion };
 // Application modules are not installed packages, `import` points the federation plugin to the source file.
@@ -67,6 +67,8 @@ export default {
       'app/config/constants',
       'app/config/store',
       'app/shared/error/error-boundary-routes',
+      // The translations and the locale of the gateway and of every microfrontend.
+      'app/shared/language/translator-context',
       'app/shared/layout/menus/menu-components',
       'app/shared/layout/menus/menu-item',
       'app/shared/reducers',

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -29,6 +29,21 @@ describe('resolveCommand', () => {
     const resolved = resolveCommand({ command: 'jdl' }, { getGeneratorMeta });
     expect(resolved?.dependencies.map(({ namespace }) => namespace)).toEqual(expect.arrayContaining(['jdl', 'app']));
     expect(resolved?.configs).toHaveProperty('baseName');
+  });
+
+  it('gives the generator of a nested command and the generators contributing options', () => {
+    const resolved = resolveCommand({ command: 'ci-cd:github' }, { getGeneratorMeta });
+    expect(resolved?.meta.namespace).toBe('jhipster:ci-cd:github');
+    expect(resolved?.dependencies.map(({ namespace }) => namespace)).toEqual([
+      'bootstrap',
+      'jhipster:ci-cd:github',
+      'jhipster:ci-cd',
+      'jhipster:ci-cd:common',
+    ]);
+    expect(resolveCommand({ command: 'kubernetes:helm' }, { getGeneratorMeta })?.dependencies.map(({ namespace }) => namespace)).toEqual([
+      'bootstrap',
+      'jhipster:kubernetes:helm',
+    ]);
   });
 
   it('gives undefined for a generator that is not registered', () => {

@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -33,11 +33,16 @@ export const paddingSize = (value: string): number => {
  */
 export const byteLength = (value: string): number => (value.length / 4) * 3 - paddingSize(value);
 
+/**
+ * The number of UTF-8 bytes of a string.
+ */
+export const utf8ByteLength = (value: string): number => new TextEncoder().encode(value).length;
+
 export const toBase64 = (file: File, callback: (base64Data: string) => void): void => {
-  const fileReader: FileReader = new FileReader();
+  const fileReader = new FileReader();
   fileReader.onload = (e: ProgressEvent<FileReader>) => {
     if (typeof e.target?.result === 'string') {
-      const base64Data: string = e.target.result.substring(e.target.result.indexOf('base64,') + 'base64,'.length);
+      const base64Data = e.target.result.substring(e.target.result.indexOf('base64,') + 'base64,'.length);
       callback(base64Data);
     }
   };
@@ -69,7 +74,7 @@ export const toOpenableContentType = (contentType: string | null | undefined, bl
 };
 
 export const openFile = (data: string, contentType: string | null | undefined, blobType: BlobType = 'any'): void => {
-  const byteArray = Uint8Array.from(atob(data), c => c.codePointAt(0) ?? 0);
+  const byteArray = Uint8Array.from(atob(data), c => c.codePointAt(0)!);
   const blob = new Blob([byteArray], {
     type: toOpenableContentType(contentType, blobType),
   });

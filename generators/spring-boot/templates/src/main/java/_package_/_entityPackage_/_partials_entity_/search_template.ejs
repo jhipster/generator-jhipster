@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -32,7 +32,7 @@ _%>
                 ? `Service.${searchEngineElasticsearch ? 'searchCount' : 'countAll'}`
                 : `${searchEngineElasticsearch ? 'Search' : ''}Repository.count` %>()
             .map(total -> new PageImpl<>(new ArrayList<>(), pageable, total))
-            .map(page -> PaginationUtil.generatePaginationHttpHeaders(ForwardedHeaderUtils.adaptFromForwardedHeaders(request.getURI(), request.getHeaders()), page))
+            .map(page -> PaginationUtil.generatePaginationHttpHeaders(PageUriBuilder.fromRequest(request), page))
             .map(headers -> ResponseEntity.ok().headers(headers).body(<%- entityInstance %><%- viaService ? 'Service' : `${searchEngineElasticsearch ? 'Search' : ''}Repository` %>.search(query, pageable)<% if (!viaService && dtoMapstruct) { %>.map(<%- entityToDtoReference %>)<% } %>));
   <%_ } else { _%>
     <%_ if (searchEngineElasticsearch) { _%>
@@ -43,7 +43,7 @@ _%>
     <%_ } else { _%>
             Page<<%- persistClass %>> page = <%- entityInstance %><%- searchEngineElasticsearch ? 'Search' : '' %>Repository.search(query, pageable);
     <%_ } _%>
-            HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
+            HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(PageUriBuilder.fromCurrentRequest(), page);
             return ResponseEntity.ok().headers(headers).body(<% if (!viaService && dtoMapstruct) { %><%- entityListToDtoListReference %>(<% } %>page.getContent()<%- (!viaService && dtoMapstruct) ? ')' : '' %>);
     <%_ if (searchEngineElasticsearch) { _%>
         } catch (RuntimeException e) {

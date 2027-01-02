@@ -31,8 +31,10 @@ exports[`application mutation test expects mutateField to match snapshot 1`] = `
 
 exports[`application mutation test expects mutateRelationship to match snapshot 1`] = `
 {
+  "propertyAdderName": "addrelationshipNameCapitalized",
   "propertyConsumerName": "setPropertyName",
   "propertyJavaBeanName": "PropertyName",
+  "propertyRemoverName": "removerelationshipNameCapitalized",
   "propertySupplierName": "getPropertyName",
 }
 `;
@@ -43,7 +45,6 @@ exports[`application mutation test expects mutateValidatedField to match snapsho
     @Size(min = fieldValidateRulesMinlength, max = fieldValidateRulesMaxlength)
     @DecimalMin(value = "fieldValidateRulesMin")
     @DecimalMax(value = "fieldValidateRulesMax")
-    @Pattern(regexp = "fieldValidateRulesPatternJava")
 ",
 }
 `;

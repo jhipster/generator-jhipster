@@ -1,8 +1,8 @@
 <%#
  The Keycloak realm of the docker files of an application, of a docker compose deployment, and of a kubernetes deployment
  in a ConfigMap (keycloakRealmConfigMap): its lines are indented for the ConfigMap, the formatter indents the json files.
- It reads keycloakRealmGateway, keycloakRealmRootPort, keycloakRealmRedirectUris, keycloakRealmWebOrigins, keycloakSecrets and
- serviceDiscoveryEureka.
+ It reads keycloakRealmGateway, keycloakRealmRootPort, keycloakRealmRedirectUris, keycloakRealmWebOrigins,
+ keycloakRealmUsers, keycloakSecrets and serviceDiscoveryEureka.
 -%>
 <%_ if (locals.keycloakRealmConfigMap) { _%>
 apiVersion: <%- KUBERNETES_CORE_API_VERSION %>
@@ -2580,27 +2580,30 @@ data:
           ],
           "notBefore": 0,
           "groups": []
-        },
+        }<%- keycloakRealmUsers.length > 0 ? ',' : '' %>
 <%_ } _%>
+<%_ for (const [index, realmUser] of keycloakRealmUsers.entries()) { _%>
         {
-          "id": "4c973896-5761-41fc-8217-07c5d13a004b",
-          "createdTimestamp": 1505479415590,
-          "username": "admin",
-          "enabled": true,
+  <%_ if (realmUser.id) { _%>
+          "id": "<%- realmUser.id %>",
+          "createdTimestamp": <%- realmUser.createdTimestamp %>,
+  <%_ } _%>
+          "username": "<%- realmUser.login %>",
+          "enabled": <%- realmUser.enabled %>,
           "totp": false,
           "emailVerified": true,
-          "firstName": "Admin",
-          "lastName": "Administrator",
-          "email": "admin@localhost",
+          "firstName": "<%- realmUser.firstName %>",
+          "lastName": "<%- realmUser.lastName %>",
+          "email": "<%- realmUser.email %>",
+  <%_ if (realmUser.credential) { _%>
           "credentials": [
             {
-              "id": "b860462b-9b02-48ba-9523-d3a8926a917b",
-              "type": "password",
-              "createdDate": 1505479429154,
-              "secretData": "{\"value\":\"4pf9K2jWSCcHC+CwsZP/qidN5pSmDUe6AX6wBerSGdBVKkExay8MWKx+EKmaaObZW6FVsD8vdW/ZsyUFD9gJ1Q==\",\"salt\":\"1/qNkZ5kr77jOMOBPBogGw==\"}",
-              "credentialData": "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\"}"
+    <%_ for (const [fieldIndex, [name, value]] of Object.entries(realmUser.credential).entries()) { _%>
+              "<%- name %>": <%- JSON.stringify(value) %><%- fieldIndex < Object.keys(realmUser.credential).length - 1 ? ',' : '' %>
+    <%_ } _%>
             }
           ],
+  <%_ } _%>
           "disableableCredentialTypes": [],
           "requiredActions": [],
           "realmRoles": ["offline_access", "uma_authorization"],
@@ -2608,35 +2611,8 @@ data:
             "account": ["view-profile", "manage-account"]
           },
           "notBefore": 0,
-          "groups": ["/Admins", "/Users"]
-        },
-        {
-          "id": "c4af4e2f-b432-4c3b-8405-cca86cd5b97b",
-          "createdTimestamp": 1505479373742,
-          "username": "user",
-          "enabled": true,
-          "totp": false,
-          "emailVerified": true,
-          "firstName": "",
-          "lastName": "User",
-          "email": "user@localhost",
-          "credentials": [
-            {
-              "id": "7821832b-1e82-45a2-b8d3-f1a6ad909e64",
-              "type": "password",
-              "createdDate": 1505479392766,
-              "secretData": "{\"value\":\"MbKsMgWPnZyImih8s4SaoCSCq+XIY/c6S9F93sXEidHF1TjPWxCqMkec0+o3860CMLXHt3az61cIJOWI0FW9aw==\",\"salt\":\"fmpBI1r8R1u75hDLMUlwBw==\"}",
-              "credentialData": "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\"}"
-            }
-          ],
-          "disableableCredentialTypes": [],
-          "requiredActions": [],
-          "realmRoles": ["offline_access", "uma_authorization"],
-          "clientRoles": {
-            "account": ["view-profile", "manage-account"]
-          },
-          "notBefore": 0,
-          "groups": ["/Users"]
-        }
+          "groups": [<%- realmUser.groups.map(group => JSON.stringify(group)).join(', ') %>]
+        }<%- index < keycloakRealmUsers.length - 1 ? ',' : '' %>
+<%_ } _%>
       ]
     }

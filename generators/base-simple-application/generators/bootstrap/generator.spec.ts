@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -50,6 +50,23 @@ describe(`generator - ${generator}`, () => {
     });
   });
 
+  describe('with the version and the migrations stored by a checkout', () => {
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ jhipsterVersion: '10.0.0-beta.0+unreleased', jhipsterMigrations: ['foo'] })
+        .withSkipWritingPriorities();
+    });
+
+    it('should not take the version as the one of the generated files', () => {
+      expect(result.application).toMatchObject({ jhipsterVersion: 'JHIPSTER_VERSION' });
+    });
+
+    it('should not take the migrations as a property of the application', () => {
+      expect(result.application).not.toHaveProperty('jhipsterMigrations');
+    });
+  });
+
   describe('security hardening', () => {
     before(async () => {
       await helpers
@@ -81,6 +98,69 @@ describe(`generator - ${generator}`, () => {
     it('should be applied to application config', () => {
       expect(result.application).toMatchObject({
         applicationProperty: 'foo',
+      });
+    });
+  });
+
+  describe('with a value of another type in the configuration', () => {
+    it('should refuse an option of JHipster', async () => {
+      await expect(
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withJHipsterConfig({ serverPort: '8080, x' as any }),
+      ).rejects.toThrow('The serverPort "8080, x" is not valid, it must be a number.');
+    });
+
+    describe('defined by a blueprint', () => {
+      const command = {
+        configs: {
+          serverPort: { cli: { type: 'Array' }, scope: 'storage' },
+          fooPort: { cli: { type: 'Number' }, scope: 'storage' },
+          gatewayServerPort: { cli: { type: 'Array' }, scope: 'blueprint' },
+        },
+      };
+      const runWithBlueprint = (config: Record<string, unknown>, options: Record<string, unknown> = {}, name = 'generator-jhipster-foo') =>
+        helpers
+          .runJHipster(generator)
+          .withMockedJHipsterGenerators()
+          .withFakeTestBlueprint(name, { generator: 'server' })
+          .withFiles({
+            [`node_modules/${name}/generators/server/command.js`]: `export default ${JSON.stringify(command).replaceAll(/"type":"(\w+)"/g, '"type":$1')};`,
+          })
+          .commitFiles()
+          .withJHipsterConfig({ blueprints: [{ name }], ...config } as any)
+          .withOptions(options);
+
+      it('should accept the type of the blueprint', async () => {
+        await expect(runWithBlueprint({ serverPort: [8080, 8081] })).resolves.toBeDefined();
+      });
+
+      it('should refuse the type of JHipster', async () => {
+        await expect(runWithBlueprint({ serverPort: 8080 })).rejects.toThrow('The serverPort 8080 is not valid, it must be a list.');
+      });
+
+      it('should check the options of the blueprint only', async () => {
+        await expect(runWithBlueprint({ serverPort: [], fooPort: 'x' })).rejects.toThrow(
+          'The fooPort "x" is not valid, it must be a number.',
+        );
+      });
+
+      it('should check an option of JHipster the blueprint stores in its own configuration', async () => {
+        await expect(runWithBlueprint({ serverPort: [], gatewayServerPort: [] })).rejects.toThrow(
+          'The gatewayServerPort [] is not valid, it must be a number.',
+        );
+      });
+
+      it('should take the type of JHipster with the blueprints disabled', async () => {
+        // The local blueprint is one of them, disabled too.
+        await expect(
+          runWithBlueprint(
+            { serverPort: [8080] },
+            { disableBlueprints: true, composeWithLocalBlueprint: true },
+            '@jhipster/generator-jhipster-local',
+          ),
+        ).rejects.toThrow('The serverPort [8080] is not valid, it must be a number.');
       });
     });
   });

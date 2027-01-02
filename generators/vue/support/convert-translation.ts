@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -30,7 +30,7 @@ export function convertVueTranslations(body: string) {
 }
 
 const convertTranslationsSupport = ({ clientI18nDir }: { clientI18nDir: string }) => {
-  const minimatch = new Minimatch(`**/${clientI18nDir}**/*.json`);
+  const minimatch = new Minimatch(`**/${clientI18nDir}**/*.json`, { dot: true });
   const isTranslationFile = (file: { path: string }) => minimatch.match(file.path);
   const transform = passthrough(file => {
     if (isTranslationFile(file)) {

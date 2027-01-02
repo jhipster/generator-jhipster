@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -66,7 +66,7 @@ import java.util.*;
  * <li>When a user logs out, only his current session is invalidated, and not all of his sessions</li>
  * </ul>
  * <p>
- * Please note that it allows the use of the same token for 5 seconds, and this value stored in a specific
+ * Please note that it allows the use of the same token for 5 seconds, and this value is stored in a specific
  * cache during that period. This is to allow concurrent requests from the same user: otherwise, two
  * requests being sent at the same time could invalidate each other's token.
  * <p>
@@ -207,8 +207,7 @@ public class PersistentTokenRememberMeServices extends AbstractRememberMeService
                 PersistentToken token = getPersistentToken(cookieTokens);
 <%_ if (databaseTypeSql) { _%>
                 persistentTokenRepository.deleteById(token.getSeries());
-<%_ } _%>
-<%_ if (databaseTypeMongodb || databaseTypeCouchbase) { _%>
+<%_ } else { _%>
                 persistentTokenRepository.delete(token);
 <%_ } _%>
             } catch (InvalidCookieException ice) {
@@ -246,8 +245,7 @@ public class PersistentTokenRememberMeServices extends AbstractRememberMeService
             // Token doesn't match series value. Delete this session and throw an exception.
 <%_ if (databaseTypeSql) { _%>
             persistentTokenRepository.deleteById(token.getSeries());
-<%_ } _%>
-<%_ if (databaseTypeMongodb || databaseTypeCouchbase) { _%>
+<%_ } else { _%>
             persistentTokenRepository.delete(token);
 <%_ } _%>
             throw new CookieTheftException("Invalid remember-me token (Series/token) mismatch. Implies previous " + "cookie theft attack.");
@@ -260,8 +258,7 @@ public class PersistentTokenRememberMeServices extends AbstractRememberMeService
 <%_ } _%>
 <%_ if (databaseTypeSql) { _%>
             persistentTokenRepository.deleteById(token.getSeries());
-<%_ } _%>
-<%_ if (databaseTypeMongodb || databaseTypeCouchbase) { _%>
+<%_ } else { _%>
             persistentTokenRepository.delete(token);
 <%_ } _%>
             throw new RememberMeAuthenticationException("Remember-me login has expired");

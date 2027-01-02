@@ -1,5 +1,5 @@
 <%#
- Copyright 2013-2026 the original author or authors from the JHipster project.
+ Copyright 2013-2027 the original author or authors from the JHipster project.
 
  This file is part of the JHipster project, see https://www.jhipster.tech/
  for more information.
@@ -16,12 +16,16 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 -%>
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TranslatorContext } from 'react-jhipster';
+<%_ const otherLanguages = languages.filter(language => language !== nativeLanguage); _%>
+import { beforeEach, describe, expect, it, <%- otherLanguages.length > 0 ? 'onTestFinished, ' : '' %>vi } from 'vitest';
+import { TranslatorContext } from 'app/shared/language/translator-context';
 
 import locale, { <%- microfrontend ? 'addTranslationSourcePrefix, ' : '' %>loaded, <%- microfrontend ? 'registerTranslations, ' : '' %>setLocale, updateLocale } from 'app/shared/reducers/locale';
 
-vi.mock('../../../i18n/<%- nativeLanguage %>/<%- nativeLanguage %>.js', () => ({ default: { key: 'value'<%- applicationTypeMicroservice ? ", global: { title: 'Microfrontend' }" : '' %> } }));
+vi.mock('../../../i18n/<%- nativeLanguage %>/<%- nativeLanguage %>.js', () => ({ default: { key: 'value'<%- applicationTypeMicroservice ? ", global: { title: 'Microfrontend', items: ['microfrontend'] }" : '' %> } }));
+<%_ for (const language of otherLanguages) { _%>
+vi.mock('../../../i18n/<%- language %>/<%- language %>.js', () => ({ default: { key: '<%- language %> value' } }));
+<%_ } _%>
 
 const defaultLocale = '<%- nativeLanguage %>';
 const dispatch = vi.fn();
@@ -73,16 +77,34 @@ describe('Locale reducer tests', () => {
     await expect(registerTranslations('unknown-locale')).rejects.toBeDefined();
     await expect(registerTranslations('unknown-locale')).rejects.toBeDefined();
   });
+
+  it('should register the translations of the locale in use, if any', async () => {
+    // A locale is registered once: other instances of the modules, without the registrations of the other tests.
+    vi.resetModules();
+    const { TranslatorContext: translatorContext } = await import('app/shared/language/translator-context');
+    const { registerTranslations: registerLocaleInUse } = await import('app/shared/reducers/locale');
+    const register = vi.spyOn(translatorContext, 'registerTranslations');
+
+    await registerLocaleInUse();
+    expect(register).not.toHaveBeenCalled();
+
+    translatorContext.setLocale(defaultLocale);
+    await registerLocaleInUse();
+    expect(register).toHaveBeenCalledExactlyOnceWith(defaultLocale, expect.objectContaining({ key: 'value' }));
+  });
 <%_ } _%>
 
 <%_ if (applicationTypeMicroservice) { _%>
   describe('registerTranslations with translations registered by the host', () => {
     it('keeps the host translations and adds its own', async () => {
       TranslatorContext.setDefaultLocale(defaultLocale);
-      TranslatorContext.registerTranslations(defaultLocale, { global: { title: 'Gateway' } });
+      TranslatorContext.registerTranslations(defaultLocale, { global: { title: 'Gateway', items: ['gateway'] } });
       const getState = vi.fn(() => ({ locale: { loadedKeys: [] } }));
       await setLocale(defaultLocale)(dispatch, getState, extra);
-      expect(TranslatorContext.context.translations[defaultLocale]).toMatchObject({ key: 'value', global: { title: 'Gateway' } });
+      expect(TranslatorContext.context.translations[defaultLocale]).toMatchObject({
+        key: 'value',
+        global: { title: 'Gateway', items: ['gateway'] },
+      });
     });
   });
 
@@ -114,6 +136,21 @@ describe('Locale reducer tests', () => {
         expect(dispatch).toHaveBeenCalledWith(updateLocale(defaultLocale));
         expect(setLocale.fulfilled.match(result)).toBe(true);
       });
+<%_ if (otherLanguages.length > 0) { _%>
+
+      it.each([<%- otherLanguages.map(language => `'${language}'`).join(', ') %>])('registers the translations of the locale %s', async language => {
+        const translations = { ...TranslatorContext.context.translations };
+        onTestFinished(() => {
+          TranslatorContext.context.translations = translations;
+        });
+        const getState = vi.fn(() => ({ locale: { loadedKeys: [defaultLocale] } }));
+        const result = await setLocale(language)(dispatch, getState, extra);
+        expect(TranslatorContext.context.translations[language]).toEqual({ key: `${language} value` });
+        expect(dispatch).toHaveBeenCalledWith(loaded({ keys: [language] }));
+        expect(dispatch).toHaveBeenCalledWith(updateLocale(language));
+        expect(result.payload).toBe(language);
+      });
+<%_ } _%>
     });
   });
 <%_ if (microfrontend) { _%>

@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -141,6 +141,19 @@ describe('base-application - support - enum', () => {
             },
             { name: 'BBB', value: 'bbb and b', comment: undefined },
           ]);
+        });
+      });
+      describe('with commas and parentheses inside them', () => {
+        it('returns the whole values', () => {
+          const { enums, enumValues } = getEnumInfo({ fieldType: 'fieldName', fieldValues: 'AAA (a, a), BBB (b (b), b)' }, 'root');
+          assert.deepStrictEqual(enums, ['AAA (a, a)', 'BBB (b (b), b)']);
+          assert.deepStrictEqual(
+            enumValues.map(({ name, value }) => [name, value]),
+            [
+              ['AAA', 'a, a'],
+              ['BBB', 'b (b), b'],
+            ],
+          );
         });
       });
       describe('with comments over them', () => {

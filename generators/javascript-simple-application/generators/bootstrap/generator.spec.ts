@@ -1,5 +1,5 @@
 /**
- * Copyright 2013-2026 the original author or authors from the JHipster project.
+ * Copyright 2013-2027 the original author or authors from the JHipster project.
  *
  * This file is part of the JHipster project, see https://www.jhipster.tech/
  * for more information.
@@ -59,4 +59,22 @@ describe(`generator - ${generator}`, () => {
   }
 
   testBootstrapApplication(generator);
+
+  describe('with a nodePackageManager', () => {
+    for (const nodePackageManager of ['yarn', 'touch file #', '']) {
+      it(`should refuse ${JSON.stringify(nodePackageManager)}`, async () => {
+        await expect(
+          helpers.runJHipster(generator).withMockedJHipsterGenerators().withYoRcConfig('generator-jhipster', { nodePackageManager }),
+        ).rejects.toThrow(`The nodePackageManager ${JSON.stringify(nodePackageManager)} is not supported, use npm or pnpm.`);
+      });
+    }
+
+    for (const nodePackageManager of ['npm', 'pnpm']) {
+      it(`should accept ${nodePackageManager}`, async () => {
+        await helpers.runJHipster(generator).withMockedJHipsterGenerators().withYoRcConfig('generator-jhipster', { nodePackageManager });
+        expect(result.application!.nodePackageManager).toBe(nodePackageManager);
+        expect(result.application!.nodePackageManagerArgsSeparator).toBe(nodePackageManager === 'pnpm' ? '' : ' --');
+      });
+    }
+  });
 });
