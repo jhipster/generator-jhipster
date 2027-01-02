@@ -834,7 +834,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ } _%>
         assert<%- persistClass %>UpdatableFieldsEquals(returned<%- persistClass %>, getPersisted<%- persistClass %>(returned<%- persistClass %>));
   <%_ for (const field of restKeptFields.filter(field => field.restAccessReadOnly && ignoredValues.get(field).length > 0)) { _%>
-        assertThat(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>()).as("the REST API does not write <%- field.propertyName %>").<%- field.fieldTypeBigDecimal ? 'isNotEqualByComparingTo' : 'isNotEqualTo' %>(<%- ignoredValues.get(field)[0] %>);
+        assertThat(getPersisted<%- persistClass %>(returned<%- persistClass %>).<%- field.propertySupplierName %>()).as("the REST API does not write <%- field.propertyName %>").<%- field.fieldTypeBigDecimal && field.javaDefaultValue ? 'isNotEqualByComparingTo' : 'isNotEqualTo' %>(<%- ignoredValues.get(field)[0] %>);
   <%_ } _%>
   <%_ if (searchEngineElasticsearch) { _%>
     <%_ if (databaseTypeSql && !reactive) { _%>
@@ -941,7 +941,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
                 .isCreated()
                 .expectBody()
       <%_ for (const field of restHiddenFields) { _%>
-                .jsonPath("$.<%- field.propertyName %>").doesNotExist()
+                .jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath()
       <%_ } _%>
                 .returnResult()
                 .getResponseBody(),
@@ -960,7 +960,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
                 )
                 .andExpect(status().isCreated())
       <%_ for (const field of restHiddenFields) { _%>
-                .andExpect(jsonPath("$.<%- field.propertyName %>").doesNotExist())
+                .andExpect(jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath())
       <%_ } _%>
                 .andReturn()
                 .getResponse()
@@ -974,7 +974,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         inserted<%- persistClass %> = <%- dtoMapstruct ? `${entityInstance}Mapper.toEntity(returned${dtoClass})` : `returned${persistClass}` %>;
         <%- persistClass %> stored<%- persistClass %> = getPersisted<%- persistClass %>(inserted<%- persistClass %>);
     <%_ for (const field of restHiddenFields.filter(field => ignoredValues.get(field).length > 0)) { _%>
-        assertThat(stored<%- persistClass %>.<%- field.propertySupplierName %>()).<%- field.fieldTypeBigDecimal ? 'isNotEqualByComparingTo' : 'isNotEqualTo' %>(<%- ignoredValues.get(field).at(-1) %>);
+        assertThat(stored<%- persistClass %>.<%- field.propertySupplierName %>()).<%- field.fieldTypeBigDecimal && field.javaDefaultValue ? 'isNotEqualByComparingTo' : 'isNotEqualTo' %>(<%- ignoredValues.get(field).at(-1) %>);
     <%_ } _%>
     <%_ if (updatableEntity) { _%>
 
@@ -998,7 +998,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .isOk()
             .expectBody()
         <%_ for (const field of restHiddenFields) { _%>
-            .jsonPath("$.<%- field.propertyName %>").doesNotExist()
+            .jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath()
         <%_ } _%>;
       <%_ } else { _%>
         rest<%- entityClass %>MockMvc.perform(put(ENTITY_API_URL_ID, <%- idUriVariablesStart %>returned<%- restClass %>.<%- primaryKey.propertySupplierName %>()<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
@@ -1006,7 +1006,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .content(om.writeValueAsBytes(updateNode)))
             .andExpect(status().isOk())
         <%_ for (const field of restHiddenFields) { _%>
-            .andExpect(jsonPath("$.<%- field.propertyName %>").doesNotExist())
+            .andExpect(jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath())
         <%_ } _%>;
       <%_ } _%>
       <%_ if (databaseTypeCouchbase) { _%>
@@ -1025,7 +1025,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .isOk()
             .expectBody()
         <%_ for (const field of restHiddenFields) { _%>
-            .jsonPath("$.<%- field.propertyName %>").doesNotExist()
+            .jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath()
         <%_ } _%>;
       <%_ } else { _%>
         rest<%- entityClass %>MockMvc.perform(patch(ENTITY_API_URL_ID, <%- idUriVariablesStart %>returned<%- restClass %>.<%- primaryKey.propertySupplierName %>()<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
@@ -1033,7 +1033,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .content(om.writeValueAsBytes(updateNode)))
             .andExpect(status().isOk())
         <%_ for (const field of restHiddenFields) { _%>
-            .andExpect(jsonPath("$.<%- field.propertyName %>").doesNotExist())
+            .andExpect(jsonPath("$.<%- field.propertyName %>").doesNotHaveJsonPath())
         <%_ } _%>;
       <%_ } _%>
       <%_ if (databaseTypeCouchbase) { _%>
@@ -2327,7 +2327,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
   <%_ } _%>
 <%_ } _%>
 <%_ for (const field of restHiddenFields) { _%>
-            <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.<%- field.fieldName %>").doesNotExist()<%- reactive ? '' : ')' %>
+            <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.<%- field.fieldName %>").doesNotHaveJsonPath()<%- reactive ? '' : ')' %>
 <%_ } _%>
 <%_ for (field of restFieldsToTest) { _%>
             <%- reactive ? '.' : '.andExpect(' %>jsonPath("$.<%- field.fieldName %>").value(<%- reactive ? 'is(' : '' %><% if (field.fieldTypeBinary && !field.blobContentTypeText) { %>Base64.getEncoder().encodeToString(<% } else
