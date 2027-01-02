@@ -102,7 +102,7 @@ export const mutateApplicationPreparing = {
   hipsterBugTrackerLink: 'https://github.com/jhipster/generator-jhipster/issues?state=open',
   hipsterChatLink: 'https://gitter.im/jhipster/generator-jhipster',
 
-  projectDescription: ({ humanizedBaseName }) => `Description for ${humanizedBaseName}`,
+  projectDescription: ({ applicationName }) => `Description for ${applicationName}`,
   documentationArchiveUrl: ({ jhipsterVersion, hipsterDocumentationLink }) =>
     `${hipsterDocumentationLink}documentation-archive/v${jhipsterVersion}`,
 

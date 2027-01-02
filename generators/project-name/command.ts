@@ -17,7 +17,7 @@
  * limitations under the License.
  */
 import type { JHipsterCommandDefinition } from '../../lib/command/index.ts';
-import { PROJECT_NAME_PATTERN } from '../../lib/constants/jdl.ts';
+import { APPLICATION_NAME_PATTERN, PROJECT_NAME_PATTERN } from '../../lib/constants/jdl.ts';
 
 import { BASE_NAME_DESCRIPTION } from './constants.ts';
 
@@ -51,6 +51,19 @@ const command = {
         message: 'What is the base name of your application?',
         default: () => gen.defaultBaseName(),
       }),
+      scope: 'storage',
+    },
+    applicationName: {
+      description: 'Name of the application its users read, the base name in words by default',
+      pattern: APPLICATION_NAME_PATTERN,
+      cli: {
+        type: String,
+      },
+      jdl: {
+        type: 'string',
+        tokenType: 'STRING',
+        quoted: true,
+      },
       scope: 'storage',
     },
     defaults: {

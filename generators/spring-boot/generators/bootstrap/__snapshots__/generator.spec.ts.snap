@@ -5,6 +5,8 @@ exports[`generator - spring-boot:bootstrap bootstrapping default config should p
   "addLanguageCallbacks": Any<Array>,
   "addOpenapiGeneratorPlugin": true,
   "anyEntityHasRelationshipWithUser": false,
+  "applicationName": "JHipster",
+  "applicationNameHtml": "JHipster",
   "applicationType": "monolith",
   "applicationTypeAny": true,
   "applicationTypeGateway": false,

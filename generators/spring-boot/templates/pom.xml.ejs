@@ -34,8 +34,8 @@
     <artifactId><%- dasherizedBaseName %></artifactId>
     <version><%- projectVersion %></version>
     <packaging>jar</packaging>
-    <name><%- humanizedBaseName %></name>
-    <description><%- projectDescription %></description>
+    <name><%- applicationNameHtml %></name>
+    <description><%- projectDescription.replaceAll('&', '&amp;') %></description>
 
     <properties>
         <!-- Build properties -->

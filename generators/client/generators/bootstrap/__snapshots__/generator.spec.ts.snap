@@ -4,6 +4,8 @@ exports[`generator - client:bootstrap bootstrapping default config should prepar
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
+  "applicationName": "JHipster",
+  "applicationNameHtml": "JHipster",
   "applicationType": "monolith",
   "applicationTypeAny": true,
   "applicationTypeGateway": false,

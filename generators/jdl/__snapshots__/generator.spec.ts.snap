@@ -196,6 +196,7 @@ Options:
   --full-coverage                          Require full test coverage also for the technologies that do not officially support it yet
   --skip-jhipster-dependencies             Don't write jhipster dependencies to package.json. (env: JHI_SKIP_JHIPSTER_DEPENDENCIES)
   --base-name <value>                      Application base name
+  --application-name <value>               Name of the application its users read, the base name in words by default
   --jdl-store <value>                      JDL store
   --skip-client                            Skip the client-side application generation
   --skip-server                            Skip the server-side application generation

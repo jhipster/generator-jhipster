@@ -24,6 +24,10 @@ import { getHipster } from './internal/index.ts';
 
 export type ProjectNameAddedApplicationProperties = {
   baseName: string;
+  /** The name of the application its users read, the humanized base name by default. */
+  applicationName: string;
+  /** The name of the application as a text of HTML, XML and JSX. */
+  applicationNameHtml: string;
   camelizedBaseName: string;
   capitalizedBaseName: string;
   dasherizedBaseName: string;
@@ -41,6 +45,9 @@ export const mutateApplication = {
   dasherizedBaseName: ({ baseName }) => kebabCase(baseName),
   hipster: ({ baseName }) => getHipster(baseName),
   humanizedBaseName: ({ baseName }) => (baseName.toLowerCase() === 'jhipster' ? 'JHipster' : startCase(baseName)),
+  applicationName: ({ humanizedBaseName }) => humanizedBaseName,
+  // The name has no other character to escape, see APPLICATION_NAME_PATTERN.
+  applicationNameHtml: ({ applicationName }) => applicationName.replaceAll('&', '&amp;'),
   lowercaseBaseName: ({ baseName }) => baseName?.toLowerCase(),
   upperFirstCamelCaseBaseName: ({ baseName }) => upperFirstCamelCase(baseName),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<

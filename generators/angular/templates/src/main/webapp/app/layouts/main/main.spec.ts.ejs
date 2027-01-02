@@ -92,7 +92,7 @@ describe('Main', () => {
   });
 
   describe('page title', () => {
-    const defaultPageTitle = '<% if (enableTranslation) { %>global.title<% } else { %><%- humanizedBaseName %><% } %>';
+    const defaultPageTitle = <%- enableTranslation ? '\'global.title\'' : JSON.stringify(applicationName) %>;
     const parentRoutePageTitle = 'parentTitle';
     const childRoutePageTitle = 'childTitle';
 <%_ if (enableTranslation) { _%>

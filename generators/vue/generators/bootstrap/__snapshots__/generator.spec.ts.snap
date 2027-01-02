@@ -4,6 +4,8 @@ exports[`generator - vue:bootstrap bootstrapping default config should prepare a
 {
   "addLanguageCallbacks": Any<Array>,
   "anyEntityHasRelationshipWithUser": false,
+  "applicationName": "JHipster",
+  "applicationNameHtml": "JHipster",
   "applicationType": "monolith",
   "applicationTypeAny": true,
   "applicationTypeGateway": false,

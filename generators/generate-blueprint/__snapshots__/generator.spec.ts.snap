@@ -31,6 +31,7 @@ Options:
   --commit-msg <value>                 Commit changes (implies forceGit)
   --monorepository                     Use monorepository
   --base-name <value>                  Application base name
+  --application-name <value>           Name of the application its users read, the base name in words by default
   --prettier-tab-width <value>         Default tab width for prettier (default: 2)
   --skip-commit-hook                   Skip adding husky commit hooks
   --recreate-package-lock              Recreate package lock
@@ -41,6 +42,8 @@ Options:
 exports[`generator - generate-blueprint with all option should match application snapshot 1`] = `
 {
   "additionalSubGenerators": "",
+  "applicationName": "JHipster",
+  "applicationNameHtml": "JHipster",
   "artifactoryReleasesId": "releases",
   "artifactoryReleasesUrl": "http://artifactory:8081/artifactory/libs-release",
   "artifactorySnapshotsId": "snapshots",
@@ -2073,6 +2076,8 @@ exports[`generator - generate-blueprint with all option should match snapshot 1`
 exports[`generator - generate-blueprint with default config should match application snapshot 1`] = `
 {
   "additionalSubGenerators": "",
+  "applicationName": "JHipster",
+  "applicationNameHtml": "JHipster",
   "artifactoryReleasesId": "releases",
   "artifactoryReleasesUrl": "http://artifactory:8081/artifactory/libs-release",
   "artifactorySnapshotsId": "snapshots",
@@ -2292,6 +2297,8 @@ exports[`generator - generate-blueprint with default config should write files a
 exports[`generator - generate-blueprint with local-blueprint option and app generator should match application snapshot 1`] = `
 {
   "additionalSubGenerators": "",
+  "applicationName": "JHipster",
+  "applicationNameHtml": "JHipster",
   "artifactoryReleasesId": "releases",
   "artifactoryReleasesUrl": "http://artifactory:8081/artifactory/libs-release",
   "artifactorySnapshotsId": "snapshots",
@@ -2473,6 +2480,8 @@ exports[`generator - generate-blueprint with local-blueprint option and app gene
 exports[`generator - generate-blueprint with local-blueprint option should match application snapshot 1`] = `
 {
   "additionalSubGenerators": "",
+  "applicationName": "JHipster",
+  "applicationNameHtml": "JHipster",
   "artifactoryReleasesId": "releases",
   "artifactoryReleasesUrl": "http://artifactory:8081/artifactory/libs-release",
   "artifactorySnapshotsId": "snapshots",

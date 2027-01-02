@@ -47,4 +47,30 @@ describe(`generator - ${generator}`, () => {
       expect(result.composedMockedGenerators).toMatchInlineSnapshot(`[]`);
     });
   });
+
+  describe('the name of the application its users read', () => {
+    const prepare = async (config: Record<string, unknown>) => {
+      await helpers.runJHipster('jhipster:base-application:bootstrap').withJHipsterConfig({ baseName: 'myClinic', ...config });
+      const { applicationName, applicationNameHtml, humanizedBaseName, projectDescription } = result.application as any;
+      return { applicationName, applicationNameHtml, humanizedBaseName, projectDescription };
+    };
+
+    it('should be the humanized base name by default', async () => {
+      expect(await prepare({})).toEqual({
+        applicationName: 'My Clinic',
+        applicationNameHtml: 'My Clinic',
+        humanizedBaseName: 'My Clinic',
+        projectDescription: 'Description for My Clinic',
+      });
+    });
+
+    it('should be the configured one', async () => {
+      expect(await prepare({ applicationName: "Clínica d'Ávila & Filhos" })).toEqual({
+        applicationName: "Clínica d'Ávila & Filhos",
+        applicationNameHtml: "Clínica d'Ávila &amp; Filhos",
+        humanizedBaseName: 'My Clinic',
+        projectDescription: "Description for Clínica d'Ávila & Filhos",
+      });
+    });
+  });
 });

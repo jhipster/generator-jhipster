@@ -19,6 +19,8 @@
 
 import { before, describe, expect, it } from 'expect-node';
 
+import { createImporterFromContent } from '../../lib/jdl/jdl-importer.ts';
+
 import { defaultHelpers as helpers, runResult } from '#testing';
 
 const GENERATOR_EXPORT_JDL = 'export-jdl';
@@ -420,6 +422,19 @@ describe('generator - export-jdl', () => {
     });
     it('creates the jdl file', () => {
       runResult.assertFile('custom-app.jdl');
+    });
+  });
+
+  describe('exports the name of the application its users read', () => {
+    const applicationName = "Clínica d'Ávila & Filhos";
+
+    it('should be read again from the JDL', async () => {
+      await helpers
+        .runJHipster(GENERATOR_EXPORT_JDL)
+        .withJHipsterConfig<any>({ ...applicationConfig, applicationName })
+        .commitFiles();
+      const { exportedApplicationsWithEntities } = createImporterFromContent(runResult.fs.read(`${runResult.cwd}/standard.jdl`)).import();
+      expect(exportedApplicationsWithEntities.standard.config.applicationName).toBe(applicationName);
     });
   });
 });
