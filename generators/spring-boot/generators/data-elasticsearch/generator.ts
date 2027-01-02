@@ -18,11 +18,14 @@
  */
 
 import { mutateData } from '../../../../lib/utils/index.ts';
+import { isRelationshipOnDisk } from '../../../base-application/internal/legacy-names.ts';
+import { hasLegacyPluralNames } from '../../../java/support/index.ts';
 import { SpringBootApplicationGenerator } from '../../generator.ts';
 
 import cleanupElasticsearchFilesTask from './cleanup.ts';
 import writeElasticsearchEntityFilesTask, { cleanupElasticsearchEntityFilesTask } from './entity-files.ts';
 import writeElasticsearchFilesTask from './files.ts';
+import { saveLegacyElasticsearchFieldNames } from './legacy-names.ts';
 
 export default class ElasticsearchGenerator extends SpringBootApplicationGenerator {
   async beforeQueue() {
@@ -33,6 +36,28 @@ export default class ElasticsearchGenerator extends SpringBootApplicationGenerat
     if (!this.delegateToBlueprint) {
       await this.dependsOnBootstrap('spring-boot');
     }
+  }
+
+  get configuringEachEntity() {
+    return this.asConfiguringEachEntityTaskGroup({
+      saveLegacyElasticsearchFieldNames({ application, control, entityName, entityStorage, entityConfig }) {
+        if (!hasLegacyPluralNames(control)) return;
+        const { searchEngine, skipServer } = entityConfig as { searchEngine?: string | boolean; skipServer?: boolean };
+        if (skipServer || searchEngine === 'no' || searchEngine === false) return;
+        // Versions from 9.0.0 up to 10.0.0-beta.0 indexed plural collections with another plural ending, kept for existing indexes.
+        if (
+          saveLegacyElasticsearchFieldNames(entityConfig.relationships ?? [], isRelationshipOnDisk(this.getEntityConfigPath(entityName)), {
+            reactive: application.reactive,
+          })
+        ) {
+          entityStorage.save();
+        }
+      },
+    });
+  }
+
+  get [SpringBootApplicationGenerator.CONFIGURING_EACH_ENTITY]() {
+    return this.configuringEachEntity;
   }
 
   get preparingEachEntity() {

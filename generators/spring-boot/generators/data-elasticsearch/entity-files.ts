@@ -19,6 +19,8 @@
 import { asWriteFilesSection, asWritingEntitiesTask } from '../../../base-application/support/task-type-inference.ts';
 import { javaMainPackageTemplatesBlock } from '../../../java/support/index.ts';
 
+import { isElasticsearchRelationshipIndexed } from './legacy-names.ts';
+
 export const entityFiles = asWriteFilesSection({
   elasticSearchFiles: [
     {
@@ -40,7 +42,7 @@ export default asWritingEntitiesTask(async function writeEntityElasticsearchFile
   for (const entity of entities.filter(entity => !entity.skipServer && (entity as any).searchEngineElasticsearch)) {
     await this.writeFiles({
       sections: entityFiles,
-      context: { ...application, ...entity },
+      context: { ...application, ...entity, isElasticsearchRelationshipIndexed },
     });
   }
 });
