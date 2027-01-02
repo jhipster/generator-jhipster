@@ -22,7 +22,7 @@ package <%- entityAbsolutePackage %>.service<%- serviceImpl ? '.impl' : '' %>;
     const mapper = `${entityInstance}Mapper`;
     const entityToDtoReference = `${mapper}::toDto`;
     // The default values of the @RestHidden fields, which a create sets once the DTO is mapped.
-    const defaultValueImports = new Set(!readOnly && dtoMapstruct ? fields.filter(field => field.restHidden).flatMap(field => field.javaDefaultValueImports ?? []) : []);
+    const defaultValueImports = new Set(dtoMapstruct ? fields.filter(field => field.restHidden).flatMap(field => field.javaDefaultValueImports ?? []) : []);
 _%>
 <%_ if (serviceImpl) { _%>
 import <%- entityAbsolutePackage %>.service.<%- entityClass %>Service;

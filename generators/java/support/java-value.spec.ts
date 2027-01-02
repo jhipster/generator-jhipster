@@ -29,6 +29,7 @@ describe('generator - java - support - java-value', () => {
     it('should write each type as Java code', () => {
       expect(javaValue(field('String'), 'a "quoted" \\ text')).toBe(String.raw`"a \"quoted\" \\ text"`);
       expect(javaValue(field('String'), 'text')).toBe('"text"');
+      expect(javaValue(field('String'), 'two\r\nlines')).toBe(String.raw`"two\r\nlines"`);
       expect(javaValue(field('Unit', true), 'KILO')).toBe('Unit.KILO');
       expect(javaValue(field('Integer'), 15)).toBe('15');
       expect(javaValue(field('Boolean'), false)).toBe('false');

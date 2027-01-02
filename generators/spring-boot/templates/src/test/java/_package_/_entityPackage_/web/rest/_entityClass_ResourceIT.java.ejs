@@ -2027,7 +2027,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     }
 <%_ } _%>
 <%_ if (databaseTypeCouchbase && !paginationNo) { _%>
-  <%_ const sortField = fieldsToTest.find(field => !field.fieldTypeBinary); _%>
+  <%_ const sortField = restFieldsToTest.find(field => !field.fieldTypeBinary); _%>
 
     @Test
     void getAll<%- entityClassPlural %>SortedByTheirProperties() <%- reactive ? '' : 'throws Exception ' %>{

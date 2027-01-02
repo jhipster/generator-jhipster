@@ -27,10 +27,21 @@ entity RestHiddenRelatedWithDTO {
   name String
 }
 
+/*
+ * A read-only entity, which only its service creates
+ */
+@ChangelogDate(20240401000102)
+@readOnly
+entity RestHiddenReadOnlyWithDTO {
+  name String
+  @RestHidden @DefaultValue("1.5") amount BigDecimal required
+  @RestHidden @DefaultValue("2024-01-02T10:00:00Z") registeredAt Instant required
+}
+
 relationship ManyToOne {
   RestHiddenRelatedWithDTO{related(name)} to RestHiddenFieldsWithDTO
 }
 
-dto RestHiddenFieldsWithDTO, RestHiddenRelatedWithDTO with mapstruct
-service RestHiddenFieldsWithDTO, RestHiddenRelatedWithDTO with serviceClass
+dto RestHiddenFieldsWithDTO, RestHiddenRelatedWithDTO, RestHiddenReadOnlyWithDTO with mapstruct
+service RestHiddenFieldsWithDTO, RestHiddenRelatedWithDTO, RestHiddenReadOnlyWithDTO with serviceClass
 filter RestHiddenFieldsWithDTO
