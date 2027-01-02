@@ -1542,6 +1542,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
     }
   <%_ } _%>
   <%_ if (databaseTypeMongodb) { _%>
+    <%_ // The required related entities have the same id in every entity of the tests: a second one needs another for a one-to-one.
+        const uniqueRelationships = relationships.filter(rel => rel.relationshipValidationAnnotation && rel.relationshipOneToOne);
+    _%>
     <%_ for (const relationship of relationships.filter(rel => rel.relationshipValidationAnnotation && rel.relationshipManyToOne)) { _%>
 
     @Test
@@ -1549,6 +1552,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         inserted<%- persistClass %> = <%- entityInstance %>Repository.save(<%- persistInstance %>)<%- callBlock %>;
         long databaseSizeBeforeTest = getRepositoryCount();
         <%- persistInstance %> = createUpdatedEntity();
+      <%_ for (const { propertySupplierName, otherEntity } of uniqueRelationships) { _%>
+        <%- persistInstance %>.<%- propertySupplierName %>().<%- otherEntity.primaryKey.propertyConsumerName %>("another-id-for-tests");
+      <%_ } _%>
         <%- persistInstance %>.<%- relationship.propertyConsumerName %>(inserted<%- persistClass %>.<%- relationship.propertySupplierName %>());
 
         <%- persistClass %> other<%- persistClass %> = <%- entityInstance %>Repository.save(<%- persistInstance %>)<%- callBlock %>;
@@ -1557,14 +1563,22 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         <%- entityInstance %>Repository.delete(other<%- persistClass %>)<%- callBlock %>;
     }
     <%_ } _%>
-    <%_ for (const field of fieldsToTest.filter(field => field.fieldValidationUnique && !field.restAccessReadOnly)) { _%>
+    <%_ const uniqueProperties = [
+          ...fieldsToTest.filter(field => field.fieldValidationUnique && !field.restAccessReadOnly),
+          ...uniqueRelationships,
+        ];
+    _%>
+    <%_ for (const property of uniqueProperties) { _%>
 
     @Test
-    void refusesARepeated<%- field.fieldInJavaBeanMethod %>() throws Exception {
+    void refusesARepeated<%- property.fieldInJavaBeanMethod ?? property.relationshipNameCapitalized %>() throws Exception {
         inserted<%- persistClass %> = <%- entityInstance %>Repository.save(<%- persistInstance %>)<%- callBlock %>;
         long databaseSizeBeforeTest = getRepositoryCount();
         <%- persistInstance %> = createUpdatedEntity();
-        <%- persistInstance %>.<%- field.propertyConsumerName %>(inserted<%- persistClass %>.<%- field.propertySupplierName %>());
+      <%_ for (const { propertySupplierName, otherEntity } of uniqueRelationships) { _%>
+        <%- persistInstance %>.<%- propertySupplierName %>().<%- otherEntity.primaryKey.propertyConsumerName %>("another-id-for-tests");
+      <%_ } _%>
+        <%- persistInstance %>.<%- property.propertyConsumerName %>(inserted<%- persistClass %>.<%- property.propertySupplierName %>());
       <%_ if (dtoMapstruct) { _%>
         <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(<%- persistInstance %>);
       <%_ } _%>

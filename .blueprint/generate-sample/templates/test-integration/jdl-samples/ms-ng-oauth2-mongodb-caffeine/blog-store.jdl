@@ -7,7 +7,7 @@
  * - databaseType: mongodb
  * - testFrameworks: cypress, cucumber, gatling
  * - messageBroker: kafka
- * - unique fields and required relationships
+ * - unique fields, one-to-one and required relationships
  *
  * Imperative focus:
  * - cacheProvider: caffeine
@@ -56,7 +56,7 @@ application {
     serviceDiscoveryType no
     testFrameworks [cucumber, gatling]
   }
-  entities Blog, Post, Tag
+  entities Blog, BlogTheme, Post, Tag
 }
 
 /* imperative, gradle, entitySuffix/dtoSuffix */
@@ -114,6 +114,11 @@ entity Blog {
   handle String required unique minlength(2)
 }
 
+@ChangelogDate(20210408164816)
+entity BlogTheme {
+  color String required
+}
+
 @ChangelogDate(20210408164811)
 entity Post {
   title String required
@@ -144,6 +149,7 @@ entity Notification {
 
 relationship OneToOne {
   @Id UserData{user(login)} to User with builtInEntity
+  BlogTheme{blog(name) required} to Blog
 }
 
 relationship ManyToOne {
@@ -160,10 +166,10 @@ paginate Product with pagination
 
 service Product with serviceClass
 service Notification with serviceImpl
-dto Blog, Post, Tag with mapstruct
+dto Blog, BlogTheme, Post, Tag with mapstruct
 
 microservice Category, Product with store
-microservice Blog, Post, Tag with blog
+microservice Blog, BlogTheme, Post, Tag with blog
 microservice Notification with notification
 
 deployment {
