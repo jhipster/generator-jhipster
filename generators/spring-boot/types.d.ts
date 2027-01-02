@@ -85,6 +85,10 @@ export type Field = ServerField &
 
     requiresPersistableImplementation?: boolean;
     fieldNameAsDatabaseColumn?: string;
+    /** The default value (`@DefaultValue`) of the field, written as Java code: the create fills the fields the REST API does not write with it. */
+    javaDefaultValue?: string;
+    /** The classes the `javaDefaultValue` uses. */
+    javaDefaultValueImports?: string[];
     /** An expression giving another value of an id at each call in the resource integration test, written as Java code. */
     sbTestIdGenerator?: string;
     /** The values the generator of an id gives, written as Java code: the ones its validations accept, unset when they accept a UUID. */
@@ -93,6 +97,11 @@ export type Field = ServerField &
     sbTestDefaultValue?: string;
     /** The updated value of the field in the resource integration test, written as Java code. */
     sbTestUpdatedValue?: string;
+    /**
+     * The values of the resource integration test that are not the one the create gives (`javaDefaultValue`): sent in a field the
+     * REST API does not write, they tell it ignores them. None for a field of a single value.
+     */
+    sbTestIgnoredValues?: ('DEFAULT' | 'UPDATED')[];
     /** A value smaller than the default one, for the range filters of the resource integration test, written as Java code. */
     sbTestSmallerValue?: string;
     /** The sizes in bytes of a blob of a file the server rejects, one under its minbytes and one over its maxbytes, in the resource integration test. */
@@ -215,6 +224,8 @@ export type Application<E extends BaseApplicationEntity = Entity> = Command['App
     springBootBaseRepositoryClass?: string;
     /** Import of springBootBaseRepositoryClass */
     springBootBaseRepositoryImport?: string;
+    /** The Elasticsearch indexes leave out the fields the REST API does not give, as an entity has a `@RestHidden` one. */
+    elasticsearchSkipsRestHiddenFields?: boolean;
     /**
      * The versions of the Spring Boot BOM, keyed by their property without `.version`, with the ones of the overrides.
      * Only the version of Spring Boot is given with version placeholders.

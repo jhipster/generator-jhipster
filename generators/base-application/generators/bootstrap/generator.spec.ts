@@ -143,6 +143,7 @@ describe(`generator - ${generator}`, () => {
       expect(messages).toHaveLength(1);
       expect(messages[0]).toContain('The field annotation @Hidden is renamed to @ClientHidden, rename it in: Foo.annotated, Foo.declared.');
       expect(messages[0]).toContain('the API still gives its value');
+      expect(messages[0]).toContain('use @RestHidden instead');
     });
 
     it('should give the former name to the blueprints preparing the entity, also of the content type of a blob', () => {
@@ -184,6 +185,33 @@ describe(`generator - ${generator}`, () => {
     it('should tell the fields the project has to rename', () => {
       const message = warn.mock.calls.map((args: unknown[]) => String(args[0])).find((text: string) => text.includes('@ClientHidden'));
       expect(message).toContain('rename it in: UserManagement.imageUrl, UserManagement.createdBy, UserManagement.phone.');
+    });
+  });
+
+  describe('with fields the REST API does not have', () => {
+    before(async () => {
+      await helpers.runJHipster(generator).withJHipsterConfig({}, [
+        {
+          name: 'Foo',
+          changelogDate: '20200101000100',
+          fields: [
+            { fieldName: 'secret', fieldType: 'String', options: { restHidden: true } },
+            { fieldName: 'photo', fieldType: 'ImageBlob', options: { restHidden: true } },
+            { fieldName: 'shown', fieldType: 'ImageBlob' },
+          ],
+        } as any,
+      ]);
+    });
+
+    it('should leave them out of the clients, a blob with its content type', () => {
+      const fields = (result.entities!.Foo.fields as any[]).filter(field => !field.id);
+      expect(fields.map(({ fieldName, restHidden, skipClient }) => [fieldName, restHidden, skipClient])).toEqual([
+        ['secret', true, true],
+        ['photo', true, true],
+        ['photoContentType', true, true],
+        ['shown', undefined, undefined],
+        ['shownContentType', undefined, undefined],
+      ]);
     });
   });
 

@@ -244,6 +244,11 @@ const domainFiles = javaWriteFileSection({
       ...javaMainPackageTemplatesBlock('_entityPackage_/'),
       templates: ['domain/_persistClass_.java.jhi.not_sortable'],
     },
+    {
+      condition: data => data.entityDomainLayer && (data.fields as { restHidden?: boolean }[]).some(field => field.restHidden),
+      ...javaMainPackageTemplatesBlock('_entityPackage_/'),
+      templates: ['domain/_persistClass_.java.jhi.rest_hidden'],
+    },
   ],
 });
 

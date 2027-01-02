@@ -66,6 +66,21 @@ export default class ElasticsearchGenerator extends SpringBootApplicationGenerat
     return this.preparingEachEntityRelationship;
   }
 
+  get default() {
+    return this.asDefaultTaskGroup({
+      prepareRestHiddenFields({ application, entities }) {
+        // Also the ones of an entity without a search: the index of another one has it as a related entity.
+        application.elasticsearchSkipsRestHiddenFields ??= entities.some(
+          entity => !entity.skipServer && entity.fields.some(field => field.restHidden),
+        );
+      },
+    });
+  }
+
+  get [SpringBootApplicationGenerator.DEFAULT]() {
+    return this.default;
+  }
+
   get writing() {
     return this.asWritingTaskGroup({
       async cleanup({ application, control }) {

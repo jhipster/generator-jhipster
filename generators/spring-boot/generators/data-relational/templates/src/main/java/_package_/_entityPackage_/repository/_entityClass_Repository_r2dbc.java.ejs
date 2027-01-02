@@ -20,6 +20,7 @@
       rel => rel.relationshipManyToOne || rel.relationshipOneToOne || rel.shouldWriteJoinTable,
     );
     const emptyRepository = paginationNo && relationshipQueries.length === 0;
+    const lockedUpdate = !readOnly && updatableEntity && fields.some(field => field.restAccessReadOnly || (field.restHidden && !field.transient));
 _%>
 package <%- entityAbsolutePackage %>.repository;
 
@@ -32,9 +33,16 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.r2dbc.repository.Query;
 <%_ } _%>
 import org.springframework.data.r2dbc.repository.R2dbcRepository;
+<%_ if (lockedUpdate) { _%>
+import org.springframework.data.relational.core.sql.LockMode;
+import org.springframework.data.relational.repository.Lock;
+<%_ } _%>
 import org.springframework.stereotype.Repository;
 <%_ if (!emptyRepository) { _%>
 import reactor.core.publisher.Flux;
+<%_ } _%>
+<%_ if (lockedUpdate) { _%>
+import reactor.core.publisher.Mono;
 <%_ } _%>
 <%_ if (primaryKey.typeUUID) { _%>
 
@@ -72,5 +80,13 @@ public interface <%- entityClass %>Repository extends R2dbcRepository<<%- persis
     Flux<<%- persistClass %>> findAllWhere<%- relationship.relationshipNameCapitalized %>IsNull();
     <%_ } _%>
   <%_ } _%>
+<%_ } _%>
+<%_ if (lockedUpdate) { _%>
+
+    /**
+     * Finds the entity and locks its row until the transaction ends. Its relationships are not loaded.
+     */
+    @Lock(LockMode.PESSIMISTIC_WRITE)
+    Mono<<%- persistClass %>> findWithLockBy<%- primaryKey.nameCapitalized %>(<%- primaryKey.type %> <%- primaryKey.name %>);
 <%_ } _%>
 }

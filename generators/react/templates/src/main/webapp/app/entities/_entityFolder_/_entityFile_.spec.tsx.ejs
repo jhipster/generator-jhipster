@@ -54,8 +54,10 @@
     const optionalTimedFields = timedFormFields.filter(field => !field.fieldValidationRequired);
     // The optional fields with a choice of constants, one of them the choice of a new form.
     const constantFields = entityClientFormFields.filter(field => field.clientConstantsAsValues && !field.collection && !field.clientFormRequired && !field.clientFormReadOnly);
-    // The readonly fields whose empty text is not one of their values: a new form has nothing to show in them.
-    const blankReadOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly && !field.id && !field.collection && field.clientDefaultValue === undefined && !field.clientDefaultValueNow && !field.fieldTypeString && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
+    // The readonly fields whose empty text is not one of their values: a new form shows only the ones with a default value.
+    const notTextReadOnlyFields = entityClientFormFields.filter(field => field.clientFormReadOnly && !field.id && !field.collection && !field.fieldTypeString && !field.fieldTypeBoolean && (!field.fieldTypeBinary || field.blobContentTypeText));
+    const blankReadOnlyFields = notTextReadOnlyFields.filter(field => field.clientInitialValue === undefined);
+    const defaultReadOnlyFields = notTextReadOnlyFields.filter(field => field.clientInitialValue !== undefined);
     const readOnlyNumberFields = entityClientFormFields.filter(field => field.fieldTypeNumeric && field.clientFormReadOnly);
     // The values of the inputs of a form are texts: the numbers, and the dates and times, are converted to be sent.
     const convertedFields = entityClientFormFields.filter(field => (field.fieldTypeNumeric || field.fieldTypeTimed) && !field.id && !field.clientFormReadOnly);
@@ -1290,6 +1292,32 @@ _%>
       await waitFor(() => expect(axios.post).toHaveBeenCalled());
       const body = JSON.parse(JSON.stringify(vi.mocked(axios.post).mock.calls[0][1]));
     <%_ for (const field of blankReadOnlyFields) { _%>
+      expect(body).not.toHaveProperty('<%- field.fieldName %>');
+    <%_ } _%>
+    });
+
+  <%_ } _%>
+  <%_ if (defaultReadOnlyFields.length > 0) { _%>
+    it('should not send a value for a readonly field an existing record has none for', async () => {
+      const readOnlyFields = [<%- defaultReadOnlyFields.map(field => `'${field.fieldName}'`).join(', ') %>];
+      const withoutReadOnlyFields = (values: object) =>
+        Object.fromEntries(Object.entries(values).filter(([name]) => !readOnlyFields.includes(name)));
+      const getSample = vi.mocked(axios.get).getMockImplementation()!;
+      vi.mocked(axios.get).mockImplementation((url: string) =>
+        url.startsWith(`${apiUrl}/`) ? Promise.resolve({ data: withoutReadOnlyFields(sample) }) : getSample(url),
+      );
+      const { container } = renderPage(`/${sample.<%- primaryKeyName %>}/edit`);
+      await waitForForm();
+      await fillForm(container, withoutReadOnlyFields(formValues));
+
+      for (const name of readOnlyFields) {
+        fireEvent.blur(container.querySelector(`[name="${name}"]`)!);
+      }
+      fireEvent.click(container.querySelector('#save-entity')!);
+
+      await waitFor(() => expect(axios.put).toHaveBeenCalled());
+      const body = JSON.parse(JSON.stringify(vi.mocked(axios.put).mock.calls[0][1]));
+    <%_ for (const field of defaultReadOnlyFields) { _%>
       expect(body).not.toHaveProperty('<%- field.fieldName %>');
     <%_ } _%>
     });

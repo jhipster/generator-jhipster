@@ -21,6 +21,8 @@ package <%- entityAbsolutePackage %>.service<%- serviceImpl ? '.impl' : '' %>;
 <%_ const serviceClassName = serviceImpl ? `${entityClass}ServiceImpl` : `${entityClass}Service`;
     const mapper = `${entityInstance}Mapper`;
     const entityToDtoReference = `${mapper}::toDto`;
+    // The default values of the @RestHidden fields, which a create sets once the DTO is mapped.
+    const defaultValueImports = new Set(dtoMapstruct ? fields.filter(field => field.restHidden).flatMap(field => field.javaDefaultValueImports ?? []) : []);
 _%>
 <%_ if (serviceImpl) { _%>
 import <%- entityAbsolutePackage %>.service.<%- entityClass %>Service;
@@ -42,6 +44,11 @@ import <%- entityAbsolutePackage %>.repository.search.<%- entityClass %>SearchRe
 <%_ if (dtoMapstruct) { _%>
 import <%- entityAbsolutePackage %>.service.dto.<%- dtoClass %>;
 import <%- entityAbsolutePackage %>.service.mapper.<%- entityClass %>Mapper;
+<%_ } _%>
+<%_ for (const defaultValueImport of defaultValueImports) { _%>
+  <%_ if (!primaryKey.typeUUID || defaultValueImport !== 'java.util.UUID') { _%>
+import <%- defaultValueImport %>;
+  <%_ } _%>
 <%_ } _%>
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

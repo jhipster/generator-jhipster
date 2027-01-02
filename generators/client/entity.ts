@@ -68,8 +68,8 @@ type ClientAddedFieldProperties = {
   /** The name of the TypeScript type of the enum of the field in the REST API, written by client:rest-domain. */
   restDomainEnumTypeName?: string;
   /**
-   * The update form requires a value of the field: a required field but a boolean, which is false unchecked, and an id the
-   * application does not generate.
+   * The update form requires a value of the field: a required field but a boolean, which is false unchecked, and a readonly one,
+   * which the form does not change, and an id the application does not generate.
    */
   clientFormRequired: boolean;
   /**
@@ -159,9 +159,10 @@ export const mutateField = {
     return ['text', 'uuid'].includes(getJsonType(field.fieldType)) ? toSingleQuotedText(String(value)) : String(value);
   },
   clientInitialValue: ({ clientDefaultValueNow, clientDefaultValue }) => clientDefaultValueNow ?? clientDefaultValue,
-  clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate }) =>
-    Boolean((fieldValidationRequired && !fieldTypeBoolean) || (id && !autoGenerate)),
-  clientFormValidate: ({ fieldValidate, clientFormRequired }) => fieldValidate || clientFormRequired,
+  clientFormRequired: ({ fieldValidationRequired, fieldTypeBoolean, id, autoGenerate, readonly }) =>
+    Boolean((fieldValidationRequired && !fieldTypeBoolean && !readonly) || (id && !autoGenerate)),
+  clientFormValidate: ({ fieldValidate, clientFormRequired, readonly, id }) =>
+    (fieldValidate && (!readonly || Boolean(id))) || clientFormRequired,
 
   // ...buildMutateDataForProperty('tsType', fieldTsTypes, { prefix: 'fieldTsType' }),
 } as const satisfies MutateDataPropertiesWithRequiredProperties<MutateDataParam<Field>, ClientAddedFieldProperties>;

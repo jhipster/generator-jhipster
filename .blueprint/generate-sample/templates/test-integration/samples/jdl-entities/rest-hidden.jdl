@@ -1,0 +1,49 @@
+/*
+ * Fields the REST API does not have, and fields it does not write: the create fills the ones with a default value
+ */
+@ChangelogDate(20240401000000)
+entity RestHiddenFields {
+  name String required
+  @RestHidden secret String maxlength(20)
+  @RestHidden photo ImageBlob
+  @RestHidden @DefaultValue("internal") origin String required
+  @RestHidden cost BigDecimal
+  @Readonly @DefaultValue(3) level Integer required
+  @Readonly price BigDecimal
+  @Readonly @DefaultValue("2024-01-02T10:00:00Z") registeredAt Instant
+}
+
+/*
+ * The same with a DTO and filtering, and a related entity whose DTO holds it
+ */
+@ChangelogDate(20240401000100)
+entity RestHiddenFieldsWithDTO {
+  name String required
+  @RestHidden secret String maxlength(20)
+  @RestHidden @DefaultValue(true) internal Boolean required
+  @Readonly @DefaultValue("new") status String required
+}
+
+@ChangelogDate(20240401000101)
+entity RestHiddenRelatedWithDTO {
+  name String
+}
+
+/*
+ * A read-only entity, which only its service creates
+ */
+@ChangelogDate(20240401000102)
+@readOnly
+entity RestHiddenReadOnlyWithDTO {
+  name String
+  @RestHidden @DefaultValue("1.5") amount BigDecimal required
+  @RestHidden @DefaultValue("2024-01-02T10:00:00Z") registeredAt Instant required
+}
+
+relationship ManyToOne {
+  RestHiddenRelatedWithDTO{related(name)} to RestHiddenFieldsWithDTO
+}
+
+dto RestHiddenFieldsWithDTO, RestHiddenRelatedWithDTO, RestHiddenReadOnlyWithDTO with mapstruct
+service RestHiddenFieldsWithDTO, RestHiddenRelatedWithDTO, RestHiddenReadOnlyWithDTO with serviceClass
+filter RestHiddenFieldsWithDTO

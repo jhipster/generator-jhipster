@@ -16,6 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { toInstantText } from '../../../lib/utils/date-time.ts';
 import type { Field as JavaField } from '../types.ts';
 
 type JavaValueField = Pick<JavaField, 'fieldIsEnum' | 'javaFieldType'>;
@@ -23,7 +24,7 @@ type JavaCode = (value: string | number | boolean) => string;
 
 /** The values of a Java type written as Java code, from the value a json-serializable sample gives. */
 const javaValues: Partial<Record<string, JavaCode>> = {
-  String: value => `"${String(value).replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`,
+  String: value => `"${String(value).replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n').replaceAll('\r', '\\r')}"`,
   Integer: value => `${value}`,
   Boolean: value => `${value}`,
   Long: value => `${value}L`,
@@ -32,10 +33,29 @@ const javaValues: Partial<Record<string, JavaCode>> = {
   BigDecimal: value => `new BigDecimal("${value}")`,
   UUID: value => `UUID.fromString("${value}")`,
   LocalDate: value => `LocalDate.parse("${value}")`,
-  Instant: value => `Instant.parse("${value}")`,
-  ZonedDateTime: value => `ZonedDateTime.ofInstant(Instant.parse("${value}"), ZoneOffset.UTC)`,
+  Instant: value => `Instant.parse("${toInstantText(String(value)) ?? value}")`,
+  ZonedDateTime: value => `ZonedDateTime.ofInstant(Instant.parse("${toInstantText(String(value)) ?? value}"), ZoneOffset.UTC)`,
   LocalTime: value => `LocalTime.parse("${value}")`,
   Duration: value => `Duration.parse("${value}")`,
+};
+
+/** The number of a value written as Java code, like `new BigDecimal("1.00")` or `1.5D`. */
+const numberOfJavaValue = (value: string): number =>
+  Number(/^(?:new BigDecimal\(")?(-?[\d.]+(?:e[+-]?\d+)?)(?:"\)|[LFD])?$/i.exec(value)?.[1] ?? Number.NaN);
+
+/** Whether two values of a type written as Java code are equal: a number by its value, `1.00` being `1`. */
+export const isSameJavaValue = (value: string, other: string): boolean =>
+  value === other || numberOfJavaValue(value) === numberOfJavaValue(other);
+
+/** The classes the values of a Java type use, see `javaValue`. */
+export const javaValueImports: Partial<Record<string, string[]>> = {
+  BigDecimal: ['java.math.BigDecimal'],
+  UUID: ['java.util.UUID'],
+  LocalDate: ['java.time.LocalDate'],
+  Instant: ['java.time.Instant'],
+  ZonedDateTime: ['java.time.Instant', 'java.time.ZoneOffset', 'java.time.ZonedDateTime'],
+  LocalTime: ['java.time.LocalTime'],
+  Duration: ['java.time.Duration'],
 };
 
 /**
