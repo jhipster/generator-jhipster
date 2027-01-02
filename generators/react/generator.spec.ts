@@ -574,4 +574,40 @@ describe(`generator - ${clientFramework}`, () => {
       expect(runResult.getSnapshot('**/app/shared/reducers/locale*.ts')).toMatchSnapshot();
     });
   });
+
+  describe('with the documentation of the fields', () => {
+    const documentations = [
+      ['plain', 'The plain name', 'The plain name'],
+      ['quoted', `The "short" name, it's short`, `The "short" name, it's short`],
+      ['braces', String.raw`like \d{4}`, String.raw`{"like \\d{4}"}`],
+      ['signs', 'a < b & c > d', '{"a < b & c > d"}'],
+      ['lines', String.raw`one\ntwo`, String.raw`{"one\ntwo"}`],
+    ];
+
+    before(async () => {
+      await helpers
+        .runJHipster(generator)
+        .withJHipsterConfig({ clientFramework, enableTranslation: false, skipServer: true }, [
+          {
+            name: 'Documented',
+            changelogDate: '20200101000000',
+            fields: [
+              ...documentations.map(([fieldName, documentation]) => ({ fieldName, fieldType: 'String', documentation })),
+              { fieldName: 'none', fieldType: 'String' },
+            ],
+          } as any,
+        ])
+        .withMockedSource()
+        .withSkipWritingPriorities()
+        .withMockedGenerators(['jhipster:common']);
+    });
+
+    it('should escape what the template would read as code', () => {
+      const { fields } = runResult.entities!.Documented as any;
+      const prepared = fields
+        .filter(({ fieldName }: any) => fieldName !== 'id')
+        .map(({ fieldName, reactFieldDocumentation }: any) => [fieldName, reactFieldDocumentation]);
+      expect(prepared).toEqual([...documentations.map(([fieldName, , expected]) => [fieldName, expected]), ['none', undefined]]);
+    });
+  });
 });

@@ -34,7 +34,7 @@ _%>
       <dl class="row-md jh-entity-details">
 <%_ for (const field of fields.filter(field => !field.clientHidden && !(builtInUserManagement && field.fieldName === 'activated'))) { _%>
   <%_ const { fieldName, fieldType, contentTypeFieldName } = field; _%>
-        <dt><span<% if (field.documentation && enableTranslation) { %> [ngbTooltip]="'<%- i18nKeyPrefix %>.help.<%- fieldName %>' | translate"<% } else if (field.documentation) { %> ngbTooltip="<%- field.documentation %>"<% } %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</span></dt>
+        <dt><span<% if (field.documentation && enableTranslation) { %> [ngbTooltip]="'<%- i18nKeyPrefix %>.help.<%- fieldName %>' | translate"<% } else if (field.documentation) { %> ngbTooltip="<%- field.angularFieldDocumentation %>"<% } %>>__jhiTranslateTag__('<%- field.propertyTranslationKey %>')</span></dt>
         <dd>
   <%_ if (field.collection) { _%>
             <ul class="list-unstyled">
