@@ -26,7 +26,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 export const Brand = () => (
 <NavbarBrand as={Link} to="/" className="logo">
   <span className="logo-img" />{' '}
-  <span className="navbar-title"><Translate contentKey="global.title"><%- capitalizedBaseName %></Translate></span>{' '}
+  <span className="navbar-title"><Translate contentKey="global.title"><%- applicationNameHtml %></Translate></span>{' '}
   <span className="navbar-version">{VERSION.toLowerCase().startsWith('v') ? VERSION : `v${VERSION}`}</span>
 </NavbarBrand>
 );

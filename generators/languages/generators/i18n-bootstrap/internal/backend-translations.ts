@@ -19,7 +19,7 @@
 import type { TranslationConditions } from '../support/index.ts';
 
 export type BackendTranslationOptions = {
-  baseName: string;
+  applicationName: string;
   generateUserManagement?: boolean;
 };
 
@@ -39,11 +39,12 @@ export const backendTranslationFolder = (languageTag: string) => `backend/i18n/$
  * take, and the conditions of their keys, by file.
  */
 export const getBackendTranslationPreparation = ({
-  baseName,
+  applicationName,
 }: BackendTranslationOptions): {
   names: Record<string, string>;
   conditions: Record<string, TranslationConditions<BackendTranslationOptions>>;
 } => ({
-  names: { baseName },
+  // The texts write the name their users read as {baseName}.
+  names: { baseName: applicationName },
   conditions: BACKEND_TRANSLATION_CONDITIONS,
 });
