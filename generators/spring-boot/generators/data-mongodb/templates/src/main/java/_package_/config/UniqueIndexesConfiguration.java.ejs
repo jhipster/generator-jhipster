@@ -1,0 +1,63 @@
+<%#
+ Copyright 2013-2027 the original author or authors from the JHipster project.
+
+ This file is part of the JHipster project, see https://www.jhipster.tech/
+ for more information.
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+      https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-%>
+
+package <%- packageName %>.config;
+
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.ReactiveMongoTemplate;
+import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.MongoMappingContext;
+import org.springframework.data.mongodb.core.mapping.MongoPersistentEntity;
+import org.springframework.data.mongodb.core.mapping.MongoPersistentProperty;
+
+/**
+ * Creates the unique indexes of the entities before the application receives requests. The automatic creation of Spring Data
+ * is off: a document embeds its related entities, and their unique indexes would be created in its collection too, which
+ * would then refuse two documents related to the same entity.
+ */
+@Configuration
+public class UniqueIndexesConfiguration {
+
+    @Bean
+    public SmartInitializingSingleton uniqueIndexes(ReactiveMongoTemplate mongoTemplate, MongoMappingContext mappingContext) {
+        return () -> {
+            for (MongoPersistentEntity<?> entity : mappingContext.getPersistentEntities()) {
+                if (entity.isAnnotationPresent(Document.class)) {
+                    for (MongoPersistentProperty property : entity.getPersistentProperties(Indexed.class)) {
+                        if (property.getRequiredAnnotation(Indexed.class).unique()) {
+                            mongoTemplate.indexOps(entity.getType()).createIndex(uniqueIndex(property)).block();
+                        }
+                    }
+                }
+            }
+        };
+    }
+
+    private static Index uniqueIndex(MongoPersistentProperty property) {
+        // A related entity is told by its id: the other fields of the embedded copy may be older.
+        String key = property.isEntity() ? property.getFieldName() + "._id" : property.getFieldName();
+        Index index = new Index(key, Sort.Direction.ASC).named(key).unique();
+        return property.getRequiredAnnotation(Indexed.class).sparse() ? index.sparse() : index;
+    }
+}

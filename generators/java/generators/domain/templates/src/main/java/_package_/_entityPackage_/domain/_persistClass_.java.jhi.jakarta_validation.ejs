@@ -39,5 +39,8 @@ import jakarta.validation.constraints.*;
 
 <%_ for (const relationship of relationships) { _%>
 <&_ if (fragment.relationship<%- relationship.relationshipNameCapitalized %>AnnotationSection) { -&>
+  <%_ if (relationship.relationshipValidationAnnotation) { _%>
+    <%- relationship.relationshipValidationAnnotation %>
+  <%_ } _%>
 <&_ } -&>
 <%_ } -%>

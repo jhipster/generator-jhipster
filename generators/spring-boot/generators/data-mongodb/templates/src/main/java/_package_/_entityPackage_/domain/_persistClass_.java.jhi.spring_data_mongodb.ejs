@@ -29,6 +29,10 @@ import org.springframework.data.mongodb.core.mapping.Field;
 <%_ if (!reactive && relationships.length > 0) { _%>
 import org.springframework.data.mongodb.core.mapping.DBRef;
 <%_ } _%>
+<%_ const uniqueRelationships = embedded ? [] : relationships.filter(rel => rel.relationshipOneToOne && rel.ownerSide && !rel.otherEntity.embedded); _%>
+<%_ if (uniqueRelationships.length > 0 || (!embedded && fields.some(field => !field.id && field.fieldValidationUnique))) { _%>
+import org.springframework.data.mongodb.core.index.Indexed;
+<%_ } _%>
 <&_ } -&>
 
 <&_ if (fragment.annotationSection) { -&>
@@ -43,6 +47,9 @@ import org.springframework.data.mongodb.core.mapping.DBRef;
     @Id
   <%_ } else { _%>
     @Field("<%- field.fieldNameUnderscored %>")
+    <%_ if (!embedded && field.fieldValidationUnique) { _%>
+    @Indexed(unique = true, sparse = true)
+    <%_ } _%>
   <%_ } _%>
 <&_ } -&>
 <%_ } -%>
@@ -64,6 +71,9 @@ import org.springframework.data.mongodb.core.mapping.DBRef;
   <%_ } else if (!relationship.otherEntity.embedded) { _%>
     <%_ if (relationship.ownerSide) { _%>
     @Field("<%- relationship.columnName %>")
+    <%_ } _%>
+    <%_ if (uniqueRelationships.includes(relationship)) { _%>
+    @Indexed(unique = true, sparse = true)
     <%_ } _%>
   <%_ } _%>
 
