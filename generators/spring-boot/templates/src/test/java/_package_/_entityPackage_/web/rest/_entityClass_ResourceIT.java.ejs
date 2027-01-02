@@ -2569,9 +2569,9 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
         SecurityContextHolder.setContext(TestSecurityContextHolder.getContext());
   <%_ } _%>
         assertSameRepositoryCount(databaseSizeBeforeUpdate);
-  <%_ if (fields.some(field => field.restAccessReadOnly)) { _%>
+  <%_ if (fieldsToTest.some(field => field.restAccessReadOnly)) { _%>
         // The REST API keeps the stored values of the readonly fields
-    <%_ for (const field of fields.filter(field => field.restAccessReadOnly)) { _%>
+    <%_ for (const field of fieldsToTest.filter(field => field.restAccessReadOnly)) { _%>
         updated<%- persistClass %>.<%- field.propertyConsumerName %>(DEFAULT_<%- field.fieldNameUnderscored.toUpperCase() %>);
     <%_ } _%>
   <%_ } _%>
