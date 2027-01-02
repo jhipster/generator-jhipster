@@ -42,7 +42,8 @@ spring:
     hikari:
       poolName: Hikari
       auto-commit: false
-      maximum-pool-size: 1
+      # A request and another transaction at the same time, which the tests of concurrent updates need
+      maximum-pool-size: 2
 <%_ if (prodDatabaseTypeMysql || prodDatabaseTypeMariadb || prodDatabaseTypeMssql) { _%>
       data-source-properties:
         cachePrepStmts: true

@@ -132,9 +132,11 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
 
     // A field the REST API does not write, to write by the application while a request updates the entity. The transactions of
     // the test are its own: without a reactive application nothing would remove the entities a required relationship creates. The
-    // embedded H2 waits for a locked row blocking the thread, which the tests of a reactive application refuse.
+    // embedded H2 waits for a locked row blocking the thread, which the tests of a reactive application refuse. A field of a
+    // single value would not tell a lost one.
     const concurrentKeptField = databaseTypeSql && !readOnly && updatableEntity && !isUsingMapsId && (reactive ? !devDatabaseTypeH2Any : !anyRelationshipIsRequired)
-      ? restKeptFields.find(field => field.fieldTypeString || field.fieldTypeInteger || field.fieldTypeLong || field.fieldTypeBoolean || field.fieldTypeLocalDate || field.fieldIsEnum)
+      ? restKeptFields.find(field => field.sbTestDefaultValue !== field.sbTestUpdatedValue
+        && (field.fieldTypeString || field.fieldTypeInteger || field.fieldTypeLong || field.fieldTypeBoolean || field.fieldTypeLocalDate || field.fieldIsEnum))
       : undefined;
     // The request changes another field: with nothing to change the entity may not be written.
     const concurrentChangedField = restFieldsToTest.find(field => !restKeptFields.includes(field) && field.sbTestUpdatedValue !== undefined);
@@ -2720,17 +2722,23 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
       <%_ } _%>
         inserted<%- persistClass %> = <%- entityInstance %>Repository.<%- saveMethod %>(<%- persistInstance %>)<%- callBlock %>;
         var id = inserted<%- persistClass %>.<%- primaryKey.propertySupplierName %>();
-      <%_ if (concurrentChangedField) { _%>
+      <%_ const contentType = method === 'put' ? 'MediaType.APPLICATION_JSON' : '"application/merge-patch+json"'; _%>
+      <%_ for (const firstRequest of [true, false]) { _%>
+        <%_ if (firstRequest) { _%>
+
+        // The first request is slower than the next ones: with it done, the concurrent one reaches the row in time
+        <%_ } else { _%>
+
+          <%_ if (concurrentChangedField) { _%>
         inserted<%- persistClass %>.<%- concurrentChangedField.propertyConsumerName %>(UPDATED_<%- concurrentChangedField.fieldNameUnderscored.toUpperCase() %>);
-      <%_ } _%>
-      <%_ if (dtoMapstruct) { _%>
-        <%- dtoClass %> <%- dtoInstance %> = <%- entityInstance %>Mapper.toDto(inserted<%- persistClass %>);
-      <%_ } _%>
-        byte[] content = om.writeValueAsBytes(<%- dtoMapstruct ? dtoInstance : `inserted${persistClass}` %>);
+          <%_ } _%>
+        <%_ } _%>
+        <%- firstRequest ? 'byte[] ' : '' %>content = om.writeValueAsBytes(<%- dtoMapstruct ? `${entityInstance}Mapper.toDto(inserted${persistClass})` : `inserted${persistClass}` %>);
+        <%_ if (!firstRequest) { _%>
 
         // The application writes the field the REST API does not write, its transaction ends after the request starts
         CountDownLatch written = new CountDownLatch(1);
-      <%_ if (reactive) { _%>
+          <%_ if (reactive) { _%>
         CompletableFuture<?> operation = <%- entityInstance %>Repository
             .findById(id)
             .flatMap(stored -> {
@@ -2741,7 +2749,7 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
             .delayElement(Duration.ofMillis(500))
             .as(TransactionalOperator.create(transactionManager)::transactional)
             .toFuture();
-      <%_ } else { _%>
+          <%_ } else { _%>
         CompletableFuture<?> operation = CompletableFuture.runAsync(() ->
             new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
                 <%- persistClass %> stored = <%- entityInstance %>Repository.findById(id).orElseThrow();
@@ -2751,22 +2759,23 @@ import <%- entityAbsolutePackage %>.domain.enumeration.<%- field.fieldType %>;
                 LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(500));
             })
         );
-      <%_ } _%>
+          <%_ } _%>
         assertThat(written.await(10, TimeUnit.SECONDS)).isTrue();
 
-      <%_ const contentType = method === 'put' ? 'MediaType.APPLICATION_JSON' : '"application/merge-patch+json"'; _%>
-      <%_ if (reactive) { _%>
+        <%_ } _%>
+        <%_ if (reactive) { _%>
         webTestClient.<%- method %>().uri(ENTITY_API_URL_ID, id)
             .<%- method === 'put' ? 'contentType' : 'header' %>(<%- method === 'put' ? contentType : `"Content-Type", ${contentType}` %>)
             .bodyValue(content)
             .exchange()
             .expectStatus()
             .isOk();
-      <%_ } else { _%>
+        <%_ } else { _%>
         rest<%- entityClass %>MockMvc.perform(<%- method %>(ENTITY_API_URL_ID, <%- idUriVariablesStart %>id<%- idUriVariablesEnd %>)<%- serverUsesCsrf ? '.with(csrf())' : '' %>
             .contentType(<%- contentType %>)
             .content(content))
             .andExpect(status().isOk());
+        <%_ } _%>
       <%_ } _%>
         operation.get(10, TimeUnit.SECONDS);
 
