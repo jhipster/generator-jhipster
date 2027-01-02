@@ -97,6 +97,11 @@ export type Field = ServerField &
     sbTestDefaultValue?: string;
     /** The updated value of the field in the resource integration test, written as Java code. */
     sbTestUpdatedValue?: string;
+    /**
+     * The values of the resource integration test that are not the one the create gives (`javaDefaultValue`): sent in a field the
+     * REST API does not write, they tell it ignores them. None for a field of a single value.
+     */
+    sbTestIgnoredValues?: ('DEFAULT' | 'UPDATED')[];
     /** A value smaller than the default one, for the range filters of the resource integration test, written as Java code. */
     sbTestSmallerValue?: string;
     /** The sizes in bytes of a blob of a file the server rejects, one under its minbytes and one over its maxbytes, in the resource integration test. */

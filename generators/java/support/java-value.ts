@@ -39,6 +39,14 @@ const javaValues: Partial<Record<string, JavaCode>> = {
   Duration: value => `Duration.parse("${value}")`,
 };
 
+/** The number of a value written as Java code, like `new BigDecimal("1.00")` or `1.5D`. */
+const numberOfJavaValue = (value: string): number =>
+  Number(/^(?:new BigDecimal\(")?(-?[\d.]+(?:e[+-]?\d+)?)(?:"\)|[LFD])?$/i.exec(value)?.[1] ?? Number.NaN);
+
+/** Whether two values of a type written as Java code are equal: a number by its value, `1.00` being `1`. */
+export const isSameJavaValue = (value: string, other: string): boolean =>
+  value === other || numberOfJavaValue(value) === numberOfJavaValue(other);
+
 /** The classes the values of a Java type use, see `javaValue`. */
 export const javaValueImports: Partial<Record<string, string[]>> = {
   BigDecimal: ['java.math.BigDecimal'],

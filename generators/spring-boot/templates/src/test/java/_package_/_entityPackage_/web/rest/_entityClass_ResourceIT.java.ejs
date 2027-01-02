@@ -49,9 +49,7 @@ import static <%- packageName %>.test.util.TestUtil.convertObjectToPartialUpdate
     // default value. None for a field of a single value.
     const ignoredValues = new Map(restKeptFields.map(field => [
       field,
-      [['DEFAULT', field.sbTestDefaultValue], ['UPDATED', field.sbTestUpdatedValue]]
-        .filter(([, value]) => value === undefined || value !== field.javaDefaultValue)
-        .map(([prefix]) => `${prefix}_${field.fieldNameUnderscored.toUpperCase()}`),
+      field.sbTestIgnoredValues.map(prefix => `${prefix}_${field.fieldNameUnderscored.toUpperCase()}`),
     ]));
     // Fields a request may not set to null. Each is patched to null by the same test. The REST API ignores the ones it does not write.
     const requiredFields = fieldsToTest.filter(field => !restKeptFields.includes(field) && field.fieldValidate && field.fieldValidationRequired);

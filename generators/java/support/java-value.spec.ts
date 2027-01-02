@@ -20,11 +20,28 @@ import { describe, expect, it } from 'expect-node';
 
 import type { Field as JavaField } from '../types.ts';
 
-import { javaValue } from './java-value.ts';
+import { isSameJavaValue, javaValue } from './java-value.ts';
 
 const field = (javaFieldType: string, fieldIsEnum = false) => ({ javaFieldType, fieldIsEnum }) as JavaField;
 
 describe('generator - java - support - java-value', () => {
+  describe('isSameJavaValue', () => {
+    for (const [value, other, expected] of [
+      ['new BigDecimal("1.00")', 'new BigDecimal("1")', true],
+      ['new BigDecimal("-1.5")', 'new BigDecimal("1.5")', false],
+      ['1.0D', '1D', true],
+      ['1.25F', '1.5F', false],
+      ['15', '15', true],
+      ['"1.0"', '"1"', false],
+      ['Unit.KILO', 'Unit.KILO', true],
+      ['Unit.KILO', 'Unit.GRAM', false],
+    ] as const) {
+      it(`should tell ${value} ${expected ? 'equals' : 'differs from'} ${other}`, () => {
+        expect(isSameJavaValue(value, other)).toBe(expected);
+      });
+    }
+  });
+
   describe('javaValue', () => {
     it('should write each type as Java code', () => {
       expect(javaValue(field('String'), 'a "quoted" \\ text')).toBe(String.raw`"a \"quoted\" \\ text"`);

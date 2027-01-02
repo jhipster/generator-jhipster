@@ -34,7 +34,7 @@ import {
   getReadersWithoutRelatedEntity,
 } from '../../../base-application/support/index.ts';
 import type { Entity as ClientEntity } from '../../../client/types.ts';
-import { javaValue, javaValueImports } from '../../../java/support/index.ts';
+import { isSameJavaValue, javaValue, javaValueImports } from '../../../java/support/index.ts';
 import {
   checkRequiredReadOnlyFields,
   compositeIdFieldTypes,
@@ -554,6 +554,18 @@ export default class BootstrapGenerator extends SpringBootApplicationGenerator {
           mutateDefaults(field, {
             sbTestDefaultValue: javaValue(field, sample),
             sbTestUpdatedValue: javaValue(field, updated),
+          });
+        }
+
+        for (const field of entity.fields.filter(({ restAccessReadOnly, restHidden }) => restAccessReadOnly || restHidden)) {
+          const { javaDefaultValue } = field;
+          const isIgnored = (value: string | undefined) =>
+            value === undefined || javaDefaultValue === undefined || !isSameJavaValue(value, javaDefaultValue);
+          mutateDefaults(field, {
+            sbTestIgnoredValues: ({ sbTestDefaultValue, sbTestUpdatedValue }) => [
+              ...(isIgnored(sbTestDefaultValue) ? (['DEFAULT'] as const) : []),
+              ...(isIgnored(sbTestUpdatedValue) ? (['UPDATED'] as const) : []),
+            ],
           });
         }
       },
