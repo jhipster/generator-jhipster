@@ -13,6 +13,7 @@ Options:
   --commit-msg <value>          Commit changes (implies forceGit)
   --monorepository              Use monorepository
   --base-name <value>           Application base name
+  --application-name <value>    Name of the application its users read, the base name in words by default
   --prettier-tab-width <value>  Default tab width for prettier (default: 2)
   --skip-commit-hook            Skip adding husky commit hooks
   -h, --help                    display help for command

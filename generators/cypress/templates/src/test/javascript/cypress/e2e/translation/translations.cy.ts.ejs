@@ -65,7 +65,7 @@ describe('translations', () => {
       cy.get(`${navbarSelector} ${entityItemSelector} .dropdown-item[href^="/<%- remote.baseName.toLowerCase() %>/"]`, { timeout: 20000 })
         .should('not.contain.text', 'global.menu.entities')
         .and('not.contain.text', 'translation-not-found');
-      cy.get(navbarSelector).find('.navbar-title').should('have.text', '<%- capitalizedBaseName %>');
+      cy.get(navbarSelector).find('.navbar-title').should('have.text', <%- JSON.stringify(applicationName) %>);
     });
 
     <%_ if (otherLanguage) { _%>
@@ -77,7 +77,7 @@ describe('translations', () => {
       cy.get(`${navbarSelector} ${entityItemSelector} .dropdown-item[href^="/<%- remote.baseName.toLowerCase() %>/"]`, { timeout: 20000 })
         .should('not.contain.text', 'global.menu.entities')
         .and('not.contain.text', 'translation-not-found');
-      cy.get(navbarSelector).find('.navbar-title').should('have.text', '<%- capitalizedBaseName %>');
+      cy.get(navbarSelector).find('.navbar-title').should('have.text', <%- JSON.stringify(applicationName) %>);
     });
 
     <%_ } _%>

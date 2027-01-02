@@ -68,7 +68,7 @@ test.describe('translations', () => {
       await expect(menuItem).toBeVisible({ timeout: 20000 });
       await expect(menuItem).not.toContainText('global.menu.entities', { timeout: 20000 });
       await expect(menuItem).not.toContainText('translation-not-found', { timeout: 20000 });
-      await expect(page.locator(navbarSelector).locator('.navbar-title')).toHaveText('<%- capitalizedBaseName %>');
+      await expect(page.locator(navbarSelector).locator('.navbar-title')).toHaveText(<%- JSON.stringify(applicationName) %>);
     });
 
     <%_ if (otherLanguage) { _%>
@@ -81,7 +81,7 @@ test.describe('translations', () => {
       await expect(menuItem).toBeVisible({ timeout: 20000 });
       await expect(menuItem).not.toContainText('global.menu.entities', { timeout: 20000 });
       await expect(menuItem).not.toContainText('translation-not-found', { timeout: 20000 });
-      await expect(page.locator(navbarSelector).locator('.navbar-title')).toHaveText('<%- capitalizedBaseName %>');
+      await expect(page.locator(navbarSelector).locator('.navbar-title')).toHaveText(<%- JSON.stringify(applicationName) %>);
     });
 
     <%_ } _%>

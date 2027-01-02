@@ -67,7 +67,7 @@ const getMarkupMistakes = (text: string): string[] => {
 };
 
 const names = {
-  capitalizedBaseName: 'Jhipster',
+  applicationName: "Clínica d'Ávila & Filhos",
   hipsterName: 'Java Hipster',
   hipsterProductName: 'JHipster',
   hipsterHomePageProductName: 'JHipster',
@@ -107,7 +107,7 @@ describe('generator - languages:i18n-bootstrap - internal - prepareWebappTransla
   it('should write the names of the application', () => {
     const translation = prepareWebappTranslation('home', readTranslation('en', 'home'), names);
     expect(translation.home.title).toBe('Welcome, Java Hipster!');
-    expect(prepareWebappTranslation('global', readTranslation('en', 'global'), names).global.title).toBe('Jhipster');
+    expect(prepareWebappTranslation('global', readTranslation('en', 'global'), names).global.title).toBe(names.applicationName);
   });
 
   it('should leave out the keys whose options do not hold', () => {

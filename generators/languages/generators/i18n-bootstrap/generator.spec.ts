@@ -202,7 +202,7 @@ describe(`generator - ${generator}`, () => {
       });
 
       it('should load the messages with the name of the application and the emails of the accounts', () => {
-        expect(application().getBackendTranslationFile('en', 'messages').email.activation.title).toBe('shop account activation');
+        expect(application().getBackendTranslationFile('en', 'messages').email.activation.title).toBe('Shop account activation');
       });
 
       it('should load the reasons a creation email is not sent', () => {

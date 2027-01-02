@@ -34,6 +34,12 @@ export default class BootstrapGenerator extends BaseApplicationGenerator {
 
   get preparing() {
     return this.asPreparingTaskGroup({
+      unsetEmptyApplicationName({ application }) {
+        // An empty option is an option not set.
+        if (application.applicationName === '') {
+          delete (application as { applicationName?: string }).applicationName;
+        }
+      },
       preparing({ applicationDefaults }) {
         applicationDefaults(mutateApplication);
       },

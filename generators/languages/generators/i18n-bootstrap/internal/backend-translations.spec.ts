@@ -20,6 +20,8 @@ import { describe, expect, it } from 'expect-node';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { getBackendTranslationPreparation } from './backend-translations.ts';
+
 const folder = join(import.meta.dirname, '../templates/backend/i18n');
 
 const getKeys = (translation: Record<string, any>, prefix = ''): string[] =>
@@ -37,4 +39,12 @@ describe('the backend translation files', () => {
       expect(readKeys(languageTag)).toEqual(english);
     });
   }
+});
+
+describe('the name of the application in the backend translations', () => {
+  it('should be the one its users read', () => {
+    expect(getBackendTranslationPreparation({ applicationName: "Clínica d'Ávila & Filhos" }).names).toEqual({
+      baseName: "Clínica d'Ávila & Filhos",
+    });
+  });
 });

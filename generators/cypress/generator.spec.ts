@@ -152,7 +152,7 @@ describe(`generator - ${generator}`, () => {
 
       it('should check the application title once the microfrontend is loaded', () => {
         runResult.assertFileContent(translationsSpec, '.dropdown-item[href^="/blog/"]');
-        runResult.assertFileContent(translationsSpec, ".should('have.text', 'Gateway')");
+        runResult.assertFileContent(translationsSpec, `.should('have.text', "Gateway")`);
         runResult.assertFileContent(translationsSpec, '{ retries: 0 }');
       });
     });

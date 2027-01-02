@@ -18,7 +18,7 @@ JDL doesn't support annotations, customizations must be done through local bluep
 get [Generator.PREPARING]() {
   return {
     customize({ application }) {
-      application.humanizedBaseName = 'Custom application title';
+      application.applicationName = 'Custom application title';
     },
   };
 }

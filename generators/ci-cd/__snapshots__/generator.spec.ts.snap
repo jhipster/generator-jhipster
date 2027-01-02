@@ -5,6 +5,8 @@ exports[`generator - ci-cd cli with multiples values should match context snapsh
   "addLanguageCallbacks": Any<Array>,
   "addOpenapiGeneratorPlugin": true,
   "anyEntityHasRelationshipWithUser": false,
+  "applicationName": "JHipster",
+  "applicationNameHtml": "JHipster",
   "applicationType": "monolith",
   "applicationTypeAny": true,
   "applicationTypeGateway": false,

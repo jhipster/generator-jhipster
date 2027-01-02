@@ -31,7 +31,7 @@ const blueprintNamespace = blueprint.replace(/(^|\/)generator-/, '$1');
       [blueprint]: version,
     },
     printBlueprintLogo: () => {
-      console.log('===================== JHipster <%- humanizedBaseName %> =====================');
+      console.log('===================== JHipster <%- applicationName.replaceAll('\'', String.raw`\'`) %> =====================');
       console.log('');
     },
     lookups: [

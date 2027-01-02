@@ -18,9 +18,9 @@
  */
 import type { TranslationConditions } from '../support/index.ts';
 
-/** The values of the application a translation takes, written {name} in its text. */
+/** The values of the application a translation takes, written {name} in its text, the name its users read as {capitalizedBaseName}. */
 export type TranslationNames = {
-  capitalizedBaseName: string;
+  applicationName: string;
   hipsterName: string;
   hipsterProductName: string;
   hipsterHomePageProductName: string;
@@ -75,7 +75,6 @@ const WEBAPP_TRANSLATION_CONDITIONS: Record<string, TranslationConditions<Transl
 };
 
 const WEBAPP_TRANSLATION_NAMES: (keyof TranslationNames)[] = [
-  'capitalizedBaseName',
   'hipsterName',
   'hipsterProductName',
   'hipsterHomePageProductName',
@@ -92,6 +91,9 @@ const WEBAPP_TRANSLATION_NAMES: (keyof TranslationNames)[] = [
 export const getWebappTranslationPreparation = (
   options: TranslationOptions,
 ): { names: Record<string, string>; conditions: Record<string, TranslationConditions<TranslationOptions>> } => ({
-  names: Object.fromEntries(WEBAPP_TRANSLATION_NAMES.map(name => [name, options[name]])),
+  names: {
+    capitalizedBaseName: options.applicationName,
+    ...Object.fromEntries(WEBAPP_TRANSLATION_NAMES.map(name => [name, options[name]])),
+  },
   conditions: WEBAPP_TRANSLATION_CONDITIONS,
 });

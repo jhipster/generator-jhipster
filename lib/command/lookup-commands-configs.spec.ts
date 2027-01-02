@@ -82,6 +82,7 @@ describe('jdl options', () => {
   "incrementalChangelog",
   "liquibaseChangelogs",
   "baseName",
+  "applicationName",
   "enableSwaggerCodegen",
   "searchEngine",
   "databaseType",
@@ -120,6 +121,7 @@ describe('jdl options', () => {
     'serverPort',
     'jwtSecretKey',
     'baseName',
+    'applicationName',
     'blueprints',
     'blueprint',
     'jhipsterVersion',
@@ -136,6 +138,23 @@ describe('jdl options', () => {
     const optionsWithoutChoices = jdlConfigs.filter(([_optionName, config]) => !getChoices(config)).map(([optionName]) => optionName);
     expect(optionsWithoutChoices.filter(optionName => !freeFormOptions.includes(optionName))).toEqual([]);
     expect(freeFormOptions.filter(optionName => !optionsWithoutChoices.includes(optionName))).toEqual([]);
+  });
+
+  describe('jdl - applicationName', () => {
+    const importName = (name: string) =>
+      createImporterFromContent(`application { config { applicationName "${name}" } }`).import().exportedApplicationsWithEntities.jhipster
+        .config.applicationName;
+
+    it('should set words of any language', () => {
+      for (const name of ["Clínica d'Ávila & Filhos", '診療所 2', 'Shop (Test), Inc.']) {
+        expect(importName(name)).toBe(name);
+      }
+    });
+    it('should refuse what a code would read', () => {
+      for (const name of ['a <b>', '{{ a }}', '$a', 'a: b', ' a']) {
+        expect(() => importName(name)).toThrow('applicationName');
+      }
+    });
   });
 
   describe('jdl - oauth2AppSchemes', () => {

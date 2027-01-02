@@ -29,7 +29,7 @@ exports[`application mutation test expects mutateApplication to match snapshot 1
   "jhipsterVersion": "jhipsterVersion",
   "nodeDependencies": {},
   "nodeVersion": "nodeVersion",
-  "projectDescription": "Description for humanizedBaseName",
+  "projectDescription": "Description for applicationName",
   "temporaryDir": "temp/",
 }
 `;
