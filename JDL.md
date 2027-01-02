@@ -131,6 +131,9 @@ Two keys matter to the JDL itself:
 Several applications may be declared in one file. An entity may belong to several applications. A relationship between
 entities of different applications is an error.
 
+When applications are declared, an entity that none of them lists is not generated: the JDL warns about it, unless an
+application excludes it with `except`.
+
 A JDL without an `application` block adds its entities to the application in the current folder.
 
 ## Entities
