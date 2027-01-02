@@ -45,6 +45,8 @@ export type Field = ClientField & {
   angularFieldClientConstant?: AngularFieldClientConstant;
   /** @deprecated Use `propertyNameSingular` instead. */
   angularFieldNameSingular?: string;
+  /** The documentation of the field as the value of an attribute, shown by an application without translation. */
+  angularFieldDocumentation?: string;
   /** @deprecated Use `clientDefaultValue` instead. */
   fieldTsDefaultValue?: string;
   /**

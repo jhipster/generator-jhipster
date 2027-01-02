@@ -37,6 +37,8 @@ export type ReactFieldClientConstant = {
 
 export type Field = ClientField & {
   reactFieldClientConstant?: ReactFieldClientConstant;
+  /** The documentation of the field as a text of JSX, shown by an application without translation. */
+  reactFieldDocumentation?: string;
   /** The validation pattern of the field, as the content of a single-quoted string. */
   fieldValidateRulesPatternReactString?: string;
 };

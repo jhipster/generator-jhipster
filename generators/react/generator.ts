@@ -325,6 +325,11 @@ ${comment}
           }
           field.reactFieldClientConstant = reactFieldClientConstant;
         }
+        // The lines of a documentation are joined by a literal \n.
+        const documentation = field.documentation?.replaceAll(String.raw`\n`, '\n');
+        if (documentation) {
+          field.reactFieldDocumentation ??= /[&<>{}\n]/.test(documentation) ? `{${JSON.stringify(documentation)}}` : documentation;
+        }
         const { fieldValidateRulesPattern } = field;
         if (fieldValidateRulesPattern !== undefined) {
           // Single-quoted string literal content, given to `new RegExp` by the form, as Angular and Vue do: a regex literal
