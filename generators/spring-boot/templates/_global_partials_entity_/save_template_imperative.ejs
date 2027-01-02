@@ -22,16 +22,14 @@
 <%_ if (!saveNewEntityOperation && requiresPersistableImplementation) { _%>
         <%- persistInstance %>.setIsPersisted();
 <%_ } _%>
-<%_ if (!saveNewEntityOperation && databaseTypeSql && !reactive) { _%>
+<%_ if (preserveStoredReadonlyFields && !saveNewEntityOperation && databaseTypeSql && !reactive) { _%>
   <%_ const readonlyFields = fields.filter(field => field.readonly && !field.id && !field.transient); _%>
   <%_ if (readonlyFields.length > 0) { _%>
         // The client cannot write a readonly field: keep the value the database holds, so the response and the search index have it.
-        <%- persistClass %> storedReadonly<%- persistClass %> = <%- entityInstance %>Repository.findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>()).orElse(null);
-        if (storedReadonly<%- persistClass %> != null) {
+        <%- persistClass %> storedReadonly<%- persistClass %> = <%- entityInstance %>Repository.findById(<%- persistInstance %>.<%- primaryKey.propertySupplierName %>()).orElse(<%- persistInstance %>);
     <%_ for (const field of readonlyFields) { _%>
-            <%- persistInstance %>.<%- field.propertyConsumerName %>(storedReadonly<%- persistClass %>.<%- field.propertySupplierName %>());
+        <%- persistInstance %>.<%- field.propertyConsumerName %>(storedReadonly<%- persistClass %>.<%- field.propertySupplierName %>());
     <%_ } _%>
-        }
   <%_ } _%>
 <%_ } _%>
 <%_ if (saveNewEntityOperation && isUsingMapsId) { _%>

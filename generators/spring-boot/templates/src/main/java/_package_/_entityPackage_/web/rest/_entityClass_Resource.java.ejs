@@ -271,7 +271,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
                 }
   <%_ } _%>
   <%_ if (serviceNo) { _%>
-<%- include(`/_global_partials_entity_/save_template_${reactive ? 'reactive' : 'imperative'}`, { saveNewEntityOperation: true, returnDirectly: false }) -%>
+<%- include(`/_global_partials_entity_/save_template_${reactive ? 'reactive' : 'imperative'}`, { saveNewEntityOperation: true, returnDirectly: false, preserveStoredReadonlyFields: false }) -%>
   <%_ } _%>
   <%_ if (reactive) { _%>
     <%_ if (!serviceNo) { _%>
@@ -376,7 +376,7 @@ _%><%- include('../../_partials_entity_/inject_template', { readOnly, viaService
 <%- include('../../_partials_entity_/save_user_snapshot_template') -%>
   <%_ } _%>
   <%_ if (serviceNo) { _%>
-<%- include(`/_global_partials_entity_/save_template_${reactive ? 'reactive' : 'imperative'}`, { saveNewEntityOperation: false, returnDirectly: false }) -%>
+<%- include(`/_global_partials_entity_/save_template_${reactive ? 'reactive' : 'imperative'}`, { saveNewEntityOperation: false, returnDirectly: false, preserveStoredReadonlyFields: false }) -%>
   <%_ } _%>
   <%_ if (reactive) { _%>
     <%_ if (!serviceNo) { _%>
