@@ -26,6 +26,7 @@ import { clientFrameworkTypes, databaseTypes, entityOptions, fieldTypes, reserve
 import { lowerFirst, snakeCase, upperFirst } from '../../lib/utils/string-utils.ts';
 import { asPromptingTask } from '../base-application/support/task-type-inference.ts';
 import type { Field as BaseApplicationField } from '../base-application/types.ts';
+import { isReservedJavaClassName } from '../java/support/reserved-keywords.ts';
 
 import type EntityGenerator from './generator.ts';
 import { inputIsNumber, inputIsSignedDecimalNumber, inputIsSignedNumber } from './support/index.ts';
@@ -491,6 +492,9 @@ async function askForField(this: EntityGenerator) {
         }
         if (isReservedTableName(input, 'JAVA')) {
           return 'Your enum name cannot contain a Java reserved keyword';
+        }
+        if (isReservedJavaClassName(input)) {
+          return 'Your enum name cannot be the name of a Java class the generated code uses';
         }
         if (!/^\w*$/.test(input)) {
           return 'Your enum name cannot contain special characters (allowed characters: A-Z, a-z, 0-9 and _)';
