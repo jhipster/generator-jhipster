@@ -115,6 +115,18 @@ const runRemovingCustomer = (jdl: string) => runInApplication(jdl).doInDir(folde
 const masterChangelogs = (): string[] =>
   [...runResult.fs.read(masterXml).matchAll(/config\/liquibase\/changelog\/(\w+)\.xml/g)].map(([, name]) => name);
 
+/** The tables and the foreign keys the removals of entities drop, in the order of master.xml. */
+const removalDrops = (): string[] =>
+  masterChangelogs()
+    .filter(name => name.includes('_removed_entity_'))
+    .flatMap(name =>
+      [
+        ...runResult.fs
+          .read(`${changelogDir}/${name}.xml`)
+          .matchAll(/<(?:dropTable tableName|dropForeignKeyConstraint baseTableName="\w+" constraintName)="(\w+)"/g),
+      ].map(([, dropped]) => dropped),
+    );
+
 /** The warnings of the last generation. */
 const warnings = (): string[] =>
   (runResult.env.adapter.log as any).warn.mock.calls.map(({ arguments: [message] }: { arguments: [string] }) => message);
@@ -510,6 +522,45 @@ relationship ManyToMany {
       expect(joinTable).toBeGreaterThan(-1);
       expect(changelog.indexOf('<dropTable tableName="customer"/>')).toBeGreaterThan(joinTable);
     });
+  });
+
+  describe('when removing together entities related to each other', () => {
+    for (const [title, relationships, drops] of [
+      [
+        'with a relationship to an entity removed before',
+        'relationship ManyToOne { CustomerOrder to Customer }',
+        ['fk_customer_order__customer_id', 'customer', 'customer_order'],
+      ],
+      [
+        'with a relationship to an entity removed after',
+        'relationship ManyToOne { Customer{order} to CustomerOrder }',
+        ['customer', 'customer_order'],
+      ],
+      [
+        'with relationships in both directions',
+        'relationship ManyToOne { CustomerOrder to Customer, Customer{lastOrder} to CustomerOrder }',
+        ['fk_customer_order__customer_id', 'customer', 'customer_order'],
+      ],
+      [
+        'with a join table to an entity removed before',
+        'relationship ManyToMany { CustomerOrder{customer} to Customer{order} }',
+        ['fk_rel_customer_order__customer__customer_id', 'customer', 'rel_customer_order__customer', 'customer_order'],
+      ],
+    ] as const) {
+      describe(title, () => {
+        before(async () => {
+          await helpers
+            .runJDL(`${jdlCustomerAndOrder}\n${relationships}`)
+            .withMockedSource({ except: exceptSourceMethods })
+            .withMockedJHipsterGenerators({ except: exceptMockedGenerators });
+          await runRemovingCustomer(jdlApplication()).doInDir(folder => rmSync(join(folder, '.jhipster/CustomerOrder.json')));
+        });
+
+        it('should drop the foreign keys to a table before the table', () => {
+          expect(removalDrops()).toEqual(drops);
+        });
+      });
+    }
   });
 
   describe('when regenerating after removing an entity', () => {

@@ -67,7 +67,7 @@ import {
   addLiquibaseIncrementalChangelogCallback,
 } from './internal/needles.ts';
 import { checkAndReturnRelationshipOnValue } from './internal/relationship-on-handler-options.ts';
-import type { LiquibaseDatabaseChangelog, LiquibaseEntityChange, LiquibaseEntityChanges } from './internal/types.ts';
+import type { LiquibaseDatabaseChangelog, LiquibaseEntityChange, LiquibaseEntityChanges, LiquibaseForeignKey } from './internal/types.ts';
 import {
   formatAsSqlLiteral,
   liquibaseComment,
@@ -427,13 +427,15 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
         }
         // The removals come last, master.xml following this order: the changelogs of the other entities drop their
         // relationships to a removed entity before its table is dropped.
-        for (const databaseChangelog of entityChanges) {
-          if (!databaseChangelog.removedEntity) continue;
+        const removals = entityChanges.filter(({ removedEntity, entity }) => removedEntity && !entity.skipServer);
+        for (const [index, databaseChangelog] of removals.entries()) {
+          // The tables of the entities removed next still have their foreign keys to the one this changelog drops.
+          databaseChangelog.foreignKeysToDrop = removals
+            .slice(index + 1)
+            .flatMap(({ entity }) => this.#foreignKeysTo(entity, databaseChangelog.entity));
           const removal = this.#prepareRemoval({ databaseChangelog, application });
-          if (removal) {
-            this.databaseChangelogs.push(removal);
-            databaseChangelog.liquibaseFiles = this.#changelogFiles(removal);
-          }
+          this.databaseChangelogs.push(removal);
+          databaseChangelog.liquibaseFiles = this.#changelogFiles(removal);
         }
       },
     });
@@ -1146,6 +1148,16 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     return databaseChangelog;
   }
 
+  /** The foreign keys of the tables of an entity, its join tables included, to the table of another one. */
+  #foreignKeysTo(entity: LiquibaseEntity, otherEntity: LiquibaseEntity): LiquibaseForeignKey[] {
+    return entity.relationships
+      .filter(relationship => relationship.otherEntity.name === otherEntity.name)
+      .flatMap(({ shouldWriteRelationship, shouldWriteJoinTable, liquibaseForeignKeyName, joinTable }) => [
+        ...(shouldWriteRelationship ? [{ tableName: entity.entityTableName, constraintName: liquibaseForeignKeyName! }] : []),
+        ...(shouldWriteJoinTable ? [{ tableName: joinTable!.name, constraintName: joinTable!.otherConstraintName! }] : []),
+      ]);
+  }
+
   /** A changelog removing its entity, the entity at its previous state, which drops its table: no fake data. */
   #prepareRemoval({
     databaseChangelog,
@@ -1154,9 +1166,6 @@ export default class LiquibaseGenerator extends BaseApplicationGenerator<
     databaseChangelog: LiquibaseDatabaseChangelog;
     application: LiquibaseApplication<LiquibaseEntity>;
   }) {
-    if (databaseChangelog.entity.skipServer) {
-      return undefined;
-    }
     const prepared = { ...databaseChangelog, changelogData: { ...databaseChangelog.changelogData! } };
     this.#prepareWriteContext({ databaseChangelog: prepared, application });
     return prepared;

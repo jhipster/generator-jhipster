@@ -19,10 +19,15 @@
 import type { BaseChangelog } from '../../base-entity-changes/types.ts';
 import type { Entity as LiquibaseEntity, LiquibaseChangelogSection } from '../types.ts';
 
+/** A foreign key, by the table it is of. */
+export type LiquibaseForeignKey = { tableName: string; constraintName: string };
+
 /** A changelog of an entity the liquibase generator writes. */
 export type LiquibaseDatabaseChangelog = BaseChangelog<LiquibaseEntity> & {
   /** A changelog removing its entity, the entity at its previous state: its table and its join tables dropped. */
   removedEntity?: boolean;
+  /** Of a changelog removing its entity, the foreign keys to its table of the tables dropped after it, dropped first. */
+  foreignKeysToDrop?: LiquibaseForeignKey[];
   writeContext?: NonNullable<BaseChangelog<LiquibaseEntity>['writeContext']> & {
     /** Whether the changelog is written once, the files the project has kept (see LiquibaseEntityChanges). */
     writeOnceChangelogs?: boolean;

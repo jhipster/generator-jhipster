@@ -22,6 +22,9 @@
         Dropped the entity <%- entity.entityClass %>, its join tables first.
     -->
     <changeSet id="<%- changelogDate %>-1-drop-table" author="jhipster">
+<%_ for (const foreignKey of databaseChangelog.foreignKeysToDrop) { _%>
+        <dropForeignKeyConstraint baseTableName="<%- foreignKey.tableName %>" constraintName="<%- foreignKey.constraintName %>"/>
+<%_ } _%>
 <%_ for (const relationship of entity.relationships) { _%>
   <%_ if (relationship.shouldWriteJoinTable) { _%>
         <dropTable tableName="<%- relationship.joinTable.name %>"/>
