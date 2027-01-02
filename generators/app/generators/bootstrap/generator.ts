@@ -19,9 +19,9 @@
 import assert from 'node:assert';
 
 import { isOfficialApplicationType } from '../../../../lib/core/application-types.ts';
-import { validations } from '../../../../lib/jhipster/index.ts';
+import { databaseTypes, validations } from '../../../../lib/jhipster/index.ts';
 import BaseApplicationGenerator from '../../../base-application/index.ts';
-import { stringifyApplicationData } from '../../../base-application/support/index.ts';
+import { isReadonlyField, stringifyApplicationData } from '../../../base-application/support/index.ts';
 import type {
   Application as CommonApplication,
   Config as CommonConfig,
@@ -30,9 +30,11 @@ import type {
 } from '../../../common/types.ts';
 
 const {
-  Validations: { MAX, MIN, MAXLENGTH, MINLENGTH, MAXBYTES, MINBYTES, PATTERN },
+  Validations: { MAX, MIN, MAXLENGTH, MINLENGTH, MAXBYTES, MINBYTES, PATTERN, UNIQUE },
   SUPPORTED_VALIDATION_RULES,
 } = validations;
+
+const { SQL } = databaseTypes;
 
 export default class BootstrapApplicationGenerator extends BaseApplicationGenerator<CommonEntity, CommonApplication, CommonConfig> {
   async beforeQueue() {
@@ -81,14 +83,21 @@ export default class BootstrapApplicationGenerator extends BaseApplicationGenera
 
   get configuringEachEntity() {
     return this.asConfiguringEachEntityTaskGroup({
-      configureFields({ entityName, entityConfig }) {
+      configureFields({ application, entityName, entityConfig }) {
         entityConfig.name ??= entityName;
+
+        // A JPA readonly field is stored at neither insert nor update: a unique column would only ever hold null.
+        const jpaDatabase = !application.skipServer && application.databaseType === SQL && !application.reactive;
 
         entityConfig.fields!.forEach((field: CommonField) => {
           const { fieldName, fieldType, fieldValidateRules } = field;
 
           assert(fieldName, `fieldName is missing in .jhipster/${entityName}.json for field ${stringifyApplicationData(field)}`);
           assert(fieldType, `fieldType is missing in .jhipster/${entityName}.json for field ${stringifyApplicationData(field)}`);
+
+          if (isReadonlyField(field) && jpaDatabase && fieldValidateRules?.includes(UNIQUE)) {
+            throw new Error(`A readonly field can't be unique in .jhipster/${entityName}.json for field ${fieldName}`);
+          }
 
           if (fieldValidateRules !== undefined) {
             assert(
