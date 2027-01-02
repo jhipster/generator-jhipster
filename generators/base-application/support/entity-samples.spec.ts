@@ -178,6 +178,13 @@ describe('generator - base-application - support - generateEntitySamples', () =>
     expect(getFieldFakeDataDomain(field)).toBeUndefined();
   });
 
+  it('should give a day to each sample of a unique LocalDate, more samples than the days drawn', () => {
+    const field = prepareField({ fieldName: 'opened', fieldType: 'LocalDate', fieldValidateRules: ['unique'] });
+    const days = samples([field], 150).map(({ opened }) => opened);
+    expect(days.filter(day => /^\d{4}-\d{2}-\d{2}$/.test(String(day)))).toHaveLength(150);
+    expect(new Set(days).size).toBe(150);
+  });
+
   it('should keep the unique values among the batches of a call', () => {
     const field = enumField(['unique']);
     const [[first], [second]] = generateEntitySamples(entity, {
