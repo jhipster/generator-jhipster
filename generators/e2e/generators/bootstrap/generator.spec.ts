@@ -104,10 +104,15 @@ describe(`generator - ${generator}`, () => {
   });
 
   describe('with fake data in the database', () => {
-    const prepareEntities = async (databaseFakeData: Record<string, unknown>[] | undefined, config: Record<string, unknown> = {}) => {
+    const prepareEntities = async (
+      databaseFakeData: Record<string, unknown>[] | undefined,
+      config: Record<string, unknown> = {},
+      applicationConfig: Record<string, unknown> = {},
+    ) => {
       await helpers
         .runJHipster(generator)
         .withMockedJHipsterGenerators({ except: ['jhipster:client:bootstrap', 'jhipster:common:bootstrap'] })
+        .withSharedApplication(applicationConfig)
         .withJHipsterConfig({ clientFramework: 'angular' }, [
           {
             name: 'Company',
@@ -155,6 +160,36 @@ describe(`generator - ${generator}`, () => {
       expect(e2eSkipCreateTest).toBe(true);
       // The skipped test is still written.
       expect(e2eFieldsFakeData).toEqual({});
+    });
+
+    it('should create an entity with the values of the rows that are not loaded', async () => {
+      const fields = [{ fieldName: 'active', fieldType: 'Boolean', fieldValidateRules: ['required', 'unique'] }];
+      const rows = [{ active: true }, { active: false }];
+      for (const [config, applicationConfig] of [
+        [{ skipFakeData: true }, {}],
+        [{}, { skipFakeData: true }],
+      ]) {
+        const { e2eTestEntity } = await prepareEntities(rows, { fields, ...config }, applicationConfig);
+        expect(e2eTestEntity).toBeDefined();
+      }
+      expect((await prepareEntities(rows, { fields })).e2eTestEntity).toBeUndefined();
+    });
+
+    it('should not create an entity whose form repeats the default value of a unique field without a value left', async () => {
+      const skips = async (field: Record<string, unknown>, values: unknown[]) => {
+        const fields = [{ fieldName: 'status', fieldValidateRules: ['unique'], ...field }];
+        return (
+          await prepareEntities(
+            values.map(status => ({ status })),
+            { fields },
+          )
+        ).e2eSkipCreateTest;
+      };
+      const status = { fieldType: 'Status', fieldValues: 'OPEN,CLOSED' };
+      expect(await skips({ ...status, options: { defaultValue: 'OPEN' } }, ['OPEN', 'CLOSED'])).toBe(true);
+      expect(await skips(status, ['OPEN', 'CLOSED'])).toBe(false);
+      expect(await skips({ fieldType: 'Boolean', options: { defaultValue: true } }, [true, false])).toBe(true);
+      expect(await skips({ fieldType: 'Boolean' }, [true, false])).toBe(false);
     });
 
     it('should not create an entity requiring one without a value left', async () => {

@@ -28,6 +28,24 @@ import {
 import { mutateApplication } from '../../application.ts';
 import type { Application as E2eApplication, Entity as E2eEntity } from '../../types.ts';
 
+/** The rows the database has: the fake data is prepared without being loaded with skipFakeData. */
+const getDatabaseRows = (application: E2eApplication, entity: E2eEntity): EntitySample[] | undefined => {
+  type WithFakeData = { skipFakeData?: boolean; databaseFakeData?: EntitySample[] };
+  const { skipFakeData, databaseFakeData } = entity as WithFakeData;
+  return skipFakeData || (application as WithFakeData).skipFakeData ? undefined : databaseFakeData;
+};
+
+/** Whether the form gives a value to a field the test does not fill: the default value, or false for an unchecked checkbox. */
+const isFilledByTheForm = ({
+  clientDefaultValue,
+  fieldTypeBoolean,
+  clientFormOptionalBoolean,
+  clientFormOptionalBooleanDefault,
+}: E2eEntity['fields'][number]): boolean => {
+  if (clientFormOptionalBoolean) return clientFormOptionalBooleanDefault !== 'null';
+  return fieldTypeBoolean || clientDefaultValue !== undefined;
+};
+
 /** The properties of the application the e2e test frameworks share. */
 export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eEntity, E2eApplication> {
   async beforeQueue() {
@@ -54,14 +72,14 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
 
   get postPreparingEachEntity() {
     return this.asPostPreparingEachEntityTaskGroup({
-      prepareTestEntities({ entity }) {
+      prepareTestEntities({ application, entity }) {
         const { fields } = entity;
         // The JSON samples give each blob the content type of its file, without its content type field.
         const jsonFields = fields.filter(field => !field.autoGenerate && !isContentTypeField(field));
         const [[testEntitySample], [testEntity], [fakeData]]: (EntitySample | undefined)[][] = generateEntitySamples(entity, {
           seed: 'e2e',
           // The server refuses a unique value a row of its database has.
-          usedSamples: (entity as typeof entity & { databaseFakeData?: EntitySample[] }).databaseFakeData,
+          usedSamples: getDatabaseRows(application, entity),
           batches: [
             // An id that is not generated is required to create the entity, even without the required validation.
             { fields: jsonFields.filter(field => field.id || !(field as { nullable?: boolean }).nullable) },
@@ -101,7 +119,9 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
                 [authorities, readAuthorities].some(required => required.includes('ROLE_ADMIN') && !required.includes('ROLE_USER'))
               );
             }),
-          e2eSkipCreateTest: ({ requiredRelationships, e2eRequiredOtherEntities, e2eFakeData }) =>
+          e2eCreateTestFields: ({ fields }) =>
+            fields.filter(field => (!field.id || !field.autoGenerate) && !field.clientHidden && !field.readonly),
+          e2eSkipCreateTest: ({ requiredRelationships, e2eRequiredOtherEntities, e2eFakeData, e2eCreateTestFields }) =>
             // Cannot create a required relationship with itself.
             requiredRelationships!.some(rel => rel.otherEntity.builtInUser) ||
             // Required relationships that contain another required relationship are complex to handle.
@@ -109,9 +129,9 @@ export default class E2eBootstrapGenerator extends BaseApplicationGenerator<E2eE
             // Same as above.
             e2eRequiredOtherEntities!.some(otherEntity => otherEntity.primaryKey?.derived) ||
             // Cannot generate the required data to test.
-            !e2eFakeData,
-          e2eCreateTestFields: ({ fields }) =>
-            fields.filter(field => (!field.id || !field.autoGenerate) && !field.clientHidden && !field.readonly),
+            !e2eFakeData ||
+            // The form repeats a value of a unique field without a value left.
+            e2eCreateTestFields!.some(field => field.unique && e2eFakeData[field.fieldName] === undefined && isFilledByTheForm(field)),
         });
       },
     });
