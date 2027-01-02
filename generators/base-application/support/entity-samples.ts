@@ -83,7 +83,8 @@ export function generateEntitySamples<F extends BaseApplicationField>(
           uniqueValues.length = 0;
         }
         const value = field.generateFakeData!('json-serializable', { uniqueValues, unique: uniqueField || domain !== undefined });
-        if (value === undefined && uniqueField && (field.id || field.fieldValidationRequired)) {
+        const required = field.id || field.fieldValidationRequired || (field as { nullable?: boolean }).nullable === false;
+        if (value === undefined && uniqueField && required) {
           exhausted = true;
         }
         return value;

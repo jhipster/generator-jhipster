@@ -188,6 +188,8 @@ describe(`generator - ${generator}`, () => {
       const status = { fieldType: 'Status', fieldValues: 'OPEN,CLOSED' };
       expect(await skips({ ...status, options: { defaultValue: 'OPEN' } }, ['OPEN', 'CLOSED'])).toBe(true);
       expect(await skips(status, ['OPEN', 'CLOSED'])).toBe(false);
+      // The database requires the value the form does not.
+      expect(await skips({ ...status, options: { nullable: false } }, ['OPEN', 'CLOSED'])).toBe(true);
       expect(await skips({ fieldType: 'Boolean', options: { defaultValue: true } }, [true, false])).toBe(true);
       expect(await skips({ fieldType: 'Boolean' }, [true, false])).toBe(false);
     });
